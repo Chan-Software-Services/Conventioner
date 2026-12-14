@@ -72,11 +72,8 @@ def test_an_empty_database_has_nothing_to_remove():
     assert migrate(FakeDb(FakeOrganizations())) == {"removed": 0, "already_clear": 0}
 
 
-@pytest.mark.parametrize(("argv", "expected"), [
-    ([], {"removed": 3, "already_clear": 1}),
-    (["--dry-run"], {"removed": 3, "already_clear": 1}),
-], ids=["a run", "a dry run"])
-def test_main_reads_the_dry_run_flag(argv, expected, monkeypatch):
+@pytest.mark.parametrize("argv", [[], ["--dry-run"]], ids=["a run", "a dry run"])
+def test_main_reads_the_dry_run_flag(argv, monkeypatch):
     users = _users()
     before = copy.deepcopy(users.docs)
     monkeypatch.setattr(db_config, "get_database", lambda: FakeDb(users))
