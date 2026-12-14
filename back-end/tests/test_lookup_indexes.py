@@ -62,12 +62,10 @@ def test_the_login_id_every_request_loads_the_account_by_is_among_them():
 
 
 @pytest.mark.parametrize("fields", [
-    ("secrets.reset.hash",), ("password_reset_token",),
-    ("secrets.verify.hash",), ("verification_token",),
+    ("secrets.reset.hash",), ("secrets.verify.hash",),
 ], ids=lambda fields: fields[0])
-def test_a_link_is_found_by_an_index_in_either_shape(fields):
-    """A reset or verification link opened is found by its hash, and for one release by the field
-    that held it as mailed (``account_secrets.find_link``)."""
+def test_a_link_is_found_by_an_index(fields):
+    """A reset or verification link opened is found by its hash (``account_secrets.find_link``)."""
     assert fields in LOOKUP_INDEXES["users"]
 
 

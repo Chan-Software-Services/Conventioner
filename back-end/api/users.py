@@ -87,13 +87,6 @@ REMEMBERED_SIGN_IN_LIFETIME = organizer_sessions.REMEMBERED_SIGN_IN_LIFETIME
 #: ``__Host-`` prefix holds it to the API's host.
 REMEMBER_COOKIE = "__Host-organizer_remember"
 
-#: The remember cookie the sign-ins made before they were kept on the server set, read for one
-#: release (``legacy_remembered_account``) and deleted by every sign-in and sign-out.
-LEGACY_REMEMBER_COOKIE = "remember_token"
-
-#: The kinds of sign-in a legacy sign-in id names, and how long each lasts.
-_LIFETIMES = {"s": SIGN_IN_LIFETIME, "r": REMEMBERED_SIGN_IN_LIFETIME}
-
 #: What a refused sign-in says (E38/F14/S02), in the sign-in screen's words, each with what to do
 #: next beside it on the screen. A wrong password and an address with no account say the same.
 SIGN_IN_DOES_NOT_MATCH = "That email and password do not match."
@@ -257,9 +250,9 @@ class AuthUser(UserMixin):
     """A signed-in account.
 
     The session and the remember cookie name it by its sign-in (``sign_in``): the secret whose hash
-    keys its record in ``organizer_sessions``, or for one release a legacy sign-in id
-    (``_legacy_account``). Either loads the account by its login id, so the one write that replaces
-    the login id, a password reset's or Sign out everywhere's, ends every sign-in issued before.
+    keys its record in ``organizer_sessions``. The record loads the account by its login id, so the
+    one write that replaces the login id, a password reset's or Sign out everywhere's, ends every
+    sign-in issued before.
     """
 
     def __init__(self, user: User, sign_in: Optional[str] = None):
@@ -291,87 +284,37 @@ def get_user_by_login_id(login_id):
     return None
 
 
-def is_legacy_sign_in(sign_in) -> bool:
-    """Whether ``sign_in`` has a legacy sign-in id's shape, ``<login id>.<s|r>.<seconds>``.
-
-    A secret holds no ``.`` (``secrets.token_urlsafe``), so the two shapes cannot be confused.
-    """
-    return isinstance(sign_in, str) and "." in sign_in
-
-
-def _legacy_account(sign_in: str):
-    """The account a legacy sign-in id names, or None, read for one release.
-
-    ``<login id>.<s|r>.<whole seconds since the epoch>``, as sign-ins were named before they were
-    kept on the server: None once it is as old as its kind's length (``SIGN_IN_LIFETIME``, or
-    ``REMEMBERED_SIGN_IN_LIFETIME`` when remembered), and for an id of any other shape, the bare
-    login id that came before it among them.
-    """
-    parts = sign_in.rsplit(".", 2)
-    if len(parts) != 3:
-        return None
-    login_id, kind, signed_in_at = parts
-    lifetime = _LIFETIMES.get(kind)
-    if lifetime is None or not (signed_in_at.isascii() and signed_in_at.isdigit()):
-        return None
-    if _now() - int(signed_in_at) >= lifetime.total_seconds():
-        return None
-    return get_user_by_login_id(login_id)
-
-
 def signed_in_account(sign_in):
     """The account a session or remember cookie names, or None: the app's user loader.
 
     A secret is recalled from ``organizer_sessions``: None once its sign-in has ended (signed out,
     replaced by a sign-in in the browser, ended by Sign out everywhere, a reset or the account's
     deletion, or past the end its record holds), and None when its account's login id is no
-    longer the one the record was made under. For one release a legacy sign-in id is read too
-    (``_legacy_account``).
+    longer the one the record was made under.
     """
     if not isinstance(sign_in, str) or not sign_in:
         return None
-    if is_legacy_sign_in(sign_in):
-        account = _legacy_account(sign_in)
-    else:
-        recalled = organizer_sessions.recall(sign_in)
-        if recalled is None:
-            return None
-        user_id, login_id = recalled
-        account = get_user_by_login_id(login_id)
-        if account is not None and account.id != user_id:
-            return None
+    recalled = organizer_sessions.recall(sign_in)
+    if recalled is None:
+        return None
+    user_id, login_id = recalled
+    account = get_user_by_login_id(login_id)
+    if account is not None and account.id != user_id:
+        return None
     if account is not None:
         account.sign_in = sign_in
     return account
 
 
-def legacy_remembered_account(cookie: Optional[str]):
-    """``(sign_in, account)`` for the legacy ``remember_token`` cookie, or None, read for one
-    release: the sign-in id it carries, so the caller can restore the session, and its account.
-
-    ``cookie`` is the cookie's value, signed by Flask-Login's digest; only a legacy sign-in id in
-    it is read.
-    """
-    sign_in = decode_cookie(cookie) if isinstance(cookie, str) and cookie else None
-    if not is_legacy_sign_in(sign_in):
-        return None
-    account = _legacy_account(sign_in)
-    if account is None:
-        return None
-    account.sign_in = sign_in
-    return sign_in, account
-
-
 def end_this_browsers_sign_ins() -> None:
     """End, on the server, every sign-in this request's browser holds, whoever's it is: the one its
-    session names and the one its remember cookie names. A legacy sign-in has no record to end;
-    replacing the login id is what ends it."""
+    session names and the one its remember cookie names."""
     held = [session.get("_user_id")]
     remembered = request.cookies.get(REMEMBER_COOKIE)
     if remembered:
         held.append(decode_cookie(remembered))
     for sign_in in dict.fromkeys(held):
-        if isinstance(sign_in, str) and sign_in and not is_legacy_sign_in(sign_in):
+        if isinstance(sign_in, str) and sign_in:
             organizer_sessions.end(sign_in)
 
 
@@ -508,9 +451,8 @@ def logout_everywhere(current_user, logout_user):
     """Sign out everywhere: end every sign-in of the account, this browser's with it, then clear
     both cookies.
 
-    The one write that replaces the login id ends every sign-in issued before, a legacy one
-    included, as a reset's does; ending every record of the account's sign-ins is the clean-up
-    after it. A failed write is the error handler's 500, and leaves the person signed in.
+    The one write that replaces the login id ends every sign-in issued before, as a reset's does;
+    ending every record of the account's sign-ins is the clean-up after it. A failed write is the error handler's 500, and leaves the person signed in.
     """
     users_collection.update_one({"id": current_user.id}, {"$set": {"login_id": _new_login_id()}})
     organizer_sessions.end_all(current_user.id)
