@@ -24,7 +24,7 @@ import account_secrets
 import api.users as UsersApi
 import sign_in_limits
 from sign_in_secrets import (
-    live_code, live_link, live_verification_link, stored_code, stored_link,
+    OLD_SIGN_IN_FIELDS, live_code, live_link, live_verification_link, stored_code, stored_link,
     stored_verification_link,
 )
 from test_the_organizer_sign_in_is_bounded import (  # noqa: F401
@@ -168,7 +168,7 @@ class TestARefusedCodeLeavesNoCode:
 
         account = users.account(ACCOUNT_EMAIL)
         assert stored_code(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     @pytest.mark.parametrize("earlier", [account_secrets.USED, account_secrets.DISCARDED])
     def test_no_earlier_code_is_written_back(self, client, users, outbox, clock, earlier):
@@ -204,7 +204,7 @@ class TestARefusedResetLinkLeavesNoLink:
 
         account = users.account(ACCOUNT_EMAIL)
         assert stored_link(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     def test_the_next_request_mails_a_link_at_once(self, client, users, outbox, clock):
         _fail_once(client, outbox, RESET)
@@ -250,7 +250,7 @@ class TestARefusedVerificationLinkLeavesNoLink:
 
         account = users.account(UNVERIFIED_EMAIL)
         assert stored_verification_link(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     def test_the_link_mailed_before_the_failed_resend_no_longer_verifies(
         self, client, users, outbox, clock,

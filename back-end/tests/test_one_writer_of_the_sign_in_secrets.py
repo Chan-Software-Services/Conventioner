@@ -2,10 +2,10 @@
 (ADR 0028), so no other code can write them in a way the module's table does not hold.
 
 A scan of every back-end module outside the tests and ``migrations/`` finds no string naming the
-``secrets`` field, a path under it, or a legacy field the module still reads, but in
-``account_secrets.py``. A request body's ``"otp"``, which ``/login-otp`` reads with
-``string_field``, names the field a code is entered in, not a stored one, and is not counted;
-neither are docstrings.
+``secrets`` field, a path under it, or a field the secrets were kept in before it
+(``OLD_SIGN_IN_FIELDS``), but in ``account_secrets.py``. A request body's ``"otp"``, which
+``/login-otp`` reads with ``string_field``, names the field a code is entered in, not a stored one,
+and is not counted; neither are docstrings.
 """
 import ast
 from pathlib import Path
@@ -15,6 +15,7 @@ from conftest import skip_without_real_dependencies
 skip_without_real_dependencies()
 
 import account_secrets
+from sign_in_secrets import OLD_SIGN_IN_FIELDS
 
 BACK_END = Path(__file__).resolve().parent.parent
 OWNER = BACK_END / "account_secrets.py"
@@ -33,7 +34,7 @@ def _modules():
 def _names_a_secret(value: str) -> bool:
     return (value == account_secrets.SECRETS_FIELD
             or value.startswith(f"{account_secrets.SECRETS_FIELD}.")
-            or value in account_secrets.LEGACY_FIELDS)
+            or value in OLD_SIGN_IN_FIELDS)
 
 
 def _docstrings(tree):
@@ -78,9 +79,9 @@ def test_the_scan_finds_what_it_looks_for(tmp_path):
         'users.update_one({}, {"$set": {"secrets.code.state": "used"}})\n'
         'users.update_one({}, {"$unset": {"secrets": ""}})\n'
         + "".join(f'users.update_one({{}}, {{"$set": {{"{field}": None}}}})\n'
-                  for field in account_secrets.LEGACY_FIELDS)
+                  for field in OLD_SIGN_IN_FIELDS)
         + 'otp = string_field(data, "otp")\n'
     )
 
     assert [value for _line, value in _naming(module)] == [
-        "secrets.code.state", "secrets", *account_secrets.LEGACY_FIELDS]
+        "secrets.code.state", "secrets", *OLD_SIGN_IN_FIELDS]

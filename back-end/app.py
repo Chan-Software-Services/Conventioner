@@ -45,7 +45,7 @@ from api.floorplans_save import floorplans_save_bp
 
 from hashlib import sha512
 from typing import Any, Dict, List, NamedTuple, Optional
-from flask import Flask, g, request, jsonify, make_response, Response, session
+from flask import Flask, request, jsonify, make_response, Response, session
 from flask_login import (
     LoginManager,
     current_user,
@@ -54,9 +54,6 @@ from flask_login import (
     logout_user,
     session_protected,
     user_loaded_from_cookie,
-    user_loaded_from_request,
-    user_logged_in,
-    user_logged_out,
 )
 from flask_login.utils import _create_identifier as flask_logins_identifier
 from flask_bcrypt import Bcrypt
@@ -620,48 +617,6 @@ def hold_a_restored_session_to_its_browser(_app: Flask, user: Any) -> None:
     start_a_fresh_session()
     session.update(restored)
     session["_id"] = login_manager._session_identifier_generator()
-
-
-@login_manager.request_loader
-def a_legacy_remembered_account(_request: Any) -> Any:
-    """The account a legacy `remember_token` cookie names, read for one release (ADR 0029).
-
-    The remember cookie of a sign-in made before sign-ins were kept on the server: Flask-Login asks
-    here once the session has loaded no one and the browser holds no new remember cookie. Restored
-    into the session as Flask-Login's own restore does, and held to the browser by
-    `hold_a_restored_session_to_its_browser`; a replaced login id ends it, and a sign-in or sign-out
-    deletes the cookie (`forget_the_legacy_remember_cookie`).
-    """
-    restored = UsersApi.legacy_remembered_account(
-        request.cookies.get(UsersApi.LEGACY_REMEMBER_COOKIE))
-    if restored is None:
-        return None
-    sign_in, account = restored
-    session["_user_id"] = sign_in
-    session["_fresh"] = False
-    return account
-
-
-user_loaded_from_request.connect(hold_a_restored_session_to_its_browser, app)
-
-
-@user_logged_in.connect_via(app)
-@user_logged_out.connect_via(app)
-def _a_sign_in_or_out_forgets_the_legacy_cookie(_app: Flask, **_extra: Any) -> None:
-    g.forget_the_legacy_remember_cookie = True
-
-
-@app.after_request
-def forget_the_legacy_remember_cookie(response: Response) -> Response:
-    """Delete a legacy `remember_token` the browser sent, once this request signed in or out, so
-    it cannot bring a sign-in back."""
-    if (g.get("forget_the_legacy_remember_cookie")
-            and UsersApi.LEGACY_REMEMBER_COOKIE in request.cookies):
-        response.delete_cookie(
-            UsersApi.LEGACY_REMEMBER_COOKIE, path="/", secure=True, httponly=True,
-            samesite=app.config["REMEMBER_COOKIE_SAMESITE"],
-        )
-    return response
 
 
 app.register_blueprint(floorplans_bp, url_prefix="/floorplans")
