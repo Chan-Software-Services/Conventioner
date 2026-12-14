@@ -596,7 +596,9 @@ It is idempotent and safe beside another run: a second run says the migration ha
 **The order that is safe for production.**
 The release before this one, the one carrying the records, issues no old sign-in id and no old code or link, and it reads an old sign-in id only while that id is under 30 days old.
 So the release that stops reading the old shapes signs no one out once 30 days have passed since the deploy of the release carrying the records, because each old id ends by its own length, and no old code or link is pending by then, each having lived an hour or less (a day at most in `v1.1.0`).
-A deploy before that signs out each browser still signed in only by an old id: the `remember_token` cookie, or a session it restored.
+That release reached production as the by-hand deploy of `main` at `e10a87e2` on 2026-11-20 11:21 UTC, so those 30 days end on 2026-12-20 11:21 UTC.
+An Instant Rollback on Vercel since then moves that date, so read the build production serves first, with `curl https://api.conventioner.io/healthz` ([operations](OPERATIONS.md)).
+A deploy before 2026-12-20 11:21 UTC signs out each browser still signed in only by an old id: the `remember_token` cookie, or a session it restored.
 There is nothing else to wait for or to judge.
 Run this script after the deploy.
 
