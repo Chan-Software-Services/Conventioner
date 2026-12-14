@@ -275,7 +275,8 @@ On such a rollback its boot builds the three list indexes again and its writes p
 
 **A rollback from the release that stops reading the old sign-in fields ([ADR 0028](adr/0028-an-accounts-sign-in-secrets-are-one-machine.md), [ADR 0029](adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)) to the release before it** is safe before and after [`migrate_retire_old_sign_in_fields.py`](#migrate_retire_old_sign_in_fieldspy) has run.
 The release before reads the records and, for an account that holds none, the old fields: an account the script cleared simply holds none, so a code, reset link or verification link issued before the rollback is still read from its record.
-The release before also reads the `remember_token` cookie again, but nothing sets one once this release is out, so it finds none to read.
+The release before also reads the `remember_token` cookie again, and this release neither sets nor deletes it, so a browser may still hold one, a browser whose organizer signed out under this release included.
+The release before signs such a browser in while its sign-in id is under 30 days old and its login id is unchanged, so a rollback signs it back in until 30 days have passed since the deploy of the release carrying the records, after which every old id is refused.
 On such a rollback its boot builds the two indexes on the old link fields again; after the roll forward, run the migration again, `--dry-run` first.
 
 ### Bootstrapping Note
@@ -593,10 +594,11 @@ Then run it without, from `back-end/` with the production address passed inline 
 It is idempotent and safe beside another run: a second run says the migration has already run, and an index another run dropped first counts as dropped.
 
 **The order that is safe for production.**
-The release before this one, the one carrying the records, reads an account's old fields for as long as it runs, so a user whose code, link or sign-in was issued before it is carried over by it.
-Release that one first, and let it run for as long as the operator judges enough for every pending code and link to have been used or to have expired and for every remembered organizer to have signed in again.
-Only then release the one that stops reading the old fields, and run this script after that deploy.
-Releasing both together signs out each organizer who holds only the old `remember_token` cookie, and makes unusable each code and link still pending on an account not yet upgraded.
+The release before this one, the one carrying the records, issues no old sign-in id and no old code or link, and it reads an old sign-in id only while that id is under 30 days old.
+So the release that stops reading the old shapes signs no one out once 30 days have passed since the deploy of the release carrying the records, because each old id ends by its own length, and no old code or link is pending by then, each having lived an hour or less (a day at most in `v1.1.0`).
+A deploy before that signs out each browser still signed in only by an old id: the `remember_token` cookie, or a session it restored.
+There is nothing else to wait for or to judge.
+Run this script after the deploy.
 
 ### `migrate_business_name.py`
 
