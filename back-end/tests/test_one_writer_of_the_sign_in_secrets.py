@@ -3,9 +3,9 @@
 
 A scan of every back-end module outside the tests and ``migrations/`` finds no string naming the
 ``secrets`` field, a path under it, or a field the secrets were kept in before it
-(``OLD_SIGN_IN_FIELDS``), but in ``account_secrets.py``. A request body's ``"otp"``, which ``/login-otp`` reads with
-``string_field``, names the field a code is entered in, not a stored one, and is not counted;
-neither are docstrings.
+(``OLD_SIGN_IN_FIELDS``), but in ``account_secrets.py``. A request body's ``"otp"``, which
+``/login-otp`` reads with ``string_field``, names the field a code is entered in, not a stored one,
+and is not counted; neither are docstrings.
 """
 import ast
 from pathlib import Path

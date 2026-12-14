@@ -85,7 +85,8 @@ def test_a_dry_run_writes_and_drops_nothing(capsys):
     assert counts == {"removed": 2, "already_clear": 1, "indexes": OLD_INDEXES}
     assert users.updates == [] and users.dropped == [] and users.held == 2
     assert sorted(users.indexes) == sorted(BOOT_INDEXES)
-    assert "Would unset the old sign-in fields on 2 account(s); 1 held none." in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Would unset the old sign-in fields on 2 account(s); 1 held none." in out
 
 
 def test_an_index_with_another_option_or_key_is_left_alone():

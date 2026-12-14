@@ -9,15 +9,17 @@ too, whatever the browser kept.
 
 The app and the API are on two hosts of one site, so both cookies are ``SameSite=Lax``: the browser
 sends them on the app's requests to the API and keeps neither from another site's. Both are
-``Secure`` and ``HttpOnly``, so that no script on the page reads them. The remember cookie's ``__Host-`` prefix holds it to the API's host: a browser takes it, or
-its deletion, only with ``Secure``, ``Path=/`` and no ``Domain``.
+``Secure`` and ``HttpOnly``, so that no script on the page reads them. The remember cookie's
+``__Host-`` prefix holds it to the API's host: a browser takes it, or its deletion, only with
+``Secure``, ``Path=/`` and no ``Domain``.
 
 Every sign-in is kept on the server (``organizer_sessions``): the session cookie carries
 flask-session's id with the secret in the stored session on disk, or the secret itself in the signed
-cookie, the remember cookie carries the secret itself, and the server keeps its hash beside the account, the login id and when the sign-in ends.
-Signing out ends it there, a new sign-in in the browser ends the one it held, and Sign out everywhere and
-a password reset end every one of the account's, so a copy of the browser's cookies stops working
-too.
+cookie, the remember cookie carries the secret itself, and the server keeps its hash beside the
+account, the login id and when the sign-in ends.
+Signing out ends it there, a new sign-in in the browser ends the one it held, and Sign out
+everywhere and a password reset end every one of the account's, so a copy of the browser's cookies
+stops working too.
 
 Every sign-in by password or by code starts a fresh session, in the signed cookie and in the store
 on disk alike, so no session cookie issued before it carries the new sign-in; a restore by the
@@ -969,7 +971,7 @@ def test_an_account_still_holding_the_old_fields_signs_in_by_the_new_path(users)
 @pytest.mark.parametrize("held", [
     "fixture-login-id.x.0", "fixture-login-id.s.", "fixture-login-id.s.-1",
     "fixture-login-id.s.1e9", "fixture-login-id.s.²", ".s.0", "", None, 7,
-    "fixture-secret-never-issued",
+    "fixture-secret-never-issued", "fixture-login-id", FIXTURE_EMAIL,
 ])
 def test_a_sign_in_of_any_other_shape_loads_no_one(users, clock, held):
     users.doc["login_id"] = "fixture-login-id"
