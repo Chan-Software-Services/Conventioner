@@ -361,9 +361,10 @@ const shareDone = computed(
   () => mineOnly.value && handedNothing.value && !share.value.length && others.value.length > 0,
 );
 /**
- * Where the card up is in what the reviewer walks, or how many are left with none up. Outside a
- * share, a count takes its word from what it counts (`queueCountWord`), as the follow-ups ticked in
- * are not open.
+ * Where the card up is in what the reviewer walks, or how many are left with none up. A card in
+ * their share is counted in it; any other, in the whole queue, whose size is the rail's count. A
+ * count takes its word from what it counts (`queueCountWord`), as the follow-ups ticked in are not
+ * open.
  */
 const progress = computed(() => {
   const card = current.value;
@@ -372,10 +373,11 @@ const progress = computed(() => {
   if (!card) return `${undecided.value.length} ${queueCountWord(undecided.value)}`;
   const inShare = share.value.findIndex((app) => app.id === card.id);
   if (inShare >= 0) return `${inShare + 1} of ${share.value.length} in your share`;
-  const inRest = others.value.findIndex((app) => app.id === card.id);
-  return inRest >= 0
-    ? `${inRest + 1} of ${others.value.length} ${queueCountWord(others.value)}`
-    : `${cursor.value + 1} of ${undecided.value.length} ${queueCountWord(undecided.value)}`;
+  // Outside the share the queue is walked whole, as the rail counts it: counting only the cards
+  // outside the share read "1 of 1 open" over a card up beside the share's own, with two open.
+  const inQueue = undecided.value.findIndex((app) => app.id === card.id);
+  const at = inQueue >= 0 ? inQueue : cursor.value;
+  return `${at + 1} of ${undecided.value.length} ${queueCountWord(undecided.value)}`;
 });
 
 /**
