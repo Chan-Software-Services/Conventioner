@@ -22,6 +22,7 @@ describes:
   - back-end/app.py#verify_user_indexes
   - back-end/utils/email.py#send_account_exists_email
   - back-end/migrations/migrate_user_emails.py
+  - back-end/migrations/migrate_drop_account_organizations.py
   - back-end/tests/test_the_remember_cookie.py
   - back-end/tests/test_the_organizer_sign_in_is_bounded.py
   - back-end/tests/test_one_account_per_address.py
@@ -48,7 +49,7 @@ describes:
   - back-end/api/users.py#_sign_in_refused
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
   - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - E32/F03/S04
   - T85
@@ -67,6 +68,7 @@ sources:
   - T338
   - T583
   - T539
+  - T854
 ---
 
 # Users, and the one spelling of an address
@@ -79,18 +81,18 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 
 ## The fields that matter
 
-| Field                                                  | What it is                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                                                   | a UUID, the primary key, and what every role and membership names                                                                                                                                                                                                                    |
-| `email`                                                | the sign-in, stored lowercased and trimmed, unique                                                                                                                                                                                                                                   |
-| `password`                                             | a bcrypt hash                                                                                                                                                                                                                                                                        |
-| `organizations`                                        | stored as `[]` on a new account, whatever the body sends, so that a rollback to the release before T583, which loads no account without it, still signs the account in; read and changed by nothing, an older account keeping the stale ids it held, and removed by T583's follow-up |
-| `email_verified`                                       | false until the emailed verification link, or a reset link, is followed, or an operator verifies the account; an unverified account cannot sign in                                                                                                                                   |
-| `verification_token`, `verification_token_expires`     | the verification link as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.verify` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))        |
-| `password_reset_token`, `password_reset_token_expires` | the reset link as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.reset` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))                |
-| `secrets`                                              | the account's sign-in secrets, one record by kind, each kept hashed: the sign-in code is `secrets.code`, the reset link `secrets.reset`, the verification link `secrets.verify` ([the sign-in secrets](#the-sign-in-secrets))                                                        |
-| `otp`, `otp_expires`, `otp_attempts`                   | the sign-in code as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.code` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))               |
-| `login_id`                                             | the account a sign-in is kept under: a random value, made at the first sign-in, replaced by a reset or Sign out everywhere, so every earlier sign-in loads no one ([a sign-in is kept on the server](#a-sign-in-is-kept-on-the-server))                                              |
+| Field                                                  | What it is                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                   | a UUID, the primary key, and what every role and membership names                                                                                                                                                                                                                                                                                                                                               |
+| `email`                                                | the sign-in, stored lowercased and trimmed, unique                                                                                                                                                                                                                                                                                                                                                              |
+| `password`                                             | a bcrypt hash                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `organizations`                                        | not a field of `User` and written by no account's creation: a new account never holds one, whatever the body sends. An older account may still hold the stale list it was made with, which nothing reads, until [`migrate_drop_account_organizations.py`](../../../back-end/migrations/migrate_drop_account_organizations.py) removes it ([releasing](../../RELEASING.md#migrate_drop_account_organizationspy)) |
+| `email_verified`                                       | false until the emailed verification link, or a reset link, is followed, or an operator verifies the account; an unverified account cannot sign in                                                                                                                                                                                                                                                              |
+| `verification_token`, `verification_token_expires`     | the verification link as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.verify` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))                                                                                                                                   |
+| `password_reset_token`, `password_reset_token_expires` | the reset link as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.reset` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))                                                                                                                                           |
+| `secrets`                                              | the account's sign-in secrets, one record by kind, each kept hashed: the sign-in code is `secrets.code`, the reset link `secrets.reset`, the verification link `secrets.verify` ([the sign-in secrets](#the-sign-in-secrets))                                                                                                                                                                                   |
+| `otp`, `otp_expires`, `otp_attempts`                   | the sign-in code as it was kept before `secrets`, in clear: read for one release, upgraded to `secrets.code` the first time `account_secrets` reads the account, and written by nothing but the old migration ([the old fields](#the-old-fields-read-for-one-release))                                                                                                                                          |
+| `login_id`                                             | the account a sign-in is kept under: a random value, made at the first sign-in, replaced by a reset or Sign out everywhere, so every earlier sign-in loads no one ([a sign-in is kept on the server](#a-sign-in-is-kept-on-the-server))                                                                                                                                                                         |
 
 ## A sign-in is kept on the server
 
