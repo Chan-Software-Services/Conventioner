@@ -13,8 +13,8 @@ sends them on the app's requests to the API and keeps neither from another site'
 its deletion, only with ``Secure``, ``Path=/`` and no ``Domain``.
 
 Every sign-in is kept on the server (``organizer_sessions``): the session cookie carries
-flask-session's id and the secret is in the stored session, the remember cookie carries the secret
-itself, and the server keeps its hash beside the account, the login id and when the sign-in ends.
+flask-session's id with the secret in the stored session on disk, or the secret itself in the signed
+cookie, the remember cookie carries the secret itself, and the server keeps its hash beside the account, the login id and when the sign-in ends.
 Signing out ends it there, a new sign-in in the browser ends the one it held, and Sign out everywhere and
 a password reset end every one of the account's, so a copy of the browser's cookies stops working
 too.

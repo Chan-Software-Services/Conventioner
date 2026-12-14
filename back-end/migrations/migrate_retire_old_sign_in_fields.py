@@ -6,7 +6,7 @@ Why: an account keeps each sign-in secret as a record under ``secrets`` (ADR 002
 as a record in ``organizer_sessions`` (ADR 0029). The release that brought the records kept
 reading the fields they replaced for one release, so an account whose code, reset link or
 verification link was issued before it was upgraded on first read. The release that removed
-that read is the one this script follows: nothing reads or writes ``otp``, ``otp_expires``,
+that read is the one this script follows: no app code reads or writes ``otp``, ``otp_expires``,
 ``otp_attempts``, ``password_reset_token``, ``password_reset_token_expires``,
 ``verification_token`` or ``verification_token_expires`` any more, so a value left in one is a
 stored secret that nothing keeps true.
@@ -23,8 +23,9 @@ What it writes:
 It never touches ``secrets``, ``login_id`` or any other field. Safe to run repeatedly, and beside
 another run.
 
-When to run it, its dry run and what to do after a rollback are written in full in the section
-``migrate_retire_old_sign_in_fields.py`` of ``docs/RELEASING.md``.
+When to run it and its dry run are written in full in the section
+``migrate_retire_old_sign_in_fields.py`` of ``docs/RELEASING.md``, and what to do after a rollback
+in its rollback paragraph.
 
 Usage, from ``back-end/`` (the production database address passed inline, never from ``.env``):
     MONGODB_URI='<production URI>' python migrations/migrate_retire_old_sign_in_fields.py --dry-run

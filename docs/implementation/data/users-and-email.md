@@ -305,7 +305,7 @@ An E2E spec plants a code it knows with `plantSignInCode`, and a reset or verifi
 ### The old fields, retired
 
 Before `secrets`, an account kept its code in clear in `otp`, `otp_expires` (an ISO string) and `otp_attempts`, its reset link in `password_reset_token` and `password_reset_token_expires`, and its verification link in `verification_token` and `verification_token_expires`.
-T855 retired them: nothing reads or writes them, `User` has no field for them, and `password_reset_token` and `verification_token` are no longer lookup indexes.
+T855 retired them: no app code reads or writes them, `User` has no field for them, and `password_reset_token` and `verification_token` are no longer lookup indexes.
 A code or link mailed before [the records](../../adr/0028-an-accounts-sign-in-secrets-are-one-machine.md) existed, on an account the module had not yet read, no longer works; the account asks for another.
 
 An account stored before T855 may still hold the fields, and loads: `User` ignores a stored key it does not name.

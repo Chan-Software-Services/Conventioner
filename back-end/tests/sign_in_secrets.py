@@ -5,7 +5,7 @@ from typing import Optional
 
 import account_secrets
 
-#: The fields an account held its sign-in secrets in before the records: nothing reads or writes
+#: The fields an account held its sign-in secrets in before the records: no app code reads or writes
 #: them now, and ``migrations/migrate_retire_old_sign_in_fields.py`` unsets them.
 OLD_SIGN_IN_FIELDS = (
     "otp", "otp_expires", "otp_attempts",
