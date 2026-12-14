@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """Remove the unused ``organizations`` list from every account.
 
-Why: an account used to carry the ids of its organizations. Since the release that reads a
-person's organizations from the organizations' own people maps nothing reads that list, and since
-the one after, Register, ``create_account.py`` and ``create_test_user.py`` no longer write it, so a
-new account never holds one. It stays on every older account, a second copy of who belongs where
-that nothing keeps true.
+Why: an account used to carry the ids of its organizations. The release carrying T583 stopped
+reading that list, and Register, ``create_account.py`` and ``create_test_user.py`` no longer write
+it, so a new account never holds one. It stays on every older account, a second copy of who
+belongs where that nothing keeps true.
 
 What it writes: one ``$unset`` of ``organizations`` on every account that holds the field. An
 account without it is left alone. Safe to run repeatedly, and beside another run.
 
-**It must not run while production still serves code that reads the field.** The release before the
-one that stopped reading it loads no account without ``organizations``, so none could sign in.
+**It must not run while production still serves code that reads the field.** Production's code before
+T583 loads no account without ``organizations``, so none could sign in.
 When it may run is written in full in the section ``migrate_drop_account_organizations.py`` of
 ``docs/RELEASING.md``.
 
