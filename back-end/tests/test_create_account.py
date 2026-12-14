@@ -42,7 +42,7 @@ def test_an_account_is_made_verified_in_the_shape_sign_up_makes():
     assert uuid.UUID(doc["id"])
     assert doc["password"] != "a long passphrase"
     assert CreateAccount.bcrypt.check_password_hash(doc["password"], "a long passphrase")
-    assert doc["organizations"] == []
+    assert "organizations" not in doc
     # No sign-in secret is written at all: each lives in ``secrets`` once asked for, and the
     # account is verified, so it is never mailed a verification link.
     assert not {*account_secrets.LEGACY_FIELDS, "secrets"} & set(doc)

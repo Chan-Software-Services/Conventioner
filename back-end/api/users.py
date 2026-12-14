@@ -577,8 +577,6 @@ def register_user_with_captcha(bcrypt):
         "id": account_id,
         "email": email,
         "password": hashed_password,
-        # No reader; the release before signs in no account without it, until T583's follow-up.
-        "organizations": [],
         "email_verified": False,
         **holding_the_link,
     }

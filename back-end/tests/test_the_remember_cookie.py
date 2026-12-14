@@ -104,7 +104,6 @@ def users(monkeypatch):
         "id": "fixture-user-id",
         "email": FIXTURE_EMAIL,
         "password": app_module.bcrypt.generate_password_hash(FIXTURE_PASSWORD).decode("utf-8"),
-        "organizations": [],
         "email_verified": True,
         "secrets": {"code": live_code(FIXTURE_OTP), "reset": live_link(RESET_TOKEN)},
     })

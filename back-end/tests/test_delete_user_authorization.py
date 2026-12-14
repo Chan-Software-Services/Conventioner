@@ -62,7 +62,6 @@ def _user(email, verified=True, user_id=None):
         "email": email,
         "id": user_id or _id_of(email),
         "email_verified": verified,
-        "organizations": [],
     }
 
 
