@@ -25,7 +25,7 @@ describes:
   - scripts/e2e_retries.py
   - scripts/affected-specs.py#ci_decision
   - scripts/affected-specs.py#shard_count
-verified: 2026-11-26
+verified: 2026-12-16
 sources:
   - T47
   - T53

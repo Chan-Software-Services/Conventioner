@@ -6,7 +6,7 @@ describes:
   - scripts/th-compose.sh
   - scripts/th-return.sh
   - docker-compose.worktree.yml
-verified: 2026-11-24
+verified: 2026-12-16
 ---
 
 # Treehouse worktrees for agents
