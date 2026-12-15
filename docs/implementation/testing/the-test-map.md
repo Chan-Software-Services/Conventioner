@@ -2,16 +2,10 @@
 layer: implementation
 kind: testing
 describes:
-  - scripts/test_map.py
   - back-end/tests/test_map_plugin.py
   - front-end/e2e/helpers/testMap.ts
   - scripts/affected-specs.py
-verified: 2026-11-26
-sources:
-  - T349
-  - T582
-  - T510
-  - T612
+  - scripts/test_map.py
 ---
 
 # The test map

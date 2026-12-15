@@ -2,12 +2,9 @@
 layer: business
 kind: rule
 describes:
-  - back-end/organization_approval.py
-  - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#ONLY_APPROVED_CREATE_MARKETS
-verified: 2026-12-15
-sources:
-  - T832
+  - back-end/api/markets.py#create_owned_market
+  - back-end/organization_approval.py
 ---
 
 # Only an approved organization creates markets
@@ -43,4 +40,4 @@ The site admin's address is never shown to a club.
 - [Guards](../../implementation/modules/guards.md): the gate in `create_owned_market`, beside the move guards.
 - [Test data](../../implementation/testing/test-data.md): the seeder and the shared fake approve their organization.
 - [`create_owned_market`](../../../back-end/api/markets.py), the one door every market passes, and [`organization_approval.py`](../../../back-end/organization_approval.py), which writes every change after creation.
-- [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md), the decision and what was rejected.
+- [ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md), the decision and what was rejected.

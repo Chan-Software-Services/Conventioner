@@ -1,4 +1,4 @@
-"""Only an approved organization creates markets (T832, ADR 0051).
+"""Only an approved organization creates markets (T832, ADR 0052).
 
 An organization carries ``approval`` once the site admin, an approval link or the operator has
 approved it. ``organization_approval`` writes the field, beside ``create_organization``'s insert

@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-10
 sources:
   - wayfinding/the-order-of-the-work/11
   - E18/F02/S03
@@ -15,14 +14,7 @@ sources:
   - bug/11
   - E38/F04/S01
   - E38/F04/S02
-  - T142
   - E38/F07/S02
-  - T206
-  - T207
-  - T204
-  - T260
-  - T263
-  - T469
 ---
 
 # Taking applications

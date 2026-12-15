@@ -2,9 +2,8 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/csv_import.py#_unchanged
   - back-end/csv_import.py#_merge_shape
-verified: 2026-11-17
+  - back-end/csv_import.py#_unchanged
 sources:
   - wayfinding/v0-1-0/05
   - E01/F03
@@ -14,7 +13,6 @@ sources:
   - E01
   - bug/34
   - bug/40
-  - T429
 status: accepted
 ---
 

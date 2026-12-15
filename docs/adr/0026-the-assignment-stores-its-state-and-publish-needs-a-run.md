@@ -4,10 +4,6 @@ kind: adr
 describes:
   - back-end/assignment/lifecycle.py
   - back-end/migrations/migrate_assignment_state.py
-verified: 2026-11-14
-sources:
-  - T277
-  - T316
 status: accepted
 ---
 

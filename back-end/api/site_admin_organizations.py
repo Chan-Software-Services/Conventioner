@@ -1,4 +1,4 @@
-"""The site admin's view of every organization, and its approval (T832, ADR 0051).
+"""The site admin's view of every organization, and its approval (T832, ADR 0052).
 
 The ``/site-admin/`` routes' logic: the list the Approvals page reads, and approving and revoking
 one organization. Every function asks ``site_admin_refusal`` first, before anything is read, so

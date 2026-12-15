@@ -2,21 +2,14 @@
 layer: implementation
 kind: module
 describes:
-  - front-end/src/components/MarketFrame.vue
-  - front-end/src/components/MarketBar.vue
-  - front-end/src/components/MarketPages.vue
   - front-end/src/components/MarketArrival.vue
+  - front-end/src/components/MarketBar.vue
+  - front-end/src/components/MarketFrame.vue
+  - front-end/src/components/MarketPages.vue
   - front-end/src/utils/marketPage.ts
-  - front-end/src/views/ToolsView.vue
   - front-end/src/views/PaymentsView.vue
-verified: 2026-11-17
+  - front-end/src/views/ToolsView.vue
 sources:
-  - T209
-  - T277
-  - T316
-  - T421
-  - T474
-  - T578
   - wayfinding/the-market-frame/map
   - wayfinding/the-market-frame/01
   - wayfinding/the-order-of-the-work/map
@@ -29,19 +22,12 @@ sources:
   - E31/F03/S02
   - E21/F04/S01
   - E21/F04/S02
-  - T15
   - E45/F01/S01
   - E38/F01/S01
   - E38/F08/S01
   - E46/F01/S02
-  - T142
   - E44/F02/S01
   - E38/F15/S04
-  - T180
-  - T181
-  - T217
-  - T263
-  - T422
 ---
 
 # The market frame

@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-12-15
 sources:
   - wayfinding/readable-journey/07
   - E21/F02/S02
@@ -12,21 +11,9 @@ sources:
   - bug/14
   - bug/42
   - E14/F01/S02
-  - T75
   - E39/F01/S04
   - E38/F08/S01
-  - T142
-  - T148
   - E38/F15/S03
-  - T181
-  - T209
-  - T214
-  - T223
-  - T260
-  - T311
-  - T422
-  - T469
-  - T832
 ---
 
 # Finding and opening markets

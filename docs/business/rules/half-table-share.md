@@ -4,17 +4,14 @@ kind: rule
 describes:
   - back-end/assignment/assignment.py#MAX_HALF_TABLES_PER_SECTION
   - back-end/assignment/assignment.py#MarketAssignment._half_table_share
-  - back-end/assignment/assignment.py#MarketAssignment.is_max_half_tables
-  - back-end/assignment/assignment.py#MarketAssignment.get_valid_vendors
   - back-end/assignment/assignment.py#MarketAssignment.assign_table
+  - back-end/assignment/assignment.py#MarketAssignment.get_valid_vendors
+  - back-end/assignment/assignment.py#MarketAssignment.is_max_half_tables
   - back-end/datatypes.py#AssignmentOptionObject
-verified: 2026-11-10
 sources:
   - wayfinding/november-2026-dry-run/08
   - E27
   - E27/F01/S02
-  - T253
-  - T263
 ---
 
 # The half-table share

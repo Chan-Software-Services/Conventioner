@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: concept
-verified: 2026-11-12
 ---
 
 # Layout

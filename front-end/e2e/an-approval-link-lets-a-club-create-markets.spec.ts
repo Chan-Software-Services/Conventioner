@@ -7,7 +7,7 @@ import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 import { type Page } from '@playwright/test';
 
 /**
- * A club gets the right to create markets from the site admin's one-time link (T832, ADR 0051):
+ * A club gets the right to create markets from the site admin's one-time link (T832, ADR 0052):
  * the whole way, in the two windows an organizer works in.
  *
  * The site admin makes a link on Approvals, and its address is read from the dialog that shows it

@@ -2,21 +2,20 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/markets.py#setup_lock_reason
-  - back-end/api/markets.py#setup_part
+  - back-end/api/floorplans_save.py#save_floorplan_to_market
   - back-end/api/markets.py#prepared_plan
   - back-end/api/markets.py#save_plan
-  - back-end/guards.py#SetupHasDatesGuard
-  - back-end/guards.py#SetupHasALocationGuard
+  - back-end/api/markets.py#setup_lock_reason
+  - back-end/api/markets.py#setup_part
   - back-end/guards.py#EveryTierHasTablesGuard
-  - back-end/guards.py#_earliest_calendar_day
   - back-end/guards.py#LayoutTablesHaveSectionsGuard
-  - back-end/api/floorplans_save.py#save_floorplan_to_market
+  - back-end/guards.py#SetupHasALocationGuard
+  - back-end/guards.py#SetupHasDatesGuard
+  - back-end/guards.py#_earliest_calendar_day
   - back-end/layout.py#count_refusal
-  - back-end/migrations/swap_location_names.py
-  - back-end/migrations/rename_location.py
   - back-end/migrations/history_follows_location_swap.py
-verified: 2026-11-19
+  - back-end/migrations/rename_location.py
+  - back-end/migrations/swap_location_names.py
 sources:
   - wayfinding/the-order-of-the-work/03
   - wayfinding/the-order-of-the-work/map
@@ -28,11 +27,6 @@ sources:
   - E31/F01/S02
   - E18
   - E43/F01/S01
-  - T263
-  - T274
-  - T257
-  - T315
-  - T422
 ---
 
 # The setup settles on leaving draft

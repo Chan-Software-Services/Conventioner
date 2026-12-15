@@ -2,41 +2,40 @@
 layer: implementation
 kind: convention
 describes:
-  - front-end/src/components/AppDialog.vue
-  - front-end/src/utils/useInertBehind.ts
-  - front-end/src/__tests__/useInertBehind.test.ts
+  - front-end/e2e/a-dialog-holds-while-it-writes.spec.ts
   - front-end/e2e/a-dialog-mounted-open-holds-the-page.spec.ts
-  - front-end/e2e/the-page-behind-a-dialog-holds-still.spec.ts
-  - front-end/src/utils/useModalRoot.ts
-  - front-end/src/utils/useEscapeToClose.ts
-  - front-end/src/utils/useFocusGoesBack.ts
-  - front-end/src/__tests__/modalsHoldThePageInert.test.ts
-  - front-end/src/__tests__/aDialogGivesFocusBack.test.ts
-  - front-end/src/__tests__/theVendorDrawerGivesFocusBack.test.ts
-  - front-end/e2e/the-vendor-drawer-gives-focus-back.spec.ts
-  - front-end/e2e/dialog-idiom.spec.ts
-  - front-end/src/components/SearchPicker.vue
-  - front-end/src/__tests__/removingSomeoneAsksFirst.test.ts
-  - front-end/e2e/removing-someone-asks-first.spec.ts
-  - front-end/src/__tests__/appDialog.test.ts
-  - front-end/e2e/the-component-library-dialog.spec.ts
-  - front-end/src/__tests__/changingARoleAsksFirst.test.ts
+  - front-end/e2e/a-refusal-keeps-the-focus-in-the-dialog.spec.ts
+  - front-end/e2e/a-sign-in-sends-once.spec.ts
   - front-end/e2e/changing-a-role-asks-first.spec.ts
+  - front-end/e2e/dialog-idiom.spec.ts
+  - front-end/e2e/removing-someone-asks-first.spec.ts
+  - front-end/e2e/the-component-library-dialog.spec.ts
   - front-end/e2e/the-component-library-summaries.spec.ts
+  - front-end/e2e/the-long-dialogs-scroll-their-body.spec.ts
+  - front-end/e2e/the-page-behind-a-dialog-holds-still.spec.ts
+  - front-end/e2e/the-vendor-drawer-gives-focus-back.spec.ts
+  - front-end/src/__tests__/aDialogGivesFocusBack.test.ts
+  - front-end/src/__tests__/aDialogsWriteBelongsToItsOpening.test.ts
+  - front-end/src/__tests__/aSignInSendsOnce.test.ts
+  - front-end/src/__tests__/aSubmitBelongsToItsForm.test.ts
+  - front-end/src/__tests__/appDialog.test.ts
+  - front-end/src/__tests__/changingARoleAsksFirst.test.ts
+  - front-end/src/__tests__/everyWritingDialogUsesTheSubmit.test.ts
+  - front-end/src/__tests__/modalsHoldThePageInert.test.ts
+  - front-end/src/__tests__/removingSomeoneAsksFirst.test.ts
+  - front-end/src/__tests__/scrollBox.test.ts
+  - front-end/src/__tests__/theVendorDrawerGivesFocusBack.test.ts
+  - front-end/src/__tests__/useInertBehind.test.ts
+  - front-end/src/components/AppDialog.vue
   - front-end/src/components/DoorCodeScreen.vue
   - front-end/src/components/ScrollBox.vue
-  - front-end/src/__tests__/scrollBox.test.ts
-  - front-end/e2e/the-long-dialogs-scroll-their-body.spec.ts
-  - front-end/e2e/a-refusal-keeps-the-focus-in-the-dialog.spec.ts
-  - front-end/src/utils/useSubmit.ts
-  - front-end/src/__tests__/aSubmitBelongsToItsForm.test.ts
-  - front-end/src/__tests__/aSignInSendsOnce.test.ts
-  - front-end/e2e/a-sign-in-sends-once.spec.ts
+  - front-end/src/components/SearchPicker.vue
   - front-end/src/utils/useDialogSubmit.ts
-  - front-end/src/__tests__/aDialogsWriteBelongsToItsOpening.test.ts
-  - front-end/e2e/a-dialog-holds-while-it-writes.spec.ts
-  - front-end/src/__tests__/everyWritingDialogUsesTheSubmit.test.ts
-verified: 2026-12-15
+  - front-end/src/utils/useEscapeToClose.ts
+  - front-end/src/utils/useFocusGoesBack.ts
+  - front-end/src/utils/useInertBehind.ts
+  - front-end/src/utils/useModalRoot.ts
+  - front-end/src/utils/useSubmit.ts
 sources:
   - wayfinding/the-order-of-the-work/08
   - wayfinding/the-order-of-the-work/map
@@ -47,28 +46,9 @@ sources:
   - E31/F03/S01
   - E40/F02/S01
   - E20
-  - T45
   - E39/F01/S04
   - E38/F08/S03
-  - T123
-  - T142
-  - T148
   - E38/F15/S01
-  - T181
-  - T200
-  - T211
-  - T204
-  - T217
-  - T224
-  - T223
-  - T228
-  - T263
-  - T271
-  - T257
-  - T315
-  - T411
-  - T422
-  - T539
 ---
 
 # Dialogs

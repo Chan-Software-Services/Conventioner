@@ -2,25 +2,24 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/ManageMarketOverlay.vue
-  - front-end/src/components/InvitationsWaiting.vue
-  - front-end/src/components/InvitationSent.vue
-  - front-end/src/utils/useInvitationsWaiting.ts
-  - front-end/src/utils/peopleWithAccess.ts
-  - front-end/e2e/everyone-with-access.spec.ts
-  - front-end/src/components/MarketPermissions.vue
-  - front-end/src/components/PermissionRows.vue
-  - front-end/src/components/PermissionChanges.vue
-  - front-end/src/utils/permissionTable.ts
-  - front-end/e2e/the-permissions-section.spec.ts
-  - front-end/e2e/removing-someone-asks-first.spec.ts
   - front-end/e2e/changing-a-role-asks-first.spec.ts
-  - front-end/src/utils/openInsteadOfStepping.ts
-  - front-end/e2e/people-at-scale-market.spec.ts
-  - front-end/src/components/HandOnMarketDialog.vue
+  - front-end/e2e/everyone-with-access.spec.ts
   - front-end/e2e/handing-a-market-on.spec.ts
   - front-end/e2e/inviting-someone-to-a-market.spec.ts
-verified: 2026-12-15
+  - front-end/e2e/people-at-scale-market.spec.ts
+  - front-end/e2e/removing-someone-asks-first.spec.ts
+  - front-end/e2e/the-permissions-section.spec.ts
+  - front-end/src/components/HandOnMarketDialog.vue
+  - front-end/src/components/InvitationSent.vue
+  - front-end/src/components/InvitationsWaiting.vue
+  - front-end/src/components/MarketPermissions.vue
+  - front-end/src/components/PermissionChanges.vue
+  - front-end/src/components/PermissionRows.vue
+  - front-end/src/utils/openInsteadOfStepping.ts
+  - front-end/src/utils/peopleWithAccess.ts
+  - front-end/src/utils/permissionTable.ts
+  - front-end/src/utils/useInvitationsWaiting.ts
+  - front-end/src/views/ManageMarketOverlay.vue
 sources:
   - E20/F01/S03
   - E21/F03/S04
@@ -34,29 +33,12 @@ sources:
   - bug/37
   - bug/43
   - bug/47
-  - T15
   - E40/F01/S03
   - E40/F01/S04
   - E39/F01/S04
   - E39/F02/S01
-  - T142
   - E38/F12/S01
   - E38/F15/S01
-  - T538
-  - T181
-  - T211
-  - T217
-  - T204
-  - T224
-  - T263
-  - T274
-  - T273
-  - T283
-  - T315
-  - T411
-  - T421
-  - T469
-  - T501
 ---
 
 # Ending and managing a market

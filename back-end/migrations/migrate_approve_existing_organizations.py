@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Approve every organization that exists before the deploy that gates market creation (T832, ADR 0051).
+"""Approve every organization that exists before the deploy that gates market creation (T832, ADR 0052).
 
 Why: from that deploy only an approved organization creates markets (``create_owned_market``), and
 an organization is approved when it carries ``approval``. Every organization made before it is

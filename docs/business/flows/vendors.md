@@ -2,15 +2,14 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/VendorsView.vue
-  - front-end/src/components/ExportVendorsDialog.vue
-  - front-end/src/utils/vendorExport.ts
   - back-end/api/vendor_export.py
-  - front-end/src/components/GiveRolesDialog.vue
-  - front-end/src/components/DiscordRoleReport.vue
-  - front-end/src/components/ExportVendorsForm.vue
   - front-end/src/components/ColumnChecklist.vue
-verified: 2026-11-18
+  - front-end/src/components/DiscordRoleReport.vue
+  - front-end/src/components/ExportVendorsDialog.vue
+  - front-end/src/components/ExportVendorsForm.vue
+  - front-end/src/components/GiveRolesDialog.vue
+  - front-end/src/utils/vendorExport.ts
+  - front-end/src/views/VendorsView.vue
 sources:
   - wayfinding/claims-and-room/04
   - wayfinding/rejection-visibility/02
@@ -22,28 +21,17 @@ sources:
   - bug/10
   - bug/33
   - E28/F02/S02
-  - T123
   - E42/F01/S01
   - E42/F01/S02
   - E42/F01/S03
   - E42/F01/S04
   - E41/F01/S01
   - E38/F08/S02
-  - T139
   - E46/F01/S03
   - E43/F01/S03
   - E46/F01/S05
-  - T137
   - E42/F01/S05
   - E46/F01/S04
-  - T180
-  - T210
-  - T217
-  - T223
-  - T263
-  - T421
-  - T411
-  - T452
 ---
 
 # Vendors

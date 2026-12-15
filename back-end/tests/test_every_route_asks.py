@@ -7,7 +7,7 @@ method a rule serves, but ``HEAD`` and ``OPTIONS``) falls in exactly one class:
 - ``PUBLIC``: it needs no organizer session, for the reason beside it;
 - ``CALLERS_OWN``: it is about the signed-in caller alone, or lists what is filtered to them;
 - ``SITE_ADMIN``: it is Conventioner's site admin's, outside every market's and organization's
-  roles (ADR 0051), so a rule that names an organization does not scope it to that organization's
+  roles (ADR 0052), so a rule that names an organization does not scope it to that organization's
   people;
 - scoped: its rule names a market, an organization, an image or a template (``SCOPING_ARGUMENTS``),
   or it names its market in the body (``BODY_NAMES_THE_MARKET``).

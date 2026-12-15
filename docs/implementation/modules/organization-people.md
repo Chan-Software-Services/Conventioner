@@ -3,31 +3,22 @@ layer: implementation
 kind: module
 describes:
   - back-end/organization_people.py
-  - back-end/tests/test_one_writer_holds_each_place_it_judged.py
-  - back-end/tests/test_an_organizations_people_stay_one_map.py
   - back-end/tests/real_mongo/test_an_organizations_people_on_the_server.py
-  - back-end/tests/test_the_shared_organizations_fake.py
+  - back-end/tests/test_an_organizations_people_stay_one_map.py
   - back-end/tests/test_answering_an_organization_invitation.py
   - back-end/tests/test_every_module_imports_first.py
-  - front-end/src/views/ManageOrgOverlay.vue
-  - front-end/src/utils/api.ts#isOrganizationChanged
-  - front-end/src/__tests__/aChangeThatMetAnotherInAnOrganization.test.ts
-  - front-end/src/__tests__/changingAPlaceAsksFirst.test.ts
-  - front-end/src/__tests__/manageOrganizationPeople.test.ts
+  - back-end/tests/test_one_writer_holds_each_place_it_judged.py
+  - back-end/tests/test_the_shared_organizations_fake.py
   - front-end/e2e/an-organizations-people-change-place.spec.ts
   - front-end/e2e/manage-organization-opens-as-it-is.spec.ts
-  - front-end/src/__tests__/manageOrganizationReadsOnOpen.test.ts
-  - front-end/src/__tests__/manageOrganizationInvites.test.ts
   - front-end/src/__tests__/OrganizationsView.test.ts
-verified: 2026-12-15
-sources:
-  - T283
-  - T315
-  - T411
-  - T538
-  - T583
-  - T637
-  - T646
+  - front-end/src/__tests__/aChangeThatMetAnotherInAnOrganization.test.ts
+  - front-end/src/__tests__/changingAPlaceAsksFirst.test.ts
+  - front-end/src/__tests__/manageOrganizationInvites.test.ts
+  - front-end/src/__tests__/manageOrganizationPeople.test.ts
+  - front-end/src/__tests__/manageOrganizationReadsOnOpen.test.ts
+  - front-end/src/utils/api.ts#isOrganizationChanged
+  - front-end/src/views/ManageOrgOverlay.vue
 ---
 
 # The organization's people

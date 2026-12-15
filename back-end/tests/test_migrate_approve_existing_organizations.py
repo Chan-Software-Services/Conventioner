@@ -1,4 +1,4 @@
-"""The migration that approves the organizations that exist before the gate (T832, ADR 0051)
+"""The migration that approves the organizations that exist before the gate (T832, ADR 0052)
 approves each live, unapproved organization as ``existing`` with nobody as ``by``, once, with one
 history entry each; leaves an approved one and one being deleted alone; says what it would do under
 ``--dry-run`` by id and never by name, writing nothing; and a second run changes nothing."""

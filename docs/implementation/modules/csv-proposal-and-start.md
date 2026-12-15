@@ -2,15 +2,14 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/csv_proposal.py
-  - back-end/csv_start.py
+  - back-end/api/markets.py#leave_out_every_answer
+  - back-end/app.py#confirm_csv_proposal
   - back-end/app.py#csv_proposal_typesafe
   - back-end/app.py#propose_from_csv
-  - back-end/app.py#confirm_csv_proposal
-  - back-end/api/markets.py#leave_out_every_answer
+  - back-end/csv_proposal.py
+  - back-end/csv_start.py
   - back-end/tests/test_csv_proposal.py
   - front-end/src/utils/exampleColumns.ts
-verified: 2026-11-16
 sources:
   - wayfinding/the-form-started-from-a-csv/03
   - wayfinding/the-form-started-from-a-csv/05
@@ -23,11 +22,7 @@ sources:
   - E38/F02/S01
   - E38/F02/S02
   - E38/F15/S02
-  - T213
   - bug/40
-  - T263
-  - T274
-  - T502
 ---
 
 # The CSV proposal and start

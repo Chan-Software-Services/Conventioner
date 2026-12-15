@@ -2,15 +2,14 @@
 layer: implementation
 kind: module
 describes:
+  - back-end/application_write.py#_asks_nothing
   - back-end/essential_fields.py
-  - front-end/src/utils/essentialFields.ts
+  - back-end/guards.py#FormHasFieldsGuard
   - front-end/src/components/application/EssentialApplicationFields.vue
   - front-end/src/components/application/RankedChoiceInput.vue
-  - back-end/application_write.py#_asks_nothing
-  - back-end/guards.py#FormHasFieldsGuard
   - front-end/src/utils/applicationForm.ts#applicationFormError
   - front-end/src/utils/applicationForm.ts#applicationFormRefusal
-verified: 2026-11-17
+  - front-end/src/utils/essentialFields.ts
 sources:
   - wayfinding/readable-journey/02
   - wayfinding/v0-1-0/map
@@ -31,10 +30,6 @@ sources:
   - E41/F01/S01
   - E41/F01/S02
   - E38/F03/S01
-  - T123
-  - T181
-  - T263
-  - T502
 ---
 
 # Essential fields

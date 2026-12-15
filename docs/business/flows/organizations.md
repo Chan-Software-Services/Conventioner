@@ -2,40 +2,23 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/OrganizationsView.vue
+  - front-end/e2e/inviting-someone-to-an-organization.spec.ts
   - front-end/src/__tests__/OrganizationsView.test.ts
   - front-end/src/__tests__/theMarketsAndOrganizationsAtScale.test.ts
-  - front-end/e2e/inviting-someone-to-an-organization.spec.ts
-  - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/components/InvitationSent.vue
+  - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/utils/useInvitationsWaiting.ts
-verified: 2026-12-15
+  - front-end/src/views/OrganizationsView.vue
 sources:
   - E26/F06/S02
   - E26/F08/S01
   - bug/9
   - bug/37
-  - T15
   - decision/2026-10-20
   - E40/F02/S01
   - E39/F02/S01
-  - T148
   - E38/F12/S01
   - E38/F15/S01
-  - T181
-  - T204
-  - T224
-  - T217
-  - T223
-  - T283
-  - T315
-  - T352
-  - T411
-  - T469
-  - T538
-  - T637
-  - T646
-  - T832
 ---
 
 # Organizations

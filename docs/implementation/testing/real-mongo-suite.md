@@ -2,37 +2,21 @@
 layer: implementation
 kind: testing
 describes:
-  - back-end/tests/real_mongo/
-  - back-end/tests/test_the_real_mongo_harness.py
-  - back-end/tests/mongo_cases.py
-  - back-end/tests/test_the_shared_matcher.py
-  - back-end/tests/test_the_shared_applications_fake.py
-  - back-end/tests/test_the_shared_markets_fakes.py
-  - back-end/tests/test_every_order_of_a_deal.py
-  - back-end/tests/conftest.py#mongo_matches
-  - back-end/tests/conftest.py#mongo_update
-  - back-end/tests/conftest.py#mongo_project
+  - back-end/db_config.py#uri_targets
   - back-end/tests/conftest.py#FakeApplicationsCollection
   - back-end/tests/conftest.py#FakeMarketsCollection
   - back-end/tests/conftest.py#FakeSlugMarketsCollection
-  - back-end/db_config.py#uri_targets
+  - back-end/tests/conftest.py#mongo_matches
+  - back-end/tests/conftest.py#mongo_project
+  - back-end/tests/conftest.py#mongo_update
+  - back-end/tests/mongo_cases.py
+  - back-end/tests/real_mongo/
+  - back-end/tests/test_every_order_of_a_deal.py
+  - back-end/tests/test_the_real_mongo_harness.py
+  - back-end/tests/test_the_shared_applications_fake.py
+  - back-end/tests/test_the_shared_markets_fakes.py
+  - back-end/tests/test_the_shared_matcher.py
   - scripts/real-mongo-test.sh
-verified: 2026-12-15
-sources:
-  - T244
-  - T274
-  - T283
-  - T309
-  - T311
-  - T315
-  - T335
-  - T318
-  - T422
-  - T496
-  - T452
-  - T583
-  - T539
-  - T854
 ---
 
 # The real-MongoDB suite

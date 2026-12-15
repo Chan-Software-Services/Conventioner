@@ -1624,7 +1624,7 @@ class FakeOrganizations:
     """
 
     def __init__(self, *docs, approved=True):
-        """``docs`` are the organizations held. Each is approved to create markets (T832, ADR 0051)
+        """``docs`` are the organizations held. Each is approved to create markets (T832, ADR 0052)
         unless it names ``approval`` itself or ``approved`` is False, so a test of anything else
         creates its markets as before; a test of the gate says what it holds."""
         self.docs = [copy.deepcopy(dict(doc)) for doc in docs]

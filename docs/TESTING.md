@@ -3,27 +3,13 @@ layer: implementation
 kind: testing
 describes:
   - front-end/playwright.config.ts
-  - scripts/seed_fixture.sh
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
-verified: 2026-12-15
+  - scripts/seed_fixture.sh
 sources:
   - E34/F03/S02
   - E35/F02/S01
-  - T47
-  - T74
   - E41/F01/S01
-  - T200
-  - T205
-  - T263
-  - T284
-  - T311
-  - T317
-  - T381
-  - T375
-  - T349
-  - T510
-  - T612
 ---
 
 # Testing Conventioner
@@ -477,7 +463,7 @@ Connecting through the card skips Discord's approval screen under it, and connec
 
 ### The site admin, and approved organizations
 
-Only an approved organization creates markets ([ADR 0051](adr/0051-only-an-approved-organization-creates-markets.md)), and the site admin approves them.
+Only an approved organization creates markets ([ADR 0052](adr/0052-only-an-approved-organization-creates-markets.md)), and the site admin approves them.
 `docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the fixture organizer (`TEST_USER`), so on a local, worktree or CI stack an organization `TEST_USER` makes is approved as it is made.
 An organization any other account makes is not: a spec that makes one and creates a market in it calls `approveOrganization(orgId)` ([E2E seeds](implementation/testing/e2e-seeds.md#markets-require-an-organization)).
 The default is a local stack's only; a deployment sets its own ([security invariants](implementation/conventions/security-invariants.md)).

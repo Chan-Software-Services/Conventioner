@@ -3,29 +3,28 @@ layer: implementation
 kind: module
 describes:
   - back-end/api/market_actions.py
-  - back-end/api/permissions.py#user_has_permission
-  - back-end/api/permissions.py#role_reaches
-  - back-end/tests/test_every_check_names_an_action.py
-  - back-end/api/markets.py#role_action_refusals
   - back-end/api/markets.py#ARCHIVED_STILL_TAKES
-  - back-end/tests/test_every_screen_asks_the_table.py
-  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#_market_change
+  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#get_permission_history
+  - back-end/api/markets.py#hand_on_market
+  - back-end/api/markets.py#read_refused
   - back-end/api/markets.py#reset_permission
   - back-end/api/markets.py#reset_permissions
-  - back-end/api/markets.py#get_permission_history
-  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#role_action_refusals
+  - back-end/api/markets.py#set_permission
+  - back-end/api/permissions.py#market_role_of
+  - back-end/api/permissions.py#role_reaches
+  - back-end/api/permissions.py#user_has_permission
+  - back-end/tests/real_mongo/test_handing_a_market_on_on_the_server.py
+  - back-end/tests/test_a_change_records_under_the_row_it_asked.py
+  - back-end/tests/test_a_chosen_reviewer_decides.py
+  - back-end/tests/test_every_check_names_an_action.py
+  - back-end/tests/test_every_screen_asks_the_table.py
+  - back-end/tests/test_handing_a_market_on.py
+  - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/tests/test_the_market_keeps_its_own_rows.py
   - back-end/tests/test_the_organizations_default.py
-  - back-end/api/permissions.py#market_role_of
-  - back-end/tests/test_a_chosen_reviewer_decides.py
-  - back-end/api/markets.py#read_refused
-  - back-end/api/markets.py#hand_on_market
-  - back-end/tests/test_handing_a_market_on.py
-  - back-end/tests/real_mongo/test_handing_a_market_on_on_the_server.py
-  - back-end/api/markets.py#_market_change
-  - back-end/tests/test_a_change_records_under_the_row_it_asked.py
-  - back-end/tests/test_only_an_asking_writes_a_markets_history.py
-verified: 2026-11-25
 sources:
   - E39
   - E39/F01/S01
@@ -49,17 +48,6 @@ sources:
   - E38/F10/S01
   - E46/F01/S05
   - E38/F12/S01
-  - T181
-  - T224
-  - T217
-  - T263
-  - T274
-  - T283
-  - T315
-  - T422
-  - T352
-  - T496
-  - T538
 ---
 
 # The market's actions

@@ -5,7 +5,7 @@ import { ensureVerifiedUser } from './verifiedUser';
 import { approveOrganization } from './approveOrganization';
 
 /**
- * An approval link (T832, ADR 0051), made as the site admin makes one, for a state a screen sweep
+ * An approval link (T832, ADR 0052), made as the site admin makes one, for a state a screen sweep
  * opens: the Approvals page with a link waiting, and the link page with a link behind it. The
  * spec that walks the whole journey reads its link from the dialog that shows it, as a person
  * would copy it; this reads it from the answer, since a sweep walks a state, not the way to it.

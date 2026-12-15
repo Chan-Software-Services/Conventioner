@@ -1,4 +1,4 @@
-"""Approval links: the site admin makes one, a club redeems it once (T832, ADR 0051).
+"""Approval links: the site admin makes one, a club redeems it once (T832, ADR 0052).
 
 The site admin makes a link and is shown its address once; the token is kept only as its hash. A
 signed-in owner or admin of an organization (or of none yet, naming a new one) redeems it to

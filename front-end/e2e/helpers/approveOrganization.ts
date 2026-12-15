@@ -2,7 +2,7 @@ import { expect, request as apiRequest } from '@playwright/test';
 import { BACKEND_URL, TEST_USER } from '../fixtures';
 
 /**
- * Approve an organization (T832, ADR 0051), as the site admin does: only an approved organization
+ * Approve an organization (T832, ADR 0052), as the site admin does: only an approved organization
  * creates markets, and an organization an account other than `TEST_USER` makes is not approved as
  * it is made. Every local, worktree and CI stack names `TEST_USER`, the fixture organizer, the site
  * admin (`SITE_ADMIN_EMAILS` in `docker-compose.yml`), so this signs in as them on a request

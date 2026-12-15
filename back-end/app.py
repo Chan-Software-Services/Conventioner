@@ -373,7 +373,7 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
     address, and one caller's limit is the only place it ever shows. The site admin's list,
     ``SITE_ADMIN_EMAILS``, is optional, but an entry that is not an address is refused here, naming
     its position and never its text: a typo would otherwise leave the one person who approves
-    organizations without the power to, and nothing would say why (T832, ADR 0051). As with the
+    organizations without the power to, and nothing would say why (T832, ADR 0052). As with the
     market-key migration above, an unknown state is never taken for a safe one: it fails at boot,
     naming the variables, rather than in production, naming nothing.
 
@@ -772,7 +772,7 @@ def get_organizations() -> Response:
 @app.route('/site-admin/organizations', methods=['GET'])
 @login_required
 def site_admin_organizations() -> Response:
-    """Every organization, with whether it is approved: the site admin's Approvals page (ADR 0051)."""
+    """Every organization, with whether it is approved: the site admin's Approvals page (ADR 0052)."""
     return jsonify({
         "organizations": SiteAdminOrganizations.list_organizations(authenticated_email())}), 200
 

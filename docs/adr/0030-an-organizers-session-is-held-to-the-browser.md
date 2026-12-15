@@ -2,12 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/app.py#browser_identifier
   - back-end/app.py#RefusingLoginManager
+  - back-end/app.py#browser_identifier
   - back-end/tests/test_a_changed_network_keeps_the_session.py
-verified: 2026-11-14
-sources:
-  - T318
 status: accepted
 ---
 

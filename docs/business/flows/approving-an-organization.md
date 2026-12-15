@@ -2,16 +2,13 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/ApprovalsView.vue
-  - front-end/src/views/ApprovalLinkView.vue
-  - front-end/src/utils/siteAdmin.ts
-  - front-end/src/__tests__/ApprovalsView.test.ts
-  - front-end/src/__tests__/ApprovalLinkView.test.ts
-  - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
   - front-end/e2e/an-approval-link-lets-a-club-create-markets.spec.ts
-verified: 2026-12-15
-sources:
-  - T832
+  - front-end/src/__tests__/ApprovalLinkView.test.ts
+  - front-end/src/__tests__/ApprovalsView.test.ts
+  - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
+  - front-end/src/utils/siteAdmin.ts
+  - front-end/src/views/ApprovalLinkView.vue
+  - front-end/src/views/ApprovalsView.vue
 ---
 
 # Approving an organization

@@ -4,17 +4,9 @@ kind: adr
 describes:
   - back-end/history.py
   - back-end/migrations/migrate_placement_history.py
-verified: 2026-12-15
 sources:
   - E40/F01/S01
   - E40/F02/S01
-  - T92
-  - T224
-  - T283
-  - T316
-  - T318
-  - T422
-  - T452
 status: accepted
 ---
 
@@ -40,7 +32,7 @@ Flags added since sit beside those shapes and are absent on every entry written 
 **A market change's action is an [E39 action](../implementation/modules/market-actions.md) id**, the verb the write's check asked, with a finer kind beside it where one action covers several changes, so "may this person take this action" and "this person took this action" share one vocabulary; an organization's own change uses one of the history's own verbs, since an organization has no table, but for a market deleted from it, which keeps the table's `delete-market`.
 A market change no row asks uses one of the history's own verbs too: `apply` for an applicant's own change, and `review_state_migrated` for the deal of what the application status migration marked ([the migration](../implementation/data/application-document.md#the-migration)).
 The placement history's sharp edges hold for every entry: structured, never a sentence (the wording is the screen's); a run is one entry; writing an entry never fails the change it records; the history is deleted with its market or organization.
-An organization's approval to create markets is one of its own changes, the action `approve-organization` ([ADR 0051](0051-only-an-approved-organization-creates-markets.md)).
+An organization's approval to create markets is one of its own changes, the action `approve-organization` ([ADR 0052](0052-only-an-approved-organization-creates-markets.md)).
 
 What stays where it is:
 

@@ -2,17 +2,15 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/placements.py#has_applied
   - back-end/api/placements.py#_applicant_address
+  - back-end/api/placements.py#has_applied
   - front-end/src/utils/placementChange.ts#groupCandidates
   - front-end/src/utils/placementChange.ts#notApprovedWarning
-verified: 2026-11-03
 sources:
   - wayfinding/rejection-visibility/02
   - E36/F02/S01
   - E36/F02/S02
   - E36/F02/S03
-  - T452
 ---
 
 # A seat only for an applicant

@@ -2,13 +2,12 @@
 layer: business
 kind: rule
 describes:
-  - back-end/placement_reasons.py#PlacementReason
-  - back-end/placement_reasons.py#unplaced_dates
-  - back-end/placement_reasons.py#_reason_for
   - back-end/guards.py#NoAskedForTierWithoutTablesGuard
-  - front-end/src/utils/placementReason.ts
+  - back-end/placement_reasons.py#PlacementReason
+  - back-end/placement_reasons.py#_reason_for
+  - back-end/placement_reasons.py#unplaced_dates
   - front-end/src/components/VendorDateCard.vue
-verified: 2026-11-03
+  - front-end/src/utils/placementReason.ts
 sources:
   - wayfinding/readable-journey/04
   - wayfinding/readable-journey/map
@@ -18,7 +17,6 @@ sources:
   - E31/F01/S01
   - E41/F01/S02
   - bug/33
-  - T263
 ---
 
 # Why a vendor was not placed

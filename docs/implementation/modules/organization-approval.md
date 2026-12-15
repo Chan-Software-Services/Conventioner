@@ -2,29 +2,26 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/organization_approval.py
-  - back-end/approval_links.py
-  - back-end/site_admin.py
-  - back-end/api/site_admin_organizations.py
-  - back-end/api/organizations.py#create_organization
-  - back-end/api/organizations.py#judged_new_name
-  - back-end/api/organizations.py#get_organizations_for_user
   - back-end/api/markets.py#create_owned_market
+  - back-end/api/organizations.py#create_organization
+  - back-end/api/organizations.py#get_organizations_for_user
+  - back-end/api/organizations.py#judged_new_name
+  - back-end/api/site_admin_organizations.py
   - back-end/api/users.py#check_session
+  - back-end/approval_links.py
   - back-end/migrations/migrate_approve_existing_organizations.py
+  - back-end/organization_approval.py
   - back-end/seed_test_markets.py#_test_organization
-  - back-end/tests/test_organization_approval.py
-  - back-end/tests/test_approval_links.py
+  - back-end/site_admin.py
   - back-end/tests/real_mongo/test_approval_links_on_the_server.py
+  - back-end/tests/test_approval_links.py
   - back-end/tests/test_migrate_approve_existing_organizations.py
-verified: 2026-12-16
-sources:
-  - T832
+  - back-end/tests/test_organization_approval.py
 ---
 
 # Organization approval
 
-Only an approved organization creates markets ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+Only an approved organization creates markets ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
 The screens that use it are [approving an organization](../../business/flows/approving-an-organization.md).
 This node is how the back end keeps it: the field, its writers, the gate, the site admin and the routes.
 
@@ -81,7 +78,7 @@ An organization that is not live answers 404 "Organization not found".
 ## Approval links
 
 [`approval_links.py`](../../../back-end/approval_links.py) owns the `approval_links` collection: one record per link, `{id, token_hash, made_by, made_at, expires_at, redeemed?}`.
-The site admin makes a link, and a club redeems it once to approve one organization of theirs ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+The site admin makes a link, and a club redeems it once to approve one organization of theirs ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
 
 **The token is shown once and kept as a hash.**
 `make` draws `secrets.token_urlsafe(32)`, stores only `account_secrets.hash_link(token)` and answers `{id, url, endsAt}` with the token in the url's fragment (`/organizations/approval#<token>`), so it reaches no server log.

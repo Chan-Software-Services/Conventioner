@@ -2,15 +2,14 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/guards.py
-  - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#take_move
   - back-end/api/markets.py#apply_phase_transition
+  - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#finalization_update
+  - back-end/api/markets.py#take_move
   - back-end/app.py#transition_market
+  - back-end/guards.py
   - front-end/src/components/BlockerPanel.vue
   - front-end/src/utils/blockerLink.ts
-verified: 2026-12-15
 sources:
   - wayfinding/readable-journey/01
   - E03/F03
@@ -22,20 +21,7 @@ sources:
   - E05
   - E32/F03/S03
   - E36/F04/S02
-  - T45
   - E38/F04/S01
-  - T142
-  - T202
-  - T207
-  - T205
-  - T206
-  - T263
-  - T274
-  - T257
-  - T277
-  - T316
-  - T315
-  - T422
 ---
 
 # The guards and the phase move

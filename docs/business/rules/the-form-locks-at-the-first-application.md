@@ -2,13 +2,12 @@
 layer: business
 kind: rule
 describes:
+  - back-end/api/markets.py#ApplicationFormLockedError
   - back-end/api/markets.py#application_form_lock_reason
   - back-end/api/markets.py#prepared_application_form
   - back-end/api/markets.py#save_application_form
-  - back-end/api/markets.py#ApplicationFormLockedError
   - back-end/guards.py#NoApplicationsYetGuard
   - front-end/e2e/helpers/seedApplication.ts
-verified: 2026-11-17
 sources:
   - wayfinding/real-market-readiness/05
   - wayfinding/the-order-of-the-work/07

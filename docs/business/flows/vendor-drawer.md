@@ -2,10 +2,9 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/VendorDiscordOffer.vue
   - front-end/src/components/VendorDrawer.vue
   - front-end/src/utils/vendorDrawer.ts
-  - front-end/src/components/VendorDiscordOffer.vue
-verified: 2026-11-11
 sources:
   - brain-dump/2026-10-19#13
   - brain-dump/2026-10-19#14
@@ -27,19 +26,10 @@ sources:
   - E40/F01/S04
   - E38/F06/S01
   - E38/F07/S02
-  - T123
-  - T139
   - E44/F01/S01
   - E44/F01/S02
   - E46/F01/S05
   - E38/F13/S01
-  - T180
-  - T211
-  - T224
-  - T263
-  - T422
-  - T411
-  - T452
 ---
 
 # The vendor drawer

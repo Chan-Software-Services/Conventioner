@@ -92,7 +92,7 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         "markets": [],
         "theme": None
     }
-    # A site admin's organization is approved in the same insert (T832, ADR 0051): there is no
+    # A site admin's organization is approved in the same insert (T832, ADR 0052): there is no
     # moment it exists unapproved for them to approve.
     if SiteAdmin.is_site_admin(owner_email):
         org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(

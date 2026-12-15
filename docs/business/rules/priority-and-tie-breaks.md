@@ -2,13 +2,12 @@
 layer: business
 kind: rule
 describes:
-  - back-end/assignment/assignment.py#MarketAssignment.sort_vendors
-  - back-end/assignment/assignment.py#MarketAssignment._rule_score
   - back-end/assignment/assignment.py#MarketAssignment._arranged_score
   - back-end/assignment/assignment.py#MarketAssignment._magnitude_score
+  - back-end/assignment/assignment.py#MarketAssignment._rule_score
+  - back-end/assignment/assignment.py#MarketAssignment.sort_vendors
   - back-end/csv_import.py#orders_by_submitted_at
   - front-end/src/components/elements/ElementAssignmentPriority.vue
-verified: 2026-11-09
 sources:
   - wayfinding/v0-1-0/02
   - wayfinding/v0-1-0/03
@@ -17,9 +16,6 @@ sources:
   - E02
   - brain-dump/2026-10-19#17
   - E34/F05/S01
-  - T211
-  - T223
-  - T253
 ---
 
 # Priority and tie-breaks

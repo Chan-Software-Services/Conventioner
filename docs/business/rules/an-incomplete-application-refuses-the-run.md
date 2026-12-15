@@ -5,14 +5,12 @@ describes:
   - back-end/assignment/assignment.py#IncompleteApplicationsError
   - back-end/assignment/assignment.py#solver_vendors_for
   - back-end/assignment/assignment.py#vendors_to_show
-  - back-end/essential_fields.py#asked_essential_keys
   - back-end/essential_fields.py#REQUIRED_ESSENTIAL_KEYS
-verified: 2026-10-31
+  - back-end/essential_fields.py#asked_essential_keys
 sources:
   - wayfinding/v0-1-0/02
   - E02
   - bug/42
-  - T139
 ---
 
 # An incomplete application refuses the run

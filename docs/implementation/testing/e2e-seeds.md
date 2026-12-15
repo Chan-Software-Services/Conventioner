@@ -2,40 +2,39 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/helpers/seeds.ts#loginViaApi
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
-  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
-  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
-  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
-  - front-end/e2e/helpers/seedAssignedMarket.ts
-  - front-end/e2e/helpers/seedPhaseMarket.ts
-  - front-end/e2e/helpers/seedDraftMarket.ts
-  - front-end/e2e/helpers/seedApplicantMarket.ts
-  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
-  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
-  - front-end/e2e/helpers/seedApplication.ts#insertApplications
-  - front-end/e2e/helpers/seedTheScreens.ts
-  - front-end/e2e/helpers/verifiedUser.ts
-  - front-end/e2e/helpers/backendScript.ts
   - back-end/create_test_user.py
-  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/approveOrganization.ts
+  - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
+  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/grantMarketRole.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
-  - front-end/e2e/helpers/seedPeopleAtScale.ts
-  - front-end/e2e/helpers/seedMarketAtScale.ts
-  - front-end/e2e/helpers/seeds.ts#seedLayout
-  - front-end/e2e/helpers/seeds.ts#startLayout
-  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
-  - front-end/e2e/helpers/seeds.ts#recordCheckIns
-  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
-  - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
-  - front-end/e2e/helpers/grantMarketRole.ts
-  - front-end/e2e/helpers/approveOrganization.ts
-verified: 2026-12-15
+  - front-end/e2e/helpers/seedApplicantMarket.ts
+  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
+  - front-end/e2e/helpers/seedApplication.ts#insertApplications
+  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
+  - front-end/e2e/helpers/seedAssignedMarket.ts
+  - front-end/e2e/helpers/seedDraftMarket.ts
+  - front-end/e2e/helpers/seedMarketAtScale.ts
+  - front-end/e2e/helpers/seedMarketDayMap.ts
+  - front-end/e2e/helpers/seedPeopleAtScale.ts
+  - front-end/e2e/helpers/seedPhaseMarket.ts
+  - front-end/e2e/helpers/seedTheScreens.ts
+  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
+  - front-end/e2e/helpers/seeds.ts#loginViaApi
+  - front-end/e2e/helpers/seeds.ts#recordCheckIns
+  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
+  - front-end/e2e/helpers/seeds.ts#seedLayout
+  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
+  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
+  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
+  - front-end/e2e/helpers/seeds.ts#startLayout
+  - front-end/e2e/helpers/verifiedUser.ts
 sources:
   - E02
   - E11/F01/S01
@@ -43,31 +42,9 @@ sources:
   - E31/F01/S01
   - E35/F02/S02
   - E36/F04/S02
-  - T15
-  - T45
-  - T79
   - E41/F01/S01
   - E43/F01/S03
-  - T142
-  - T148
   - E38/F12/S01
-  - T181
-  - T206
-  - T204
-  - T223
-  - T234
-  - T251
-  - T263
-  - T274
-  - T257
-  - T201
-  - T318
-  - T277
-  - T316
-  - T422
-  - T411
-  - T496
-  - T568
 ---
 
 # E2E seeds
@@ -102,7 +79,7 @@ Such a spec takes the account off again with `removeFromOrganization(orgId, emai
 A spec whose subject is a layout under that list seeds its market in an organization of its own, as `the-markets-history.spec.ts` does.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
-`POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+`POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
 `docker-compose.yml` names `e2e@example.com`, `TEST_USER`, the site admin ([E2E on a stack](../../TESTING.md#the-site-admin-and-approved-organizations)), so every organization `TEST_USER` makes, the seed's included, is approved at once and its specs need nothing.
 An organization any other account makes is not, so a spec that makes one as another account and creates a market in it calls `approveOrganization(orgId)` ([`helpers/approveOrganization.ts`](../../../front-end/e2e/helpers/approveOrganization.ts)) between the two.
 It signs in as `TEST_USER` on a request context of its own, never the caller's (a sign-in ends the one that context held), sends `PUT /site-admin/organizations/<id>/approval`, and disposes of the context; approving twice changes nothing, so it is safe to repeat.

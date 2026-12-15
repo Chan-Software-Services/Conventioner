@@ -1464,7 +1464,7 @@ def _address_taken(name: str) -> str:
     return "Another market already has this name."
 
 
-#: Said to anyone creating a market in an organization that is not approved (ADR 0051).
+#: Said to anyone creating a market in an organization that is not approved (ADR 0052).
 ONLY_APPROVED_CREATE_MARKETS = "Only approved organizations create markets."
 
 
@@ -1487,7 +1487,7 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     refusal = organization_refusal(owner.email, data.get("organization_id"))
     if refusal:
         raise BadRequestError(refusal)
-    # The gate (T832, ADR 0051): only an approved organization creates markets. Here and nowhere
+    # The gate (T832, ADR 0052): only an approved organization creates markets. Here and nowhere
     # else, so a market it already holds keeps its upload and its run when its approval is revoked.
     # An organization that began deleting since the check above is not refused here: it is not
     # unapproved but gone, and the write below takes the market back as it does for any deletion.

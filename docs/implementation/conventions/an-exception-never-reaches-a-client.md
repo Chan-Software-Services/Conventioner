@@ -2,130 +2,110 @@
 layer: implementation
 kind: convention
 describes:
-  - back-end/client_errors.py
-  - back-end/utils/request_body.py#json_object
-  - back-end/tests/test_an_exception_never_reaches_a_client.py
-  - back-end/app.py#get_assigned_market
-  - back-end/app.py#get_assignment_statistics
-  - back-end/app.py#get_assignment_csv
-  - back-end/app.py#export_vendors
-  - back-end/app.py#preview_vendor_export
-  - back-end/app.py#get_market_tables
-  - back-end/app.py#get_organizations
-  - back-end/app.py#create_organization
-  - back-end/app.py#get_organization
-  - back-end/app.py#get_organization_history
-  - back-end/app.py#update_organization
-  - back-end/app.py#organization_deletion_preview
-  - back-end/app.py#delete_organization
-  - back-end/app.py#invite_to_organization
-  - back-end/app.py#remove_org_user
-  - back-end/app.py#transfer_org_ownership
+  - back-end/api/added_vendors.py#AddVendorRefused
+  - back-end/api/applicant_auth.py#_send_code_email
+  - back-end/api/applicant_auth.py#request_login_code
+  - back-end/api/applicants.py#list_market_applications
+  - back-end/api/markets.py#_load_market_for
+  - back-end/api/markets.py#_load_organization_context
+  - back-end/api/markets.py#_log_unreadable_market
+  - back-end/api/markets.py#create_owned_market
+  - back-end/api/markets.py#parsed_application_form
+  - back-end/api/markets.py#take_move
+  - back-end/api/placements.py#AssignPhaseError
+  - back-end/api/vendor_export.py#ExportInvalid
+  - back-end/app.py#_door_write
   - back-end/app.py#_named_market_role
-  - back-end/app.py#invite_to_market
-  - back-end/app.py#remove_market_role
-  - back-end/app.py#update_market_role
-  - back-end/app.py#get_market
-  - back-end/app.py#get_markets_by_owner_email
-  - back-end/app.py#create_market
-  - back-end/app.py#rename_market
-  - back-end/app.py#save_plan
-  - back-end/app.py#get_vendor_notes
-  - back-end/app.py#save_vendor_note
-  - back-end/app.py#mark_vendor_request_handled
-  - back-end/app.py#save_review_highlights
-  - back-end/app.py#save_rejection_rules
-  - back-end/app.py#delete_market
-  - back-end/app.py#set_applications_stopped
-  - back-end/app.py#save_application_form
-  - back-end/app.py#get_application_form
   - back-end/app.py#_named_phase
-  - back-end/app.py#transition_market
-  - back-end/app.py#pending_offers_count
-  - back-end/app.py#run_assignment
+  - back-end/app.py#_named_status
   - back-end/app.py#add_vendor
-  - back-end/app.py#write_placement
-  - back-end/app.py#get_history
-  - back-end/app.py#swap_placements
-  - back-end/app.py#remove_placement
   - back-end/app.py#applicant_login_request_code
   - back-end/app.py#applicant_login_verify_code
-  - back-end/app.py#public_get_application_form
-  - back-end/app.py#public_get_applicant_application
-  - back-end/app.py#public_save_applicant_application
+  - back-end/app.py#confirm_csv_proposal
+  - back-end/app.py#create_market
+  - back-end/app.py#create_organization
+  - back-end/app.py#delete_market
+  - back-end/app.py#delete_organization
+  - back-end/app.py#export_vendors
+  - back-end/app.py#get_application_form
+  - back-end/app.py#get_assigned_market
+  - back-end/app.py#get_assignment_csv
+  - back-end/app.py#get_assignment_statistics
+  - back-end/app.py#get_history
+  - back-end/app.py#get_market
+  - back-end/app.py#get_market_attendance
+  - back-end/app.py#get_market_tables
+  - back-end/app.py#get_markets_by_owner_email
+  - back-end/app.py#get_organization
+  - back-end/app.py#get_organization_history
+  - back-end/app.py#get_organizations
+  - back-end/app.py#get_vendor_notes
+  - back-end/app.py#hold_for_review
+  - back-end/app.py#import_applications
+  - back-end/app.py#inspect_application_import
+  - back-end/app.py#invite_to_market
+  - back-end/app.py#invite_to_organization
   - back-end/app.py#list_market_applications
-  - back-end/app.py#_named_status
+  - back-end/app.py#mark_vendor_request_handled
+  - back-end/app.py#next_for_review
+  - back-end/app.py#organization_deletion_preview
+  - back-end/app.py#pending_offers_count
+  - back-end/app.py#preview_application_import
+  - back-end/app.py#preview_vendor_export
+  - back-end/app.py#propose_from_csv
+  - back-end/app.py#public_get_applicant_application
+  - back-end/app.py#public_get_application_form
+  - back-end/app.py#public_save_applicant_application
+  - back-end/app.py#publish_market_results
+  - back-end/app.py#reassign_follow_up
+  - back-end/app.py#remove_market_role
+  - back-end/app.py#remove_org_user
+  - back-end/app.py#remove_placement
+  - back-end/app.py#rename_market
   - back-end/app.py#review_application
   - back-end/app.py#review_selection
-  - back-end/app.py#next_for_review
-  - back-end/app.py#hold_for_review
-  - back-end/app.py#reassign_follow_up
-  - back-end/app.py#propose_from_csv
-  - back-end/app.py#confirm_csv_proposal
-  - back-end/app.py#inspect_application_import
-  - back-end/app.py#preview_application_import
-  - back-end/app.py#import_applications
-  - back-end/app.py#publish_market_results
-  - back-end/app.py#get_market_attendance
-  - back-end/app.py#_door_write
-  - back-end/api/markets.py#_load_market_for
-  - back-end/api/markets.py#parsed_application_form
-  - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#_log_unreadable_market
-  - back-end/api/markets.py#_load_organization_context
-  - back-end/application_write.py#_field_answer
-  - back-end/csv_import.py#parse_csv
-  - back-end/csv_start.py#confirm
-  - back-end/api/applicants.py#list_market_applications
-  - back-end/api/added_vendors.py#AddVendorRefused
-  - back-end/api/vendor_export.py#ExportInvalid
-  - back-end/api/placements.py#AssignPhaseError
-  - back-end/csv_start.py#ConfirmRefused
-  - back-end/seed_test_markets.py#main
-  - front-end/src/utils/api.ts
-  - front-end/src/utils/download.ts#downloadErrorMessage
-  - front-end/src/components/ReadFailed.vue
-  - front-end/src/utils/signInNext.ts
-  - front-end/src/utils/sessionEnded.ts
-  - front-end/src/utils/pageFailed.ts
-  - front-end/e2e/a-failure-says-what-to-do.spec.ts
+  - back-end/app.py#run_assignment
+  - back-end/app.py#save_application_form
+  - back-end/app.py#save_plan
+  - back-end/app.py#save_rejection_rules
+  - back-end/app.py#save_review_highlights
+  - back-end/app.py#save_vendor_note
+  - back-end/app.py#set_applications_stopped
+  - back-end/app.py#swap_placements
+  - back-end/app.py#transfer_org_ownership
+  - back-end/app.py#transition_market
+  - back-end/app.py#update_market_role
+  - back-end/app.py#update_organization
   - back-end/app.py#vendor_check_in
   - back-end/app.py#vendor_undo_check_in
-  - back-end/api/applicant_auth.py#_send_code_email
-  - back-end/utils/email.py#send_mail
-  - back-end/tests/test_account_emails_log_no_address.py
-  - back-end/api/applicant_auth.py#request_login_code
-  - back-end/api/markets.py#take_move
-  - back-end/tests/test_captcha.py
-  - front-end/e2e/a-request-too-large-to-carry.spec.ts
-  - back-end/host_limits.py
-  - back-end/tests/test_the_hosts_request_limit.py
+  - back-end/app.py#write_placement
   - back-end/application_status.py#_upsert
+  - back-end/application_write.py#_field_answer
+  - back-end/client_errors.py
+  - back-end/csv_import.py#parse_csv
+  - back-end/csv_start.py#ConfirmRefused
+  - back-end/csv_start.py#confirm
+  - back-end/host_limits.py
+  - back-end/seed_test_markets.py#main
+  - back-end/tests/test_account_emails_log_no_address.py
+  - back-end/tests/test_an_exception_never_reaches_a_client.py
+  - back-end/tests/test_captcha.py
   - back-end/tests/test_no_log_line_carries_an_exceptions_message.py
+  - back-end/tests/test_the_hosts_request_limit.py
   - back-end/utils/captcha.py#captcha_passes
-verified: 2026-12-15
+  - back-end/utils/email.py#send_mail
+  - back-end/utils/request_body.py#json_object
+  - front-end/e2e/a-failure-says-what-to-do.spec.ts
+  - front-end/e2e/a-request-too-large-to-carry.spec.ts
+  - front-end/src/components/ReadFailed.vue
+  - front-end/src/utils/api.ts
+  - front-end/src/utils/download.ts#downloadErrorMessage
+  - front-end/src/utils/pageFailed.ts
+  - front-end/src/utils/sessionEnded.ts
+  - front-end/src/utils/signInNext.ts
 sources:
-  - T74
   - E41/F01/S01
-  - T139
   - E38/F11/S01
-  - T161
-  - T181
-  - T224
-  - T253
-  - T254
-  - T251
-  - T263
-  - T273
-  - T274
-  - T311
-  - T315
-  - T318
-  - T335
-  - T422
-  - T507
-  - T584
-  - T539
 ---
 
 # An exception never reaches a client

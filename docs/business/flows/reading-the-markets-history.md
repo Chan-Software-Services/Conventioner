@@ -2,24 +2,22 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/components/MarketHistory.vue
-  - front-end/src/components/AssignmentHistoryDialog.vue
-  - front-end/src/components/HistorySection.vue
-  - front-end/src/components/HistoryEntries.vue
-  - front-end/src/components/PagedList.vue
-  - front-end/src/utils/useHistoryPages.ts
-  - front-end/src/utils/marketHistory.ts
-  - front-end/src/utils/addressParts.ts
-  - front-end/src/components/EmailAddress.vue
-  - front-end/e2e/the-markets-history.spec.ts
   - front-end/e2e/an-address-breaks-only-before-its-at.spec.ts
+  - front-end/e2e/the-markets-history.spec.ts
+  - front-end/src/components/AssignmentHistoryDialog.vue
+  - front-end/src/components/EmailAddress.vue
+  - front-end/src/components/HistoryEntries.vue
+  - front-end/src/components/HistorySection.vue
+  - front-end/src/components/MarketHistory.vue
+  - front-end/src/components/PagedList.vue
+  - front-end/src/utils/addressParts.ts
   - front-end/src/utils/historyReaders/
+  - front-end/src/utils/marketHistory.ts
   - front-end/src/utils/personChoice.ts
-verified: 2026-12-15
+  - front-end/src/utils/useHistoryPages.ts
 sources:
   - E40/F01/S03
   - E40/F01/S04
-  - T92
   - E41/F01/S02
   - E38/F06/S01
   - E38/F07/S02
@@ -30,23 +28,7 @@ sources:
   - E38/F10/S01
   - E46/F01/S05
   - E46/F01/S04
-  - T137
   - E38/F13/S01
-  - T181
-  - T223
-  - T224
-  - T263
-  - T257
-  - T283
-  - T277
-  - T316
-  - T315
-  - T335
-  - T318
-  - T422
-  - T496
-  - T452
-  - T832
 ---
 
 # Reading the market's history

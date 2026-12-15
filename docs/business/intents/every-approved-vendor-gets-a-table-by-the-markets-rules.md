@@ -1,14 +1,12 @@
 ---
 layer: business
 kind: intent
-verified: 2026-11-10
 sources:
   - E02
   - E11
   - E12
   - E22
   - E27
-  - T263
 ---
 
 # Every approved vendor gets a table by the market's rules

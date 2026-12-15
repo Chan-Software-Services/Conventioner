@@ -1,4 +1,4 @@
-"""Conventioner's site admin: the people who approve organizations (T832, ADR 0051).
+"""Conventioner's site admin: the people who approve organizations (T832, ADR 0052).
 
 The site admin is not a role. It is a short list of addresses the deployment names in
 ``SITE_ADMIN_EMAILS`` (commas between addresses), outside the organization and market permission

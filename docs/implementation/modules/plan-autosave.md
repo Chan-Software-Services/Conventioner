@@ -4,17 +4,12 @@ kind: module
 describes:
   - front-end/src/utils/useAutosave.ts
   - front-end/src/views/MarketSetupView.vue
-verified: 2026-11-17
 sources:
-  - T271
-  - T244
   - E21/F02/S02
   - E26/F04/S01
   - E43/F01/S01
   - bug/25
   - bug/30
-  - T274
-  - T420
 ---
 
 # The autosave of the plan, a layout, the review lists and the form tab

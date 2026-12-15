@@ -3,10 +3,6 @@ layer: implementation
 kind: adr
 describes:
   - front-end/src/utils/useServerRead.ts#readStep
-verified: 2026-11-17
-sources:
-  - T277
-  - T421
 status: accepted
 ---
 

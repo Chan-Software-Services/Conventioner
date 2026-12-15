@@ -3,18 +3,12 @@ layer: business
 kind: flow
 describes:
   - front-end/src/views/NewMarketOverlay.vue
-verified: 2026-12-15
 sources:
   - E24/F03
   - E26/F08
   - E31/F03/S01
   - bug/42
   - bug/46
-  - T273
-  - T263
-  - T282
-  - T411
-  - T832
 ---
 
 # Creating a market

@@ -2,22 +2,18 @@
 layer: business
 kind: rule
 describes:
-  - back-end/essential_fields.py#display_name
   - back-end/api/applications.py#vendor_names_for_market
-  - front-end/src/utils/vendorIdentity.ts
+  - back-end/essential_fields.py#display_name
   - front-end/src/components/VendorIdentity.vue
-verified: 2026-11-05
+  - front-end/src/utils/vendorIdentity.ts
 sources:
   - wayfinding/readable-journey/02
   - wayfinding/the-order-of-the-work/04
   - E13
   - E19/F02/S01
-  - T318
   - E35/F03/S02
   - E19
   - E38/F03/S01
-  - T123
-  - T502
 ---
 
 # A vendor is called by their chosen name

@@ -4,9 +4,6 @@ kind: adr
 describes:
   - back-end/organization_approval.py
   - back-end/site_admin.py
-verified: 2026-12-15
-sources:
-  - T832
 status: accepted
 ---
 

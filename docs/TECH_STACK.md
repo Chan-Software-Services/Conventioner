@@ -2,25 +2,14 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/requirements.txt
-  - back-end/requirements.in
-  - back-end/requirements-audit.in
-  - scripts/lock-backend-requirements.sh
-  - front-end/package.json
   - .nvmrc
+  - back-end/requirements-audit.in
+  - back-end/requirements.in
+  - back-end/requirements.txt
   - docker-compose.yml
+  - front-end/package.json
   - front-end/vite.config.ts
-verified: 2026-12-15
-sources:
-  - T254
-  - T251
-  - T263
-  - T273
-  - T317
-  - T345
-  - T588
-  - T584
-  - T582
+  - scripts/lock-backend-requirements.sh
 ---
 
 # Technology Stack

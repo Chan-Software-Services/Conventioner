@@ -1,5 +1,5 @@
 """Single owner of the ``approval_links`` collection: the one-time links by which the site admin
-approves a club's organization (T832, ADR 0051).
+approves a club's organization (T832, ADR 0052).
 
 **A link is a bearer secret.** The site admin makes one (``make``) and is shown its address once,
 ``<FRONTEND_URL>/organizations/approval#<token>``. Whoever holds it, signed in, approves one

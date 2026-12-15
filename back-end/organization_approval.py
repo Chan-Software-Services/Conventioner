@@ -1,4 +1,4 @@
-"""An organization's approval to create markets, and its writer for every change after creation (T832, ADR 0051).
+"""An organization's approval to create markets, and its writer for every change after creation (T832, ADR 0052).
 
 Only an approved organization creates markets (``api.markets.create_owned_market``). An
 organization is approved when it carries ``approval``, ``{at, by, via, link_id?}``: ``at`` the

@@ -2,37 +2,27 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/fixtures/test-floorplan.png
-  - front-end/e2e/the-layout-takes-the-same-zone.spec.ts
-  - front-end/e2e/the-layout-draws-as-a-map.spec.ts
-  - front-end/e2e/the-layout-page-draws-its-floorplan-in-step.spec.ts
-  - front-end/e2e/pages/LayoutPage.ts
-  - front-end/e2e/a-table-moves-by-pointer.spec.ts
-  - front-end/e2e/a-layout-saves-once.spec.ts
-  - front-end/e2e/numbers-follow-the-rules.spec.ts
-  - front-end/e2e/a-table-moves-by-keyboard.spec.ts
-  - front-end/e2e/rows-and-areas-fill-a-hall.spec.ts
   - front-end/e2e/a-layout-after-draft.spec.ts
-  - front-end/e2e/a-layout-on-a-phone.spec.ts
-  - front-end/e2e/the-layout-exports-a-png.spec.ts
-  - front-end/e2e/helpers/tableShapes.ts
   - front-end/e2e/a-layout-is-the-plans-tables.spec.ts
+  - front-end/e2e/a-layout-on-a-phone.spec.ts
+  - front-end/e2e/a-layout-saves-once.spec.ts
+  - front-end/e2e/a-table-moves-by-keyboard.spec.ts
+  - front-end/e2e/a-table-moves-by-pointer.spec.ts
+  - front-end/e2e/fixtures/test-floorplan.png
+  - front-end/e2e/helpers/tableShapes.ts
+  - front-end/e2e/numbers-follow-the-rules.spec.ts
+  - front-end/e2e/pages/LayoutPage.ts
+  - front-end/e2e/rows-and-areas-fill-a-hall.spec.ts
+  - front-end/e2e/the-layout-draws-as-a-map.spec.ts
+  - front-end/e2e/the-layout-exports-a-png.spec.ts
+  - front-end/e2e/the-layout-page-draws-its-floorplan-in-step.spec.ts
   - front-end/e2e/the-layout-page-holds-still.spec.ts
-verified: 2026-11-12
+  - front-end/e2e/the-layout-takes-the-same-zone.spec.ts
 sources:
-  - T422
   - bug/38
   - E26/F09/S01
   - E21/F02/S03
-  - T45
   - E38/F01/S01
-  - T205
-  - T217
-  - T221
-  - T263
-  - T271
-  - T272
-  - T257
 ---
 
 # The layout's E2E
