@@ -3,12 +3,8 @@ layer: implementation
 kind: adr
 describes:
   - .github/workflows/test.yml
-  - scripts/affected-specs.py
   - front-end/scripts/e2e-shards.ts
-verified: 2026-12-15
-sources:
-  - T605
-  - T612
+  - scripts/affected-specs.py
 status: accepted
 ---
 

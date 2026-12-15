@@ -2,14 +2,12 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/phase_record.py
   - back-end/datatypes.py#PhaseEntry
-verified: 2026-11-11
+  - back-end/phase_record.py
 sources:
   - wayfinding/claims-and-room/06
   - E26/F06/S03
   - bug/8
-  - T201
 ---
 
 # The phase record

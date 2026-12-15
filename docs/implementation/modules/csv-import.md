@@ -2,19 +2,18 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/csv_import.py
-  - back-end/app.py#_importing_market_document
   - back-end/app.py#_import_context
+  - back-end/app.py#_importing_market_document
+  - back-end/app.py#import_applications
   - back-end/app.py#inspect_application_import
   - back-end/app.py#preview_application_import
-  - back-end/app.py#import_applications
-  - front-end/src/utils/csvFile.ts
-  - front-end/src/utils/importWizard.ts
+  - back-end/csv_import.py
   - front-end/src/components/ValueFixes.vue
   - front-end/src/components/csvImport/ImportRefusedRows.vue
-  - front-end/src/views/CsvImportView.vue#mapsTo
+  - front-end/src/utils/csvFile.ts
+  - front-end/src/utils/importWizard.ts
   - front-end/src/views/CsvImportView.vue#holdsAMapping
-verified: 2026-11-17
+  - front-end/src/views/CsvImportView.vue#mapsTo
 sources:
   - wayfinding/readable-journey/05
   - wayfinding/v0-1-0/map
@@ -35,14 +34,6 @@ sources:
   - E38/F06/S01
   - E38/F07/S03
   - E38/F15/S02
-  - T205
-  - T223
-  - T263
-  - T270
-  - T274
-  - T271
-  - T315
-  - T419
 ---
 
 # The CSV import

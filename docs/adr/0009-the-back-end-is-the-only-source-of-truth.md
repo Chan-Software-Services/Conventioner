@@ -1,14 +1,12 @@
 ---
 layer: implementation
 kind: adr
-verified: 2026-10-22
 sources:
   - wayfinding/the-market-frame/map
   - wayfinding/the-market-frame/02
   - wayfinding/the-market-frame/03
   - wayfinding/claims-and-room/02
   - E21/F02
-  - T274
 status: accepted
 ---
 

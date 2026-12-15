@@ -3,9 +3,6 @@ layer: implementation
 kind: adr
 describes:
   - back-end/invitations.py
-verified: 2026-11-24
-sources:
-  - T538
 status: accepted
 ---
 

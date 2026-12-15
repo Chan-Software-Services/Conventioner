@@ -2,14 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/public_map.py
-  - back-end/public_answers.py
-  - back-end/market_documents.py#public_map_market_by_slug
   - back-end/market_documents.py#public_map_is_open
-verified: 2026-11-18
-sources:
-  - T422
-  - T469
+  - back-end/market_documents.py#public_map_market_by_slug
+  - back-end/public_answers.py
+  - back-end/public_map.py
 status: accepted
 ---
 

@@ -4,9 +4,6 @@ kind: adr
 describes:
   - comment-check.toml
   - scripts/tests/test_comment_check.py
-verified: 2026-12-15
-sources:
-  - T835
 status: accepted
 ---
 

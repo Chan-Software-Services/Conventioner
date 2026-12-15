@@ -2,15 +2,14 @@
 layer: business
 kind: rule
 describes:
-  - back-end/rejection_rules.py
+  - back-end/api/applications.py#judgeable_applications
+  - back-end/api/markets.py#may_overturn
   - back-end/api/markets.py#rejection_rules_lock_reason
   - back-end/api/markets.py#save_rejection_rules
-  - back-end/api/applications.py#judgeable_applications
+  - back-end/application_status.py#is_judgeable
+  - back-end/rejection_rules.py
   - front-end/src/components/application/AutomaticRejections.vue
   - front-end/src/components/application/ChoiceConditions.vue
-  - back-end/api/markets.py#may_overturn
-  - back-end/application_status.py#is_judgeable
-verified: 2026-11-26
 sources:
   - wayfinding/november-2026-dry-run/map
   - wayfinding/rejection-visibility/map
@@ -22,10 +21,6 @@ sources:
   - E41/F01/S01
   - E38/F03/S02
   - E38/F06/S01
-  - T206
-  - T223
-  - T274
-  - T263
 ---
 
 # Automatic rejections

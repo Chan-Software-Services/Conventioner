@@ -4,19 +4,15 @@ kind: rule
 describes:
   - back-end/api/added_vendors.py
   - back-end/api/markets.py#adding_refusal
-  - back-end/api/markets.py#needs_a_table
   - back-end/api/markets.py#count_outside_vendors_who_need_tables
+  - back-end/api/markets.py#needs_a_table
   - back-end/assignment/vendor_input.py#approved_solver_vendors
   - front-end/src/components/AddVendorDialog.vue
-verified: 2026-11-17
 sources:
   - wayfinding/rejection-visibility/02
   - E36/F03/S01
   - E38/F08/S02
   - E43/F01/S03
-  - T263
-  - T429
-  - T411
 ---
 
 # Adding a vendor who never applied

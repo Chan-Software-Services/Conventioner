@@ -2,25 +2,15 @@
 layer: implementation
 kind: adr
 describes:
-  - front-end/src/main.ts
   - front-end/package.json
-  - front-end/src/components/AppDialog.vue
-  - front-end/src/components/icons/
   - front-end/src/__tests__/theAppOwnsItsComponents.test.ts
   - front-end/src/__tests__/theLucideNoticeReachesTheBundle.test.ts
+  - front-end/src/components/AppDialog.vue
   - front-end/src/components/SearchPicker.vue
-verified: 2026-11-25
+  - front-end/src/components/icons/
+  - front-end/src/main.ts
 sources:
-  - T45
   - E38/F08/S03
-  - T200
-  - T211
-  - T204
-  - T213
-  - T263
-  - T317
-  - T411
-  - T422
 status: accepted
 ---
 

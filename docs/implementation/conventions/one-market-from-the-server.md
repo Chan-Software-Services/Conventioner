@@ -2,11 +2,10 @@
 layer: implementation
 kind: convention
 describes:
-  - front-end/src/utils/market.ts#parseMarketFromApi
-  - front-end/src/__tests__/noMarketInTheBrowser.test.ts
-  - front-end/src/__tests__/everyMarketReadIsKeyed.test.ts
   - back-end/api/markets.py#get_market_for_user
-verified: 2026-11-26
+  - front-end/src/__tests__/everyMarketReadIsKeyed.test.ts
+  - front-end/src/__tests__/noMarketInTheBrowser.test.ts
+  - front-end/src/utils/market.ts#parseMarketFromApi
 sources:
   - wayfinding/the-market-frame/map
   - wayfinding/the-market-frame/02
@@ -14,15 +13,8 @@ sources:
   - E21/F02
   - E21/F03/S06
   - E04/F04/S02
-  - T15
   - E38/F07/S02
   - E38/F12/S01
-  - T204
-  - T213
-  - T263
-  - T274
-  - T421
-  - T496
 ---
 
 # One market, from the server

@@ -2,87 +2,71 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/services/placement_service.py
-  - back-end/api/floorplans_placement.py
-  - back-end/requirements-floorplan-solver.in
-  - back-end/requirements-floorplan-solver.txt
-  - back-end/api/floorplans_save.py
   - back-end/api/floorplans.py
   - back-end/api/floorplans_access.py
+  - back-end/api/floorplans_placement.py
+  - back-end/api/floorplans_save.py
   - back-end/api/floorplans_templates.py
-  - back-end/services/gridfs_service.py
-  - back-end/utils/pdf_converter.py
-  - front-end/src/utils/canvasColor.ts
-  - back-end/floorplan_limits.py
+  - back-end/api/layouts.py
   - back-end/api/markets.py#_floorplans_refusal
   - back-end/api/markets.py#_with_the_layouts
   - back-end/api/markets.py#release_removed_floorplans
+  - back-end/floorplan_limits.py
   - back-end/layout.py
   - back-end/migrations/migrate_layouts.py
-  - front-end/src/components/layout/FloorplanUploader.vue
-  - front-end/src/components/layout/LayoutView.vue
-  - front-end/src/components/layout/LayoutCalibration.vue
-  - front-end/src/components/layout/LayoutMap.vue
-  - front-end/src/components/layout/LayoutMapTable.vue
-  - front-end/src/components/layout/LayoutPanelSections.vue
-  - front-end/src/components/layout/LayoutPanelTable.vue
-  - front-end/src/components/layout/layoutGeometry.ts
-  - front-end/src/components/layout/layoutDrawing.ts
-  - front-end/src/components/layout/calibration.ts
-  - front-end/src/components/layout/layoutSave.ts
-  - front-end/src/components/layout/shrinkImage.ts
-  - front-end/src/components/layout/floorplanImages.ts
-  - front-end/src/components/layout/LayoutEditor.vue
-  - front-end/src/components/layout/LayoutPanelSelection.vue
-  - front-end/src/components/layout/useLayoutEditor.ts
-  - front-end/src/components/layout/layoutSelection.ts
-  - front-end/src/components/layout/layoutAnnouncements.ts
-  - front-end/src/components/layout/LayoutPanelKeyboard.vue
-  - front-end/src/components/layout/layoutRow.ts
-  - front-end/src/components/layout/LayoutRowPreview.vue
-  - front-end/src/components/layout/layoutFill.ts
-  - front-end/src/components/layout/LayoutFillDialog.vue
-  - front-end/src/components/layout/LayoutFillPreview.vue
-  - front-end/src/components/layout/LayoutCrosshair.vue
-  - front-end/src/components/elements/ElementLocationSetup.vue
-  - back-end/api/layouts.py
-  - front-end/src/components/layout/layoutTypes.ts
-  - front-end/src/components/layout/LayoutPanelTypes.vue
-  - front-end/src/components/layout/LayoutTypeDialog.vue
-  - front-end/src/components/layout/LayoutSavedTypesDialog.vue
-  - front-end/src/components/layout/LayoutSaveTypesDialog.vue
-  - front-end/src/components/layout/LayoutPanelZones.vue
-  - front-end/src/components/layout/layoutZoneDraft.ts
-  - front-end/src/components/layout/exportLayoutPng.ts
-  - front-end/src/components/layout/LayoutExportDialog.vue
-  - front-end/src/components/layout/LayoutToolCard.vue
-  - front-end/src/components/layout/layoutTools.ts
-  - front-end/src/components/layout/layoutGroups.ts
-  - front-end/src/components/layout/layoutLength.ts
-  - front-end/src/components/layout/layoutViewChoices.ts
+  - back-end/requirements-floorplan-solver.in
+  - back-end/requirements-floorplan-solver.txt
+  - back-end/services/gridfs_service.py
+  - back-end/services/placement_service.py
+  - back-end/utils/pdf_converter.py
   - front-end/src/components/daymap/DayMap.vue
   - front-end/src/components/daymap/dayMap.ts
   - front-end/src/components/daymap/freeParts.ts
-verified: 2026-12-16
+  - front-end/src/components/elements/ElementLocationSetup.vue
+  - front-end/src/components/layout/FloorplanUploader.vue
+  - front-end/src/components/layout/LayoutCalibration.vue
+  - front-end/src/components/layout/LayoutCrosshair.vue
+  - front-end/src/components/layout/LayoutEditor.vue
+  - front-end/src/components/layout/LayoutExportDialog.vue
+  - front-end/src/components/layout/LayoutFillDialog.vue
+  - front-end/src/components/layout/LayoutFillPreview.vue
+  - front-end/src/components/layout/LayoutMap.vue
+  - front-end/src/components/layout/LayoutMapTable.vue
+  - front-end/src/components/layout/LayoutPanelKeyboard.vue
+  - front-end/src/components/layout/LayoutPanelSections.vue
+  - front-end/src/components/layout/LayoutPanelSelection.vue
+  - front-end/src/components/layout/LayoutPanelTable.vue
+  - front-end/src/components/layout/LayoutPanelTypes.vue
+  - front-end/src/components/layout/LayoutPanelZones.vue
+  - front-end/src/components/layout/LayoutRowPreview.vue
+  - front-end/src/components/layout/LayoutSaveTypesDialog.vue
+  - front-end/src/components/layout/LayoutSavedTypesDialog.vue
+  - front-end/src/components/layout/LayoutToolCard.vue
+  - front-end/src/components/layout/LayoutTypeDialog.vue
+  - front-end/src/components/layout/LayoutView.vue
+  - front-end/src/components/layout/calibration.ts
+  - front-end/src/components/layout/exportLayoutPng.ts
+  - front-end/src/components/layout/floorplanImages.ts
+  - front-end/src/components/layout/layoutAnnouncements.ts
+  - front-end/src/components/layout/layoutDrawing.ts
+  - front-end/src/components/layout/layoutFill.ts
+  - front-end/src/components/layout/layoutGeometry.ts
+  - front-end/src/components/layout/layoutGroups.ts
+  - front-end/src/components/layout/layoutLength.ts
+  - front-end/src/components/layout/layoutRow.ts
+  - front-end/src/components/layout/layoutSave.ts
+  - front-end/src/components/layout/layoutSelection.ts
+  - front-end/src/components/layout/layoutTools.ts
+  - front-end/src/components/layout/layoutTypes.ts
+  - front-end/src/components/layout/layoutViewChoices.ts
+  - front-end/src/components/layout/layoutZoneDraft.ts
+  - front-end/src/components/layout/shrinkImage.ts
+  - front-end/src/components/layout/useLayoutEditor.ts
+  - front-end/src/utils/canvasColor.ts
 sources:
   - bug/38
   - E26/F09/S01
   - E31/F01/S02
-  - T205
-  - T221
-  - T217
-  - T263
-  - T271
-  - T272
-  - T274
-  - T257
-  - T282
-  - T315
-  - T422
-  - T465
-  - T411
-  - T466
-  - T501
 ---
 
 # A location's layout

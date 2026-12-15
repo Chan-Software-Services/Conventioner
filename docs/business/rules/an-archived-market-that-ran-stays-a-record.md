@@ -2,21 +2,16 @@
 layer: business
 kind: rule
 describes:
+  - back-end/api/attendance.py#_closed_since
   - back-end/api/attendance.py#ended_after_it_ran
   - back-end/api/attendance.py#market_has_ended
-  - back-end/api/attendance.py#_closed_since
-  - front-end/src/components/vendorPage/VendorCheckIn.vue
   - front-end/e2e/an-archive-keeps-its-vendor-page.spec.ts
-verified: 2026-11-24
+  - front-end/src/components/vendorPage/VendorCheckIn.vue
 sources:
   - E26/F06/S02
   - E26/F06/S03
   - E03/F03
   - bug/9
-  - T202
-  - T318
-  - T469
-  - T496
 ---
 
 # An archived market that ran stays a record

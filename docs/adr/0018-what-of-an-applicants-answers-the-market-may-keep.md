@@ -2,11 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/csv_start.py#_example_columns
-  - back-end/csv_proposal.py#kept_readings
   - back-end/csv_proposal.py#_names_someone
+  - back-end/csv_proposal.py#kept_readings
+  - back-end/csv_start.py#_example_columns
   - back-end/datatypes.py#ExampleColumn
-verified: 2026-11-16
 sources:
   - E38/F02
   - E38/F02/S01

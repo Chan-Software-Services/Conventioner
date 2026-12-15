@@ -2,31 +2,30 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/pages/
+  - front-end/e2e/date-display-timezone.spec.ts
   - front-end/e2e/fixtures.ts
+  - front-end/e2e/global-setup.ts
   - front-end/e2e/helpers/browserSaid.ts
-  - front-end/e2e/helpers/withUser.ts
-  - front-end/e2e/helpers/mongo.ts
+  - front-end/e2e/helpers/humanCheck.ts
   - front-end/e2e/helpers/marketScreens.ts
-  - front-end/e2e/helpers/upcoming.ts
-  - front-end/e2e/helpers/settledPlanChanged.ts
+  - front-end/e2e/helpers/mongo.ts
+  - front-end/e2e/helpers/mongoScript.ts
+  - front-end/e2e/helpers/mongoSession.ts
+  - front-end/e2e/helpers/networkSettles.ts
+  - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
   - front-end/e2e/helpers/seeds.ts#SEED_MARKET_DATE
   - front-end/e2e/helpers/seeds.ts#completePlan
-  - front-end/e2e/date-display-timezone.spec.ts
-  - front-end/e2e/global-setup.ts
-  - front-end/e2e/helpers/networkSettles.ts
   - front-end/e2e/helpers/settle.ts
-  - front-end/src/utils/utils.ts#getFormattedDate
-  - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
-  - front-end/e2e/helpers/stackReady.ts
-  - front-end/e2e/helpers/signInWindow.ts
-  - front-end/e2e/helpers/mongoSession.ts
-  - front-end/e2e/helpers/mongoScript.ts
-  - front-end/e2e/helpers/humanCheck.ts
+  - front-end/e2e/helpers/settledPlanChanged.ts
   - front-end/e2e/helpers/signInLimits.ts
-  - front-end/e2e/serialSpecs.ts
+  - front-end/e2e/helpers/signInWindow.ts
   - front-end/e2e/helpers/stackLock.ts
-verified: 2026-12-15
+  - front-end/e2e/helpers/stackReady.ts
+  - front-end/e2e/helpers/upcoming.ts
+  - front-end/e2e/helpers/withUser.ts
+  - front-end/e2e/pages/
+  - front-end/e2e/serialSpecs.ts
+  - front-end/src/utils/utils.ts#getFormattedDate
 sources:
   - E21/F02/S02
   - E22/F04/S02
@@ -36,38 +35,9 @@ sources:
   - E34/F01/S01
   - E06/F01/S01
   - E33/F01/S01
-  - T45
-  - T75
   - E38/F05/S01
-  - T121
-  - T161
   - E38/F15/S03
-  - T169
   - E42/F01/S05
-  - T177
-  - T181
-  - T211
-  - T205
-  - T223
-  - T251
-  - T260
-  - T263
-  - T284
-  - T257
-  - T315
-  - T337
-  - T318
-  - T422
-  - T469
-  - T501
-  - T519
-  - T507
-  - T538
-  - T539
-  - T510
-  - T618
-  - T568
-  - T612
 ---
 
 # E2E patterns

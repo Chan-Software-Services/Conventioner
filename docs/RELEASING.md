@@ -3,50 +3,33 @@ layer: implementation
 kind: runbook
 describes:
   - .github/workflows/deploy.yml
+  - .github/workflows/promote.yml
   - .github/workflows/release-please.yml
-  - release-please-config.json
   - back-end/app.py#check_public_endpoint_defenses
   - back-end/app.py#healthz
-  - front-end/vite.config.ts#buildCommit
-  - scripts/deploy_proof.py
-  - front-end/vite.config.ts#assertApiHost
-  - front-end/vite.config.ts#assertNoLocalHatchOnVercel
-  - .github/workflows/promote.yml
-  - scripts/promote_check.py
-  - scripts/github_runs.py
-  - back-end/migrations/migrate_market_keys.py
-  - back-end/migrations/migrate_is_draft_consistency.py
-  - back-end/migrations/create_applications_collection.py
-  - back-end/migrations/migrate_user_emails.py
   - back-end/migrations/check_vendor_day_duplicates.py
-  - back-end/migrations/migrate_placement_history.py
-  - back-end/migrations/migrate_to_one_stage.py
-  - back-end/migrations/migrate_layouts.py
-  - back-end/migrations/migrate_assignment_state.py
-  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/migrations/create_applications_collection.py
   - back-end/migrations/migrate_application_status.py
+  - back-end/migrations/migrate_assignment_state.py
   - back-end/migrations/migrate_business_name.py
-  - back-end/migrations/migrate_drop_organization_lists.py
-  - front-end/vite.config.ts#assertHumanCheckSiteKey
   - back-end/migrations/migrate_drop_account_organizations.py
+  - back-end/migrations/migrate_drop_organization_lists.py
+  - back-end/migrations/migrate_is_draft_consistency.py
+  - back-end/migrations/migrate_layouts.py
+  - back-end/migrations/migrate_market_keys.py
+  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/migrations/migrate_placement_history.py
   - back-end/migrations/migrate_retire_old_sign_in_fields.py
-verified: 2026-12-15
-sources:
-  - T74
-  - T254
-  - T251
-  - T263
-  - T270
-  - T273
-  - T317
-  - T567
-  - T583
-  - T539
-  - T617
-  - T612
-  - T584
-  - T854
-  - T855
+  - back-end/migrations/migrate_to_one_stage.py
+  - back-end/migrations/migrate_user_emails.py
+  - front-end/vite.config.ts#assertApiHost
+  - front-end/vite.config.ts#assertHumanCheckSiteKey
+  - front-end/vite.config.ts#assertNoLocalHatchOnVercel
+  - front-end/vite.config.ts#buildCommit
+  - release-please-config.json
+  - scripts/deploy_proof.py
+  - scripts/github_runs.py
+  - scripts/promote_check.py
 ---
 
 # Release Process

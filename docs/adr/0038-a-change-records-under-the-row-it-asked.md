@@ -2,15 +2,12 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/history.py#_record
-  - back-end/history.py#unasked
   - back-end/api/market_actions.py#Asked
   - back-end/api/markets.py#_market_change
+  - back-end/history.py#_record
+  - back-end/history.py#unasked
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
-verified: 2026-11-25
 sources:
-  - T105
-  - T352
   - E40/F01/S02
   - E39/F01/S01
 status: accepted

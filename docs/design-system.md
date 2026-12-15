@@ -2,59 +2,58 @@
 layer: implementation
 kind: convention
 describes:
-  - front-end/src/assets/base.css
-  - front-end/src/assets/primitives.css
-  - front-end/src/assets/main.css
-  - front-end/stylelint.config.js
-  - front-end/src/__tests__/spacingScale.test.ts
-  - front-end/e2e/layout-detectors.spec.ts
-  - front-end/e2e/helpers/screens.ts
-  - front-end/e2e/helpers/layoutDetectors.ts
-  - front-end/e2e/contrast-measure.spec.ts
-  - front-end/e2e/helpers/contrastSweep.ts
-  - front-end/e2e/focus-sweep-detectors.spec.ts
-  - front-end/e2e/helpers/focusSweep.ts
+  - DESIGN.md
+  - front-end/e2e/a-focused-button-moves-nothing.spec.ts
   - front-end/e2e/a-links-halo-appears-at-once.spec.ts
-  - front-end/src/assets/brand/
-  - front-end/src/__tests__/theBrandHasOneFolder.test.ts
-  - front-end/scripts/brand-icons.ts
+  - front-end/e2e/contrast-measure.spec.ts
+  - front-end/e2e/focus-sweep-detectors.spec.ts
+  - front-end/e2e/helpers/contrastSweep.ts
+  - front-end/e2e/helpers/focusSweep.ts
+  - front-end/e2e/helpers/layoutDetectors.ts
+  - front-end/e2e/helpers/screenSweeps.ts
+  - front-end/e2e/helpers/screens.ts
+  - front-end/e2e/layout-detectors.spec.ts
+  - front-end/e2e/no-in-app-scroll-bar.spec.ts
+  - front-end/e2e/screen-sweeps-markets-to-assignments.spec.ts
+  - front-end/e2e/screen-sweeps-plan.spec.ts
+  - front-end/e2e/screen-sweeps-vendors-to-signed-out.spec.ts
+  - front-end/e2e/the-code-field.spec.ts
   - front-end/index.html
   - front-end/public/manifest.webmanifest
-  - front-end/src/components/icons/
+  - front-end/scripts/brand-icons.ts
+  - front-end/scripts/design-md-content.ts
+  - front-end/scripts/design-md.ts
+  - front-end/src/__tests__/designMd.test.ts
   - front-end/src/__tests__/everyIconIsUsed.test.ts
+  - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
+  - front-end/src/__tests__/spacingScale.test.ts
+  - front-end/src/__tests__/theBrandHasOneFolder.test.ts
+  - front-end/src/assets/base.css
+  - front-end/src/assets/brand/
+  - front-end/src/assets/main.css
+  - front-end/src/assets/primitives.css
+  - front-end/src/components/AuthCard.vue
+  - front-end/src/components/BarLedger.vue
+  - front-end/src/components/ChoiceField.vue
+  - front-end/src/components/CodeInput.vue
   - front-end/src/components/FileDropZone.vue
   - front-end/src/components/FilterToggles.vue
   - front-end/src/components/ListFrame.vue
-  - front-end/src/components/CodeInput.vue
-  - front-end/e2e/the-code-field.spec.ts
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
-  - front-end/src/components/RowGroup.vue
-  - front-end/src/components/SidePanel.vue
-  - front-end/src/components/BarLedger.vue
-  - front-end/src/utils/useFold.ts
-  - front-end/e2e/no-in-app-scroll-bar.spec.ts
-  - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
-  - front-end/e2e/a-focused-button-moves-nothing.spec.ts
-  - front-end/src/components/ChoiceField.vue
-  - front-end/src/components/application/LongQuestion.vue
   - front-end/src/components/PagedList.vue
-  - front-end/src/utils/useGroupFolds.ts
-  - front-end/src/components/AuthCard.vue
-  - front-end/src/components/charts/
-  - front-end/e2e/screen-sweeps-markets-to-assignments.spec.ts
-  - front-end/e2e/screen-sweeps-vendors-to-signed-out.spec.ts
-  - front-end/e2e/screen-sweeps-plan.spec.ts
-  - front-end/e2e/helpers/screenSweeps.ts
-  - front-end/src/components/SegmentedControl.vue
-  - front-end/src/components/ToolRow.vue
-  - front-end/src/components/ToolGroup.vue
   - front-end/src/components/PinnedTools.vue
-  - front-end/scripts/design-md.ts
-  - front-end/scripts/design-md-content.ts
-  - front-end/src/__tests__/designMd.test.ts
-  - DESIGN.md
-verified: 2026-11-25
+  - front-end/src/components/RowGroup.vue
+  - front-end/src/components/SegmentedControl.vue
+  - front-end/src/components/SidePanel.vue
+  - front-end/src/components/ToolGroup.vue
+  - front-end/src/components/ToolRow.vue
+  - front-end/src/components/application/LongQuestion.vue
+  - front-end/src/components/charts/
+  - front-end/src/components/icons/
+  - front-end/src/utils/useFold.ts
+  - front-end/src/utils/useGroupFolds.ts
+  - front-end/stylelint.config.js
 sources:
   - wayfinding/claims-and-room/map
   - wayfinding/claims-and-room/01
@@ -81,44 +80,10 @@ sources:
   - E28/F03/S01
   - E28/F04/S02
   - E15/F01/S02
-  - T15
-  - T45
-  - T73
-  - T75
-  - T81
-  - T79
-  - T82
   - E38/F01/S01
   - E38/F08/S03
   - E38/F05/S01
-  - T123
-  - T142
-  - T148
   - E38/F15/S01
-  - T181
-  - T180
-  - T212
-  - T205
-  - T200
-  - T211
-  - T202
-  - T213
-  - T221
-  - T204
-  - T209
-  - T217
-  - T214
-  - T223
-  - T224
-  - T229
-  - T263
-  - T201
-  - T315
-  - T422
-  - T469
-  - T466
-  - T501
-  - T582
 ---
 
 # Conventioner's design language

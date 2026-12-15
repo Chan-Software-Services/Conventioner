@@ -181,8 +181,8 @@ jobs:
 
   # The docs are a graph of nodes that describe the code (scripts/knowledge_graph.py). This job
   # checks the graph itself and is a required check on dev. On a pull request it also fails on
-  # drift: a changed file a node describes, with that node neither touched nor its `verified`
-  # bumped. Drift reads the base branch's history, hence the full clone.
+  # drift: a changed file a node describes, with that node neither touched nor named in a
+  # `Verified:` trailer. Drift reads the base branch's history, hence the full clone.
   knowledge-graph:
     name: knowledge-graph
     needs: suite

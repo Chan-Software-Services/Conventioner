@@ -2,73 +2,57 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/utils/email_address.py
-  - back-end/datatypes.py#User
-  - back-end/api/users.py#ensure_user_indexes
+  - back-end/account_secrets.py
   - back-end/api/users.py#AuthUser
-  - back-end/api/users.py#register_user_with_captcha
+  - back-end/api/users.py#_password_matches
+  - back-end/api/users.py#_sign_in
+  - back-end/api/users.py#_sign_in_refused
+  - back-end/api/users.py#delete_user
+  - back-end/api/users.py#end_this_browsers_sign_ins
+  - back-end/api/users.py#ensure_user_indexes
+  - back-end/api/users.py#get_user_by_login_id
+  - back-end/api/users.py#get_users_by_ids
   - back-end/api/users.py#login
   - back-end/api/users.py#login_with_otp
+  - back-end/api/users.py#logout
+  - back-end/api/users.py#register_user_with_captcha
   - back-end/api/users.py#request_otp
   - back-end/api/users.py#request_password_reset
   - back-end/api/users.py#resend_verification_email
-  - back-end/api/users.py#_password_matches
-  - back-end/api/users.py#get_user_by_login_id
-  - back-end/api/users.py#signed_in_account
-  - back-end/api/users.py#get_users_by_ids
-  - back-end/api/users.py#_sign_in
   - back-end/api/users.py#reset_password
-  - back-end/api/users.py#delete_user
-  - back-end/app.py#verify_user_indexes
-  - back-end/utils/email.py#send_account_exists_email
-  - back-end/migrations/migrate_user_emails.py
-  - back-end/migrations/migrate_retire_old_sign_in_fields.py
-  - back-end/tests/test_migrate_retire_old_sign_in_fields.py
-  - back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py
-  - back-end/tests/test_the_remember_cookie.py
-  - back-end/tests/test_the_organizer_sign_in_is_bounded.py
-  - back-end/tests/test_one_account_per_address.py
-  - back-end/tests/test_a_failed_mail_leaves_no_wait_armed.py
-  - back-end/tests/test_delete_user_authorization.py
-  - back-end/account_secrets.py
+  - back-end/api/users.py#signed_in_account
   - back-end/api/users.py#verify_email
-  - back-end/api/users.py#end_this_browsers_sign_ins
-  - back-end/api/users.py#logout
-  - back-end/organizer_sessions.py
   - back-end/app.py#verify_organizer_session_indexes
+  - back-end/app.py#verify_user_indexes
   - back-end/create_account.py#verify_account
-  - back-end/tests/test_the_sign_in_secret_machine.py
-  - back-end/tests/test_a_stored_account_holds_no_secret_in_clear.py
-  - back-end/tests/test_one_writer_of_the_sign_in_secrets.py
-  - back-end/tests/test_the_verification_link_answers.py
-  - back-end/tests/real_mongo/test_the_sign_in_secret_races.py
-  - back-end/tests/test_the_organizer_sessions_are_indexed.py
+  - back-end/datatypes.py#User
+  - back-end/migrations/migrate_drop_account_organizations.py
+  - back-end/migrations/migrate_retire_old_sign_in_fields.py
+  - back-end/migrations/migrate_user_emails.py
+  - back-end/organizer_sessions.py
   - back-end/tests/real_mongo/test_organizer_sessions_on_the_server.py
-  - back-end/api/users.py#_sign_in_refused
+  - back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py
+  - back-end/tests/real_mongo/test_the_sign_in_secret_races.py
+  - back-end/tests/test_a_failed_mail_leaves_no_wait_armed.py
+  - back-end/tests/test_a_stored_account_holds_no_secret_in_clear.py
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
   - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
-  - back-end/migrations/migrate_drop_account_organizations.py
-verified: 2026-12-15
+  - back-end/tests/test_delete_user_authorization.py
+  - back-end/tests/test_migrate_retire_old_sign_in_fields.py
+  - back-end/tests/test_one_account_per_address.py
+  - back-end/tests/test_one_writer_of_the_sign_in_secrets.py
+  - back-end/tests/test_the_organizer_sessions_are_indexed.py
+  - back-end/tests/test_the_organizer_sign_in_is_bounded.py
+  - back-end/tests/test_the_remember_cookie.py
+  - back-end/tests/test_the_sign_in_secret_machine.py
+  - back-end/tests/test_the_verification_link_answers.py
+  - back-end/utils/email.py#send_account_exists_email
+  - back-end/utils/email_address.py
 sources:
   - E32/F03/S04
-  - T85
   - E38/F14/S01
-  - T169
   - E38/F14/S02
-  - T176
-  - T204
-  - T251
-  - T855
   - E47/F02/S01
-  - T263
-  - T273
-  - T283
-  - T311
-  - T315
-  - T338
-  - T583
-  - T539
-  - T854
 ---
 
 # Users, and the one spelling of an address

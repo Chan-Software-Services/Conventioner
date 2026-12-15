@@ -2,56 +2,29 @@
 layer: implementation
 kind: testing
 describes:
-  - .github/workflows/test.yml
-  - .github/workflows/codeql.yml
-  - .github/dependabot.yml
-  - .no-mistakes.yaml
-  - scripts/nm-test.sh
-  - scripts/e2e-lock.sh
-  - scripts/image-tags.sh
-  - scripts/th-compose.sh
-  - front-end/e2e/helpers/stack.ts
-  - front-end/e2e/helpers/containerNames.ts
-  - front-end/scripts/bundle-budget.ts
-  - front-end/scripts/e2e-shards.ts
-  - front-end/scripts/e2e-shard-timings.json
-  - front-end/scripts/no-eval.ts
-  - front-end/vite.config.ts#noDevModules
   - .github/actions/e2e-stack/action.yml
   - .github/actions/front-end-deps/action.yml
-  - scripts/chromium-packages.sh
-  - scripts/ci_suite.py
-  - scripts/nm-lint.sh
-  - scripts/e2e_retries.py
+  - .github/dependabot.yml
+  - .github/workflows/codeql.yml
+  - .github/workflows/test.yml
+  - .no-mistakes.yaml
+  - front-end/e2e/helpers/containerNames.ts
+  - front-end/e2e/helpers/stack.ts
+  - front-end/scripts/bundle-budget.ts
+  - front-end/scripts/e2e-shard-timings.json
+  - front-end/scripts/e2e-shards.ts
+  - front-end/scripts/no-eval.ts
+  - front-end/vite.config.ts#noDevModules
   - scripts/affected-specs.py#ci_decision
   - scripts/affected-specs.py#shard_count
-verified: 2026-12-15
-sources:
-  - T47
-  - T53
-  - T74
-  - T84
-  - T109
-  - T200
-  - T221
-  - T234
-  - T254
-  - T263
-  - T273
-  - T284
-  - T294
-  - T317
-  - T375
-  - T424
-  - T464
-  - T508
-  - T528
-  - T527
-  - T510
-  - T565
-  - T582
-  - T606
-  - T612
+  - scripts/chromium-packages.sh
+  - scripts/ci_suite.py
+  - scripts/e2e-lock.sh
+  - scripts/e2e_retries.py
+  - scripts/image-tags.sh
+  - scripts/nm-lint.sh
+  - scripts/nm-test.sh
+  - scripts/th-compose.sh
 ---
 
 # CI and the gate
@@ -104,7 +77,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 - pytest from `back-end/requirements-dev.txt`, then "Install comment-check 0.1.0": the linux-amd64 archive of agent-team's release, downloaded into `$RUNNER_TEMP` with `curl -fsSL --retry 3`, checked by `sha256sum -c -` against `COMMENT_CHECK_SHA256` (both pins are top-level `env` entries of the workflow, beside zizmor's and actionlint's, and equal agent-team's `tools.lock`; `scripts/nm-lint.sh` reads `COMMENT_CHECK_VERSION` as the version the gate expects), unpacked into `$RUNNER_TEMP/comment-check-bin` and put on `PATH`, so nothing is written into the checkout
 - the scripts' tests (on the Node `.nvmrc` pins, since the pre-warm's tests run its npm; `scripts/tests/test_comment_check.py` needs the `comment-check` the step before installed) and `knowledge_graph.py check`, then "No comment above the baseline", `comment-check check` against `comment-check-baseline.json`: with `--base origin/<base>` on a pull request and `--base <the merge group's base_sha>` on a trial commit, both passed through `env`, and with no base on a push that runs the whole suite, which holds the baseline alone
-- then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor bumps its `verified`
+- then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor names it in a `Verified:` trailer
 - it clones the full history for the drift
 
 **`real-data-and-workflows`**
@@ -174,7 +147,7 @@ Both require `backend`, `frontend-unit`, `frontend-lint-and-types`, `docker-buil
 The ruleset has no bypass actor, so nothing merges into `dev`, the merge of `main` back into it included, without all eleven, short of changing the ruleset itself; `main`'s rulesets let an admin bypass them through a pull request only, which is how the Release PR merges with `--admin`, and let no one but the Promote workflow's App push to `main` ([RELEASING.md](../../RELEASING.md#branch-model), [ADR 0027](../../adr/0027-main-moves-only-through-promote.md)).
 `e2e` is a job of its own so the rules name one check whatever the shard count becomes.
 It runs whatever the shards' result, so a failed shard fails it, as do skipped shards unless the [selection named no spec](#what-a-pull-requests-e2e-run-runs), but not on a cancelled run (`!cancelled()`), which would post a red `e2e` on the head a later push made moot, nor on a warm push, whose skipped shards would post a red one on a commit the queue passed, nor on a nightly or hand-started run, which posts `e2e` on `dev`'s tip only as skipped, read as passing, never a red one.
-`knowledge-graph` fails a pull request that changes a described file without touching its node or bumping `verified`: its drift step is part of the required check.
+`knowledge-graph` fails a pull request that changes a described file without touching its node or naming it in a `Verified:` trailer: its drift step is part of the required check.
 The online zizmor step never fails `real-data-and-workflows`: a rate limit or outage of GitHub's API would otherwise block a merge, and the offline step already holds the workflows to the offline audits.
 Neither selection audit fails `e2e`, for the same reason: a failed download or an outage of GitHub's API would otherwise block a merge whose shards all passed.
 The real-data steps of `real-data-and-workflows` are the only real-data check the gate's own commits get: the document, lint and CI-fix steps commit after `nm-test.sh` has run, and the gate pushes them from its repository, which has no hooks installed ([real data never leaves the PC](../conventions/security-invariants.md#real-data-never-leaves-the-pc)).
@@ -471,7 +444,7 @@ For these ecosystems, security updates take the same titles, and always target t
 
 **Dependabot's pull requests bypass the no-mistakes gate**: CI's required checks are their gate, and a person reads each before merging it.
 A bump to a described file fails the required `knowledge-graph` check on its drift step: `front-end/package.json` for [TECH_STACK.md](../../TECH_STACK.md), a workflow for this node and [RELEASING.md](../../RELEASING.md).
-That holds the pull request until someone re-reads each affected node and pushes the `verified` bump to its branch.
+That holds the pull request until someone re-reads each affected node and pushes an empty commit to its branch whose message carries a `Verified: <path>` trailer for each ([the drift warning](../../README.md#the-checks)).
 
 ## The no-mistakes gate
 

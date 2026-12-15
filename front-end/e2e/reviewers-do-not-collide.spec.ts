@@ -30,7 +30,7 @@ const CHANGE_REFUSED =
 async function decideOneCardTwice(
   { page, browser, request }: { page: Page; browser: Browser; request: APIRequestContext },
   second: { email: string; password: string; role: 'editor' | 'admin' },
-  then: (other: Page, card: ApplicationMonitorPage) => Promise<void>,
+  then: (other: Page, card: ApplicationMonitorPage, marketId: string) => Promise<void>,
 ): Promise<void> {
   ensureVerifiedUser(second.email, second.password);
   const { marketId } = await seedPhaseMarket(
@@ -76,7 +76,7 @@ async function decideOneCardTwice(
     await expect(card.email).toHaveText('nadia@ember.test');
     await expect(card.status).toHaveText('Approved');
 
-    await then(other, card);
+    await then(other, card, marketId);
   });
 }
 
@@ -89,7 +89,15 @@ test('the second of two verdicts on one card is refused, naming the first', asyn
   await decideOneCardTwice(
     { page, browser, request },
     { ...second, role: 'editor' },
-    async (other, card) => {
+    async (other, card, marketId) => {
+      const theo = `{ market_id: ${JSON.stringify(marketId)}, applicant_email: 'theo@thistle.test' }`;
+      await expect
+        .poll(() => mongoEval(`db.applications.findOne(${theo}).held_by?.email ?? ''`))
+        .toBe(TEST_USER.email);
+      mongoEval(
+        `db.applications.updateOne(${theo}, { $set: { held_until: '2000-01-01T00:00:00+00:00' } })`,
+      );
+
       // Back to the queue: Theo, untouched by any of it.
       await card.nextButton.click();
       await expect(card.email).toHaveText('theo@thistle.test');

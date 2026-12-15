@@ -5,13 +5,10 @@ describes:
   - back-end/api/placements.py#assign_phase_refusal
   - back-end/api/placements.py#assign_refusal
   - back-end/assignment/lifecycle.py#store
-verified: 2026-11-14
 sources:
   - wayfinding/readable-journey/01
   - E10/F03/S02
   - E36/F04/S02
-  - T277
-  - T316
 ---
 
 # Assign runs only in assignment

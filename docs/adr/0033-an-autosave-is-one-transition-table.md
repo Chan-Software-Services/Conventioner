@@ -3,11 +3,6 @@ layer: implementation
 kind: adr
 describes:
   - front-end/src/utils/useAutosave.ts#transition
-verified: 2026-11-17
-sources:
-  - T277
-  - T271
-  - T420
 status: accepted
 ---
 

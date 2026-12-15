@@ -2,12 +2,11 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/StartFromCsvView.vue
-  - front-end/src/utils/csvProposal.ts
   - front-end/src/components/csvProposal/ProposalLedger.vue
   - front-end/src/components/market/DraftedFrom.vue
+  - front-end/src/utils/csvProposal.ts
   - front-end/src/utils/draftedFrom.ts
-verified: 2026-11-25
+  - front-end/src/views/StartFromCsvView.vue
 sources:
   - wayfinding/the-form-started-from-a-csv/05
   - wayfinding/the-form-started-from-a-csv/map
@@ -23,10 +22,6 @@ sources:
   - bug/41
   - E38/F02/S01
   - E38/F15/S02
-  - T205
-  - T213
-  - T223
-  - T315
 ---
 
 # Starting from a Google Form's responses

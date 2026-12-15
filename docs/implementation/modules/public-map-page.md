@@ -2,35 +2,29 @@
 layer: implementation
 kind: module
 describes:
-  - front-end/src/views/PublicMapView.vue
-  - front-end/src/utils/publicMap.ts
-  - front-end/src/components/publicmap/
-  - front-end/src/utils/useFillsTheWindow.ts
-  - front-end/src/components/icons/IconSparkle.vue
-  - front-end/src/__tests__/thePublicMapPage.test.ts
-  - front-end/src/__tests__/thePublicMapTableCard.test.ts
-  - front-end/src/__tests__/thePublicMapBubble.test.ts
-  - front-end/src/__tests__/thePublicMapVendors.test.ts
+  - front-end/e2e/pages/PublicMapPage.ts
+  - front-end/e2e/the-public-map-backdrop.spec.ts
+  - front-end/e2e/the-public-map-bubble.spec.ts
+  - front-end/e2e/the-public-map-draws-its-floorplan-in-step.spec.ts
+  - front-end/e2e/the-public-map-half.spec.ts
+  - front-end/e2e/the-public-map-phone-card.spec.ts
+  - front-end/e2e/the-public-map-vendors.spec.ts
+  - front-end/e2e/the-public-map.spec.ts
   - front-end/src/__tests__/bubblePlacement.test.ts
   - front-end/src/__tests__/publicMapBackdrop.test.ts
   - front-end/src/__tests__/publicMapPaint.test.ts
   - front-end/src/__tests__/publicMapSearch.test.ts
-  - front-end/src/__tests__/useFillsTheWindow.test.ts
   - front-end/src/__tests__/support/publicMapAnswer.ts
-  - front-end/e2e/the-public-map.spec.ts
-  - front-end/e2e/the-public-map-backdrop.spec.ts
-  - front-end/e2e/the-public-map-bubble.spec.ts
-  - front-end/e2e/the-public-map-half.spec.ts
-  - front-end/e2e/the-public-map-phone-card.spec.ts
-  - front-end/e2e/the-public-map-vendors.spec.ts
-  - front-end/e2e/the-public-map-draws-its-floorplan-in-step.spec.ts
-  - front-end/e2e/pages/PublicMapPage.ts
-verified: 2026-11-24
-sources:
-  - T422
-  - T465
-  - T469
-  - T501
+  - front-end/src/__tests__/thePublicMapBubble.test.ts
+  - front-end/src/__tests__/thePublicMapPage.test.ts
+  - front-end/src/__tests__/thePublicMapTableCard.test.ts
+  - front-end/src/__tests__/thePublicMapVendors.test.ts
+  - front-end/src/__tests__/useFillsTheWindow.test.ts
+  - front-end/src/components/icons/IconSparkle.vue
+  - front-end/src/components/publicmap/
+  - front-end/src/utils/publicMap.ts
+  - front-end/src/utils/useFillsTheWindow.ts
+  - front-end/src/views/PublicMapView.vue
 ---
 
 # The public map page

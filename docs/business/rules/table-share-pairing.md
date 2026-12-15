@@ -2,12 +2,11 @@
 layer: business
 kind: rule
 describes:
-  - back-end/table_share.py
-  - back-end/essential_fields.py#table_share_answers
-  - back-end/essential_fields.py#partner_addresses
-  - back-end/migrations/migrate_table_share_answer.py
   - back-end/api/applicants.py#list_market_applications
-verified: 2026-11-18
+  - back-end/essential_fields.py#partner_addresses
+  - back-end/essential_fields.py#table_share_answers
+  - back-end/migrations/migrate_table_share_answer.py
+  - back-end/table_share.py
 sources:
   - wayfinding/v0-1-0/01
   - wayfinding/november-2026-dry-run/08

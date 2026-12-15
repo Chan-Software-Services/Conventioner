@@ -2,21 +2,14 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/lookup_indexes.py
   - back-end/app.py#build_lookup_indexes
+  - back-end/lookup_indexes.py
   - back-end/unique_indexes.py
-verified: 2026-12-15
 sources:
   - E32/F03/S04
   - E40/F01/S03
   - E40/F02/S01
   - E44/F01/S01
-  - T204
-  - T224
-  - T283
-  - T270
-  - T583
-  - T855
 ---
 
 # Lookup indexes
