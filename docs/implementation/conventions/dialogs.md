@@ -193,6 +193,8 @@ A dialog's text input is the `.field` primitive ([the design language](../../des
 **Errors sit in the layout.**
 A field's error goes beneath its field, in the body; the `error` prop is for one about the submission as a whole and renders in flow above the actions, never positioned over them, with `role="alert"` so a screen reader says it as it arrives.
 The invite row's refusal in Manage market, and each invite row's in Manage organization, is brought into view as it arrives, clear of the body's edge shade, since a short window's body can hold that row at its very foot.
+The field of an invite row opened before Manage market's "Invited" list has been read is brought back into view too: the list lands above the row, and `InvitationsWaiting` scrolls the focused control of its dialog to the nearest edge when its rows arrive or change, since the body would otherwise stay at its top with the field below it.
+Manage organization's list sits below its invite rows, so it cannot push one.
 
 **The page behind a modal is out of play, not only dimmed.**
 `aria-modal="true"` tells assistive technology that everything outside the dialog is out of play, and that has to be true: the vendor drawer once declared it while fourteen controls behind it stayed in the tab order, the rail's "Publish market" among them, so a keyboard user could publish with a vendor's details open.
