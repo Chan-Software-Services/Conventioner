@@ -31,7 +31,7 @@ One document is an app's request for an organizer's consent, kept from the momen
 - `code_challenge` is the app's S256 challenge, 43 to 128 characters of the URL-safe set.
 - `scopes` are the scopes asked, in the server's order, with `markets:read` always among them.
 - `state` is the app's own `state`, or null, and `resource` is the connector's address the app asked for.
-- `created_at` and `expires_at`, ten minutes apart.
+- `created_at` and `expires_at`, ten minutes apart until the request is allowed, when `expires_at` moves to ten minutes from then, so the request outlives its code and a replay of the code can still find it.
 - `status` is `asked`, `allowed`, `used` or `denied`.
 - `user_id` and `code_hash` are null until the request is allowed.
   An allowed request also holds `granted_scopes`, `login_id`, and `code_expires_at`, 60 seconds on.

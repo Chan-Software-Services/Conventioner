@@ -111,12 +111,16 @@ def _answer(access: str, scopes: List[str], refresh: Optional[str]) -> Dict[str,
     return answer
 
 
-def connect(request: Dict[str, Any]) -> tuple:
+def connect(request: Dict[str, Any]) -> Optional[tuple]:
     """Make the connection a redeemed request allowed: ``(connection id, the token answer)``.
 
     A refresh token is issued only when ``offline_access`` was granted. A connection without one has
-    nothing to live by after its access token, so it ends with it.
+    nothing to live by after its access token, so it ends with it. None, and no connection, when the
+    account is gone or no longer holds the login id it allowed the request under.
     """
+    login_id = _account_login_id(request["user_id"])
+    if not login_id or login_id != request["login_id"]:
+        return None
     at = now()
     scopes = list(request["granted_scopes"])
     refreshable = config.REFRESH_SCOPE in scopes

@@ -16,6 +16,7 @@ from conftest import skip_without_real_dependencies
 
 skip_without_real_dependencies()
 
+import api.users as UsersApi
 import app as app_module
 import sign_in_limits
 from connected_apps import consent as Consent
@@ -151,6 +152,38 @@ class TestExchangingACode:
 
         assert answer.status_code == 400
         assert answer.get_json()["error"] == "invalid_grant"
+
+    def test_a_code_given_late_in_its_request_lives_its_sixty_seconds(
+            self, organizer, app_client, monkeypatch):
+        request_id = ask()
+        move_the_clock(monkeypatch, timedelta(minutes=9, seconds=50))
+        organizer.post(f"/oauth/requests/{request_id}/allow", json={"changes": True})
+
+        [request] = Consent.requests_collection.documents
+        assert request["expires_at"] >= request["code_expires_at"]
+
+    def test_an_account_no_longer_holding_the_login_id_gets_no_connection(
+            self, organizer, app_client, connected_apps_held):
+        code = allowed_code(organizer)
+        [held] = UsersApi.users_collection.documents
+        held["login_id"] = "login-2"
+
+        answer = exchange(app_client, code)
+
+        assert answer.status_code == 400
+        assert answer.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
+        assert _tokens(connected_apps_held) == []
+
+    def test_a_deleted_account_gets_no_connection(
+            self, organizer, app_client, connected_apps_held):
+        code = allowed_code(organizer)
+        UsersApi.users_collection.documents.clear()
+
+        answer = exchange(app_client, code)
+
+        assert answer.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
 
     def test_a_denied_request_has_no_code_to_exchange(self, organizer, app_client):
         request_id = ask()

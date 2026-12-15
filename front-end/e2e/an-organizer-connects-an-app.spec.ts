@@ -161,7 +161,7 @@ for (const size of PHONE_AND_DESK) {
         `Disconnect ${FAKE_CLIENT_NAME}?`,
       );
       await window.press(page.getByTestId('disconnect-app-submit-button'));
-      await expect(page.getByTestId('connected-apps-none')).toBeVisible();
+      await expect(page.getByTestId('connected-apps-none')).toHaveText('No apps are connected.');
       await expect(row).toHaveCount(0);
     });
   });

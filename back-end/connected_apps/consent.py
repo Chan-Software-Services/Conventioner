@@ -212,7 +212,8 @@ def allow(request_id: Any, *, changes: bool, user_id: str, login_id: str) -> Opt
     """Allow the request: the address to send the browser on to, or None when it has ended.
 
     Grants ``markets:read`` always, ``markets:write`` only when the app asked for it and ``changes``
-    is true, and ``offline_access`` when asked. Stores the hash of a code that lives sixty seconds.
+    is true, and ``offline_access`` when asked. Stores the hash of a code that lives sixty seconds,
+    and keeps the request ten minutes from now, so it outlives its code and a replay can find it.
     """
     request = read(request_id)
     if request is None:
@@ -222,11 +223,13 @@ def allow(request_id: Any, *, changes: bool, user_id: str, login_id: str) -> Opt
         scope for scope in config.SCOPES
         if scope in asked and (scope != config.WRITE_SCOPE or changes is True)]
     code = secrets.token_urlsafe(32)
+    at = now()
     answered = requests_collection.find_one_and_update(
         _live(request_id),
         {"$set": {
             "status": ALLOWED, "granted_scopes": granted, "user_id": user_id, "login_id": login_id,
-            "code_hash": _hash(code), "code_expires_at": now() + config.CODE_LIFETIME,
+            "code_hash": _hash(code), "code_expires_at": at + config.CODE_LIFETIME,
+            EXPIRES_AT_FIELD: at + config.REQUEST_LIFETIME,
         }},
         return_document=ReturnDocument.AFTER,
     )

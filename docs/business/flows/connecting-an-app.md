@@ -106,5 +106,5 @@ Every other fault in the request is answered to the app at its own registered ad
 4. Confirm: the app loses access at once and the list is read again without it.
    If the server refuses, the dialog stays open and says why in its own line.
    An app already gone counts as disconnected.
-5. With no connection the page says "No apps are connected. Add Conventioner to Claude or ChatGPT with the address <the connector's address>.", the address being the issuer of the authorization server's metadata with `/mcp` after it.
+5. With no connection the page says "No apps are connected."
 6. On a Conventioner without `API_URL` the page says "Connected apps are not set up on this Conventioner."

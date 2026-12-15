@@ -225,7 +225,10 @@ def _exchange_code(form):
         # A code presented again ends the connection it made (RFC 6749 section 4.1.2).
         ConnectedApps.end_connection(consent.replayed(code))
         return _oauth_error("invalid_grant", INVALID_CODE)
-    connection_id, answer = ConnectedApps.connect(asked)
+    made = ConnectedApps.connect(asked)
+    if made is None:
+        return _oauth_error("invalid_grant", INVALID_CODE)
+    connection_id, answer = made
     consent.connected(code, connection_id)
     return _no_store(jsonify(answer))
 

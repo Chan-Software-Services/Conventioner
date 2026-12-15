@@ -6,8 +6,7 @@
  *
  * Disconnect asks first, then ends the connection at once and reads the list again, so the row
  * goes with the server's word and not the page's. An app already gone (the server's 404) reads as
- * disconnected. With no app, the page gives the connector's address to add; with the connector off,
- * it says so.
+ * disconnected. With no app, or with the connector off, the page says so.
  */
 import { onMounted, ref } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
@@ -16,16 +15,15 @@ import { getApiErrorMessage, getApiErrorStatus } from '@/utils/api';
 import {
   DISCONNECT_FAILED,
   DISCONNECT_SENTENCE,
+  NONE_SENTENCE,
   NOT_READ_APPS,
   OFF_SENTENCE,
   connectedWords,
   disconnectApp,
   disconnectTitle,
   fetchConnectedApps,
-  fetchConnectorAddress,
   lastUsedWords,
   mayWords,
-  noneSentence,
   type ConnectedApp,
 } from '@/utils/connectedApps';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
@@ -34,8 +32,6 @@ const apps = ref<ConnectedApp[]>([]);
 const loading = ref(true);
 const errorMessage = ref('');
 const off = ref(false);
-/** The connector's address, read only once there is no app to list. */
-const address = ref<string | null>(null);
 
 async function read() {
   loading.value = true;
@@ -43,10 +39,6 @@ async function read() {
   off.value = false;
   try {
     apps.value = await fetchConnectedApps();
-    address.value = null;
-    if (apps.value.length === 0) {
-      address.value = await fetchConnectorAddress().catch(() => null);
-    }
   } catch (error) {
     apps.value = [];
     // The connector answers 404 on every route when it is not set up, and on no other occasion.
@@ -108,7 +100,7 @@ async function confirm() {
         {{ OFF_SENTENCE }}
       </p>
       <p v-else-if="apps.length === 0" class="empty-state" data-testid="connected-apps-none">
-        {{ noneSentence(address) }}
+        {{ NONE_SENTENCE }}
       </p>
       <ul v-else class="connected-apps-list" data-testid="connected-apps-list">
         <li v-for="app in apps" :key="app.id" class="connected-app" data-testid="connected-app-row">

@@ -124,27 +124,10 @@ export async function disconnectApp(id: string): Promise<void> {
   await api.delete(`/connected-apps/${encodeURIComponent(id)}`);
 }
 
-/**
- * The address an organizer adds to Claude or ChatGPT: the connector's own, the API's issuer
- * (`GET /.well-known/oauth-authorization-server`) and `/mcp`.
- */
-export async function fetchConnectorAddress(): Promise<string> {
-  const { data } = await api.get('/.well-known/oauth-authorization-server');
-  const issuer = typeof data?.issuer === 'string' ? data.issuer.replace(/\/+$/, '') : '';
-  if (!issuer) throw new Error('The connector names no issuer.');
-  return `${issuer}/mcp`;
-}
-
 export const OFF_SENTENCE = 'Connected apps are not set up on this Conventioner.';
 export const NOT_READ_APPS = 'Could not read your connected apps.';
 export const DISCONNECT_FAILED = 'Could not disconnect this app. Try again.';
-
-/** The list's sentence when no app is connected, with the address to add when it was read. */
-export function noneSentence(address: string | null): string {
-  return address
-    ? `No apps are connected. Add Conventioner to Claude or ChatGPT with the address ${address}.`
-    : 'No apps are connected.';
-}
+export const NONE_SENTENCE = 'No apps are connected.';
 
 /** What an app may do: a connection with `markets:write` may change, any other only reads. */
 export function mayWords(app: Pick<ConnectedApp, 'scopes'>): string {

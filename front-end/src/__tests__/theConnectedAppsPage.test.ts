@@ -9,12 +9,10 @@ import { AxiosError } from 'axios';
 
 const fetchConnectedApps = vi.fn();
 const disconnectApp = vi.fn();
-const fetchConnectorAddress = vi.fn();
 vi.mock('@/utils/connectedApps', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/connectedApps')>()),
   fetchConnectedApps: () => fetchConnectedApps(),
   disconnectApp: (id: string) => disconnectApp(id),
-  fetchConnectorAddress: () => fetchConnectorAddress(),
 }));
 
 import router, { requireSignIn } from '@/router';
@@ -71,7 +69,6 @@ const press = async (testid: string) => {
 afterEach(() => {
   fetchConnectedApps.mockReset();
   disconnectApp.mockReset();
-  fetchConnectorAddress.mockReset();
   document.body.innerHTML = '';
 });
 
@@ -110,24 +107,12 @@ describe('the Connected apps page, listing', () => {
     expect(rows(page)).toHaveLength(1);
   });
 
-  it('says none are connected with the connector address, from the issuer', async () => {
+  it('says only that none are connected, when none are', async () => {
     fetchConnectedApps.mockResolvedValue([]);
-    fetchConnectorAddress.mockResolvedValue('https://api.conventioner.io/mcp');
-    const page = await mountPage();
-
-    expect(page.get('[data-testid="connected-apps-none"]').text()).toBe(
-      'No apps are connected. Add Conventioner to Claude or ChatGPT with the address ' +
-        'https://api.conventioner.io/mcp.',
-    );
-    expect(rows(page)).toHaveLength(0);
-  });
-
-  it('says none are connected without an address it could not read', async () => {
-    fetchConnectedApps.mockResolvedValue([]);
-    fetchConnectorAddress.mockRejectedValue(refusal(500, { error: 'no' }));
     const page = await mountPage();
 
     expect(page.get('[data-testid="connected-apps-none"]').text()).toBe('No apps are connected.');
+    expect(rows(page)).toHaveLength(0);
   });
 
   it('says the connector is off when the server says it is not set up', async () => {
@@ -135,7 +120,6 @@ describe('the Connected apps page, listing', () => {
     const page = await mountPage();
 
     expect(page.get('[data-testid="connected-apps-off"]').text()).toBe(OFF);
-    expect(fetchConnectorAddress).not.toHaveBeenCalled();
     expect(page.find('[data-testid="connected-apps-none"]').exists()).toBe(false);
   });
 
