@@ -3,8 +3,9 @@
 Only an approved organization creates markets (``api.markets.create_owned_market``). An
 organization is approved when it carries ``approval``, ``{at, by, via, link_id?}``: ``at`` the
 instant, ``by`` the approving person's address or None, ``via`` the way it was approved (``VIAS``),
-``link_id`` the approval link redeemed, for ``via`` ``link``. No other module writes the field, except ``create_organization``'s insert
-for a site admin, which gives the new organization its approval and records no history.
+``link_id`` the approval link redeemed, for ``via`` ``link``. No other module writes the field,
+except ``create_organization``'s insert for a site admin, which gives the new organization its
+approval and records no history.
 
 ``approve`` and ``revoke`` are each one conditional write, so a repeat, or two requests landing
 together, change nothing the second time: ``approve`` matches an organization that is live and has
