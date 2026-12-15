@@ -59,7 +59,7 @@ class FakeApplicationsCollection:
 
     def find_one_and_update(self, query=None, update=None, upsert=False,
                             return_document=None):
-        # Used by find_or_create_application - we don't need this for these tests
+        # Called by application_status._upsert, under arrive and add - we don't need this for these tests
         raise NotImplementedError("Not needed for applicant auth tests")
 
     def create_index(self, *_args, **_kwargs):

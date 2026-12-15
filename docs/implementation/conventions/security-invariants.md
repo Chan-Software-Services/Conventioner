@@ -31,13 +31,11 @@ describes:
   - back-end/api/applicant_auth.py#_send_code_email
   - back-end/tests/test_the_code_mail_carries_only_words.py
   - front-end/vite.config.ts#assertNoLocalHatchOnVercel
-  - back-end/app.py#a_legacy_remembered_account
-  - back-end/app.py#forget_the_legacy_remember_cookie
   - back-end/organizer_sessions.py
   - back-end/app.py#browser_identifier
   - back-end/tests/test_a_changed_network_keeps_the_session.py
   - front-end/vite.config.ts#assertHumanCheckSiteKey
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T74
   - T109
@@ -55,6 +53,7 @@ sources:
   - T422
   - T584
   - T539
+  - T855
 ---
 
 # Security invariants
@@ -233,8 +232,7 @@ Each sign-in's document holds its `expires_at`, and the user loader recalls only
 A sign-in without "Remember me" clears a remember cookie the browser held, and ends its sign-in on the server.
 A session is written only when a request changed it (`SESSION_REFRESH_EACH_REQUEST` is off): flask-session's store on disk otherwise writes every request's session back as that request read it, so a read in flight while the browser signed in again wrote back the sign-in the new one had ended, and signed the browser out.
 
-**For one release, the sign-ins made before they were kept on the server still sign in**, so the deploy signs nobody out: a session holding a sign-in id, `<login id>.<s|r>.<seconds>`, and the old cookie `remember_token` holding one, read by `a_legacy_remembered_account` in [`app.py`](../../../back-end/app.py).
-Each ends as before, at its length counted from its time, or when the login id it names is replaced; every sign-in and sign-out deletes the old cookie (`forget_the_legacy_remember_cookie`).
+**A sign-in made before they were kept on the server signs no one in** (T855): a session holding a sign-in id, `<login id>.<s|r>.<seconds>`, and the old cookie `remember_token` are read by nothing, so a browser holding either is signed out and signs in again, and nothing sets or deletes `remember_token`.
 
 **A vendor's remember cookie, `__Host-vendor_remember_<market id>`, is `Secure` and `HttpOnly` too, and `SameSite=None`**, set from the `VENDOR_REMEMBER_COOKIE_*` keys in the same settings block in [`app.py`](../../../back-end/app.py) by [`back-end/remembered_sign_ins.py`](../../../back-end/remembered_sign_ins.py) ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
 The `__Host-` prefix, as [OWASP's Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) recommends, holds it to the host that set it, so a subdomain cannot overwrite it; a browser refuses such a cookie, a clearing one too, unless it is `Secure` and `Path=/` with no `Domain`, and `set_cookie` and `clear_cookie` send all three.
@@ -249,7 +247,7 @@ The vendor's token still lives in the tab's `sessionStorage` for 30 minutes; the
 So a phone that moves from a venue's wifi to its cellular network stays signed in (T318).
 It applies in both stores, and to a session made permanent too, which Flask-Login's own "strong" would only mark not fresh.
 A session stamped with Flask-Login's identifier before T318 is taken from the address and browser it names and stamped anew in the same answer, so the deploy signed nobody out; that carry-over may go once T318's release has been live for 30 days, since a remembered sign-in's session cookie lasts as long as its sign-in.
-A session the remember cookie restores records its client too (`hold_a_restored_session_to_its_browser` in [`app.py`](../../../back-end/app.py)), and so does one the old `remember_token` restores for the release: Flask-Login's restore does not, so until E38/F14/S01 a remembered browser was signed back in for one request and then signed out, its cookie deleted.
+A session the remember cookie restores records its client too (`hold_a_restored_session_to_its_browser` in [`app.py`](../../../back-end/app.py)): Flask-Login's restore does not, so until E38/F14/S01 a remembered browser was signed back in for one request and then signed out, its cookie deleted.
 
 **A refused request ends no sign-in** (T177): `RefusingLoginManager` in [`app.py`](../../../back-end/app.py) answers a request from another client as signed out, and leaves the session, the remember cookie and the sign-in's document as they were for the browser that signed in.
 Flask-Login's own "strong" deletes both from a session that is not permanent, so one request the server could not hold to the browser signed it out.

@@ -71,7 +71,12 @@ test('an undone verdict is handed to the reviewer whose turn it is', async ({
     // Her list was read before the reviewers were chosen: read again, it holds her share, and she
     // moves on to her own, which lets go of the card she undid for Ben.
     await page.getByTestId('applications-refresh').click();
-    await expect(monitor.progress).toHaveText('1 of 1 open');
+    // The card up is outside her share, so it is counted in the whole queue, as the rail counts
+    // it: two are open, and this is the first of them, not "1 of 1" over the card alone.
+    await expect(page.getByTestId('phase-rail-next')).toContainText(
+      '2 applications are still open',
+    );
+    await expect(monitor.progress).toHaveText('1 of 2 open');
     await monitor.nextCard();
     await expect(monitor.email).toHaveText(OPEN);
     await expect(monitor.progress).toHaveText('1 of 1 in your share');
