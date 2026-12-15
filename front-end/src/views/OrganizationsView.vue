@@ -361,6 +361,15 @@ function handleManageChanged() {
   text-align: right;
 }
 
+/* Two short lines rather than one long one on a narrow card: on a phone the one line took half the
+   card and shortened the name beside it to "Unapproved..." (T832). The card's 45rem is the width
+   at which it stacks its columns. */
+@container (width < 45rem) {
+  .not-approved {
+    max-inline-size: 8.5rem;
+  }
+}
+
 .role-badge {
   display: inline-block;
   padding: var(--space-hairline) var(--space-2);
