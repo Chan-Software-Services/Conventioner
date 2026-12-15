@@ -48,7 +48,7 @@ describes:
   - back-end/api/users.py#_sign_in_refused
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
   - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - E32/F03/S04
   - T85
@@ -192,8 +192,10 @@ The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the
 | `SIGN_UP_PER_ADDRESS_HOUR`                      | `sign-up:address-hour`                  | 20 `/register` for one address in an hour                                                          |
 | `INVITATION_PER_INVITER`                        | `invitation:inviter`                    | 100 invitations by one inviter's account in 15 minutes                                             |
 | `INVITATION_PER_ADDRESS`                        | `invitation:address`                    | 5 invitations to one address in 15 minutes                                                         |
+| `CONNECT_AUTHORIZE_PER_CALLER`                  | `connect:authorize:caller`              | 60 `/oauth/authorize` from one caller in 15 minutes                                                |
 
 Each of the organizer's sign-ins and requests has its own three counts, so one's use holds back no other.
+A connected app's request for consent has the one count, per caller, taken before its client document is fetched ([connected apps](../modules/connected-apps.md#the-authorization-request-and-its-consent)).
 
 **Every bounded route keeps one order** (`sign_in_limits.SecretBounds` for a sign-in, `_PASSWORD_SIGN_IN` and `_CODE_SIGN_IN` in `users.py`, and `sign_in_limits.MailBounds` for a request that mails).
 The caller (`sign_in_limits.caller()`, the address `ProxyFix` settled by `TRUSTED_PROXY_HOPS`) is counted before the body is read, so a request that names no address still counts against its caller.

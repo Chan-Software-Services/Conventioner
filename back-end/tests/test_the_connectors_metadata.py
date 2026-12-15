@@ -19,6 +19,7 @@ from pymongo.errors import OperationFailure
 
 import app as app_module
 from connected_apps import client_documents as ClientDocuments
+from connected_apps import consent as Consent
 from utils.captcha import TURNSTILE_SECRET_KEY_VAR
 from utils.cors import CORS_ALLOWED_ORIGINS_VAR
 from utils.deployment import INSECURE_LOCAL_DEV_VAR, LOCAL_SWITCHES, PLATFORM_SIGNALS
@@ -224,3 +225,29 @@ def test_the_boot_refuses_to_start_when_they_cannot_be_built(monkeypatch, caplog
         "Refusing to start: Could not build the indexes on client_documents "
         "(OperationFailure, code 85)")
     assert refusal.value.__cause__ is None
+
+
+def test_the_boot_builds_the_expiry_index_of_the_authorization_requests(monkeypatch):
+    collection = Indexes()
+    monkeypatch.setattr(ClientDocuments, "documents_collection", Indexes())
+    monkeypatch.setattr(Consent, "requests_collection", collection)
+
+    app_module.verify_connected_app_indexes()
+
+    assert collection.built == [
+        ([("expires_at", 1)], {"expireAfterSeconds": 0, "name": "connected_app_request_expires_at"}),
+    ]
+
+
+def test_the_boot_refuses_to_start_without_the_authorization_requests_index(monkeypatch, caplog):
+    monkeypatch.setattr(ClientDocuments, "documents_collection", Indexes())
+    monkeypatch.setattr(Consent, "requests_collection", Indexes(build_fails=True))
+
+    with caplog.at_level(logging.CRITICAL), \
+            pytest.raises(Consent.ConnectedAppRequestIndexError):
+        app_module.verify_connected_app_indexes()
+
+    [logged] = [r for r in caplog.records if r.levelno == logging.CRITICAL]
+    assert logged.getMessage().startswith(
+        "Refusing to start: Could not build the indexes on connected_app_requests "
+        "(OperationFailure, code 85)")

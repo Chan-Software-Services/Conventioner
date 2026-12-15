@@ -1,0 +1,81 @@
+---
+layer: business
+kind: flow
+describes:
+  - front-end/src/views/ConnectAppView.vue
+  - front-end/src/views/ConnectRefusedView.vue
+  - front-end/src/utils/connectedApps.ts
+  - front-end/src/__tests__/theConsentScreen.test.ts
+  - back-end/tests/test_an_authorization_request.py
+verified: 2026-12-15
+sources:
+  - T847
+---
+
+# Connecting an app
+
+**Who:** an organizer with an account, who wants an AI app such as Claude or ChatGPT to read their markets and, if they allow it, set them up.
+**Where they start:** the app, which sends their browser to Conventioner at the address it was given for the connector.
+**Serves:** [A request can only do what its session may](../intents/a-request-can-only-do-what-its-session-may.md).
+
+An app that wants to act as an organizer names itself by the address of its own document and sends the organizer's browser to Conventioner's authorization address.
+The screen is [`ConnectAppView.vue`](../../../front-end/src/views/ConnectAppView.vue), the page it stops on [`ConnectRefusedView.vue`](../../../front-end/src/views/ConnectRefusedView.vue), and their words [`connectedApps.ts`](../../../front-end/src/utils/connectedApps.ts)'s.
+Conventioner reads the document, checks that the address the app wants the answer sent to is one the document registered, keeps the request for ten minutes and sends the browser to the consent screen, `/connect/<id>`, one of the addresses [that are not a market's](../../implementation/conventions/every-market-page-has-an-address.md).
+The organizer signs in as themselves, as for every page of the app, and answers once; the app gets a code and no password.
+Nothing starts without `API_URL` set: a Conventioner without it answers the app that connected apps are not set up.
+The back end's side of it is [the connected apps module](../../implementation/modules/connected-apps.md)'s, and what it keeps is [the stored shapes](../../implementation/data/connected-apps.md)'.
+
+Covered by:
+
+- [`test_an_authorization_request.py`](../../../back-end/tests/test_an_authorization_request.py), the request as the app sends it and each way it is refused
+- [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py), the screen's reads and the one answer each request takes
+- [`theConsentScreen.test.ts`](../../../front-end/src/__tests__/theConsentScreen.test.ts), the consent screen's every state and answer, the refused page's sentences, and a signed-out organizer's way there and back
+
+## Q1. Sign in and read what the app asks
+
+**Status:** Works (`theConsentScreen.test.ts`).
+**Task:** "I asked Claude to connect to Conventioner."
+
+1. Signed out, the browser is sent to sign in first, and returns to `/connect/<id>` after ([accounts](accounts.md)).
+2. Expect "Reading the connection request…", then the heading "Connect Claude to Conventioner" with the app's own name.
+3. Under it, "Claude comes from claude.example and will return you to claude.example." with the host of the address its details came from and the host the answer returns to, so a lookalike can be told from the real app.
+4. Then what it may do: "Read your markets: their setup, application form and where each stands", and, only when the app asked to change things, a ticked box "Make changes to your markets: create a market, set it up, write its form and open applications".
+5. Then "It acts as you, wherever you have access:" and the organizations it will reach, by name in order, and "It never reads applicants' names, addresses or answers."
+6. "Allow" and "Cancel".
+
+The page fits a phone: nothing scrolls sideways, and each button is a 44px target.
+
+## Q2. Allow
+
+**Status:** Works (`theConsentScreen.test.ts`).
+
+1. Take the box off to let the app read only, or leave it ticked, and press "Allow".
+2. Both buttons are held while the answer is out, and the browser leaves for the app's own address with a code, the app's `state` and the issuer added to it.
+
+An app that asked for no change is shown no box and is never given the right to change anything.
+Only the scopes the app asked, and the organizer allowed, are given.
+
+## Q3. Cancel
+
+**Status:** Works (`theConsentScreen.test.ts`).
+
+1. Press "Cancel".
+2. The browser leaves for the app's own address with `error=access_denied`, so the app knows it was refused.
+
+## Q4. A request that has ended
+
+**Status:** Works (`theConsentScreen.test.ts`).
+
+- A request already answered, left past ten minutes, never made, or on a Conventioner without the connector says "This connection request has ended. Start again from the app." with "Go to your markets".
+- An answer pressed on a request that ended meanwhile, as in a second tab, says the same where the buttons were.
+- A request that cannot be read says "Could not read this connection request." with "Try again".
+- An answer that cannot be sent says "Your answer was not sent." under the buttons, which stay to answer again.
+
+## Q5. An app that is not trusted
+
+**Status:** Works (`theConsentScreen.test.ts`, `test_an_authorization_request.py`).
+
+When the app's details cannot be read, or it asks to be sent somewhere its details did not register, Conventioner does not send the browser on to the app.
+It opens `/connect/refused`, a public page headed "Connection stopped", with one sentence: "This app's details could not be read, so Conventioner cannot connect it. Try again from the app later.", or "This app asked to send you somewhere it did not register, so Conventioner stopped here."
+Any other reason reads "This connection could not be started. Try again from the app."
+Every other fault in the request is answered to the app at its own registered address, never on this page.

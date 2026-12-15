@@ -157,6 +157,13 @@ INVITATION_PER_INVITER = SignInLimit(
 INVITATION_PER_ADDRESS = SignInLimit(
     "invitation:address", attempts=5, window=timedelta(minutes=15))
 
+# An app's request for consent (``connected_apps.consent``): public, counted per caller before the
+# client document is read, so a caller cannot make the server fetch a stranger's address without
+# bound. An organizer connecting an app asks once or twice; sixty a quarter of an hour is far above
+# that and a venue's wifi sharing one address.
+CONNECT_AUTHORIZE_PER_CALLER = SignInLimit(
+    "connect:authorize:caller", attempts=60, window=timedelta(minutes=15))
+
 LIMITS = (
     REQUEST_CODE_PER_CALLER,
     REQUEST_CODE_PER_CALLER_AND_ADDRESS,
@@ -186,6 +193,7 @@ LIMITS = (
     SIGN_UP_PER_ADDRESS_HOUR,
     INVITATION_PER_INVITER,
     INVITATION_PER_ADDRESS,
+    CONNECT_AUTHORIZE_PER_CALLER,
 )
 
 

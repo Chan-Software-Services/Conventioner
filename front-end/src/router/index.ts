@@ -174,6 +174,23 @@ const router = createRouter({
       // An AuthCard page, as the account pages are, so it fits a phone as they do.
       meta: { fitsAPhone: true },
     },
+    // An AI app asked to act as the organizer (T847): the consent screen, signed in, which the
+    // authorization request's redirect names; signed out, it goes to sign in and comes back. Two
+    // segments with a fixed first, so a market's public address (`/:marketSlug`) never takes
+    // them, and `refused` is listed first so it is never read as a request's id. Both are
+    // AuthCard pages, which fit a phone as the account pages do.
+    {
+      path: '/connect/refused',
+      name: 'connect-refused',
+      component: () => import('@/views/ConnectRefusedView.vue'),
+      meta: { public: true, fitsAPhone: true },
+    },
+    {
+      path: '/connect/:requestId',
+      name: 'connect-app',
+      component: () => import('@/views/ConnectAppView.vue'),
+      meta: { fitsAPhone: true },
+    },
     {
       path: '/markets/:marketId/import',
       name: 'import-applications',

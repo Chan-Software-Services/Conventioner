@@ -10,6 +10,7 @@ import api.users as UsersApi
 import organizer_sessions as OrganizerSessions
 import connected_apps.client_documents as ClientDocuments
 import connected_apps.config as ConnectedAppsConfig
+import connected_apps.consent as ConnectedAppConsent
 from connected_apps.routes import connected_apps_bp
 import api.organizations as OrgsApi
 import api.markets as MarketsApi
@@ -253,15 +254,18 @@ verify_organizer_session_indexes()
 
 
 def verify_connected_app_indexes() -> None:
-    """Refuse to boot unless a connected app's client document can be kept on the server (T847).
+    """Refuse to boot unless a connected app's records can be kept on the server (T847).
 
-    A fetched client document is a record in ``client_documents``; a TTL index removes it once its
-    lifetime has ended. Built here, so a process that cannot hold it says so before it takes a
-    request, and not when the first connected app asks to sign in.
+    A fetched client document is a record in ``client_documents``, and an app's request for consent
+    one in ``connected_app_requests``; a TTL index removes each once its lifetime has ended. Built
+    here, so a process that cannot hold them says so before it takes a request, and not when the
+    first connected app asks to sign in.
     """
     try:
         ClientDocuments.ensure_client_document_indexes()
-    except ClientDocuments.ClientDocumentIndexError as e:
+        ConnectedAppConsent.ensure_connected_app_request_indexes()
+    except (ClientDocuments.ClientDocumentIndexError,
+            ConnectedAppConsent.ConnectedAppRequestIndexError) as e:
         logger.critical("Refusing to start: %s", e)
         raise
 

@@ -10,7 +10,7 @@ describes:
   - back-end/api/applicant_auth.py#_send_code_email
   - back-end/api/applicants.py#save_applicant_application
   - back-end/sign_in_limits.py
-verified: 2026-11-24
+verified: 2026-12-15
 sources:
   - E26/F07/S01
   - E32/F03/S02
@@ -110,4 +110,5 @@ A venue's wifi is one caller for every vendor on it, so a per-caller count of wr
   The organizer's forms send no token until the server asks, then show the check and send once more, so an everyday sign-in loads no script of Cloudflare's.
   A request that mails is counted per caller, per caller and address and per address in the hour, as the vendor's code request is, and takes nothing back.
   The organizer's one code an hour stays: anyone may ask for an organizer's code, which mails it to the organizer, and use up its five tries; the code sign-in then waits out the hour, while the password and the reset link stay open, and the wait bounds guesses at a six-digit code to five an hour ([ADR 0046](../../adr/0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).
+- A connected app's request for consent is counted per caller alone, before its client document is fetched, by a limit of its own (`connect:authorize:caller`).
 - The E2E suite clears the counters at the start of every run ([E2E patterns](../../implementation/testing/e2e-patterns.md#sharp-edges)).

@@ -7,7 +7,7 @@ describes:
   - back-end/api/users.py#login_with_otp
   - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T539
 status: accepted
@@ -29,6 +29,7 @@ The limits are hardened so that each bounds guesses and mail while a person's ow
 
 **Every limit in [`back-end/sign_in_limits.py`](../../back-end/sign_in_limits.py) on a public sign-in or a public request that mails counts in a way that no one else's tries can turn against the person whose address it is.**
 An organizer's invitation is signed in, and is counted per inviter and per address, an accepted one taken back from both, as [ADR 0047](0047-a-person-joins-only-by-accepting-an-invitation.md) and [invitations](../implementation/modules/invitations.md#the-limits) say.
+A connected app's request for consent names no address, so it is counted per caller alone, before its client document is fetched ([connected apps](../implementation/modules/connected-apps.md#the-authorization-request-and-its-consent)).
 
 - **A caller is a network**: an IPv4 address, or the /64 network an IPv6 address sits in, so one machine is one caller on IPv6 as on IPv4.
 - **A sign-in that checks a secret is counted per caller and address together** (`SecretBounds`), 10 wrong tries in 15 minutes, which bounds one caller's guesses at one address and is the only count that says to wait.
