@@ -2,42 +2,39 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/invitations.py
+  - back-end/api/invitees.py
+  - back-end/api/markets.py#decline_market_invitation
+  - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#invite_to_market
+  - back-end/api/markets.py#live_market_names
   - back-end/api/markets.py#market_invitations
   - back-end/api/markets.py#withdraw_market_invitation
-  - back-end/app.py#invite_to_market
-  - back-end/app.py#get_market_invitations
-  - back-end/app.py#withdraw_market_invitation
-  - back-end/app.py#verify_invitation_indexes
-  - back-end/app.py#get_my_invitations
-  - back-end/app.py#accept_invitation
-  - back-end/app.py#decline_invitation
-  - back-end/api/invitees.py
-  - back-end/api/markets.py#live_market_names
-  - back-end/api/markets.py#give_role_by_invitation
-  - back-end/api/markets.py#decline_market_invitation
-  - back-end/app.py#invite_to_organization
-  - back-end/app.py#get_organization_invitations
-  - back-end/app.py#withdraw_organization_invitation
+  - back-end/api/organizations.py#decline_organization_invitation
   - back-end/api/organizations.py#invite_to_organization
+  - back-end/api/organizations.py#live_organization_names
   - back-end/api/organizations.py#organization_invitations
   - back-end/api/organizations.py#withdraw_organization_invitation
-  - back-end/api/organizations.py#live_organization_names
-  - back-end/api/organizations.py#decline_organization_invitation
+  - back-end/app.py#accept_invitation
+  - back-end/app.py#decline_invitation
+  - back-end/app.py#get_market_invitations
+  - back-end/app.py#get_my_invitations
+  - back-end/app.py#get_organization_invitations
+  - back-end/app.py#invite_to_market
+  - back-end/app.py#invite_to_organization
+  - back-end/app.py#verify_invitation_indexes
+  - back-end/app.py#withdraw_market_invitation
+  - back-end/app.py#withdraw_organization_invitation
+  - back-end/invitations.py
   - back-end/organization_people.py#place_by_invitation
-  - back-end/utils/email.py#send_invitation_email
-  - back-end/sign_in_limits.py#INVITATION_PER_INVITER
   - back-end/sign_in_limits.py#INVITATION_PER_ADDRESS
-  - back-end/tests/test_inviting_someone_to_a_market.py
+  - back-end/sign_in_limits.py#INVITATION_PER_INVITER
+  - back-end/tests/real_mongo/test_answering_an_invitation_on_the_server.py
   - back-end/tests/real_mongo/test_invitations_on_the_server.py
   - back-end/tests/test_answering_a_market_invitation.py
-  - back-end/tests/real_mongo/test_answering_an_invitation_on_the_server.py
-  - back-end/tests/test_inviting_someone_to_an_organization.py
   - back-end/tests/test_answering_an_organization_invitation.py
-verified: 2026-11-25
-sources:
-  - T538
+  - back-end/tests/test_inviting_someone_to_a_market.py
+  - back-end/tests/test_inviting_someone_to_an_organization.py
+  - back-end/utils/email.py#send_invitation_email
 ---
 
 # Invitations

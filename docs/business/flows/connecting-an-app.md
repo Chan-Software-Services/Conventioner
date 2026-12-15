@@ -2,21 +2,18 @@
 layer: business
 kind: flow
 describes:
+  - back-end/tests/test_a_connection_is_made_once.py
+  - back-end/tests/test_an_authorization_request.py
+  - back-end/tests/test_the_connected_apps_list.py
+  - back-end/tests/test_what_ends_a_connection.py
+  - front-end/e2e/an-organizer-connects-an-app.spec.ts
+  - front-end/e2e/helpers/fakeClientDocument.ts
+  - front-end/src/__tests__/theConnectedAppsPage.test.ts
+  - front-end/src/__tests__/theConsentScreen.test.ts
+  - front-end/src/utils/connectedApps.ts
   - front-end/src/views/ConnectAppView.vue
   - front-end/src/views/ConnectRefusedView.vue
   - front-end/src/views/ConnectedAppsView.vue
-  - front-end/src/utils/connectedApps.ts
-  - front-end/src/__tests__/theConsentScreen.test.ts
-  - front-end/src/__tests__/theConnectedAppsPage.test.ts
-  - front-end/e2e/an-organizer-connects-an-app.spec.ts
-  - front-end/e2e/helpers/fakeClientDocument.ts
-  - back-end/tests/test_an_authorization_request.py
-  - back-end/tests/test_a_connection_is_made_once.py
-  - back-end/tests/test_what_ends_a_connection.py
-  - back-end/tests/test_the_connected_apps_list.py
-verified: 2026-12-15
-sources:
-  - T847
 ---
 
 # Connecting an app

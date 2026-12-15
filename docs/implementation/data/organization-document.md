@@ -2,68 +2,52 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/datatypes.py#Organization
-  - back-end/datatypes.py#OrganizationRole
-  - back-end/datatypes.py#MarketRole
-  - back-end/api/organizations.py#create_organization
-  - back-end/api/organizations.py#organization_documents_of
-  - back-end/api/organizations.py#get_organizations_for_user
-  - back-end/api/organizations.py#update_organization
-  - back-end/api/organizations.py#_refuse_a_name_you_already_hold
-  - back-end/api/organizations.py#remove_org_user
-  - back-end/api/organizations.py#transfer_org_ownership
-  - back-end/api/organizations.py#get_history
-  - back-end/api/organizations.py#read_organization
-  - back-end/api/organizations.py#set_default_permission
-  - back-end/api/organizations.py#reset_default_permission
-  - back-end/api/organizations.py#reset_default_permissions
-  - back-end/api/organizations.py#get_default_permission_history
   - back-end/api/markets.py#create_market
-  - front-end/src/views/ManageOrgOverlay.vue
-  - front-end/src/components/OrganizationHistory.vue
-  - front-end/src/components/OrganizationPermissions.vue
-  - back-end/api/permissions.py
-  - back-end/api/markets.py#get_markets_for_user
-  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
-  - back-end/tests/test_removing_someone_already_gone.py
   - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#organization_refusal
+  - back-end/api/markets.py#get_markets_for_user
   - back-end/api/markets.py#give_role_by_invitation
+  - back-end/api/markets.py#organization_refusal
   - back-end/api/markets.py#remove_market_role
   - back-end/api/markets.py#update_market_role
-  - back-end/datatypes.py#organization_people_of
-  - back-end/organization_people.py#of_person
-  - back-end/tests/test_a_persons_organizations_in_either_shape.py
+  - back-end/api/organizations.py#_refuse_a_name_you_already_hold
   - back-end/api/organizations.py#change_org_place
+  - back-end/api/organizations.py#create_organization
+  - back-end/api/organizations.py#get_default_permission_history
+  - back-end/api/organizations.py#get_history
+  - back-end/api/organizations.py#get_organizations_for_user
+  - back-end/api/organizations.py#organization_documents_of
+  - back-end/api/organizations.py#read_organization
+  - back-end/api/organizations.py#remove_org_user
+  - back-end/api/organizations.py#reset_default_permission
+  - back-end/api/organizations.py#reset_default_permissions
+  - back-end/api/organizations.py#set_default_permission
+  - back-end/api/organizations.py#transfer_org_ownership
+  - back-end/api/organizations.py#update_organization
+  - back-end/api/permissions.py
+  - back-end/datatypes.py#MarketRole
+  - back-end/datatypes.py#Organization
+  - back-end/datatypes.py#OrganizationRole
+  - back-end/datatypes.py#organization_people_of
   - back-end/migrations/migrate_drop_organization_lists.py
-  - back-end/tests/test_migrate_drop_organization_lists.py
+  - back-end/organization_people.py#of_person
   - back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py
-verified: 2026-11-26
+  - back-end/tests/test_a_persons_organizations_in_either_shape.py
+  - back-end/tests/test_migrate_drop_organization_lists.py
+  - back-end/tests/test_removing_someone_already_gone.py
+  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
+  - front-end/src/components/OrganizationHistory.vue
+  - front-end/src/components/OrganizationPermissions.vue
+  - front-end/src/views/ManageOrgOverlay.vue
 sources:
   - E20/F04/S01
   - E21/F03/S01
   - E26/F08/S01
   - bug/46
-  - T15
-  - T85
   - decision/2026-10-20
   - E40/F02/S01
   - E39/F02/S01
   - E38/F12/S01
   - E38/F15/S01
-  - T181
-  - T204
-  - T224
-  - T217
-  - T411
-  - T263
-  - T274
-  - T283
-  - T315
-  - T352
-  - T583
-  - T617
-  - T637
 ---
 
 # The organization document, and roles

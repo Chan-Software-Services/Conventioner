@@ -2,36 +2,25 @@
 layer: implementation
 kind: module
 describes:
+  - front-end/e2e/sign-out-everywhere.spec.ts
+  - front-end/e2e/the-app-bar.spec.ts
+  - front-end/index.html
+  - front-end/src/App.vue#user
+  - front-end/src/__tests__/signingOutEverywhere.test.ts
+  - front-end/src/__tests__/theAppBarsVendorLink.test.ts
+  - front-end/src/__tests__/theBarsCurrentPlace.test.ts
   - front-end/src/components/AppBar.vue
   - front-end/src/components/PageNotFound.vue
-  - front-end/src/App.vue#user
-  - front-end/index.html
-  - front-end/src/utils/currentPlace.ts
-  - front-end/src/utils/signedIn.ts
-  - front-end/src/utils/sessionEnded.ts#signOut
-  - front-end/src/utils/sessionEnded.ts#forgetTheSession
-  - front-end/src/utils/sessionEnded.ts#endTheSessionOnTheServer
-  - front-end/src/utils/sessionEnded.ts#signOutEverywhere
   - front-end/src/components/SignOutEverywhereDialog.vue
-  - front-end/src/__tests__/signingOutEverywhere.test.ts
-  - front-end/e2e/sign-out-everywhere.spec.ts
+  - front-end/src/utils/currentPlace.ts
+  - front-end/src/utils/sessionEnded.ts#endTheSessionOnTheServer
+  - front-end/src/utils/sessionEnded.ts#forgetTheSession
+  - front-end/src/utils/sessionEnded.ts#signOut
+  - front-end/src/utils/sessionEnded.ts#signOutEverywhere
+  - front-end/src/utils/signedIn.ts
   - front-end/src/views/ConnectedAppsView.vue
   - front-end/src/views/PasswordResetRequestView.vue
   - front-end/src/views/PasswordResetView.vue
-  - front-end/e2e/the-app-bar.spec.ts
-  - front-end/src/__tests__/theBarsCurrentPlace.test.ts
-  - front-end/src/__tests__/theAppBarsVendorLink.test.ts
-verified: 2026-12-15
-sources:
-  - T209
-  - T214
-  - T260
-  - T263
-  - T311
-  - T422
-  - T411
-  - T469
-  - T847
 ---
 
 # The app bar

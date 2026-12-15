@@ -5,10 +5,6 @@ describes:
   - .github/workflows/test.yml
   - scripts/ci_suite.py
   - scripts/promote_check.py
-verified: 2026-12-15
-sources:
-  - T510
-  - T612
 status: accepted
 ---
 

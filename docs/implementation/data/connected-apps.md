@@ -2,17 +2,14 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/connected_apps/consent.py
   - back-end/connected_apps/client_documents.py
+  - back-end/connected_apps/consent.py
   - back-end/connected_apps/store.py
-  - back-end/tests/test_consent_is_given_once.py
-  - back-end/tests/test_a_connection_is_made_once.py
-  - back-end/tests/test_what_ends_a_connection.py
-  - back-end/tests/test_the_connected_apps_list.py
   - back-end/tests/real_mongo/test_connections_on_the_server.py
-verified: 2026-12-15
-sources:
-  - T847
+  - back-end/tests/test_a_connection_is_made_once.py
+  - back-end/tests/test_consent_is_given_once.py
+  - back-end/tests/test_the_connected_apps_list.py
+  - back-end/tests/test_what_ends_a_connection.py
 ---
 
 # Connected apps' stored shapes

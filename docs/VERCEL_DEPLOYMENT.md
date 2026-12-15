@@ -4,9 +4,6 @@ kind: runbook
 describes:
   - back-end/vercel.json
   - front-end/vercel.json
-verified: 2026-11-25
-sources:
-  - T254
 ---
 
 # Building Production on Vercel

@@ -2,16 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/organizer_sessions.py
-  - back-end/api/users.py#signed_in_account
   - back-end/api/users.py#_sign_in
+  - back-end/api/users.py#signed_in_account
+  - back-end/organizer_sessions.py
   - back-end/tests/test_the_remember_cookie.py
-verified: 2026-12-15
-sources:
-  - T311
-  - T318
-  - T338
-  - T855
 status: accepted
 ---
 

@@ -1,11 +1,9 @@
 ---
 layer: business
 kind: rule
-verified: 2026-11-09
 sources:
   - wayfinding/november-2026-dry-run/07
   - wayfinding/november-2026-dry-run/map
-  - T253
 ---
 
 # What a correct assignment is

@@ -4,9 +4,6 @@ kind: adr
 describes:
   - back-end/api/applicants.py#applicant_form_version
   - back-end/api/applicants.py#save_applicant_application
-verified: 2026-11-24
-sources:
-  - T507
 status: accepted
 ---
 

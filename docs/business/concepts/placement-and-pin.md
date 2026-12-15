@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: concept
-verified: 2026-10-22
 ---
 
 # Placement and pin

@@ -2,15 +2,11 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/assignment/lifecycle.py
-  - back-end/migrations/migrate_assignment_state.py
-  - back-end/datatypes.py#AssignmentState
   - back-end/api/markets.py#get_market_for_user
+  - back-end/assignment/lifecycle.py
+  - back-end/datatypes.py#AssignmentState
+  - back-end/migrations/migrate_assignment_state.py
   - back-end/tests/test_the_allocation_table.py
-verified: 2026-11-19
-sources:
-  - T277
-  - T316
 ---
 
 # The assignment's lifecycle

@@ -3,11 +3,8 @@ layer: implementation
 kind: adr
 describes:
   - back-end/connected_apps/client_documents.py
-  - back-end/connected_apps/store.py
   - back-end/connected_apps/routes.py
-verified: 2026-12-15
-sources:
-  - T847
+  - back-end/connected_apps/store.py
 status: accepted
 ---
 

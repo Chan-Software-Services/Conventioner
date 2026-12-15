@@ -3,10 +3,9 @@ layer: implementation
 kind: module
 describes:
   - back-end/assignment/assignment.py
-  - back-end/assignment/vendor_input.py
   - back-end/assignment/csv_output.py
   - back-end/assignment/invariants.py
-verified: 2026-11-17
+  - back-end/assignment/vendor_input.py
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/v0-1-0/02
@@ -16,13 +15,7 @@ sources:
   - E01/F05
   - E27
   - bug/23
-  - T65
-  - T77
   - E41/F01/S02
-  - T139
-  - T253
-  - T263
-  - T201
 ---
 
 # The assignment solver

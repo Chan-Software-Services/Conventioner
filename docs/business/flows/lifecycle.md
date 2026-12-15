@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-03
 sources:
   - wayfinding/readable-journey/06
   - wayfinding/the-order-of-the-work/01
@@ -26,13 +25,6 @@ sources:
   - E30/F01/S04
   - E38/F04
   - E38/F15/S04
-  - T207
-  - T260
-  - T263
-  - T318
-  - T277
-  - T316
-  - T469
 ---
 
 # The market lifecycle at a glance

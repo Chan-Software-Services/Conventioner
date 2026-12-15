@@ -26,7 +26,10 @@ from urllib.parse import unquote
 
 # ── The contract ─────────────────────────────────────────────────────────────
 
-KEYS = ("layer", "kind", "describes", "verified", "sources", "status")
+KEYS = ("layer", "kind", "describes", "sources", "status")
+# A key the contract once had: refused by its own message, not as an unknown key, so a branch cut
+# before the change is told what to do.
+REMOVED_KEYS = ("verified",)
 LIST_KEYS = {"describes", "sources"}
 
 LAYER_OF = {
@@ -46,22 +49,22 @@ LAYER_OF = {
 REQUIRED, OPTIONAL, FORBIDDEN = "required", "optional", "forbidden"
 
 
-def _rules(describes, verified, status):
-    return {"describes": describes, "verified": verified, "status": status}
+def _rules(describes, status):
+    return {"describes": describes, "status": status}
 
 
 KEY_RULES = {
-    "concept": _rules(FORBIDDEN, REQUIRED, FORBIDDEN),
-    "intent": _rules(FORBIDDEN, REQUIRED, FORBIDDEN),
-    "flow": _rules(OPTIONAL, REQUIRED, FORBIDDEN),
-    "rule": _rules(OPTIONAL, REQUIRED, FORBIDDEN),
-    "module": _rules(REQUIRED, REQUIRED, FORBIDDEN),
-    "data": _rules(REQUIRED, REQUIRED, FORBIDDEN),
-    "convention": _rules(REQUIRED, REQUIRED, FORBIDDEN),
-    "testing": _rules(REQUIRED, REQUIRED, FORBIDDEN),
-    "runbook": _rules(OPTIONAL, REQUIRED, FORBIDDEN),
-    "adr": _rules(OPTIONAL, REQUIRED, REQUIRED),
-    "record": _rules(FORBIDDEN, FORBIDDEN, FORBIDDEN),
+    "concept": _rules(FORBIDDEN, FORBIDDEN),
+    "intent": _rules(FORBIDDEN, FORBIDDEN),
+    "flow": _rules(OPTIONAL, FORBIDDEN),
+    "rule": _rules(OPTIONAL, FORBIDDEN),
+    "module": _rules(REQUIRED, FORBIDDEN),
+    "data": _rules(REQUIRED, FORBIDDEN),
+    "convention": _rules(REQUIRED, FORBIDDEN),
+    "testing": _rules(REQUIRED, FORBIDDEN),
+    "runbook": _rules(OPTIONAL, FORBIDDEN),
+    "adr": _rules(OPTIONAL, REQUIRED),
+    "record": _rules(FORBIDDEN, FORBIDDEN),
 }
 
 GRAPH_FOLDERS = {
@@ -96,9 +99,9 @@ SOURCE = re.compile(
     r"|qc/2026-09-21"
     r"|bug/\d+"
     r"|known-gap/\d+"
-    r"|T\d+"
     r"|decision/\d{4}-\d{2}-\d{2})$"
 )
+TASK_ID = re.compile(r"^T\d+$")
 WORK_ITEM = re.compile(r"\bE\d{2}(?:/F\d{2}(?:/S\d{2})?)?\b")
 COVERED_BY = "Covered by:"  # in a flow, a list follows: one test a line, sorted by file name
 COVERED_BY_ITEM = re.compile(r"^- (?:`([^`]+)`|\[`([^`]+)`\]\([^)]*\))")  # its file name, or a link's
@@ -499,11 +502,19 @@ def _has_anchor(doc, fragment):
     return fragment in doc.anchors or fragment.lower() in doc.anchors
 
 
+VERIFIED_REMOVED = (
+    'a node carries no verified: its day is its newest commit, and a commit trailer "Verified: <path>" '
+    "records a read that changed nothing"
+)
+
+
 def check_schema(repo, doc, report):
     meta, path = doc.meta, doc.path
     order = [k for k in meta if k in KEYS]
     for key in meta:
-        if key not in KEYS:
+        if key in REMOVED_KEYS:
+            report(path, meta[key][1], VERIFIED_REMOVED.replace("<path>", path))
+        elif key not in KEYS:
             report(path, meta[key][1], f"unknown frontmatter key: {key}")
     if order != sorted(order, key=KEYS.index):
         report(path, 1, f"frontmatter keys out of order; the order is {', '.join(KEYS)}")
@@ -528,16 +539,22 @@ def check_schema(repo, doc, report):
             report(path, 1, f"a {kind} requires {key}")
         if rule == FORBIDDEN and key in meta:
             report(path, meta[key][1], f"a {kind} has no {key}")
-    if "verified" in meta and isinstance(meta["verified"][0], str):
-        check_verified(meta["verified"], path, report)
     if "status" in meta and isinstance(meta["status"][0], str) and not ADR_STATUS.match(meta["status"][0]):
         report(path, meta["status"][1], f"status is proposed, accepted or superseded by NNNN: {meta['status'][0]}")
     if isinstance(meta.get("sources", (None,))[0], list):
+        if not meta["sources"][0]:
+            report(path, meta["sources"][1], "sources is empty: drop the key")
         for value, line in meta["sources"][0]:
-            if not SOURCE.match(value):
+            if TASK_ID.match(value):
+                report(path, line, f"a task id is not a source: {value} (git log and the pull request name the task)")
+            elif not SOURCE.match(value):
                 report(path, line, f"not a source string: {value}")
     if isinstance(meta.get("describes", (None,))[0], list):
         entries = meta["describes"][0]
+        for (above, _), (value, line) in zip(entries, entries[1:]):
+            if value < above:
+                report(path, line, f"describes out of order: {value} sorts before {above}")
+                break
         if KEY_RULES[kind]["describes"] == REQUIRED and not entries:
             report(path, meta["describes"][1], f"a {kind} describes at least one path")
         linked = {link.path for link in doc.links if link.path}
@@ -589,23 +606,6 @@ def check_covered_by(doc, report):
             wrong = first_wrong(index)
             if wrong is not None:
                 report(doc.path, wrong + 1, "a Covered by is a list, one test a line, sorted by file name")
-
-
-def check_verified(entry, path, report):
-    value, line = entry
-    try:
-        day = datetime.date.fromisoformat(value) if re.match(r"^\d{4}-\d{2}-\d{2}$", value) else None
-    except ValueError:
-        day = None
-    if day is None:
-        report(path, line, f"verified is a real date, YYYY-MM-DD: {value}")
-    elif day > latest_today():
-        report(path, line, f"verified is in the future: {value}")
-
-
-def latest_today():
-    """Today in the furthest-east time zone: an author's local day is never ahead of it, wherever CI runs."""
-    return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=14))).date()
 
 
 def check_describes(repo, path, value, line, linked, report):
@@ -700,12 +700,46 @@ def changed_lines(repo, base, head, path):
     return ranges
 
 
-def verified_day(doc):
-    value = doc.meta.get("verified", (None,))[0]
-    try:
-        return datetime.date.fromisoformat(value) if isinstance(value, str) else None
-    except ValueError:
-        return None
+TRAILER = "Verified"
+
+
+def history(repo, head):
+    """Every commit reachable from `head`, newest first: (sha, committer's day, the paths its
+    `Verified:` trailers name). The trailers come from git's own trailer parser, never from a pattern
+    over the message, so only a real trailer block counts."""
+    out = repo.git("log", head, f"--format=%x1e%H%x1f%cs%x1f%(trailers:key={TRAILER},valueonly)")
+    commits = []
+    for record in out.split("\x1e")[1:]:
+        sha, day, trailers = record.split("\x1f", 2)
+        paths = [line.strip() for line in trailers.splitlines() if line.strip()]
+        commits.append((sha, datetime.date.fromisoformat(day), paths))
+    return commits
+
+
+def node_days(repo, head, commits, nodes):
+    """{node path: its day}: the committer's own day of the newest commit in `head`'s history that
+    changes the node (a merge commit does not: its parents carry the change) or names it in a trailer
+    (any commit). A node with neither has no day."""
+    days = {}
+
+    def seen(path, day):
+        if path in nodes and day > days.get(path, day):
+            days[path] = day
+        elif path in nodes:
+            days.setdefault(path, day)
+
+    for _, day, paths in commits:
+        for path in paths:
+            seen(path, day)
+    if nodes:
+        log = repo.git(
+            "log", head, "--no-merges", "--no-renames", "--name-only", "--format=%x1e%cs", "--", *sorted(nodes)
+        )
+        for record in log.split("\x1e")[1:]:
+            day, *files = record.split("\n")
+            for path in filter(None, files):
+                seen(path, datetime.date.fromisoformat(day))
+    return days
 
 
 def describes_match(value, path, spans=None, touched=None):
@@ -727,6 +761,17 @@ def describes_match(value, path, spans=None, touched=None):
 def drift(repo, base, head):
     changed = set(repo.git("diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")) - {""}
     spans_at_head, hunks, last_changed = {}, {}, {}
+    nodes = repo.nodes
+    commits = history(repo, head)
+    in_range = set(repo.git("rev-list", f"{base}..{head}").split())
+    named, unnamed = set(), []
+    for sha, _, paths in reversed(commits):
+        for path in paths if sha in in_range else ():
+            if path in nodes:
+                named.add(path)
+            else:
+                unnamed.append((sha, path))
+    days = None
 
     def touched(file):
         if file not in hunks:
@@ -741,30 +786,37 @@ def drift(repo, base, head):
 
     def newest_day(file):
         """The day the range last touched the file: its own commits, not a merge carrying them, each
-        dated by its committer's own calendar day, as `verified` is. The committer date, because a
+        dated by its committer's own calendar day, as a node's day is. The committer date, because a
         rebase, cherry-pick or amend moves it to the day the change reached this code, while the
         author date stays on the day it was first written."""
         if file not in last_changed:
-            days = repo.git("log", "--format=%cs", "--no-merges", f"{base}..{head}", "--", file).split()
-            last_changed[file] = max(map(datetime.date.fromisoformat, days), default=None)
+            stamps = repo.git("log", "--format=%cs", "--no-merges", f"{base}..{head}", "--", file).split()
+            last_changed[file] = max(map(datetime.date.fromisoformat, stamps), default=None)
         return last_changed[file]
 
     warnings = []
-    for path, doc in sorted(repo.nodes.items()):
-        if path in changed or not isinstance(doc.meta.get("describes", (None,))[0], list):
+    for path, doc in sorted(nodes.items()):
+        if path in changed or path in named or not isinstance(doc.meta.get("describes", (None,))[0], list):
             continue
-        verified, day = doc.meta.get("verified"), verified_day(doc)
-        for value, _ in doc.meta["describes"][0]:
+        for value, line in doc.meta["describes"][0]:
             for hit in sorted(changed):
-                matches = describes_match(value, hit, spans, touched)
-                if matches and (day is None or newest_day(hit) is None or day < newest_day(hit)):
-                    warnings.append((path, verified, value, hit))
-    for path, verified, value, hit in warnings:
-        line = verified[1] if verified else 1
-        bump = f'bump "verified: {verified[0]}"' if verified else "touch the node"
-        print(f"{path}:{line}: {hit} changed, and this node describes {value}; re-read it and {bump}")
-    print(f"knowledge graph drift against {base}: {len(warnings)} warning{'s' if len(warnings) != 1 else ''}")
-    return 1 if warnings else 0
+                if not describes_match(value, hit, spans, touched):
+                    continue
+                if days is None:
+                    days = node_days(repo, head, commits, set(nodes))
+                day = days.get(path)
+                if day is None or newest_day(hit) is None or day < newest_day(hit):
+                    warnings.append((path, line, value, hit))
+    for path, line, value, hit in warnings:
+        print(
+            f"{path}:{line}: {hit} changed, and this node describes {value}; "
+            f're-read it, then change the node or add the trailer "Verified: {path}" to a commit'
+        )
+    for sha, path in unnamed:
+        print(f"{sha}: {TRAILER}: {path} names no node")
+    count = len(warnings) + len(unnamed)
+    print(f"knowledge graph drift against {base}: {count} warning{'s' if count != 1 else ''}")
+    return 1 if count else 0
 
 
 # ── records ──────────────────────────────────────────────────────────────────
@@ -793,7 +845,7 @@ def records(repo, paths, base):
             return 0
     for path in paths:
         print(path)
-        if path == "." or any(tracked.startswith(path + "/") for tracked in repo.paths):
+        if path == "." or path in repo.dirs:
             print("  a directory: give a file in it")
             continue
         found = False
@@ -815,26 +867,25 @@ def records(repo, paths, base):
 
 def stale(repo, days):
     cutoff = datetime.date.today() - datetime.timedelta(days=days)
+    described = {
+        path: doc
+        for path, doc in repo.nodes.items()
+        if isinstance(doc.meta.get("describes", (None,))[0], list) and doc.meta["describes"][0]
+    }
+    day_of = node_days(repo, "HEAD", history(repo, "HEAD"), set(described))
     found = []
-    for path, doc in sorted(repo.nodes.items()):
-        verified = doc.meta.get("verified", (None,))[0]
-        describes = doc.meta.get("describes", (None,))[0]
-        if not isinstance(verified, str) or not isinstance(describes, list) or not describes:
+    for path, doc in sorted(described.items()):
+        day = day_of.get(path)
+        if day is None or day >= cutoff:
             continue
-        try:
-            day = datetime.date.fromisoformat(verified)
-        except ValueError:
-            continue
-        if day >= cutoff:
-            continue
-        files = sorted({value.partition("#")[0] for value, _ in describes})
+        files = sorted({value.partition("#")[0] for value, _ in doc.meta["describes"][0]})
         since = (day + datetime.timedelta(days=1)).isoformat()
         commits = repo.git("log", f"--since={since}T00:00:00", "--format=%H", "--", *files).split()
         if commits:
-            found.append((path, verified, len(commits)))
-    for path, verified, count in found:
-        print(f"{path}: verified {verified}, {count} commit{'s' if count != 1 else ''} to its described files since")
-    print(f"knowledge graph: {len(found)} stale node{'s' if len(found) != 1 else ''} (verified over {days} days ago)")
+            found.append((path, day, len(commits)))
+    for path, day, count in found:
+        print(f"{path}: last verified {day}, {count} commit{'s' if count != 1 else ''} to its described files since")
+    print(f"knowledge graph: {len(found)} stale node{'s' if len(found) != 1 else ''} (last verified over {days} days ago)")
     return 0
 
 
@@ -887,7 +938,7 @@ def main(argv=None):
     )
     records_parser.add_argument("paths", nargs="*")
     records_parser.add_argument("--base", default="origin/dev")
-    stale_parser = commands.add_parser("stale", help="nodes verified long ago whose code has moved since")
+    stale_parser = commands.add_parser("stale", help="nodes last verified long ago whose code has moved since")
     stale_parser.add_argument("--days", type=int, default=60)
     commands.add_parser("ids", help="work-item ids in the code that no node's sources cover")
     args = parser.parse_args(argv)

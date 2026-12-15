@@ -2,29 +2,28 @@
 layer: implementation
 kind: module
 describes:
+  - back-end/api/attendance.py#checked_in_on
+  - back-end/api/markets.py#assignment_to_show
+  - back-end/api/markets.py#derive_unassigned_tables_from_rows
   - back-end/api/placements.py
-  - back-end/app.py#run_assignment
-  - back-end/app.py#write_placement
   - back-end/app.py#remove_placement
+  - back-end/app.py#run_assignment
   - back-end/app.py#swap_placements
-  - back-end/datatypes.py#VendorAssignmentResult
-  - back-end/datatypes.py#AssignmentObject
-  - back-end/datatypes.py#MarketTableRow
+  - back-end/app.py#write_placement
   - back-end/assignment/assignment.py#MarketAssignment._seat_pins
   - back-end/assignment/assignment.py#describe_stored_assignment
   - back-end/assignment/assignment.py#held_vendors_for
+  - back-end/assignment/assignment.py#vendors_to_show
   - back-end/assignment/vendor_input.py#held_solver_vendors
+  - back-end/datatypes.py#AssignmentObject
+  - back-end/datatypes.py#MarketTableRow
+  - back-end/datatypes.py#VendorAssignmentResult
+  - back-end/guards.py#NoOrphanedPinGuard
   - back-end/placement_reasons.py#orphaned_pins
   - back-end/placement_reasons.py#overridden_placements
-  - back-end/guards.py#NoOrphanedPinGuard
-  - back-end/api/markets.py#assignment_to_show
-  - back-end/api/markets.py#derive_unassigned_tables_from_rows
-  - back-end/assignment/assignment.py#vendors_to_show
-  - front-end/src/views/ResultView.vue#runPlacementChange
-  - front-end/src/components/PlacementDialog.vue
-  - back-end/api/attendance.py#checked_in_on
   - back-end/tests/test_a_vendor_who_is_here_is_asked_for.py
-verified: 2026-11-16
+  - front-end/src/components/PlacementDialog.vue
+  - front-end/src/views/ResultView.vue#runPlacementChange
 sources:
   - wayfinding/readable-journey/08
   - wayfinding/claims-and-room/map
@@ -44,20 +43,6 @@ sources:
   - E30/F01/S01
   - E44/F01/S01
   - E44/F01/S02
-  - T139
-  - T142
-  - T208
-  - T213
-  - T224
-  - T253
-  - T263
-  - T270
-  - T201
-  - T277
-  - T316
-  - T335
-  - T318
-  - T411
 ---
 
 # Placements

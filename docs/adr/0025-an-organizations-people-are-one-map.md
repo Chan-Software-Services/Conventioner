@@ -5,13 +5,6 @@ describes:
   - back-end/datatypes.py#Organization
   - back-end/datatypes.py#organization_people_of
   - back-end/organization_people.py
-verified: 2026-12-15
-sources:
-  - T277
-  - T283
-  - T583
-  - T854
-  - T630
 status: accepted
 ---
 

@@ -3,7 +3,6 @@ layer: implementation
 kind: testing
 describes:
   - front-end/e2e/market-journey.spec.ts
-verified: 2026-11-26
 sources:
   - wayfinding/v0-1-0/map
   - E03/F02/S04
@@ -12,10 +11,6 @@ sources:
   - E36/F04/S02
   - E38/F04/S01
   - E38/F05/S01
-  - T206
-  - T260
-  - T257
-  - T263
 ---
 
 # The market journey spec

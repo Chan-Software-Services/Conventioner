@@ -2,23 +2,20 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/connected_apps/
   - back-end/app.py#verify_connected_app_indexes
+  - back-end/connected_apps/
   - back-end/sign_in_limits.py#CONNECT_AUTHORIZE_PER_CALLER
   - back-end/sign_in_limits.py#CONNECT_TOKEN_PER_CALLER
-  - front-end/src/router/index.ts
-  - back-end/tests/test_the_connectors_metadata.py
-  - back-end/tests/test_a_client_document_is_fetched_with_care.py
-  - back-end/tests/test_an_authorization_request.py
-  - back-end/tests/test_consent_is_given_once.py
-  - back-end/tests/test_a_connection_is_made_once.py
-  - back-end/tests/test_what_ends_a_connection.py
-  - back-end/tests/test_the_connected_apps_list.py
   - back-end/tests/connection_helpers.py
   - back-end/tests/real_mongo/test_connections_on_the_server.py
-verified: 2026-12-15
-sources:
-  - T847
+  - back-end/tests/test_a_client_document_is_fetched_with_care.py
+  - back-end/tests/test_a_connection_is_made_once.py
+  - back-end/tests/test_an_authorization_request.py
+  - back-end/tests/test_consent_is_given_once.py
+  - back-end/tests/test_the_connected_apps_list.py
+  - back-end/tests/test_the_connectors_metadata.py
+  - back-end/tests/test_what_ends_a_connection.py
+  - front-end/src/router/index.ts
 ---
 
 # Connected apps

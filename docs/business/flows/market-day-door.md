@@ -2,9 +2,8 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/AttendanceStatusView.vue
   - front-end/src/components/vendorPage/VendorCheckIn.vue
-verified: 2026-11-26
+  - front-end/src/views/AttendanceStatusView.vue
 sources:
   - brain-dump/2026-10-19#15
   - E10/F01/S02
@@ -17,19 +16,8 @@ sources:
   - E36/F04/S02
   - bug/1
   - E08/F03
-  - T15
   - E38/F09/S01
   - E38/F15/S04
-  - T202
-  - T318
-  - T277
-  - T316
-  - T422
-  - T421
-  - T466
-  - T469
-  - T496
-  - T501
 ---
 
 # Publishing, and the door on market day

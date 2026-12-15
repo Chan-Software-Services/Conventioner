@@ -2,26 +2,19 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/public_map.py
-  - back-end/public_answers.py
-  - back-end/market_documents.py#public_map_market_by_slug
   - back-end/datatypes.py#PublicMapSettings
+  - back-end/market_documents.py#public_map_is_open
+  - back-end/market_documents.py#public_map_market_by_slug
+  - back-end/public_answers.py
+  - back-end/public_map.py
+  - back-end/tests/test_a_layouts_stored_shapes.py
+  - back-end/tests/test_public_answers.py
   - back-end/tests/test_the_public_map.py
   - back-end/tests/test_the_public_map_settings.py
-  - back-end/tests/test_public_answers.py
-  - back-end/tests/test_a_layouts_stored_shapes.py
+  - front-end/e2e/the-public-map-card.spec.ts
+  - front-end/src/__tests__/thePublicMapCard.test.ts
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/utils/historyReaders/publicMap.ts
-  - front-end/src/__tests__/thePublicMapCard.test.ts
-  - front-end/e2e/the-public-map-card.spec.ts
-  - back-end/market_documents.py#public_map_is_open
-verified: 2026-11-25
-sources:
-  - T422
-  - T469
-  - T496
-  - T502
-  - T501
 ---
 
 # The public map

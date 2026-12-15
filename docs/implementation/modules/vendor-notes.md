@@ -2,19 +2,16 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/vendor_notes.py
   - back-end/app.py#get_vendor_notes
-  - back-end/app.py#save_vendor_note
   - back-end/app.py#mark_vendor_request_handled
-  - front-end/src/utils/vendorNotes.ts
+  - back-end/app.py#save_vendor_note
+  - back-end/vendor_notes.py
   - front-end/src/components/VendorNotes.vue
-verified: 2026-10-30
+  - front-end/src/utils/vendorNotes.ts
 sources:
   - wayfinding/what-to-show-and-when/03
   - E31/F04
   - E31/F04/S03
-  - T263
-  - T421
 ---
 
 # Vendor notes

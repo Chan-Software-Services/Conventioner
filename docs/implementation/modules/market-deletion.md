@@ -2,37 +2,32 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/market_deletion.py
-  - back-end/deletion_trail.py
-  - back-end/tombstone.py
-  - back-end/api/markets.py#delete_market
+  - back-end/api/added_vendors.py#add_vendor
+  - back-end/api/applicants.py#_gone_under_the_save
+  - back-end/api/applicants.py#save_applicant_application
   - back-end/api/markets.py#_organization_is_deleting
   - back-end/api/markets.py#create_market
+  - back-end/api/markets.py#delete_market
+  - back-end/api/markets.py#invite_to_market
   - back-end/app.py#delete_market
   - back-end/app.py#import_applications
-  - back-end/api/applicants.py#save_applicant_application
-  - back-end/api/applicants.py#_gone_under_the_save
-  - back-end/api/added_vendors.py#add_vendor
-  - front-end/e2e/market-records-go-with-it.spec.ts
+  - back-end/deletion_trail.py
   - back-end/history.py#delete_for_market
   - back-end/history.py#record_for_organization
+  - back-end/invitations.py#delete_for_market
+  - back-end/market_deletion.py
   - back-end/services/gridfs_service.py#delete_images_for_market
+  - back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py
   - back-end/tests/test_a_deleted_market_takes_its_floorplan_images.py
   - back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py
-  - back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py
-  - back-end/api/markets.py#invite_to_market
-  - back-end/invitations.py#delete_for_market
-verified: 2026-11-25
+  - back-end/tombstone.py
+  - front-end/e2e/market-records-go-with-it.spec.ts
 sources:
   - E20/F04/S01
   - bug/47
   - E40/F01/S01
   - E40/F02/S01
   - E44/F01/S01
-  - T263
-  - T277
-  - T307
-  - T538
 ---
 
 # Market deletion, and the deletion trail

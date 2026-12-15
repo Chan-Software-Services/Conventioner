@@ -2,19 +2,14 @@
 layer: implementation
 kind: adr
 describes:
+  - back-end/api/markets.py#get_assigned_market
+  - back-end/api/markets.py#get_market_for_user
+  - back-end/api/markets.py#get_markets_for_user
+  - back-end/api/markets.py#leave_out_every_answer
+  - back-end/api/placements.py#run_assignment
   - back-end/csv_proposal.py#every_reading
   - back-end/csv_start.py#_example_columns
   - back-end/datatypes.py#ExampleColumn
-  - back-end/api/markets.py#leave_out_every_answer
-  - back-end/api/markets.py#get_market_for_user
-  - back-end/api/markets.py#get_markets_for_user
-  - back-end/api/markets.py#get_assigned_market
-  - back-end/api/placements.py#run_assignment
-verified: 2026-11-19
-sources:
-  - T191
-  - T213
-  - T263
 status: accepted
 ---
 

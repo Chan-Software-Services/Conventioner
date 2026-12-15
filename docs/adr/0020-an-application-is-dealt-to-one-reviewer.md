@@ -2,16 +2,14 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/review_team.py
   - back-end/datatypes.py#ReviewTeam
-verified: 2026-11-24
+  - back-end/review_team.py
 sources:
   - E38/F07
   - E38/F07/S01
   - E38/F07/S02
   - E38/F07/S03
   - E38/F07/S04
-  - T484
 status: accepted
 ---
 

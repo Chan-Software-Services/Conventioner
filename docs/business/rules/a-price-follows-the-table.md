@@ -2,26 +2,21 @@
 layer: business
 kind: rule
 describes:
-  - back-end/pricing.py
-  - back-end/datatypes.py#PricingObject
-  - back-end/datatypes.py#TierPrice
-  - back-end/datatypes.py#PriceGroup
-  - back-end/datatypes.py#AnswerCondition
-  - back-end/guards.py#PriceGroupsStandGuard
   - back-end/api/applications.py#vendor_answers_for_market
   - back-end/api/markets.py#get_market_tables
+  - back-end/datatypes.py#AnswerCondition
+  - back-end/datatypes.py#PriceGroup
+  - back-end/datatypes.py#PricingObject
+  - back-end/datatypes.py#TierPrice
+  - back-end/guards.py#PriceGroupsStandGuard
+  - back-end/pricing.py
   - front-end/src/components/elements/ElementPricing.vue
   - front-end/src/utils/pricing.ts
-verified: 2026-11-16
 sources:
-  - T92
   - E43/F01/S01
   - E43/F01/S02
   - E44/F01/S01
   - E43/F01/S03
-  - T223
-  - T217
-  - T263
 ---
 
 # A price follows the table

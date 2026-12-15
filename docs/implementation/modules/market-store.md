@@ -3,11 +3,10 @@ layer: implementation
 kind: module
 describes:
   - front-end/src/stores/market.ts
-  - front-end/src/utils/openMarket.ts
   - front-end/src/utils/lastMarket.ts
   - front-end/src/utils/marketActions.ts
+  - front-end/src/utils/openMarket.ts
   - front-end/src/utils/useServerRead.ts
-verified: 2026-11-17
 sources:
   - E38/F04/S02
   - wayfinding/the-market-frame/03
@@ -21,13 +20,6 @@ sources:
   - E41/F01/S02
   - E40/F01/S03
   - E40/F01/S04
-  - T205
-  - T217
-  - T263
-  - T274
-  - T421
-  - T422
-  - T501
 ---
 
 # The market store

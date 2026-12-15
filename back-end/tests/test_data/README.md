@@ -2,10 +2,9 @@
 layer: implementation
 kind: testing
 describes:
-  - back-end/tests/test_data/google_forms/
-  - back-end/tests/test_data/example_columns.csv
   - back-end/tests/fixtures/synthetic_form_exports.py
-verified: 2026-11-14
+  - back-end/tests/test_data/example_columns.csv
+  - back-end/tests/test_data/google_forms/
 sources:
   - wayfinding/real-market-readiness/map
   - wayfinding/the-form-started-from-a-csv/01
@@ -13,7 +12,6 @@ sources:
   - E06/F04
   - E24/F01/S01
   - E38/F02/S01
-  - T109
 ---
 
 # Test data

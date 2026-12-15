@@ -5,7 +5,6 @@ describes:
   - front-end/src/components/PhaseRail.vue
   - front-end/src/components/market/OpenApplicationsDialog.vue
   - front-end/src/utils/phase.ts
-verified: 2026-11-10
 sources:
   - wayfinding/claims-and-room/07
   - wayfinding/readable-journey/01
@@ -13,7 +12,6 @@ sources:
   - wayfinding/the-order-of-the-work/09
   - E10/F01
   - E10/F01/S02
-  - T45
   - E26/F06/S03
   - E26/F10/S01
   - E31/F02/S01
@@ -23,25 +21,11 @@ sources:
   - bug/8
   - bug/37
   - bug/44
-  - T82
   - E38/F04
   - E38/F01/S01
   - E38/F07/S02
-  - T142
   - E38/F15/S03
   - E38/F15/S04
-  - T207
-  - T205
-  - T206
-  - T217
-  - T214
-  - T260
-  - T263
-  - T277
-  - T316
-  - T411
-  - T474
-  - T469
 ---
 
 # The phase rail

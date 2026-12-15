@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-10-29
 sources:
   - E18/F04
   - E26/F07

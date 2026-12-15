@@ -1,7 +1,7 @@
 # The knowledge graph
 
 Conventioner's durable knowledge is a graph of Markdown files in this repository.
-A file is a **node** when it carries a small YAML frontmatter saying its layer, its kind, the code it describes, the day it was last verified against that code, and where its content came from.
+A file is a **node** when it carries a small YAML frontmatter saying its layer, its kind, the code it describes and where its content came from; a node's day is git's, not a line of the file.
 Nodes link each other with plain relative Markdown links, so GitHub, an agent reading the file and Obsidian all follow the same edges.
 The **business** layer says what the product does and why; the **implementation** layer says how the code does it; every link across the two layers is answered by a link back, so from a line of code you can climb to the rule it keeps, and from a rule you can reach the code that keeps it.
 A **hub** is a file with no frontmatter that lists nodes: this file, [`CONTEXT.md`](../CONTEXT.md), [`USER_FLOWS.md`](USER_FLOWS.md) and the `README.md` of each graph folder.
@@ -60,27 +60,26 @@ The root `DESIGN.md` is neither a node nor a hub: its front matter is the design
    ---
    layer: business # business | implementation
    kind: rule # concept flow rule intent | module data convention adr runbook testing record
-   describes: # tracked file, tracked directory ending in /, or file#symbol
-     - back-end/guards.py
+   describes: # tracked file, tracked directory ending in /, or file#symbol; sorted
      - back-end/api/markets.py#setup_lock_reason
-   verified: 2026-10-21 # the day the node was read against the code and found true
-   sources: # provenance strings, never links
+     - back-end/guards.py
+   sources: # provenance strings, never links, never a task id
      - wayfinding/the-order-of-the-work/03
      - E31/F01
    status: accepted # adr only: proposed | accepted | superseded by NNNN
    ---
    ```
 
-   | Kind                              | Layer          | `describes` | `verified` | `status`  |
-   | --------------------------------- | -------------- | ----------- | ---------- | --------- |
-   | concept, intent                   | business       | forbidden   | required   | forbidden |
-   | flow, rule                        | business       | optional    | required   | forbidden |
-   | module, data, convention, testing | implementation | required    | required   | forbidden |
-   | runbook                           | implementation | optional    | required   | forbidden |
-   | adr                               | implementation | optional    | required   | required  |
-   | record                            | implementation | forbidden   | forbidden  | forbidden |
+   | Kind                              | Layer          | `describes` | `status`  |
+   | --------------------------------- | -------------- | ----------- | --------- |
+   | concept, intent                   | business       | forbidden   | forbidden |
+   | flow, rule                        | business       | optional    | forbidden |
+   | module, data, convention, testing | implementation | required    | forbidden |
+   | runbook                           | implementation | optional    | forbidden |
+   | adr                               | implementation | optional    | required  |
+   | record                            | implementation | forbidden   | forbidden |
 
-   A source is one of these kinds; the checker refuses any other:
+   A source is one of these kinds, and a node with none has no `sources` key; the checker refuses any other, and a task id (`T` and digits) too:
 
    | Source                                              | Names                                                                                                                                                                                                                                                                                                                                                                      |
    | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,10 +89,10 @@ The root `DESIGN.md` is neither a node nor a hub: its front matter is the design
    | `qc/2026-09-21`                                     | the manual quality check of that day                                                                                                                                                                                                                                                                                                                                       |
    | `bug/37`                                            | a bug in [the bug ledger](records/MVP_BUGS.md)                                                                                                                                                                                                                                                                                                                             |
    | `known-gap/3`                                       | a known gap of the MVP: the story of epic `E37` that names it when the gap was carried, otherwise item `n` of `docs/MVP_KNOWN_GAPS.md` at the source sha (gap 3 was not carried, so it is [this item](https://github.com/Chan-Software-Services/Conventioner/blob/4aa7e30429768dbe09bc8037abd115486f6fd7fb/docs/MVP_KNOWN_GAPS.md#3-attendance-cannot-say-who-is-missing)) |
-   | `T15`                                               | a task of the agent team, built on a branch named for it (`feat/T15-...`)                                                                                                                                                                                                                                                                                                  |
    | `decision/2026-10-20`                               | Daniel's ruling of that day, kept as a record (`records/DECISION_2026-10-20.md`)                                                                                                                                                                                                                                                                                           |
 
    Keep `describes` narrow: a file many areas share is described by `#symbol`, and a directory only by a node that owns all of it.
+   Keep the entries sorted, each compared as written (a `#symbol` suffix included), so a path you add goes at its own place, not at the end, and `check` names the first entry out of order.
 
 3. The first line after the frontmatter is the `# Title`, one sentence per physical line, in the present tense: a node holds current truth, and history is git's.
 4. Link every file in `describes` from the body, with a relative link.
@@ -104,37 +103,56 @@ The root `DESIGN.md` is neither a node nor a hub: its front matter is the design
 
 ## The checks
 
-| Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `python3 scripts/knowledge_graph.py check`                   | The frontmatter, every link and `#fragment`, the folder rules, that every node and hub is reachable from `README.md` or `AGENTS.md`, that every cross-layer link is answered, and that each flow's "Covered by" is a list, one test a line, sorted by file name ([a flow's "Covered by"](implementation/conventions/two-features-never-share-a-line.md#a-flows-covered-by)). Exits 1 on any error; CI runs it in `knowledge-graph`, a required check, on every pull request, trial commit and push to `main`, and a push to `dev` [the queue did not test](implementation/testing/ci-and-the-gate.md#which-suite-a-run-runs). |
-| `python3 scripts/knowledge_graph.py drift --base origin/dev` | Warns for each node whose described code changed while the node did not, unless the node was verified on or after the day of that change. CI runs it on every pull request as the last step of `knowledge-graph`, a required check, so a warning fails the pull request.                                                                                                                                                                                                                                                                                                                                                      |
-| `python3 scripts/knowledge_graph.py records [path...]`       | The nodes whose `describes` cover each path, or each file changed since `origin/dev`; by the matcher `drift` uses; it exits 0 whether or not it finds a node.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `python3 scripts/knowledge_graph.py stale`                   | Nodes not verified for 60 days whose described files have changed since.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `python3 scripts/knowledge_graph.py ids`                     | Work-item ids cited in the repo that no node's `sources` covers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `python3 scripts/knowledge_graph.py check`                   | The frontmatter (no `verified`, no task id in `sources`, `describes` sorted), every link and `#fragment`, the folder rules, that every node and hub is reachable from `README.md` or `AGENTS.md`, that every cross-layer link is answered, and that each flow's "Covered by" is a list, one test a line, sorted by file name ([a flow's "Covered by"](implementation/conventions/two-features-never-share-a-line.md#a-flows-covered-by)). Exits 1 on any error; CI runs it in `knowledge-graph`, a required check, on every pull request, trial commit and push to `main`, and a push to `dev` [the queue did not test](implementation/testing/ci-and-the-gate.md#which-suite-a-run-runs). |
+| `python3 scripts/knowledge_graph.py drift --base origin/dev` | Warns for each node whose described code changed while the node did not, unless a commit of the branch names the node in a `Verified:` trailer or the node's day is on or after the day of that change; it fails on a trailer that names no node. CI runs it on every pull request as the last step of `knowledge-graph`, a required check, so a warning fails the pull request.                                                                                                                                                                                                                                                                                                           |
+| `python3 scripts/knowledge_graph.py records [path...]`       | The nodes whose `describes` cover each path, or each file changed since `origin/dev`; by the matcher `drift` uses; a directory git tracks files in is answered with a request for a file in it; it exits 0 whether or not it finds a node.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `python3 scripts/knowledge_graph.py stale`                   | Nodes whose day is over 60 days ago and whose described files have changed since, with the day and the count of commits.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `python3 scripts/knowledge_graph.py ids`                     | Work-item ids cited in the repo that no node's `sources` covers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-**A drift warning** means a pull request changed code a node describes without touching the node, and the node's `verified` is before the day of the pull request's newest commit to that file.
-That day is the commit's committer date in the committer's own time zone, the same calendar day `verified` is written in, so a node verified today is not flagged for code changed today.
+**A node's day** is the committer's own calendar day of the newest commit in the checkout's history that changes the node, or that names it in a `Verified:` trailer; a merge commit changes nothing, but its trailer counts.
+It is git's, not a line of the file, so no task writes it and no two tasks collide on it.
+
+**A drift warning** means a pull request changed code a node describes, and neither changed the node nor named it in a `Verified:` trailer on a commit of the branch, and the node's day is before the day of the pull request's newest commit to that file.
+That day is the commit's committer date in the committer's own time zone, the same calendar day a node's day is read in, so a node changed today is not flagged for code changed today.
 A rebased, cherry-picked or amended commit counts from the day it was rebased, picked or amended, not the day it was first written.
-A merge commit never counts, so a branch merged without a rebase is dated by its own commits, not by the merge.
-Answer a warning one of two ways: edit the node so it says what the code now does, or read the node against the change, find it still true, and bump its `verified` to today.
-Today is your own calendar day: `check` refuses only a day that has not begun anywhere on Earth, so a node verified in the morning east of UTC passes CI, which runs in UTC.
-Either way the node is in the diff, and the warning clears.
+A merge commit never counts as a change to the code, so a branch merged without a rebase is dated by its own commits, not by the merge.
+
+Answer a warning one of two ways: edit the node so it says what the code now does, or read the node against the change, find it still true, and name it in a trailer.
+A trailer is a line `Verified: <the node's path>`, the path as tracked from the repository root, in the last paragraph of a commit message, one node a line and as many lines as nodes:
+
+```text
+docs: read the market store against the new keyed read
+
+Verified: docs/implementation/modules/market-store.md
+Verified: docs/business/rules/the-setup-settles-on-leaving-draft.md
+```
+
+Any commit of the branch may carry it, a merge commit that caught the branch up with `dev` included, and so may an empty one (`git commit --allow-empty`), which is how a Dependabot bump or any pull request with nothing to edit answers a warning.
+Git's own trailer parser reads it, so a line elsewhere in the message does not count.
+A trailer clears only the node it names, and one that names no node (a typo, a node since moved or deleted) fails `drift` itself, with the commit's sha.
+A history rewrite that drops the message brings the warning back, and the required check fails until a trailer or an edit is pushed again.
 To find the nodes that describe a file, before changing it and again after, run `python3 scripts/knowledge_graph.py records path/to/file`.
 It lists, for each path, every node whose `describes` names the file, a `file#symbol` of it, or a directory that owns it, by the matcher `drift` uses, and says so when no node does.
 Given a directory that git tracks files in, it asks for a file in it, since a list for a directory would be partial.
 With no path it reads the files changed since the branch left `origin/dev`, committed or not, untracked files included; `--base REF` names another base.
 It finds only the nodes that describe the file: rules, ADRs and conventions that cite a file without describing it come from `git grep -l 'path/to/file' docs`, so run both and read each node either lists.
 
-## Merging nodes
+## Nodes merge as text
 
-Every story adds its id to the end of a node's `sources`, and often a path to its `describes`, so two branches that each touch one node would conflict on the frontmatter's last line though both lines belong.
-[`.gitattributes`](../.gitattributes) gives every Markdown file under `docs/` the merge driver [`scripts/merge_node.py`](../scripts/merge_node.py), which merges those two lists as sets: the ancestor's items, less any either side removed, then the items ours added and the items theirs added.
-It takes the later of the two `verified` days, and leaves every other line, the other keys and the body, to git's own text merge, so a prose conflict is marked as git marks it.
-A list one side dropped, a list written inline and a file with no frontmatter merge as text.
-Line endings are kept, and if the set merge itself fails the file is merged as text; any other failure is reported to git as a failed merge, never as a conflict that keeps ours unmarked.
-The driver is registered in the repository's git config, which every worktree shares: `scripts/treehouse-setup.sh` registers it on each lease, and a clone runs `python3 scripts/merge_node.py install` once ([STARTUP.md](STARTUP.md#the-knowledge-graph-merge-driver)).
-A checkout where it is not registered merges these files as text, as git does without it.
-The body is left to git's text merge, so a list or table that features grow is laid out one feature's row to its own lines: [two features never share a line](implementation/conventions/two-features-never-share-a-line.md).
+GitHub's merge queue merges files as plain text and runs no custom merge driver, so a node's front matter is laid out to merge as text with no help, on every machine, in the gate and in the queue.
+Git conflicts when two branches change the same line or adjacent lines, so the front matter holds nothing two tasks both write on one line, and nothing a task appends next to a line another task changes:
+
+- `sources` lists no task id: git and the pull request name the task, so no task appends its id to the end of the list.
+- There is no `verified` line, which every task rewrote: a node's day is git's.
+- `describes` is sorted, so two tasks that each add a path insert at their own places, not both at the end.
+
+Two branches inserting different paths into the same gap of one `describes` still conflict, a true conflict of two edits to one spot, which git marks as it marks any other.
+[`scripts/tests/test_nodes_merge_as_text.py`](../scripts/tests/test_nodes_merge_as_text.py) merges two branches that each change every node, as the queue does and with no driver, and fails on any conflict.
+One branch inserts a `describes` entry after the list's first entry (before it, when it is the only one) and edits the title, the other inserts one after the last entry and appends a line to the body, and each sets a `verified` line where a node has one.
+So `test_nodes_merge_as_text.py` fails when a `verified` line is brought back, when a node's layout puts those edits next to each other, or when any `merge` attribute reaches a node (`test_no_merge_driver_applies_to_a_node`), and no more: a new line that tasks write but the test does not is not caught.
+The body is merged as text too, so a list or table that features grow is laid out one feature's row to its own lines: [two features never share a line](implementation/conventions/two-features-never-share-a-line.md).
 
 ## Reading it in Obsidian
 

@@ -3,7 +3,6 @@ layer: implementation
 kind: module
 describes:
   - front-end/src/utils/marketGuide.ts
-verified: 2026-11-14
 sources:
   - wayfinding/what-to-show-and-when/02
   - wayfinding/what-to-show-and-when/map
@@ -15,14 +14,7 @@ sources:
   - E33/F01/S02
   - E33/F01/S01
   - E38/F04
-  - T142
   - E38/F15/S04
-  - T207
-  - T260
-  - T277
-  - T316
-  - T318
-  - T452
 ---
 
 # The market guide
