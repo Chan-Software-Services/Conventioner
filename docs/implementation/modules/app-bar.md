@@ -102,7 +102,7 @@ That says nothing about any market, and its links lead to sign-in, since the fir
 
 **Approvals is drawn only while `siteAdmin` is true, and is the last place** (T832), in the nav and in the sheet alike, to [the site admin's page](../../business/flows/approving-an-organization.md).
 [`siteAdmin`](../../../front-end/src/utils/siteAdmin.ts) is one module-level ref, set from the session probe's answer (`/check-session` says `siteAdmin`) and, for a sign-in, by `readSiteAdmin` before the next page opens (the sign-in page is public, so no probe ran there), and cleared when the session goes, so the bar needs nothing but the stored user to start with: it draws the full bar before the probe answers, and Approvals joins when it does.
-A probe is made only on a page that is not public, and sign-in is public, so `App.vue` also asks `/check-session` again when `user` goes from nobody to somebody in this tab, and counts the answer only while that user still stands.
+A probe is made only on a page that is not public, and sign-in is public, so the sign-in page asks `/check-session` itself (`readSiteAdmin`) before it opens the next page.
 Signing out clears it, a stored user turning to nobody clears it, and `forgetTheSession` clears it, so the next person on a shared browser never sees the link.
 The ref only decides whether the link is drawn; the page's routes and the server hold the rule, so a stale `true` shows a link that answers "Only Conventioner's site admin does this.".
 [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) holds each of those.

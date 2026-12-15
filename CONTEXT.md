@@ -32,7 +32,7 @@ _Avoid_: Superuser, operator (someone running a script)
 See [Organization approval](docs/implementation/modules/organization-approval.md#the-site-admin).
 
 **Usage limit**:
-A quota on what an organization or a market may hold, or a daily cap on a costly run, the same for every organization.
+A cap on what a market may hold, such as its floorplans, the same for every organization.
 _Avoid_: Rate limit (the sign-in's)
 
 **Organizer**:

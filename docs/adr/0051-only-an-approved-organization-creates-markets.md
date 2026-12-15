@@ -32,7 +32,7 @@ Absent is unapproved, so anything that makes an organization without saying othe
   Its token is stored only as a hash, rides in the address's fragment, and is claimed by one conditional write, so two redemptions never approve two organizations.
   Its redeemer must own or administer the organization, or makes a new one with it.
 - **Approval gates creation only.**
-  Revoking stops new markets; the organization's markets, and everything done on them, go on, bounded by the usage limits that hold every organization alike.
+  Revoking stops new markets; the organization's markets, and everything done on them, go on.
 - **The organizations that existed before are approved by a migration run before the deploy.**
 
 ## Alternatives considered
@@ -42,7 +42,7 @@ Absent is unapproved, so anything that makes an organization without saying othe
 - **A flag on the site admin's account, set by a script against production**: rejected; it needs a production write to change, where a variable needs a redeploy.
 - **An approval link bound to an address**: rejected; a club's organizer may not have an account yet, and single use, the 14 days, Withdraw and Revoke already bound a link that leaks.
   Unlike an invitation (ADR 0047), the link places nobody in anything: it approves an organization its redeemer already runs or makes.
-- **Gating every costly action, not only creation**: rejected; a revoked club may be mid-market with vendors waiting, and the usage limits bound what any organization can store or run.
+- **Gating every costly action, not only creation**: rejected; a revoked club may be mid-market with vendors waiting.
 
 ## Consequences
 
