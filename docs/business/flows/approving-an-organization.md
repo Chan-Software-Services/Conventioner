@@ -75,4 +75,4 @@ A link opened in a tab that is already on this page only changes the address's f
 
 - [`ApprovalsView.test.ts`](../../../front-end/src/__tests__/ApprovalsView.test.ts) for the rows, the field past 12 and the pages of 50, the 403 sentence, Approve and Revoke once for two presses and a refusal said, the link shown once, the waiting links and Withdraw
 - [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link, a second link opened in the same tab and no token
-- [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) for the link in the bar and the sheet for the site admin alone, and `siteAdmin` set by the session probe and cleared by sign-out
+- [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) for the link in the bar and the sheet for the site admin alone, and `siteAdmin` set by the session probe or a sign-in and cleared by sign-out

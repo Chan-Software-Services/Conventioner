@@ -46,24 +46,9 @@ onUnmounted(stopReadingTheUser);
 window.addEventListener('storage', readTheUser);
 onUnmounted(() => window.removeEventListener('storage', readTheUser));
 
-/**
- * Whether the signed-in address is the site admin, asked of the session probe again when someone
- * signs in on this page's load of the app: the load's own probe never ran for them, since the
- * sign-in page is public. It only draws the bar's "Approvals" (`utils/siteAdmin.ts`), so a failed
- * answer leaves it false and says nothing.
- */
-watch(user, async (now, before) => {
-  if (!now) {
-    siteAdmin.value = false;
-    return;
-  }
-  if (before) return;
-  try {
-    const response = await axios.get(`${hostname}/check-session`, { withCredentials: true });
-    if (user.value === now) siteAdmin.value = response.data?.siteAdmin === true;
-  } catch {
-    // The page's own reads say what went wrong; the bar just draws no "Approvals".
-  }
+/** The bar's "Approvals" goes when the session does; a sign-in sets it (`readSiteAdmin`). */
+watch(user, (now) => {
+  if (!now) siteAdmin.value = false;
 });
 
 onMounted(async () => {

@@ -2,8 +2,9 @@
 /**
  * The app bar's way to the Approvals page (T832): "Approvals" shows in the bar, and in the phone
  * sheet, only while the session probe said the signed-in address is Conventioner's site admin
- * (`siteAdmin`). The shell sets it from `/check-session` - on its own probe, and again when
- * someone signs in on a page the probe skipped - and every sign-out clears it.
+ * (`siteAdmin`). The shell sets it from `/check-session` on its own probe, a sign-in sets it
+ * before the next page opens (the sign-in page is public, so no probe ran there), and every
+ * sign-out clears it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -14,7 +15,8 @@ import router from '@/router';
 import App from '@/App.vue';
 import AppBar from '@/components/AppBar.vue';
 import { forgetTheSession } from '@/utils/sessionEnded';
-import { siteAdmin } from '@/utils/siteAdmin';
+import LoginView from '@/views/LoginView.vue';
+import { readSiteAdmin, siteAdmin } from '@/utils/siteAdmin';
 
 const ADMIN = 'admin@example.com';
 
@@ -127,18 +129,38 @@ describe('the shell and siteAdmin', () => {
     expect(siteAdmin.value).toBe(false);
   });
 
-  it('is asked again when someone signs in after the load, which no probe ran for', async () => {
+  it('is asked of the probe by a sign-in, before the next page opens', async () => {
     await router.push('/login');
-    await openTheShell({ email: ADMIN, siteAdmin: true });
-    expect(siteAdmin.value).toBe(false);
-    expect(get).not.toHaveBeenCalled();
+    const order: string[] = [];
+    vi.spyOn(axios, 'get').mockImplementation((async () => {
+      order.push('probe');
+      return { status: 200, data: { email: ADMIN, siteAdmin: true } };
+    }) as never);
+    vi.spyOn(axios, 'post').mockResolvedValue({
+      status: 200,
+      data: { user_data: { email: ADMIN } },
+    });
+    router.beforeEach((to) => {
+      if (to.path === '/markets') order.push('markets');
+    });
+    wrapper = mount(LoginView, { global: { plugins: [router] } });
 
-    localStorage.setItem('user', JSON.stringify(ADMIN));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'user' }));
+    await wrapper.get('[data-testid="login-email-input"]').setValue(ADMIN);
+    await wrapper.get('[data-testid="login-password-input"]').setValue('a password');
+    await wrapper.get('[data-testid="login-form"]').trigger('submit');
     await flushPromises();
 
-    expect(get).toHaveBeenCalledTimes(1);
     expect(siteAdmin.value).toBe(true);
+    expect(order).toEqual(['probe', 'markets']);
+  });
+
+  it('is false after a sign-in whose probe failed, with nothing said', async () => {
+    siteAdmin.value = true;
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('offline'));
+
+    await readSiteAdmin('');
+
+    expect(siteAdmin.value).toBe(false);
   });
 
   it('is cleared when the user signs out', async () => {
