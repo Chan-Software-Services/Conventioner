@@ -77,6 +77,11 @@ DUPLICATES = (
          {"id": "invitation-2", "target_kind": "market", "target_id": "market-1",
           "email": DUPLICATE_ADDRESS}),
         "verify_invitation_indexes", "unique_indexes.UniqueIndexError"),
+    Duplicates(
+        "approval_links", "approval_link_token_hash",
+        ({"id": "link-1", "token_hash": "planted-duplicate-hash"},
+         {"id": "link-2", "token_hash": "planted-duplicate-hash"}),
+        "verify_approval_link_indexes", "unique_indexes.UniqueIndexError"),
 )
 
 
@@ -162,3 +167,28 @@ class TestTheOrganizerSessionIndexes:
         assert any(record.getMessage().startswith("Refusing to start: ")
                    for record in caplog.records)
         assert "organizer_session_ttl" not in real_db["organizer_sessions"].index_information()
+
+
+class TestTheApprovalLinkIndexes:
+    def test_the_boot_builds_a_unique_hash_index_and_an_expiry_index(self, real_db, monkeypatch):
+        harness.build_boot_indexes(monkeypatch)
+
+        indexes = real_db["approval_links"].index_information()
+        assert indexes["approval_link_token_hash"]["key"] == [("token_hash", 1)]
+        assert indexes["approval_link_token_hash"]["unique"] is True
+        assert indexes["approval_link_ttl"]["key"] == [("expires_at", 1)]
+        assert indexes["approval_link_ttl"]["expireAfterSeconds"] == 0
+
+    def test_an_index_the_ttl_index_conflicts_with_makes_the_boot_refuse_to_start(
+            self, real_db, monkeypatch, caplog):
+        import approval_links as ApprovalLinks
+
+        # The same key, built without the expiry: the server refuses the TTL index beside it.
+        real_db["approval_links"].create_index([("expires_at", 1)], name="fixture_no_ttl")
+
+        with caplog.at_level(logging.CRITICAL), pytest.raises(ApprovalLinks.ApprovalLinkIndexError):
+            app_module.verify_approval_link_indexes()
+
+        assert any(record.getMessage().startswith("Refusing to start: ")
+                   for record in caplog.records)
+        assert "approval_link_ttl" not in real_db["approval_links"].index_information()

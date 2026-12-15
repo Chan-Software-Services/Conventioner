@@ -1,0 +1,307 @@
+"""Single owner of the ``approval_links`` collection: the one-time links by which the site admin
+approves a club's organization (T832, ADR 0051).
+
+**A link is a bearer secret.** The site admin makes one (``make``) and is shown its address once,
+``<FRONTEND_URL>/organizations/approval#<token>``. Whoever holds it, signed in, approves one
+organization of theirs, once. The token is ``secrets.token_urlsafe(32)``, kept only as its SHA-256
+(``token_hash``, as ``account_secrets`` keeps a sign-in secret), so no read of the collection, no
+backup and no log yields a link that works. It rides in the address's fragment, which a browser
+never sends, and in a POST body, never a query. A link carries no address and no organization: it
+waits 14 days (``LINK_LIFETIME``) and the site admin withdraws one that leaked.
+
+**Redeeming** (``redeem``) judges the target first, claims the link in one conditional write, and
+only then makes the organization (a new one) and approves it, so two redemptions of one link
+approve one organization: whichever claims first wins, and the other reads a used link. The claim
+records the redeemer and the target's id, so a cut between the claim and the approval is finished
+by the same account's retry (``_finish``); anyone else's retry reads a used link. Every link
+that is used, ended, withdrawn or unknown is answered with the one sentence ``LINK_ENDED``, so an
+answer tells nothing of which.
+
+**It waits and is removed.** Every read asks for ``expires_at`` after now, since the TTL monitor
+runs about once a minute, and a TTL index removes the document once it has ended, redeemed or
+not: the organization's own history keeps the approval.
+"""
+import secrets
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+
+from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
+
+import account_secrets
+import api.organizations as OrgsApi
+import api.users as UsersApi
+import organization_approval as OrganizationApproval
+import site_admin as SiteAdmin
+import utils.email as Email
+from client_errors import ConflictError, ForbiddenError, NotFoundError
+from datatypes import OrganizationRole, organization_people_of
+from db_config import get_database
+from unique_indexes import ensure_unique_index
+
+APPROVAL_LINKS_COLLECTION = "approval_links"
+
+#: How long a link waits, from when it was made.
+LINK_LIFETIME = timedelta(days=14)
+
+#: The indexes the boot builds (``ensure_approval_link_indexes``), by name.
+TOKEN_HASH_INDEX = "approval_link_token_hash"
+EXPIRY_INDEX = "approval_link_ttl"
+
+#: Where the front end redeems a link; the token follows a ``#``.
+REDEEM_PATH = "/organizations/approval"
+
+#: Said to anyone who offers a link they cannot use: one that was used, ran out, was withdrawn or
+#: never was. One sentence for all, so an answer tells nothing of which.
+LINK_ENDED = "This approval link has been used, has run out, or was withdrawn. Ask for a new one."
+
+#: Said of a link withdrawn that nobody can use any more.
+ALREADY_ENDED = "That link has already been used or has ended."
+
+#: Said to a member of an organization who offers a link for it.
+ONLY_OWNER_OR_ADMIN = "Only an organization's owner or an admin approves it."
+
+ORGANIZATION_NOT_FOUND = "Organization not found"
+
+#: The people who may approve their organization with a link.
+APPROVERS = (OrganizationRole.OWNER.value, OrganizationRole.ADMIN.value)
+
+db = get_database()
+approval_links_collection = db[APPROVAL_LINKS_COLLECTION]
+
+
+class ApprovalLinkIndexError(RuntimeError):
+    """The approval links cannot be indexed, so the process refuses to boot."""
+
+
+class ApprovalLinkEnded(NotFoundError):
+    """A link the signed-in person cannot use (``LINK_ENDED``): a 404, coded
+    ``approval_link_ended``, for every way a link can have ended."""
+
+    def __init__(self):
+        super().__init__(LINK_ENDED)
+
+    def body(self) -> Dict[str, Any]:
+        return {"error": LINK_ENDED, "code": "approval_link_ended"}
+
+
+def now() -> datetime:
+    """The current time, in UTC; a function so a test can move the clock."""
+    return datetime.now(timezone.utc)
+
+
+def ensure_approval_link_indexes() -> None:
+    """Build the unique index a token is found by and the TTL index that removes a link once it
+    has ended.
+
+    Raises ``UniqueIndexError`` when the unique index cannot be built, naming the records that
+    share a hash by ``_id`` and never the hash, and ``ApprovalLinkIndexError`` when the TTL index
+    cannot; ``app.py``'s boot refuses to start on either.
+    """
+    ensure_unique_index(
+        approval_links_collection, ("token_hash",), TOKEN_HASH_INDEX,
+        shown=(), one="one approval link",
+    )
+    try:
+        approval_links_collection.create_index(
+            [("expires_at", 1)], expireAfterSeconds=0, name=EXPIRY_INDEX)
+    except PyMongoError as exc:
+        # The driver's message is not repeated, nor kept as the cause, as the other boot checks do.
+        raise ApprovalLinkIndexError(
+            f"Could not build the indexes on {APPROVAL_LINKS_COLLECTION} "
+            f"({type(exc).__name__}, code {getattr(exc, 'code', None)}): without them an ended "
+            f"link is never removed."
+        ) from None
+
+
+def _waiting(query: Dict[str, Any]) -> Dict[str, Any]:
+    """``query``, narrowed to links not yet past their end: the TTL monitor runs a minute late."""
+    return {**query, "expires_at": {"$gt": now()}}
+
+
+def _utc(value: datetime) -> datetime:
+    """A stored time in UTC: the driver reads one back without its zone."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _instant(value: datetime) -> str:
+    """A stored time as ISO 8601 in UTC."""
+    return _utc(value).isoformat()
+
+
+# The site admin's side.
+
+
+def make(requester_email: str) -> Dict[str, Any]:
+    """Make a link and answer ``{id, url, endsAt}``: the one time its token is served."""
+    SiteAdmin.site_admin_refusal(requester_email)
+    token = secrets.token_urlsafe(32)
+    made_at = now()
+    link = {
+        "id": str(uuid.uuid4()),
+        "token_hash": account_secrets.hash_link(token),
+        "made_by": requester_email,
+        "made_at": made_at,
+        "expires_at": made_at + LINK_LIFETIME,
+    }
+    approval_links_collection.insert_one(dict(link))
+    return {
+        "id": link["id"],
+        "url": f"{Email.frontend_url()}{REDEEM_PATH}#{token}",
+        "endsAt": _instant(link["expires_at"]),
+    }
+
+
+def list_waiting(requester_email: str) -> List[Dict[str, Any]]:
+    """The links waiting to be used, newest first, as ``{id, madeAt, endsAt}``. Never a token."""
+    SiteAdmin.site_admin_refusal(requester_email)
+    links = approval_links_collection.find(
+        _waiting({"redeemed": {"$exists": False}}), {"_id": 0}
+    ).sort([("made_at", -1), ("id", -1)])
+    return [
+        {"id": link["id"], "madeAt": _instant(link["made_at"]),
+         "endsAt": _instant(link["expires_at"])}
+        for link in links
+    ]
+
+
+def withdraw(requester_email: str, link_id: Any) -> None:
+    """Withdraw a waiting, unused link. 404 ``ALREADY_ENDED`` when it is gone, used or never was."""
+    SiteAdmin.site_admin_refusal(requester_email)
+    result = approval_links_collection.delete_one(_waiting(
+        {"id": link_id if isinstance(link_id, str) else None,
+         "redeemed": {"$exists": False}}))
+    if result.deleted_count != 1:
+        raise NotFoundError(ALREADY_ENDED)
+
+
+# The redeemer's side.
+
+
+def read(token: Any, caller_email: str) -> Dict[str, Any]:
+    """The caller's organizations the link may approve, by name: live, not yet approved, held as
+    owner or admin. Writes nothing and does not claim the link; ``ApprovalLinkEnded`` for a link
+    that cannot be used."""
+    caller = _caller(caller_email)
+    link = _link_of(token)
+    if link is None or "redeemed" in link:
+        raise ApprovalLinkEnded()
+    approvable = [
+        org for org in OrgsApi.organization_documents_of(caller.id)
+        if _place_in(org, caller.id) in APPROVERS and not OrganizationApproval.is_approved(org)
+    ]
+    approvable.sort(key=lambda org: ((org.get("name") or "").casefold(), org["id"]))
+    return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}
+                              for org in approvable]}
+
+
+def redeem(token: Any, caller_email: str, organization_id: Any = None,
+           organization_name: Any = None) -> Dict[str, Any]:
+    """Approve one organization of the caller's with the link, once.
+
+    ``organization_id`` names one the caller owns or administers; ``organization_name`` makes a
+    new one they own. The order is the spec's: the link, then its use by this account already
+    (a retry), then the target judged, then the claim, the new organization, the approval.
+    Answers ``{"organization": {id, name}}``.
+    """
+    caller = _caller(caller_email)
+    link = _link_of(token)
+    if link is None:
+        raise ApprovalLinkEnded()
+    if "redeemed" not in link:
+        target = _judged_target(caller, organization_id, organization_name)
+        link = _claim(link, caller, caller_email, target) or _link_of(token)
+    return _finish(link, caller, caller_email, organization_name)
+
+
+def _caller(email: str):
+    caller = UsersApi.get_user(email)
+    if caller is None:
+        raise NotFoundError("User not found")
+    return caller
+
+
+def _link_of(token: Any) -> Optional[Dict[str, Any]]:
+    """The link a token opens, past its end or not used up alike, or None. Never a token that is
+    not text."""
+    if not isinstance(token, str) or not token:
+        return None
+    return approval_links_collection.find_one(
+        _waiting({"token_hash": account_secrets.hash_link(token)}), {"_id": 0})
+
+
+def _place_in(org: Dict[str, Any], user_id: str) -> Optional[str]:
+    place = organization_people_of(org).get(user_id)
+    return place.value if isinstance(place, OrganizationRole) else place
+
+
+def _judged_target(caller, organization_id: Any, organization_name: Any) -> str:
+    """The id of the organization the link would approve, judged before it is claimed: an existing
+    one that is live, held by the caller as owner or admin and not yet approved, or the id a new
+    one will be made with, its name judged as ``POST /organizations`` judges it."""
+    if isinstance(organization_id, str) and organization_id:
+        org = _held(caller, organization_id)
+        if OrganizationApproval.is_approved(org):
+            raise ConflictError(f"{org.get('name')} can already create markets.")
+        return org["id"]
+    OrgsApi.judged_new_name(caller.id, organization_name)
+    return str(uuid.uuid4())
+
+
+def _held(caller, organization_id: str) -> Dict[str, Any]:
+    """The live organization with this id when the caller owns or administers it. 404 when it is
+    not live or the caller has no place in it (so a stranger learns nothing of it), 403 for a
+    member."""
+    org = OrgsApi.get_organization(organization_id)
+    place = _place_in(org, caller.id) if org else None
+    if place is None:
+        raise NotFoundError(ORGANIZATION_NOT_FOUND)
+    if place not in APPROVERS:
+        raise ForbiddenError(ONLY_OWNER_OR_ADMIN)
+    return org
+
+
+def _claim(link: Dict[str, Any], caller, caller_email: str,
+           organization_id: str) -> Optional[Dict[str, Any]]:
+    """Claim the link for this caller and target in one conditional write: the link as it now
+    stands, or None when it was claimed, withdrawn or ended first."""
+    return approval_links_collection.find_one_and_update(
+        _waiting({"id": link["id"], "redeemed": {"$exists": False}}),
+        {"$set": {"redeemed": {
+            "at": now(), "by_user_id": caller.id, "by_email": caller_email,
+            "organization_id": organization_id}}},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER,
+    )
+
+
+def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
+            organization_name: Any) -> Dict[str, Any]:
+    """Make the claimed organization when it does not exist yet, and approve it.
+
+    The claim names the target and its redeemer. Another account's finish, an organization that
+    is already approved, and a link gone since are each ``LINK_ENDED``. The target deleted since
+    the claim is 404 and leaves the link claimed.
+    """
+    claim = (link or {}).get("redeemed")
+    if not claim or claim.get("by_user_id") != caller.id:
+        raise ApprovalLinkEnded()
+    org_id = claim["organization_id"]
+    org = OrgsApi.get_organization(org_id)
+    if org is None:
+        if not isinstance(organization_name, str) or not organization_name.strip():
+            raise NotFoundError(ORGANIZATION_NOT_FOUND)
+        name = OrgsApi.judged_new_name(caller.id, organization_name)
+        OrgsApi.create_organization(caller_email, name, org_id=org_id)
+    else:
+        if OrganizationApproval.is_approved(org):
+            raise ApprovalLinkEnded()
+        _held(caller, org_id)
+    OrganizationApproval.approve(
+        org_id, OrganizationApproval.LINK, by=caller_email, link_id=link["id"])
+    approved = OrgsApi.get_organization(org_id)
+    if approved is None:
+        raise NotFoundError(ORGANIZATION_NOT_FOUND)
+    return {"organization": {"id": org_id, "name": approved.get("name") or ""}}

@@ -17,7 +17,7 @@ describes:
   - back-end/tests/conftest.py#FakeSlugMarketsCollection
   - back-end/db_config.py#uri_targets
   - scripts/real-mongo-test.sh
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T244
   - T274
@@ -129,6 +129,7 @@ They make no upsert, which no market write asks for.
 
 Each guarantee the applicant side rests on the server for is run here with its losing branch, on real threads (`race`), in [`real_mongo/test_the_applicant_side_races.py`](../../../back-end/tests/real_mongo/test_the_applicant_side_races.py) and [`real_mongo/test_the_boot_indexes_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_boot_indexes_on_the_server.py).
 Each test's name says what it proves.
+The approval links' own guarantee, that two redemptions of one link at once approve one organization once, is in [`real_mongo/test_approval_links_on_the_server.py`](../../../back-end/tests/real_mongo/test_approval_links_on_the_server.py), beside its two boot indexes in the boot-indexes file.
 
 | Guarantee                                                     | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

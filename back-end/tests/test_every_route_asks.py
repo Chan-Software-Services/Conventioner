@@ -98,12 +98,19 @@ CALLERS_OWN = {
         "answers an invitation sent to the caller's own address, and refuses any other",
     ("POST", "/invitations/<invitation_id>/decline"):
         "answers an invitation sent to the caller's own address, and refuses any other",
+    ("POST", "/approval-links/read"):
+        "lists the organizations the caller holds as owner or admin that a link could approve",
+    ("POST", "/approval-links/redeem"):
+        "approves an organization the caller owns or administers, or makes the caller's new one",
 }
 
 SITE_ADMIN = {
     ("GET", "/site-admin/organizations"): "every organization, for the site admin's Approvals page",
     ("PUT", "/site-admin/organizations/<org_id>/approval"): "approves any organization",
     ("DELETE", "/site-admin/organizations/<org_id>/approval"): "revokes any organization's approval",
+    ("POST", "/site-admin/approval-links"): "makes a link that approves the organization that redeems it",
+    ("GET", "/site-admin/approval-links"): "lists the links waiting to be redeemed",
+    ("DELETE", "/site-admin/approval-links/<link_id>"): "withdraws a waiting link",
 }
 
 SCOPING_ARGUMENTS = {"market_id", "org_id", "gridfs_id", "template_id"}

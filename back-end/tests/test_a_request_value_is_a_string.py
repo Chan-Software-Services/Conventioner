@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 skip_without_real_dependencies()
 
 import app as app_module
+import approval_links as ApprovalLinks
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
 import api.permissions as PermissionsApi
@@ -292,6 +293,47 @@ class TestNamingSomeoneForARole:
         )
         assert (changed.status_code, changed.get_json()) == (400, {"error": "role required"})
         assert asked == []
+
+
+class TestRedeemingAnApprovalLink:
+    """A link's token and the organization a redeemer names are strings or nothing: the link is
+    answered as one that has ended, and no collection is asked about an object or a list."""
+
+    @pytest.fixture
+    def asked(self, monkeypatch):
+        calls = []
+
+        class Recording:
+            def find_one(self, query, *_args, **_kwargs):
+                calls.append(query)
+
+            find_one_and_update = find_one
+
+        monkeypatch.setattr(ApprovalLinks, "approval_links_collection", Recording())
+        monkeypatch.setattr(OrgsApi, "get_organization", lambda org_id: calls.append(org_id))
+        return calls
+
+    @pytest.mark.parametrize("route", ["/approval-links/read", "/approval-links/redeem"])
+    @pytest.mark.parametrize("token", NOT_STRINGS)
+    def test_a_token_that_is_not_a_string_is_a_link_that_has_ended(
+        self, signed_in, asked, route, token,
+    ):
+        response = signed_in.post(route, json={"token": token, "organizationId": "an-org-id"})
+
+        assert (response.status_code, response.get_json()["code"]) == (404, "approval_link_ended")
+        assert asked == []
+
+    @pytest.mark.parametrize("target", NOT_STRINGS)
+    def test_an_organization_that_is_not_a_string_is_not_looked_up(
+        self, signed_in, asked, target,
+    ):
+        response = signed_in.post(
+            "/approval-links/redeem", json={"token": "a-token", "organizationId": target},
+        )
+
+        assert response.status_code == 404
+        assert all(isinstance(call, dict) and "token_hash" in call for call in asked)
+        assert [call for call in asked if not isinstance(call, dict)] == []
 
 
 class TestRegistration:

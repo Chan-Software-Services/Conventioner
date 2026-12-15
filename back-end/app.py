@@ -36,6 +36,7 @@ import api.applicants as ApplicantsApi
 import api.invitees as InviteesApi
 import api.market_actions as Actions
 import history as History
+import approval_links as ApprovalLinks
 import invitations as Invitations
 import organization_people as OrganizationPeople
 import review_team as ReviewTeam
@@ -304,6 +305,24 @@ def verify_invitation_indexes() -> None:
 
 
 verify_invitation_indexes()
+
+
+def verify_approval_link_indexes() -> None:
+    """Refuse to boot unless an approval link's token is found by one document and an ended link
+    is removed (T832).
+
+    A link is claimed by one conditional write on its token's hash; a second document with the
+    hash would let one token be used twice. The unique index is the referee, built here beside
+    the TTL index that removes an ended link (``unique_indexes``).
+    """
+    try:
+        ApprovalLinks.ensure_approval_link_indexes()
+    except (UniqueIndexError, ApprovalLinks.ApprovalLinkIndexError) as e:
+        logger.critical("Refusing to start: %s", e)
+        raise
+
+
+verify_approval_link_indexes()
 
 
 def build_lookup_indexes() -> None:
@@ -813,6 +832,42 @@ def approve_organization(org_id: str) -> Response:
 def revoke_organization_approval(org_id: str) -> Response:
     """Take an organization's approval: it creates no more markets, and keeps those it has."""
     return jsonify(SiteAdminOrganizations.revoke(authenticated_email(), org_id)), 200
+
+@app.route('/site-admin/approval-links', methods=['POST'])
+@login_required
+def make_approval_link() -> Response:
+    """Make a one-time link that approves an organization; its address is served this once."""
+    return jsonify({"link": ApprovalLinks.make(authenticated_email())}), 201
+
+@app.route('/site-admin/approval-links', methods=['GET'])
+@login_required
+def list_approval_links() -> Response:
+    """The links waiting to be used, newest first, with no token."""
+    return jsonify({"links": ApprovalLinks.list_waiting(authenticated_email())}), 200
+
+@app.route('/site-admin/approval-links/<link_id>', methods=['DELETE'])
+@login_required
+def withdraw_approval_link(link_id: str) -> Response:
+    """Withdraw a link that waits to be used."""
+    ApprovalLinks.withdraw(authenticated_email(), link_id)
+    return jsonify({"message": "Approval link withdrawn"}), 200
+
+@app.route('/approval-links/read', methods=['POST'])
+@login_required
+def read_approval_link() -> Response:
+    """The caller's organizations an approval link may approve; the link is not used."""
+    data = json_object(required=True)
+    return jsonify(ApprovalLinks.read(string_field(data, 'token'), authenticated_email())), 200
+
+@app.route('/approval-links/redeem', methods=['POST'])
+@login_required
+def redeem_approval_link() -> Response:
+    """Approve one organization of the caller's, or a new one, with an approval link, once."""
+    data = json_object(required=True)
+    return jsonify(ApprovalLinks.redeem(
+        string_field(data, 'token'), authenticated_email(),
+        organization_id=string_field(data, 'organizationId'),
+        organization_name=string_field(data, 'organizationName'))), 200
 
 @app.route('/organizations', methods=['POST'])
 @login_required

@@ -217,6 +217,7 @@ BOOT_INDEX_BUILDS: Tuple[Tuple[str, str], ...] = (
     ("api.attendance", "ensure_attendance_indexes"),
     ("payments", "ensure_payment_indexes"),
     ("invitations", "ensure_invitation_indexes"),
+    ("approval_links", "ensure_approval_link_indexes"),
     ("lookup_indexes", "ensure_lookup_indexes"),
 )
 
