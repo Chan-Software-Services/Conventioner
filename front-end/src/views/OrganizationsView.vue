@@ -197,13 +197,24 @@ function handleManageChanged() {
                 <h2 :title="org.name">{{ org.name }}</h2>
               </template>
               <template #badge>
-                <span
-                  v-if="org.userRole"
-                  class="role-badge"
-                  :class="`role-${org.userRole}`"
-                  :title="`Your role in this organization`"
-                >
-                  {{ getRoleDisplayName(org.userRole) }}
+                <span class="badges">
+                  <span
+                    v-if="org.userRole"
+                    class="role-badge"
+                    :class="`role-${org.userRole}`"
+                    :title="`Your role in this organization`"
+                  >
+                    {{ getRoleDisplayName(org.userRole) }}
+                  </span>
+                  <!-- To all its people, not only its owner: it explains why nobody there can make a
+                       market (T832). An approved card says nothing more. -->
+                  <span
+                    v-if="!org.approved"
+                    class="not-approved"
+                    data-testid="organization-not-approved"
+                  >
+                    Not approved to create markets
+                  </span>
                 </span>
               </template>
               <template #actions>
@@ -334,6 +345,20 @@ function handleManageChanged() {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.not-approved {
+  font-size: var(--text-xs);
+  color: var(--mm-text-yellow);
+  text-align: right;
 }
 
 .role-badge {

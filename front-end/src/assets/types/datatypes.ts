@@ -535,6 +535,9 @@ export interface Organization {
   /** For each admin and member who holds a role of their own on some of its markets, how many:
    *  removing them from it leaves those. */
   marketsWithOwnRole: Record<string, number>;
+  /** Whether it may create markets (T832): only the server's answer, which an organization made
+   *  before approvals began lacks until the migration approves it. */
+  approved: boolean;
 }
 
 /**
