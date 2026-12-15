@@ -71,7 +71,6 @@ def _account(verified: bool):
         "id": "fixture-user-id",
         "email": FIXTURE_EMAIL,
         "password": app_module.bcrypt.generate_password_hash(FIXTURE_PASSWORD).decode("utf-8"),
-        "organizations": [],
         "email_verified": verified,
         "secrets": {"code": live_code(FIXTURE_OTP)},
     }

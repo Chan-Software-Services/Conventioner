@@ -115,7 +115,7 @@ class TestANewAccount:
         assert users.docs == []
         assert not hasattr(UsersApi, "register_user")
 
-    def test_registering_with_a_captcha_starts_the_account_in_no_organization(
+    def test_registering_with_a_captcha_stores_no_organizations_on_the_account(
         self, client, users, mail_sends,
     ):
         response = client.post("/register", json={
@@ -125,7 +125,7 @@ class TestANewAccount:
 
         assert response.status_code == 201
         [stored] = users.docs
-        assert stored["organizations"] == []
+        assert "organizations" not in stored
 
     def test_signing_in_reads_back_no_organization_the_registration_named(
         self, client, users, mail_sends,
