@@ -564,7 +564,7 @@ The team heartbeat ([agent-team](agents/issue-tracker.md#where-things-live)'s `t
 
 ### Vercel usage
 
-Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio) and writes each reading here, so the next one has a trend to compare against.
+Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio), and each reading is written here, so the next one has a trend to compare against.
 Hobby sends no usage-limit notification, so only a reading shows how near a limit is.
 
 | Metric                   | 2026-11-10 baseline (back end, month to date) | 2026-12-15 reading | Hobby limit |
