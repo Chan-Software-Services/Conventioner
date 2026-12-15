@@ -3,7 +3,7 @@ layer: business
 kind: flow
 describes:
   - front-end/src/views/NewMarketOverlay.vue
-verified: 2026-11-11
+verified: 2026-12-15
 sources:
   - E24/F03
   - E26/F08
@@ -14,11 +14,12 @@ sources:
   - T263
   - T282
   - T411
+  - T832
 ---
 
 # Creating a market
 
-**Who:** an organizer in at least one organization; whoever creates a market is its owner.
+**Who:** an organizer in at least one approved organization; whoever creates a market is its owner.
 **Where they start:** the Markets list's "New market", which opens the create-market dialog, [`NewMarketOverlay.vue`](../../../front-end/src/views/NewMarketOverlay.vue).
 **Serves:** [Vendors come in from the organizer's own Google Form](../intents/vendors-come-in-from-the-organizers-own-google-form.md) and [Vendors apply on the market's own page](../intents/vendors-apply-on-the-markets-own-page.md).
 
@@ -36,7 +37,7 @@ The dialog sends these three answers and the day, and nothing else: everything e
 **Status:** Works (walked live; the path question read from the code as of E31/F03/S01 and `where-a-form-starts.spec.ts`).
 **Task:** "Start a new market called Winter Market 2026."
 
-1. `/markets`, "New market".
+1. `/markets`, "New market", drawn only when one of the reader's organizations is approved ([D7](#d7-no-approved-organization)).
 2. The dialog "Create new market" asks for **Organization**, **Market name** and **How will vendors apply?**.
 3. Enter a name, choose "On this market's own page", and choose "Create market" (Enter also submits).
 4. Expect `/markets/<id>/setup` in Draft, with the market bar (Market Setup, Application Form, Applications, Assignment, Attendance, Tools, Stats) and the phase rail.
@@ -63,7 +64,8 @@ Covered by:
 ## D3. Choose among several organizations
 
 **Status:** Works (walked live).
-With more than one organization the Organization field is a dropdown starting on "Select organization", and "Create market" stays disabled until one is chosen; with exactly one it is plain text.
+With more than one approved organization the Organization field is a dropdown starting on "Select organization", and "Create market" stays disabled until one is chosen; with exactly one it is plain text.
+It lists only the approved organizations ([only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md)), so an unapproved one beside an approved one is not offered, and a person with one of each sees the plain text of the approved one.
 "Organization" names the dropdown by `aria-labelledby` and is no `label`, since with one organization there is no control for a label to point to (T263).
 Covered by:
 
@@ -76,7 +78,7 @@ Covered by:
 **Status:** Works (walked live).
 With none, the dialog says "No organizations available. Create an organization" and keeps "Create market" disabled.
 The link goes to `/organizations` (the dialog and anything typed in it are lost); after creating an organization there, start again from "New market".
-The Markets list says the same: create the organization under Organizations first (bug 42).
+The Markets list says the same: create the organization under Organizations first (bug 42), and ask Conventioner to approve it ([D7](#d7-no-approved-organization)).
 Covered by:
 
 - `new-market-org.spec.ts` (the zero-organization user)
@@ -101,3 +103,15 @@ Covered by:
 - `a-market-name-fits-one-line.spec.ts`
 
 Its gaps worth a spec are in [walking the flows](../../implementation/testing/walking-the-flows.md#coverage-map).
+
+## D7. No approved organization
+
+**Status:** Works (T832; walked on a worktree stack at 1440 and 390).
+An account none of whose organizations is approved, or that has no organization at all, cannot create a market, so the Markets list draws no "New market" in its header.
+In its place the list's opening lines say "Only approved organizations create markets." (`markets-only-approved`), and nothing after it: the "You have not set up a market yet" paragraph is not shown then, since its instruction to create an organization first would lead nowhere.
+The markets the account already has are listed as always, above that line, and an account that once had a market and has none now still reads "No markets found" in the list's place.
+While the organizations are still being read, or when that read failed, "New market" is drawn as before, since the server's refusal ("Only approved organizations create markets.", said under the name in the dialog like every refusal) says the same sentence.
+An organization's card says whether it is approved ([B1](organizations.md#b1-create-an-organization)), and its History says each approval and revocation ([B7](organizations.md#b7-read-the-organizations-history)).
+Covered by:
+
+- [`marketsOnlyApproved.test.ts`](../../../front-end/src/__tests__/marketsOnlyApproved.test.ts) for the line, the missing button, the unapproved beside the approved, the read still out or failed, and the dialog's choice of only the approved

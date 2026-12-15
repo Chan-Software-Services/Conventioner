@@ -9,7 +9,7 @@ describes:
   - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/components/InvitationSent.vue
   - front-end/src/utils/useInvitationsWaiting.ts
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - E26/F06/S02
   - E26/F08/S01
@@ -35,6 +35,7 @@ sources:
   - T538
   - T637
   - T646
+  - T832
 ---
 
 # Organizations
@@ -67,6 +68,7 @@ Only your own organizations are compared, so another organizer may have one of t
 While the organization is being made nothing closes the dialog and "Create" is disabled, so a second press makes no second organization; a refusal stands until the name changes, and the next opening starts without it (T411).
 
 Each organization's card says its name, your role in it, how many markets it holds and its owner.
+An organization that is not approved to create markets says "Not approved to create markets" under your role, to all its people; an approved card says nothing more ([only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md), [D7](creating-a-market.md#d7-no-approved-organization)).
 The cards are a [list frame](../../design-system.md) (T223): a line counts them, "3 organizations", past 12 a field, "Find an organization", finds by any part of a name, capitals and accents aside, as Markets' search does, its words held in the address as `search`, and the list shows 50 at a time, "Showing 50 of 51" and "Show 1 more".
 It says "Loading organizations…" while it first reads, "No organizations found" with none, and a failed read says why with "Try again".
 The count is the organization read's `marketCount`, counted from the markets themselves, as is the count Remove's confirmation says from Manage organization's own read ([B3](#b3-remove-a-person)) (E38/F15/S01); [`OrganizationsView.test.ts`](../../../front-end/src/__tests__/OrganizationsView.test.ts) pins it.
@@ -74,7 +76,7 @@ The count is the organization read's `marketCount`, counted from the markets the
 A person with no organization is told on the Markets list and in the create-market dialog to make one here first ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
 Covered by:
 
-- `OrganizationsView.test.ts` for one organization for two presses, its closes refused while it is made, and a refusal gone on a change and on the next opening
+- `OrganizationsView.test.ts` for one organization for two presses, its closes refused while it is made, a refusal gone on a change and on the next opening, and the card's "Not approved to create markets"
 - [`theMarketsAndOrganizationsAtScale.test.ts`](../../../front-end/src/__tests__/theMarketsAndOrganizationsAtScale.test.ts) for the field at 12 and 13 and the first 50 of 51
 - `tier2.spec.ts` ("Organization CRUD")
 
@@ -220,7 +222,7 @@ Its gaps worth a spec are in [walking the flows](../../implementation/testing/wa
 
 1. On the organization's card, "Manage"; every one of its people has it, and a member's dialog holds only the owner, the default permissions ([B8](#b8-set-the-default-permissions-for-new-markets)) and the History.
 2. "History", a heading with a chevron, closed until opened, as [Manage market's](reading-the-markets-history.md#l6-read-the-markets-history) is; opening it reads the newest 25 changes, newest first, in a box of bounded height, as Manage market's is, and the next 25 come as its end scrolls into view.
-3. Each change is one sentence and its time, worded as the market's history words them: "e2e@example.com renamed the organization from "Ember Markets" to "Ember Fairs"", "e2e@example.com gave priya@example.com the Admin role, which they accepted", "e2e@example.com changed priya@example.com from Member to Admin", "e2e@example.com took the Member role from priya@example.com", "e2e@example.com transferred ownership of the organization to priya@example.com", "e2e@example.com created the market "Winter Fair"", "e2e@example.com deleted the market "Winter Fair"", "e2e@example.com added the floorplan template "Main hall"" (and "changed", "removed"), "e2e@example.com moved the floorplan template "Main hall" out of the organization" (and "into"), "e2e@example.com changed Check vendors in for new markets from Editor to Admin", "e2e@example.com set Check vendors in for new markets back to its default, Editor", "e2e@example.com reset Check vendors in and Export CSV for new markets to their built-in defaults".
+3. Each change is one sentence and its time, worded as the market's history words them: "e2e@example.com renamed the organization from "Ember Markets" to "Ember Fairs"", "e2e@example.com gave priya@example.com the Admin role, which they accepted", "e2e@example.com changed priya@example.com from Member to Admin", "e2e@example.com took the Member role from priya@example.com", "e2e@example.com transferred ownership of the organization to priya@example.com", "e2e@example.com created the market "Winter Fair"", "e2e@example.com deleted the market "Winter Fair"", "e2e@example.com added the floorplan template "Main hall"" (and "changed", "removed"), "e2e@example.com moved the floorplan template "Main hall" out of the organization" (and "into"), "e2e@example.com changed Check vendors in for new markets from Editor to Admin", "e2e@example.com set Check vendors in for new markets back to its default, Editor", "e2e@example.com reset Check vendors in and Export CSV for new markets to their built-in defaults", "Conventioner approved the organization to create markets" (and "Conventioner withdrew the organization's approval to create markets"), "e2e@example.com approved the organization to create markets with an approval link", "Conventioner approved the organization as it was made", "The organization was approved to create markets when approvals began" and "Conventioner approved the organization for its test markets"; only an approval by link names a person, so the site admin's address is never shown to a club.
 4. "Before and after" opens what each change recorded: a table of what it set, as it was and as it is, in one column where nothing stood before, or for an invitation the place it was to.
 5. A change made in the dialog while the History is open (an invitation sent or withdrawn, a person removed or their place changed, a rename, a change to the default permissions) shows at its top as it lands, without reopening the dialog.
 
@@ -229,7 +231,7 @@ A first page that fails says so in its place, with "Try again", which reads it a
 What is recorded, and why a member may read it: [the organization document](../../implementation/data/organization-document.md#the-organizations-history).
 Covered by:
 
-- `organizationHistory.test.ts` for the words, the paging and a member's dialog
+- `organizationHistory.test.ts` for the words (the six sentences of an approval and a revocation among them), the paging and a member's dialog
 - `the-organizations-history.spec.ts`
 
 ## B8. Set the default permissions for new markets

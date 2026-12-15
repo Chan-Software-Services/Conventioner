@@ -1,7 +1,7 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - wayfinding/readable-journey/07
   - E21/F02/S02
@@ -26,6 +26,7 @@ sources:
   - T311
   - T422
   - T469
+  - T832
 ---
 
 # Finding and opening markets
@@ -86,12 +87,15 @@ The list fits a phone, since an organizer at the door finds the market there fir
   Deleting that market in Manage on this page drops the line and forgets the market, with no note then or on the next visit.
 - **No market yet:** with no market and nothing remembered, "You have not set up a market yet. Every market belongs to an organization - if you are not in one yet, create it under Organizations first.", "Organizations" being a link and "New market" in the page's header the step ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
   An account whose last market was deleted on this page reads "No markets found".
+- **No approved organization:** when none of the account's organizations is approved, or it has none, "New market" is not drawn, and the line "Only approved organizations create markets." is said after the invitations' line, in the place of the no-market-yet paragraph ([D7](creating-a-market.md#d7-no-approved-organization)).
+  While the organizations are read, or when that read failed, "New market" is drawn as before.
 
 Covered by:
 
 - `access-control.spec.ts`
 - `finding-a-market.spec.ts`, whose user owns 13 markets so its search is drawn
 - `markets-opening-words.spec.ts`
+- [`marketsOnlyApproved.test.ts`](../../../front-end/src/__tests__/marketsOnlyApproved.test.ts) for the line said with no approved organization
 - [`marketsOpeningWords.test.ts`](../../../front-end/src/__tests__/marketsOpeningWords.test.ts) for the invitations' line
 - [`theMarketsAndOrganizationsAtScale.test.ts`](../../../front-end/src/__tests__/theMarketsAndOrganizationsAtScale.test.ts) for the search at 12 and 13 and the first 50 of 51
 
