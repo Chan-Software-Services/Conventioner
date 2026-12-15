@@ -32,7 +32,7 @@ describes:
   - back-end/site_admin.py
   - back-end/migrations/migrate_drop_account_organizations.py
   - back-end/migrations/migrate_retire_old_sign_in_fields.py
-verified: 2026-12-15
+verified: 2026-12-16
 sources:
   - T74
   - T254
@@ -515,7 +515,7 @@ The merge does not wait on it; the promotion does.
 The release that gates market creation on an organization's approval ([ADR 0051](adr/0051-only-an-approved-organization-creates-markets.md)) refuses a market in every organization that holds no `approval`, so every organization that exists today would stop creating markets the moment it is live.
 [`migrate_approve_existing_organizations.py`](../back-end/migrations/migrate_approve_existing_organizations.py) approves each live organization with none, `via: existing`, one conditional write and one history entry each.
 Run it with `--dry-run`, which lists the count and the ids and never a name, then without.
-It is idempotent: a second run finds none.
+It runs once: a completed run records its marker in `schema_migrations`, and a second run finds the marker and changes nothing, so an organization the site admin revoked since is never approved again.
 
 It runs **before** the deploy, never after, for two reasons:
 
@@ -523,7 +523,6 @@ It runs **before** the deploy, never after, for two reasons:
 - Run after the deploy, it would also approve every organization a stranger made after the gate began, which is the very thing the gate is for.
 
 An organization created between the migration and the deploy is not approved: it shows on the site admin's Approvals page, and Daniel approves it by hand.
-Run it again just before the deploy when the gap was long.
 A rollback needs nothing undone: the build before the deploy ignores `approval`.
 
 ### `migrate_placement_history.py`

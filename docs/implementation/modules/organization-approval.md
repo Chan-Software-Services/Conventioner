@@ -17,7 +17,7 @@ describes:
   - back-end/tests/test_approval_links.py
   - back-end/tests/real_mongo/test_approval_links_on_the_server.py
   - back-end/tests/test_migrate_approve_existing_organizations.py
-verified: 2026-12-15
+verified: 2026-12-16
 sources:
   - T832
 ---
@@ -130,7 +130,7 @@ Its actor is the redeemer's address for `via: link` and `null` for every other w
 ## The organizations that existed
 
 [`migrations/migrate_approve_existing_organizations.py`](../../../back-end/migrations/migrate_approve_existing_organizations.py) approves every live organization with no `approval`, `via: existing`, `by` `null`, one conditional write and one history entry each; `--dry-run` lists the count and the ids, never names.
-It is idempotent: a second run finds none.
+It runs once: a completed run records its marker in `schema_migrations`, and a second run finds the marker and changes nothing, so a revocation is never undone by it.
 It runs before the deploy ([releasing](../../RELEASING.md#migrate_approve_existing_organizationspy)).
 
 ## Tests

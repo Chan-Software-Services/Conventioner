@@ -7,8 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 import migrate_approve_existing_organizations as Migration
+import organization_approval as OrganizationApproval
 from conftest import FakeOrganizations, install_organizations
-from migrate_approve_existing_organizations import migrate
+from migrate_approve_existing_organizations import MIGRATION_ID, SCHEMA_COLLECTION, migrate
 from test_organization_approval import entries_of, history, organization  # noqa: F401
 
 NAMES = ("Fixture Owners Club", "Fixture Admins Guild", "Fixture Approved Co", "Fixture Going Co")
@@ -26,13 +27,39 @@ def organizations(monkeypatch):
         approved=False))
 
 
+class FakeSchema:
+    """The ``schema_migrations`` collection: markers by ``_id``, written as an upsert."""
+
+    def __init__(self):
+        self.markers = {}
+
+    def find_one(self, query, projection=None):
+        doc = self.markers.get(query["_id"])
+        return dict(doc, _id=query["_id"]) if doc is not None else None
+
+    def update_one(self, query, update, upsert=False):
+        assert upsert
+        self.markers[query["_id"]] = update["$set"]
+
+
+class FakeDatabase:
+    def __init__(self, organizations):
+        self.organizations = organizations
+        self.schema = FakeSchema()
+
+    def __getitem__(self, name):
+        assert name == SCHEMA_COLLECTION
+        return self.schema
+
+
+@pytest.fixture
 def database(organizations):
-    return SimpleNamespace(organizations=organizations)
+    return FakeDatabase(organizations)
 
 
 def test_each_live_unapproved_organization_is_approved_as_existing_by_nobody(
-        organizations, history):
-    counts = migrate(database(organizations))
+        organizations, history, database):
+    counts = migrate(database)
 
     assert counts["found"] == ["org-1", "org-2"]
     assert counts["approved"] == 2
@@ -44,8 +71,8 @@ def test_each_live_unapproved_organization_is_approved_as_existing_by_nobody(
     assert "approval" not in by_id["org-4"]
 
 
-def test_each_approval_is_one_history_entry_with_no_actor(organizations, history):
-    migrate(database(organizations))
+def test_each_approval_is_one_history_entry_with_no_actor(organizations, history, database):
+    migrate(database)
 
     for org_id in ("org-1", "org-2"):
         entries = entries_of(history, org_id)
@@ -56,11 +83,11 @@ def test_each_approval_is_one_history_entry_with_no_actor(organizations, history
     assert entries_of(history, "org-4") == []
 
 
-def test_a_second_run_changes_nothing(organizations, history):
-    migrate(database(organizations))
+def test_a_second_run_changes_nothing(organizations, history, database):
+    migrate(database)
     before = [dict(doc) for doc in organizations.docs]
 
-    counts = migrate(database(organizations))
+    counts = migrate(database)
 
     assert counts["found"] == [] and counts["approved"] == 0
     assert organizations.docs == before
@@ -68,7 +95,7 @@ def test_a_second_run_changes_nothing(organizations, history):
 
 
 def test_an_organization_approved_between_the_read_and_the_write_is_left_as_it_is(
-        organizations, history, monkeypatch):
+        organizations, history, database, monkeypatch):
     """Another run, or the site admin, got there first: the conditional write changes nothing."""
     real_find = organizations.find
 
@@ -80,7 +107,7 @@ def test_an_organization_approved_between_the_read_and_the_write_is_left_as_it_i
 
     monkeypatch.setattr(organizations, "find", find_then_approve)
 
-    counts = migrate(database(organizations))
+    counts = migrate(database)
 
     assert (counts["approved"], counts["already_approved"]) == (1, 1)
     assert next(doc for doc in organizations.docs
@@ -88,10 +115,11 @@ def test_an_organization_approved_between_the_read_and_the_write_is_left_as_it_i
     assert entries_of(history, "org-1") == []
 
 
-def test_a_dry_run_lists_the_count_and_ids_and_writes_nothing(organizations, history, capsys):
+def test_a_dry_run_lists_the_count_and_ids_and_writes_nothing(
+        organizations, history, database, capsys):
     before = [dict(doc) for doc in organizations.docs]
 
-    counts = migrate(database(organizations), dry_run=True)
+    counts = migrate(database, dry_run=True)
 
     out = capsys.readouterr().out
     assert counts["found"] == ["org-1", "org-2"] and counts["approved"] == 0
@@ -106,9 +134,31 @@ def test_a_dry_run_lists_the_count_and_ids_and_writes_nothing(organizations, his
 def test_main_runs_the_migration_on_the_database(monkeypatch, organizations, history):
     import db_config
 
-    monkeypatch.setattr(db_config, "get_database", lambda: database(organizations))
+    monkeypatch.setattr(db_config, "get_database", lambda: FakeDatabase(organizations))
     monkeypatch.setattr(Migration.sys, "argv", ["migrate", "--dry-run"])
 
     Migration.main()
 
     assert organizations.writes == []
+
+
+def test_a_second_run_after_a_revoke_leaves_the_revoked_organization_unapproved(
+        organizations, history, database):
+    migrate(database)
+    OrganizationApproval.revoke("org-1")
+
+    counts = migrate(database)
+
+    assert counts["found"] == [] and counts["approved"] == 0
+    assert "approval" not in next(doc for doc in organizations.docs if doc["id"] == "org-1")
+    assert [entry["kind"] for entry in entries_of(history, "org-1")] == ["approved", "revoked"]
+
+
+def test_a_dry_run_records_no_marker_and_a_real_run_records_it(
+        organizations, history, database):
+    migrate(database, dry_run=True)
+    assert database.schema.markers == {}
+
+    migrate(database)
+
+    assert MIGRATION_ID in database.schema.markers
