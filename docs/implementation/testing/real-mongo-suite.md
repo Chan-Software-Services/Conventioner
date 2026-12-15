@@ -63,7 +63,7 @@ The server is `REAL_MONGODB_URI`, a full connection string.
   The server keeps no volume: the image declares `/data/db` and `/data/configdb` as volumes, and the script mounts tmpfs on both and starts the container with `--rm`, where a server started by hand with `docker run` and removed with `docker rm -f` left both as anonymous volumes, about 0.3 GB a run with no label saying whose.
   It is removed by the script's `EXIT` trap, and after a `SIGKILL`, which runs no trap, by a guard in a process group of its own, waiting on a pipe only the script holds open; the container carries the team's labels from `TEAM_*`, as a worktree stack does, which say whose it is to a person reading `docker ps` and remove nothing.
 - **Against a worktree stack**: run it against the stack's MongoDB, which listens on `127.0.0.1:$TH_MONGO_PORT` with the stack's fixed development credentials.
-  Start the stack with `scripts/th-compose.sh up -d` (a team worker's with `team-stack up`), read the port from `scripts/th-compose.sh ports`, then, from `back-end/`:
+  Start the stack with `~/agent-team/bin/team-stack up` (a person's with `scripts/th-compose.sh up -d`), read the port from `team-stack env` (a person's `scripts/th-compose.sh ports`), then, from `back-end/`:
 
   ```bash
   REAL_MONGODB_URI="mongodb://admin:secret@127.0.0.1:<port>/?authSource=admin" python -m pytest tests/real_mongo
