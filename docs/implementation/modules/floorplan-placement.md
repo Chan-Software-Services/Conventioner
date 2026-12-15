@@ -63,7 +63,7 @@ describes:
   - front-end/src/components/daymap/DayMap.vue
   - front-end/src/components/daymap/dayMap.ts
   - front-end/src/components/daymap/freeParts.ts
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - bug/38
   - E26/F09/S01
@@ -156,6 +156,7 @@ It holds no editing state: its only state is which table or half has the focus a
   In `edit` a map with no table is the Tab stop itself, so the keys have somewhere to place the first table from.
 - **In `read` a table pressed**, by pointer, Enter or Space, emits `activate`, the tables of its `selection` (the page's table read) are outlined, unpressed, by a mark drawn over the map rather than inside the table's button, so the focus moving the mark never changes a button's box (the focus sweep holds that), and a read map given no `view` is looked round by hand: two fingers pinch it (`pinchedView`), from the whole hall in to the editor's 800%, one finger drags it once zoomed (`pannedView`), each kept inside the whole (`keptView`, `seenView`), and a press that moved no more than 6 px (`TAP_SLOP_PX`) and held one finger is a tap, read as it ends, on the table under it or the nearest within 12 px (`TAP_REACH_PX`, `distanceToTable`), since a table on a phone is a few pixels deep.
   A tap is read at `pointerup`, not by its click, since Chromium sends no click for a tap that comes as the last drag's fling would be running; the click that follows a press is its own and reads nothing, so a click with no press before it, a screen reader's, is the one that reads.
+  A finger's tap also cancels its touch's end (`touchend`), so the browser sends it no click: a press may open a drawer over the map, and the click of that tap, sent after the touch ends to what is under the finger then, would land on the drawer's overlay and close it again.
   At the whole hall the map's `touch-action` is `pan-y`, so one finger scrolls the page as it would anywhere, and zoomed in it is `none`, so the finger drags the map; a pinch is never the page's, which keeps its zoom.
   A box of another size (a phone turned) keeps the view's middle and its zoom.
   At a desk (T422, D42) Ctrl and the wheel zoom it about the pointer (`zoomedView`, a notch held to a quarter more or less, as the editor's), a mouse drag pans it once zoomed, as a finger does, and a plain wheel is left to the page, which scrolls; `zoomIn`, `zoomOut` (half again, a third less, about the middle) and `fit` are exposed for a caller's buttons, and `data-zoomed` says when it is zoomed in.
