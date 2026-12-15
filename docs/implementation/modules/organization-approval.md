@@ -25,6 +25,7 @@ sources:
 # Organization approval
 
 Only an approved organization creates markets ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+The screens that use it are [approving an organization](../../business/flows/approving-an-organization.md).
 This node is how the back end keeps it: the field, its one writer, the gate, the site admin and the routes.
 
 ## The approval field
