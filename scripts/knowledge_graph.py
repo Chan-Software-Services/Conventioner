@@ -792,13 +792,12 @@ def records(repo, paths, base):
             return 0
     for path in paths:
         print(path)
-        asked = f"{path}/" if path in repo.dirs else path
         found = False
         for node_path, doc in sorted(repo.nodes.items()):
             describes = doc.meta.get("describes", (None,))[0]
             if not isinstance(describes, list):
                 continue
-            entries = [value for value, _ in describes if describes_match(value, asked)]
+            entries = [value for value, _ in describes if describes_match(value, path)]
             if entries:
                 found = True
                 print(f"  {node_path}  (describes {', '.join(entries)})")

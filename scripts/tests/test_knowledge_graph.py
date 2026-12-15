@@ -829,10 +829,12 @@ def test_records_finds_the_node_that_owns_a_directory(repo, capsys):
     assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/)"]
 
 
-def test_records_names_a_directory_given_without_its_slash_by_the_node_that_owns_it(repo, capsys):
+def test_records_given_a_directory_says_no_record_describes_it_rather_than_a_partial_list(repo, capsys):
     commit(repo, drift_graph(["back-end/"]))
-    code, lines = records(capsys, "back-end")
-    assert lines == ["back-end", "  docs/implementation/modules/guards.md  (describes back-end/)"]
+    for asked in ("back-end", "back-end/"):
+        code, lines = records(capsys, asked)
+        assert code == 0
+        assert lines == ["back-end", "  no record describes it"]
 
 
 def test_records_says_when_no_node_describes_a_path(repo, capsys):
