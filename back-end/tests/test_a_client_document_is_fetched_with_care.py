@@ -100,8 +100,11 @@ class FakeSocket:
 
 
 class FakeContext:
+    minimum_version = None
+
     def __init__(self, network):
         self.network = network
+        network.contexts.append(self)
 
     def wrap_socket(self, sock, server_hostname=None, **_kwargs):
         self.network.handshakes.append(server_hostname)
@@ -117,6 +120,7 @@ class Network:
         self.lookups = []
         self.connections = []
         self.handshakes = []
+        self.contexts = []
         self.sockets = []
         self.clock = 0.0
         monkeypatch.setattr(socket, "getaddrinfo", self._getaddrinfo)
@@ -366,6 +370,13 @@ class TestTheConnectionItMakes:
 
         monkeypatch.setattr(socket, "create_connection", never)
         refused()
+
+    def test_connects_with_nothing_older_than_tls_1_2(self, network, cache):
+        import ssl
+
+        network.serves(reply(a_document()))
+        ClientDocuments.read(URL)
+        assert [c.minimum_version for c in network.contexts] == [ssl.TLSVersion.TLSv1_2]
 
     def test_refuses_a_certificate_that_does_not_verify(self, network, monkeypatch):
         import ssl

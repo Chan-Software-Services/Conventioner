@@ -142,6 +142,7 @@ A connected app names itself by the address of its own document, and the request
 - **The host is resolved once and every address it gives must be public.**
   Loopback, private, link-local, multicast, unspecified, reserved, carrier-grade (`100.64.0.0/10`) and site-local addresses are refused, and so is an IPv4-mapped, 6to4 or NAT64 address that embeds one; a name that gives one public and one private address is refused whole.
 - **The connection is made to the address that was vetted**, with the host name only for the certificate check and SNI and for `Host`, so a second resolution cannot swap what was vetted.
+  It is a TLS connection of at least version 1.2, so a client host that offers only an older one is refused.
 - **No redirect is followed, and only a 200 of a JSON type with no content encoding is read**, of at most 64 KiB.
 - **The whole fetch has 5 seconds**, the resolution of the host included, and every step is given what is left of them, so a host that drips bytes or a name server that stalls cannot hold a worker.
   The resolver takes no timeout, so it runs on a daemon thread the request waits for only that long; the thread ends when the resolver does.

@@ -252,6 +252,7 @@ class _Deadline:
 def _connect(addresses: List[str], port: int, host: str, deadline: _Deadline):
     """A TLS connection to the first vetted address that answers, verified against ``host``."""
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     for address in addresses:
         sock = None
         try:
