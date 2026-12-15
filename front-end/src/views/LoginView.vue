@@ -13,6 +13,7 @@ import {
   withHumanCheckWhenAsked,
   type HumanCheckHandle,
 } from '@/utils/captcha';
+import { readSiteAdmin } from '@/utils/siteAdmin';
 import { refusedSignIn, resentLink, type SignInNotice } from '@/utils/signInNotice';
 import { SIGNED_OUT_EVERYWHERE_MESSAGE, safeNext } from '@/utils/signInNext';
 import { refusalSentence, useSubmit } from '@/utils/useSubmit';
@@ -191,10 +192,14 @@ const remember = ref(false);
 const REMEMBER_ME_HELP =
   'Keeps you signed in on this device for 30 days. Leave it unticked on a shared one.';
 
-/** Signed in: the address is kept for the app bar, and the sign-in goes on to where it was for. */
-function signedIn(response: { status: number; data: { user_data: { email: string } } }) {
+/**
+ * Signed in: the address is kept for the app bar, whether it is the site admin's is read for the
+ * bar's "Approvals", and the sign-in goes on to where it was for.
+ */
+async function signedIn(response: { status: number; data: { user_data: { email: string } } }) {
   if (response.status !== 200) return;
   localStorage.setItem('user', JSON.stringify(response.data.user_data.email));
+  await readSiteAdmin(hostname);
   router.push(afterSignIn.value);
 }
 
