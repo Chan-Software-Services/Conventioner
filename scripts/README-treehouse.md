@@ -39,7 +39,7 @@ cd "$path"
 # 2. Work normally. Front-end runs locally (npm/vite).
 #    For the back-end, use the isolated docker stack (offset ports per worktree,
 #    so multiple worktrees + the main checkout run in parallel):
-# A team worker starts it with ~/agent-team/bin/team-stack up instead.
+#    A team worker starts it with ~/agent-team/bin/team-stack up instead.
 scripts/th-compose.sh up -d           # or: logs -f backend, exec backend sh, etc.
 
 # 3. Release the worktree back to the pool when done. Tears down this
