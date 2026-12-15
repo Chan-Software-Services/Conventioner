@@ -19,7 +19,7 @@ describes:
   - front-end/src/__tests__/manageOrganizationReadsOnOpen.test.ts
   - front-end/src/__tests__/manageOrganizationInvites.test.ts
   - front-end/src/__tests__/OrganizationsView.test.ts
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - T283
   - T315
