@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# The no-mistakes gate's lint step: Prettier, ESLint and Stylelint, as the front end pins them, on
-# the files the branch changes since origin/dev (docs/implementation/testing/ci-and-the-gate.md).
+# The no-mistakes gate's lint step: comment-check against origin/dev, then Prettier, ESLint and
+# Stylelint, as the front end pins them, on the files the branch changes since origin/dev
+# (docs/implementation/testing/ci-and-the-gate.md).
 #
 # Usage:
 #     ./scripts/nm-lint.sh --prepare   # npm ci in front-end/, from the machine's npm cache
@@ -10,7 +11,12 @@
 # The gate's run worktree holds tracked files only, so .no-mistakes.yaml's `prepare` runs this with
 # --prepare once a run, before its first configured command, and its `lint` runs it without.
 #
-# Without a switch it takes every file changed since the merge base with origin/dev that is still
+# Without a switch it first runs, from the repository root and on every branch, whatever it
+# changes, `comment-check check --base origin/dev`, as CI's knowledge-graph job does: a new comment,
+# or a file below its baseline line that the baseline does not record, fails it. A comment-check
+# missing from PATH fails the run; one whose version is not COMMENT_CHECK_VERSION in
+# .github/workflows/test.yml warns and runs on, since CI's pin is the authority.
+# It then takes every file changed since the merge base with origin/dev that is still
 # there (committed, staged, edited or new and not ignored) and is not a symlink, and runs from
 # front-end/:
 #   - Prettier's check, as format:check, on those under front-end/ and docs/ and the Markdown files
@@ -20,8 +26,8 @@
 #   - Stylelint, as lint:css, on the .css and .vue files under front-end/src/.
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
 # whole npm script instead, as CI's frontend-lint-and-types does, since the change may reach any
-# file. Each tool with files to check runs even after another fails, and the run fails after the
-# last when any of them failed.
+# file. Each tool with files to check runs even after another fails (comment-check among them), and
+# the run fails after the last when any of them failed.
 # This script runs no type-check; CI runs it, and every one of these checks again, on the whole
 # front end.
 #
@@ -62,6 +68,21 @@ if [[ "$PREPARE" == true ]]; then
 fi
 
 cd "$REPO_ROOT"
+
+FAILED=()
+
+command -v comment-check >/dev/null 2>&1 ||
+  fail "comment-check is missing; install the version agent-team's bin/lib/tools.lock pins (team-doctor names it)"
+PINNED_COMMENT_CHECK="$(sed -n 's/^[[:space:]]*COMMENT_CHECK_VERSION:[[:space:]]*\([^[:space:]#]*\).*/\1/p' \
+  "$REPO_ROOT/.github/workflows/test.yml" | head -n 1)"
+[[ -n "$PINNED_COMMENT_CHECK" ]] || fail "COMMENT_CHECK_VERSION is not in .github/workflows/test.yml"
+FOUND_COMMENT_CHECK="$(comment-check --version 2>/dev/null | sed -n '1s/^comment-check //p')"
+if [[ "$FOUND_COMMENT_CHECK" != "$PINNED_COMMENT_CHECK" ]]; then
+  echo "nm-lint: warning: comment-check is ${FOUND_COMMENT_CHECK:-of unknown version}, CI runs $PINNED_COMMENT_CHECK" >&2
+fi
+echo "nm-lint: comment-check check --base origin/dev"
+comment-check check --base origin/dev || FAILED+=("comment-check")
+
 BASE="$(git merge-base origin/dev HEAD)"
 
 # The changed files that are still there, each once, in path order.
@@ -110,6 +131,10 @@ done
 
 if [[ ${#PRETTIER_FILES[@]} -eq 0 ]]; then
   echo "nm-lint: no changed front-end, docs or root Markdown file to lint"
+  if [[ ${#FAILED[@]} -gt 0 ]]; then
+    echo "nm-lint: FAILED: ${FAILED[*]}" >&2
+    exit 1
+  fi
   exit 0
 fi
 
@@ -117,7 +142,6 @@ fi
 use_pinned_node
 cd "$FRONT_END"
 
-FAILED=()
 # Runs one tool: its whole npm script when the branch changes its config, else the binary the front
 # end pins on the files after its flags (the first <flag count> arguments), and nothing when there
 # are none; a failure is noted, never fatal.
