@@ -31,7 +31,9 @@
 # This script runs no type-check; CI runs it, and every one of these checks again, on the whole
 # front end.
 #
-# Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails.
+# Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails; and, without
+# --prepare, comment-check at the version .github/workflows/test.yml pins (agent-team's release;
+# bin/lib/tools.lock on a team machine).
 #
 set -euo pipefail
 
