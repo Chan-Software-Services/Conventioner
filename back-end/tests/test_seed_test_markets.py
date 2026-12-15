@@ -162,10 +162,19 @@ def test_a_test_organization_another_account_owns_is_refused(monkeypatch):
         seeder._test_organization(SEEDER)
 
 
-def test_a_test_organization_the_seeding_account_owns_is_reused(monkeypatch):
-    monkeypatch.setattr(seeder.OrgsApi, "organizations_collection", _StoredOrganizations({
-        "id": "org-1", "name": seeder.TEST_ORGANIZATION,
+def test_a_test_organization_the_seeding_account_owns_is_reused_and_approved(monkeypatch):
+    """The organization is approved by the operator (T832, ADR 0051), so its test markets may be
+    created; one an earlier run left unapproved is made right, and a repeat writes nothing."""
+    from conftest import FakeOrganizations, install_organizations
+
+    organizations = install_organizations(monkeypatch, FakeOrganizations({
+        "_id": "m-1", "id": "org-1", "name": seeder.TEST_ORGANIZATION,
         "people": {"seeder-id": "owner", "someone-else": "admin"},
-    }))
+    }, approved=False))
 
     assert seeder._test_organization(SEEDER) == "org-1"
+    approval = dict(organizations.docs[0]["approval"])
+    assert (approval["via"], approval["by"]) == ("operator", SEEDER.email)
+
+    assert seeder._test_organization(SEEDER) == "org-1"
+    assert organizations.docs[0]["approval"] == approval

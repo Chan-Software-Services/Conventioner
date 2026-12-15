@@ -1620,8 +1620,15 @@ class FakeOrganizations:
     stored. ``writes`` holds every filter and update it was sent, in order.
     """
 
-    def __init__(self, *docs):
+    def __init__(self, *docs, approved=True):
+        """``docs`` are the organizations held. Each is approved to create markets (T832, ADR 0051)
+        unless it names ``approval`` itself or ``approved`` is False, so a test of anything else
+        creates its markets as before; a test of the gate says what it holds."""
         self.docs = [copy.deepcopy(dict(doc)) for doc in docs]
+        if approved:
+            for doc in self.docs:
+                doc.setdefault("approval", {
+                    "at": "2026-01-01T00:00:00+00:00", "by": None, "via": "existing"})
         self.queries = []
         self.writes = []
         self.before_write = None
@@ -1689,11 +1696,12 @@ class FakeOrganizations:
 
 def install_organizations(monkeypatch, organizations):
     """Make ``organizations`` (a ``FakeOrganizations``) the organizations collection for every
-    reader and for ``organization_people``, the one writer. Answers ``organizations``."""
+    reader and for ``organization_people`` and ``organization_approval``, the writers. Answers ``organizations``."""
     import api.organizations as OrgsApi
+    import organization_approval as OrganizationApproval
     import organization_people as OrganizationPeople
 
-    for module in (OrgsApi, OrganizationPeople):
+    for module in (OrgsApi, OrganizationPeople, OrganizationApproval):
         monkeypatch.setattr(module, "organizations_collection", organizations)
     return organizations
 

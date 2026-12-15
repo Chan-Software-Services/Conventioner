@@ -43,6 +43,7 @@ import api.door as DoorApi
 import api.invitees as InviteesApi
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
+import api.site_admin_organizations as SiteAdminOrganizationsApi
 import application_status as ReviewState
 import organization_people as OrganizationPeople
 import api.payments as PaymentsApi
@@ -1405,6 +1406,10 @@ READS_NO_BODY = [
     ("post", "/logout", []),
     ("post", "/logout-everywhere", []),
     ("delete", "/organizations/<org_id>", [(OrgsApi, "delete_organization", DELETED)]),
+    ("put", "/site-admin/organizations/<org_id>/approval",
+     [(SiteAdminOrganizationsApi, "approve", {"id": "org-1"})]),
+    ("delete", "/site-admin/organizations/<org_id>/approval",
+     [(SiteAdminOrganizationsApi, "revoke", {"id": "org-1"})]),
     ("delete", "/organizations/<org_id>/users/<user_id>", [(OrgsApi, "remove_org_user", True)]),
     ("delete", "/markets/<market_id>/roles/<user_id>", [(MarketsApi, "remove_market_role", True)]),
     ("delete", "/markets/<market_id>/invitations/<invitation_id>",

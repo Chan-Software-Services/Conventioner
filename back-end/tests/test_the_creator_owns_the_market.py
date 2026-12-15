@@ -8,7 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from conftest import sessions_load_through_get_user, skip_without_real_dependencies
+from conftest import (
+    FakeOrganizations,
+    install_organizations,
+    sessions_load_through_get_user,
+    skip_without_real_dependencies,
+)
 
 skip_without_real_dependencies()
 
@@ -32,6 +37,9 @@ def created(monkeypatch):
         ) if email == OWNER_EMAIL else None,
     )
     monkeypatch.setattr(MarketsApi, "organization_refusal", lambda *_args: None)
+    # An approved organization: only one creates markets (T832, ADR 0051).
+    install_organizations(monkeypatch, FakeOrganizations({
+        "_id": "mongo-org-1", "id": "org-1", "name": "Org", "people": {"user-1": "owner"}}))
     seen = []
 
     def create_market(market, owner_email):
