@@ -973,3 +973,143 @@ def test_ids_lists_uncovered_work_items_with_counts(repo, capsys):
     lines = out.splitlines()
     assert lines[:-1] == ["    2 E22/F03", "    1 E31/F02", "    1 E36"]
     assert "3 work-item ids" in lines[-1] and "(4 citations)" in lines[-1]
+
+
+# records
+
+
+def records(capsys, *argv):
+    code, out = run(capsys, "records", *argv)
+    return code, out.splitlines()
+
+
+def test_records_finds_the_node_that_describes_a_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_finds_the_node_that_describes_a_symbol_of_a_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py#judge"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py#judge)",
+    ]
+
+
+def test_records_finds_the_node_that_owns_a_directory(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/)"]
+
+
+def test_records_given_a_directory_says_no_record_describes_it_rather_than_a_partial_list(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    for asked in ("back-end", "back-end/"):
+        code, lines = records(capsys, asked)
+        assert code == 0
+        assert lines == ["back-end", "  no record describes it"]
+
+
+def test_records_says_when_no_node_describes_a_path(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    code, lines = records(capsys, "front-end/src/stores/market.ts")
+    assert code == 0
+    assert lines == ["front-end/src/stores/market.ts", "  no record describes it"]
+
+
+def test_records_lists_each_path_with_every_node_that_describes_it(repo, capsys):
+    files = drift_graph(["back-end/guards.py#judge", "back-end/guards.py#blocked"])
+    files["docs/implementation/modules/more.md"] = node(
+        "implementation", "module", "# More\n\n[f](../../../back-end/guards.py)\n", describes=["back-end/"]
+    )
+    commit(repo, files)
+    code, lines = records(capsys, "back-end/guards.py", "README.md")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py#judge, back-end/guards.py#blocked)",
+        "  docs/implementation/modules/more.md  (describes back-end/)",
+        "README.md",
+        "  no record describes it",
+    ]
+
+
+def test_records_reads_a_path_from_a_subfolder_of_the_checkout(repo, capsys, monkeypatch):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    monkeypatch.chdir(repo / "back-end")
+    code, lines = records(capsys, "guards.py", "./guards.py")
+    assert lines == 2 * ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_reads_an_absolute_path_inside_the_checkout_as_the_relative_one(repo, capsys, monkeypatch):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    absolute = str(repo / "back-end/guards.py")
+    expected = ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+    monkeypatch.chdir(repo / "back-end")
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+
+
+def test_records_reads_an_absolute_path_through_a_symlinked_checkout(repo, capsys, tmp_path):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    link = tmp_path / "link-to-checkout"
+    link.symlink_to(repo)
+    code, lines = records(capsys, str(link / "back-end/guards.py"))
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_with_no_path_reads_the_files_changed_against_the_base(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    code, lines = records(capsys, "--base", "dev")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py)",
+        "back-end/new.py",
+        "  no record describes it",
+    ]
+
+
+def test_records_with_no_path_includes_the_work_not_yet_committed(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    write(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    code, lines = records(capsys, "--base", "dev")
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py)",
+        "back-end/new.py",
+        "  no record describes it",
+    ]
+
+
+def test_records_with_no_path_and_no_change_says_so(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    code, lines = records(capsys, "--base", "dev")
+    assert code == 0
+    assert lines == ["no file changed against dev"]
+
+
+def test_records_lists_every_entry_the_drift_check_would_warn_on(repo, capsys):
+    entries = ["back-end/guards.py", "back-end/guards.py#judge", "back-end/", "front-end/src/stores/market.ts#clear"]
+    commit(repo, drift_graph(entries), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    _, warned = errors(capsys, "drift", "--base", "dev")
+    _, lines = records(capsys, "--base", "dev")
+    assert len(warned) == 3
+    for warning in warned:
+        hit, _, rest = warning.split(": ", 1)[1].partition(" changed, and this node describes ")
+        entry = rest.partition(";")[0]
+        listed = lines[lines.index(hit) + 1]
+        assert listed.startswith("  docs/implementation/modules/guards.md") and entry in listed
