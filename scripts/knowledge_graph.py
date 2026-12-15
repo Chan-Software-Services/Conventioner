@@ -793,7 +793,7 @@ def records(repo, paths, base):
             return 0
     for path in paths:
         print(path)
-        if path == "." or any(tracked.startswith(path + "/") for tracked in repo.paths):
+        if path == "." or path in repo.dirs:
             print("  a directory: give a file in it")
             continue
         found = False
