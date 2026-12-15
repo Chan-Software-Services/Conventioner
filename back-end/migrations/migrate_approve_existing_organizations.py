@@ -7,7 +7,7 @@ one an organizer already runs, so each is approved here as ``via: existing`` wit
 keeps creating markets, and the site admin's Approvals page lists it as approved, not as waiting.
 
 What it writes, for each live organization with no ``approval``: one conditional write through
-``organization_approval.approve`` (the one writer of the field) and its history entry
+``organization_approval.approve`` and its history entry
 (``approve-organization``, kind ``approved``, ``via: existing``, no actor). An organization being
 deleted is left alone. Safe to run repeatedly, and beside another run: a write that finds the
 organization approved changes nothing and records nothing.

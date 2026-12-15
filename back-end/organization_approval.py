@@ -1,16 +1,17 @@
-"""An organization's approval to create markets, and its one writer (T832, ADR 0051).
+"""An organization's approval to create markets, and its writer for every change after creation (T832, ADR 0051).
 
 Only an approved organization creates markets (``api.markets.create_owned_market``). An
 organization is approved when it carries ``approval``, ``{at, by, via, link_id?}``: ``at`` the
 instant, ``by`` the approving person's address or None, ``via`` the way it was approved (``VIAS``),
-``link_id`` the approval link redeemed, for ``via`` ``link``. No other module writes the field.
+``link_id`` the approval link redeemed, for ``via`` ``link``. No other module writes the field, except ``create_organization``'s insert
+for a site admin, which gives the new organization its approval and records no history.
 
 ``approve`` and ``revoke`` are each one conditional write, so a repeat, or two requests landing
 together, change nothing the second time: ``approve`` matches an organization that is live and has
 no approval, ``revoke`` one that has. A write that changed something records the organization's
 history (``approve-organization``) and answers True; one that changed nothing writes and records
 nothing, and answers False, as done. A write is never a refusal: whether an organization exists
-is the caller's to say, by ``is_live`` or its own read.
+is the caller's to say, by its own read.
 
 Revoking stops the organization creating more markets and nothing else: a market it already holds
 keeps its upload and its run, since the gate is on creation alone.

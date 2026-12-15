@@ -225,8 +225,8 @@ def _caller(email: str):
 
 
 def _link_of(token: Any) -> Optional[Dict[str, Any]]:
-    """The link a token opens, past its end or not used up alike, or None. Never a token that is
-    not text."""
+    """The link a token opens while it has not ended, used or not alike, or None. Never a token
+    that is not text."""
     if not isinstance(token, str) or not token:
         return None
     return approval_links_collection.find_one(

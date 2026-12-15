@@ -33,14 +33,14 @@ An approval belongs to the organization: a transfer of ownership keeps it, and d
 
 ## What is recorded
 
-Each approval and each revocation is one entry in the organization's [history](../../implementation/data/history.md): how it was approved, and, only when a club member approved it with an approval link, who.
+Each approval and each revocation, except an approval given as the site admin creates the organization, is one entry in the organization's [history](../../implementation/data/history.md): how it was approved, and, only when a club member approved it with an approval link, who.
 The site admin's address is never shown to a club.
 
 ## Where it is kept
 
-- [Organization approval](../../implementation/modules/organization-approval.md): the field, its one writer, the gate and the routes.
+- [Organization approval](../../implementation/modules/organization-approval.md): the field, its writers, the gate and the routes.
 - [The organization document](../../implementation/data/organization-document.md): the `approval` field it stores.
 - [Guards](../../implementation/modules/guards.md): the gate in `create_owned_market`, beside the move guards.
 - [Test data](../../implementation/testing/test-data.md): the seeder and the shared fake approve their organization.
-- [`create_owned_market`](../../../back-end/api/markets.py), the one door every market passes, and [`organization_approval.py`](../../../back-end/organization_approval.py), the one writer.
+- [`create_owned_market`](../../../back-end/api/markets.py), the one door every market passes, and [`organization_approval.py`](../../../back-end/organization_approval.py), which writes every change after creation.
 - [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md), the decision and what was rejected.

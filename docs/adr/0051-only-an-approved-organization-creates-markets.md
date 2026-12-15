@@ -23,7 +23,7 @@ Daniel, who runs Conventioner, decided that not everyone may create a market (H3
 ## Decision
 
 **A market is created only in an approved organization.**
-An organization is approved while its document holds `approval`, written only by [`organization_approval.py`](../../back-end/organization_approval.py), and the check is in `create_owned_market`, the one door every market passes.
+An organization is approved while its document holds `approval`, written by [`organization_approval.py`](../../back-end/organization_approval.py) or, for a site admin's new organization, in `create_organization`'s insert, and the check is in `create_owned_market`, the one door every market passes.
 Absent is unapproved, so anything that makes an organization without saying otherwise makes an unapproved one.
 
 - **The site admin is named by the deployment**, `SITE_ADMIN_EMAILS`, read by [`site_admin.py`](../../back-end/site_admin.py); unset, nobody is one.

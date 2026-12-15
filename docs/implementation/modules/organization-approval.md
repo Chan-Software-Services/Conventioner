@@ -26,7 +26,7 @@ sources:
 
 Only an approved organization creates markets ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
 The screens that use it are [approving an organization](../../business/flows/approving-an-organization.md).
-This node is how the back end keeps it: the field, its one writer, the gate, the site admin and the routes.
+This node is how the back end keeps it: the field, its writers, the gate, the site admin and the routes.
 
 ## The approval field
 
@@ -35,7 +35,7 @@ An organization is approved while its document holds `approval`, `{at, by, via, 
 Absent means not approved, so an organization made by code that does not say otherwise is unapproved: the gate fails closed.
 [`datatypes.Organization`](../../../back-end/datatypes.py) carries it as `approval: Optional[OrganizationApproval]`.
 
-[`organization_approval.py`](../../../back-end/organization_approval.py) is the one writer.
+[`organization_approval.py`](../../../back-end/organization_approval.py) writes every change after creation.
 
 - `approve(org_id, via, by=None, link_id=None)` is one `update_one` on a live organization with `approval` absent, so approving an approved organization writes nothing.
 - `revoke(org_id)` is one `update_one` that unsets `approval` on a live organization that holds it.
@@ -119,7 +119,7 @@ An organization made with a fixed id is stored with it as `_id` too, so the same
 
 ## History
 
-Each change is one entry in the organization's [history](../data/history.md), action `approve-organization`, kind `approved` or `revoked`, detail `{"via": ...}`.
+Each approve and revoke is one entry in the organization's [history](../data/history.md), action `approve-organization`, kind `approved` or `revoked`, detail `{"via": ...}`; an approval given at creation records none.
 Its actor is the redeemer's address for `via: link` and `null` for every other way, so the site admin's address is never served to a club.
 
 ## The organizations that existed

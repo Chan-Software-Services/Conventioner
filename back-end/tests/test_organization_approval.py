@@ -1,7 +1,8 @@
 """Only an approved organization creates markets (T832, ADR 0051).
 
 An organization carries ``approval`` once the site admin, an approval link or the operator has
-approved it. ``organization_approval`` is the one writer of the field; the gate is
+approved it. ``organization_approval`` writes the field, beside ``create_organization``'s insert
+for a site admin; the gate is
 ``create_owned_market``'s, so a market already made keeps its upload and its run when its
 organization's approval is revoked. The site admin is a short list of addresses in
 ``SITE_ADMIN_EMAILS``, outside every permission table (ADR 0019).

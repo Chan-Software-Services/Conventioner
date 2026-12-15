@@ -111,7 +111,7 @@ An account none of whose organizations is approved, or that has no organization 
 In its place the list's opening lines say "Only approved organizations create markets." (`markets-only-approved`), and nothing after it: the "You have not set up a market yet" paragraph is not shown then, since its instruction to create an organization first would lead nowhere.
 The markets the account already has are listed as always, above that line, and an account that once had a market and has none now still reads "No markets found" in the list's place.
 While the organizations are still being read, or when that read failed, "New market" is drawn as before, since the server's refusal ("Only approved organizations create markets.", said under the name in the dialog like every refusal) says the same sentence.
-An organization's card says whether it is approved ([B1](organizations.md#b1-create-an-organization)), and its History says each approval and revocation ([B7](organizations.md#b7-read-the-organizations-history)).
+An organization's card says whether it is approved ([B1](organizations.md#b1-create-an-organization)), and its History says each approval and revocation but one given as a site admin creates it ([B7](organizations.md#b7-read-the-organizations-history)).
 Covered by:
 
 - [`marketsOnlyApproved.test.ts`](../../../front-end/src/__tests__/marketsOnlyApproved.test.ts) for the line, the missing button, the unapproved beside the approved, the read still out or failed, and the dialog's choice of only the approved

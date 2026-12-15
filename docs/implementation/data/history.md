@@ -435,7 +435,7 @@ One block per action, in the order its constants stand in `history.py`; a new ki
 **`approve-organization`**
 
 - `approved`, `revoked`: the organization approved to create markets, or its approval revoked ([only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md), [organization approval](../modules/organization-approval.md))
-  - Detail: `via`: `site_admin`, `link`, `created_by_site_admin`, `existing` or `operator`
+  - Detail: `via`: `site_admin`, `link`, `existing` or `operator` (an approval given at creation, `created_by_site_admin`, records no entry)
   - Actor: only for `via: link`, the club member who redeemed the link; any other approval has none, since the site admin is no member of the organization
   - Words ([`historyReaders/organization.ts`](../../../front-end/src/utils/historyReaders/organization.ts)): "Conventioner approved the organization to create markets" (`site_admin`), "<actor> approved the organization to create markets with an approval link" (`link`), "Conventioner approved the organization as it was made" (`created_by_site_admin`), "The organization was approved to create markets when approvals began" (`existing`), "Conventioner approved the organization for its test markets" (`operator`) and, for `revoked`, "Conventioner withdrew the organization's approval to create markets"; every one but `link` is worded without its actor even if an entry holds one, so the site admin's address never shows
 

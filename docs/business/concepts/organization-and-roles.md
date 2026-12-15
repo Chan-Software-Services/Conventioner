@@ -30,7 +30,7 @@ Adding a person and removing one is each one write that lands only while the pla
 ## Implementation
 
 - [The organization document, and roles](../../implementation/data/organization-document.md): organizations, a market's roles map, and what membership gives.
-- [Organization approval](../../implementation/modules/organization-approval.md): the field, its one writer, the gate on creating a market and the site admin's routes.
+- [Organization approval](../../implementation/modules/organization-approval.md): the field, its writers, the gate on creating a market and the site admin's routes.
 - [The organization's people](../../implementation/modules/organization-people.md): the one writer of an organization's people, what each change may do, and a change that met another.
 - [Users, and the one spelling of an address](../../implementation/data/users-and-email.md): organizer accounts.
 - [Lookup indexes](../../implementation/data/lookup-indexes.md): the wildcards over an organization's people and a market's roles, and the organization's list indexes.
