@@ -9,7 +9,7 @@ describes:
   - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/components/InvitationSent.vue
   - front-end/src/utils/useInvitationsWaiting.ts
-verified: 2026-12-15
+verified: 2026-12-16
 sources:
   - E26/F06/S02
   - E26/F08/S01

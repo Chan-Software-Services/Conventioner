@@ -20,7 +20,7 @@ describes:
   - front-end/src/components/HandOnMarketDialog.vue
   - front-end/e2e/handing-a-market-on.spec.ts
   - front-end/e2e/inviting-someone-to-a-market.spec.ts
-verified: 2026-12-15
+verified: 2026-12-16
 sources:
   - E20/F01/S03
   - E21/F03/S04
