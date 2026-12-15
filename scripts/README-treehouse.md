@@ -141,7 +141,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
 
 - **A worktree's stack never restarts by itself.** The overlay sets `restart: "no"`
   on every service, so after a reboot or a Docker restart the stack stays down until
-  `scripts/th-compose.sh up -d` brings it back. Its bind mounts are in long syntax with
+  `scripts/th-compose.sh up -d` (a team worker's `~/agent-team/bin/team-stack up`) brings it back. Its bind mounts are in long syntax with
   `create_host_path: false`: a stack whose worktree was deleted fails to start rather
   than re-creating the worktree's folders as root, and `th-compose.sh` makes the
   mountpoints of the volumes nested in them (`back-end/flask_session`,
@@ -168,7 +168,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   builds. The overlay never pulls them (`pull_policy: never`): `conventioner/*` on
   Docker Hub is not ours. After the front end's dependencies change, a stack keeps
   its old `node_modules` volume: `th-compose.sh rm -s -f -v frontend` then
-  `th-compose.sh up -d` refills it from the new image (`up --renew-anon-volumes`
+  `th-compose.sh up -d` (a team worker's `team-stack up`) refills it from the new image (`up --renew-anon-volumes`
   leaves the old volume behind).
 - **Email is off in a worktree's stack.** The overlay sets the backend's `DISABLE_EMAIL`
   to `true` unless the shell sets it, since an agent's stack has no Resend key;
