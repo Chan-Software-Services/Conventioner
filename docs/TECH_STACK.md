@@ -72,7 +72,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Data Validation
 
-- **Pydantic 2.10** - Data validation and settings management
+- **Pydantic 2.14** - Data validation and settings management
   - Type-safe data models
   - Automatic validation
   - Used for API request/response validation
