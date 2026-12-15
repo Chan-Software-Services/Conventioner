@@ -49,7 +49,7 @@ def organizer_fixture(monkeypatch, accounts):
     for held in accounts.values():
         users.documents.append({
             "id": held.id, "email": held.email, "login_id": held.login_id,
-            "email_verified": True, "organizations": []})
+            "email_verified": True})
     monkeypatch.setattr(UsersApi, "users_collection", users)
 
     def signed_in_as(email):
