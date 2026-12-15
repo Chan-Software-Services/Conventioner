@@ -12,6 +12,8 @@ import logging
 import pytest
 
 from conftest import skip_without_real_dependencies
+from test_email import A_REAL_KEY
+from test_secret_key import A_REAL_SECRET
 
 skip_without_real_dependencies()
 
@@ -109,8 +111,8 @@ def deployment(monkeypatch):
     for variable in (INSECURE_LOCAL_DEV_VAR, API_URL_VAR, *PLATFORM_SIGNALS, *LOCAL_SWITCHES):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv(TURNSTILE_SECRET_KEY_VAR, "prod-secret")
-    monkeypatch.setenv(RESEND_API_KEY_VAR, "re_QYt3bK9wLm2ZpR7vX4nHs6Ja")
-    monkeypatch.setenv(SECRET_KEY_VAR, "SGDdxXn4YCG4M5pDeUjXTt8g0MSTXNKAtePMxo96b3s")
+    monkeypatch.setenv(RESEND_API_KEY_VAR, A_REAL_KEY)
+    monkeypatch.setenv(SECRET_KEY_VAR, A_REAL_SECRET)
     monkeypatch.setenv(CORS_ALLOWED_ORIGINS_VAR, "https://app.example.com")
     monkeypatch.setenv(SESSION_TYPE_VAR, ON_DISK)
     monkeypatch.setenv(TRUSTED_PROXY_HOPS_VAR, "1")
