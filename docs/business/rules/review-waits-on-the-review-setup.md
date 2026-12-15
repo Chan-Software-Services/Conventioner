@@ -2,17 +2,11 @@
 layer: business
 kind: rule
 describes:
-  - back-end/guards.py#ReviewHighlightsDecidedGuard
   - back-end/guards.py#RejectionRulesDecidedGuard
-  - back-end/review_highlights.py
+  - back-end/guards.py#ReviewHighlightsDecidedGuard
   - back-end/rejection_rules.py#Rulebook
+  - back-end/review_highlights.py
   - front-end/src/components/application/ReviewSetupDecision.vue
-verified: 2026-11-03
-sources:
-  - T206
-  - T191
-  - T205
-  - T260
 ---
 
 # Review waits on the review setup

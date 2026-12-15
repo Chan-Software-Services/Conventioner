@@ -3,7 +3,6 @@ layer: implementation
 kind: module
 describes:
   - back-end/assignment/made_from.py
-verified: 2026-11-14
 sources:
   - wayfinding/the-assignment-tab/03
   - E22/F03
@@ -13,10 +12,6 @@ sources:
   - E27
   - E34/F05/S01
   - E27/F01/S01
-  - T207
-  - T263
-  - T277
-  - T316
 ---
 
 # What an assignment was made from

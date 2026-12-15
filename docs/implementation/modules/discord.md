@@ -2,36 +2,27 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/discord_client.py
-  - back-end/discord_fake.py
   - back-end/api/discord_connection.py
   - back-end/datatypes.py#DiscordConnection
+  - back-end/datatypes.py#DiscordRoleRun
+  - back-end/discord_client.py
+  - back-end/discord_fake.py
+  - front-end/src/components/VendorDiscordOffer.vue
   - front-end/src/components/market/MarketDiscordCard.vue
-  - front-end/src/views/DiscordConnectedView.vue
+  - front-end/src/utils/discordCheck.ts
   - front-end/src/utils/discordConnected.ts
   - front-end/src/utils/discordQuestion.ts
-  - front-end/src/utils/discordCheck.ts
-  - front-end/src/components/VendorDiscordOffer.vue
-  - scripts/discord_rest_proof.py
   - front-end/src/utils/discordRoles.ts
-  - back-end/datatypes.py#DiscordRoleRun
-verified: 2026-11-11
+  - front-end/src/views/DiscordConnectedView.vue
+  - scripts/discord_rest_proof.py
 sources:
-  - T92
   - E46
   - E46/F01/S01
   - E46/F01/S02
   - E46/F01/S03
   - E46/F01/S05
-  - T137
   - E42/F01/S05
   - E46/F01/S04
-  - T210
-  - T217
-  - T223
-  - T263
-  - T274
-  - T411
 ---
 
 # The Discord connection

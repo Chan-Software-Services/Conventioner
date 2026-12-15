@@ -2,14 +2,13 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/applicants.py#publish_results_refusal
   - back-end/api/applicants.py#publish_results
-  - back-end/result_outcome.py
-  - back-end/guards.py#ResultsPublishedGuard
+  - back-end/api/applicants.py#publish_results_refusal
   - back-end/app.py#publish_market_results
-  - back-end/guards.py#AssignmentNotBeforeReviewGuard
   - back-end/guards.py#AssignmentComputedGuard
-verified: 2026-11-26
+  - back-end/guards.py#AssignmentNotBeforeReviewGuard
+  - back-end/guards.py#ResultsPublishedGuard
+  - back-end/result_outcome.py
 sources:
   - wayfinding/readable-journey/01
   - wayfinding/rejection-visibility/02
@@ -19,11 +18,6 @@ sources:
   - E36/F04/S01
   - E36/F04/S02
   - E38/F05
-  - T202
-  - T207
-  - T274
-  - T277
-  - T316
 ---
 
 # Publish results waits for the allocation

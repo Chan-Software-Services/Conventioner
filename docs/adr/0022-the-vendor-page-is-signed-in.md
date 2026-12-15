@@ -2,18 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/api/applicants.py#get_vendor_page
+  - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/remembered_sign_ins.py
   - front-end/src/views/VendorPage.vue
-verified: 2026-11-18
-sources:
-  - T202
-  - T191
-  - T318
-  - T469
-  - T496
-  - T539
 status: accepted
 ---
 

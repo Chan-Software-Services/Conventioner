@@ -2,33 +2,13 @@
 layer: implementation
 kind: module
 describes:
-  - front-end/src/dev/
-  - front-end/src/router/index.ts
-  - front-end/vite.config.ts#noDevModules
-  - front-end/eslint.config.ts
   - back-end/tests/fixtures/component_library_fixture.py
   - back-end/tests/test_component_library_fixture.py
   - front-end/e2e/helpers/componentLibrary.ts
-verified: 2026-11-25
-sources:
-  - T200
-  - T191
-  - T211
-  - T205
-  - T214
-  - T223
-  - T217
-  - T224
-  - T254
-  - T263
-  - T257
-  - T201
-  - T318
-  - T411
-  - T446
-  - T422
-  - T452
-  - T539
+  - front-end/eslint.config.ts
+  - front-end/src/dev/
+  - front-end/src/router/index.ts
+  - front-end/vite.config.ts#noDevModules
 ---
 
 # The component library

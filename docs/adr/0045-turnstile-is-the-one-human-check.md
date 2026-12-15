@@ -3,12 +3,9 @@ layer: implementation
 kind: adr
 describes:
   - back-end/utils/captcha.py
-  - front-end/src/utils/captcha.ts
   - front-end/src/components/HumanCheck.vue
+  - front-end/src/utils/captcha.ts
   - front-end/vercel.json
-verified: 2026-11-25
-sources:
-  - T539
 status: accepted
 ---
 

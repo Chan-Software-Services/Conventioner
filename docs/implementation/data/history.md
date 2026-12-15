@@ -2,21 +2,20 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/history.py
   - back-end/api/markets.py#get_history
-  - front-end/src/utils/marketHistory.ts
-  - front-end/src/utils/historyReaders/
-  - back-end/tests/test_reading_the_history.py
   - back-end/api/markets.py#get_permission_history
+  - back-end/api/organizations.py#get_default_permission_history
+  - back-end/api/organizations.py#get_history
+  - back-end/history.py
+  - back-end/migrations/history_follows_location_swap.py
   - back-end/migrations/migrate_placement_history.py
   - back-end/tests/test_every_write_records.py
-  - back-end/api/organizations.py#get_history
-  - back-end/tests/test_the_organizations_history.py
-  - back-end/api/organizations.py#get_default_permission_history
-  - back-end/tests/test_the_history.py
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
-  - back-end/migrations/history_follows_location_swap.py
-verified: 2026-11-25
+  - back-end/tests/test_reading_the_history.py
+  - back-end/tests/test_the_history.py
+  - back-end/tests/test_the_organizations_history.py
+  - front-end/src/utils/historyReaders/
+  - front-end/src/utils/marketHistory.ts
 sources:
   - wayfinding/readable-journey/08
   - E40/F01/S01
@@ -39,22 +38,6 @@ sources:
   - E46/F01/S05
   - E46/F01/S04
   - E38/F10/S01
-  - T206
-  - T224
-  - T217
-  - T263
-  - T283
-  - T277
-  - T316
-  - T315
-  - T335
-  - T318
-  - T422
-  - T352
-  - T496
-  - T504
-  - T538
-  - T452
 ---
 
 # The market's history

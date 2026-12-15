@@ -5,13 +5,8 @@ describes:
   - back-end/api/applicants.py#applicant_form_version
   - back-end/api/applicants.py#save_applicant_application
   - back-end/app.py#public_save_applicant_application
-  - front-end/src/utils/api.ts#isFormChanged
   - front-end/src/components/vendorPage/VendorApplicationForm.vue
-verified: 2026-11-24
-sources:
-  - T507
-  - T502
-  - T271
+  - front-end/src/utils/api.ts#isFormChanged
 ---
 
 # A vendor's save is held to the form they saw

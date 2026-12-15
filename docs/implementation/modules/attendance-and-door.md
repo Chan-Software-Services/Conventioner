@@ -5,35 +5,34 @@ describes:
   - back-end/api/attendance.py
   - back-end/api/door.py
   - back-end/api/vendor_check_in.py
-  - back-end/app.py#vendor_check_in
-  - back-end/app.py#vendor_undo_check_in
-  - back-end/app.py#vendor_check_out
-  - back-end/app.py#vendor_undo_check_out
-  - back-end/app.py#get_market_attendance
   - back-end/app.py#_door_write
-  - back-end/app.py#organizer_check_in
-  - back-end/app.py#organizer_undo_check_in
-  - back-end/app.py#organizer_check_out
-  - back-end/app.py#organizer_undo_check_out
   - back-end/app.py#get_door_code
+  - back-end/app.py#get_market_attendance
   - back-end/app.py#make_door_code
+  - back-end/app.py#organizer_check_in
+  - back-end/app.py#organizer_check_out
+  - back-end/app.py#organizer_undo_check_in
+  - back-end/app.py#organizer_undo_check_out
   - back-end/app.py#set_self_check_in
-  - front-end/src/views/AttendanceStatusView.vue
-  - front-end/src/components/DoorCodeScreen.vue
-  - front-end/src/utils/doorCode.ts
-  - front-end/src/utils/qrDrawing.ts
-  - front-end/src/components/vendorPage/VendorCheckIn.vue
-  - front-end/src/App.vue#fitsAPhone
-  - front-end/src/utils/fitsAPhone.ts
+  - back-end/app.py#vendor_check_in
+  - back-end/app.py#vendor_check_out
+  - back-end/app.py#vendor_undo_check_in
+  - back-end/app.py#vendor_undo_check_out
   - back-end/app.py#verify_attendance_indexes
-  - front-end/e2e/one-record-for-a-vendors-day.spec.ts
-  - front-end/src/components/ListFreshness.vue
-  - front-end/src/components/DoorRosterPrint.vue
-  - front-end/src/components/attendance/AttendanceMap.vue
-  - front-end/src/utils/useUpdatedWords.ts
-  - front-end/src/components/attendance/laidOutLocations.ts
   - back-end/migrations/add_check_outs_from_sheet.py
-verified: 2026-11-26
+  - front-end/e2e/one-record-for-a-vendors-day.spec.ts
+  - front-end/src/App.vue#fitsAPhone
+  - front-end/src/components/DoorCodeScreen.vue
+  - front-end/src/components/DoorRosterPrint.vue
+  - front-end/src/components/ListFreshness.vue
+  - front-end/src/components/attendance/AttendanceMap.vue
+  - front-end/src/components/attendance/laidOutLocations.ts
+  - front-end/src/components/vendorPage/VendorCheckIn.vue
+  - front-end/src/utils/doorCode.ts
+  - front-end/src/utils/fitsAPhone.ts
+  - front-end/src/utils/qrDrawing.ts
+  - front-end/src/utils/useUpdatedWords.ts
+  - front-end/src/views/AttendanceStatusView.vue
 sources:
   - wayfinding/real-market-readiness/map
   - wayfinding/claims-and-room/map
@@ -46,25 +45,7 @@ sources:
   - bug/1
   - bug/9
   - known-gap/3
-  - T15
-  - T82
-  - T142
-  - T148
   - E38/F15/S04
-  - T202
-  - T251
-  - T270
-  - T201
-  - T274
-  - T318
-  - T421
-  - T422
-  - T411
-  - T466
-  - T469
-  - T496
-  - T501
-  - T504
 ---
 
 # Attendance and the door

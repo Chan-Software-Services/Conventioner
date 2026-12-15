@@ -3,7 +3,6 @@ layer: business
 kind: flow
 describes:
   - front-end/src/views/CsvImportView.vue
-verified: 2026-11-25
 sources:
   - wayfinding/readable-journey/05
   - wayfinding/v0-1-0/04
@@ -36,16 +35,6 @@ sources:
   - E38/F04/S03
   - E38/F06/S01
   - E38/F15/S02
-  - T181
-  - T211
-  - T205
-  - T204
-  - T223
-  - T263
-  - T274
-  - T271
-  - T315
-  - T419
 ---
 
 # Importing a Google Form's responses

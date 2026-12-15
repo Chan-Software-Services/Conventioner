@@ -3,22 +3,17 @@ layer: implementation
 kind: adr
 describes:
   - back-end/api/market_actions.py
-  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#create_market
   - back-end/api/markets.py#reset_permission
   - back-end/api/markets.py#reset_permissions
-  - back-end/api/markets.py#create_market
-  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#set_permission
   - back-end/datatypes.py#MarketPermission
-verified: 2026-11-25
 sources:
   - E39
   - E39/F01/S03
   - E39/F02/S01
-  - T92
   - E38/F04/S01
-  - T263
-  - T274
-  - T422
 status: accepted
 ---
 

@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-26
 sources:
   - wayfinding/real-market-readiness/map
   - brain-dump/2026-10-19#1
@@ -21,8 +20,6 @@ sources:
   - bug/4
   - bug/23
   - bug/24
-  - T202
-  - T469
 ---
 
 # The Google Form path

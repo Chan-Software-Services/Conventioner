@@ -2,17 +2,9 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/attendance/AttendanceMap.vue
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/views/PublicMapView.vue
-  - front-end/src/components/attendance/AttendanceMap.vue
-verified: 2026-11-18
-sources:
-  - T422
-  - T465
-  - T466
-  - T469
-  - T501
-  - T502
 ---
 
 # The market's map: published, found and directed by

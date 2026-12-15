@@ -2,9 +2,8 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/utils/secret_key.py
   - back-end/utils/configured_secret.py
-verified: 2026-11-25
+  - back-end/utils/secret_key.py
 status: accepted
 ---
 

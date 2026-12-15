@@ -2,11 +2,10 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/components/PlacementDialog.vue
   - front-end/src/components/AssignmentHistoryDialog.vue
-  - front-end/src/utils/personChoice.ts
+  - front-end/src/components/PlacementDialog.vue
   - front-end/src/components/SearchPicker.vue
-verified: 2026-11-18
+  - front-end/src/utils/personChoice.ts
 sources:
   - brain-dump/2026-10-19#30
   - wayfinding/claims-and-room/05
@@ -28,16 +27,6 @@ sources:
   - E38/F08/S03
   - E38/F09/S01
   - E44/F01/S02
-  - T142
-  - T208
-  - T223
-  - T224
-  - T263
-  - T283
-  - T277
-  - T316
-  - T318
-  - T411
 ---
 
 # Placing by hand

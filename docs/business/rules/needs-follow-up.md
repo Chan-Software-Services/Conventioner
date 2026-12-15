@@ -3,28 +3,23 @@ layer: business
 kind: rule
 describes:
   - back-end/api/markets.py#follow_up_owner
-  - back-end/api/permissions.py#people_with_market_role
   - back-end/api/permissions.py#follow_up_owners_for
+  - back-end/api/permissions.py#people_with_market_role
+  - back-end/application_status.py#deal_follow_up
+  - back-end/application_status.py#hand_on_follow_up
   - back-end/guards.py#AllApplicationsReviewedGuard
   - front-end/src/components/application/FollowUpDialog.vue
-  - back-end/application_status.py#hand_on_follow_up
-  - back-end/application_status.py#deal_follow_up
-verified: 2026-11-26
 sources:
   - brain-dump/2026-10-19#9
   - brain-dump/2026-10-19#21
   - brain-dump/2026-10-19#22
   - E34/F02
   - E34/F02/S01
-  - T15
   - decision/2026-10-22
   - E38/F06/S01
   - E38/F07/S02
   - E38/F07/S03
   - E38/F12/S01
-  - T204
-  - T263
-  - T411
 ---
 
 # Needs follow-up
