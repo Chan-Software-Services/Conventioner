@@ -105,6 +105,7 @@ def test_the_table_holds_every_limit_in_use_once():
     assert {limit.name: (limit.attempts, limit.window) for limit in sign_in_limits.LIMITS} == {
         "request-code:caller": (300, QUARTER),
         "request-code:caller-address": (5, QUARTER),
+        "request-code:caller-address-hour": (10, HOUR),
         "request-code:address-hour": (20, HOUR),
         "verify-code:caller": (300, QUARTER),
         "verify-code:caller-address": (10, QUARTER),
@@ -119,15 +120,19 @@ def test_the_table_holds_every_limit_in_use_once():
         "organizer-code:address-ceiling": (50, QUARTER),
         "organizer-code-request:caller": (30, QUARTER),
         "organizer-code-request:caller-address": (5, QUARTER),
+        "organizer-code-request:caller-address-hour": (10, HOUR),
         "organizer-code-request:address-hour": (20, HOUR),
         "reset-link:caller": (30, QUARTER),
         "reset-link:caller-address": (5, QUARTER),
+        "reset-link:caller-address-hour": (10, HOUR),
         "reset-link:address-hour": (20, HOUR),
         "verification-link:caller": (30, QUARTER),
         "verification-link:caller-address": (5, QUARTER),
+        "verification-link:caller-address-hour": (10, HOUR),
         "verification-link:address-hour": (20, HOUR),
         "sign-up:caller": (30, QUARTER),
         "sign-up:caller-address": (5, QUARTER),
+        "sign-up:caller-address-hour": (10, HOUR),
         "sign-up:address-hour": (20, HOUR),
         "invitation:inviter": (100, QUARTER),
         "invitation:address": (5, QUARTER),
@@ -233,13 +238,16 @@ def test_each_organizer_sign_in_is_limited_per_caller_and_address_and_per_addres
     ("VERIFICATION_LINK", "verification-link"),
     ("SIGN_UP", "sign-up"),
 ])
-def test_each_mail_request_is_limited_per_caller_and_address_and_per_address_by_the_hour(
+def test_each_mail_request_is_limited_per_caller_and_address_by_the_quarter_and_the_hour_and_per_address_by_the_hour(
     prefix, name,
 ):
     per_caller_and_address = getattr(sign_in_limits, f"{prefix}_PER_CALLER_AND_ADDRESS")
+    per_caller_and_address_hour = getattr(sign_in_limits, f"{prefix}_PER_CALLER_AND_ADDRESS_HOUR")
     per_address = getattr(sign_in_limits, f"{prefix}_PER_ADDRESS_HOUR")
     assert per_caller_and_address == SignInLimit(f"{name}:caller-address", attempts=5,
                                                  window=QUARTER)
+    assert per_caller_and_address_hour == SignInLimit(f"{name}:caller-address-hour", attempts=10,
+                                                      window=HOUR)
     assert per_address == SignInLimit(f"{name}:address-hour", attempts=20, window=HOUR)
     assert not hasattr(sign_in_limits, f"{prefix}_PER_ADDRESS")
 
@@ -305,8 +313,15 @@ def test_a_mapped_ipv4_caller_shares_the_ipv4_callers_count(sign_in_attempts):
 
 PER_CALLER = SignInLimit("test-mail:caller", attempts=4, window=timedelta(minutes=1))
 PER_PAIR = SignInLimit("test-mail:caller-address", attempts=2, window=timedelta(minutes=1))
+PER_PAIR_HOUR = SignInLimit(
+    "test-mail:caller-address-hour", attempts=3, window=timedelta(hours=1))
 PER_ADDRESS = SignInLimit("test-mail:address-hour", attempts=3, window=timedelta(hours=1))
-MAIL = sign_in_limits.MailBounds(PER_CALLER, PER_PAIR, PER_ADDRESS)
+MAIL = sign_in_limits.MailBounds(
+    per_caller=PER_CALLER,
+    per_caller_and_address=PER_PAIR,
+    per_caller_and_address_hour=PER_PAIR_HOUR,
+    per_address=PER_ADDRESS,
+)
 # 30 seconds into a minute and into an hour, so a minute's window ends in 30 seconds and the hour's
 # in 3,570.
 MAIL_NOW = datetime(2026, 10, 22, 12, 0, 30, tzinfo=timezone.utc)
@@ -337,6 +352,7 @@ def test_a_mail_request_counts_its_caller_and_address_then_its_address(sign_in_a
     assert [_mail("203.0.113.7") for _ in range(2)] == [None, None]
 
     assert _count(sign_in_attempts, PER_PAIR, "203.0.113.7\0a@example.com") == 2
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 2
     assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 2
 
 
@@ -347,12 +363,35 @@ def test_past_its_pair_a_request_waits_for_the_pairs_window(sign_in_attempts):
     assert _mail("203.0.113.7") == sign_in_limits.TooMany(30)
 
 
+def test_past_its_pairs_hour_a_request_waits_for_the_hours_window(sign_in_attempts):
+    for now in (MAIL_NOW, MAIL_NOW, MAIL_NOW + timedelta(minutes=1)):
+        assert _mail("203.0.113.7", now=now) is None
+
+    assert _mail("203.0.113.7", now=MAIL_NOW + timedelta(minutes=2)) == sign_in_limits.TooMany(3450)
+
+
 def test_a_request_the_pair_refused_is_not_counted_on_the_address(sign_in_attempts):
     for _ in range(10):
         _mail("203.0.113.7")
 
     assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 2
     assert _mail("198.51.100.1") is None
+
+
+def test_a_request_the_pairs_quarter_refused_is_not_counted_on_the_pairs_hour(sign_in_attempts):
+    for _ in range(5):
+        _mail("203.0.113.7")
+
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 2
+
+
+def test_a_request_the_pairs_hour_refused_is_not_counted_on_the_address(sign_in_attempts):
+    for now in (MAIL_NOW, MAIL_NOW, MAIL_NOW + timedelta(minutes=1),
+                MAIL_NOW + timedelta(minutes=2)):
+        _mail("203.0.113.7", now=now)
+
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 4
+    assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 3
 
 
 def test_past_its_address_a_request_waits_for_the_addresss_window_whoever_asks(sign_in_attempts):
