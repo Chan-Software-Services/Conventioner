@@ -3,17 +3,19 @@
 
     python scripts/knowledge_graph.py check
     python scripts/knowledge_graph.py drift --base REF [--head REF]
+    python scripts/knowledge_graph.py records [PATH...] [--base REF]
     python scripts/knowledge_graph.py stale [--days N]
     python scripts/knowledge_graph.py ids
 
 `docs/README.md` states the graph's contract; this script is its enforcement. One parser reads the
-tracked files, their frontmatter, links, headings and the symbols nodes describe, and the four
+tracked files, their frontmatter, links, headings and the symbols nodes describe, and the five
 commands read what it built. Standard library only, Python 3.11+.
 """
 
 import argparse
 import ast
 import datetime
+import os
 import posixpath
 import re
 import subprocess
@@ -706,6 +708,22 @@ def verified_day(doc):
         return None
 
 
+def describes_match(value, path, spans=None, touched=None):
+    """Whether a `describes` entry (`file`, `file#symbol` or `dir/`) covers `path`: the one matcher `drift`
+    and `records` share. A `file#symbol` covers its file wherever `touched` is None (a lookup asks about the
+    whole file); with `touched` it covers only a change inside that symbol's span, and a symbol missing at
+    the head counts as changed. `spans` and `touched` are called with the file, and only for a symbol entry."""
+    file, _, symbol = value.partition("#")
+    if file.endswith("/"):
+        return path.startswith(file)
+    if path != file:
+        return False
+    if touched is None or not symbol or symbol not in spans(file):
+        return True
+    first, last = spans(file)[symbol]
+    return any(a <= last and b >= first for a, b in touched(file))
+
+
 def drift(repo, base, head):
     changed = set(repo.git("diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")) - {""}
     spans_at_head, hunks, last_changed = {}, {}, {}
@@ -737,17 +755,8 @@ def drift(repo, base, head):
             continue
         verified, day = doc.meta.get("verified"), verified_day(doc)
         for value, _ in doc.meta["describes"][0]:
-            file, _, symbol = value.partition("#")
             for hit in sorted(changed):
-                if file.endswith("/"):
-                    matches = hit.startswith(file)
-                elif hit != file:
-                    matches = False
-                elif not symbol or symbol not in spans(file):
-                    matches = True
-                else:
-                    first, last = spans(file)[symbol]
-                    matches = any(a <= last and b >= first for a, b in touched(file))
+                matches = describes_match(value, hit, spans, touched)
                 if matches and (day is None or newest_day(hit) is None or day < newest_day(hit)):
                     warnings.append((path, verified, value, hit))
     for path, verified, value, hit in warnings:
@@ -756,6 +765,40 @@ def drift(repo, base, head):
         print(f"{path}:{line}: {hit} changed, and this node describes {value}; re-read it and {bump}")
     print(f"knowledge graph drift against {base}: {len(warnings)} warning{'s' if len(warnings) != 1 else ''}")
     return 1 if warnings else 0
+
+
+# ── records ──────────────────────────────────────────────────────────────────
+
+
+def records(repo, paths, base):
+    """For each path, the nodes whose `describes` covers it, by `describes_match`; with no path, the files
+    changed since this branch left `base`, committed or not. A path is read from the working directory, as a shell gives it."""
+    if paths:
+        prefix = os.path.relpath(os.path.realpath(os.getcwd()), os.path.realpath(repo.root))
+        paths = [posixpath.normpath(posixpath.join("" if prefix == "." else prefix, path)) for path in paths]
+    else:
+        fork = repo.git("merge-base", base, "HEAD").strip()
+        changed = repo.git("diff", "--name-only", "--no-renames", fork).split("\n")
+        untracked = repo.git("ls-files", "--others", "--exclude-standard", "--full-name").split("\n")
+        paths = sorted(set(changed + untracked) - {""})
+        if not paths:
+            print(f"no file changed against {base}")
+            return 0
+    for path in paths:
+        print(path)
+        asked = f"{path}/" if path in repo.dirs else path
+        found = False
+        for node_path, doc in sorted(repo.nodes.items()):
+            describes = doc.meta.get("describes", (None,))[0]
+            if not isinstance(describes, list):
+                continue
+            entries = [value for value, _ in describes if describes_match(value, asked)]
+            if entries:
+                found = True
+                print(f"  {node_path}  (describes {', '.join(entries)})")
+        if not found:
+            print("  no record describes it")
+    return 0
 
 
 # ── stale ────────────────────────────────────────────────────────────────────
@@ -830,6 +873,11 @@ def main(argv=None):
     drift_parser = commands.add_parser("drift", help="nodes whose described code changed without them")
     drift_parser.add_argument("--base", required=True)
     drift_parser.add_argument("--head", default="HEAD")
+    records_parser = commands.add_parser(
+        "records", help="the nodes whose describes cover each path (default: the files changed since --base)"
+    )
+    records_parser.add_argument("paths", nargs="*")
+    records_parser.add_argument("--base", default="origin/dev")
     stale_parser = commands.add_parser("stale", help="nodes verified long ago whose code has moved since")
     stale_parser.add_argument("--days", type=int, default=60)
     commands.add_parser("ids", help="work-item ids in the code that no node's sources cover")
@@ -840,6 +888,8 @@ def main(argv=None):
         return check(repo)
     if args.command == "drift":
         return drift(repo, args.base, args.head)
+    if args.command == "records":
+        return records(repo, args.paths, args.base)
     if args.command == "stale":
         return stale(repo, args.days)
     return ids(repo)
