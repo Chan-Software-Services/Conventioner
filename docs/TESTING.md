@@ -3,9 +3,9 @@ layer: implementation
 kind: testing
 describes:
   - front-end/playwright.config.ts
-  - scripts/seed_fixture.sh
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
+  - scripts/seed_fixture.sh
 sources:
   - E34/F03/S02
   - E35/F02/S01
