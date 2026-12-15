@@ -20,7 +20,7 @@ skip_without_real_dependencies()
 
 import account_secrets
 import api.users as UsersApi
-from sign_in_secrets import live_verification_link, stored_verification_link
+from sign_in_secrets import OLD_SIGN_IN_FIELDS, live_verification_link, stored_verification_link
 from test_a_failed_mail_leaves_no_wait_armed import outbox  # noqa: F401
 from test_the_organizer_sign_in_is_bounded import (  # noqa: F401
     ACCOUNT_EMAIL, CALLER, UNVERIFIED_EMAIL, WINDOW_STARTS, client, clock,
@@ -105,7 +105,7 @@ class TestSigningUp:
             "hash": account_secrets.hash_link(link),
             "expires_at": WINDOW_STARTS + timedelta(hours=1), "next_allowed_at": WINDOW_STARTS,
             "tries": 0, "state": account_secrets.LIVE}
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
         assert _answer(_post(client, "/verify-email", {"token": link})) == (
             200, {"msg": "Email verified successfully"})

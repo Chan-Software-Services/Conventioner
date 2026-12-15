@@ -9,22 +9,25 @@ too, whatever the browser kept.
 
 The app and the API are on two hosts of one site, so both cookies are ``SameSite=Lax``: the browser
 sends them on the app's requests to the API and keeps neither from another site's. Both are
-``Secure`` and ``HttpOnly``, so that no script on the page reads them. The remember cookie's ``__Host-`` prefix holds it to the API's host: a browser takes it, or
-its deletion, only with ``Secure``, ``Path=/`` and no ``Domain``.
+``Secure`` and ``HttpOnly``, so that no script on the page reads them. The remember cookie's
+``__Host-`` prefix holds it to the API's host: a browser takes it, or its deletion, only with
+``Secure``, ``Path=/`` and no ``Domain``.
 
-Every sign-in is kept on the server (``organizer_sessions``): both cookies carry a random secret,
-and the server keeps its hash beside the account, the login id and when the sign-in ends. Signing
-out ends it there, a new sign-in in the browser ends the one it held, and Sign out everywhere and
-a password reset end every one of the account's, so a copy of the browser's cookies stops working
-too.
+Every sign-in is kept on the server (``organizer_sessions``): the session cookie carries
+flask-session's id with the secret in the stored session on disk, or the secret itself in the signed
+cookie, the remember cookie carries the secret itself, and the server keeps its hash beside the
+account, the login id and when the sign-in ends.
+Signing out ends it there, a new sign-in in the browser ends the one it held, and Sign out
+everywhere and a password reset end every one of the account's, so a copy of the browser's cookies
+stops working too.
 
 Every sign-in by password or by code starts a fresh session, in the signed cookie and in the store
 on disk alike, so no session cookie issued before it carries the new sign-in; a restore by the
 remember cookie empties the session it was sent too.
 
-For one release, a sign-in made before sign-ins were kept on the server still signs in: its id
-names the login id, the kind and the time, in the session or in the ``remember_token`` cookie. A
-replaced login id ends it, and a sign-in or sign-out deletes the old cookie.
+A sign-in made before sign-ins were kept on the server signs no one in: the ``remember_token``
+cookie, and a sign-in id naming a login id, a kind and a time in the session, are not read, and
+nothing sets or deletes that cookie.
 """
 import copy
 import hashlib
@@ -57,7 +60,7 @@ NEW_PASSWORD = "fixture-password-2"
 RESET_TOKEN = "fixture-reset-token"
 FIXTURE_OTP = "123456"
 REMEMBER_COOKIE = "__Host-organizer_remember"
-LEGACY_REMEMBER_COOKIE = "remember_token"
+OLD_REMEMBER_COOKIE = "remember_token"
 
 TWELVE_HOURS = timedelta(hours=12)
 THIRTY_DAYS = timedelta(days=30)
@@ -219,7 +222,7 @@ def _copied(client):
     """A fresh client holding a copy of every cookie the browser holds, sent with the same
     browser string, so the session protection cannot tell it apart."""
     copy_of = app_module.app.test_client()
-    for name in ("session", REMEMBER_COOKIE, LEGACY_REMEMBER_COOKIE):
+    for name in ("session", REMEMBER_COOKIE):
         kept = client.get_cookie(name)
         if kept is not None:
             copy_of.set_cookie(name, kept.value)
@@ -736,19 +739,11 @@ def _a_live_remember_cookie(users, clock):
     return REMEMBER_COOKIE, remembered.get_cookie(REMEMBER_COOKIE).value
 
 
-def _a_live_legacy_remember_cookie(users, clock):
-    with app_module.app.test_request_context():
-        return LEGACY_REMEMBER_COOKIE, encode_cookie(_legacy_sign_in_id(users, clock))
-
-
-@pytest.mark.parametrize("remember_cookie", [_a_live_remember_cookie,
-                                             _a_live_legacy_remember_cookie],
-                         ids=["remember-cookie", "legacy-remember-cookie"])
 def test_signing_back_in_by_the_remember_cookie_starts_a_fresh_session_on_every_store(
-    users, clock, every_store, remember_cookie
+    users, clock, every_store
 ):
     # A browser holding a session whose sign-in has ended, beside a remember cookie that is live.
-    name, value = remember_cookie(users, clock)
+    name, value = _a_live_remember_cookie(users, clock)
     browser = app_module.app.test_client()
     _sign_in(browser)
     OrganizerSessions.end(_secret_of(browser))
@@ -802,16 +797,12 @@ def _sign_out_everywhere(client):
 def test_signing_out_everywhere_ends_every_sign_in_of_the_account(
     users, organizer_sessions, clock
 ):
-    # Before the release, a browser remembered under the old shape, and the session it restored.
-    legacy = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
-    assert _signed_in(legacy)
-    legacy_session = _session_copied(legacy)
     here, ticked, by_code = (app_module.app.test_client() for _ in range(3))
     _sign_in(here)
     _sign_in_remembered(ticked)
     _sign_in_with_the_code_remembered(by_code)
     held = [here, _copied(here), ticked, _copied(ticked), _reopened(ticked), by_code,
-            _reopened(by_code), legacy, legacy_session]
+            _reopened(by_code)]
     assert all(_signed_in(browser) for browser in held)
     login_id = users.doc["login_id"]
 
@@ -848,16 +839,6 @@ def test_signing_out_everywhere_clears_this_browsers_cookies(client, users, reme
         attributes = _set_cookie(response, REMEMBER_COOKIE)
         assert "secure" in attributes and "path=/" in attributes
         assert not any(a.startswith("domain=") for a in attributes)
-
-
-def test_signing_out_everywhere_deletes_the_legacy_remember_cookie(users, clock):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
-    assert _signed_in(browser)
-
-    response = _sign_out_everywhere(browser)
-
-    assert _deletes(response, LEGACY_REMEMBER_COOKIE)
-    assert browser.get_cookie(LEGACY_REMEMBER_COOKIE) is None
 
 
 @pytest.mark.parametrize("sign_in", [_sign_in, _sign_in_remembered, _sign_in_with_the_code],
@@ -916,117 +897,80 @@ def test_signing_in_after_a_reset_works_at_once(users):
     assert _signed_in(_reopened(client))
 
 
-# A sign-in made before sign-ins were kept on the server, read for one release.
+# A sign-in made before sign-ins were kept on the server is not read.
 
-def _legacy_sign_in_id(users, clock, kind="r"):
+def _an_old_sign_in_id(users, clock, kind="r"):
     users.doc["login_id"] = "fixture-login-id"
     return f"fixture-login-id.{kind}.{int(clock.now)}"
 
 
-def _a_browser_with_the_legacy_remember_cookie(sign_in_id):
+def _a_browser_with_the_old_remember_cookie(sign_in_id):
     browser = app_module.app.test_client()
     with app_module.app.test_request_context():
-        browser.set_cookie(LEGACY_REMEMBER_COOKIE, encode_cookie(sign_in_id))
+        browser.set_cookie(OLD_REMEMBER_COOKIE, encode_cookie(sign_in_id))
     return browser
 
 
-def test_a_legacy_remember_cookie_still_signs_in_and_stays_signed_in(users, clock):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
+def test_the_old_remember_cookie_signs_no_one_in(users, clock):
+    browser = _a_browser_with_the_old_remember_cookie(_an_old_sign_in_id(users, clock))
 
-    # Held to the browser it restored, as the remember cookie's own restore is.
-    assert [_signed_in(browser) for _ in range(3)] == [True, True, True]
-    elsewhere = browser.get("/check-session", headers={"User-Agent": "another-browser"})
-    assert elsewhere.status_code == 401
+    assert [_signed_in(browser) for _ in range(2)] == [False, False]
 
 
-def test_a_legacy_remember_cookie_ends_thirty_days_after_its_sign_in(users, clock):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
+@pytest.mark.parametrize("kind", ["s", "r"])
+def test_an_old_sign_in_id_in_the_session_signs_no_one_in(monkeypatch, client, users, clock,
+                                                           kind):
+    monkeypatch.setattr(app_module.login_manager, "session_protection", None)
+    with client.session_transaction() as session:
+        session["_user_id"] = _an_old_sign_in_id(users, clock, kind)
+        session["_fresh"] = True
 
-    clock.move_on(THIRTY_DAYS - A_SECOND)
-    assert _signed_in(browser)
-    clock.move_on(A_SECOND)
-    assert not _signed_in(browser)
-
-
-@pytest.mark.parametrize("held", ["a-legacy-remember-cookie", "a-legacy-session"])
-def test_a_replaced_login_id_ends_a_legacy_sign_in(users, clock, held):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
-    assert _signed_in(browser)
-    if held == "a-legacy-session":
-        # The session the old cookie restored, on its own.
-        browser.delete_cookie(LEGACY_REMEMBER_COOKIE)
-        assert _signed_in(browser)
-
-    _reset_the_password()
-
-    assert not _signed_in(browser)
+    assert not _signed_in(client)
 
 
 @pytest.mark.parametrize("sign_in", [_sign_in, _sign_in_remembered, _sign_in_with_the_code],
                          ids=["unticked", "ticked", "code"])
-def test_a_sign_in_deletes_the_legacy_remember_cookie(users, clock, sign_in):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
+def test_a_sign_in_beside_the_old_remember_cookie_neither_sets_nor_deletes_it(users, clock,
+                                                                              sign_in):
+    browser = _a_browser_with_the_old_remember_cookie(_an_old_sign_in_id(users, clock))
+    held = browser.get_cookie(OLD_REMEMBER_COOKIE).value
 
     response = sign_in(browser)
 
-    assert _deletes(response, LEGACY_REMEMBER_COOKIE)
-    assert browser.get_cookie(LEGACY_REMEMBER_COOKIE) is None
-
-
-def test_signing_out_deletes_the_legacy_remember_cookie(users, clock):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
+    assert _set_cookies(response, OLD_REMEMBER_COOKIE) == []
+    assert browser.get_cookie(OLD_REMEMBER_COOKIE).value == held
     assert _signed_in(browser)
+
+
+def test_signing_out_leaves_the_old_remember_cookie_alone(users, clock):
+    browser = _a_browser_with_the_old_remember_cookie(_an_old_sign_in_id(users, clock))
+    _sign_in(browser)
 
     response = _sign_out(browser)
 
-    assert _deletes(response, LEGACY_REMEMBER_COOKIE)
+    assert _set_cookies(response, OLD_REMEMBER_COOKIE) == []
     assert not _signed_in(browser)
 
 
-def test_a_refused_sign_in_leaves_the_legacy_remember_cookie(users, clock):
-    browser = _a_browser_with_the_legacy_remember_cookie(_legacy_sign_in_id(users, clock))
+def test_an_account_still_holding_the_old_fields_signs_in_by_the_new_path(users):
+    # The script has not run yet when this release deploys: the fields are read by no one.
+    users.doc.update(otp="fixture-old-code", otp_expires="2099-01-01T00:00:00+00:00",
+                     otp_attempts=2, password_reset_token="fixture-old-reset",
+                     password_reset_token_expires="2099-01-01T00:00:00+00:00",
+                     verification_token="fixture-old-verify",
+                     verification_token_expires="2099-01-01T00:00:00+00:00")
+    browser = app_module.app.test_client()
 
-    refused = browser.post("/login", json={"email": FIXTURE_EMAIL, "password": "fixture-wrong-1"})
+    _sign_in_remembered(browser)
 
-    assert refused.status_code == 401
-    assert _set_cookies(refused, LEGACY_REMEMBER_COOKIE) == []
     assert _signed_in(browser)
-
-
-def test_a_request_without_the_legacy_cookie_sets_none(client, users):
-    response = _sign_in_remembered(client)
-
-    assert _set_cookies(response, LEGACY_REMEMBER_COOKIE) == []
-
-
-def test_a_remember_cookie_issued_before_the_lengths_is_not_read(users):
-    browser = _a_browser_with_the_legacy_remember_cookie("fixture-login-id")
-    users.doc["login_id"] = "fixture-login-id"
-
-    # The cookie a sign-in set before sign-ins carried their time: the bare login id.
-    assert not _signed_in(browser)
-
-
-@pytest.mark.parametrize("held", ["a-sign-in", "the-bare-login-id", "the-address"])
-def test_a_legacy_session_is_read_only_as_a_sign_in(monkeypatch, client, users, clock, held):
-    monkeypatch.setattr(app_module.login_manager, "session_protection", None)
-    users.doc["login_id"] = "fixture-login-id"
-    held_id = {
-        "a-sign-in": f"fixture-login-id.s.{int(clock.now)}",
-        "the-bare-login-id": "fixture-login-id",
-        "the-address": FIXTURE_EMAIL,
-    }[held]
-    with client.session_transaction() as session:
-        session["_user_id"] = held_id
-        session["_fresh"] = True
-
-    assert _signed_in(client) == (held == "a-sign-in")
+    assert _signed_in(_reopened(browser))
 
 
 @pytest.mark.parametrize("held", [
     "fixture-login-id.x.0", "fixture-login-id.s.", "fixture-login-id.s.-1",
     "fixture-login-id.s.1e9", "fixture-login-id.s.²", ".s.0", "", None, 7,
-    "fixture-secret-never-issued",
+    "fixture-secret-never-issued", "fixture-login-id", FIXTURE_EMAIL,
 ])
 def test_a_sign_in_of_any_other_shape_loads_no_one(users, clock, held):
     users.doc["login_id"] = "fixture-login-id"
