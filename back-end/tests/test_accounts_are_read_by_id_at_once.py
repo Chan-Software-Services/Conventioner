@@ -27,7 +27,7 @@ class _Users:
 
 def _account(user_id, email):
     return {"_id": f"mongo-{user_id}", "id": user_id, "email": email, "password": "hash",
-            "organizations": [], "markets": [], "email_verified": True}
+            "markets": [], "email_verified": True}
 
 
 @pytest.fixture

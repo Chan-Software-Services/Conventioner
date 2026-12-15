@@ -61,7 +61,6 @@ def users(monkeypatch):
             "id": "fixture-user-id",
             "email": FIXTURE_EMAIL,
             "password": app_module.bcrypt.generate_password_hash(FIXTURE_PASSWORD).decode("utf-8"),
-            "organizations": [],
             "email_verified": True,
         }
         doc.update(fields)

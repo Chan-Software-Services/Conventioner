@@ -47,6 +47,7 @@ describes:
   - back-end/api/users.py#_sign_in_refused
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
   - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
+  - back-end/migrations/migrate_drop_account_organizations.py
 verified: 2026-12-15
 sources:
   - E32/F03/S04
@@ -67,6 +68,7 @@ sources:
   - T338
   - T583
   - T539
+  - T854
 ---
 
 # Users, and the one spelling of an address
@@ -79,16 +81,16 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 
 ## The fields that matter
 
-| Field                                                                                                                                            | What it is                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                                                                                                                                             | a UUID, the primary key, and what every role and membership names                                                                                                                                                                                                                    |
-| `email`                                                                                                                                          | the sign-in, stored lowercased and trimmed, unique                                                                                                                                                                                                                                   |
-| `password`                                                                                                                                       | a bcrypt hash                                                                                                                                                                                                                                                                        |
-| `organizations`                                                                                                                                  | stored as `[]` on a new account, whatever the body sends, so that a rollback to the release before T583, which loads no account without it, still signs the account in; read and changed by nothing, an older account keeping the stale ids it held, and removed by T583's follow-up |
-| `email_verified`                                                                                                                                 | false until the emailed verification link, or a reset link, is followed, or an operator verifies the account; an unverified account cannot sign in                                                                                                                                   |
-| `secrets`                                                                                                                                        | the account's sign-in secrets, one record by kind, each kept hashed: the sign-in code is `secrets.code`, the reset link `secrets.reset`, the verification link `secrets.verify` ([the sign-in secrets](#the-sign-in-secrets))                                                        |
-| `otp`, `otp_expires`, `otp_attempts`, `password_reset_token`, `password_reset_token_expires`, `verification_token`, `verification_token_expires` | the sign-in secrets as they were kept before `secrets`, in clear: read by nothing, and unset from every account by `migrate_retire_old_sign_in_fields.py` ([the old fields](#the-old-fields-retired))                                                                                |
-| `login_id`                                                                                                                                       | the account a sign-in is kept under: a random value, made at the first sign-in, replaced by a reset or Sign out everywhere, so every earlier sign-in loads no one ([a sign-in is kept on the server](#a-sign-in-is-kept-on-the-server))                                              |
+| Field                                                                                                                                            | What it is                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                                                                                                             | a UUID, the primary key, and what every role and membership names                                                                                                                                                                                                                                                                                                                                               |
+| `email`                                                                                                                                          | the sign-in, stored lowercased and trimmed, unique                                                                                                                                                                                                                                                                                                                                                              |
+| `password`                                                                                                                                       | a bcrypt hash                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `organizations`                                                                                                                                  | not a field of `User` and written by no account's creation: a new account never holds one, whatever the body sends. An older account may still hold the stale list it was made with, which nothing reads, until [`migrate_drop_account_organizations.py`](../../../back-end/migrations/migrate_drop_account_organizations.py) removes it ([releasing](../../RELEASING.md#migrate_drop_account_organizationspy)) |
+| `email_verified`                                                                                                                                 | false until the emailed verification link, or a reset link, is followed, or an operator verifies the account; an unverified account cannot sign in                                                                                                                                                                                                                                                              |
+| `secrets`                                                                                                                                        | the account's sign-in secrets, one record by kind, each kept hashed: the sign-in code is `secrets.code`, the reset link `secrets.reset`, the verification link `secrets.verify` ([the sign-in secrets](#the-sign-in-secrets))                                                                                                                                                                                   |
+| `otp`, `otp_expires`, `otp_attempts`, `password_reset_token`, `password_reset_token_expires`, `verification_token`, `verification_token_expires` | the sign-in secrets as they were kept before `secrets`, in clear: read by nothing, and unset from every account by `migrate_retire_old_sign_in_fields.py` ([the old fields](#the-old-fields-retired))                                                                                                                                                                                                           |
+| `login_id`                                                                                                                                       | the account a sign-in is kept under: a random value, made at the first sign-in, replaced by a reset or Sign out everywhere, so every earlier sign-in loads no one ([a sign-in is kept on the server](#a-sign-in-is-kept-on-the-server))                                                                                                                                                                         |
 
 ## A sign-in is kept on the server
 
@@ -143,59 +145,64 @@ Both then answer 201 "User registered successfully. Please check your email to v
   Its links carry no token, and a failed send answers the same 500.
 - A sign-up that a concurrent one beat to the address, refused by the unique index at the insert ([one address is one account](#one-address-is-one-account)), takes the taken address's path.
 
-The sign-up's bounds cap how many of these emails one address is sent, from one caller in a quarter hour and whoever asks in an hour (`sign-up:caller-address`, `sign-up:address-hour`, [the sign-in is bounded](#the-sign-in-is-bounded)).
+The sign-up's bounds cap how many of these emails one address is sent, from one caller in a quarter hour and in an hour, and whoever asks in an hour (`sign-up:caller-address`, `sign-up:caller-address-hour`, `sign-up:address-hour`, [the sign-in is bounded](#the-sign-in-is-bounded)).
 [`back-end/tests/test_one_account_per_address.py`](../../../back-end/tests/test_one_account_per_address.py) holds each.
 
 ## The sign-in is bounded
 
 **The organizer's password and code sign-ins, and the requests that mail an organizer a code or a link, are counted as the applicant's sign-in is**, in the one list of limits, `LIMITS` in [`back-end/sign_in_limits.py`](../../../back-end/sign_in_limits.py), in fixed clock-aligned windows, in `sign_in_attempts`, whose counters name nobody ([sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)).
-A sign-in is counted per caller, per caller and address, and per address alone; a request that mails, per caller, per caller and address, and per address in the hour.
+A sign-in is counted per caller, per caller and address, and per address alone; a request that mails, per caller, per caller and address by the quarter hour, per caller and address by the hour, and per address by the hour.
 
 **Every limit's number is written here**: the table holds each limit in `LIMITS`, the vendor's sign-in, resume and door code and the organizer's invitation among them, and the business, module and testing docs point to it rather than copy a count of tries.
 Two things are written outside it: an ADR keeps the numbers it decided, since it records a decision, and a doc may name a limit's window, a quarter hour or an hour, since the window is part of the limit's kind (an `address-hour` limit is counted by the hour).
 A limit changed in the code is changed in this table, and [`test_sign_in_limits.py`](../../../back-end/tests/test_sign_in_limits.py) (`test_the_table_holds_every_limit_in_use_once`) holds every count and window the code has.
 The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the door code's under `/public/markets/<slug>/vendor/`.
 
-| Limit                                           | Name                                    | Tries                                                                                              |
-| ----------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `REQUEST_CODE_PER_CALLER`                       | `request-code:caller`                   | 300 `request-code` from one caller in 15 minutes                                                   |
-| `REQUEST_CODE_PER_CALLER_AND_ADDRESS`           | `request-code:caller-address`           | 5 `request-code` from one caller for one address in 15 minutes                                     |
-| `REQUEST_CODE_PER_ADDRESS_HOUR`                 | `request-code:address-hour`             | 20 `request-code` for one address in an hour                                                       |
-| `VERIFY_CODE_PER_CALLER`                        | `verify-code:caller`                    | 300 `verify-code` from one caller in 15 minutes                                                    |
-| `VERIFY_CODE_PER_CALLER_AND_ADDRESS`            | `verify-code:caller-address`            | 10 wrong vendor codes from one caller for one address in 15 minutes                                |
-| `VERIFY_CODE_PER_ADDRESS_CEILING`               | `verify-code:address-ceiling`           | 50 wrong vendor codes for one address in 15 minutes, then the human check                          |
-| `RESUME_PER_CALLER`                             | `resume:caller`                         | 300 `resume` from one caller in 15 minutes                                                         |
-| `CHECK_IN_PER_ADDRESS`                          | `check-in:address`                      | 10 `check-in` or `check-out`, right door code or wrong, per signed-in vendor address in 15 minutes |
-| `PASSWORD_PER_CALLER`                           | `password:caller`                       | 50 from one caller in 15 minutes                                                                   |
-| `PASSWORD_PER_CALLER_AND_ADDRESS`               | `password:caller-address`               | 10 wrong from one caller for one address in 15 minutes                                             |
-| `PASSWORD_PER_ADDRESS_CEILING`                  | `password:address-ceiling`              | 50 wrong for one address in 15 minutes, then the human check                                       |
-| `ORGANIZER_CODE_PER_CALLER`                     | `organizer-code:caller`                 | 60 from one caller in 15 minutes                                                                   |
-| `ORGANIZER_CODE_PER_CALLER_AND_ADDRESS`         | `organizer-code:caller-address`         | 10 wrong from one caller for one address in 15 minutes                                             |
-| `ORGANIZER_CODE_PER_ADDRESS_CEILING`            | `organizer-code:address-ceiling`        | 50 wrong for one address in 15 minutes, then the human check                                       |
-| `ORGANIZER_CODE_REQUEST_PER_CALLER`             | `organizer-code-request:caller`         | 30 `/request-otp` from one caller in 15 minutes                                                    |
-| `ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS` | `organizer-code-request:caller-address` | 5 `/request-otp` from one caller for one address in 15 minutes                                     |
-| `ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR`       | `organizer-code-request:address-hour`   | 20 `/request-otp` for one address in an hour                                                       |
-| `RESET_LINK_PER_CALLER`                         | `reset-link:caller`                     | 30 `/request-password-reset` from one caller in 15 minutes                                         |
-| `RESET_LINK_PER_CALLER_AND_ADDRESS`             | `reset-link:caller-address`             | 5 `/request-password-reset` from one caller for one address in 15 minutes                          |
-| `RESET_LINK_PER_ADDRESS_HOUR`                   | `reset-link:address-hour`               | 20 `/request-password-reset` for one address in an hour                                            |
-| `VERIFICATION_LINK_PER_CALLER`                  | `verification-link:caller`              | 30 `/resend-verification` from one caller in 15 minutes                                            |
-| `VERIFICATION_LINK_PER_CALLER_AND_ADDRESS`      | `verification-link:caller-address`      | 5 `/resend-verification` from one caller for one address in 15 minutes                             |
-| `VERIFICATION_LINK_PER_ADDRESS_HOUR`            | `verification-link:address-hour`        | 20 `/resend-verification` for one address in an hour                                               |
-| `SIGN_UP_PER_CALLER`                            | `sign-up:caller`                        | 30 `/register` from one caller in 15 minutes                                                       |
-| `SIGN_UP_PER_CALLER_AND_ADDRESS`                | `sign-up:caller-address`                | 5 `/register` from one caller for one address in 15 minutes                                        |
-| `SIGN_UP_PER_ADDRESS_HOUR`                      | `sign-up:address-hour`                  | 20 `/register` for one address in an hour                                                          |
-| `INVITATION_PER_INVITER`                        | `invitation:inviter`                    | 100 invitations by one inviter's account in 15 minutes                                             |
-| `INVITATION_PER_ADDRESS`                        | `invitation:address`                    | 5 invitations to one address in 15 minutes                                                         |
+| Limit                                                | Name                                         | Tries                                                                                              |
+| ---------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `REQUEST_CODE_PER_CALLER`                            | `request-code:caller`                        | 300 `request-code` from one caller in 15 minutes                                                   |
+| `REQUEST_CODE_PER_CALLER_AND_ADDRESS`                | `request-code:caller-address`                | 5 `request-code` from one caller for one address in 15 minutes                                     |
+| `REQUEST_CODE_PER_CALLER_AND_ADDRESS_HOUR`           | `request-code:caller-address-hour`           | 10 `request-code` from one caller for one address in an hour                                       |
+| `REQUEST_CODE_PER_ADDRESS_HOUR`                      | `request-code:address-hour`                  | 20 `request-code` for one address in an hour                                                       |
+| `VERIFY_CODE_PER_CALLER`                             | `verify-code:caller`                         | 300 `verify-code` from one caller in 15 minutes                                                    |
+| `VERIFY_CODE_PER_CALLER_AND_ADDRESS`                 | `verify-code:caller-address`                 | 10 wrong vendor codes from one caller for one address in 15 minutes                                |
+| `VERIFY_CODE_PER_ADDRESS_CEILING`                    | `verify-code:address-ceiling`                | 50 wrong vendor codes for one address in 15 minutes, then the human check                          |
+| `RESUME_PER_CALLER`                                  | `resume:caller`                              | 300 `resume` from one caller in 15 minutes                                                         |
+| `CHECK_IN_PER_ADDRESS`                               | `check-in:address`                           | 10 `check-in` or `check-out`, right door code or wrong, per signed-in vendor address in 15 minutes |
+| `PASSWORD_PER_CALLER`                                | `password:caller`                            | 50 from one caller in 15 minutes                                                                   |
+| `PASSWORD_PER_CALLER_AND_ADDRESS`                    | `password:caller-address`                    | 10 wrong from one caller for one address in 15 minutes                                             |
+| `PASSWORD_PER_ADDRESS_CEILING`                       | `password:address-ceiling`                   | 50 wrong for one address in 15 minutes, then the human check                                       |
+| `ORGANIZER_CODE_PER_CALLER`                          | `organizer-code:caller`                      | 60 from one caller in 15 minutes                                                                   |
+| `ORGANIZER_CODE_PER_CALLER_AND_ADDRESS`              | `organizer-code:caller-address`              | 10 wrong from one caller for one address in 15 minutes                                             |
+| `ORGANIZER_CODE_PER_ADDRESS_CEILING`                 | `organizer-code:address-ceiling`             | 50 wrong for one address in 15 minutes, then the human check                                       |
+| `ORGANIZER_CODE_REQUEST_PER_CALLER`                  | `organizer-code-request:caller`              | 30 `/request-otp` from one caller in 15 minutes                                                    |
+| `ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS`      | `organizer-code-request:caller-address`      | 5 `/request-otp` from one caller for one address in 15 minutes                                     |
+| `ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS_HOUR` | `organizer-code-request:caller-address-hour` | 10 `/request-otp` from one caller for one address in an hour                                       |
+| `ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR`            | `organizer-code-request:address-hour`        | 20 `/request-otp` for one address in an hour                                                       |
+| `RESET_LINK_PER_CALLER`                              | `reset-link:caller`                          | 30 `/request-password-reset` from one caller in 15 minutes                                         |
+| `RESET_LINK_PER_CALLER_AND_ADDRESS`                  | `reset-link:caller-address`                  | 5 `/request-password-reset` from one caller for one address in 15 minutes                          |
+| `RESET_LINK_PER_CALLER_AND_ADDRESS_HOUR`             | `reset-link:caller-address-hour`             | 10 `/request-password-reset` from one caller for one address in an hour                            |
+| `RESET_LINK_PER_ADDRESS_HOUR`                        | `reset-link:address-hour`                    | 20 `/request-password-reset` for one address in an hour                                            |
+| `VERIFICATION_LINK_PER_CALLER`                       | `verification-link:caller`                   | 30 `/resend-verification` from one caller in 15 minutes                                            |
+| `VERIFICATION_LINK_PER_CALLER_AND_ADDRESS`           | `verification-link:caller-address`           | 5 `/resend-verification` from one caller for one address in 15 minutes                             |
+| `VERIFICATION_LINK_PER_CALLER_AND_ADDRESS_HOUR`      | `verification-link:caller-address-hour`      | 10 `/resend-verification` from one caller for one address in an hour                               |
+| `VERIFICATION_LINK_PER_ADDRESS_HOUR`                 | `verification-link:address-hour`             | 20 `/resend-verification` for one address in an hour                                               |
+| `SIGN_UP_PER_CALLER`                                 | `sign-up:caller`                             | 30 `/register` from one caller in 15 minutes                                                       |
+| `SIGN_UP_PER_CALLER_AND_ADDRESS`                     | `sign-up:caller-address`                     | 5 `/register` from one caller for one address in 15 minutes                                        |
+| `SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR`                | `sign-up:caller-address-hour`                | 10 `/register` from one caller for one address in an hour                                          |
+| `SIGN_UP_PER_ADDRESS_HOUR`                           | `sign-up:address-hour`                       | 20 `/register` for one address in an hour                                                          |
+| `INVITATION_PER_INVITER`                             | `invitation:inviter`                         | 100 invitations by one inviter's account in 15 minutes                                             |
+| `INVITATION_PER_ADDRESS`                             | `invitation:address`                         | 5 invitations to one address in 15 minutes                                                         |
 
-Each of the organizer's sign-ins and requests has its own three counts, so one's use holds back no other.
+Each of the organizer's sign-ins has its own three counts and each of its requests its own four, so one's use holds back no other.
 
 **Every bounded route keeps one order** (`sign_in_limits.SecretBounds` for a sign-in, `_PASSWORD_SIGN_IN` and `_CODE_SIGN_IN` in `users.py`, and `sign_in_limits.MailBounds` for a request that mails).
 The caller (`sign_in_limits.caller()`, the address `ProxyFix` settled by `TRUSTED_PROXY_HOPS`) is counted before the body is read, so a request that names no address still counts against its caller.
 A caller is a network: an IPv4 address, an IPv6 address's /64 network, or an IPv4-mapped address's IPv4 address, so one machine is one caller on either protocol ([sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)).
 For a sign-in the caller and the normalized address together are counted next, then the address alone (`before_the_secret`), before any account is looked up, password checked or code compared.
 A try the pair refused is not counted on the address, so one caller adds to an address's count in a window at most the pair's own.
-For a request that mails, the caller and the normalized address together are counted next (`before_the_mail`), then the address alone in the hour, before any account is looked up; a sign-up asks the human check between the caller and the pair, so a sign-up refused at its caller spends no check and one that fails the check counts against its caller only.
-A request the pair refused is not counted on the address, so one caller adds to an address's hour at most the pair's count in each quarter hour ([`test_a_strangers_requests_use_up_no_ones.py`](../../../back-end/tests/test_a_strangers_requests_use_up_no_ones.py)).
+For a request that mails, the caller and the normalized address together are counted next (`before_the_mail`), then the same pair by the hour, then the address alone in the hour, before any account is looked up; a sign-up asks the human check between the caller and the pair, so a sign-up refused at its caller spends no check and one that fails the check counts against its caller only.
+A request the pair refused, by the quarter or by the hour, is not counted on the address, so one caller adds to an address's hour at most the pair's count by the hour, 10 of its 20 ([`test_a_strangers_requests_use_up_no_ones.py`](../../../back-end/tests/test_a_strangers_requests_use_up_no_ones.py)).
 So a refused request reads no account and sends no mail, and a refusal is the same for an address with an account and without, and whether the password or the code was right.
 
 **A right password or code takes its try back** (`signed_in`), from the caller, the pair and the address, in the window it was counted in, whether it signs in or answers `SIGN_IN_VERIFY_FIRST`.
@@ -213,7 +220,7 @@ A second 403 says "We couldn't confirm you're a person. Try again.", and a check
 [`back-end/tests/test_a_strangers_tries_shut_no_one_out.py`](../../../back-end/tests/test_a_strangers_tries_shut_no_one_out.py) holds each.
 
 **The mail requests take nothing back**: every `/request-otp`, `/request-password-reset`, `/resend-verification` and `/register` counts.
-In a quarter hour one caller's requests for an address leave every other caller's requests for it as they were, while the address's count by the hour, which a few callers together fill, bounds one inbox's mail whoever asks.
+In a quarter hour one caller's requests for an address leave every other caller's requests for it as they were, while the address's count by the hour, which several callers together fill, bounds one inbox's mail whoever asks; one caller alone cannot fill it, for the pair's count by the hour stops it at ten, so the person keeps at least ten of the hour's twenty for their own network.
 Past a limit each answers 429 with `ASKED_TOO_OFTEN`, "You have asked several times. Try again in {wait}.", under `msg`, with `Retry-After`; past the hour's count `{wait}` is what is left of the hour, up to 60 minutes.
 Below the limits each answers as it did, `/request-otp`'s and `/request-password-reset`'s per-account waits among them.
 The sign-in page and the verification page say the 429's sentence after "Send the link again" in place of "If that address needs verifying, a new link is on its way.", with nothing beside it (`resentLink`); the reset page and the sign-up form show it as they show any 429's `msg`.
@@ -313,7 +320,7 @@ An account stored before T855 may still hold the fields, and loads: `User` ignor
 It never touches `secrets` or any other field.
 `--dry-run` counts and writes nothing, a second run finds nothing to do, and [the release docs](../../RELEASING.md#migrate_retire_old_sign_in_fieldspy) say when to run it.
 [`back-end/tests/test_migrate_retire_old_sign_in_fields.py`](../../../back-end/tests/test_migrate_retire_old_sign_in_fields.py) holds its choices of index and its failures, and [`back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs it on a real server: the dry run, a real run, a second run, and a run after a rollback put a field and an index back.
-Outside the tests and that script, the back-end files naming the fields are the migration that first added them, `migrations/add_email_verification.py`, and the module docstring of `account_secrets.py`, which says nothing reads them.
+Outside the tests and that script, the back-end files naming the fields are the docstrings of the migration that first added them, `migrations/add_email_verification.py`, which now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back, and of `account_secrets.py`, which says nothing reads them.
 
 ## Lookups
 

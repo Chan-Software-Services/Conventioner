@@ -17,7 +17,7 @@ describes:
   - scripts/real_data_check.py
   - scripts/real_data_terms.txt
   - scripts/seed_walk_market.sh
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T109
   - T131

@@ -30,8 +30,8 @@ The key constraints:
 2. **Requesting a code is indistinguishable, always.** Same HTTP status, shape
    and body whether or not the address is known. Every request asks the human
    check first, after the caller's limit, and its refusal is one 403 for every
-   address and every market. Then it is counted per caller and address and per
-   address by the hour, for every address alike, before the market is looked up.
+   address and every market. Then it is counted per caller and address by the quarter
+   and by the hour, and per address by the hour, for every address alike, before the market is looked up.
 
 3. **Verifying a code tells nothing about who applied.** A wrong try on a live code
    with tries left answers "retry". Every other way a code cannot pass (none asked
@@ -249,11 +249,12 @@ def _too_many(retry_after: Optional[int]):
 
 
 #: How a code request is bounded (``sign_in_limits.MailBounds``): per caller, per caller and
-#: address, and per address by the hour.
+#: address by the quarter and by the hour, and per address by the hour.
 _CODE_REQUEST = sign_in_limits.MailBounds(
-    sign_in_limits.REQUEST_CODE_PER_CALLER,
-    sign_in_limits.REQUEST_CODE_PER_CALLER_AND_ADDRESS,
-    sign_in_limits.REQUEST_CODE_PER_ADDRESS_HOUR,
+    per_caller=sign_in_limits.REQUEST_CODE_PER_CALLER,
+    per_caller_and_address=sign_in_limits.REQUEST_CODE_PER_CALLER_AND_ADDRESS,
+    per_caller_and_address_hour=sign_in_limits.REQUEST_CODE_PER_CALLER_AND_ADDRESS_HOUR,
+    per_address=sign_in_limits.REQUEST_CODE_PER_ADDRESS_HOUR,
 )
 
 
