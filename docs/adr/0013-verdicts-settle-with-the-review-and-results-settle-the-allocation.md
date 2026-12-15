@@ -5,14 +5,11 @@ describes:
   - back-end/api/markets.py#review_is_open
   - back-end/api/placements.py#assign_refusal
   - back-end/result_outcome.py#outcome_of
-verified: 2026-11-14
 sources:
   - wayfinding/rejection-visibility/01
   - wayfinding/rejection-visibility/02
   - wayfinding/rejection-visibility/map
   - E36
-  - T277
-  - T316
 status: accepted
 ---
 

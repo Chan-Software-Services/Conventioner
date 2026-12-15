@@ -2,25 +2,16 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/markets.py#archived_refusal
   - back-end/api/markets.py#MarketArchivedError
-  - back-end/tests/test_an_archive_is_read_only.py
   - back-end/api/markets.py#_market_change
-verified: 2026-11-26
+  - back-end/api/markets.py#archived_refusal
+  - back-end/tests/test_an_archive_is_read_only.py
 sources:
   - E26/F06/S01
   - bug/30
-  - T15
   - E39/F01/S03
   - E40/F01/S03
   - E44/F01/S01
-  - T263
-  - T257
-  - T283
-  - T315
-  - T352
-  - T422
-  - T504
 ---
 
 # An archived market is read-only

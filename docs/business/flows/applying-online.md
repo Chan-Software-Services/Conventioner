@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-05
 sources:
   - E26/F07
   - E32/F03/S01
@@ -12,11 +11,6 @@ sources:
   - bug/21
   - bug/36
   - E06/F01/S01
-  - T202
-  - T271
-  - T411
-  - T469
-  - T507
 ---
 
 # Applying online

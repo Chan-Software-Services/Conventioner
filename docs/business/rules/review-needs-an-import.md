@@ -2,11 +2,10 @@
 layer: business
 kind: rule
 describes:
-  - back-end/guards.py#ResponsesImportedGuard
-  - back-end/csv_import.py#first_import_blockers
   - back-end/csv_import.py#enter_review
+  - back-end/csv_import.py#first_import_blockers
+  - back-end/guards.py#ResponsesImportedGuard
   - front-end/src/utils/marketGuide.ts#stageActions
-verified: 2026-11-16
 sources:
   - brain-dump/2026-10-19#1
   - brain-dump/2026-10-19#4
@@ -16,7 +15,6 @@ sources:
   - E32/F02/S02
   - E38/F04/S01
   - E38/F04/S03
-  - T205
 ---
 
 # Review needs an import

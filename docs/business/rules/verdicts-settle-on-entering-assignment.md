@@ -2,11 +2,10 @@
 layer: business
 kind: rule
 describes:
+  - back-end/api/markets.py#review_closed_reason
   - back-end/api/markets.py#review_is_open
   - back-end/api/markets.py#verdict_refusal
-  - back-end/api/markets.py#review_closed_reason
   - back-end/app.py#_reviewer_on
-verified: 2026-11-03
 sources:
   - wayfinding/rejection-visibility/02
   - wayfinding/what-to-show-and-when/02
@@ -15,9 +14,6 @@ sources:
   - E36/F01/S01
   - E38/F06/S01
   - E38/F10/S01
-  - T207
-  - T263
-  - T466
 ---
 
 # Verdicts settle on entering assignment

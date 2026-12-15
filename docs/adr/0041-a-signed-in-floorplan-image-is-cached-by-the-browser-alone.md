@@ -2,12 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/api/floorplans.py#get_floorplan
   - back-end/api/floorplans.py#_asked_about_again
+  - back-end/api/floorplans.py#get_floorplan
   - front-end/src/components/layout/floorplanImages.ts
-verified: 2026-11-20
-sources:
-  - T501
 status: accepted
 ---
 

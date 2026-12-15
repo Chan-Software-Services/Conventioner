@@ -5,7 +5,7 @@ Every file here but this one is a node of kind `testing`, named in kebab-case.
 
 A testing node says what is tested where, the helpers, and the test-only sharp edges.
 [`TESTING.md`](../../TESTING.md) says how to run the suites, and the [Google Form corpus](../../../back-end/tests/test_data/README.md) is their realistic data; both are testing nodes where they stand.
-`describes` and `verified` are required.
+`describes` is required.
 
 ## Nodes
 

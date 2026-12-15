@@ -2,20 +2,13 @@
 layer: implementation
 kind: convention
 describes:
-  - front-end/src/utils/useUnsavedWork.ts
-  - front-end/src/components/UnsavedWorkDialog.vue
-  - front-end/src/__tests__/useUnsavedWork.test.ts
+  - front-end/e2e/a-layout-saves-once.spec.ts
+  - front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts
   - front-end/e2e/unsaved-questions-ask-first.spec.ts
   - front-end/src/__tests__/theImportAsksBeforeItDropsAMapping.test.ts
-  - front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts
-  - front-end/e2e/a-layout-saves-once.spec.ts
-verified: 2026-11-24
-sources:
-  - T271
-  - T244
-  - T257
-  - T311
-  - T422
+  - front-end/src/__tests__/useUnsavedWork.test.ts
+  - front-end/src/components/UnsavedWorkDialog.vue
+  - front-end/src/utils/useUnsavedWork.ts
 ---
 
 # Unsaved work asks before it is dropped

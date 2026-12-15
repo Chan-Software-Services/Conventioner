@@ -2,12 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/layout.py
   - back-end/api/floorplans_save.py#save_floorplan_to_market
+  - back-end/layout.py
   - front-end/src/components/layout/useLayoutEditor.ts
-verified: 2026-11-17
-sources:
-  - T422
 status: accepted
 ---
 

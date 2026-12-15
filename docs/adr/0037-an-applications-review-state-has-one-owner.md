@@ -3,19 +3,14 @@ layer: implementation
 kind: adr
 describes:
   - back-end/application_status.py
+  - back-end/datatypes.py#ApplicationOrigin
+  - back-end/migrations/migrate_application_status.py
+  - back-end/review_team.py#review_of
+  - back-end/tests/test_changed_answers_are_one_event.py
   - back-end/tests/test_one_writer_of_the_review_state.py
   - back-end/tests/test_the_review_state_table.py
-  - back-end/tests/test_changed_answers_are_one_event.py
-  - back-end/datatypes.py#ApplicationOrigin
-  - back-end/review_team.py#review_of
-  - back-end/migrations/migrate_application_status.py
   - front-end/src/__tests__/noScreenSpellsAReviewStateOut.test.ts
   - front-end/src/__tests__/support/servedReview.ts
-verified: 2026-11-25
-sources:
-  - T277
-  - T429
-  - T452
 status: accepted
 ---
 

@@ -2,19 +2,14 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/guards.py#ResultsNotPublishedGuard
-  - back-end/guards.py#AssignmentNotBeforeReviewGuard
-  - back-end/assignment/made_from.py
+  - back-end/api/applicants.py#publish_results
+  - back-end/api/markets.py#apply_phase_transition
   - back-end/api/markets.py#review_is_open
   - back-end/api/markets.py#taking_applications_update
-  - back-end/api/markets.py#apply_phase_transition
-  - back-end/api/applicants.py#publish_results
+  - back-end/assignment/made_from.py
+  - back-end/guards.py#AssignmentNotBeforeReviewGuard
+  - back-end/guards.py#ResultsNotPublishedGuard
   - front-end/src/components/PhaseRail.vue
-verified: 2026-11-26
-sources:
-  - T191
-  - T207
-  - T274
 status: accepted
 ---
 

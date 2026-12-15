@@ -2,29 +2,23 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/StatsView.vue
-  - front-end/src/utils/applicantStats.ts
-  - front-end/src/utils/answerCounts.ts
-  - front-end/src/utils/marketStats.ts
   - back-end/market_stats.py
-  - front-end/src/utils/statsHeadlines.ts
-  - front-end/src/utils/appliedOverTime.ts
-  - front-end/src/utils/roomRows.ts
-  - front-end/src/utils/fillGrid.ts
-  - front-end/src/utils/moneyCard.ts
-  - front-end/src/utils/checkInRows.ts
   - front-end/src/components/charts/
-verified: 2026-11-25
+  - front-end/src/utils/answerCounts.ts
+  - front-end/src/utils/applicantStats.ts
+  - front-end/src/utils/appliedOverTime.ts
+  - front-end/src/utils/checkInRows.ts
+  - front-end/src/utils/fillGrid.ts
+  - front-end/src/utils/marketStats.ts
+  - front-end/src/utils/moneyCard.ts
+  - front-end/src/utils/roomRows.ts
+  - front-end/src/utils/statsHeadlines.ts
+  - front-end/src/views/StatsView.vue
 sources:
   - E45/F01/S01
   - E45/F01/S02
   - E41/F01/S01
   - E45/F01/S03
-  - T263
-  - T201
-  - T421
-  - T452
-  - T501
 ---
 
 # The market's statistics

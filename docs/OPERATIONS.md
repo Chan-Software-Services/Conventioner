@@ -2,41 +2,23 @@
 layer: implementation
 kind: runbook
 describes:
-  - back-end/market_documents.py#assert_market_key_migration_recorded
-  - back-end/migrations/migrate_market_keys.py
-  - back-end/api/users.py#ensure_user_indexes
-  - back-end/migrations/migrate_user_emails.py
-  - back-end/api/applications.py#ensure_application_indexes
-  - back-end/migrations/create_applications_collection.py
   - back-end/api/applicant_auth.py#ensure_applicant_login_indexes
+  - back-end/api/applications.py#ensure_application_indexes
   - back-end/api/attendance.py#ensure_attendance_indexes
-  - back-end/payments.py#ensure_payment_indexes
-  - back-end/migrations/check_vendor_day_duplicates.py
-  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/api/users.py#ensure_user_indexes
   - back-end/host_limits.py
+  - back-end/market_documents.py#assert_market_key_migration_recorded
+  - back-end/migrations/check_vendor_day_duplicates.py
+  - back-end/migrations/create_applications_collection.py
+  - back-end/migrations/migrate_market_keys.py
+  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/migrations/migrate_user_emails.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
-verified: 2026-12-16
+  - back-end/payments.py#ensure_payment_indexes
 sources:
   - E32/F03/S03
-  - T15
-  - T24
-  - T74
   - decision/2026-10-20
   - E40/F01/S01
-  - T254
-  - T263
-  - T255
-  - T270
-  - T307
-  - T277
-  - T316
-  - T315
-  - T317
-  - T335
-  - T452
-  - T539
-  - T583
-  - T584
 ---
 
 # Operations
@@ -585,16 +567,17 @@ The team heartbeat ([agent-team](agents/issue-tracker.md#where-things-live)'s `t
 Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio) and writes each reading here, so the next one has a trend to compare against.
 Hobby sends no usage-limit notification, so only a reading shows how near a limit is.
 
-| Metric                   | 2026-11-10 baseline | 2026-12-15 reading | Hobby limit |
-| ------------------------ | ------------------- | ------------------ | ----------- |
-| Fluid Active CPU         | 14m 38s             | 1h 0m 16s          | 4h          |
-| Function Invocations     | 4,042               | 18K                | 1M          |
-| CDN Requests             | not read            | 38K                | 1M          |
-| Fluid Provisioned Memory | not read            | 3.3 GB-Hrs         | 360 GB-Hrs  |
-| Fast Origin Transfer     | not read            | 151.25 MB          | 10 GB       |
-| Fast Data Transfer       | not read            | 230.57 MB          | 100 GB      |
+| Metric                   | 2026-11-10 baseline (back end, month to date) | 2026-12-15 reading | Hobby limit |
+| ------------------------ | --------------------------------------------- | ------------------ | ----------- |
+| Fluid Active CPU         | 14m 38s                                       | 1h 0m 16s          | 4h          |
+| Function Invocations     | 4,042                                         | 18K                | 1M          |
+| CDN Requests             | not read                                      | 38K                | 1M          |
+| Fluid Provisioned Memory | not read                                      | 3.3 GB-Hrs         | 360 GB-Hrs  |
+| Fast Origin Transfer     | not read                                      | 151.25 MB          | 10 GB       |
+| Fast Data Transfer       | not read                                      | 230.57 MB          | 100 GB      |
 
-Active CPU is about four times the baseline because [the production check](#the-production-check) began reading `api-health` every 5 minutes on 2026-11-11, and each read is a back-end invocation.
+Active CPU is about four times the baseline, though the two readings differ in scope: the baseline is the back end project alone, month to date on 2026-11-10, and the reading is every project over 30 days.
+What drives the rise is [the production check](#the-production-check), which began reading `api-health` every 5 minutes on 2026-11-11, each read a back-end invocation.
 Active CPU is the closest limit, with about a quarter of its 4 hours used and about 3 hours left; every other metric is under 4% of its limit.
 
 ### What notifies Daniel

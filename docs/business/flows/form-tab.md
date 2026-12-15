@@ -3,7 +3,6 @@ layer: business
 kind: flow
 describes:
   - front-end/src/components/market/MarketFormTab.vue
-verified: 2026-11-16
 sources:
   - brain-dump/2026-10-19#5
   - brain-dump/2026-10-19#6
@@ -20,17 +19,9 @@ sources:
   - bug/45
   - E32/F02/S01
   - E33/F01/S02
-  - T15
   - E38/F02/S02
   - E38/F06/S01
   - E46/F01/S02
-  - T206
-  - T213
-  - T223
-  - T274
-  - T271
-  - T315
-  - T420
 ---
 
 # Building the application form

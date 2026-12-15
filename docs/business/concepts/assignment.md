@@ -1,9 +1,6 @@
 ---
 layer: business
 kind: concept
-verified: 2026-11-10
-sources:
-  - T263
 ---
 
 # Assignment

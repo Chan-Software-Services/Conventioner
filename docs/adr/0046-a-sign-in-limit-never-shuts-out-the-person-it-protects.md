@@ -2,15 +2,11 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/sign_in_limits.py
   - back-end/api/users.py#login
   - back-end/api/users.py#login_with_otp
-  - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
+  - back-end/sign_in_limits.py
   - back-end/tests/test_a_strangers_requests_use_up_no_ones.py
-verified: 2026-12-15
-sources:
-  - T539
-  - T845
+  - back-end/tests/test_a_strangers_tries_shut_no_one_out.py
 status: accepted
 ---
 

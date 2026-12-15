@@ -2,12 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/essential_fields.py#business_name
   - back-end/essential_fields.py#_store_business_name
+  - back-end/essential_fields.py#business_name
   - front-end/src/utils/essentialFields.ts#businessName
-verified: 2026-11-20
-sources:
-  - T502
 status: accepted
 ---
 

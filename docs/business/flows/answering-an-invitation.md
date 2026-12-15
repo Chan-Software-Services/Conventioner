@@ -2,16 +2,13 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/InvitationsView.vue
+  - front-end/e2e/answering-an-invitation.spec.ts
+  - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/pages/InvitationsPage.ts
+  - front-end/src/__tests__/theInvitationsPage.test.ts
   - front-end/src/components/InvitationRow.vue
   - front-end/src/utils/invitations.ts
-  - front-end/src/__tests__/theInvitationsPage.test.ts
-  - front-end/e2e/answering-an-invitation.spec.ts
-  - front-end/e2e/pages/InvitationsPage.ts
-  - front-end/e2e/helpers/invitations.ts
-verified: 2026-11-24
-sources:
-  - T538
+  - front-end/src/views/InvitationsView.vue
 ---
 
 # Answering an invitation

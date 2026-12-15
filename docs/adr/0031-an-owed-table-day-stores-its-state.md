@@ -2,14 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/payments.py#owed_day_transition
-  - back-end/payments.py#next_owed_state
-  - back-end/payments.py#state_of
   - back-end/migrations/migrate_owed_day_state.py
-verified: 2026-11-16
-sources:
-  - T277
-  - T335
+  - back-end/payments.py#next_owed_state
+  - back-end/payments.py#owed_day_transition
+  - back-end/payments.py#state_of
 status: accepted
 ---
 
