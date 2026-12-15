@@ -145,7 +145,7 @@ Both require `backend`, `frontend-unit`, `frontend-lint-and-types`, `docker-buil
 The ruleset has no bypass actor, so nothing merges into `dev`, the merge of `main` back into it included, without all eleven, short of changing the ruleset itself; `main`'s rulesets let an admin bypass them through a pull request only, which is how the Release PR merges with `--admin`, and let no one but the Promote workflow's App push to `main` ([RELEASING.md](../../RELEASING.md#branch-model), [ADR 0027](../../adr/0027-main-moves-only-through-promote.md)).
 `e2e` is a job of its own so the rules name one check whatever the shard count becomes.
 It runs whatever the shards' result, so a failed shard fails it, as do skipped shards unless the [selection named no spec](#what-a-pull-requests-e2e-run-runs), but not on a cancelled run (`!cancelled()`), which would post a red `e2e` on the head a later push made moot, nor on a warm push, whose skipped shards would post a red one on a commit the queue passed, nor on a nightly or hand-started run, which posts `e2e` on `dev`'s tip only as skipped, read as passing, never a red one.
-`knowledge-graph` fails a pull request that changes a described file without touching its node or bumping `verified`: its drift step is part of the required check.
+`knowledge-graph` fails a pull request that changes a described file without touching its node or naming it in a `Verified:` trailer: its drift step is part of the required check.
 The online zizmor step never fails `real-data-and-workflows`: a rate limit or outage of GitHub's API would otherwise block a merge, and the offline step already holds the workflows to the offline audits.
 Neither selection audit fails `e2e`, for the same reason: a failed download or an outage of GitHub's API would otherwise block a merge whose shards all passed.
 The real-data steps of `real-data-and-workflows` are the only real-data check the gate's own commits get: the document, lint and CI-fix steps commit after `nm-test.sh` has run, and the gate pushes them from its repository, which has no hooks installed ([real data never leaves the PC](../conventions/security-invariants.md#real-data-never-leaves-the-pc)).
@@ -442,7 +442,7 @@ For these ecosystems, security updates take the same titles, and always target t
 
 **Dependabot's pull requests bypass the no-mistakes gate**: CI's required checks are their gate, and a person reads each before merging it.
 A bump to a described file fails the required `knowledge-graph` check on its drift step: `front-end/package.json` for [TECH_STACK.md](../../TECH_STACK.md), a workflow for this node and [RELEASING.md](../../RELEASING.md).
-That holds the pull request until someone re-reads each affected node and pushes the `verified` bump to its branch.
+That holds the pull request until someone re-reads each affected node and pushes an empty commit to its branch whose message carries a `Verified: <path>` trailer for each ([the drift warning](../../README.md#the-checks)).
 
 ## The no-mistakes gate
 
