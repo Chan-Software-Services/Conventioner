@@ -151,7 +151,7 @@ Git conflicts when two branches change the same line or adjacent lines, so the f
 Two branches inserting different paths into the same gap of one `describes` still conflict, a true conflict of two edits to one spot, which git marks as it marks any other.
 [`scripts/tests/test_nodes_merge_as_text.py`](../scripts/tests/test_nodes_merge_as_text.py) merges two branches that each change every node, as the queue does and with no driver, and fails on any conflict.
 One branch inserts a `describes` entry after the list's first entry (before it, when it is the only one) and edits the title, the other inserts one after the last entry and appends a line to the body, and each sets a `verified` line where a node has one.
-So it fails when a `verified` line is brought back, or when a node's layout puts those edits next to each other, and no more: a new line that tasks write but the test does not is not caught.
+So `test_nodes_merge_as_text.py` fails when a `verified` line is brought back, when a node's layout puts those edits next to each other, or when any `merge` attribute reaches a node (`test_no_merge_driver_applies_to_a_node`), and no more: a new line that tasks write but the test does not is not caught.
 The body is merged as text too, so a list or table that features grow is laid out one feature's row to its own lines: [two features never share a line](implementation/conventions/two-features-never-share-a-line.md).
 
 ## Reading it in Obsidian
