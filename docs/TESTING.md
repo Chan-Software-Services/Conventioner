@@ -197,7 +197,7 @@ scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py -q 
 
 Its server is made and removed as [the real-MongoDB suite](implementation/testing/real-mongo-suite.md) describes; its Python is `PYTHON_CMD` (default `python3`), with both requirements files installed.
 Never start a MongoDB for the suite by hand with `docker run`: removing such a container leaves the image's two anonymous volumes, about 0.3 GB a run, with nothing saying whose they are.
-Against a worktree stack's MongoDB instead, its port from `scripts/th-compose.sh ports`:
+Against a worktree stack's MongoDB instead, its port from `scripts/th-compose.sh ports` (a team worker's from `eval "$(~/agent-team/bin/team-stack env)"`):
 
 ```bash
 cd back-end
