@@ -43,7 +43,7 @@ The kinds, their life and their waits, and the table, are in [users, and the one
 - The sign-in code is the module's first kind, `secrets.code`: `/request-otp` issues it, `/login-otp` counts a try in the write that finds it.
 - The reset link is its `reset` kind: `/request-password-reset` issues it, and `/reset-password` uses it in one write that also sets the password, verifies the address, ends the code and replaces the login id.
 - The verification link is its `verify` kind, with no wait: sign-up inserts the account holding it `sending`, `/resend-verification` issues a new one that replaces the last, `/verify-email` uses it in one write that verifies the address, and `create_account.py verify` ends it as it verifies the account.
-- A resend the provider refused leaves no verification link, as a refused code or reset link leaves none: the route that put back the link mailed before is gone, and no back-end code outside the module writes an old field but two migrations: `migrations/migrate_retire_old_sign_in_fields.py`, which unsets them, and the old one that first added them (`migrations/add_email_verification.py`), which now repairs `email_verified` alone, so a run of it after the retirement puts none back.
+- A resend the provider refused leaves no verification link, as a refused code or reset link leaves none: the route that put back the link mailed before is gone, and no back-end code outside the module writes an old field but `migrations/migrate_retire_old_sign_in_fields.py`, which unsets them; the old migration that first added them (`migrations/add_email_verification.py`) now repairs `email_verified` alone, so a run of it after the retirement puts none back.
 
 ## Consequences
 
