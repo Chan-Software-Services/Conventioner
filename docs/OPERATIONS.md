@@ -562,6 +562,25 @@ The team heartbeat ([agent-team](agents/issue-tracker.md#where-things-live)'s `t
 - Every `api-health` read is a back-end invocation, about 8,640 a month.
   On Hobby, with its 4 hours of Active CPU a month, read the back-end project's Usage before shortening the interval or adding a check on the API.
 
+### Vercel usage
+
+Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio), and each reading is written here, so the next one has a trend to compare against.
+Hobby sends no usage-limit notification, so only a reading shows how near a limit is.
+
+| Metric                   | 2026-11-10 baseline (back end, month to date) | 2026-12-15 reading | Hobby limit |
+| ------------------------ | --------------------------------------------- | ------------------ | ----------- |
+| Fluid Active CPU         | 14m 38s                                       | 1h 0m 16s          | 4h          |
+| Function Invocations     | 4,042                                         | 18K                | 1M          |
+| CDN Requests             | not read                                      | 38K                | 1M          |
+| Fluid Provisioned Memory | not read                                      | 3.3 GB-Hrs         | 360 GB-Hrs  |
+| Fast Origin Transfer     | not read                                      | 151.25 MB          | 10 GB       |
+| Fast Data Transfer       | not read                                      | 230.57 MB          | 100 GB      |
+
+The two readings differ in window and scope: the baseline is the back end project alone, month to date on 2026-11-10 (about 10 days), and the reading is every project over 30 days.
+Scaled to 30 days, the baseline is about 44 minutes of Active CPU and about 12K invocations, so like for like Active CPU rose about 1.4 times, and less than that once the front end and portfolio are counted.
+The likely contributor is [the production check](#the-production-check), which began reading `api-health` every 5 minutes on 2026-11-11, each read a back-end invocation.
+Active CPU is the closest limit, with about a quarter of its 4 hours used and about 3 hours left; every other metric is under 4% of its limit.
+
 ### What notifies Daniel
 
 Turned on 2026-11-10:

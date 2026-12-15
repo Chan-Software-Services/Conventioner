@@ -173,7 +173,7 @@ if [ "${1:-}" = ports ]; then
   ports="$(running_ports)"
   for service in TH_MONGO_PORT:mongodb TH_BACKEND_PORT:backend TH_FRONTEND_PORT:frontend; do
     if ! grep -q "^${service%%:*}=" <<<"$ports"; then
-      echo "th-compose: $COMPOSE_PROJECT_NAME's ${service#*:} is not running; start the stack with 'th-compose.sh up -d'." >&2
+      echo "th-compose: $COMPOSE_PROJECT_NAME's ${service#*:} is not running; start the stack with 'th-compose.sh up -d' (a team worker: '~/agent-team/bin/team-stack up')." >&2
       exit 1
     fi
   done
