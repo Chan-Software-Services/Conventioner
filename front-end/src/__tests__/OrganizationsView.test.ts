@@ -116,6 +116,35 @@ describe("an organization's card", () => {
   });
 });
 
+describe('an organization’s card, by whether it is approved (T832)', () => {
+  const NOT_APPROVED = '[data-testid="organization-not-approved"]';
+
+  it('says "Not approved to create markets" on an unapproved organization, to all its people', async () => {
+    fetchOrganizations.mockResolvedValueOnce([
+      { ...OLD, approved: false },
+      { ...NEW, approved: false, userRole: 'member' },
+    ]);
+    const { wrapper } = await mountAt();
+    await flushPromises();
+
+    const cards = wrapper.findAll('[data-testid="organization-card"]');
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.get(NOT_APPROVED).text()).toBe('Not approved to create markets');
+    }
+  });
+
+  it('says nothing more on an approved one', async () => {
+    fetchOrganizations.mockResolvedValueOnce([{ ...OLD, approved: true }]);
+    const { wrapper } = await mountAt();
+    await flushPromises();
+
+    const card = wrapper.get('[data-testid="organization-card"]');
+    expect(card.find(NOT_APPROVED).exists()).toBe(false);
+    expect(card.text()).not.toContain('approved');
+  });
+});
+
 /** A read that failed says how, and offers to read again (E38/F11/S01). */
 describe('the organizations list, when its read fails', () => {
   it('says the organizer seems offline, and Try again reads the list again', async () => {

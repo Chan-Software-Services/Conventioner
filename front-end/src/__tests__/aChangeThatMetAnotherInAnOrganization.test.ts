@@ -45,6 +45,7 @@ function org(overrides: Partial<Organization> = {}): Organization {
     userRole: 'owner',
     marketCount: 2,
     marketsWithOwnRole: {},
+    approved: true,
     ...overrides,
   };
 }
