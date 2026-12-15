@@ -395,6 +395,20 @@ class TestRedeemingForAnExistingOrganization:
         assert (answer.status_code, answer.get_json()["error"]) == (404, "Organization not found")
         assert links.documents[0]["redeemed"]["organization_id"] == ORG_ID
 
+    def test_a_retry_naming_a_new_organization_never_makes_one_under_the_gone_targets_id(
+            self, organizations, links):
+        token, _ = make_a_link()
+        organizations.before_write = lambda: organizations.docs[0].update({DELETING: "2026-11-01"})
+        redeem(OWNER, token, organizationId=ORG_ID)
+        organizations.before_write = None
+        stored = [dict(doc) for doc in organizations.docs]
+
+        answer = redeem(OWNER, token, organizationName="Fresh Club")
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, "Organization not found")
+        assert organizations.docs == stored
+        assert links.documents[0]["redeemed"]["organization_id"] == ORG_ID
+
 
 class TestRedeemingForANewOrganization:
     def test_a_new_organization_is_made_owned_by_the_caller_and_approved_by_the_link(
@@ -411,6 +425,7 @@ class TestRedeemingForANewOrganization:
         assert document["approval"]["via"] == "link"
         assert document["approval"]["link_id"] == link_id
         assert links.documents[0]["redeemed"]["organization_id"] == made["id"]
+        assert links.documents[0]["redeemed"]["new_organization"] is True
 
     def test_a_blank_name_is_400_and_the_link_is_not_claimed(self, organizations, links):
         token, _ = make_a_link()

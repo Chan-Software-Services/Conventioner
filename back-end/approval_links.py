@@ -24,7 +24,7 @@ not: the organization's own history keeps the approval.
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -212,8 +212,8 @@ def redeem(token: Any, caller_email: str, organization_id: Any = None,
     if link is None:
         raise ApprovalLinkEnded()
     if "redeemed" not in link:
-        target = _judged_target(caller, organization_id, organization_name)
-        link = _claim(link, caller, caller_email, target) or _link_of(token)
+        target, is_new = _judged_target(caller, organization_id, organization_name)
+        link = _claim(link, caller, caller_email, target, is_new) or _link_of(token)
     return _finish(link, caller, caller_email, organization_name)
 
 
@@ -238,17 +238,18 @@ def _place_in(org: Dict[str, Any], user_id: str) -> Optional[str]:
     return place.value if isinstance(place, OrganizationRole) else place
 
 
-def _judged_target(caller, organization_id: Any, organization_name: Any) -> str:
-    """The id of the organization the link would approve, judged before it is claimed: an existing
-    one that is live, held by the caller as owner or admin and not yet approved, or the id a new
-    one will be made with, its name judged as ``POST /organizations`` judges it."""
+def _judged_target(caller, organization_id: Any, organization_name: Any) -> Tuple[str, bool]:
+    """The id of the organization the link would approve, judged before it is claimed, and whether
+    it is a new one: an existing one that is live, held by the caller as owner or admin and not
+    yet approved, or the id a new one will be made with, its name judged as ``POST
+    /organizations`` judges it."""
     if isinstance(organization_id, str) and organization_id:
         org = _held(caller, organization_id)
         if OrganizationApproval.is_approved(org):
             raise ConflictError(f"{org.get('name')} can already create markets.")
-        return org["id"]
+        return org["id"], False
     OrgsApi.judged_new_name(caller.id, organization_name)
-    return str(uuid.uuid4())
+    return str(uuid.uuid4()), True
 
 
 def _held(caller, organization_id: str) -> Dict[str, Any]:
@@ -265,14 +266,17 @@ def _held(caller, organization_id: str) -> Dict[str, Any]:
 
 
 def _claim(link: Dict[str, Any], caller, caller_email: str,
-           organization_id: str) -> Optional[Dict[str, Any]]:
+           organization_id: str, new_organization: bool) -> Optional[Dict[str, Any]]:
     """Claim the link for this caller and target in one conditional write: the link as it now
-    stands, or None when it was claimed, withdrawn or ended first."""
+    stands, or None when it was claimed, withdrawn or ended first. A claim for an organization
+    still to be made says so (``new_organization``), so only it may make one on a retry."""
+    claim = {"at": now(), "by_user_id": caller.id, "by_email": caller_email,
+             "organization_id": organization_id}
+    if new_organization:
+        claim["new_organization"] = True
     return approval_links_collection.find_one_and_update(
         _waiting({"id": link["id"], "redeemed": {"$exists": False}}),
-        {"$set": {"redeemed": {
-            "at": now(), "by_user_id": caller.id, "by_email": caller_email,
-            "organization_id": organization_id}}},
+        {"$set": {"redeemed": claim}},
         projection={"_id": 0}, return_document=ReturnDocument.AFTER,
     )
 
@@ -281,9 +285,10 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
             organization_name: Any) -> Dict[str, Any]:
     """Make the claimed organization when it does not exist yet, and approve it.
 
-    The claim names the target and its redeemer. Another account's finish, an organization that
-    is already approved, and a link gone since are each ``LINK_ENDED``. The target deleted since
-    the claim is 404 and leaves the link claimed.
+    The claim names the target and its redeemer, and whether the target was still to be made.
+    Another account's finish, an organization that is already approved, and a link gone since are
+    each ``LINK_ENDED``. An existing target deleted since the claim is 404, leaves the link
+    claimed and makes nothing, whatever name the retry carries.
     """
     claim = (link or {}).get("redeemed")
     if not claim or claim.get("by_user_id") != caller.id:
@@ -291,6 +296,8 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
     org_id = claim["organization_id"]
     org = OrgsApi.get_organization(org_id)
     if org is None:
+        if not claim.get("new_organization"):
+            raise NotFoundError(ORGANIZATION_NOT_FOUND)
         if not isinstance(organization_name, str) or not organization_name.strip():
             raise NotFoundError(ORGANIZATION_NOT_FOUND)
         name = OrgsApi.judged_new_name(caller.id, organization_name)
