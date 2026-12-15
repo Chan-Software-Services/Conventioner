@@ -2,18 +2,12 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/PaymentsView.vue
-  - front-end/src/utils/paymentsPage.ts
   - back-end/api/payments.py#market_payments
   - back-end/payments.py#market_summary
-verified: 2026-11-16
+  - front-end/src/utils/paymentsPage.ts
+  - front-end/src/views/PaymentsView.vue
 sources:
-  - T92
   - E44/F02/S01
-  - T263
-  - T284
-  - T335
-  - T421
 ---
 
 # Payments

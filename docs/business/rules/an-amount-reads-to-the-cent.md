@@ -2,20 +2,16 @@
 layer: business
 kind: rule
 describes:
-  - front-end/src/utils/pricing.ts#formatPrice
-  - front-end/src/utils/pricing.ts#priceText
+  - back-end/api/vendor_export.py#money_cell
+  - back-end/pricing.py#money_text
+  - back-end/tests/fixtures/money_texts.json
+  - front-end/src/utils/payments.ts#money
   - front-end/src/utils/pricing.ts#centsFromText
   - front-end/src/utils/pricing.ts#focusedAmountText
+  - front-end/src/utils/pricing.ts#formatPrice
   - front-end/src/utils/pricing.ts#leftAmountText
-  - front-end/src/utils/payments.ts#money
+  - front-end/src/utils/pricing.ts#priceText
   - front-end/src/utils/useAmountField.ts
-  - back-end/pricing.py#money_text
-  - back-end/api/vendor_export.py#money_cell
-  - back-end/tests/fixtures/money_texts.json
-verified: 2026-11-03
-sources:
-  - T191
-  - T203
 ---
 
 # An amount reads to the cent

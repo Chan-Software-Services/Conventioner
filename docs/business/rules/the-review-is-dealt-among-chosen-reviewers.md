@@ -2,31 +2,22 @@
 layer: business
 kind: rule
 describes:
-  - back-end/review_team.py
   - back-end/api/markets.py#choose_reviewers
   - back-end/api/markets.py#reviewer_candidate_ids
+  - back-end/review_team.py
   - back-end/review_team.py#deal_arrivals
-  - front-end/src/components/market/ReviewersPanel.vue
+  - back-end/review_team.py#deal_waiting
+  - front-end/src/components/market/ReviewerName.vue
   - front-end/src/components/market/ReviewerPicker.vue
+  - front-end/src/components/market/ReviewersPanel.vue
   - front-end/src/utils/personChoice.ts
   - front-end/src/utils/reviewTeam.ts
   - front-end/src/utils/reviewers.ts
-  - front-end/src/components/market/ReviewerName.vue
-  - back-end/review_team.py#deal_waiting
-verified: 2026-11-24
 sources:
   - E38/F07
   - E38/F07/S01
   - E38/F07/S02
   - E38/F07/S03
-  - T180
-  - T181
-  - T204
-  - T270
-  - T263
-  - T411
-  - T484
-  - T452
 ---
 
 # The review is dealt among chosen reviewers

@@ -2,11 +2,10 @@
 layer: business
 kind: rule
 describes:
-  - back-end/essential_fields.py#REQUEST_KEY
   - back-end/api/markets.py#get_vendor_notes
-  - back-end/api/markets.py#save_vendor_note
   - back-end/api/markets.py#mark_vendor_request_handled
-verified: 2026-11-16
+  - back-end/api/markets.py#save_vendor_note
+  - back-end/essential_fields.py#REQUEST_KEY
 sources:
   - wayfinding/what-to-show-and-when/03
   - wayfinding/what-to-show-and-when/map

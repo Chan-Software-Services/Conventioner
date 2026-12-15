@@ -3,27 +3,13 @@ layer: implementation
 kind: testing
 describes:
   - front-end/playwright.config.ts
-  - scripts/seed_fixture.sh
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
-verified: 2026-11-26
+  - scripts/seed_fixture.sh
 sources:
   - E34/F03/S02
   - E35/F02/S01
-  - T47
-  - T74
   - E41/F01/S01
-  - T200
-  - T205
-  - T263
-  - T284
-  - T311
-  - T317
-  - T381
-  - T375
-  - T349
-  - T510
-  - T612
 ---
 
 # Testing Conventioner

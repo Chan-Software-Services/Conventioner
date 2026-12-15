@@ -4,10 +4,6 @@ kind: adr
 describes:
   - back-end/error_tracking.py
   - front-end/src/utils/errorTrackingClient.ts
-verified: 2026-11-25
-sources:
-  - T255
-  - T584
 status: accepted
 ---
 

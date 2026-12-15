@@ -2,13 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - front-end/src/utils/useSubmit.ts
-  - front-end/src/utils/useDialogSubmit.ts
   - front-end/src/components/AppDialog.vue
-verified: 2026-11-17
-sources:
-  - T277
-  - T411
+  - front-end/src/utils/useDialogSubmit.ts
+  - front-end/src/utils/useSubmit.ts
 status: accepted
 ---
 

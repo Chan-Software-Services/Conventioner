@@ -5,7 +5,6 @@ describes:
   - back-end/api/markets.py#save_plan
   - back-end/market_documents.py#market_serves_applicants
   - front-end/src/components/elements/ElementIntakeMode.vue
-verified: 2026-11-26
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/v0-1-0/06
@@ -18,9 +17,6 @@ sources:
   - E31/F03/S04
   - E32/F02
   - E03
-  - T202
-  - T263
-  - T274
 ---
 
 # Intake mode decides how vendors arrive

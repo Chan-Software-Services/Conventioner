@@ -4,18 +4,12 @@ kind: testing
 describes:
   - scripts/seed_fixture.sh
   - scripts/seed_walk_market.sh
-verified: 2026-11-25
 sources:
   - E26
   - E41/F01/S01
   - E40/F02/S01
   - E38/F06/S01
-  - T148
-  - T169
   - E38/F14/S02
-  - T176
-  - T263
-  - T201
 ---
 
 # Walking the flows

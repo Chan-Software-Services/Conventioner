@@ -4,10 +4,6 @@ kind: adr
 describes:
   - .github/workflows/promote.yml
   - scripts/promote_check.py
-verified: 2026-11-23
-sources:
-  - T317
-  - T567
 status: accepted
 ---
 

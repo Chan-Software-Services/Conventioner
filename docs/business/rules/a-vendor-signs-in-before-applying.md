@@ -2,25 +2,19 @@
 layer: business
 kind: rule
 describes:
-  - back-end/utils/application_token.py
+  - back-end/api/applicant_auth.py#_send_code_email
   - back-end/api/applicant_auth.py#request_login_code
-  - back-end/api/applicant_auth.py#verify_login_code
   - back-end/api/applicant_auth.py#resume_sign_in
   - back-end/api/applicant_auth.py#sign_out
-  - back-end/api/applicant_auth.py#_send_code_email
+  - back-end/api/applicant_auth.py#verify_login_code
   - back-end/api/applicants.py#save_applicant_application
   - back-end/sign_in_limits.py
-verified: 2026-12-15
+  - back-end/utils/application_token.py
 sources:
   - E26/F07/S01
   - E32/F03/S02
   - bug/6
   - E38/F07/S03
-  - T202
-  - T251
-  - T273
-  - T318
-  - T539
 ---
 
 # A vendor signs in before they have applied

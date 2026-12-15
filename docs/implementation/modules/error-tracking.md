@@ -4,17 +4,13 @@ kind: module
 describes:
   - back-end/error_tracking.py
   - back-end/tests/test_the_error_tracker_is_sent_no_value.py
-  - front-end/src/utils/errorTracking.ts
-  - front-end/src/utils/errorTrackingClient.ts
-  - front-end/src/__tests__/theErrorTrackerIsSentNoValue.test.ts
-  - front-end/src/__tests__/theBuildChecksItsErrorTrackerDsn.test.ts
-  - front-end/src/__tests__/theErrorTrackerNeverShipsWithoutADsn.test.ts
   - front-end/src/__tests__/aPolicyViolationReachesTheErrorTracker.test.ts
   - front-end/src/__tests__/support/recordedEnvelopes.ts
-verified: 2026-11-25
-sources:
-  - T255
-  - T584
+  - front-end/src/__tests__/theBuildChecksItsErrorTrackerDsn.test.ts
+  - front-end/src/__tests__/theErrorTrackerIsSentNoValue.test.ts
+  - front-end/src/__tests__/theErrorTrackerNeverShipsWithoutADsn.test.ts
+  - front-end/src/utils/errorTracking.ts
+  - front-end/src/utils/errorTrackingClient.ts
 ---
 
 # Error tracking

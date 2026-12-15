@@ -2,12 +2,8 @@
 layer: implementation
 kind: adr
 describes:
-  - front-end/scripts/design-md.ts
   - front-end/scripts/design-md-content.ts
-verified: 2026-11-25
-sources:
-  - T512
-  - T582
+  - front-end/scripts/design-md.ts
 status: accepted
 ---
 

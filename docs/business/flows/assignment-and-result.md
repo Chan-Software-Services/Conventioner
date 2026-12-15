@@ -2,11 +2,10 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/components/market/MarketAssignmentTab.vue
   - front-end/src/components/ResultSummary.vue
   - front-end/src/components/application/PublishResults.vue
+  - front-end/src/components/market/MarketAssignmentTab.vue
   - front-end/src/utils/download.ts
-verified: 2026-11-14
 sources:
   - brain-dump/2026-10-19#16
   - brain-dump/2026-10-19#18
@@ -32,24 +31,10 @@ sources:
   - E28/F02/S01
   - E35/F03/S01
   - E35/F03/S02
-  - T15
   - E38/F08/S01
   - E38/F08/S02
   - E38/F05/S01
-  - T139
-  - T142
-  - T180
   - E38/F15/S04
-  - T221
-  - T224
-  - T253
-  - T263
-  - T284
-  - T277
-  - T316
-  - T411
-  - T466
-  - T469
 ---
 
 # The assignment and its result

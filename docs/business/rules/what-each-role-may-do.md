@@ -2,28 +2,26 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/markets.py#role_action_refusals
+  - back-end/api/market_actions.py
+  - back-end/api/markets.py#invite_to_market
   - back-end/api/markets.py#read_only_reason
+  - back-end/api/markets.py#role_action_refusals
+  - back-end/tests/test_a_chosen_reviewer_decides.py
+  - back-end/tests/test_an_organizations_admins_run_its_markets.py
+  - back-end/tests/test_changing_a_verdict_is_its_own_row.py
+  - back-end/tests/test_the_market_keeps_its_own_rows.py
+  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
+  - back-end/tests/test_undoing_a_verdict.py
+  - back-end/tests/test_what_a_role_may_change.py
+  - back-end/utils/identity.py
   - front-end/src/utils/marketActions.ts
   - front-end/src/utils/permissions.ts
-  - back-end/api/markets.py#invite_to_market
-  - back-end/api/market_actions.py
-  - back-end/tests/test_what_a_role_may_change.py
-  - back-end/tests/test_an_organizations_admins_run_its_markets.py
-  - back-end/utils/identity.py
-  - back-end/tests/test_the_market_keeps_its_own_rows.py
-  - back-end/tests/test_changing_a_verdict_is_its_own_row.py
-  - back-end/tests/test_a_chosen_reviewer_decides.py
-  - back-end/tests/test_undoing_a_verdict.py
-  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
-verified: 2026-11-25
 sources:
   - brain-dump/2026-10-19#22
   - E26/F08/S01
   - E34/F01/S01
   - bug/37
   - E07
-  - T15
   - decision/2026-10-20
   - E39/F01/S01
   - E39/F01/S02
@@ -36,20 +34,10 @@ sources:
   - E39/F02/S01
   - E44/F01/S01
   - E44/F01/S02
-  - T142
   - E38/F07/S03
   - E38/F10/S01
   - E38/F12/S01
   - E38/F15/S04
-  - T181
-  - T217
-  - T263
-  - T283
-  - T274
-  - T318
-  - T315
-  - T422
-  - T496
 ---
 
 # What each role may do
