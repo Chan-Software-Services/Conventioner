@@ -30,7 +30,7 @@ The screen is [`ConnectAppView.vue`](../../../front-end/src/views/ConnectAppView
 Conventioner reads the document, checks that the address the app wants the answer sent to is one the document registered, keeps the request for ten minutes and sends the browser to the consent screen, `/connect/<id>`, one of the addresses [that are not a market's](../../implementation/conventions/every-market-page-has-an-address.md).
 The organizer signs in as themselves, as for every page of the app, and answers once; the app gets a code and no password.
 Nothing starts without `API_URL` set: a Conventioner without it answers the app that connected apps are not set up.
-With the answer the app trades its code, once, for an access token and a refresh token, and is connected: it acts as the organizer, and only while the organizer's account exists and holds the login id the connection was made under.
+With the answer the app trades its code, once, for an access token, and for a refresh token too when it asked for the `offline_access` scope, and is connected: it acts as the organizer, and only while the organizer's account exists and holds the login id the connection was made under.
 The organizer ends a connection by disconnecting it on [the Connected apps page](#q6-the-connected-apps-page), and every connection ends when they use Sign out everywhere, reset their password or delete their account ([accounts](accounts.md)).
 The back end's side of it is [the connected apps module](../../implementation/modules/connected-apps.md)'s, and what it keeps is [the stored shapes](../../implementation/data/connected-apps.md)'.
 
@@ -54,7 +54,7 @@ Covered by:
 2. Expect "Reading the connection request…", then the heading "Connect Claude to Conventioner" with the app's own name.
 3. Under it, "Claude comes from claude.example and will return you to claude.example." with the host of the address its details came from and the host the answer returns to, so a lookalike can be told from the real app.
 4. Then what it may do: "Read your markets: their setup, application form and where each stands", and, only when the app asked to change things, a ticked box "Make changes to your markets: create a market, set it up, write its form and open applications".
-5. Then "It acts as you, wherever you have access:" and the organizations it will reach, by name in order, and "It never reads applicants' names, addresses or answers."
+5. Then "It acts as you, wherever you have access:" and the organizations it will reach, by name in order, or, for an organizer in none, "It acts as you, and you are in no organization yet, so there is nothing for it to reach."; and "It never reads applicants' names, addresses or answers."
 6. "Allow" and "Cancel".
 
 The page fits a phone: nothing scrolls sideways, and each button is a 44px target.
@@ -80,7 +80,8 @@ Only the scopes the app asked, and the organizer allowed, are given.
 
 **Status:** Works (`theConsentScreen.test.ts`).
 
-- A request already answered, left past ten minutes, never made, or on a Conventioner without the connector says "This connection request has ended. Start again from the app." with "Go to your markets".
+- A request already answered, left past ten minutes or never made says "This connection request has ended. Start again from the app." with "Go to your markets".
+- A Conventioner without the connector says "Connected apps are not set up on this Conventioner." in the same place.
 - An answer pressed on a request that ended meanwhile, as in a second tab, says the same where the buttons were.
 - A request that cannot be read says "Could not read this connection request." with "Try again".
 - An answer that cannot be sent says "Your answer was not sent." under the buttons, which stay to answer again.

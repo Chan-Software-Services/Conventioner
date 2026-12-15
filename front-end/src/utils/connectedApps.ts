@@ -66,6 +66,8 @@ export const READ_LINE = 'Read your markets: their setup, application form and w
 export const CHANGE_LINE =
   'Make changes to your markets: create a market, set it up, write its form and open applications';
 export const ACTS_AS_YOU = 'It acts as you, wherever you have access:';
+export const ACTS_AS_YOU_IN_NONE =
+  'It acts as you, and you are in no organization yet, so there is nothing for it to reach.';
 export const NEVER_READS = "It never reads applicants' names, addresses or answers.";
 
 export const NOT_ANSWERED = 'Your answer was not sent.';

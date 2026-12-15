@@ -227,7 +227,7 @@ def test_the_boot_refuses_to_start_when_they_cannot_be_built(monkeypatch, caplog
     assert refusal.value.__cause__ is None
 
 
-def test_the_boot_builds_the_expiry_index_of_the_authorization_requests(monkeypatch):
+def test_the_boot_builds_the_indexes_of_the_authorization_requests(monkeypatch):
     collection = Indexes()
     monkeypatch.setattr(ClientDocuments, "documents_collection", Indexes())
     monkeypatch.setattr(Consent, "requests_collection", collection)
@@ -236,6 +236,7 @@ def test_the_boot_builds_the_expiry_index_of_the_authorization_requests(monkeypa
 
     assert collection.built == [
         ([("expires_at", 1)], {"expireAfterSeconds": 0, "name": "connected_app_request_expires_at"}),
+        ([("code_hash", 1)], {"name": "connected_app_request_code"}),
     ]
 
 

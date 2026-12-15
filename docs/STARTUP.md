@@ -81,7 +81,7 @@ The easiest way to get started is using Docker Compose:
    services:
      frontend:
        ports: !override
-         - "5173:5173"
+         - '5173:5173'
    ```
 
    The front end proxies `/api` to the back end inside Docker, so the front end's port is enough.

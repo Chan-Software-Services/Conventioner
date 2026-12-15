@@ -125,10 +125,13 @@ describe('the consent screen', () => {
     );
   });
 
-  it('lists no organization for an organizer in none, and still says the line', async () => {
+  it('says an organizer in no organization has none for it to reach, and still says the line', async () => {
     const wrapper = await open(READS_ONLY);
 
-    expect(wrapper.findAll('[data-testid="connect-organizations"] li')).toHaveLength(0);
+    expect(text(wrapper, 'connect-acts-as-you')).toBe(
+      'It acts as you, and you are in no organization yet, so there is nothing for it to reach.',
+    );
+    expect(wrapper.find('[data-testid="connect-organizations"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="connect-never-reads"]').exists()).toBe(true);
   });
 

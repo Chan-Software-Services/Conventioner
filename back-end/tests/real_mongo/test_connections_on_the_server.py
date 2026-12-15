@@ -3,6 +3,7 @@ server stores, one connection from two exchanges of one code at once, and one ro
 refreshes of one token at once, the other ending the connection."""
 import pytest
 
+from connected_apps import store
 from connection_helpers import (
     API_URL, FRONTEND_URL, allowed_code, exchange, refresh)
 from real_mongo import harness
@@ -27,8 +28,15 @@ def _indexes(collection):
     return collection.index_information()
 
 
-def test_the_connections_are_indexed_and_expire_on_their_own(connector):
+def test_the_connections_are_indexed_and_expire_on_their_own(connector, connected_app_requests):
+    requests = connected_app_requests
     _browser, _client, connections, tokens = connector
+
+    held = _indexes(requests)
+    assert held["connected_app_request_expires_at"]["key"] == [("expires_at", 1)]
+    assert held["connected_app_request_expires_at"]["expireAfterSeconds"] == 0
+    assert held["connected_app_request_code"]["key"] == [("code_hash", 1)]
+    assert "expireAfterSeconds" not in held["connected_app_request_code"]
 
     held = _indexes(connections)
     assert held["connected_app_refresh_expires_at"]["key"] == [("refresh_expires_at", 1)]
@@ -54,9 +62,10 @@ def test_two_exchanges_of_one_code_at_once_make_one_connection(connector):
     assert sorted(a.status_code for a in answers) == [200, 400]
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
-    assert connections.count_documents({}) == 1
-    # The one connection holds its access and refresh token, and no more.
-    assert tokens.count_documents({}) == 2
+    # The one connection holds its access and refresh token, and no more; unless the refused
+    # exchange read the code as used after the winner recorded its connection, which then ends it
+    # with its tokens, as a replayed code does. Never two connections, never a token left over.
+    assert (connections.count_documents({}), tokens.count_documents({})) in {(1, 2), (0, 0)}
 
 
 def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(connector):
@@ -71,8 +80,11 @@ def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(c
     assert sorted(a.status_code for a in answers) == [200, 400]
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
-    # The winner's new pair is gone with the connection: the replay ended it.
+    # The replay ended the connection. The winner's new pair is gone with it, unless the winner
+    # issued it after the connection ended: a token whose connection is gone speaks for no one, and
+    # its TTL removes it.
     assert connections.count_documents({}) == 0
-    assert tokens.count_documents({}) == 0
+    assert tokens.count_documents({}) in {0, 2}
     winner = next(a for a in answers if a.status_code == 200).get_json()
+    assert store.check(winner["access_token"]) is None
     assert refresh(new_client(), winner["refresh_token"]).status_code == 400

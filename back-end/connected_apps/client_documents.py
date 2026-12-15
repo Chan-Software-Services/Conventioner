@@ -11,9 +11,9 @@ server fetch any address they like. ``read`` therefore treats the address as hos
 - the connection is made to the address that was vetted, with the host name only for TLS (the
   certificate is checked against it) and for ``Host``, so a second resolution cannot swap it;
 - no redirect is followed, the answer must be a 200 of a JSON type, uncompressed, of at most
-  64 KiB, and the whole fetch (connecting, the TLS handshake's operations, the headers and the body)
-  has 5 seconds, a deadline each read is given what is left of, so an app that drips bytes cannot
-  hold a worker;
+  64 KiB, and the whole fetch (resolving the host, connecting, the TLS handshake's operations, the
+  headers and the body) has 5 seconds, a deadline each step is given what is left of, so a host
+  that drips bytes or a name server that stalls cannot hold a worker;
 - the document is validated down to the three things a consent screen shows, and a document that
   fails any rule is refused, never cached, and not repeated in the refusal.
 
@@ -35,6 +35,7 @@ import logging
 import re
 import socket
 import ssl
+import threading
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -194,12 +195,34 @@ def _public(address) -> bool:
     return all(_public(each) for each in embedded)
 
 
-def _resolve(host: str, port: int) -> List[str]:
+def _lookup(host: str, port: int, deadline: "_Deadline"):
+    """``socket.getaddrinfo`` for ``host``, given what is left of the deadline.
+
+    The resolver takes no timeout, so it runs on a thread the request waits for only that long: a
+    name server that answers slowly ends the fetch at the deadline, not at the resolver's own retries.
+    The thread is a daemon and finishes alone when the resolver does.
+    """
+    outcome: Dict[str, Any] = {}
+
+    def resolve() -> None:
+        try:
+            outcome["found"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except (OSError, UnicodeError):
+            outcome["failed"] = True
+
+    worker = threading.Thread(target=resolve, name="client-document-resolve", daemon=True)
+    worker.start()
+    worker.join(deadline.left())
+    if worker.is_alive():
+        raise _refuse("The client did not answer in time.")
+    if "found" not in outcome:
+        raise _refuse("The client's host does not resolve.")
+    return outcome["found"]
+
+
+def _resolve(host: str, port: int, deadline: "_Deadline") -> List[str]:
     """Every address ``host`` resolves to, each of them public, or a refusal."""
-    try:
-        found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except (OSError, UnicodeError):
-        raise _refuse("The client's host does not resolve.") from None
+    found = _lookup(host, port, deadline)
     addresses: List[str] = []
     for entry in found:
         text = entry[4][0]
@@ -395,7 +418,7 @@ def _fetch(client_id: str) -> Tuple[bytes, Dict[str, List[str]]]:
     deadline = _Deadline(FETCH_SECONDS)
     parts = urlsplit(client_id)
     host = parts.hostname
-    addresses = _resolve(host, 443)
+    addresses = _resolve(host, 443, deadline)
     sock = _connect(addresses, 443, host, deadline)
     try:
         reader = _Reader(sock, deadline)

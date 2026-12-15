@@ -22,6 +22,7 @@ import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage, getApiErrorStatus } from '@/utils/api';
 import {
   ACTS_AS_YOU,
+  ACTS_AS_YOU_IN_NONE,
   allowConnection,
   CHANGE_LINE,
   connectHeading,
@@ -148,8 +149,14 @@ const busy = computed(() => answer.sending.value || leaving.value);
         </li>
       </ul>
 
-      <p class="connect-text connect-acts" data-testid="connect-acts-as-you">{{ ACTS_AS_YOU }}</p>
-      <ul class="connect-organizations" data-testid="connect-organizations">
+      <p class="connect-text connect-acts" data-testid="connect-acts-as-you">
+        {{ connection.organizations.length ? ACTS_AS_YOU : ACTS_AS_YOU_IN_NONE }}
+      </p>
+      <ul
+        v-if="connection.organizations.length"
+        class="connect-organizations"
+        data-testid="connect-organizations"
+      >
         <li v-for="name in connection.organizations" :key="name">{{ name }}</li>
       </ul>
       <p class="connect-text" data-testid="connect-never-reads">{{ NEVER_READS }}</p>

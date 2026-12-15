@@ -143,7 +143,9 @@ A connected app names itself by the address of its own document, and the request
   Loopback, private, link-local, multicast, unspecified, reserved, carrier-grade (`100.64.0.0/10`) and site-local addresses are refused, and so is an IPv4-mapped, 6to4 or NAT64 address that embeds one; a name that gives one public and one private address is refused whole.
 - **The connection is made to the address that was vetted**, with the host name only for the certificate check and SNI and for `Host`, so a second resolution cannot swap what was vetted.
 - **No redirect is followed, and only a 200 of a JSON type with no content encoding is read**, of at most 64 KiB.
-- **The whole fetch has 5 seconds**, and every read is given what is left of them, so a host that drips bytes cannot hold a worker; the TLS handshake is bounded per operation, which is a residual.
+- **The whole fetch has 5 seconds**, the resolution of the host included, and every step is given what is left of them, so a host that drips bytes or a name server that stalls cannot hold a worker.
+  The resolver takes no timeout, so it runs on a daemon thread the request waits for only that long; the thread ends when the resolver does.
+  The TLS handshake is bounded per operation, which is a residual.
 - **The document is validated down to what a consent screen shows**: its `client_id` is the address it was fetched from, a name of 1 to 100 characters with the control and format characters dropped, 1 to 20 redirect addresses that are `https://` or loopback `http://`, no client secret method but `none`, and `authorization_code` among its grant types.
   A refusal names the rule's kind, never the document's words, and is not cached.
 - **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).

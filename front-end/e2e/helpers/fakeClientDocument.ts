@@ -46,8 +46,3 @@ export function seedFakeClientDocument(app: FakeClientDocument = EXAMPLE_ASSISTA
       `{ upsert: true })`,
   );
 }
-
-/** The app's document is gone, as when its address stops serving one. */
-export function removeFakeClientDocument(clientId: string = FAKE_CLIENT_ID): void {
-  mongoEval(`db.fake_client_documents.deleteOne({ _id: ${JSON.stringify(clientId)} })`);
-}

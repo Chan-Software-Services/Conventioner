@@ -42,6 +42,7 @@ from db_config import get_database
 REQUESTS_COLLECTION = "connected_app_requests"
 EXPIRES_AT_FIELD = "expires_at"
 EXPIRY_INDEX = "connected_app_request_expires_at"
+CODE_INDEX = "connected_app_request_code"
 
 ASKED = "asked"
 ALLOWED = "allowed"
@@ -58,11 +59,13 @@ requests_collection = get_database()[REQUESTS_COLLECTION]
 
 
 class ConnectedAppRequestIndexError(Exception):
-    """The TTL index on ``connected_app_requests`` could not be built."""
+    """The indexes on ``connected_app_requests`` could not be built."""
 
 
 def ensure_connected_app_request_indexes() -> None:
-    """Build the TTL index that removes a request once it has expired.
+    """Build the TTL index that removes a request once it has expired, and the index on ``code_hash``.
+
+    The exchange of a code and a replay of one look a request up by its code's hash.
 
     Raises ``ConnectedAppRequestIndexError`` when it cannot; ``app.py``'s boot refuses to start on it.
     """
@@ -70,12 +73,13 @@ def ensure_connected_app_request_indexes() -> None:
         requests_collection.create_index(
             [(EXPIRES_AT_FIELD, 1)], expireAfterSeconds=0, name=EXPIRY_INDEX,
         )
+        requests_collection.create_index([("code_hash", 1)], name=CODE_INDEX)
     except PyMongoError as exc:
         # The driver's message is not repeated, nor kept as the cause, as the other boot checks do.
         raise ConnectedAppRequestIndexError(
             f"Could not build the indexes on {REQUESTS_COLLECTION} "
-            f"({type(exc).__name__}, code {getattr(exc, 'code', None)}): without it an expired "
-            f"request is never removed."
+            f"({type(exc).__name__}, code {getattr(exc, 'code', None)}): without them an expired "
+            f"request is never removed and a code is found by a scan."
         ) from None
 
 

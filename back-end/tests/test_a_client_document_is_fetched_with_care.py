@@ -10,6 +10,8 @@ vetting, the HTTP request and its parsing, runs as it does in production.
 """
 import json
 import socket
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -465,6 +467,26 @@ class TestFiveSecondsForTheWholeFetch:
         network.serves([(2.0, head + b"\r\n\r\n"), (2.0, body)])
         assert ClientDocuments.read(URL)["client_name"] == "Claude"
         assert network.clock == 4.0
+
+    def test_refuses_a_name_server_that_does_not_answer_in_time(self, network, monkeypatch):
+        # The resolution of the client id's host is part of the fetch: a resolver that holds on
+        # past the deadline must not hold the request (and its worker) with it.
+        monkeypatch.setattr(ClientDocuments, "FETCH_SECONDS", 0.3)
+        network.serves(reply(a_document()))
+        release = threading.Event()
+
+        def stalled(host, port, *args, **kwargs):
+            release.wait(10)
+            return network._getaddrinfo(host, port)
+
+        monkeypatch.setattr(socket, "getaddrinfo", stalled)
+        began = time.monotonic()
+        try:
+            refused()
+            assert time.monotonic() - began < 2.0
+            assert network.connections == []
+        finally:
+            release.set()
 
     def test_refuses_an_answer_that_never_starts(self, network):
         network.serves([(30.0, reply(a_document()))])

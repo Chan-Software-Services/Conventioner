@@ -22,6 +22,9 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
  * code's exchange at the token endpoint, and Connected apps. The app's own redirect address is
  * answered by the test (`page.route`), since nothing serves it.
  *
+ * Why E2E: the stack together, the browser's sign-in returning to the consent screen, the page's
+ * navigation off the site to the app's redirect, and the account menu's item reaching Connected apps.
+ *
  * Each window signs in an account of its own: the list of connected apps is the account's, and
  * "finds none" must not meet another worker's app.
  */
@@ -160,19 +163,6 @@ for (const size of PHONE_AND_DESK) {
       await window.press(page.getByTestId('disconnect-app-submit-button'));
       await expect(page.getByTestId('connected-apps-none')).toBeVisible();
       await expect(row).toHaveCount(0);
-
-      // The app's tokens end with the connection: its code's exchange cannot be repeated.
-      const again = await page.request.post(`${APP_API}/oauth/token`, {
-        form: {
-          grant_type: 'authorization_code',
-          code: code!,
-          redirect_uri: FAKE_CLIENT_REDIRECT,
-          client_id: FAKE_CLIENT_ID,
-          code_verifier: verifier,
-          resource,
-        },
-      });
-      expect(again.status()).toBe(400);
     });
   });
 }

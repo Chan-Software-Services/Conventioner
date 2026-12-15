@@ -37,7 +37,7 @@ One document is an app's request for an organizer's consent, kept from the momen
   An allowed request also holds `granted_scopes`, `login_id`, and `code_expires_at`, 60 seconds on.
   The code is kept as its SHA-256 hash only, as the request id is.
 
-**The index `connected_app_request_expires_at`** is a TTL index on `expires_at` that removes a request once it is past it; `ensure_connected_app_request_indexes` builds it, `verify_connected_app_indexes` ([`app.py`](../../../back-end/app.py)) calls it at boot, and a process that cannot build it logs the error's class and code and refuses to start.
+**Two indexes** are built at boot: `connected_app_request_expires_at`, a TTL index on `expires_at` that removes a request once it is past it, and `connected_app_request_code` on `code_hash`, which the exchange of a code and the check for a replayed one read by; `ensure_connected_app_request_indexes` builds them, `verify_connected_app_indexes` ([`app.py`](../../../back-end/app.py)) calls it at boot, and a process that cannot build them logs the error's class and code and refuses to start.
 Reads ignore a request past `expires_at` whether or not the index has removed it yet.
 
 **An answer is one conditional write.**
