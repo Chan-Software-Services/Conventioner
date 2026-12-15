@@ -16,7 +16,7 @@ describes:
   - back-end/tests/test_the_history.py
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/migrations/history_follows_location_swap.py
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - wayfinding/readable-journey/08
   - E40/F01/S01
@@ -431,6 +431,12 @@ One block per action, in the order its constants stand in `history.py`; a new ki
   - Detail: `role` and `source` (`built-in` or `organization`)
 - `permission_table_reset`: every row of the default returned to its built-in default, one entry for the one act
   - Detail: by row id, every row it returned, each its `role` and `source` before and after
+
+**`approve-organization`**
+
+- `approved`, `revoked`: the organization approved to create markets, or its approval revoked ([only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md), [organization approval](../modules/organization-approval.md))
+  - Detail: `via`: `site_admin`, `link`, `created_by_site_admin`, `existing` or `operator`
+  - Actor: only for `via: link`, the club member who redeemed the link; any other approval has none, since the site admin is no member of the organization
 
 [`back-end/tests/test_the_organizations_history.py`](../../../back-end/tests/test_the_organizations_history.py) makes each change and asserts its one entry (a template's in [`back-end/tests/test_floorplan_template_access.py`](../../../back-end/tests/test_floorplan_template_access.py)), and fails on a write route under `/organizations` or `/floorplans/templates` that neither records nor says why not; creating an organization and deleting one record nothing.
 

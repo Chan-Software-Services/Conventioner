@@ -35,6 +35,7 @@ One line per node, sorted by file name.
 - [The ceiling on dates per vendor](max-assignments-ceiling.md) - `max_assignments_per_vendor` is the only ceiling, with no hidden default
 - [Needs follow-up](needs-follow-up.md) - a stored status with an owner, out of the queue, blocking assignment like an undecided application
 - [No question is inferred required](no-question-is-inferred-required.md) - a market started from a CSV proposes every question optional; only the organizer marks one required
+- [Only an approved organization creates markets](only-an-approved-organization-creates-markets.md) - a market is created only in an organization the site admin approved; revoking stops new markets and nothing else; each change is in the organization's history
 - [Priority and tie-breaks](priority-and-tie-breaks.md) - the order of turns: fewest dates, the organizer's rules, most constrained, earliest, address
 - [Publish results waits for the allocation](publish-results-waits-for-the-allocation.md) - a market publishes in assignment once a current run is stored, which settles it
 - [Review highlights](review-highlights.md) - the market marks the answers a reviewer reads first; on the market, never the form, so they change after it locks

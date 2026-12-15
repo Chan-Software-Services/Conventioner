@@ -17,6 +17,24 @@ It gives nothing until someone signed in with that address accepts it, and it en
 _Avoid_: pending member, pending role
 See [A person accepts before they join](docs/business/rules/a-person-accepts-before-they-join.md).
 
+**Approved organization**:
+An organization that may create markets; Conventioner's site admin approves it, by an approval link, by hand, or by creating it.
+_Avoid_: Verified organization, licensed
+See [Only an approved organization creates markets](docs/business/rules/only-an-approved-organization-creates-markets.md).
+
+**Approval link**:
+A one-time link, made by the site admin, that approves one organization its redeemer owns or administers, within 14 days.
+_Avoid_: Invite link (an invitation's word), API key
+
+**Site admin**:
+The person who runs Conventioner itself, named by the deployment, who approves organizations and makes approval links.
+_Avoid_: Superuser, operator (someone running a script)
+See [Organization approval](docs/implementation/modules/organization-approval.md#the-site-admin).
+
+**Usage limit**:
+A quota on what an organization or a market may hold, or a daily cap on a costly run, the same for every organization.
+_Avoid_: Rate limit (the sign-in's)
+
 **Organizer**:
 A person acting on behalf of an organization. The authenticated user of the main application.
 _Avoid_: Admin, owner (both name specific roles within an organization, not the general actor)

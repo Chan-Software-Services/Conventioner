@@ -37,7 +37,7 @@ describes:
   - back-end/app.py#browser_identifier
   - back-end/tests/test_a_changed_network_keeps_the_session.py
   - front-end/vite.config.ts#assertHumanCheckSiteKey
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T74
   - T109
@@ -78,6 +78,9 @@ A requirement with nothing behind it teaches operators to work around the check.
 `TRUSTED_PROXY_HOPS` ([`utils/proxy.py`](../../../back-end/utils/proxy.py)) is required because `request.remote_addr` is the address the applicant's and the organizer's sign-in limits count each caller by, and the one the human check hands Cloudflare as Turnstile's `remoteip` ([`utils/captcha.py`](../../../back-end/utils/captcha.py)).
 The sign-in limits count each caller by the same address (`sign_in_limits.caller()`, [a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)), so a wrong hop count would put every applicant, and every organizer, behind one caller's limit.
 Make a requirement follow its caller, not the module it was first written for.
+
+**`SITE_ADMIN_EMAILS` is optional, but a bad entry stops the boot.**
+Unset or empty it names no site admin, so every `/site-admin/` route refuses everyone; an entry that is not an address refuses the boot, naming its position and never its text, since a typo that silently named nobody would leave the approval of organizations with no one able to do it ([organization approval](../modules/organization-approval.md#the-site-admin), [the deploy checklist](../../RELEASING.md)).
 
 **The human check is one function, and it lets a request through only when Cloudflare cannot answer.**
 `captcha_passes(token, action)` ([`utils/captcha.py`](../../../back-end/utils/captcha.py)) posts the token to Turnstile's siteverify with `TURNSTILE_SECRET_KEY` and passes only on `success` with the action the route asks (`sign-up`, `sign-in` or `vendor-sign-in`), so a token made on one form is refused on another.

@@ -1,7 +1,7 @@
 ---
 layer: business
 kind: concept
-verified: 2026-11-11
+verified: 2026-12-15
 ---
 
 # Organization and roles
@@ -17,6 +17,7 @@ Adding a person and removing one is each one write that lands only while the pla
 - [What each role may do](../rules/what-each-role-may-do.md): Viewer reads, Editor works on the market, Admin moves and publishes.
 - [When an organization may be deleted](../rules/when-an-organization-may-be-deleted.md): its drafts and archived markets go with it, refused while one is mid-lifecycle.
 - [An archived market is read-only](../rules/an-archived-market-is-read-only.md): roles on an archived market still change, since they are not the record.
+- [Only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md): the site admin approves an organization, by hand, by an approval link or by creating it.
 
 ## Flows
 
@@ -29,6 +30,7 @@ Adding a person and removing one is each one write that lands only while the pla
 ## Implementation
 
 - [The organization document, and roles](../../implementation/data/organization-document.md): organizations, a market's roles map, and what membership gives.
+- [Organization approval](../../implementation/modules/organization-approval.md): the field, its one writer, the gate on creating a market and the site admin's routes.
 - [The organization's people](../../implementation/modules/organization-people.md): the one writer of an organization's people, what each change may do, and a change that met another.
 - [Users, and the one spelling of an address](../../implementation/data/users-and-email.md): organizer accounts.
 - [Lookup indexes](../../implementation/data/lookup-indexes.md): the wildcards over an organization's people and a market's roles, and the organization's list indexes.
