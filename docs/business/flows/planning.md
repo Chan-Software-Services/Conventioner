@@ -2,9 +2,8 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/components/market/MarketPlanTab.vue
   - front-end/src/components/elements/ElementPricing.vue
-verified: 2026-11-12
+  - front-end/src/components/market/MarketPlanTab.vue
 sources:
   - wayfinding/the-order-of-the-work/02
   - wayfinding/the-order-of-the-work/03
@@ -24,17 +23,8 @@ sources:
   - bug/30
   - bug/38
   - E23/F02/S01
-  - T15
   - E43/F01/S01
   - E43/F01/S02
-  - T205
-  - T217
-  - T263
-  - T271
-  - T257
-  - T274
-  - T422
-  - T469
 ---
 
 # Planning the market

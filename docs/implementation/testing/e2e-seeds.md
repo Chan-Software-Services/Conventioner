@@ -2,39 +2,38 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/helpers/seeds.ts#loginViaApi
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
-  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
-  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
-  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
-  - front-end/e2e/helpers/seedAssignedMarket.ts
-  - front-end/e2e/helpers/seedPhaseMarket.ts
-  - front-end/e2e/helpers/seedDraftMarket.ts
-  - front-end/e2e/helpers/seedApplicantMarket.ts
-  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
-  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
-  - front-end/e2e/helpers/seedApplication.ts#insertApplications
-  - front-end/e2e/helpers/seedTheScreens.ts
-  - front-end/e2e/helpers/verifiedUser.ts
-  - front-end/e2e/helpers/backendScript.ts
   - back-end/create_test_user.py
-  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
+  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/grantMarketRole.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
-  - front-end/e2e/helpers/seedPeopleAtScale.ts
-  - front-end/e2e/helpers/seedMarketAtScale.ts
-  - front-end/e2e/helpers/seeds.ts#seedLayout
-  - front-end/e2e/helpers/seeds.ts#startLayout
-  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
-  - front-end/e2e/helpers/seeds.ts#recordCheckIns
-  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
-  - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
-  - front-end/e2e/helpers/grantMarketRole.ts
-verified: 2026-11-26
+  - front-end/e2e/helpers/seedApplicantMarket.ts
+  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
+  - front-end/e2e/helpers/seedApplication.ts#insertApplications
+  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
+  - front-end/e2e/helpers/seedAssignedMarket.ts
+  - front-end/e2e/helpers/seedDraftMarket.ts
+  - front-end/e2e/helpers/seedMarketAtScale.ts
+  - front-end/e2e/helpers/seedMarketDayMap.ts
+  - front-end/e2e/helpers/seedPeopleAtScale.ts
+  - front-end/e2e/helpers/seedPhaseMarket.ts
+  - front-end/e2e/helpers/seedTheScreens.ts
+  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
+  - front-end/e2e/helpers/seeds.ts#loginViaApi
+  - front-end/e2e/helpers/seeds.ts#recordCheckIns
+  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
+  - front-end/e2e/helpers/seeds.ts#seedLayout
+  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
+  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
+  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
+  - front-end/e2e/helpers/seeds.ts#startLayout
+  - front-end/e2e/helpers/verifiedUser.ts
 sources:
   - E02
   - E11/F01/S01
@@ -42,31 +41,9 @@ sources:
   - E31/F01/S01
   - E35/F02/S02
   - E36/F04/S02
-  - T15
-  - T45
-  - T79
   - E41/F01/S01
   - E43/F01/S03
-  - T142
-  - T148
   - E38/F12/S01
-  - T181
-  - T206
-  - T204
-  - T223
-  - T234
-  - T251
-  - T263
-  - T274
-  - T257
-  - T201
-  - T318
-  - T277
-  - T316
-  - T422
-  - T411
-  - T496
-  - T568
 ---
 
 # E2E seeds

@@ -2,13 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/api/door.py#set_self_check_in
   - back-end/api/attendance.py#record_check_out
   - back-end/api/attendance.py#undo_check_out
+  - back-end/api/door.py#set_self_check_in
   - back-end/datatypes.py#vendor_self_check_in_from_market_document
-verified: 2026-11-24
-sources:
-  - T496
 status: accepted
 ---
 

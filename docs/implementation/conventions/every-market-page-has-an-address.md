@@ -3,16 +3,15 @@ layer: implementation
 kind: convention
 describes:
   - front-end/src/router/index.ts
-  - front-end/src/utils/market.ts#marketPath
-  - front-end/src/utils/market.ts#resolutionPath
-  - front-end/src/utils/market.ts#openMarket
-  - front-end/src/views/MarketLanding.vue
-  - front-end/src/utils/vendorDrawer.ts
   - front-end/src/utils/market.ts#isHere
   - front-end/src/utils/market.ts#layoutPath
   - front-end/src/utils/market.ts#marketPagePath
+  - front-end/src/utils/market.ts#marketPath
+  - front-end/src/utils/market.ts#openMarket
+  - front-end/src/utils/market.ts#resolutionPath
   - front-end/src/utils/market.ts#vendorPagePath
-verified: 2026-11-25
+  - front-end/src/utils/vendorDrawer.ts
+  - front-end/src/views/MarketLanding.vue
 sources:
   - wayfinding/readable-journey/map
   - wayfinding/the-assignment-tab/01
@@ -28,13 +27,6 @@ sources:
   - E46/F01/S02
   - E44/F02/S01
   - E38/F13/S01
-  - T200
-  - T209
-  - T206
-  - T223
-  - T257
-  - T422
-  - T469
 ---
 
 # Every market page has an address

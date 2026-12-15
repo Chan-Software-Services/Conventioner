@@ -2,21 +2,20 @@
 layer: business
 kind: rule
 describes:
-  - back-end/market_documents.py#applicant_intake_market_by_slug
-  - back-end/market_documents.py#APPLICANT_SURFACE_PHASES
   - back-end/api/applicant_auth.py#request_login_code
   - back-end/api/applicant_auth.py#verify_login_code
-  - back-end/tests/test_applicant_intake_gate.py
-  - front-end/e2e/intake-mode.spec.ts
+  - back-end/market_documents.py#APPLICANT_SURFACE_PHASES
+  - back-end/market_documents.py#applicant_intake_market_by_slug
+  - back-end/market_documents.py#public_map_is_open
+  - back-end/market_documents.py#public_map_market_by_slug
   - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/tests/test_a_google_form_markets_page.py
-  - front-end/e2e/a-google-form-markets-vendor-page.spec.ts
-  - back-end/market_documents.py#public_map_market_by_slug
+  - back-end/tests/test_applicant_intake_gate.py
   - back-end/tests/test_the_public_map.py
+  - front-end/e2e/a-google-form-markets-vendor-page.spec.ts
+  - front-end/e2e/intake-mode.spec.ts
   - front-end/e2e/the-public-map.spec.ts
-  - back-end/market_documents.py#public_map_is_open
   - front-end/src/views/MarketPublicView.vue
-verified: 2026-11-26
 sources:
   - wayfinding/v0-1-0/06
   - wayfinding/v0-1-0/07
@@ -32,11 +31,6 @@ sources:
   - E03/F02
   - E03/F03
   - bug/20
-  - T202
-  - T263
-  - T422
-  - T469
-  - T539
 ---
 
 # A gated market answers as absent

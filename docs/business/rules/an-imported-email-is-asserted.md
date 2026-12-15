@@ -2,13 +2,11 @@
 layer: business
 kind: rule
 describes:
+  - back-end/api/added_vendors.py#add_vendor
   - back-end/csv_import.py#APPLICANT_EMAIL_TARGET
   - back-end/csv_import.py#_EMAIL_ADDRESS
-  - back-end/api/added_vendors.py#add_vendor
-verified: 2026-11-26
 sources:
   - E05
-  - T202
 ---
 
 # An imported email is asserted

@@ -2,56 +2,29 @@
 layer: implementation
 kind: testing
 describes:
-  - .github/workflows/test.yml
-  - .github/workflows/codeql.yml
-  - .github/dependabot.yml
-  - .no-mistakes.yaml
-  - scripts/nm-test.sh
-  - scripts/e2e-lock.sh
-  - scripts/image-tags.sh
-  - scripts/th-compose.sh
-  - front-end/e2e/helpers/stack.ts
-  - front-end/e2e/helpers/containerNames.ts
-  - front-end/scripts/bundle-budget.ts
-  - front-end/scripts/e2e-shards.ts
-  - front-end/scripts/e2e-shard-timings.json
-  - front-end/scripts/no-eval.ts
-  - front-end/vite.config.ts#noDevModules
   - .github/actions/e2e-stack/action.yml
   - .github/actions/front-end-deps/action.yml
-  - scripts/chromium-packages.sh
-  - scripts/ci_suite.py
-  - scripts/nm-lint.sh
-  - scripts/e2e_retries.py
+  - .github/dependabot.yml
+  - .github/workflows/codeql.yml
+  - .github/workflows/test.yml
+  - .no-mistakes.yaml
+  - front-end/e2e/helpers/containerNames.ts
+  - front-end/e2e/helpers/stack.ts
+  - front-end/scripts/bundle-budget.ts
+  - front-end/scripts/e2e-shard-timings.json
+  - front-end/scripts/e2e-shards.ts
+  - front-end/scripts/no-eval.ts
+  - front-end/vite.config.ts#noDevModules
   - scripts/affected-specs.py#ci_decision
   - scripts/affected-specs.py#shard_count
-verified: 2026-11-26
-sources:
-  - T47
-  - T53
-  - T74
-  - T84
-  - T109
-  - T200
-  - T221
-  - T234
-  - T254
-  - T263
-  - T273
-  - T284
-  - T294
-  - T317
-  - T375
-  - T424
-  - T464
-  - T508
-  - T528
-  - T527
-  - T510
-  - T565
-  - T582
-  - T606
-  - T612
+  - scripts/chromium-packages.sh
+  - scripts/ci_suite.py
+  - scripts/e2e-lock.sh
+  - scripts/e2e_retries.py
+  - scripts/image-tags.sh
+  - scripts/nm-lint.sh
+  - scripts/nm-test.sh
+  - scripts/th-compose.sh
 ---
 
 # CI and the gate

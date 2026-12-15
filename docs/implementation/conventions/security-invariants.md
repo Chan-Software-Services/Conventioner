@@ -2,59 +2,43 @@
 layer: implementation
 kind: convention
 describes:
+  - .githooks/
+  - back-end/api/applicant_auth.py#_send_code_email
+  - back-end/app.py#RefusingLoginManager
+  - back-end/app.py#a_legacy_remembered_account
+  - back-end/app.py#browser_identifier
   - back-end/app.py#check_public_endpoint_defenses
   - back-end/app.py#configure_public_endpoint_defenses
-  - back-end/app.py#RefusingLoginManager
+  - back-end/app.py#forget_the_legacy_remember_cookie
   - back-end/app.py#hold_a_restored_session_to_its_browser
-  - back-end/utils/deployment.py
-  - back-end/utils/session_storage.py
-  - back-end/utils/env_file.py
-  - back-end/utils/cors.py
-  - back-end/utils/request_origin.py
-  - back-end/utils/security_headers.py
-  - back-end/utils/proxy.py
-  - back-end/utils/captcha.py
-  - back-end/utils/email.py
+  - back-end/organizer_sessions.py
+  - back-end/tests/test_a_changed_network_keeps_the_session.py
+  - back-end/tests/test_every_route_asks.py
   - back-end/tests/test_public_endpoint_defenses.py
+  - back-end/tests/test_security_headers.py
+  - back-end/tests/test_the_code_mail_carries_only_words.py
   - back-end/tests/test_the_remember_cookie.py
   - back-end/tests/test_the_request_origin_check.py
-  - back-end/tests/test_security_headers.py
-  - front-end/vite.config.ts#deployedHeaders
-  - front-end/vercel.json
+  - back-end/utils/captcha.py
+  - back-end/utils/cors.py
+  - back-end/utils/deployment.py
+  - back-end/utils/email.py
+  - back-end/utils/env_file.py
+  - back-end/utils/proxy.py
+  - back-end/utils/request_origin.py
+  - back-end/utils/security_headers.py
+  - back-end/utils/session_storage.py
+  - docker-compose.yml
   - front-end/src/__tests__/securityHeaders.test.ts
   - front-end/src/utils/captcha.ts
-  - docker-compose.yml
+  - front-end/vercel.json
+  - front-end/vite.config.ts#assertHumanCheckSiteKey
+  - front-end/vite.config.ts#assertNoLocalHatchOnVercel
+  - front-end/vite.config.ts#deployedHeaders
   - scripts/real_data_check.py
   - scripts/real_data_terms.txt
-  - .githooks/
-  - back-end/tests/test_every_route_asks.py
-  - back-end/api/applicant_auth.py#_send_code_email
-  - back-end/tests/test_the_code_mail_carries_only_words.py
-  - front-end/vite.config.ts#assertNoLocalHatchOnVercel
-  - back-end/app.py#a_legacy_remembered_account
-  - back-end/app.py#forget_the_legacy_remember_cookie
-  - back-end/organizer_sessions.py
-  - back-end/app.py#browser_identifier
-  - back-end/tests/test_a_changed_network_keeps_the_session.py
-  - front-end/vite.config.ts#assertHumanCheckSiteKey
-verified: 2026-11-25
 sources:
-  - T74
-  - T109
-  - T84
   - E38/F14/S01
-  - T169
-  - T177
-  - T254
-  - T251
-  - T273
-  - T311
-  - T317
-  - T338
-  - T318
-  - T422
-  - T584
-  - T539
 ---
 
 # Security invariants

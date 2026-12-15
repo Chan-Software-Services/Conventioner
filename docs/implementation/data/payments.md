@@ -2,43 +2,32 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/payments.py
   - back-end/api/payments.py
-  - back-end/datatypes.py#PaymentEntry
+  - back-end/api/placements.py#remove_placement
+  - back-end/app.py#edit_payment
+  - back-end/app.py#get_market_payments
   - back-end/app.py#get_vendor_account
   - back-end/app.py#record_payment
-  - back-end/api/placements.py#remove_placement
-  - front-end/src/utils/payments.ts
-  - front-end/src/components/VendorPaymentTab.vue
-  - front-end/src/components/RecordPaymentDialog.vue
-  - front-end/src/components/ChangeOwedDialog.vue
-  - front-end/src/utils/useAmountField.ts
-  - front-end/src/components/RowMenu.vue
   - back-end/app.py#record_refund
+  - back-end/app.py#remove_payment
   - back-end/app.py#set_amount_owed
   - back-end/app.py#use_calculated_price
-  - back-end/app.py#edit_payment
-  - back-end/app.py#remove_payment
-  - back-end/app.py#get_market_payments
   - back-end/app.py#verify_payment_indexes
+  - back-end/datatypes.py#PaymentEntry
   - back-end/migrations/migrate_owed_day_state.py
+  - back-end/payments.py
   - back-end/tests/fixtures/balance_states.json
-verified: 2026-11-18
+  - front-end/src/components/ChangeOwedDialog.vue
+  - front-end/src/components/RecordPaymentDialog.vue
+  - front-end/src/components/RowMenu.vue
+  - front-end/src/components/VendorPaymentTab.vue
+  - front-end/src/utils/payments.ts
+  - front-end/src/utils/useAmountField.ts
 sources:
-  - T92
   - E44/F01/S01
   - E44/F01/S02
   - E42/F01/S04
   - E44/F02/S01
-  - T263
-  - T270
-  - T201
-  - T315
-  - T335
-  - T318
-  - T422
-  - T411
-  - T421
 ---
 
 # Payments, and what a vendor owes

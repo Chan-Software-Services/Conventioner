@@ -3,19 +3,15 @@ layer: business
 kind: rule
 describes:
   - back-end/api/vendor_info.py
+  - front-end/src/components/AnswerUpdateNote.vue
   - front-end/src/components/UpdateInfoDialog.vue
   - front-end/src/components/UpdateInfoTheirs.vue
-  - front-end/src/components/AnswerUpdateNote.vue
   - front-end/src/utils/answerUpdates.ts
-verified: 2026-11-18
 sources:
   - E41/F01/S01
   - E41/F01/S02
   - E38/F06/S01
   - E43/F01/S03
-  - T270
-  - T263
-  - T411
 ---
 
 # An update is kept beside the vendor's answer

@@ -2,12 +2,11 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/typesafe_client.py
-  - back-end/csv_proposal.py#_team_column_state
   - back-end/csv_proposal.py#_ceiling_state
   - back-end/csv_proposal.py#_shape
   - back-end/csv_proposal.py#_team_candidates
-verified: 2026-11-01
+  - back-end/csv_proposal.py#_team_column_state
+  - back-end/typesafe_client.py
 sources:
   - wayfinding/the-form-started-from-a-csv/01
   - wayfinding/the-form-started-from-a-csv/02

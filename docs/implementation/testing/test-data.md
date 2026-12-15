@@ -2,30 +2,21 @@
 layer: implementation
 kind: testing
 describes:
-  - back-end/tests/test_data/google_forms/
-  - back-end/tests/test_data/example_columns.csv
-  - back-end/tests/fixtures/synthetic_form_exports.py
-  - back-end/tests/fixtures/component_library_fixture.py
-  - front-end/src/dev/library/fixture.json
   - back-end/create_test_user.py
   - back-end/seed_test_markets.py
-  - scripts/seed_fixture.sh
-  - front-end/e2e/fixtures.ts#TEST_USER
+  - back-end/tests/fixtures/component_library_fixture.py
+  - back-end/tests/fixtures/synthetic_form_exports.py
+  - back-end/tests/test_data/example_columns.csv
+  - back-end/tests/test_data/google_forms/
   - front-end/e2e/fixtures.ts#NO_ORG_USER
+  - front-end/e2e/fixtures.ts#TEST_USER
   - front-end/e2e/helpers/googleFormExport.ts#RESPONSES
   - front-end/e2e/helpers/seedApplication.ts#nameFromEmail
+  - front-end/src/dev/library/fixture.json
   - scripts/real_data_check.py
   - scripts/real_data_terms.txt
+  - scripts/seed_fixture.sh
   - scripts/seed_walk_market.sh
-verified: 2026-11-25
-sources:
-  - T109
-  - T131
-  - T200
-  - T204
-  - T263
-  - T201
-  - T317
 ---
 
 # Test data

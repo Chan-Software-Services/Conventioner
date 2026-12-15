@@ -2,21 +2,9 @@
 layer: implementation
 kind: convention
 describes:
-  - back-end/utils/request_body.py
-  - back-end/tests/test_a_request_value_is_a_string.py
   - back-end/tests/test_a_body_sets_only_its_fields.py
-verified: 2026-11-25
-sources:
-  - T66
-  - T74
-  - T85
-  - T169
-  - T251
-  - T315
-  - T496
-  - T538
-  - T583
-  - T539
+  - back-end/tests/test_a_request_value_is_a_string.py
+  - back-end/utils/request_body.py
 ---
 
 # A request value is a string before it reaches a query

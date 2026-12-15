@@ -2,68 +2,56 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/market_write.py
-  - back-end/market_documents.py#market_from_document
-  - back-end/api/markets.py#rename_market
-  - back-end/api/markets.py#save_review_highlights
-  - back-end/api/markets.py#save_rejection_rules
-  - back-end/api/markets.py#set_permission
-  - back-end/api/markets.py#reset_permission
-  - back-end/api/markets.py#reset_permissions
+  - back-end/api/applicants.py#publish_results
+  - back-end/api/applicants.py#set_applications_stopped
+  - back-end/api/discord_connection.py#RolesGivenOnAChangedMarket
+  - back-end/api/door.py#make_door_code
+  - back-end/api/floorplans_save.py#save_floorplan_to_market
+  - back-end/api/layouts.py#save_table_types
+  - back-end/api/markets.py#apply_phase_transition
   - back-end/api/markets.py#copy_organization_default
   - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#remove_market_role
-  - back-end/api/markets.py#update_market_role
-  - back-end/api/markets.py#apply_phase_transition
-  - back-end/api/markets.py#write_application_form
+  - back-end/api/markets.py#rename_market
+  - back-end/api/markets.py#reset_permission
+  - back-end/api/markets.py#reset_permissions
   - back-end/api/markets.py#save_plan
-  - back-end/api/floorplans_save.py#save_floorplan_to_market
-  - back-end/api/applicants.py#publish_results
-  - back-end/api/applicants.py#set_applications_stopped
-  - back-end/api/door.py#make_door_code
-  - back-end/api/discord_connection.py#RolesGivenOnAChangedMarket
+  - back-end/api/markets.py#save_rejection_rules
+  - back-end/api/markets.py#save_review_highlights
+  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#update_market_role
+  - back-end/api/markets.py#write_application_form
+  - back-end/assignment/lifecycle.py#publish
+  - back-end/assignment/lifecycle.py#store
   - back-end/csv_import.py#save_mapping
   - back-end/csv_start.py#confirm
-  - back-end/tests/test_every_market_write_holds_what_it_read.py
-  - back-end/tests/test_the_market_write.py
-  - back-end/tests/real_mongo/test_the_market_write.py
+  - back-end/market_documents.py#market_from_document
+  - back-end/market_write.py
+  - back-end/migrations/migrate_assignment_state.py
   - back-end/tests/real_mongo/test_a_judged_write_lands_only_on_the_market_it_judged.py
+  - back-end/tests/real_mongo/test_an_assignment_write_holds_the_market_it_read.py
   - back-end/tests/real_mongo/test_every_held_write_is_refused_on_a_changed_market.py
   - back-end/tests/real_mongo/test_roles_written_per_person.py
-  - back-end/tests/real_mongo/test_an_assignment_write_holds_the_market_it_read.py
   - back-end/tests/real_mongo/test_the_form_holds_its_revision.py
+  - back-end/tests/real_mongo/test_the_market_write.py
   - back-end/tests/real_mongo/test_the_plan_holds_its_revision.py
-  - front-end/src/utils/api.ts#isMarketChanged
-  - front-end/src/utils/api.ts#onMarketChanged
-  - front-end/src/stores/market.ts#installMarketChanged
-  - front-end/src/utils/savedOnTheMarket.ts#useSavedOnTheMarket
-  - front-end/src/__tests__/aMarketThatChangedUnderAWrite.test.ts
-  - front-end/src/__tests__/manageMarketMeetsAChangedMarket.test.ts
-  - front-end/src/views/ResultView.vue#runPlacementChange
-  - front-end/src/components/MarketPermissions.vue
-  - front-end/src/views/ManageMarketOverlay.vue#handleRename
-  - front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts
-  - front-end/src/__tests__/aFormSaveThatMetAChangedMarket.test.ts
-  - front-end/src/__tests__/aStartThatMetAChangedMarket.test.ts
+  - back-end/tests/test_every_market_write_holds_what_it_read.py
+  - back-end/tests/test_the_market_write.py
+  - front-end/e2e/a-plan-save-from-an-older-tab.spec.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
-  - front-end/e2e/a-plan-save-from-an-older-tab.spec.ts
-  - back-end/api/layouts.py#save_table_types
-  - back-end/assignment/lifecycle.py#store
-  - back-end/assignment/lifecycle.py#publish
-  - back-end/migrations/migrate_assignment_state.py
-verified: 2026-11-26
-sources:
-  - T244
-  - T274
-  - T307
-  - T277
-  - T316
-  - T315
-  - T318
-  - T411
-  - T421
-  - T538
+  - front-end/src/__tests__/aFormSaveThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/aMarketThatChangedUnderAWrite.test.ts
+  - front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/aStartThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/manageMarketMeetsAChangedMarket.test.ts
+  - front-end/src/components/MarketPermissions.vue
+  - front-end/src/stores/market.ts#installMarketChanged
+  - front-end/src/utils/api.ts#isMarketChanged
+  - front-end/src/utils/api.ts#onMarketChanged
+  - front-end/src/utils/savedOnTheMarket.ts#useSavedOnTheMarket
+  - front-end/src/views/ManageMarketOverlay.vue#handleRename
+  - front-end/src/views/ResultView.vue#runPlacementChange
 ---
 
 # The market write

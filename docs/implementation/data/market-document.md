@@ -2,38 +2,37 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/market_documents.py
+  - back-end/api/markets.py#_normalized_application_form
+  - back-end/api/markets.py#_readable_market
+  - back-end/api/markets.py#_stamp_effective_market_state
+  - back-end/api/markets.py#create_market
+  - back-end/api/markets.py#load_market_context
+  - back-end/api/markets.py#new_market
+  - back-end/api/markets.py#public_address_refusal
+  - back-end/datatypes.py#FloorplanObject
+  - back-end/datatypes.py#FloorplanZone
   - back-end/datatypes.py#Market
   - back-end/datatypes.py#MarketPermission
   - back-end/datatypes.py#MarketPhase
-  - back-end/datatypes.py#phase_from_market_document
+  - back-end/datatypes.py#MarketSchemaContract
+  - back-end/datatypes.py#PublicMapSettings
+  - back-end/datatypes.py#SetupObject
+  - back-end/datatypes.py#TableTypeObject
   - back-end/datatypes.py#applications_stopped_from_market_document
+  - back-end/datatypes.py#fill_plan_ids
   - back-end/datatypes.py#intake_mode_from_market_document
   - back-end/datatypes.py#market_name_slug
-  - back-end/datatypes.py#MarketSchemaContract
-  - back-end/api/markets.py#create_market
-  - back-end/api/markets.py#public_address_refusal
-  - back-end/api/markets.py#load_market_context
-  - back-end/api/markets.py#_readable_market
-  - back-end/api/markets.py#_stamp_effective_market_state
-  - back-end/api/markets.py#_normalized_application_form
+  - back-end/datatypes.py#phase_from_market_document
+  - back-end/db_config.py#get_mongodb_client
+  - back-end/market_documents.py
+  - back-end/migrations/migrate_is_draft_consistency.py
+  - back-end/migrations/migrate_layouts.py
   - back-end/migrations/migrate_market_keys.py
   - back-end/migrations/migrate_phase.py
-  - back-end/migrations/migrate_is_draft_consistency.py
   - back-end/migrations/migrate_publishing_to_market_days.py
-  - docs/schema.d.ts
-  - back-end/db_config.py#get_mongodb_client
   - back-end/tests/test_db_config.py
-  - back-end/api/markets.py#new_market
   - back-end/tests/test_the_market_create_body_is_an_allow_list.py
-  - back-end/migrations/migrate_layouts.py
-  - back-end/datatypes.py#fill_plan_ids
-  - back-end/datatypes.py#SetupObject
-  - back-end/datatypes.py#FloorplanObject
-  - back-end/datatypes.py#TableTypeObject
-  - back-end/datatypes.py#FloorplanZone
-  - back-end/datatypes.py#PublicMapSettings
-verified: 2026-11-26
+  - docs/schema.d.ts
 sources:
   - E02
   - E03/F03
@@ -49,20 +48,6 @@ sources:
   - E46/F01/S02
   - E46/F01/S05
   - E46/F01/S04
-  - T181
-  - T206
-  - T213
-  - T263
-  - T274
-  - T270
-  - T273
-  - T282
-  - T257
-  - T277
-  - T316
-  - T315
-  - T422
-  - T496
 ---
 
 # The market document

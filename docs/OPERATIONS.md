@@ -2,41 +2,23 @@
 layer: implementation
 kind: runbook
 describes:
-  - back-end/market_documents.py#assert_market_key_migration_recorded
-  - back-end/migrations/migrate_market_keys.py
-  - back-end/api/users.py#ensure_user_indexes
-  - back-end/migrations/migrate_user_emails.py
-  - back-end/api/applications.py#ensure_application_indexes
-  - back-end/migrations/create_applications_collection.py
   - back-end/api/applicant_auth.py#ensure_applicant_login_indexes
+  - back-end/api/applications.py#ensure_application_indexes
   - back-end/api/attendance.py#ensure_attendance_indexes
-  - back-end/payments.py#ensure_payment_indexes
-  - back-end/migrations/check_vendor_day_duplicates.py
-  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/api/users.py#ensure_user_indexes
   - back-end/host_limits.py
+  - back-end/market_documents.py#assert_market_key_migration_recorded
+  - back-end/migrations/check_vendor_day_duplicates.py
+  - back-end/migrations/create_applications_collection.py
+  - back-end/migrations/migrate_market_keys.py
+  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/migrations/migrate_user_emails.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
-verified: 2026-11-17
+  - back-end/payments.py#ensure_payment_indexes
 sources:
   - E32/F03/S03
-  - T15
-  - T24
-  - T74
   - decision/2026-10-20
   - E40/F01/S01
-  - T254
-  - T263
-  - T255
-  - T270
-  - T307
-  - T277
-  - T316
-  - T315
-  - T317
-  - T335
-  - T452
-  - T539
-  - T583
-  - T584
 ---
 
 # Operations

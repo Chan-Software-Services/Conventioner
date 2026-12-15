@@ -4,15 +4,11 @@ kind: rule
 describes:
   - back-end/api/markets.py#assignment_rules_lock_reason
   - back-end/assignment/made_from.py#assignment_rules
-verified: 2026-11-14
 sources:
   - E22/F02
   - E22/F02/S01
   - E22/F02/S02
   - E36/F04/S02
-  - T263
-  - T277
-  - T316
 ---
 
 # The assignment rules close with the assignment

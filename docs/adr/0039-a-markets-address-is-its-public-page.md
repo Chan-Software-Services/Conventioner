@@ -2,15 +2,12 @@
 layer: implementation
 kind: adr
 describes:
-  - front-end/src/views/MarketPublicView.vue
-  - front-end/src/utils/vendorPage.ts#marketPageShows
-  - front-end/src/utils/vendorPage.ts#marketPageNotice
+  - back-end/market_documents.py#public_map_is_open
   - front-end/src/utils/market.ts#marketPagePath
   - front-end/src/utils/market.ts#vendorPagePath
-  - back-end/market_documents.py#public_map_is_open
-verified: 2026-11-18
-sources:
-  - T469
+  - front-end/src/utils/vendorPage.ts#marketPageNotice
+  - front-end/src/utils/vendorPage.ts#marketPageShows
+  - front-end/src/views/MarketPublicView.vue
 status: accepted
 ---
 

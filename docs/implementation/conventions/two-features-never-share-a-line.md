@@ -2,15 +2,9 @@
 layer: implementation
 kind: convention
 describes:
-  - scripts/merge_node.py
   - .gitattributes
   - scripts/knowledge_graph.py#check_covered_by
-verified: 2026-11-05
-sources:
-  - T174
-  - T178
-  - T224
-  - T263
+  - scripts/merge_node.py
 ---
 
 # Two features never share a line

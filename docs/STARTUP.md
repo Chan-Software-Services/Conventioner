@@ -2,15 +2,9 @@
 layer: implementation
 kind: runbook
 describes:
-  - docker-compose.yml
   - back-end/.env.example
+  - docker-compose.yml
   - front-end/.env.example
-verified: 2026-11-25
-sources:
-  - T251
-  - T263
-  - T273
-  - T584
 ---
 
 # Conventioner - Development Startup Guide

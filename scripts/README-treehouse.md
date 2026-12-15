@@ -2,11 +2,10 @@
 layer: implementation
 kind: runbook
 describes:
-  - scripts/th-lease.sh
-  - scripts/th-compose.sh
-  - scripts/th-return.sh
   - docker-compose.worktree.yml
-verified: 2026-11-24
+  - scripts/th-compose.sh
+  - scripts/th-lease.sh
+  - scripts/th-return.sh
 ---
 
 # Treehouse worktrees for agents

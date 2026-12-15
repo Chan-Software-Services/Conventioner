@@ -2,16 +2,15 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/ListFreshness.vue
   - front-end/src/components/application/ApplicationMonitor.vue
   - front-end/src/components/application/ApplicationsAll.vue
+  - front-end/src/components/application/VerdictUndoLine.vue
   - front-end/src/components/application/reviewViewTools.ts
   - front-end/src/components/market/MarketApplicationsTab.vue
-  - front-end/src/components/ListFreshness.vue
-  - front-end/src/components/market/ReviewersPanel.vue
   - front-end/src/components/market/ReviewerName.vue
-  - front-end/src/components/application/VerdictUndoLine.vue
+  - front-end/src/components/market/ReviewersPanel.vue
   - front-end/src/utils/verdictUndo.ts
-verified: 2026-11-17
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/v0-1-0/08
@@ -43,7 +42,6 @@ sources:
   - E34/F03/S02
   - E34/F04/S01
   - E34/F04/S02
-  - T15
   - E38/F05/S01
   - E38/F05/S02
   - E38/F05/S03
@@ -53,17 +51,6 @@ sources:
   - E38/F07/S02
   - E38/F07/S03
   - E38/F10/S01
-  - T180
-  - T181
-  - T204
-  - T217
-  - T262
-  - T263
-  - T270
-  - T411
-  - T421
-  - T466
-  - T452
 ---
 
 # Reviewing applications

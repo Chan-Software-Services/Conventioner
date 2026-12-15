@@ -3,30 +3,24 @@ layer: business
 kind: rule
 describes:
   - back-end/api/organizations.py#BLOCKING_PHASES
-  - back-end/api/organizations.py#_market_summary
-  - back-end/api/organizations.py#organization_deletion_preview
   - back-end/api/organizations.py#OrganizationHasLiveMarkets
-  - back-end/api/organizations.py#delete_organization
   - back-end/api/organizations.py#_mark_deleting
+  - back-end/api/organizations.py#_market_summary
+  - back-end/api/organizations.py#_owner_asks
   - back-end/api/organizations.py#_take_its_markets
   - back-end/api/organizations.py#_taken
-  - back-end/api/organizations.py#_owner_asks
-  - front-end/src/components/DeleteOrgDialog.vue
-  - front-end/src/__tests__/deletingAnOrganization.test.ts
+  - back-end/api/organizations.py#delete_organization
+  - back-end/api/organizations.py#organization_deletion_preview
   - back-end/history.py#delete_for_organization
   - back-end/invitations.py#delete_for_organization
-verified: 2026-11-25
+  - front-end/src/__tests__/deletingAnOrganization.test.ts
+  - front-end/src/components/DeleteOrgDialog.vue
 sources:
   - wayfinding/the-order-of-the-work/10
   - E20/F04/S01
   - E20
   - bug/47
   - E40/F02/S01
-  - T277
-  - T307
-  - T411
-  - T469
-  - T538
 ---
 
 # When an organization may be deleted

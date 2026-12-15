@@ -1,7 +1,6 @@
 ---
 layer: business
 kind: intent
-verified: 2026-10-22
 sources:
   - E07
   - E26/F08

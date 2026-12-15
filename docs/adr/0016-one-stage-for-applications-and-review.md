@@ -2,10 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/guards.py#VALID_TRANSITIONS
   - back-end/datatypes.py#MarketPhase
+  - back-end/guards.py#VALID_TRANSITIONS
   - back-end/migrations/migrate_to_one_stage.py
-verified: 2026-11-03
 sources:
   - E38/F04
   - E38/F04/S01

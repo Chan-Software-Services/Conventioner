@@ -6,21 +6,12 @@ describes:
   - front-end/e2e/helpers/accessibleNames.ts
   - front-end/src/components/AnswerValue.vue
   - front-end/src/utils/answerLinks.ts
-verified: 2026-11-26
 sources:
   - E26/F10/S03
   - bug/44
   - bug/50
   - bug/52
-  - T45
-  - T75
   - E38/F01/S01
-  - T181
-  - T214
-  - T217
-  - T257
-  - T422
-  - T469
 ---
 
 # Every control is named

@@ -3,12 +3,8 @@ layer: implementation
 kind: adr
 describes:
   - back-end/account_secrets.py
-  - back-end/tests/test_the_sign_in_secret_machine.py
   - back-end/tests/test_one_writer_of_the_sign_in_secrets.py
-verified: 2026-11-13
-sources:
-  - T311
-  - T539
+  - back-end/tests/test_the_sign_in_secret_machine.py
 status: accepted
 ---
 
