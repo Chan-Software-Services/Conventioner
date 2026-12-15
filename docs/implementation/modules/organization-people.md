@@ -129,6 +129,7 @@ A 404, someone removed meanwhile, is read as done, with focus on the list their 
 [`test_every_module_imports_first.py`](../../../back-end/tests/test_every_module_imports_first.py) imports each top-level and `api/` module of the back end, `app` and the scripts apart, first in a fresh interpreter, and names any that cannot be.
 
 **The organization tests write through one fake**: `FakeOrganizations` in `back-end/tests/conftest.py` filters with `mongo_matches` and writes with `mongo_update`, as the server does, with a hook that runs another request between a read and the next write and a cut at a chosen write; `install_organizations` makes it the collection of both `api/organizations.py` and this module.
+It gives each organization it holds an approval to create markets unless the document names one or the test passes `approved=False`, so a test that compares a stored document with a literal passes `approved=False` and one of the gate names what it holds ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
 [`test_the_shared_organizations_fake.py`](../../../back-end/tests/test_the_shared_organizations_fake.py) runs `tests/mongo_cases.py`'s update table, upserts apart, through it, and that table and the filter table carry every shape this module writes and filters by, checked on a server by [the real-MongoDB suite](../testing/real-mongo-suite.md).
 
 ## How it is tested
