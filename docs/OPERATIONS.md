@@ -15,7 +15,7 @@ describes:
   - back-end/migrations/migrate_owed_day_state.py
   - back-end/host_limits.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
-verified: 2026-11-17
+verified: 2026-12-16
 sources:
   - E32/F03/S03
   - T15
@@ -579,6 +579,23 @@ The team heartbeat ([agent-team](agents/issue-tracker.md#where-things-live)'s `t
 - `markets-page` proves Vercel serves the app's shell for a deep link, not that the app's scripts load or work.
 - Every `api-health` read is a back-end invocation, about 8,640 a month.
   On Hobby, with its 4 hours of Active CPU a month, read the back-end project's Usage before shortening the interval or adding a check on the API.
+
+### Vercel usage
+
+Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio) and writes each reading here, so the next one has a trend to compare against.
+Hobby sends no usage-limit notification, so only a reading shows how near a limit is.
+
+| Metric                   | 2026-11-10 baseline | 2026-12-15 reading | Hobby limit |
+| ------------------------ | ------------------- | ------------------ | ----------- |
+| Fluid Active CPU         | 14m 38s             | 1h 0m 16s          | 4h          |
+| Function Invocations     | 4,042               | 18K                | 1M          |
+| CDN Requests             | not read            | 38K                | 1M          |
+| Fluid Provisioned Memory | not read            | 3.3 GB-Hrs         | 360 GB-Hrs  |
+| Fast Origin Transfer     | not read            | 151.25 MB          | 10 GB       |
+| Fast Data Transfer       | not read            | 230.57 MB          | 100 GB      |
+
+Active CPU is about four times the baseline because [the production check](#the-production-check) began reading `api-health` every 5 minutes on 2026-11-11, and each read is a back-end invocation.
+Active CPU is the closest limit, with about a quarter of its 4 hours used and about 3 hours left; every other metric is under 4% of its limit.
 
 ### What notifies Daniel
 
