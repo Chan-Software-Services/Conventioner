@@ -29,7 +29,8 @@ What a comment would say goes into a name, a type, a test, a named constant, an 
 The only comments allowed are the checker's fixed allowlist: lint and type directives, shebangs, encoding lines, license headers and generated-file markers, never one allowed by judgment.
 
 **`comment-check`, agent-team's checker, judges it, at a release pinned by version and SHA-256.**
-CI's required `knowledge-graph` job downloads the pinned release and runs `comment-check check`, against the base on a pull request or a trial commit, and the gate's lint step runs the machine's copy; a change to the checker reaches Conventioner only as a raised pin, so a pull request cannot weaken the check that judges it.
+CI's required `knowledge-graph` job downloads the pinned release and runs `comment-check check`, against the base on a pull request or a trial commit, and the gate's lint step runs the machine's copy; a change to the checker's binary reaches Conventioner only as a raised pin, so a pull request cannot weaken the binary that judges it.
+`comment-check.toml`'s `include` and its lack of an `exclude` are held by `test_comment_check.py`, which a pull request can change with them, so a change to either is read in review.
 
 **`comment-check-baseline.json` holds each file's comment lines, and only goes down.**
 A file above its line, or a new file with any comment, fails; a file below it fails until the baseline is lowered by `comment-check baseline`, never by hand; a baseline raised since the base fails.

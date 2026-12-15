@@ -5,7 +5,7 @@ describes:
   - docker-compose.yml
   - back-end/.env.example
   - front-end/.env.example
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - T251
   - T263
@@ -23,6 +23,7 @@ Before starting, ensure you have the following installed:
 
 - **Docker** and **Docker Compose v2** (recommended - see Docker Setup below)
   - OR **Python 3.12**, **Node.js 24.22.1** (with the npm 11.19.1 it bundles), and **MongoDB** (for local development)
+- **`comment-check`**, at the version `.github/workflows/test.yml` pins as `COMMENT_CHECK_VERSION`, on your `PATH`: `scripts/nm-test.sh` (without `--real-data-only`) and the no-mistakes gate's lint step run it; download the release archive for your platform from agent-team's `comment-check-v<version>` release and check it against `COMMENT_CHECK_SHA256`, or, on a team machine, install what agent-team's `bin/lib/tools.lock` pins
 
 The versions are the ones the project is built, tested and deployed with: `back-end/.python-version`
 says 3.12 (Vercel reads it), `back-end/Dockerfile` pins `python:3.12-slim`, and

@@ -427,3 +427,14 @@ def test_another_comment_check_version_warns_and_runs_on(repo, run):
     ) in result.stderr
     assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
     assert [line.split()[0] for line in log] == ["prettier", "eslint"]
+
+
+def test_a_workflow_without_the_pinned_version_fails_loud_before_anything_runs(repo, run):
+    (repo / ".github" / "workflows" / "test.yml").write_text("env:\n  COMMENT_CHECK_SHA256: abc\n")
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 1
+    assert "nm-lint: ERROR: COMMENT_CHECK_VERSION is not in .github/workflows/test.yml" in result.stderr
+    assert log == []

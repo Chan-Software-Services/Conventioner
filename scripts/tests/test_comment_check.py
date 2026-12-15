@@ -26,7 +26,7 @@ CHECKED_EXTENSIONS = (
 )
 MISSING = (
     "comment-check is not on PATH: install the version .github/workflows/test.yml pins "
-    "(on a team machine agent-team's bin/lib/tools.lock names it and team-doctor installs it; "
+    "(on a team machine agent-team's bin/lib/tools.lock names it and team-doctor names it; "
     "CI's 'Install comment-check' step downloads it)"
 )
 GIT_IDENTITY = ("-c", "user.name=Test", "-c", "user.email=test@example.com")

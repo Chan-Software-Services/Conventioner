@@ -20,6 +20,7 @@ The check is agent-team's `comment-check`, held to Conventioner's code by [`comm
 
 - The checker reads Python, TypeScript, Vue, JavaScript and CSS (and `.pyi`, `.mts`, `.cts`, `.tsx`, `.mjs`, `.cjs`, `.jsx` and `.rs`), under `back-end/`, `front-end/`, `scripts/`, `docs/`, `.github/` and `.githooks/`, tests and E2E specs included.
   Nothing is excluded: a file the checker reads that lands outside the `include` fails the coverage test in `test_comment_check.py`, so a new top-level directory cannot escape unseen.
+  That test and `comment-check.toml` are files a pull request can change together, so a change to the `include` or an added `exclude` is read in review.
 - A line comment, a block comment, a Vue template's `<!-- -->` and a Python docstring (the first statement of a module, class or function) each count by its lines.
 - Shell scripts, workflows, compose files, Dockerfiles, requirement inputs and Markdown are outside the check; the shell scripts come in once the checker reads shell.
 
@@ -30,7 +31,7 @@ The checker's fixed allowlist, and nothing allowed by judgment:
 - lint and type directives (`# noqa: E501`, `# type: ignore[attr-defined]`, `# pragma: no cover`, `// eslint-disable-next-line`, `// @ts-expect-error`, `/* stylelint-disable-next-line */`, `<!-- prettier-ignore -->`);
 - bundler and test-runner pragmas (`/* @vite-ignore */`, `// @vitest-environment happy-dom`);
 - shebangs and encoding lines;
-- license headers and generated-file markers.
+- a license header that opens the file and holds `SPDX-License-Identifier:` or starts with `Copyright`, and generated-file markers.
 
 ## The baseline, and how to lower it
 
@@ -70,5 +71,6 @@ The cleanup pull requests take the old comments out one directory at a time, and
 
 - `front-end/src/assets/base.css` keeps its same-line token notes, which `front-end/scripts/design-md.ts` reads as the notes of `DESIGN.md`'s tokens ([ADR 0048](../../adr/0048-the-design-contract-is-generated-from-the-css.md)).
   A change that has the generator compute or read them from data would remove them; until then each is held in the baseline's count of that file.
+- `front-end/src/components/icons/IconCheck.vue` and `front-end/src/components/icons/IconKeyboard.vue` keep the `/*! @license lucide-static ... */` banner that opens each (5 of the 6 lines the baseline holds for each), which the checker counts since it holds neither `SPDX-License-Identifier:` nor opens with `Copyright`: [ADR 0015](../../adr/0015-the-app-owns-its-components.md) keeps them as the ISC notice, and the build keeps them in the bundle.
 
 A comment a later cleanup could not move is added here with its reason.
