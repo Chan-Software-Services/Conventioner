@@ -12,8 +12,6 @@ export class NewMarketPage {
 
   readonly overlayBackground: Locator;
   readonly orgSelect: Locator;
-  readonly orgEmptyHint: Locator;
-  readonly orgCreateLink: Locator;
   readonly nameInput: Locator;
   readonly submitButton: Locator;
   readonly errorMessage: Locator;
@@ -26,8 +24,6 @@ export class NewMarketPage {
 
     this.overlayBackground = page.getByTestId('new-market-background');
     this.orgSelect = page.getByTestId('org-select-dropdown');
-    this.orgEmptyHint = page.getByTestId('org-select-empty-hint');
-    this.orgCreateLink = page.getByTestId('org-select-create-link');
     this.nameInput = page.getByTestId('new-market-name-input');
     this.submitButton = page.getByTestId('new-market-submit-button');
     this.errorMessage = page.getByTestId('new-market-error');

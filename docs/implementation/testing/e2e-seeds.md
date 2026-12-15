@@ -18,6 +18,7 @@ describes:
   - front-end/e2e/helpers/seedApplication.ts#insertApplications
   - front-end/e2e/helpers/seedTheScreens.ts
   - front-end/e2e/helpers/verifiedUser.ts
+  - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/backendScript.ts
   - back-end/create_test_user.py
   - front-end/e2e/helpers/exampleCollegeMarket.ts
@@ -34,7 +35,7 @@ describes:
   - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
   - front-end/e2e/helpers/grantMarketRole.ts
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - E02
   - E11/F01/S01
@@ -99,6 +100,14 @@ It is idempotent across runs, so it reads the organization first: an admin alrea
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
 A spec whose subject is a layout under that list seeds its market in an organization of its own, as `the-markets-history.spec.ts` does.
+
+**Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
+`POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+`docker-compose.yml` names `e2e@example.com`, `TEST_USER`, the site admin ([E2E on a stack](../../TESTING.md#the-site-admin-and-approved-organizations)), so every organization `TEST_USER` makes, the seed's included, is approved at once and its specs need nothing.
+An organization any other account makes is not, so a spec that makes one as another account and creates a market in it calls `approveOrganization(orgId)` ([`helpers/approveOrganization.ts`](../../../front-end/e2e/helpers/approveOrganization.ts)) between the two.
+It signs in as `TEST_USER` on a request context of its own, never the caller's (a sign-in ends the one that context held), sends `PUT /site-admin/organizations/<id>/approval`, and disposes of the context; approving twice changes nothing, so it is safe to repeat.
+`ensureTestOrgAuthenticated()` and `ensureTestOrgs()` call it for the organizations they create, so a spec that gets its organization from them, as any account, needs no call of its own; one that posts `/organizations` itself does (`markets-opening-words.spec.ts`, `finding-a-market.spec.ts`, `dialog-idiom.spec.ts`).
+A spec of the screens an unapproved organization changes (Markets without "New market", the card's "Not approved to create markets") leaves its organization unapproved on purpose, as `new-market-org.spec.ts`'s account with none does.
 
 ## A role or a place is given by an invitation accepted
 

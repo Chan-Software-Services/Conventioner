@@ -6,6 +6,7 @@ describes:
   - front-end/e2e/fixtures.ts
   - front-end/e2e/helpers/browserSaid.ts
   - front-end/e2e/helpers/withUser.ts
+  - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/mongo.ts
   - front-end/e2e/helpers/marketScreens.ts
   - front-end/e2e/helpers/upcoming.ts
@@ -26,7 +27,7 @@ describes:
   - front-end/e2e/helpers/signInLimits.ts
   - front-end/e2e/serialSpecs.ts
   - front-end/e2e/helpers/stackLock.ts
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - E21/F02/S02
   - E22/F04/S02
@@ -127,6 +128,7 @@ Each step can show before the form's own read has answered, the copy the market 
 [`front-end/e2e/fixtures.ts`](../../../front-end/e2e/fixtures.ts) is what a spec imports `test` and `expect` from.
 It provides `TEST_USER` (`e2e@example.com`) and `NO_ORG_USER` (`e2e-noorg@example.com`, in no organization), the `authenticatedPage` fixture (signed in through the login page before the test), `BACKEND_URL` (the `BACKEND_URL` variable, else `stack().backendURL`) for direct API calls from a request context of their own, `APP_API` (`/api`, the address the app's pages call the API at) for calls made with a page's cookies (`page.request`), and re-exports of the page objects.
 A spec that needs several people at once drives each in a browser context of its own with `withUser()` ([`front-end/e2e/helpers/withUser.ts`](../../../front-end/e2e/helpers/withUser.ts)), so no two share a session cookie.
+Only an approved organization creates a market, and the site admin, `TEST_USER`, makes approved ones: a spec that makes an organization as any other account and creates a market in it calls [`approveOrganization(orgId)`](../../../front-end/e2e/helpers/approveOrganization.ts) between the two ([when, and what it does](e2e-seeds.md#markets-require-an-organization)); a spec that signs in as another account to see an ordinary organizer's app bar or screens gets no "Approvals" link, which `TEST_USER` has.
 Every `page`, and the page `withUser()` opens, is watched by [`helpers/browserSaid.ts`](../../../front-end/e2e/helpers/browserSaid.ts) so that a failing test carries what the browser said (console errors, page errors, crashes, failed requests other than a navigation's aborts), since the suite has failed on pages that never painted with nothing in the stack's logs to say why.
 The fixture's page attaches it when the test fails, and a `withUser()` page when its sign-in or body throws, headed with whose page it was; [`a-stalled-helper-says-why.spec.ts`](../../../front-end/e2e/a-stalled-helper-says-why.spec.ts) shows both that and the people-at-scale wait for quiet naming each API request still open and its age.
 That wait ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts), `requestsWhile`) lets go of the requests the old page still had out when a reload or a `goto` inside it brings a new page, since Playwright reports neither their end nor their failure, and still waits for the new page's own.
