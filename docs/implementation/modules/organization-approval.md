@@ -3,15 +3,19 @@ layer: implementation
 kind: module
 describes:
   - back-end/organization_approval.py
+  - back-end/approval_links.py
   - back-end/site_admin.py
   - back-end/api/site_admin_organizations.py
   - back-end/api/organizations.py#create_organization
+  - back-end/api/organizations.py#judged_new_name
   - back-end/api/organizations.py#get_organizations_for_user
   - back-end/api/markets.py#create_owned_market
   - back-end/api/users.py#check_session
   - back-end/migrations/migrate_approve_existing_organizations.py
   - back-end/seed_test_markets.py#_test_organization
   - back-end/tests/test_organization_approval.py
+  - back-end/tests/test_approval_links.py
+  - back-end/tests/real_mongo/test_approval_links_on_the_server.py
   - back-end/tests/test_migrate_approve_existing_organizations.py
 verified: 2026-12-15
 sources:
@@ -73,6 +77,45 @@ The site admin is not in the permission tables ([ADR 0019](../../adr/0019-a-mark
 The list is three reads, never one per organization: the organizations, their owners' accounts (`get_users_by_ids`) and one aggregate of live markets by organization.
 An organization that is not live answers 404 "Organization not found".
 
+## Approval links
+
+[`approval_links.py`](../../../back-end/approval_links.py) owns the `approval_links` collection: one record per link, `{id, token_hash, made_by, made_at, expires_at, redeemed?}`.
+The site admin makes a link, and a club redeems it once to approve one organization of theirs ([the rule](../../business/rules/only-an-approved-organization-creates-markets.md), [ADR 0051](../../adr/0051-only-an-approved-organization-creates-markets.md)).
+
+**The token is shown once and kept as a hash.**
+`make` draws `secrets.token_urlsafe(32)`, stores only `account_secrets.hash_link(token)` and answers `{id, url, endsAt}` with the token in the url's fragment (`/organizations/approval#<token>`), so it reaches no server log.
+The list never serves a token, and a token is read from a request's body, never its query.
+A link lasts 14 days (`LINK_LIFETIME`): every read asks `expires_at > now()`, since the TTL monitor runs a minute late, and the TTL index removes it after.
+
+**Two indexes, built at boot** by `ensure_approval_link_indexes`: the unique `approval_link_token_hash` on `token_hash` (through `unique_indexes`, naming records by `_id` and never the hash) and the TTL index `approval_link_ttl` on `expires_at`.
+`app.py`'s `verify_approval_link_indexes` logs "Refusing to start: ..." and re-raises on either, so the app never runs without them ([lookup indexes](../data/lookup-indexes.md)).
+
+| Route                                         | Does                                                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `POST /site-admin/approval-links`             | Makes a link and answers 201 `{link: {id, url, endsAt}}`: the one time the url is served.                                  |
+| `GET /site-admin/approval-links`              | The waiting, unredeemed links, newest first, `{id, madeAt, endsAt}`, no token.                                             |
+| `DELETE /site-admin/approval-links/<link_id>` | Withdraws a waiting, unredeemed link; any other answers 404 "That link has already been used or has ended."               |
+| `POST /approval-links/read`                   | The caller's organizations the link may approve, `{token}` in the body; uses nothing up.                                   |
+| `POST /approval-links/redeem`                 | Approves one organization of the caller's (`organizationId`) or a new one (`organizationName`) and answers `{organization}`. |
+
+The three `/site-admin/` routes ask `site_admin_refusal` first, so anyone else gets 403 before anything is read.
+The two others are the redeemer's own: any signed-in account may call them, and the token is the permission.
+
+**Redeeming is judged in the spec's order**, then claimed, then done:
+
+1. A token that is not text, matches no link, is past its end, was withdrawn or was used by another account is one sentence, `LINK_ENDED` (404, code `approval_link_ended`), so a caller learns nothing about which.
+2. A link this account already claimed is finished as a retry (below).
+3. The target is judged before the claim, so a refusal uses nothing up: an existing organization must be live and held by the caller as owner or admin (404 "Organization not found" for a stranger or a deleted one, 403 for a member) and not yet approved (409 "<name> can already create markets."); a new one has its name judged as `create_organization` judges it (`OrgsApi.judged_new_name`: 400 blank, 409 a name the caller already holds).
+4. **The claim is one conditional write**: `find_one_and_update` on the link with `redeemed` absent and `expires_at` in the future, which sets `redeemed: {at, by_user_id, by_email, organization_id}`.
+   The loser of two redemptions finds no link to claim and is told `LINK_ENDED`.
+5. A new organization is made with the claimed id, and `approve(..., via="link", by=<redeemer's address>, link_id=<link id>)` approves it.
+
+**A cut between the claim and the approval is finished by a retry.**
+The claim records the redeemer and the target id, so the same account's retry with the same link makes the organization when it is missing (its name from the retry's `organizationName`) and approves it.
+Anyone else's retry, a retry that finds the organization already approved, and a link gone since are each `LINK_ENDED`.
+A target deleted since the claim is 404 and leaves the link claimed.
+An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.
+
 ## History
 
 Each change is one entry in the organization's [history](../data/history.md), action `approve-organization`, kind `approved` or `revoked`, detail `{"via": ...}`.
@@ -87,6 +130,8 @@ It runs before the deploy ([releasing](../../RELEASING.md#migrate_approve_existi
 ## Tests
 
 - [`test_organization_approval.py`](../../../back-end/tests/test_organization_approval.py): the writer's two conditional writes and their history, the gate, the site-admin routes (refusals before reads, 404, repeats), the session probe and the list's shape.
+- [`test_approval_links.py`](../../../back-end/tests/test_approval_links.py): make, list and withdraw (site admin only), read and redeem for an existing and a new organization, who may, the order of the refusals, the one sentence, the stored hash never the token, the retry after a cut and the boot's refusal without the indexes.
+- [`real_mongo/test_approval_links_on_the_server.py`](../../../back-end/tests/real_mongo/test_approval_links_on_the_server.py): on a real server, two accounts and one account redeeming one link at once approve one organization, once.
 - [`test_migrate_approve_existing_organizations.py`](../../../back-end/tests/test_migrate_approve_existing_organizations.py): the migration, its dry run and its second run.
 - `test_every_route_asks.py` lists the site-admin routes as their own class, outside the rule scoping.
 - `FakeOrganizations(approved=True)` in `conftest.py` is the shared fake: tests that create markets get an approved organization unless one says otherwise.

@@ -5,7 +5,8 @@ describes:
   - back-end/lookup_indexes.py
   - back-end/app.py#build_lookup_indexes
   - back-end/unique_indexes.py
-verified: 2026-11-25
+  - back-end/approval_links.py#ensure_approval_link_indexes
+verified: 2026-12-15
 sources:
   - E32/F03/S04
   - E40/F01/S03
@@ -67,6 +68,7 @@ Where a collection's correctness rests on a UNIQUE index, the module that relies
 | `amounts_owed.amounts_owed_vendor_day_unique` on `market_id, vendor_email, date`                                                                                      | `ensure_payment_indexes` in [`payments.py`](../../../back-end/payments.py), through `unique_indexes`                                                    | [payments](payments.md#one-vendors-day-is-one-owed-record-by-the-database)                                                                                                    |
 | `payments.payments_request_key_unique` on `market_id, request_key`, partial to string keys                                                                            | `ensure_payment_indexes` in [`payments.py`](../../../back-end/payments.py), through `unique_indexes`                                                    | [payments](payments.md#a-payment-is-recorded-once-per-press)                                                                                                                  |
 | `invitations`: `invitation_target_email_unique` on `target_kind, target_id, email`, `invitation_email` on `email`, and the TTL index `invitation_ttl` on `expires_at` | `ensure_invitation_indexes` in [`invitations.py`](../../../back-end/invitations.py), the unique one through `unique_indexes`, called by `app.py`'s boot | one invitation per address and target, an invitee's list read by address, and an invitation removed once its 14 days end ([invitations](../modules/invitations.md#the-store)) |
+| `approval_links`: `approval_link_token_hash`, unique on `token_hash`, and the TTL index `approval_link_ttl` on `expires_at` | `ensure_approval_link_indexes` in [`approval_links.py`](../../../back-end/approval_links.py), the unique one through `unique_indexes`, called by `app.py`'s boot | a link is found by its token's hash, and removed once its 14 days end ([organization approval](../modules/organization-approval.md#approval-links)) |
 
 **A new unique index is built through [`back-end/unique_indexes.py`](../../../back-end/unique_indexes.py)** (T270), beside the owners above, which stay as they are.
 `ensure_unique_index` returns at once when an index of its name stands unique, since a boot on the serverless host is every cold start; otherwise it builds it, and on any `PyMongoError` raises `UniqueIndexError`, naming the duplicates that `duplicate_groups` finds by one aggregation over the records the index covers (its partial filter, when it has one): by the fields an operator may read and each record's `_id`, never by an address, and Mongo's error by its type and code only, with no cause kept.
