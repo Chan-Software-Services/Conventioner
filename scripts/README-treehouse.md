@@ -179,7 +179,7 @@ ensure-images` does just that, starting nothing); `th-compose.sh build` always
   with the values you give it ([a fake Discord](../docs/TESTING.md#a-fake-discord)).
 - **A fake answers for a connected app's client document in a worktree's stack.** The overlay sets
   the backend's `CLIENT_DOCUMENT_FAKE` to `true` unless the shell sets it, since an app's address is
-  not one an agent's stack may fetch from; `CLIENT_DOCUMENT_FAKE=false scripts/th-compose.sh up -d`
+  not one an agent's stack may fetch from; `CLIENT_DOCUMENT_FAKE=false scripts/th-compose.sh up -d` (a team worker's `CLIENT_DOCUMENT_FAKE=false ~/agent-team/bin/team-stack up`)
   fetches a document from the address its client id names
   ([a fake connected app's document](../docs/TESTING.md#a-fake-connected-apps-document)).
 - **Returning a slot wipes its DB/volumes.** `th-return.sh` runs `docker compose
