@@ -4,9 +4,6 @@ Migration script that repairs `email_verified` on existing users.
 
 This script adds `email_verified` (default: False) to each user that lacks it, and nothing else.
 
-Only a database whose accounts predate `email_verified` needs it: one created by `init_database.py` holds no
-account from before the field, and every account made since carries it, so it has nothing for this script to add.
-
 It once also added the seven old sign-in fields (`verification_token`, `verification_token_expires`,
 `password_reset_token`, `password_reset_token_expires`, `otp`, `otp_expires`, `otp_attempts`). Nothing
 reads them now and `migrate_retire_old_sign_in_fields.py` unsets them, so this script no longer

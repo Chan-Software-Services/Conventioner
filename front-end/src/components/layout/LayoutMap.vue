@@ -333,8 +333,6 @@ let notATap = false;
 let pressEnded = -Infinity;
 /** How long after a press its click may come. */
 const CLICK_AFTER_PRESS_MS = 1000;
-/** Whether the press now ending was a tap of a finger, read at its pointerup: its touch's end, which
- *  follows, then cancels the click a browser would send for it. */
 let touchTapRead = false;
 
 function onBox(event: MouseEvent): PointPx {
@@ -414,14 +412,6 @@ function onPointerUp(event: PointerEvent) {
   pressAt(event, true);
 }
 
-/**
- * A finger's tap, read at its pointerup, sends no click. A press may open something over the map (a
- * drawer, with its overlay), and a browser sends the click of a tap after the touch's end, to what
- * is under the finger then: on a phone kept busy that is the overlay just opened, whose click
- * closes it again. Cancelling the touch's end sends no click at all, and with it none of the mouse
- * events a browser sends for a tap, so a finger's tap moves no focus either: a table pressed is not
- * focused by it (the drawer a press opens takes the focus itself).
- */
 function onTouchEnd(event: TouchEvent) {
   if (!touchTapRead) return;
   touchTapRead = false;

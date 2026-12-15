@@ -368,8 +368,6 @@ def test_past_its_pairs_hour_a_request_waits_for_the_hours_window(sign_in_attemp
         assert _mail("203.0.113.7", now=now) is None
 
     assert _mail("203.0.113.7", now=MAIL_NOW + timedelta(minutes=2)) == sign_in_limits.TooMany(3450)
-    # The address allows as many an hour as the pair, so only the pair's own count, which turns the
-    # fourth away before the address is reached, leaves the address's count at 3 and not 4.
     assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 3
 
 
