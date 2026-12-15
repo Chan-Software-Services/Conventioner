@@ -107,7 +107,6 @@ def _account(email, verified=True, password=PASSWORD):
         "id": f"id-{email}",
         "email": email,
         "password": app_module.bcrypt.generate_password_hash(password).decode("utf-8"),
-        "organizations": [],
         "email_verified": verified,
         "login_id": f"login-{email}",
     }

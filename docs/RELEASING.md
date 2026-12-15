@@ -27,8 +27,9 @@ describes:
   - back-end/migrations/migrate_application_status.py
   - back-end/migrations/migrate_business_name.py
   - back-end/migrations/migrate_drop_organization_lists.py
-  - back-end/migrations/migrate_retire_old_sign_in_fields.py
   - front-end/vite.config.ts#assertHumanCheckSiteKey
+  - back-end/migrations/migrate_drop_account_organizations.py
+  - back-end/migrations/migrate_retire_old_sign_in_fields.py
 verified: 2026-12-15
 sources:
   - T74
@@ -44,6 +45,7 @@ sources:
   - T617
   - T612
   - T584
+  - T854
   - T855
 ---
 
@@ -271,6 +273,8 @@ A rollback past the release that keeps sign-ins on the server ([ADR 0029](adr/00
 It also leaves each code mailed after it unusable for its 5 minutes, and each reset link and verification link for its hour, since the release before reads only the old fields ([ADR 0028](adr/0028-an-accounts-sign-in-secrets-are-one-machine.md)), and sets the organizers' cookies back to `SameSite=None`.
 **A rollback from the release that drops an organization's lists (T583) to the release before it**, the one carrying T283's people map, is safe before and after [`migrate_drop_organization_lists.py`](#migrate_drop_organization_listspy) has run ([ADR 0025](adr/0025-an-organizations-people-are-one-map.md)): that release reads an organization's map before its lists, derives the lists from the map, finds a person's organizations by their key in the map, and writes a change on an organization with no lists as on one with them.
 On such a rollback its boot builds the three list indexes again and its writes put partial lists back on the organizations they change, which nothing reads once rolled forward; after the roll forward, run the migration again, `--dry-run` first.
+That holds for accounts that still hold `organizations`: a release before T583 loads no account without it, so once the release that stopped writing it is live, every account made since, and every account after [`migrate_drop_account_organizations.py`](#migrate_drop_account_organizationspy) has run, cannot sign in on it.
+Before any rollback to a release before T583, once the release that stopped writing the field is live, put the field back on every account lacking it, whether or not the migration has run: `db.users.updateMany({ organizations: { $exists: false } }, { $set: { organizations: [] } })`, which changes nothing when none lacks it.
 **A rollback past that release, to v1.1.0 or earlier, is not possible once T583's release is deployed**: that release writes no list, and after the migration no organization holds one, while v1.1.0 reads an organization's people from its lists alone, so it would find nobody in any organization.
 
 **A rollback from the release that stops reading the old sign-in fields ([ADR 0028](adr/0028-an-accounts-sign-in-secrets-are-one-machine.md), [ADR 0029](adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)) to the release before it** is safe before and after [`migrate_retire_old_sign_in_fields.py`](#migrate_retire_old_sign_in_fieldspy) has run.
@@ -443,6 +447,7 @@ python migrations/migrate_placement_history.py        # AFTER the deploy, whenev
 python migrations/migrate_to_one_stage.py             # AFTER the deploy, whenever: moves the three old stage phases into `applications`
 python migrations/migrate_layouts.py                  # AFTER the deploy, whenever: ids on every section and location, the beta's floorplans and their images removed
 python migrations/migrate_drop_organization_lists.py  # AFTER the deploy, whenever, `--dry-run` first, and again after any roll forward over a rollback: removes each organization's three lists of people and their indexes; refuses while an organization holds no people map
+python migrations/migrate_drop_account_organizations.py  # AFTER the deploy of the release carrying T583, `--dry-run` first: removes the unused `organizations` list from every account; never before that deploy is live
 python migrations/migrate_retire_old_sign_in_fields.py  # AFTER the deploy of the release that stops reading the old sign-in fields, `--dry-run` first, and again after any roll forward over a rollback: unsets the seven old sign-in fields from every account and drops the two indexes on them
 python migrations/migrate_assignment_state.py         # AFTER the deploy, `--dry-run` first, and again after any roll forward past a rollback: stores each market's assignment state and its published revision
 python migrations/migrate_owed_day_state.py           # Right AFTER the deploy, `--dry-run` first, and again after any roll forward past a rollback: stores each owed table-day's state, and drops an Admin's amount on a day not held, recording it
@@ -550,6 +555,18 @@ MONGODB_URI='<URI>' <checkout>/back-end/.venv/bin/python migrations/migrate_orga
 `<checkout>` is the path of the checkout the worktree was added from, whose `.venv` runs the fold; the fold imports the worktree's own back end.
 It writes `people` on every organization that has none, keeping the lists beside it, and lists any it leaves alone: one that changed during the run, which a second run folds, and one with no owner or holding an id that cannot be a key of the map, which must be repaired by hand before the next step runs.
 Then, back in the checkout's `back-end/`, run `migrate_drop_organization_lists.py` with `--dry-run` and then without, as above, and remove the worktree (`git -C <checkout> worktree remove ../fold`).
+
+### `migrate_drop_account_organizations.py`
+
+[`migrate_drop_account_organizations.py`](../back-end/migrations/migrate_drop_account_organizations.py) removes the `organizations` list from every account that holds it, in one `$unset` filtered on the field.
+Nothing on `dev` reads it, and Register, `create_account.py` and `create_test_user.py` no longer write it, so an account made by the release carrying this change never holds one.
+**It runs only after the release carrying T583 is live, and never before**: production runs `main` past the v1.1.0 tag, deployed on 2026-11-20 at `e10a87e2`, which already carries T311's sign-in on the server and T283's people map and not T583.
+That code builds each account it loads as a `User` that requires `organizations` (`back-end/datatypes.py`) and reads it into the sign-in's answer (`back-end/api/users.py`), so an account without the field cannot sign in there; T583 is the release that stopped reading it.
+Read the deployed commit before running it ([how a deploy proves itself](#how-a-deploy-proves-itself)), not the date of a release.
+It is forward-only in effect: after it runs, a rollback to a release that requires the field signs in no account ([Rolling back](#rolling-back)).
+Run `--dry-run` first: it writes nothing and prints how many accounts it would change and how many already hold none.
+Then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+It is idempotent and safe beside another run: a second run says the migration has already run.
 
 ### `migrate_assignment_state.py`
 
