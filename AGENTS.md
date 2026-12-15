@@ -55,7 +55,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 - **Run `npm run format` in `front-end/` before committing**: CI's `format:check` fails unformatted front-end code, `docs/` and the root Markdown files.
 - **Code holds no comments**: CI and the gate fail a file above its line in `comment-check-baseline.json`; put what a comment would say into a name, a type, a test or the graph, and lower the baseline with `comment-check baseline --base origin/dev` when you delete one ([code holds no comments](docs/implementation/conventions/code-holds-no-comments.md)).
 - `scripts/nm-test.sh --skip-e2e` runs every suite but Playwright; without the flag it adds Playwright, on an isolated stack of its own.
-  The no-mistakes gate runs only its real-data checks (`--real-data-only`) and a lint of the changed front-end, docs and root Markdown files, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
+  The no-mistakes gate runs only its real-data checks (`--real-data-only`), the comment check and a lint of the changed front-end, docs and root Markdown files, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
 - [Setting up a machine](docs/STARTUP.md); [every suite and its gotchas](docs/TESTING.md).
 
 ## Knowledge graph
