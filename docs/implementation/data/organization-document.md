@@ -169,7 +169,7 @@ Creating the organization and deleting it record nothing here: its history start
 So every one of its people has "Manage" on the organization's card; a member's dialog holds the owner, the default permissions (read-only) and the History, and none of the other people or controls the owner and the admins manage.
 A change made in the dialog shows in its History as it lands: the section reads its first page again after each.
 A first page that fails says so in its place, "The history could not be loaded." unless the failure says more, with "Try again", which reads it again ([`ReadFailed`](../../../front-end/src/components/ReadFailed.vue)), as the market's history does.
-**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it.
+**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it. It serves `approved` and none of the stored `approval`, as the organizations list does.
 The screens read an organization only through the list, `get_organizations_for_user`, which was always scoped.
 The first page also names every row of the market's table by its label, for the changes to its default table, recorded under `change-the-default`.
 Those changes alone are also read in the default table's dialog, through `get_default_permission_history` (`GET /organizations/:id/default-permission-history`), by the same people.

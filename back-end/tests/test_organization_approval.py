@@ -315,6 +315,30 @@ class TestTheOrganizationsList:
         assert all("approval" not in org for org in served.values())
 
 
+class TestReadingOneOrganization:
+    def test_a_member_is_told_whether_it_is_approved_and_never_by_whom(self, monkeypatch):
+        install_organizations(monkeypatch, FakeOrganizations(
+            organization(people={OWNER.id: "owner", STRANGER.id: "member"}, approval={
+                "at": "2026-02-01T00:00:00+00:00", "by": ADMIN.email, "via": "site_admin"}),
+            approved=False))
+        monkeypatch.setattr(UsersApi, "get_user", lambda email: STRANGER)
+
+        served = OrgsApi.read_organization(ORG, STRANGER.email)
+
+        assert served["approved"] is True
+        assert "approval" not in served
+        assert ADMIN.email not in str(served)
+
+    def test_an_unapproved_one_says_so(self, monkeypatch):
+        install_organizations(monkeypatch, FakeOrganizations(organization(), approved=False))
+        monkeypatch.setattr(UsersApi, "get_user", lambda email: OWNER)
+
+        served = OrgsApi.read_organization(ORG, OWNER.email)
+
+        assert served["approved"] is False
+        assert "approval" not in served
+
+
 class TestTheRoutes:
     """The site admin's routes, and ``/check-session``'s answer."""
 

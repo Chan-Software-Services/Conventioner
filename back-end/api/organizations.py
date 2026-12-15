@@ -263,11 +263,15 @@ def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
 def read_organization(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
     """The organization's document, for its own people only.
 
-    It answered anyone signed in who had its id, its people's ids among it.
+    It answered anyone signed in who had its id, its people's ids among it. It tells whether the
+    organization is approved and serves nothing more of its approval.
     """
     org = _readable(org_id, requesting_user_email)
     if "_id" in org:
         org["_id"] = str(org["_id"])
+    # Whether it may create markets, and no more of its approval, as the list serves it (T832).
+    org["approved"] = OrganizationApproval.is_approved(org)
+    org.pop(OrganizationApproval.APPROVAL, None)
     return org
 
 
