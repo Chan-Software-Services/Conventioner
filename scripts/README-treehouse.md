@@ -39,6 +39,7 @@ cd "$path"
 # 2. Work normally. Front-end runs locally (npm/vite).
 #    For the back-end, use the isolated docker stack (offset ports per worktree,
 #    so multiple worktrees + the main checkout run in parallel):
+#    A team worker starts it with ~/agent-team/bin/team-stack up instead.
 scripts/th-compose.sh up -d           # or: logs -f backend, exec backend sh, etc.
 
 # 3. Release the worktree back to the pool when done. Tears down this
@@ -140,7 +141,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
 
 - **A worktree's stack never restarts by itself.** The overlay sets `restart: "no"`
   on every service, so after a reboot or a Docker restart the stack stays down until
-  `scripts/th-compose.sh up -d` brings it back. Its bind mounts are in long syntax with
+  `scripts/th-compose.sh up -d` (a team worker's `~/agent-team/bin/team-stack up`) brings it back. Its bind mounts are in long syntax with
   `create_host_path: false`: a stack whose worktree was deleted fails to start rather
   than re-creating the worktree's folders as root, and `th-compose.sh` makes the
   mountpoints of the volumes nested in them (`back-end/flask_session`,
@@ -167,14 +168,14 @@ ensure-images` does just that, starting nothing); `th-compose.sh build` always
   builds. The overlay never pulls them (`pull_policy: never`): `conventioner/*` on
   Docker Hub is not ours. After the front end's dependencies change, a stack keeps
   its old `node_modules` volume: `th-compose.sh rm -s -f -v frontend` then
-  `th-compose.sh up -d` refills it from the new image (`up --renew-anon-volumes`
+  `th-compose.sh up -d` (a team worker's `team-stack up`) refills it from the new image (`up --renew-anon-volumes`
   leaves the old volume behind).
 - **Email is off in a worktree's stack.** The overlay sets the backend's `DISABLE_EMAIL`
   to `true` unless the shell sets it, since an agent's stack has no Resend key;
-  `DISABLE_EMAIL=false scripts/th-compose.sh up -d` sends real mail.
+  `DISABLE_EMAIL=false scripts/th-compose.sh up -d` sends real mail (a team worker's `DISABLE_EMAIL=false ~/agent-team/bin/team-stack up`).
 - **A fake answers for Discord in a worktree's stack.** The overlay sets the backend's
   `DISCORD_FAKE` to `true` unless the shell sets it, since an agent's stack has no
-  Discord values; `DISCORD_FAKE=false scripts/th-compose.sh up -d` talks to Discord
+  Discord values; `DISCORD_FAKE=false scripts/th-compose.sh up -d` (a team worker's `DISCORD_FAKE=false ~/agent-team/bin/team-stack up`) talks to Discord
   with the values you give it ([a fake Discord](../docs/TESTING.md#a-fake-discord)).
 - **A fake answers for a connected app's client document in a worktree's stack.** The overlay sets
   the backend's `CLIENT_DOCUMENT_FAKE` to `true` unless the shell sets it, since an app's address is

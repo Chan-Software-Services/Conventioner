@@ -33,7 +33,8 @@ TEST_PASSWORD="${TEST_PASSWORD:-e2epassword123}"
 
 refuse() {
   echo "seed_walk_market: $1 - refusing to guess which stack to seed." >&2
-  echo "  For a stack th-compose.sh started: eval \"\$(scripts/th-compose.sh ports)\" first." >&2
+  echo "  A team worker: eval \"\$(~/agent-team/bin/team-stack env)\" first, after team-stack up." >&2
+  echo "  For a stack a person started with th-compose.sh: eval \"\$(scripts/th-compose.sh ports)\" first." >&2
   echo "  In a treehouse worktree: run this from that checkout, with none of them set." >&2
   echo "  For the default stack (the primary checkout's): pass --primary, from that checkout." >&2
   exit 2
