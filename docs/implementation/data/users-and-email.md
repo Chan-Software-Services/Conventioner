@@ -143,7 +143,7 @@ Both then answer 201 "User registered successfully. Please check your email to v
   Its links carry no token, and a failed send answers the same 500.
 - A sign-up that a concurrent one beat to the address, refused by the unique index at the insert ([one address is one account](#one-address-is-one-account)), takes the taken address's path.
 
-The sign-up's bounds cap how many of these emails one address is sent, from one caller in a quarter hour and whoever asks in an hour (`sign-up:caller-address`, `sign-up:address-hour`, [the sign-in is bounded](#the-sign-in-is-bounded)).
+The sign-up's bounds cap how many of these emails one address is sent, from one caller in a quarter hour and in an hour, and whoever asks in an hour (`sign-up:caller-address`, `sign-up:caller-address-hour`, `sign-up:address-hour`, [the sign-in is bounded](#the-sign-in-is-bounded)).
 [`back-end/tests/test_one_account_per_address.py`](../../../back-end/tests/test_one_account_per_address.py) holds each.
 
 ## The sign-in is bounded
