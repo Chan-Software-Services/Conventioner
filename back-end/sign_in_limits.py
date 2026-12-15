@@ -26,7 +26,7 @@ wait only for the caller's own tries at an address; past the address's own count
 callers together reach, it asks the human check, which the person passes. A request that mails
 (``MailBounds``) is counted per caller and address too, by the quarter and by the hour, and per
 address by the hour: one caller adds at most the pair's hourly count to an address's hour, so the
-person always has the rest from another network, and only many callers together can fill it.
+person always has the rest from another network, and it takes at least two callers together to fill it.
 
 **A counter names nobody.** Its key is a hash of the limit, the subject and the window: the
 collection holds how many times someone knocked in a window, not who.
