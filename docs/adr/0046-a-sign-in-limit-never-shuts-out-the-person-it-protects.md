@@ -52,7 +52,7 @@ Each limit, its count and its window, are in [users, and the one spelling of an 
   Many callers are cheap to hold: two networks at 10 each fill the 20, and one holder of an IPv6 /48 holds 65,536 /64 callers.
   Once the hour is full, a count per address alone cannot tell the person's own request from those of the callers who filled it.
   Refusing the person then is the price of bounding one inbox's mail whoever asks, so it is accepted and not bounded further.
-  For the vendor's code request and the sign-up the human check is no way past it, since they already ask it every time, which is how the secret sign-ins above answer this same many-callers case.
+  The secret sign-ins above answer many callers with the human check; for the vendor's code request and the sign-up it is no way past a full hour, since they already ask it every time.
 - A vendor's own mistyped codes are bounded as before, 10 a quarter of an hour from one caller, and a code's own five tries are counted on the code as before.
 - Guesses at one address from many callers together are bounded by the human check, not by a count: a script past the address's fifty gets no further.
 - A right try is written twice more than before, its take-back from the pair and the address.
