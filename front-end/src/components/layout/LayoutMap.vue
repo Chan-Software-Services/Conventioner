@@ -418,7 +418,9 @@ function onPointerUp(event: PointerEvent) {
  * A finger's tap, read at its pointerup, sends no click. A press may open something over the map (a
  * drawer, with its overlay), and a browser sends the click of a tap after the touch's end, to what
  * is under the finger then: on a phone kept busy that is the overlay just opened, whose click
- * closes it again. Cancelling the touch's end sends no click at all.
+ * closes it again. Cancelling the touch's end sends no click at all, and with it none of the mouse
+ * events a browser sends for a tap, so a finger's tap moves no focus either: a table pressed is not
+ * focused by it (the drawer a press opens takes the focus itself).
  */
 function onTouchEnd(event: TouchEvent) {
   if (!touchTapRead) return;

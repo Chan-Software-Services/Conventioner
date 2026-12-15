@@ -240,89 +240,91 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The door as a map, South Wing');
     });
 
-    test('a tap that opens the drawer is not closed by its own click, however late the click comes', async ({
-      authenticatedPage: page,
-      request,
-    }) => {
-      test.skip(!size.phone, "a click after a touch is a touch screen's");
-      const seeded = await seedMarketDayMap(
+    // A click after a touch is a touch screen's, so a desk has nothing to show here.
+    if (size.phone) {
+      test('a tap that opens the drawer is not closed by its own click, however late the click comes', async ({
+        authenticatedPage: page,
         request,
-        BACKEND_URL,
-        TEST_USER.email,
-        TEST_USER.password,
-      );
-      const vendors = aisleA(seeded);
-      // A slow phone: the page is busy for 120 ms as the finger lifts, after the map has read the tap
-      // and opened the drawer, so the click the browser sends for that tap would come onto the
-      // drawer's overlay, which closes the drawer, as on a phone the page keeps busy. The page also
-      // counts the touches that ended and the clicks that fell on the overlay.
-      await page.addInitScript(() => {
-        const seen = { ended: 0, onOverlay: 0 };
-        (window as unknown as { tapSeen: typeof seen }).tapSeen = seen;
-        window.addEventListener('pointerup', (event) => {
-          if (event.pointerType !== 'touch') return;
-          const until = performance.now() + 120;
-          while (performance.now() < until);
-        });
-        window.addEventListener('touchend', () => {
-          seen.ended += 1;
-          // A phone this slow draws a frame before the click comes: the overlay, shown by then, is
-          // what the finger is on.
-          document
-            .getAnimations()
-            .filter(
-              (a) =>
-                (a.effect as KeyframeEffect).target?.getAttribute('data-testid') ===
-                'vendors-detail-overlay',
-            )
-            .forEach((a) => a.finish());
-        });
-        window.addEventListener(
-          'click',
-          (event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (target?.getAttribute('data-testid') === 'vendors-detail-overlay') {
-              seen.onOverlay += 1;
-            }
-          },
-          true,
+      }) => {
+        const seeded = await seedMarketDayMap(
+          request,
+          BACKEND_URL,
+          TEST_USER.email,
+          TEST_USER.password,
         );
-      });
-      const door = await openTheMap(page, seeded);
-      const tapSeen = () =>
-        page.evaluate(
-          () =>
-            new Promise<{ ended: number; onOverlay: number }>((done) =>
-              // The click of a tap follows its touch's end at once, before the next frame is drawn:
-              // two frames on, it has come or it never will.
-              requestAnimationFrame(() =>
+        const vendors = aisleA(seeded);
+        // A slow phone: the page is busy for 120 ms as the finger lifts, after the map has read the tap
+        // and opened the drawer, so the click the browser sends for that tap would come onto the
+        // drawer's overlay, which closes the drawer, as on a phone the page keeps busy. The page also
+        // counts the touches that ended and the clicks that fell on the overlay.
+        await page.addInitScript(() => {
+          const seen = { ended: 0, onOverlay: 0 };
+          (window as unknown as { tapSeen: typeof seen }).tapSeen = seen;
+          window.addEventListener('pointerup', (event) => {
+            if (event.pointerType !== 'touch') return;
+            const until = performance.now() + 120;
+            while (performance.now() < until);
+          });
+          window.addEventListener('touchend', () => {
+            seen.ended += 1;
+            // A phone this slow draws a frame before the click comes: the overlay, shown by then, is
+            // what the finger is on.
+            document
+              .getAnimations()
+              .filter(
+                (a) =>
+                  (a.effect as KeyframeEffect).target?.getAttribute('data-testid') ===
+                  'vendors-detail-overlay',
+              )
+              .forEach((a) => a.finish());
+          });
+          window.addEventListener(
+            'click',
+            (event) => {
+              const target = event.target instanceof Element ? event.target : null;
+              if (target?.getAttribute('data-testid') === 'vendors-detail-overlay') {
+                seen.onOverlay += 1;
+              }
+            },
+            true,
+          );
+        });
+        const door = await openTheMap(page, seeded);
+        const tapSeen = () =>
+          page.evaluate(
+            () =>
+              new Promise<{ ended: number; onOverlay: number }>((done) =>
+                // The click of a tap follows its touch's end at once, before the next frame is drawn:
+                // two frames on, it has come or it never will.
                 requestAnimationFrame(() =>
-                  done(
-                    (window as unknown as { tapSeen: { ended: number; onOverlay: number } })
-                      .tapSeen,
+                  requestAnimationFrame(() =>
+                    done(
+                      (window as unknown as { tapSeen: { ended: number; onOverlay: number } })
+                        .tapSeen,
+                    ),
                   ),
                 ),
               ),
-            ),
-        );
-      for (const [at, [half, email]] of (
-        [
-          ['left', vendors.loom],
-          ['right', vendors.moth],
-        ] as const
-      ).entries()) {
-        await door.mapTable('Aisle A 3', half).tap();
-        await expect(door.drawerEmail).toHaveText(email);
-        await expect
-          .poll(async () => (await tapSeen()).ended, { message: 'the tap lifts' })
-          .toBe(at + 1);
-        expect((await tapSeen()).onOverlay, 'no click of the tap falls on the overlay').toBe(0);
-        await expect(door.drawer).toHaveAttribute('aria-hidden', 'false');
-        await expect(page).toHaveURL(/[?&]vendor=/);
-        await door.drawerClose.click();
-        await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
-      }
-    });
+          );
+        for (const [at, [half, email]] of (
+          [
+            ['left', vendors.loom],
+            ['right', vendors.moth],
+          ] as const
+        ).entries()) {
+          await door.mapTable('Aisle A 3', half).tap();
+          await expect(door.drawerEmail).toHaveText(email);
+          await expect
+            .poll(async () => (await tapSeen()).ended, { message: 'the tap lifts' })
+            .toBe(at + 1);
+          expect((await tapSeen()).onOverlay, 'no click of the tap falls on the overlay').toBe(0);
+          await expect(door.drawer).toHaveAttribute('aria-hidden', 'false');
+          await expect(page).toHaveURL(/[?&]vendor=/);
+          await door.drawerClose.click();
+          await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
+        }
+      });
+    }
 
     test('the search finds one vendor, and a pick opens their drawer and outlines their table', async ({
       authenticatedPage: page,
