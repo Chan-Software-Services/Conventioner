@@ -78,7 +78,14 @@ const FITS_A_PHONE = [DESKTOP, LAPTOP, PHONE];
 
 /** Who is signed in to see a screen. */
 export type Who =
-  'organizer' | 'editor' | 'no organization' | 'invitee' | 'club' | 'applicant' | 'nobody';
+  | 'organizer'
+  | 'editor'
+  | 'no organization'
+  | 'approved newcomer'
+  | 'invitee'
+  | 'club'
+  | 'applicant'
+  | 'nobody';
 
 export interface Screen {
   name: string;
@@ -1956,7 +1963,7 @@ export const SCREEN_GROUPS = {
     // The first thing a new organizer sees, and nothing on it is seeded.
     {
       name: 'the markets list, with no market',
-      who: 'no organization',
+      who: 'approved newcomer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/markets'), 'markets-no-market-yet'),
     },
@@ -2385,6 +2392,7 @@ export async function signIn(page: Page, who: Who, seed: TheScreensSeed): Promis
     'no organization': NO_ORG_USER,
     invitee: SCREENS_INVITEE,
     club: seed.approvalClub,
+    'approved newcomer': seed.approvedNewcomer,
   }[who];
   // At the page's own address for the API (`APP_API`), as its sign-in page would sign in.
   await loginViaApi(page.request, APP_API, user.email, user.password);

@@ -2,6 +2,7 @@ import { expect, request as apiRequest, type APIRequestContext } from '@playwrig
 import { BACKEND_URL, TEST_USER } from '../fixtures';
 import { loginViaApi } from './seeds';
 import { ensureVerifiedUser } from './verifiedUser';
+import { approveOrganization } from './approveOrganization';
 
 /**
  * An approval link (T832, ADR 0051), made as the site admin makes one, for a state a screen sweep
@@ -67,4 +68,51 @@ export async function ensureApprovalClub(): Promise<ApprovalClub> {
     await club.dispose();
   }
   return APPROVAL_CLUB;
+}
+
+/**
+ * A newcomer whose organization the site admin has approved and who has made no market: what the
+ * markets list shows an organizer who may create one and has not yet (`markets-no-market-yet`).
+ * Since T832 a signed-in account with no approved organization sees the sentence that says only an
+ * approved organization creates markets instead, so that note needs an account of its own. Fixture
+ * data.
+ */
+export const APPROVED_NEWCOMER = {
+  email: 'e2e-screens-approved-newcomer@example.com',
+  password: 'e2epassword123',
+  organizationName: 'The Harbourside Gardeners Circle',
+};
+
+export type ApprovedNewcomer = typeof APPROVED_NEWCOMER;
+
+/**
+ * `APPROVED_NEWCOMER` and its approved organization, found by name on a later run and made when
+ * missing. A step that reads and then writes, so run under `withStackLock`.
+ */
+export async function ensureApprovedNewcomer(): Promise<ApprovedNewcomer> {
+  ensureVerifiedUser(APPROVED_NEWCOMER.email, APPROVED_NEWCOMER.password);
+  const newcomer: APIRequestContext = await apiRequest.newContext({ ignoreHTTPSErrors: true });
+  let organizationId: string | undefined;
+  try {
+    await loginViaApi(newcomer, BACKEND_URL, APPROVED_NEWCOMER.email, APPROVED_NEWCOMER.password);
+    const listed = await newcomer.get(`${BACKEND_URL}/organizations`);
+    expect(listed.ok(), await listed.text()).toBe(true);
+    const { organizations = [] } = (await listed.json()) as {
+      organizations?: { id: string; name: string }[];
+    };
+    organizationId = organizations.find((o) => o.name === APPROVED_NEWCOMER.organizationName)?.id;
+    if (!organizationId) {
+      const made = await newcomer.post(`${BACKEND_URL}/organizations`, {
+        headers: { 'Content-Type': 'application/json' },
+        data: { name: APPROVED_NEWCOMER.organizationName },
+      });
+      expect(made.ok(), await made.text()).toBe(true);
+      organizationId = ((await made.json()) as { organization_id: string }).organization_id;
+    }
+  } finally {
+    await newcomer.dispose();
+  }
+  // Approving an approved organization is no refusal, so a later run repeats it safely.
+  await approveOrganization(organizationId);
+  return APPROVED_NEWCOMER;
 }
