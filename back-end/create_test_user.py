@@ -61,8 +61,6 @@ def _insert_verified(users_collection, email: str, hashed_password: str, markets
     user_doc = {
         "email": email,
         "password": hashed_password,
-        # No reader; the release before signs in no account without it, until T583's follow-up.
-        "organizations": [],
         "markets": markets or [],
         "email_verified": True,
         "created_at": datetime.now(timezone.utc).isoformat(),

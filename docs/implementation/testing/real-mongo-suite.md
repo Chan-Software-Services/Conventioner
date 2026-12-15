@@ -33,6 +33,7 @@ sources:
   - T583
   - T539
   - T847
+  - T854
 ---
 
 # The real-MongoDB suite
@@ -193,6 +194,7 @@ An owed day's first record is an insert, whose refusal does come back, and the o
 [`real_mongo/test_the_owed_day_state_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_owed_day_state_migration_on_the_server.py) runs the owed day's migration as an operator does, a dry run then two runs, removes a hidden amount and a cleared record on the server with the entry, and refuses its held write on a change to each held field ([payments](../data/payments.md#the-migration)).
 [`real_mongo/test_the_application_status_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_application_status_migration_on_the_server.py) runs the application status migration the same way: a dry run then two runs, a run stopped after its first write then run again, a write landing between its read and its write read again or listed as skipped, and its held write refused on a change to each held field, absent, null or a whole sub-document ([the migration](../data/application-document.md#the-migration)).
 [`real_mongo/test_the_organization_lists_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py) runs the organization lists migration over the boot's indexes and the three list indexes built by hand as the release before built them: a run clears every organization's lists, one being deleted among them, drops exactly `owner_1`, `admins_1` and `members_1`, and a second run changes nothing; a run or a dry run refused on organizations with no map changes neither the documents nor the indexes; and the lists and index the release before puts back after a run are cleared by a second ([the migration](../data/organization-document.md#migrations)).
+[`real_mongo/test_the_account_organizations_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_account_organizations_migration_on_the_server.py) runs the account organizations migration as an operator does: a dry run that changes nothing, then a run that removes the field from every account holding it, an empty list, ids, a null or none at all counted, and a second run that changes nothing ([the release](../../RELEASING.md#migrate_drop_account_organizationspy)).
 [`real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs the old sign-in fields migration the same way: a dry run changes neither the documents nor the indexes, a run unsets the seven fields and drops exactly the two old indexes, a second run changes nothing, and what the release before puts back is cleared by a second run ([the migration](../data/users-and-email.md#the-old-fields-retired)).
 
 ## One invitation per address and target
