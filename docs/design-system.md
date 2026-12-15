@@ -945,6 +945,7 @@ The list holds these states, one a line, each beside the state it is most like, 
 - a location's layout with a grouped row waiting for Enter (T422)
 - a location's layout with a no-table zone drawn and turned, waiting for Enter (T422)
 - a location's layout drawn as its map, with 20 tables
+- [Approvals](business/flows/approving-an-organization.md) with a link made and each confirmation asked, and the approval link's page signed out, ended, with no link and choosing an organization, at a desk and on a phone (T832)
 - the signed-out pages
 - the market page signed out, its application call and with applications closed (T469)
 - the public map signed out, before a pick, with a shared table picked and with one half of it picked, at a desk and on a phone (T422, T465)

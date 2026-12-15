@@ -29,6 +29,7 @@ import { ensureVerifiedUser } from './verifiedUser';
 import { withStackLock } from './stackLock';
 import { invitationsWaitingFor, inviteToMarket, inviteToOrganization } from './invitations';
 import { saveApplicationForm } from './saveApplicationForm';
+import { ensureApprovalClub, type ApprovalClub } from './approvalLink';
 
 /**
  * The markets the sweeps walk (`screens.ts`): one in every phase, and each as full as a real one.
@@ -130,6 +131,11 @@ export interface TheScreensSeed {
    * nothing.
    */
   organizationMarket: SeededMarket;
+  /**
+   * A club whose one organization no one has approved (T832), signed in to the link page's choice
+   * (`ensureApprovalClub`).
+   */
+  approvalClub: ApprovalClub;
 }
 
 export const MARKET_DATES = ['2099-08-01', '2099-08-08', '2099-08-15', '2099-08-22'];
@@ -892,6 +898,7 @@ export async function seedTheScreens(
       return shared;
     },
   );
+  const approvalClub = await withStackLock('the approval club', ensureApprovalClub);
   const ofTheOrganization = await organizationMarket(api, backend, email, organizationId);
   await twoInvitationsWaiting(api, draft.marketId);
 
@@ -925,5 +932,6 @@ export async function seedTheScreens(
     applicant,
     organization,
     organizationMarket: ofTheOrganization,
+    approvalClub,
   };
 }

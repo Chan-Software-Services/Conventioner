@@ -8,6 +8,7 @@ describes:
   - front-end/src/__tests__/ApprovalsView.test.ts
   - front-end/src/__tests__/ApprovalLinkView.test.ts
   - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
+  - front-end/e2e/an-approval-link-lets-a-club-create-markets.spec.ts
 verified: 2026-12-15
 sources:
   - T832
@@ -76,3 +77,5 @@ A link opened in a tab that is already on this page only changes the address's f
 - [`ApprovalsView.test.ts`](../../../front-end/src/__tests__/ApprovalsView.test.ts) for the rows, the field past 12 and the pages of 50, the 403 sentence, Approve and Revoke once for two presses and a refusal said, the link shown once, the waiting links and Withdraw
 - [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link, a second link opened in the same tab and no token
 - [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) for the link in the bar and the sheet for the site admin alone, and `siteAdmin` set by the session probe or a sign-in and cleared by sign-out
+- [`an-approval-link-lets-a-club-create-markets.spec.ts`](../../../front-end/e2e/an-approval-link-lets-a-club-create-markets.spec.ts) for the whole of S2 and S3 with the real back end, at a desk and on a phone: the site admin makes a link and reads it from the dialog, a club told it may not create markets, the link opened signed out and again after sign-in, the club approving its organization and making a market, the link spent, and Revoke leaving the market listed
+- [the screen sweeps](../../design-system.md#what-keeps-this-true) for Approvals with a link made, each confirmation asked, and the approval link's page signed out, ended, with no link and choosing an organization, at a desk and on a phone
