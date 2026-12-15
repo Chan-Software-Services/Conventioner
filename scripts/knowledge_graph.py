@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
 """Check Conventioner's knowledge graph: the Markdown nodes under docs/ and the links between them.
 
-    python scripts/knowledge_graph.py check
-    python scripts/knowledge_graph.py drift --base REF [--head REF]
-    python scripts/knowledge_graph.py records [PATH...] [--base REF]
-    python scripts/knowledge_graph.py stale [--days N]
-    python scripts/knowledge_graph.py ids
-
 `docs/README.md` states the graph's contract; this script is its enforcement. One parser reads the
 tracked files, their frontmatter, links, headings and the symbols nodes describe, and the five
 commands read what it built. Standard library only, Python 3.11+.
@@ -709,10 +703,6 @@ def verified_day(doc):
 
 
 def describes_match(value, path, spans=None, touched=None):
-    """Whether a `describes` entry (`file`, `file#symbol` or `dir/`) covers `path`: the one matcher `drift`
-    and `records` share. A `file#symbol` covers its file wherever `touched` is None (a lookup asks about the
-    whole file); with `touched` it covers only a change inside that symbol's span, and a symbol missing at
-    the head counts as changed. `spans` and `touched` are called with the file, and only for a symbol entry."""
     file, _, symbol = value.partition("#")
     if file.endswith("/"):
         return path.startswith(file)
@@ -767,12 +757,9 @@ def drift(repo, base, head):
     return 1 if warnings else 0
 
 
-# ── records ──────────────────────────────────────────────────────────────────
 
 
 def records(repo, paths, base):
-    """For each path, the nodes whose `describes` covers it, by `describes_match`; with no path, the files
-    changed since this branch left `base`, committed or not. A relative path is read from the working directory, as a shell gives it; an absolute one from the checkout root."""
     if paths:
         root = os.path.realpath(repo.root)
         prefix = os.path.relpath(os.path.realpath(os.getcwd()), root)

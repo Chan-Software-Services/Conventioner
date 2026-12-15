@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-"""Remove the unused ``organizations`` list from every account.
-
-Why: an account used to carry the ids of its organizations. The release carrying T583 stopped
-reading that list, and Register, ``create_account.py`` and ``create_test_user.py`` no longer write
-it, so a new account never holds one. It stays on every older account, a second copy of who
-belongs where that nothing keeps true.
-
-What it writes: one ``$unset`` of ``organizations`` on every account that holds the field. An
-account without it is left alone. Safe to run repeatedly, and beside another run.
-
-**It must not run while production still serves code that reads the field.** Production's code before
-T583 loads no account without ``organizations``, so none could sign in.
-When it may run is written in full in the section ``migrate_drop_account_organizations.py`` of
-``docs/RELEASING.md``.
-
-Usage, from ``back-end/`` (the production database address passed inline, never from ``.env``):
-    MONGODB_URI='<production URI>' python migrations/migrate_drop_account_organizations.py --dry-run
-    MONGODB_URI='<production URI>' python migrations/migrate_drop_account_organizations.py
-
-``--dry-run`` prints how many accounts a run would change, and writes nothing.
-"""
 import argparse
 import os
 import sys
@@ -27,14 +6,10 @@ from typing import Dict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-#: An account the field can be removed from: one holding it, whatever its value.
 HOLDS_THE_FIELD = {"organizations": {"$exists": True}}
 
 
 def migrate(db, dry_run: bool = False) -> Dict[str, int]:
-    """Remove ``organizations`` from every account holding it, or say how many would lose it.
-    Returns the counts it printed: ``removed`` (the accounts changed, or to change) and
-    ``already_clear`` (the accounts that held none)."""
     users = db.users
     total = len(list(users.find({}, {"id": 1})))
     if dry_run:
@@ -51,7 +26,7 @@ def migrate(db, dry_run: bool = False) -> Dict[str, int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Remove the unused organizations list from every account.")
     parser.add_argument("--dry-run", action="store_true",
                         help="Say how many accounts would change; write nothing")
     args = parser.parse_args()

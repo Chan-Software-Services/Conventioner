@@ -797,7 +797,6 @@ def test_ids_lists_uncovered_work_items_with_counts(repo, capsys):
     assert "3 work-item ids" in lines[-1] and "(4 citations)" in lines[-1]
 
 
-# records
 
 
 def records(capsys, *argv):

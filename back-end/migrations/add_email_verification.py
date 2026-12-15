@@ -35,7 +35,6 @@ def migrate_user_fields():
         user_id = user.get("_id")
         update_data = {"$set": {}}
         
-        # Add the field if it doesn't exist
         if 'email_verified' not in user:
             update_data["$set"]["email_verified"] = False
         

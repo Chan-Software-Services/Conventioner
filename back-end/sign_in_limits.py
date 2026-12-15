@@ -72,14 +72,6 @@ class SignInLimit:
 # one venue's wifi share an address, so a caller is allowed far more than an address is. What bounds
 # a guess at a code is the count per caller and address, and past the address's own count the human
 # check.
-#
-# A request that mails a code or a link (``MailBounds``) is counted four ways: per caller, per
-# caller and address together by the quarter of an hour and by the hour, and per address alone by
-# the hour. The pair's five a quarter and ten an hour bound what one caller may ask for one address,
-# and leave every other caller's requests for it as they were; the address's twenty an hour bound
-# one inbox's mail, whoever asks. One caller adds at most ten to the address's twenty, so a person
-# who asks again from a second network always has the other ten; many callers together can fill the
-# address's hour, which is the price of bounding the inbox whoever asks.
 REQUEST_CODE_PER_CALLER = SignInLimit("request-code:caller", attempts=300, window=timedelta(minutes=15))
 REQUEST_CODE_PER_CALLER_AND_ADDRESS = SignInLimit(
     "request-code:caller-address", attempts=5, window=timedelta(minutes=15))
