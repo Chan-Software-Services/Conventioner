@@ -1,0 +1,78 @@
+"""A connected app's connection kept on a real server (T847, ADR 0046): the indexes and TTLs the
+server stores, one connection from two exchanges of one code at once, and one rotation from two
+refreshes of one token at once, the other ending the connection."""
+import pytest
+
+from connection_helpers import (
+    API_URL, FRONTEND_URL, allowed_code, exchange, refresh)
+from real_mongo import harness
+from utils.email import FRONTEND_URL_VAR
+
+ORGANIZER = "fixture-connections-organizer@example.com"
+
+
+@pytest.fixture
+def connector(boot_indexes, signed_in, connected_apps_held, monkeypatch):
+    """The connector on, an organizer signed in on the real server, and an app's anonymous client."""
+    import app as app_module
+
+    monkeypatch.setenv("API_URL", API_URL)
+    monkeypatch.setenv(FRONTEND_URL_VAR, FRONTEND_URL)
+    browser = signed_in(ORGANIZER)
+    connections, tokens = connected_apps_held
+    return browser, app_module.app.test_client, connections, tokens
+
+
+def _indexes(collection):
+    return collection.index_information()
+
+
+def test_the_connections_are_indexed_and_expire_on_their_own(connector):
+    _browser, _client, connections, tokens = connector
+
+    held = _indexes(connections)
+    assert held["connected_app_refresh_expires_at"]["key"] == [("refresh_expires_at", 1)]
+    assert held["connected_app_refresh_expires_at"]["expireAfterSeconds"] == 0
+    assert held["connected_app_user"]["key"] == [("user_id", 1)]
+    assert "expireAfterSeconds" not in held["connected_app_user"]
+
+    held = _indexes(tokens)
+    assert held["connected_app_token_expires_at"]["key"] == [("expires_at", 1)]
+    assert held["connected_app_token_expires_at"]["expireAfterSeconds"] == 0
+    assert held["connected_app_token_connection"]["key"] == [("connection_id", 1)]
+    assert "expireAfterSeconds" not in held["connected_app_token_connection"]
+
+
+def test_two_exchanges_of_one_code_at_once_make_one_connection(connector):
+    browser, new_client, connections, tokens = connector
+    code = allowed_code(browser)
+    harness.warm(connections, 2)
+
+    answers = harness.race(2, lambda _i: exchange(new_client(), code))
+
+    assert not [a for a in answers if isinstance(a, BaseException)], answers
+    assert sorted(a.status_code for a in answers) == [200, 400]
+    refused = next(a for a in answers if a.status_code == 400)
+    assert refused.get_json()["error"] == "invalid_grant"
+    assert connections.count_documents({}) == 1
+    # The one connection holds its access and refresh token, and no more.
+    assert tokens.count_documents({}) == 2
+
+
+def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(connector):
+    browser, new_client, connections, tokens = connector
+    code = allowed_code(browser)
+    first = exchange(new_client(), code).get_json()
+    harness.warm(tokens, 2)
+
+    answers = harness.race(2, lambda _i: refresh(new_client(), first["refresh_token"]))
+
+    assert not [a for a in answers if isinstance(a, BaseException)], answers
+    assert sorted(a.status_code for a in answers) == [200, 400]
+    refused = next(a for a in answers if a.status_code == 400)
+    assert refused.get_json()["error"] == "invalid_grant"
+    # The winner's new pair is gone with the connection: the replay ended it.
+    assert connections.count_documents({}) == 0
+    assert tokens.count_documents({}) == 0
+    winner = next(a for a in answers if a.status_code == 200).get_json()
+    assert refresh(new_client(), winner["refresh_token"]).status_code == 400

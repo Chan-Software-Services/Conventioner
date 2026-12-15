@@ -18,6 +18,7 @@ from utils.request_body import flag_field, json_object, string_field
 from utils.session_storage import start_a_fresh_session
 import account_secrets
 import organizer_sessions
+import connected_apps.store as ConnectedApps
 import sign_in_limits
 
 db = get_database()
@@ -510,10 +511,12 @@ def logout_everywhere(current_user, logout_user):
 
     The one write that replaces the login id ends every sign-in issued before, a legacy one
     included, as a reset's does; ending every record of the account's sign-ins is the clean-up
-    after it. A failed write is the error handler's 500, and leaves the person signed in.
+    after it, and the account's connected apps end the same way (their connections hold the login id).
+    A failed write is the error handler's 500, and leaves the person signed in.
     """
     users_collection.update_one({"id": current_user.id}, {"$set": {"login_id": _new_login_id()}})
     organizer_sessions.end_all(current_user.id)
+    ConnectedApps.end_all(current_user.id)
     logout_user()
     return jsonify({"message": "Signed out everywhere"}), 200
 
@@ -752,6 +755,7 @@ def reset_password(bcrypt):
     if account_id is None:
         return jsonify({"msg": RESET_INVALID}), 400
     organizer_sessions.end_all(account_id)
+    ConnectedApps.end_all(account_id)
 
     return jsonify({"msg": "Password reset successfully"}), 200
 
@@ -965,6 +969,7 @@ def delete_user(authenticated_email: str):
         if user_id_to_delete:
             OrganizationPeople.forget(user_id_to_delete)
             organizer_sessions.end_all(user_id_to_delete)
+            ConnectedApps.end_all(user_id_to_delete)
         return jsonify({"msg": "User deleted successfully"}), 200
 
     return jsonify({"msg": "Failed to delete user"}), 500

@@ -1,7 +1,7 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-14
+verified: 2026-12-15
 sources:
   - E26/F01/S01
   - E32/F03/S04
@@ -28,6 +28,7 @@ sources:
   - T318
   - T411
   - T539
+  - T847
 ---
 
 # Accounts
@@ -108,7 +109,7 @@ Covered by:
 2. Expect the Markets list (`/markets`), or the page the address carried in `next` (E38/F11/S01).
 3. Choose "Sign out" in the app bar ([C4](finding-a-market.md#c4-the-navigation-menu)); expect `/login`.
    Sign out ends the sign-in on the server, so a copy of the browser's cookies taken before is signed out with it ([a sign-in is kept on the server](../../implementation/data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
-4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too.
+4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too, and every app connected to it ([connecting an app](connecting-an-app.md)).
    It asks first, "Sign out everywhere?", opening on Cancel; confirmed, expect `/login` saying "You are signed out on every device."
    Every other browser signed in to the account, remembered or not, lands on sign-in at its next page, saying "Your session has ended. Sign in again.", and signing in again works at once.
    When the request fails the dialog stays, saying "Could not sign out everywhere. Try again.", and every browser is still signed in.

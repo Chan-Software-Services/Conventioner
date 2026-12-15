@@ -7,6 +7,9 @@ describes:
   - front-end/src/utils/connectedApps.ts
   - front-end/src/__tests__/theConsentScreen.test.ts
   - back-end/tests/test_an_authorization_request.py
+  - back-end/tests/test_a_connection_is_made_once.py
+  - back-end/tests/test_what_ends_a_connection.py
+  - back-end/tests/test_the_connected_apps_list.py
 verified: 2026-12-15
 sources:
   - T847
@@ -23,12 +26,17 @@ The screen is [`ConnectAppView.vue`](../../../front-end/src/views/ConnectAppView
 Conventioner reads the document, checks that the address the app wants the answer sent to is one the document registered, keeps the request for ten minutes and sends the browser to the consent screen, `/connect/<id>`, one of the addresses [that are not a market's](../../implementation/conventions/every-market-page-has-an-address.md).
 The organizer signs in as themselves, as for every page of the app, and answers once; the app gets a code and no password.
 Nothing starts without `API_URL` set: a Conventioner without it answers the app that connected apps are not set up.
+With the answer the app trades its code, once, for an access token and a refresh token, and is connected: it acts as the organizer, and only while the organizer's account exists and holds the login id the connection was made under.
+The organizer ends a connection by disconnecting it, and every connection ends when they use Sign out everywhere, reset their password or delete their account ([accounts](accounts.md)).
 The back end's side of it is [the connected apps module](../../implementation/modules/connected-apps.md)'s, and what it keeps is [the stored shapes](../../implementation/data/connected-apps.md)'.
 
 Covered by:
 
+- [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py), the code exchanged once for a connection and a refresh token used once
 - [`test_an_authorization_request.py`](../../../back-end/tests/test_an_authorization_request.py), the request as the app sends it and each way it is refused
 - [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py), the screen's reads and the one answer each request takes
+- [`test_the_connected_apps_list.py`](../../../back-end/tests/test_the_connected_apps_list.py), the organizer's list of their connections and the disconnect
+- [`test_what_ends_a_connection.py`](../../../back-end/tests/test_what_ends_a_connection.py), the account events that end every connection
 - [`theConsentScreen.test.ts`](../../../front-end/src/__tests__/theConsentScreen.test.ts), the consent screen's every state and answer, the refused page's sentences, and a signed-out organizer's way there and back
 
 ## Q1. Sign in and read what the app asks

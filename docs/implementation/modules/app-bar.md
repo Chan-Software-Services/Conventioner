@@ -20,7 +20,7 @@ describes:
   - front-end/e2e/the-app-bar.spec.ts
   - front-end/src/__tests__/theBarsCurrentPlace.test.ts
   - front-end/src/__tests__/theAppBarsVendorLink.test.ts
-verified: 2026-11-24
+verified: 2026-12-15
 sources:
   - T209
   - T214
@@ -30,6 +30,7 @@ sources:
   - T422
   - T411
   - T469
+  - T847
 ---
 
 # The app bar
@@ -141,11 +142,11 @@ It uses `fetch`, not the app's `axios`, so a 401 from `/logout` is not told as a
 ## Sign out everywhere
 
 **Sign out everywhere, the account menu's and the sheet's last entry, ends every sign-in of the account, on every device and browser, this one too** (T311).
-It opens [`SignOutEverywhereDialog`](../../../front-end/src/components/SignOutEverywhereDialog.vue), a narrow destructive [dialog](../conventions/dialogs.md) on `AppDialog`, "Sign out everywhere?", saying "This signs out every device and browser, including this one.", with Cancel and "Sign out everywhere", opening on Cancel, since a stray press would sign out the laptop at the door mid-market.
+It opens [`SignOutEverywhereDialog`](../../../front-end/src/components/SignOutEverywhereDialog.vue), a narrow destructive [dialog](../conventions/dialogs.md) on `AppDialog`, "Sign out everywhere?", saying "This signs out every device and browser, including this one, and disconnects every connected app.", with Cancel and "Sign out everywhere", opening on Cancel, since a stray press would sign out the laptop at the door mid-market.
 The bar teleports it to the body, so it stands over the page as any dialog does.
 From the sheet, focus goes to the menu button before the sheet closes, so the dialog gives focus back there; from the account menu, `RowMenu` has already put it on the account button.
 
-**[`signOutEverywhere`](../../../front-end/src/utils/sessionEnded.ts) posts `/logout-everywhere` through the app's `api`**, which replaces the account's login id, ends every record of its sign-ins and signs this browser out ([what ends a sign-in](../data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
+**[`signOutEverywhere`](../../../front-end/src/utils/sessionEnded.ts) posts `/logout-everywhere` through the app's `api`**, which replaces the account's login id, ends every record of its sign-ins and every connection of a connected app, and signs this browser out ([what ends a sign-in](../data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
 Done, it forgets the session (`forgetTheSession`) and goes to `/login?everywhere=1`, where sign-in says "You are signed out on every device." in the place of "Your session has ended" (`loginAddress`'s `everywhere`).
 Unlike `signOut` it goes through `api`, so a 401 is a session already over, which ends as any organizer request's 401 does, saying it ended.
 Any other failure forgets nothing, since every other browser is still signed in: the dialog holds through the request (by its submission, T411, its confirm reading "Signing out…") and stays open saying "Could not sign out everywhere. Try again.".

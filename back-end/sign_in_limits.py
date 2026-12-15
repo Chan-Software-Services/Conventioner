@@ -164,6 +164,12 @@ INVITATION_PER_ADDRESS = SignInLimit(
 CONNECT_AUTHORIZE_PER_CALLER = SignInLimit(
     "connect:authorize:caller", attempts=60, window=timedelta(minutes=15))
 
+# An app's calls to the token endpoint (``connected_apps.store``): public and counted per caller. One
+# connection costs a code exchange, then a refresh an hour; a hundred and twenty a quarter of an
+# hour is far above that for many organizers behind one address, and far below a guessing run.
+CONNECT_TOKEN_PER_CALLER = SignInLimit(
+    "connect:token:caller", attempts=120, window=timedelta(minutes=15))
+
 LIMITS = (
     REQUEST_CODE_PER_CALLER,
     REQUEST_CODE_PER_CALLER_AND_ADDRESS,
@@ -194,6 +200,7 @@ LIMITS = (
     INVITATION_PER_INVITER,
     INVITATION_PER_ADDRESS,
     CONNECT_AUTHORIZE_PER_CALLER,
+    CONNECT_TOKEN_PER_CALLER,
 )
 
 

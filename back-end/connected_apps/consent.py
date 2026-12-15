@@ -3,11 +3,18 @@
 An app sends the organizer's browser to ``/oauth/authorize``. A good request is kept here, under the
 hash of a random id the browser is sent on with, for ``REQUEST_LIFETIME``. The consent screen reads it
 and the organizer answers it once: ``asked`` becomes ``allowed`` (a code, kept as its hash, that lives
-``CODE_LIFETIME``) or ``denied``. Nothing else reads or writes the collection.
+``CODE_LIFETIME``) or ``denied``. An ``allowed`` request is redeemed once by the app's token request
+and becomes ``used``, which is how a second use of the code is told from a code never given. Nothing
+else reads or writes the collection.
 
 **An answer is one conditional write.** ``asked`` and not yet expired is the filter of the write that
 answers, so a double click, a replayed request and a second tab cannot answer it twice: the loser
 matches nothing and is told the request has ended, as it is for an expired request and an unknown id.
+
+**A redemption is one conditional write too.** The code, its app, redirect, resource and verifier are
+all in the filter, so a caller who cannot use a code does not spend it, and of two redemptions of one
+good code one wins; the loser, and any later use, is refused (``replayed`` finds the connection the
+code made, so the store can end it).
 
 **No secret is kept.** The request id and the code are random and kept as their SHA-256 hashes only;
 the stored hash of a request id is not an id that answers (the id is hashed once more to be found).
@@ -17,8 +24,10 @@ A TTL index removes a request ``REQUEST_LIFETIME`` after it was made.
 whether an address is one the client registered; ``error_redirect`` and ``answer_redirect`` build every
 address a browser is sent back to, keeping the redirect's own query and adding to it.
 """
+import base64
 import hashlib
 import ipaddress
+import re
 import secrets
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
@@ -37,6 +46,7 @@ EXPIRY_INDEX = "connected_app_request_expires_at"
 ASKED = "asked"
 ALLOWED = "allowed"
 DENIED = "denied"
+USED = "used"
 
 #: What every route that finds no live request to answer says: expired, answered or never made.
 ENDED_SENTENCE = "This connection request has ended. Start again from the app."
@@ -234,3 +244,48 @@ def deny(request_id: Any) -> Optional[str]:
         return None
     return error_redirect(
         answered["redirect_uri"], answered.get("state"), "access_denied", DENIED_DESCRIPTION)
+
+
+def challenge_of(code_verifier: str) -> str:
+    """The S256 code challenge of a verifier: ``BASE64URL(SHA256(verifier))`` without padding."""
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+#: RFC 7636's shape of a verifier: 43 to 128 characters of unreserved characters.
+_VERIFIER_SHAPE = re.compile(r"[A-Za-z0-9._~-]{43,128}")
+
+
+def redeem(
+        code: str, *, client_id: str, redirect_uri: str, resource: str,
+        code_verifier: str) -> Optional[Dict[str, Any]]:
+    """Use a code once: the request it was given for, now ``used``, or None.
+
+    The code, the app, its redirect, the resource and the verifier are all the filter of one
+    conditional write, so a code that is wrong in any of them, expired or already used matches
+    nothing and is not spent by a caller who cannot use it, and of two redemptions of one good code
+    one wins.
+    """
+    if not _VERIFIER_SHAPE.fullmatch(code_verifier):
+        return None
+    return requests_collection.find_one_and_update(
+        {
+            "code_hash": _hash(code), "status": ALLOWED, "code_expires_at": {"$gt": now()},
+            "client_id": client_id, "redirect_uri": redirect_uri, "resource": resource,
+            "code_challenge": challenge_of(code_verifier),
+        },
+        {"$set": {"status": USED, "used_at": now()}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
+def connected(code: str, connection_id: str) -> None:
+    """Record on the used request the connection its code made, so a second use can end it."""
+    requests_collection.update_one(
+        {"code_hash": _hash(code), "status": USED}, {"$set": {"connection_id": connection_id}})
+
+
+def replayed(code: str) -> Optional[str]:
+    """The connection a code made, when the code was used before; else None."""
+    used = requests_collection.find_one({"code_hash": _hash(code), "status": USED})
+    return None if used is None else used.get("connection_id")

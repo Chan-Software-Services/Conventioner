@@ -60,6 +60,11 @@ PUBLIC = {
     ("GET", "/oauth/authorize"): (
         "an app asks for consent: it is trusted by nothing it says, and it is counted per caller"
     ),
+    ("POST", "/oauth/token"): (
+        "an app exchanges its code or refresh token: it is known by the secret it holds, and it is "
+        "counted per caller"
+    ),
+    ("POST", "/oauth/revoke"): "an app gives a token back: it is known by the secret it holds",
     ("POST", "/login"): "the password sign-in",
     ("POST", "/login-otp"): "the code sign-in",
     ("POST", "/register"): "the sign-up",
@@ -102,6 +107,9 @@ CALLERS_OWN = {
         "answers that request for the caller's own account, once",
     ("POST", "/oauth/requests/<request_id>/deny"):
         "answers that request for the caller's own account, once",
+    ("GET", "/connected-apps"): "lists the apps the caller's own account connected",
+    ("DELETE", "/connected-apps/<connection_id>"):
+        "disconnects the caller's own connection, and refuses any other",
     ("GET", "/invitations"): "lists the invitations sent to the caller's own address",
     ("POST", "/invitations/<invitation_id>/accept"):
         "answers an invitation sent to the caller's own address, and refuses any other",

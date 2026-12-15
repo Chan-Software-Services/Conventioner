@@ -12,6 +12,13 @@ kept (``connected_apps.consent``) and the browser goes on to the consent screen,
 The three routes under ``/oauth/requests/<request_id>`` are that screen's: they are signed in, and
 the two writes ride the request-origin check.
 
+``POST /oauth/token`` is where the app exchanges its code, or its refresh token, for tokens
+(``connected_apps.store``), and ``POST /oauth/revoke`` where it gives one back (RFC 7009). Both are
+public, take only a form (``application/x-www-form-urlencoded``), and carry no cookie: the app is
+told apart by what it holds. The token endpoint answers ``Cache-Control: no-store`` and is counted per
+caller. ``GET /connected-apps`` and ``DELETE /connected-apps/<id>`` are the organizer's own list of
+what they connected, and Disconnect.
+
 While ``API_URL`` is unset the connector is off and every route answers 404 with ``OFF_SENTENCE``.
 """
 import re
@@ -23,6 +30,7 @@ import api.permissions as PermissionsApi
 import sign_in_limits
 from connected_apps import client_documents as ClientDocuments
 from connected_apps import config, consent
+from connected_apps import store as ConnectedApps
 from utils.email import frontend_url
 
 connected_apps_bp = Blueprint("connected_apps", __name__)
@@ -174,3 +182,118 @@ def deny_request(request_id):
     if address is None:
         return _ended()
     return jsonify({"redirect": address})
+
+
+TOKEN_FORM_ONLY = "The request must be form-encoded (application/x-www-form-urlencoded)."
+INVALID_CODE = "The code is not valid, or does not match this request."
+
+
+def _oauth_error(error: str, description: str, status: int = 400):
+    """An OAuth error answer (RFC 6749 section 5.2): never cached, like every answer of the endpoint."""
+    response = jsonify({"error": error, "error_description": description})
+    response.status_code = status
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
+def _is_form() -> bool:
+    return request.mimetype == "application/x-www-form-urlencoded"
+
+
+def _no_store(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
+def _exchange_code(form):
+    code = form.get("code")
+    redirect_uri = form.get("redirect_uri")
+    client_id = form.get("client_id")
+    verifier = form.get("code_verifier")
+    resource = form.get("resource")
+    missing = [name for name, value in (
+        ("code", code), ("redirect_uri", redirect_uri), ("client_id", client_id),
+        ("code_verifier", verifier), ("resource", resource)) if not value]
+    if missing:
+        return _oauth_error("invalid_request", f"Missing parameter: {missing[0]}.")
+    asked = consent.redeem(
+        code, client_id=client_id, redirect_uri=redirect_uri, resource=resource,
+        code_verifier=verifier)
+    if asked is None:
+        # A code presented again ends the connection it made (RFC 6749 section 4.1.2).
+        ConnectedApps.end_connection(consent.replayed(code))
+        return _oauth_error("invalid_grant", INVALID_CODE)
+    connection_id, answer = ConnectedApps.connect(asked)
+    consent.connected(code, connection_id)
+    return _no_store(jsonify(answer))
+
+
+def _refresh(form):
+    refresh_token = form.get("refresh_token")
+    client_id = form.get("client_id")
+    if not refresh_token or not client_id:
+        return _oauth_error(
+            "invalid_request", f"Missing parameter: {'refresh_token' if not refresh_token else 'client_id'}.")
+    try:
+        answer = ConnectedApps.rotate(refresh_token, client_id, form.get("scope"), form.get("resource"))
+    except ConnectedApps.Refused as refused:
+        return _oauth_error(refused.error, refused.description)
+    return _no_store(jsonify(answer))
+
+
+@connected_apps_bp.route("/oauth/token", methods=["POST"])
+def token():
+    """Exchange a code or a refresh token for tokens; see the module's docstring."""
+    if not config.enabled():
+        return off_response()
+    too_many = sign_in_limits.too_many(
+        sign_in_limits.count_attempt(
+            sign_in_limits.CONNECT_TOKEN_PER_CALLER, sign_in_limits.caller()),
+        TOO_MANY, key="error")
+    if too_many is not None:
+        return too_many
+    if not _is_form():
+        return _oauth_error("invalid_request", TOKEN_FORM_ONLY)
+    form = request.form
+    grant_type = form.get("grant_type")
+    if grant_type == "authorization_code":
+        return _exchange_code(form)
+    if grant_type == "refresh_token":
+        return _refresh(form)
+    if not grant_type:
+        return _oauth_error("invalid_request", "Missing parameter: grant_type.")
+    return _oauth_error(
+        "unsupported_grant_type", "Only authorization_code and refresh_token are supported.")
+
+
+@connected_apps_bp.route("/oauth/revoke", methods=["POST"])
+def revoke():
+    """Give a token back (RFC 7009): always 200 with an empty object, whatever the token was."""
+    if not config.enabled():
+        return off_response()
+    if not _is_form():
+        return _oauth_error("invalid_request", TOKEN_FORM_ONLY)
+    ConnectedApps.revoke(request.form.get("token"), request.form.get("client_id"))
+    return jsonify({})
+
+
+@connected_apps_bp.route("/connected-apps", methods=["GET"])
+@login_required
+def list_connected_apps():
+    """What the signed-in organizer has connected, newest first."""
+    if not config.enabled():
+        return off_response()
+    return jsonify(ConnectedApps.listing(current_user.id))
+
+
+@connected_apps_bp.route("/connected-apps/<connection_id>", methods=["DELETE"])
+@login_required
+def disconnect_app(connection_id):
+    """Disconnect one of the organizer's own connected apps; 404 for any other's."""
+    if not config.enabled():
+        return off_response()
+    if not ConnectedApps.end(connection_id, current_user.id):
+        return jsonify({"error": "That app is not connected."}), 404
+    return jsonify({"message": "Disconnected."})
