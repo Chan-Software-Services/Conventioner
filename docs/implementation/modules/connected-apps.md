@@ -23,7 +23,7 @@ sources:
 
 # Connected apps
 
-An organizer manages a market from Claude or ChatGPT, signed in as themselves, through an authorization server and a connector this back end hosts.
+An organizer connects Claude or ChatGPT to their account, signed in as themselves, through an authorization server this back end hosts for its connector.
 [`back-end/connected_apps/`](../../../back-end/connected_apps/) holds the parts of it that make a connection: what turns it on, the metadata a client reads first, the fetch of a client's own document, the authorization request with the organizer's consent, and the exchange of the code for tokens that an organizer's account events end.
 An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; the connector is built on these files.
 What the organizer sees is [connecting an app](../../business/flows/connecting-an-app.md), and what is kept is [the stored shapes](../data/connected-apps.md).
@@ -88,7 +88,7 @@ With both on, the document is read from the `fake_client_documents` collection (
 
 ## The code is exchanged for a connection
 
-**`POST /oauth/token`** is public and cookie-free, takes a form (a JSON body is 400 `invalid_request`) and answers with `Cache-Control: no-store`.
+**`POST /oauth/token`** is public and cookie-free, takes a form (a JSON body is 400 `invalid_request`), and its grant answers and errors carry `Cache-Control: no-store`.
 It is counted per caller before anything is read by `connect:token:caller` (`CONNECT_TOKEN_PER_CALLER`, 120 in 15 minutes, [the sign-in is bounded](../data/users-and-email.md#the-sign-in-is-bounded)), a 429 past it.
 A browser's `Origin` outside the front end's list is refused by the origin check every public route has.
 Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` and name no rule of the one that failed beyond what the RFC does:
@@ -96,7 +96,7 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
 - `authorization_code` redeems the code with its `code_verifier` (S256 of the stored challenge), the `client_id` and the `redirect_uri` it was asked for, and the `resource`.
   The code is single use: `consent.redeem` marks the request `used` in one conditional write, so of two exchanges of one code one wins.
   A code that is unknown, expired, for another client, address or verifier, or already used answers 400 `invalid_grant`, and a code used a second time ends the connection its first use made, since two holders of one code mean it leaked.
-  A `resource` that is not the connector's is `invalid_target`, and a scope the code was not granted is `invalid_scope`, both the RFC's own words rather than `invalid_grant`.
+  A `resource` other than the one the code was asked for is `invalid_grant`; `invalid_target` and `invalid_scope` are the refresh grant's.
   It answers `{access_token, token_type: "Bearer", expires_in, refresh_token, scope}`; the refresh token is there only when `offline_access` was granted.
 - `refresh_token` rotates the token: the old one is marked `rotated_at` in one conditional write and a new pair is issued, so of two refreshes of one token one rotates and the other is refused.
   A rotated token presented again ends the whole connection, and a token of another client or past its life is `invalid_grant`.
@@ -104,7 +104,7 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
 A connection made without `offline_access` has no refresh token to live by, so it ends an hour after it was made (`refresh_expires_at`), with its one access token.
 **`POST /oauth/revoke`** (RFC 7009) answers `{}` with 200 for any token, known or not, so it says nothing of what exists; it ends the connection a refresh token belongs to, and an access token alone, and ignores a token issued to another client.
 
-**An organizer's side of it is two signed-in routes**: `GET /connected-apps` answers a bare array of the organizer's connections (`id`, `clientName`, `clientHost`, `scopes`, `createdAt`, `lastUsedAt`), newest first, and `DELETE /connected-apps/<id>` answers `{message: "Disconnected."}`, or 404 `{"error": "That app is not connected."}` for one that is not theirs, ended or never made.
+**An organizer's side of it is two signed-in routes**: `GET /connected-apps` answers a bare array of the organizer's connections (`id`, `clientName`, `clientHost`, `scopes`, `connectedAt`, `lastUsedAt`), newest first, and `DELETE /connected-apps/<id>` answers `{message: "Disconnected."}`, or 404 `{"error": "That app is not connected."}` for one that is not theirs, ended or never made.
 Nothing of a token is ever listed.
 
 **Tokens are kept as a session is**: an opaque `secrets.token_urlsafe(32)` handed out once, and only its SHA-256 kept as `_id`, so a copy of the database connects nobody ([the stored shapes](../data/connected-apps.md)).

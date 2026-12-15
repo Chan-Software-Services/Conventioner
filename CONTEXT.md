@@ -64,7 +64,7 @@ What the product suggests each column of a CSV becomes - a plan fact, an essenti
 _Avoid_: Draft (a phase), suggestion, guess
 
 **Connected app**:
-An AI app, such as Claude or ChatGPT, that an organizer let act on their account through Conventioner's connector, reading their markets and, if allowed, setting them up, with exactly their rights.
+An AI app, such as Claude or ChatGPT, that an organizer let connect to their account through Conventioner's sign-in, granted to read their markets and, if allowed, change them, with exactly their rights.
 Each is one connection on the Connected apps page, ended by Disconnect, a password reset, deleting the account, Sign out everywhere, or 30 days unused.
 _Avoid_: integration, token, MCP client (the protocol's word for the app's side)
 

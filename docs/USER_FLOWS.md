@@ -57,7 +57,7 @@ A bug the status once named is cited where its fix changed what a step says.
 - [M. Offers and outcomes (planned)](#m-offers-and-outcomes-planned) - M1 to M5; planned but M5, below
 - [N. The market's statistics](business/flows/stats.md) - N1 to N7
 - [O. Answering an invitation](business/flows/answering-an-invitation.md) - O1 to O4
-- [Q. Connecting an app](business/flows/connecting-an-app.md) - Q1 to Q5
+- [Q. Connecting an app](business/flows/connecting-an-app.md) - Q1 to Q6
 
 ## Planned, not built
 

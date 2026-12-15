@@ -15,9 +15,9 @@ the two writes ride the request-origin check.
 ``POST /oauth/token`` is where the app exchanges its code, or its refresh token, for tokens
 (``connected_apps.store``), and ``POST /oauth/revoke`` where it gives one back (RFC 7009). Both are
 public, take only a form (``application/x-www-form-urlencoded``), and carry no cookie: the app is
-told apart by what it holds. The token endpoint answers ``Cache-Control: no-store`` and is counted per
-caller. ``GET /connected-apps`` and ``DELETE /connected-apps/<id>`` are the organizer's own list of
-what they connected, and Disconnect.
+told apart by what it holds. The token endpoint's grant answers and OAuth errors carry
+``Cache-Control: no-store``, and it is counted per caller. ``GET /connected-apps`` and
+``DELETE /connected-apps/<id>`` are the organizer's own list of what they connected, and Disconnect.
 
 While ``API_URL`` is unset the connector is off and every route answers 404 with ``OFF_SENTENCE``.
 """
@@ -189,7 +189,7 @@ INVALID_CODE = "The code is not valid, or does not match this request."
 
 
 def _oauth_error(error: str, description: str, status: int = 400):
-    """An OAuth error answer (RFC 6749 section 5.2): never cached, like every answer of the endpoint."""
+    """An OAuth error answer (RFC 6749 section 5.2): never cached, like the endpoint's token answers."""
     response = jsonify({"error": error, "error_description": description})
     response.status_code = status
     response.headers["Cache-Control"] = "no-store"

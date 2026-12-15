@@ -21,7 +21,7 @@ the stored hash of a request id is not an id that answers (the id is hashed once
 A TTL index removes a request ``REQUEST_LIFETIME`` after it was made.
 
 **A redirect is trusted only once matched.** ``redirect_matches`` is the one place that decides
-whether an address is one the client registered; ``error_redirect`` and ``answer_redirect`` build every
+whether an address is one the client registered; ``error_redirect`` and ``_redirect_with`` build every
 address a browser is sent back to, keeping the redirect's own query and adding to it.
 """
 import base64
