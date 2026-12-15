@@ -75,7 +75,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`knowledge-graph`**
 
-- pytest from `back-end/requirements-dev.txt`, the scripts' tests (on the Node `.nvmrc` pins, since the pre-warm's tests run its npm) and `knowledge_graph.py check`, then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor bumps its `verified`
+- pytest from `back-end/requirements-dev.txt`, the scripts' tests (on the Node `.nvmrc` pins, since the pre-warm's tests run its npm) and `knowledge_graph.py check`, then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor names it in a `Verified:` trailer
 - it clones the full history for the drift
 
 **`real-data-and-workflows`**
