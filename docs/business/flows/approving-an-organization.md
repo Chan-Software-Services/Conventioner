@@ -22,7 +22,7 @@ sources:
 An organization creates markets only while it is approved.
 The site admin, a person the deployment names, approves an organization by hand from a page that lists every one, or sends a club a link with which one of its people approves their own organization.
 How the back end keeps it is [organization approval](../../implementation/modules/organization-approval.md).
-The site admin's page is [`ApprovalsView`](../../../front-end/src/views/ApprovalsView.vue) and the club's is [`ApprovalLinkView`](../../../front-end/src/views/ApprovalLinkView.vue); the bar shows the first's link while [`siteAdmin`](../../../front-end/src/utils/siteAdmin.ts) is true ([the app bar](../../implementation/modules/app-bar.md)).
+The site admin's page is [`ApprovalsView`](../../../front-end/src/views/ApprovalsView.vue) and the club's is [`ApprovalLinkView`](../../../front-end/src/views/ApprovalLinkView.vue); the bar shows the first's link while [`siteAdmin`](../../../front-end/src/utils/siteAdmin.ts) is true ([the app bar](../../implementation/modules/app-bar.md), [every address](../../implementation/conventions/every-market-page-has-an-address.md#the-addresses)).
 
 ## S1. The site admin approves, from the Approvals page
 
