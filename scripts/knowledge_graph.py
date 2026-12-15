@@ -771,7 +771,8 @@ def drift(repo, base, head):
 
 
 def records(repo, paths, base):
-    """For each path, the nodes whose `describes` covers it, by `describes_match`; with no path, the files
+    """For each path, the nodes whose `describes` covers it, by `describes_match`; a tracked directory is
+    answered "a directory: give a file in it", since a list for a directory would be partial; with no path, the files
     changed since this branch left `base`, committed or not. A relative path is read from the working directory, as a shell gives it; an absolute one from the checkout root."""
     if paths:
         root = os.path.realpath(repo.root)
@@ -792,6 +793,9 @@ def records(repo, paths, base):
             return 0
     for path in paths:
         print(path)
+        if path == "." or any(tracked.startswith(path + "/") for tracked in repo.paths):
+            print("  a directory: give a file in it")
+            continue
         found = False
         for node_path, doc in sorted(repo.nodes.items()):
             describes = doc.meta.get("describes", (None,))[0]
