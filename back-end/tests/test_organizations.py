@@ -79,7 +79,7 @@ class TestOrganizationStructure:
         })
 
         assert org.people == {"new-owner": "owner", "old-owner": "admin", "member-id": "member"}
-        assert set(org.model_dump()) == {"id", "name", "people", "markets", "theme"}
+        assert set(org.model_dump()) == {"id", "name", "people", "markets", "theme", "approval"}
 
 
 class TestTheOneRead:
