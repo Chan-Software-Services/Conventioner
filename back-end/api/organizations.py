@@ -25,7 +25,9 @@ import deletion_trail as DeletionTrail
 import history as History
 import invitations as Invitations
 import market_deletion as MarketDeletion
+import organization_approval as OrganizationApproval
 import organization_people as OrganizationPeople
+import site_admin as SiteAdmin
 import phase_record as PhaseRecord
 import api.attendance as AttendanceApi
 import api.users as UsersApi
@@ -70,7 +72,12 @@ def create_organization(owner_email: str, name: str) -> str:
         "markets": [],
         "theme": None
     }
-    
+    # A site admin's organization is approved in the same insert (T832, ADR 0051): there is no
+    # moment it exists unapproved for them to approve.
+    if SiteAdmin.is_site_admin(owner_email):
+        org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(
+            owner.email, OrganizationApproval.CREATED_BY_SITE_ADMIN)
+
     organizations_collection.insert_one(org_dict)
     return org_id
 
@@ -165,6 +172,9 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
         org.update(_what_removing_takes(org))
         # Add user's role so frontend can show Manage button for owner/admin
         org["userRole"] = org["user_role"] = _role_in(org, user_id) or "member"
+        # Whether it may create markets: the whole of its approval a screen is told (T832).
+        org["approved"] = OrganizationApproval.is_approved(org)
+        org.pop(OrganizationApproval.APPROVAL, None)
         result.append(org)
     
     return result

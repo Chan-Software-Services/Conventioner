@@ -35,6 +35,7 @@ import api.markets as MarketsApi
 import api.organizations as OrgsApi
 import api.users as UsersApi
 import history as History
+import organization_approval as OrganizationApproval
 from client_errors import ClientError
 from datatypes import IntakeMode, MarketPhase, User, market_name_slug, organization_people_of
 from db_config import require_named_database
@@ -102,14 +103,19 @@ def test_plan(today: date) -> Dict[str, Any]:
 
 
 def _test_organization(owner: User) -> str:
+    """The test organization, approved to create markets by the operator running this seed
+    (T832, ADR 0051): a repeat, or an organization an earlier run left unapproved, is made right."""
     existing = OrgsApi.organizations_collection.find_one({"name": TEST_ORGANIZATION})
     if existing is None:
-        return OrgsApi.create_organization(owner.email, TEST_ORGANIZATION)
-    if organization_people_of(existing).get(owner.id) != "owner":
+        organization_id = OrgsApi.create_organization(owner.email, TEST_ORGANIZATION)
+    elif organization_people_of(existing).get(owner.id) != "owner":
         raise SeedError(
             f"{TEST_ORGANIZATION!r} exists and belongs to another account. Seed as its owner."
         )
-    return existing["id"]
+    else:
+        organization_id = existing["id"]
+    OrganizationApproval.approve(organization_id, OrganizationApproval.OPERATOR, by=owner.email)
+    return organization_id
 
 
 def _seeded_market(

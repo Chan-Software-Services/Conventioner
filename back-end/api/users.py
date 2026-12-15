@@ -17,6 +17,7 @@ from utils.email_address import normalized_email
 from utils.request_body import flag_field, json_object, string_field
 from utils.session_storage import start_a_fresh_session
 import account_secrets
+import site_admin as SiteAdmin
 import organizer_sessions
 import sign_in_limits
 
@@ -518,7 +519,8 @@ def logout_everywhere(current_user, logout_user):
     return jsonify({"message": "Signed out everywhere"}), 200
 
 def check_session(current_user):
-    return jsonify({"email": current_user.email}), 200
+    return jsonify({
+        "email": current_user.email, "siteAdmin": SiteAdmin.is_site_admin(current_user.email)}), 200
 
 
 def register_user_with_captcha(bcrypt):

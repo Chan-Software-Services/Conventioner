@@ -76,6 +76,7 @@ from market_write import (
 import api.market_actions as Actions
 import api.permissions as PermissionsApi
 import market_deletion as MarketDeletion
+import organization_approval as OrganizationApproval
 import history as History
 import invitations as Invitations
 import utils.email as Email
@@ -1463,6 +1464,10 @@ def _address_taken(name: str) -> str:
     return "Another market already has this name."
 
 
+#: Said to anyone creating a market in an organization that is not approved (ADR 0051).
+ONLY_APPROVED_CREATE_MARKETS = "Only approved organizations create markets."
+
+
 def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     """Create a market from a snake_case body, owned by ``owner`` and nobody else. Returns its id.
 
@@ -1482,6 +1487,10 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     refusal = organization_refusal(owner.email, data.get("organization_id"))
     if refusal:
         raise BadRequestError(refusal)
+    # The gate (T832, ADR 0051): only an approved organization creates markets. Here and nowhere
+    # else, so a market it already holds keeps its upload and its run when its approval is revoked.
+    if not OrganizationApproval.is_approved(OrgsApi.get_organization(data["organization_id"])):
+        raise ForbiddenError(ONLY_APPROVED_CREATE_MARKETS)
     _result, market_id = create_market(market, owner.email)
     # The market's own history starts empty; its creation is the organization's change.
     History.record_for_organization(

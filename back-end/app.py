@@ -9,6 +9,8 @@ load_env_file()
 import api.users as UsersApi
 import organizer_sessions as OrganizerSessions
 import api.organizations as OrgsApi
+import api.site_admin_organizations as SiteAdminOrganizations
+import site_admin as SiteAdmin
 import api.markets as MarketsApi
 import api.layouts as LayoutsApi
 import api.placements as PlacementsApi
@@ -352,7 +354,10 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
     either - and a variable whose absence has to be diagnosed one broken deployment at a time
     belongs in the same refusal as the ones whose absence is never diagnosed at all. The hop count
     is the quietest of all: unset behind a proxy, every caller in the world is counted as one
-    address, and one caller's limit is the only place it ever shows. As with the
+    address, and one caller's limit is the only place it ever shows. The site admin's list,
+    ``SITE_ADMIN_EMAILS``, is optional, but an entry that is not an address is refused here, naming
+    its position and never its text: a typo would otherwise leave the one person who approves
+    organizations without the power to, and nothing would say why (T832, ADR 0051). As with the
     market-key migration above, an unknown state is never taken for a safe one: it fails at boot,
     naming the variables, rather than in production, naming nothing.
 
@@ -425,6 +430,11 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
     try:
         hops = trusted_proxy_hops()
     except TrustedProxyConfigError as e:
+        problems.append(str(e))
+
+    try:
+        SiteAdmin.site_admin_emails()
+    except SiteAdmin.SiteAdminConfigError as e:
         problems.append(str(e))
 
     if problems:
@@ -784,6 +794,25 @@ def get_organizations() -> Response:
     """Get all organizations for the current user."""
     organizations = OrgsApi.get_organizations_for_user(authenticated_email())
     return jsonify({"organizations": organizations}), 200
+
+@app.route('/site-admin/organizations', methods=['GET'])
+@login_required
+def site_admin_organizations() -> Response:
+    """Every organization, with whether it is approved: the site admin's Approvals page (ADR 0051)."""
+    return jsonify({
+        "organizations": SiteAdminOrganizations.list_organizations(authenticated_email())}), 200
+
+@app.route('/site-admin/organizations/<org_id>/approval', methods=['PUT'])
+@login_required
+def approve_organization(org_id: str) -> Response:
+    """Approve an organization to create markets; its row, a repeat answering alike."""
+    return jsonify(SiteAdminOrganizations.approve(authenticated_email(), org_id)), 200
+
+@app.route('/site-admin/organizations/<org_id>/approval', methods=['DELETE'])
+@login_required
+def revoke_organization_approval(org_id: str) -> Response:
+    """Take an organization's approval: it creates no more markets, and keeps those it has."""
+    return jsonify(SiteAdminOrganizations.revoke(authenticated_email(), org_id)), 200
 
 @app.route('/organizations', methods=['POST'])
 @login_required
