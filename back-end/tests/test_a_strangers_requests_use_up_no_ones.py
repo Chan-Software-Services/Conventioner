@@ -1,10 +1,11 @@
 """A request that mails a code or a link counts per caller and address, and per address by the hour.
 
 Five requests that mail, the vendor's code request and the organizer's code, reset link,
-verification link and sign-up, are each counted twice more, after their caller, before anything is looked up or mailed:
-per caller and address together (5 in 15 minutes), so one caller's requests for an address leave
-every other caller's requests for it as they were, and per address alone (20 in an hour), so one
-inbox's mail stays bounded whoever asks. A request the pair refused is not counted on the address.
+verification link and sign-up, are each counted three more times, after their caller, before anything is looked up or mailed:
+per caller and address together by the quarter (5 in 15 minutes) and by the hour (10), so one
+caller's requests for an address leave every other caller's requests for it at least half the
+address's hour, and per address alone (20 in an hour), so one inbox's mail stays bounded whoever
+asks. A request the pair refused is not counted on the address.
 
 Driven at the routes a browser posts to, from callers named by ``REMOTE_ADDR``, on a clock held at
 the start of an hour (``sign_in_limits``' windows are aligned to the clock).
@@ -183,3 +184,50 @@ class TestOneInboxIsMailedAtMostTwentyTimesAnHour:
         world.clock["at"] = HOUR_STARTS + timedelta(hours=1)
 
         assert not asked.limited(_answer(asked.ask(client, CALLER_B)))
+
+
+def _one_caller_asks_all_hour(client, world, asked):
+    """CALLER_A asks five times at the start of each quarter, the provider refusing each mail, so a
+    mail asked of the address is left to be asked again; the answers past A's tenth are not read."""
+    world.outbox.failing = True
+    for minute in (0, 15, 30, 45):
+        world.clock["at"] = HOUR_STARTS + timedelta(minutes=minute)
+        for _ in range(5):
+            asked.ask(client, CALLER_A)
+
+
+@pytest.mark.parametrize("asked", REQUESTS, ids=repr)
+class TestOneCallerCannotUseUpAnAddresssHour:
+    def test_after_one_caller_asks_all_hour_the_persons_own_request_mails(self, client, world, asked):
+        _one_caller_asks_all_hour(client, world, asked)
+        world.clock["at"] = HOUR_STARTS + timedelta(minutes=46)
+        world.outbox.failing = False
+
+        assert not asked.limited(_answer(asked.ask(client, CALLER_B)))
+        assert world.outbox.sent == [asked.sends_to]
+
+    def test_one_callers_eleventh_request_in_an_hour_waits_out_the_hour(self, client, world, asked):
+        for minute in (0, 15):
+            world.clock["at"] = HOUR_STARTS + timedelta(minutes=minute)
+            for _ in range(5):
+                assert not asked.limited(_answer(asked.ask(client, CALLER_A)))
+
+        world.clock["at"] = HOUR_STARTS + timedelta(minutes=30)
+
+        assert _answer(asked.ask(client, CALLER_A)) == asked.refused(30 * 60)
+
+    def test_one_caller_adds_at_most_ten_to_the_addresss_hour(self, client, world, asked):
+        _one_caller_asks_all_hour(client, world, asked)
+        world.clock["at"] = HOUR_STARTS + timedelta(minutes=46)
+        world.outbox.failing = False
+        world.outbox.sent.clear()
+        world.users.reads.clear()
+
+        answers = [_answer(asked.ask(client, f"198.51.100.{10 + n}")) for n in range(10)]
+        assert not any(asked.limited(answer) for answer in answers)
+
+        world.outbox.sent.clear()
+        world.users.reads.clear()
+        assert _answer(asked.ask(client, "198.51.100.99")) == asked.refused(14 * 60)
+        assert world.outbox.sent == []
+        assert world.users.reads == []

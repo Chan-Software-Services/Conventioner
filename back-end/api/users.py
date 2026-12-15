@@ -204,26 +204,30 @@ def _sign_in_refused(
 
 
 # The requests that mail a code or a link (``sign_in_limits.MailBounds``): each counted per caller,
-# per caller and address, and per address by the hour, each with limits of its own.
+# per caller and address by the quarter and by the hour, and per address by the hour, each with limits of its own.
 _CODE_REQUEST = sign_in_limits.MailBounds(
-    sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER,
-    sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS,
-    sign_in_limits.ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR,
+    per_caller=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER,
+    per_caller_and_address=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS,
+    per_caller_and_address_hour=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS_HOUR,
+    per_address=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR,
 )
 _RESET_LINK = sign_in_limits.MailBounds(
-    sign_in_limits.RESET_LINK_PER_CALLER,
-    sign_in_limits.RESET_LINK_PER_CALLER_AND_ADDRESS,
-    sign_in_limits.RESET_LINK_PER_ADDRESS_HOUR,
+    per_caller=sign_in_limits.RESET_LINK_PER_CALLER,
+    per_caller_and_address=sign_in_limits.RESET_LINK_PER_CALLER_AND_ADDRESS,
+    per_caller_and_address_hour=sign_in_limits.RESET_LINK_PER_CALLER_AND_ADDRESS_HOUR,
+    per_address=sign_in_limits.RESET_LINK_PER_ADDRESS_HOUR,
 )
 _VERIFICATION_LINK = sign_in_limits.MailBounds(
-    sign_in_limits.VERIFICATION_LINK_PER_CALLER,
-    sign_in_limits.VERIFICATION_LINK_PER_CALLER_AND_ADDRESS,
-    sign_in_limits.VERIFICATION_LINK_PER_ADDRESS_HOUR,
+    per_caller=sign_in_limits.VERIFICATION_LINK_PER_CALLER,
+    per_caller_and_address=sign_in_limits.VERIFICATION_LINK_PER_CALLER_AND_ADDRESS,
+    per_caller_and_address_hour=sign_in_limits.VERIFICATION_LINK_PER_CALLER_AND_ADDRESS_HOUR,
+    per_address=sign_in_limits.VERIFICATION_LINK_PER_ADDRESS_HOUR,
 )
 _SIGN_UP = sign_in_limits.MailBounds(
-    sign_in_limits.SIGN_UP_PER_CALLER,
-    sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS,
-    sign_in_limits.SIGN_UP_PER_ADDRESS_HOUR,
+    per_caller=sign_in_limits.SIGN_UP_PER_CALLER,
+    per_caller_and_address=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS,
+    per_caller_and_address_hour=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
+    per_address=sign_in_limits.SIGN_UP_PER_ADDRESS_HOUR,
 )
 
 
@@ -617,8 +621,8 @@ def resend_verification_email():
 
 
 def request_password_reset():
-    """Mail a reset link, bounded per caller, per caller and address, and per address by the hour
-    (``_RESET_LINK``).
+    """Mail a reset link, bounded per caller, per caller and address by the quarter and by the hour,
+    and per address by the hour (``_RESET_LINK``).
 
     One link at a time (``account_secrets``): refused until an hour after the last mailed link
     expired, two hours after it was mailed, unless it was used, which clears its wait. The link is
