@@ -20,7 +20,7 @@
  * that is already approved, one that is not theirs) is said under it and keeps the token; a link
  * that ended is said, and drops it.
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { api, getApiErrorMessage, getApiErrorStatus } from '@/utils/api';
@@ -129,6 +129,23 @@ async function readLink() {
 onMounted(() => {
   if (token.value && stage.value === 'reading') void readLink();
 });
+
+/**
+ * A link opened in a tab already on this page only changes the address's fragment, which does not
+ * load the page again: the new token is taken as the first one was, and read.
+ */
+watch(
+  () => route.hash,
+  (hash) => {
+    if (!hash || route.path !== PATH) return;
+    token.value = takeTokenFromAddress();
+    if (!signedInEmail()) {
+      stage.value = 'signed-out';
+      return;
+    }
+    void readLink();
+  },
+);
 
 const approval = useSubmit({ failure: 'Could not approve this organization.' });
 

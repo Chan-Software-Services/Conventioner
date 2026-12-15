@@ -31,7 +31,7 @@ The site admin's page is [`ApprovalsView`](../../../front-end/src/views/Approval
 
 1. "Approvals" in the app bar, the last place in it, shown to the site admin alone.
    Nobody else sees the link, and the address answers an organizer who is not the site admin with "Only Conventioner's site admin does this." where the list would be.
-2. The page, headed "Organizations", lists every organization, as the organizer's own list does ([B1](organizations.md#b1-create-an-organization)): a line counts them, past 12 a field, "Find an organization", finds by any part of a name or its owner's address, and the list shows 50 at a time.
+2. The page, headed "Approvals", lists every organization, as the organizer's own list does ([B1](organizations.md#b1-create-an-organization)): a line counts them, past 12 a field, "Find an organization", finds by any part of a name or its owner's address, and the list shows 50 at a time.
    A row says the organization's name, its owner's address, how many markets it holds and where it stands: "Not approved", or "Approved" with how, "by you", "by link", "as made", "before approvals" or "for test markets".
 3. "Approve" on an unapproved row approves it at once and asks nothing, since an approval hurts nothing and is undone by Revoke.
 4. "Revoke" on an approved row asks first, in a destructive dialog opening on Cancel: "Revoke <name>'s approval?", "It can no longer create markets. Its markets go on as they are."
@@ -69,9 +69,10 @@ A failed read of the list says why, with "Try again", and the page draws nothing
 A refusal while approving, such as a new organization's name the member already holds, is said in the form and keeps the token, so the member changes the name and presses again.
 A failed read says why with "Try again".
 Open with no token in the tab, the page says "Open the approval link you were sent."
+A link opened in a tab that is already on this page only changes the address's fragment; the page takes that new token as it took the first, and reads it.
 
 ## Covered by
 
 - [`ApprovalsView.test.ts`](../../../front-end/src/__tests__/ApprovalsView.test.ts) for the rows, the field past 12 and the pages of 50, the 403 sentence, Approve and Revoke once for two presses and a refusal said, the link shown once, the waiting links and Withdraw
-- [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link and no token
+- [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link, a second link opened in the same tab and no token
 - [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) for the link in the bar and the sheet for the site admin alone, and `siteAdmin` set by the session probe and cleared by sign-out

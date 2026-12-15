@@ -224,7 +224,7 @@ async function withdraw() {
 <template>
   <div class="approvals-view">
     <div class="header">
-      <h1 data-testid="approvals-heading">Organizations</h1>
+      <h1 data-testid="approvals-heading">Approvals</h1>
     </div>
 
     <div class="content-block">

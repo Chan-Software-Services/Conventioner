@@ -92,6 +92,24 @@ describe('the token', () => {
     expect(byId('approval-link-form')).not.toBeNull();
   });
 
+  it('takes a second link opened in the same tab, which is only a change of the address fragment', async () => {
+    signIn();
+    const post = vi.spyOn(api, 'post').mockRejectedValueOnce(ended());
+    post.mockResolvedValue({ data: { organizations: [] } });
+
+    await open();
+    expect(text('approval-link-ended')).toBe(ENDED);
+
+    await router.push('/organizations/approval#secret-token-2');
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe('/organizations/approval');
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBe('secret-token-2');
+    expect(post).toHaveBeenLastCalledWith('/approval-links/read', { token: 'secret-token-2' });
+    expect(byId('approval-link-ended')).toBeNull();
+    expect(byId('approval-link-form')).not.toBeNull();
+  });
+
   it('says to open the link when there is none, and reads nothing', async () => {
     signIn();
     const post = vi.spyOn(api, 'post');
