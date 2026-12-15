@@ -110,11 +110,14 @@ The two others are the redeemer's own: any signed-in account may call them, and 
 4. **The claim is one conditional write**: `find_one_and_update` on the link with `redeemed` absent and `expires_at` in the future, which sets `redeemed: {at, by_user_id, by_email, organization_id}`, and `new_organization: true` as well when the claim is for an organization still to be made.
    The loser of two redemptions finds no link to claim and is told `LINK_ENDED`.
 5. A new organization is made with the claimed id, and `approve(..., via="link", by=<redeemer's address>, link_id=<link id>)` approves it.
+6. Once the organization stands approved by the link, the claim is marked finished, `redeemed.approved_at`, by a conditional update of the claim.
 
 **A cut between the claim and the approval is finished by a retry.**
 The claim records the redeemer, the target id and whether the target was still to be made, so the same account's retry with the same link makes the organization when it is missing and the claim was for a new one (its name from the retry's `organizationName`) and approves it.
 A claim for an existing organization that has since been deleted answers 404 "Organization not found" to any retry and makes nothing, so its id is never given to another organization.
-A retry by the same account that finds the organization already approved by this link answers as the redeem did, so a redemption whose answer was lost still reads as done.
+A claim not yet finished is an interrupted redeem, and the same account's retry finishes it.
+A retry by the same account that finds the organization approved by this link answers as the redeem did, so a redemption whose answer was lost still reads as done.
+A finished claim whose organization is no longer approved by the link, revoked or gone, answers `LINK_ENDED`, so a used link never approves a revoked organization again.
 Anyone else's retry, a retry that finds the organization approved some other way, and a link gone since are each `LINK_ENDED`.
 A target deleted since the claim is 404 and leaves the link claimed.
 An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.

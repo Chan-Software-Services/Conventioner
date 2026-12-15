@@ -285,17 +285,24 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
             organization_name: Any) -> Dict[str, Any]:
     """Make the claimed organization when it does not exist yet, and approve it.
 
-    The claim names the target and its redeemer, and whether the target was still to be made.
-    The redeemer's retry, finding the target already approved by this link, answers as the redeem
-    did. Another account's finish, an organization approved some other way, and a link gone since
-    are each ``LINK_ENDED``. An existing target deleted since the claim is 404, leaves the link
-    claimed and makes nothing, whatever name the retry carries.
+    The claim names the target and its redeemer, and whether the target was still to be made; once
+    the approval holds, the claim is marked finished (``approved_at``). The redeemer's retry of a
+    claim not yet finished finishes it. Their retry finding the target approved by this link
+    answers as the redeem did; a finished claim whose organization is no longer approved by it
+    (revoked, or gone) is ``LINK_ENDED`` and is never approved again. Another account's finish, an
+    organization approved some other way, and a link gone since are each ``LINK_ENDED``. An
+    existing target deleted before the claim was finished is 404, leaves the link claimed and
+    makes nothing, whatever name the retry carries.
     """
     claim = (link or {}).get("redeemed")
     if not claim or claim.get("by_user_id") != caller.id:
         raise ApprovalLinkEnded()
     org_id = claim["organization_id"]
     org = OrgsApi.get_organization(org_id)
+    if "approved_at" in claim:
+        if not _approved_by(org, link):
+            raise ApprovalLinkEnded()
+        return {"organization": {"id": org_id, "name": org.get("name") or ""}}
     if org is None:
         if not claim.get("new_organization"):
             raise NotFoundError(ORGANIZATION_NOT_FOUND)
@@ -303,15 +310,23 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
             raise NotFoundError(ORGANIZATION_NOT_FOUND)
         name = OrgsApi.judged_new_name(caller.id, organization_name)
         OrgsApi.create_organization(caller_email, name, org_id=org_id)
-    else:
-        if OrganizationApproval.is_approved(org):
-            if (org.get(OrganizationApproval.APPROVAL) or {}).get("link_id") != link["id"]:
-                raise ApprovalLinkEnded()
-            return {"organization": {"id": org_id, "name": org.get("name") or ""}}
+    elif not OrganizationApproval.is_approved(org):
         _held(caller, org_id)
     OrganizationApproval.approve(
         org_id, OrganizationApproval.LINK, by=caller_email, link_id=link["id"])
     approved = OrgsApi.get_organization(org_id)
     if approved is None:
         raise NotFoundError(ORGANIZATION_NOT_FOUND)
+    if not _approved_by(approved, link):
+        raise ApprovalLinkEnded()
+    approval_links_collection.update_one(
+        {"id": link["id"], "redeemed.by_user_id": caller.id,
+         "redeemed.approved_at": {"$exists": False}},
+        {"$set": {"redeemed.approved_at": now()}})
     return {"organization": {"id": org_id, "name": approved.get("name") or ""}}
+
+
+def _approved_by(org: Optional[Dict[str, Any]], link: Dict[str, Any]) -> bool:
+    """Whether the organization stands approved by this link."""
+    approval = (org or {}).get(OrganizationApproval.APPROVAL) or {}
+    return approval.get("link_id") == link["id"]

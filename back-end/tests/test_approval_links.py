@@ -314,7 +314,7 @@ class TestRedeemingForAnExistingOrganization:
         [claimed] = links.documents
         assert claimed["redeemed"] == {
             "at": MADE_AT, "by_user_id": OWNER.id, "by_email": OWNER.email,
-            "organization_id": ORG_ID}
+            "organization_id": ORG_ID, "approved_at": MADE_AT}
         [entry] = [doc for doc in history.documents if doc.get("organization_id") == ORG_ID]
         assert entry["detail"] == {"via": "link"}
         assert OWNER.email in repr(entry) or OWNER.id in repr(entry)
@@ -532,6 +532,19 @@ class TestACutAfterTheClaim:
         assert len(organizations.docs) == 2
         assert approval_of(organizations, first.get_json()["organization"]["id"])[
             "link_id"] == link_id
+
+    def test_a_replay_after_the_site_admin_revoked_it_is_a_used_link_and_approves_nothing(
+            self, organizations, links, history):
+        token, _ = make_a_link()
+        redeem(OWNER, token, organizationId=ORG_ID)
+        OrganizationApproval.revoke(ORG_ID)
+        entries = len(history.documents)
+
+        answer = redeem(OWNER, token, organizationId=ORG_ID)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert approval_of(organizations) is None
+        assert len(history.documents) == entries
 
     def test_anyone_elses_retry_after_the_link_approved_it_is_a_used_link(
             self, organizations, links):
