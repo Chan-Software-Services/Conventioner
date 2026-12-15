@@ -2,9 +2,7 @@
 layer: implementation
 kind: convention
 describes:
-  - .gitattributes
   - scripts/knowledge_graph.py#check_covered_by
-  - scripts/merge_node.py
 ---
 
 # Two features never share a line
@@ -37,8 +35,8 @@ Measured from 2026-10-24 to 2026-11-01: 187 merges of `origin/dev` into a featur
 64 of those 77 conflicted on a shared doc or code spot of this kind, and 30 conflicted on nothing else.
 The hottest was the "Who may" table of [what each role may do](../../business/rules/what-each-role-may-do.md): 15 conflict hunks in its four role cells, each one line listing everything that role may do.
 
-A node's frontmatter already merges: [`.gitattributes`](../../../.gitattributes) gives every Markdown file under `docs/` the `kg-node` merge driver, [`scripts/merge_node.py`](../../../scripts/merge_node.py), which merges `describes` and `sources` as sets and takes the later `verified` ([merging nodes](../../README.md#merging-nodes)).
-The driver leaves the body to git's own text merge, so the body is what this rule lays out.
+A node's front matter already merges as text by its own layout: `describes` is sorted, nothing is appended at the end of `sources`, and no single-value line is one a task writes ([nodes merge as text](../../README.md#nodes-merge-as-text)).
+That leaves the body, which this rule lays out.
 
 ## How it is kept, and what breaks it
 

@@ -120,16 +120,18 @@ Today is your own calendar day: `check` refuses only a day that has not begun an
 Either way the node is in the diff, and the warning clears.
 To find the nodes for a file before changing it: `git grep -l 'path/to/file' docs`.
 
-## Merging nodes
+## Nodes merge as text
 
-Every story adds its id to the end of a node's `sources`, and often a path to its `describes`, so two branches that each touch one node would conflict on the frontmatter's last line though both lines belong.
-[`.gitattributes`](../.gitattributes) gives every Markdown file under `docs/` the merge driver [`scripts/merge_node.py`](../scripts/merge_node.py), which merges those two lists as sets: the ancestor's items, less any either side removed, then the items ours added and the items theirs added.
-It takes the later of the two `verified` days, and leaves every other line, the other keys and the body, to git's own text merge, so a prose conflict is marked as git marks it.
-A list one side dropped, a list written inline and a file with no frontmatter merge as text.
-Line endings are kept, and if the set merge itself fails the file is merged as text; any other failure is reported to git as a failed merge, never as a conflict that keeps ours unmarked.
-The driver is registered in the repository's git config, which every worktree shares: `scripts/treehouse-setup.sh` registers it on each lease, and a clone runs `python3 scripts/merge_node.py install` once ([STARTUP.md](STARTUP.md#the-knowledge-graph-merge-driver)).
-A checkout where it is not registered merges these files as text, as git does without it.
-The body is left to git's text merge, so a list or table that features grow is laid out one feature's row to its own lines: [two features never share a line](implementation/conventions/two-features-never-share-a-line.md).
+GitHub's merge queue merges files as plain text and runs no custom merge driver, so a node's front matter is laid out to merge as text with no help, on every machine, in the gate and in the queue.
+Git conflicts when two branches change the same line or adjacent lines, so the front matter holds nothing two tasks both write on one line, and nothing a task appends next to a line another task changes:
+
+- `sources` lists no task id: git and the pull request name the task, so no task appends its id to the end of the list.
+- There is no `verified` line, which every task rewrote: a node's day is git's.
+- `describes` is sorted, so two tasks that each add a path insert at their own places, not both at the end.
+
+Two branches inserting different paths into the same gap of one `describes` still conflict, a true conflict of two edits to one spot, which git marks as it marks any other.
+[`scripts/tests/test_nodes_merge_as_text.py`](../scripts/tests/test_nodes_merge_as_text.py) merges two branches that each change every node the way a task does, as the queue does and with no driver, and fails on any conflict, so a layout that brings a shared line back is caught.
+The body is merged as text too, so a list or table that features grow is laid out one feature's row to its own lines: [two features never share a line](implementation/conventions/two-features-never-share-a-line.md).
 
 ## Reading it in Obsidian
 
