@@ -81,6 +81,14 @@ const router = createRouter({
       component: () => import('@/views/InvitationsView.vue'),
       meta: { fitsAPhone: true },
     },
+    // The apps connected to the signed-in account (T847), reached from the account menu: two
+    // segments with a fixed first one, so a market's public address never takes it.
+    {
+      path: '/account/connected-apps',
+      name: 'connected-apps',
+      component: () => import('@/views/ConnectedAppsView.vue'),
+      meta: { fitsAPhone: true },
+    },
     // A market's own address lands on the page it is worked on in its phase (E22/F04/S02).
     {
       path: '/markets/:marketId',

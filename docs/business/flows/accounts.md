@@ -113,6 +113,7 @@ Covered by:
    It asks first, "Sign out everywhere?", opening on Cancel; confirmed, expect `/login` saying "You are signed out on every device."
    Every other browser signed in to the account, remembered or not, lands on sign-in at its next page, saying "Your session has ended. Sign in again.", and signing in again works at once.
    When the request fails the dialog stays, saying "Could not sign out everywhere. Try again.", and every browser is still signed in.
+   To end one app and keep the rest, choose "Connected apps", first in the account menu, and disconnect it there ([connecting an app](connecting-an-app.md#q6-the-connected-apps-page)).
 
 Branches: wrong password, unverified account, too many tries, "Show" password toggle, visiting an organizer URL while signed out (redirects to `/login`, which returns there after signing in), visiting `/login` while signed in (redirects to that `next`, else the Markets list).
 A market link opened while signed out returns there after sign-in, by password or by code, rather than to the Markets list.

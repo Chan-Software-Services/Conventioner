@@ -5,6 +5,7 @@
  * mock one import, and so every sentence the screens say is in one place.
  */
 import { api } from '@/utils/api';
+import { MONTH_NAMES } from '@/utils/calendarMonth';
 
 /** The request an app made, as `GET /oauth/requests/<id>` answers it, for the consent screen. */
 export interface ConnectionRequest {
@@ -90,3 +91,83 @@ export function refusedSentence(reason: unknown): string {
     ? REFUSED[reason]!
     : REFUSED_OTHER;
 }
+
+/** One connected app, as `GET /connected-apps` lists it. */
+export interface ConnectedApp {
+  id: string;
+  clientName: string;
+  /** The address the app's own document came from, host and port. */
+  clientHost: string;
+  scopes: string[];
+  connectedAt: string;
+  /** Null until the app is first used. */
+  lastUsedAt: string | null;
+}
+
+/** The organizer's connected apps, newest connection first as the server lists them. */
+export async function fetchConnectedApps(): Promise<ConnectedApp[]> {
+  const { data } = await api.get('/connected-apps');
+  return (Array.isArray(data) ? data : []).map((app) => ({
+    id: String(app.id),
+    clientName: String(app.clientName ?? ''),
+    clientHost: String(app.clientHost ?? ''),
+    scopes: Array.isArray(app.scopes) ? app.scopes.map(String) : [],
+    connectedAt: String(app.connectedAt ?? ''),
+    lastUsedAt: typeof app.lastUsedAt === 'string' ? app.lastUsedAt : null,
+  }));
+}
+
+/** Ends the connection at once: the app loses access, and connects again only from the app. */
+export async function disconnectApp(id: string): Promise<void> {
+  await api.delete(`/connected-apps/${encodeURIComponent(id)}`);
+}
+
+/**
+ * The address an organizer adds to Claude or ChatGPT: the connector's own, the API's issuer
+ * (`GET /.well-known/oauth-authorization-server`) and `/mcp`.
+ */
+export async function fetchConnectorAddress(): Promise<string> {
+  const { data } = await api.get('/.well-known/oauth-authorization-server');
+  const issuer = typeof data?.issuer === 'string' ? data.issuer.replace(/\/+$/, '') : '';
+  if (!issuer) throw new Error('The connector names no issuer.');
+  return `${issuer}/mcp`;
+}
+
+export const OFF_SENTENCE = 'Connected apps are not set up on this Conventioner.';
+export const NOT_READ_APPS = 'Could not read your connected apps.';
+export const DISCONNECT_FAILED = 'Could not disconnect this app. Try again.';
+
+/** The list's sentence when no app is connected, with the address to add when it was read. */
+export function noneSentence(address: string | null): string {
+  return address
+    ? `No apps are connected. Add Conventioner to Claude or ChatGPT with the address ${address}.`
+    : 'No apps are connected.';
+}
+
+/** What an app may do: a connection with `markets:write` may change, any other only reads. */
+export function mayWords(app: Pick<ConnectedApp, 'scopes'>): string {
+  return app.scopes.includes('markets:write')
+    ? 'Reads and changes your markets'
+    : 'Reads your markets';
+}
+
+/** A day in the reader's own timezone, "8 December 2026", or nothing for a time that is not one. */
+function dayOn(time: string): string {
+  const at = new Date(time);
+  if (Number.isNaN(at.getTime())) return '';
+  return `${at.getDate()} ${MONTH_NAMES[at.getMonth()]} ${at.getFullYear()}`;
+}
+
+export function connectedWords(app: Pick<ConnectedApp, 'connectedAt'>): string {
+  return `Connected ${dayOn(app.connectedAt)}`.trim();
+}
+
+export function lastUsedWords(app: Pick<ConnectedApp, 'lastUsedAt'>): string {
+  return app.lastUsedAt ? `Last used ${dayOn(app.lastUsedAt)}`.trim() : 'Not used yet';
+}
+
+export function disconnectTitle(clientName: string): string {
+  return `Disconnect ${clientName}?`;
+}
+
+export const DISCONNECT_SENTENCE = 'It loses access at once; connect it again from the app.';
