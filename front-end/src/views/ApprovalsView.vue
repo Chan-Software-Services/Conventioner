@@ -21,6 +21,7 @@ import ListFrame from '@/components/ListFrame.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { api, getApiErrorMessage } from '@/utils/api';
 import { nameHolds } from '@/utils/marketList';
+import { signedInEmail } from '@/utils/signedIn';
 import { getFormattedTimestamp } from '@/utils/utils';
 import { useCopyAddress } from '@/utils/useCopyAddress';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
@@ -34,6 +35,7 @@ interface SiteOrganization {
   approved: boolean;
   approvedAt: string | null;
   approvedVia: string | null;
+  approvedBy: string | null;
 }
 
 interface WaitingLink {
@@ -110,9 +112,11 @@ const listState = computed(() =>
   loading.value ? 'loading' : errorMessage.value ? 'failed' : 'ready',
 );
 
-/** How an organization came to be approved, as a row says it. */
+/**
+ * How an organization came to be approved, as a row says it. A site admin's approval says "by you"
+ * to the admin who gave it, and names that admin to any other.
+ */
 const HOW: Record<string, string> = {
-  site_admin: 'by you',
   link: 'by link',
   created_by_site_admin: 'as made',
   existing: 'before approvals',
@@ -121,8 +125,14 @@ const HOW: Record<string, string> = {
 
 function approvalWords(org: SiteOrganization): string {
   if (!org.approved) return 'Not approved';
+  if (org.approvedVia === 'site_admin') return `Approved ${byAdmin(org.approvedBy)}`;
   const how = org.approvedVia ? HOW[org.approvedVia] : undefined;
   return how ? `Approved ${how}` : 'Approved';
+}
+
+function byAdmin(by: string | null): string {
+  if (!by) return 'by the site admin';
+  return by.toLowerCase() === (signedInEmail() ?? '').toLowerCase() ? 'by you' : `by ${by}`;
 }
 
 const marketsWords = (count: number) => `${count} ${count === 1 ? 'market' : 'markets'}`;

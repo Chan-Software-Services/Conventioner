@@ -91,4 +91,5 @@ def _row(org: Mapping[str, Any], owner: Any, market_count: int) -> Dict[str, Any
         "id": org["id"], "name": org["name"], "ownerEmail": owner.email if owner else None,
         "marketCount": market_count, "approved": OrganizationApproval.is_approved(org),
         "approvedAt": approval.get("at"), "approvedVia": approval.get("via"),
+        "approvedBy": approval.get("by"),
     }

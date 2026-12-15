@@ -329,11 +329,12 @@ class TestRedeemingForAnExistingOrganization:
         token, _ = make_a_link()
         redeem(OWNER, token, organizationId=ORG_ID)
 
-        again = redeem(OWNER, token, organizationId=ORG_ID)
+        again = redeem(OWNER, token, organizationName="Second Club")
         other = redeem(ADMIN, token, organizationId=ORG_ID)
 
-        for answer in (again, other):
-            assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert again.get_json()["organization"]["id"] == ORG_ID
+        assert len(organizations.docs) == 1
+        assert (other.status_code, other.get_json()["error"]) == (404, LINK_ENDED)
 
     def test_a_member_is_refused_403_and_the_link_is_not_claimed(self, organizations, links):
         token, _ = make_a_link()
@@ -519,15 +520,40 @@ class TestACutAfterTheClaim:
         assert answer.status_code == 200
         assert approval_of(organizations)["via"] == "link"
 
-    def test_a_retry_after_the_organization_was_approved_is_a_used_link(
+    def test_the_same_accounts_retry_after_the_link_approved_it_answers_as_the_redeem_did(
             self, organizations, links):
-        token, _ = make_a_link()
-        redeem(STRANGER, token, organizationName="Cinder Club")
+        token, link_id = make_a_link()
+        first = redeem(STRANGER, token, organizationName="Cinder Club")
 
         answer = redeem(STRANGER, token, organizationName="Cinder Club")
 
-        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert answer.status_code == 200
+        assert answer.get_json() == first.get_json()
         assert len(organizations.docs) == 2
+        assert approval_of(organizations, first.get_json()["organization"]["id"])[
+            "link_id"] == link_id
+
+    def test_anyone_elses_retry_after_the_link_approved_it_is_a_used_link(
+            self, organizations, links):
+        token, _ = make_a_link()
+        redeem(OWNER, token, organizationId=ORG_ID)
+
+        answer = redeem(ADMIN, token, organizationId=ORG_ID)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+    def test_a_retry_after_the_organization_was_approved_another_way_is_a_used_link(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        OrganizationApproval.approve(ORG_ID, OrganizationApproval.SITE_ADMIN, by=ADMIN.email)
+
+        answer = redeem(OWNER, token, organizationId=ORG_ID)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert approval_of(organizations)["via"] == "site_admin"
 
 
 class TestTheBootsIndexes:

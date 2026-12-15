@@ -23,6 +23,7 @@ function org(overrides: Record<string, unknown> = {}) {
     approved: false,
     approvedAt: null,
     approvedVia: null,
+    approvedBy: null,
     ...overrides,
   };
 }
@@ -88,6 +89,7 @@ afterEach(() => {
   wrapper = undefined;
   vi.restoreAllMocks();
   document.body.innerHTML = '';
+  localStorage.clear();
 });
 
 describe('the organizations', () => {
@@ -118,6 +120,26 @@ describe('the organizations', () => {
     expect(all('approval-revoke')).toHaveLength(1);
     expect(byId('approval-approve').getAttribute('aria-label')).toBe('Approve Riverside Makers');
     expect(byId('approval-revoke').getAttribute('aria-label')).toBe('Revoke Harbour Collective');
+  });
+
+  it("says 'by you' only to the admin who approved, and names that admin to another", async () => {
+    organizations = [
+      org({ approved: true, approvedVia: 'site_admin', approvedBy: 'Me@Example.com' }),
+      org({
+        id: 'org-2',
+        name: 'Harbour Collective',
+        approved: true,
+        approvedVia: 'site_admin',
+        approvedBy: 'other-admin@example.com',
+      }),
+    ];
+    localStorage.setItem('user', JSON.stringify('me@example.com'));
+    await open();
+
+    expect(all('approval-state').map((n) => n.textContent?.trim())).toEqual([
+      'Approved by you',
+      'Approved by other-admin@example.com',
+    ]);
   });
 
   it('finds by name or owner address only past twelve rows', async () => {
@@ -172,11 +194,14 @@ describe('the organizations', () => {
 describe('Approve', () => {
   it('asks nothing, writes once, and reads the list again', async () => {
     const put = vi.spyOn(api, 'put').mockImplementation(async () => {
-      organizations = [org({ approved: true, approvedVia: 'site_admin' })];
+      organizations = [
+        org({ approved: true, approvedVia: 'site_admin', approvedBy: 'admin@example.com' }),
+      ];
       return { data: org({ approved: true }) };
     });
     await open();
 
+    localStorage.setItem('user', JSON.stringify('admin@example.com'));
     await press('approval-approve');
 
     expect(put).toHaveBeenCalledTimes(1);

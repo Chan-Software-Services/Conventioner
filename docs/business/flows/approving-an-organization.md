@@ -33,7 +33,7 @@ The site admin's page is [`ApprovalsView`](../../../front-end/src/views/Approval
 1. "Approvals" in the app bar, the last place in it, shown to the site admin alone.
    Nobody else sees the link, and the address answers an organizer who is not the site admin with "Only Conventioner's site admin does this." where the list would be.
 2. The page, headed "Approvals", lists every organization, as the organizer's own list does ([B1](organizations.md#b1-create-an-organization)): a line counts them, past 12 a field, "Find an organization", finds by any part of a name or its owner's address, and the list shows 50 at a time.
-   A row says the organization's name, its owner's address, how many markets it holds and where it stands: "Not approved", or "Approved" with how, "by you", "by link", "as made", "before approvals" or "for test markets".
+   A row says the organization's name, its owner's address, how many markets it holds and where it stands: "Not approved", or "Approved" with how, "by you" to the site admin who approved it and by that admin's address to another, "by link", "as made", "before approvals" or "for test markets".
 3. "Approve" on an unapproved row approves it at once and asks nothing, since an approval hurts nothing and is undone by Revoke.
 4. "Revoke" on an approved row asks first, in a destructive dialog opening on Cancel: "Revoke <name>'s approval?", "It can no longer create markets. Its markets go on as they are."
    Revoking stops new markets and nothing else.

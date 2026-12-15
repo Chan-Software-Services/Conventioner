@@ -400,9 +400,10 @@ class TestTheRoutes:
         assert response.get_json() == {"organizations": [
             {"id": "org-a", "name": "Alpha Markets", "ownerEmail": STRANGER.email,
              "marketCount": 3, "approved": True, "approvedAt": "2026-02-01T00:00:00+00:00",
-             "approvedVia": "site_admin"},
+             "approvedVia": "site_admin", "approvedBy": ADMIN.email},
             {"id": "org-b", "name": "beta Markets", "ownerEmail": OWNER.email,
-             "marketCount": 0, "approved": False, "approvedAt": None, "approvedVia": None},
+             "marketCount": 0, "approved": False, "approvedAt": None, "approvedVia": None,
+             "approvedBy": None},
         ]}
 
     def test_the_list_is_three_reads_however_many_organizations(self, world):

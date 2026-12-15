@@ -286,8 +286,9 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
     """Make the claimed organization when it does not exist yet, and approve it.
 
     The claim names the target and its redeemer, and whether the target was still to be made.
-    Another account's finish, an organization that is already approved, and a link gone since are
-    each ``LINK_ENDED``. An existing target deleted since the claim is 404, leaves the link
+    The redeemer's retry, finding the target already approved by this link, answers as the redeem
+    did. Another account's finish, an organization approved some other way, and a link gone since
+    are each ``LINK_ENDED``. An existing target deleted since the claim is 404, leaves the link
     claimed and makes nothing, whatever name the retry carries.
     """
     claim = (link or {}).get("redeemed")
@@ -304,7 +305,9 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
         OrgsApi.create_organization(caller_email, name, org_id=org_id)
     else:
         if OrganizationApproval.is_approved(org):
-            raise ApprovalLinkEnded()
+            if (org.get(OrganizationApproval.APPROVAL) or {}).get("link_id") != link["id"]:
+                raise ApprovalLinkEnded()
+            return {"organization": {"id": org_id, "name": org.get("name") or ""}}
         _held(caller, org_id)
     OrganizationApproval.approve(
         org_id, OrganizationApproval.LINK, by=caller_email, link_id=link["id"])

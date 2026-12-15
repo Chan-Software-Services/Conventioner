@@ -69,11 +69,11 @@ The site admin is not in the permission tables ([ADR 0019](../../adr/0019-a-mark
 
 [`api/site_admin_organizations.py`](../../../back-end/api/site_admin_organizations.py), under `/site-admin/`, each asking `site_admin_refusal` first, so anyone else is refused (403 "Only Conventioner's site admin does this.") before anything is read:
 
-| Route                                            | Does                                                                                                        |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `GET /site-admin/organizations`                  | Every live organization, `{id, name, ownerEmail, marketCount, approved, approvedAt, approvedVia}`, by name. |
-| `PUT /site-admin/organizations/<id>/approval`    | Approves (`site_admin`) and answers the row; a repeat changes nothing.                                      |
-| `DELETE /site-admin/organizations/<id>/approval` | Revokes and answers the row; a repeat changes nothing.                                                      |
+| Route                                            | Does                                                                                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET /site-admin/organizations`                  | Every live organization, `{id, name, ownerEmail, marketCount, approved, approvedAt, approvedVia, approvedBy}`, by name. |
+| `PUT /site-admin/organizations/<id>/approval`    | Approves (`site_admin`) and answers the row; a repeat changes nothing.                                                  |
+| `DELETE /site-admin/organizations/<id>/approval` | Revokes and answers the row; a repeat changes nothing.                                                                  |
 
 The list is three reads, never one per organization: the organizations, their owners' accounts (`get_users_by_ids`) and one aggregate of live markets by organization.
 An organization that is not live answers 404 "Organization not found".
@@ -114,7 +114,8 @@ The two others are the redeemer's own: any signed-in account may call them, and 
 **A cut between the claim and the approval is finished by a retry.**
 The claim records the redeemer, the target id and whether the target was still to be made, so the same account's retry with the same link makes the organization when it is missing and the claim was for a new one (its name from the retry's `organizationName`) and approves it.
 A claim for an existing organization that has since been deleted answers 404 "Organization not found" to any retry and makes nothing, so its id is never given to another organization.
-Anyone else's retry, a retry that finds the organization already approved, and a link gone since are each `LINK_ENDED`.
+A retry by the same account that finds the organization already approved by this link answers as the redeem did, so a redemption whose answer was lost still reads as done.
+Anyone else's retry, a retry that finds the organization approved some other way, and a link gone since are each `LINK_ENDED`.
 A target deleted since the claim is 404 and leaves the link claimed.
 An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.
 
