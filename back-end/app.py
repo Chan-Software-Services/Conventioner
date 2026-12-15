@@ -8,6 +8,9 @@ load_env_file()
 
 import api.users as UsersApi
 import organizer_sessions as OrganizerSessions
+import connected_apps.client_documents as ClientDocuments
+import connected_apps.config as ConnectedAppsConfig
+from connected_apps.routes import connected_apps_bp
 import api.organizations as OrgsApi
 import api.markets as MarketsApi
 import api.layouts as LayoutsApi
@@ -249,6 +252,23 @@ def verify_organizer_session_indexes() -> None:
 verify_organizer_session_indexes()
 
 
+def verify_connected_app_indexes() -> None:
+    """Refuse to boot unless a connected app's client document can be kept on the server (T847).
+
+    A fetched client document is a record in ``client_documents``; a TTL index removes it once its
+    lifetime has ended. Built here, so a process that cannot hold it says so before it takes a
+    request, and not when the first connected app asks to sign in.
+    """
+    try:
+        ClientDocuments.ensure_client_document_indexes()
+    except ClientDocuments.ClientDocumentIndexError as e:
+        logger.critical("Refusing to start: %s", e)
+        raise
+
+
+verify_connected_app_indexes()
+
+
 def verify_attendance_indexes() -> None:
     """Refuse to boot unless one vendor's day can be only one attendance record (T270).
 
@@ -425,6 +445,11 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
     try:
         hops = trusted_proxy_hops()
     except TrustedProxyConfigError as e:
+        problems.append(str(e))
+
+    try:
+        ConnectedAppsConfig.assert_api_url_configured()
+    except ConnectedAppsConfig.ConnectedAppsConfigError as e:
         problems.append(str(e))
 
     if problems:
@@ -668,6 +693,7 @@ app.register_blueprint(floorplans_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_placement_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_templates_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_save_bp, url_prefix="/floorplans")
+app.register_blueprint(connected_apps_bp)
 
 
 # The health check's own bound on its ping, the same as every client's server selection.

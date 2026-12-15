@@ -54,6 +54,9 @@ PUBLIC_MAP = "the public map"
 
 PUBLIC = {
     ("GET", "/healthz"): "the deployment's health check",
+    ("GET", "/.well-known/oauth-authorization-server"): (
+        "the connector's metadata, which a client reads before it has signed anyone in"
+    ),
     ("POST", "/login"): "the password sign-in",
     ("POST", "/login-otp"): "the code sign-in",
     ("POST", "/register"): "the sign-up",

@@ -1523,6 +1523,19 @@ def organizer_sessions(monkeypatch):
     return fake
 
 
+@pytest.fixture(autouse=True)
+def client_documents_cache(monkeypatch):
+    """Every connected app's fetched client document (``client_documents``), empty for every test,
+    so a document one test caches is gone with it."""
+    if STUBBED_MODULES:
+        return None
+    import connected_apps.client_documents as ClientDocuments
+
+    fake = FakeApplicationsCollection()
+    monkeypatch.setattr(ClientDocuments, "documents_collection", fake)
+    return fake
+
+
 class FakeGridFS:
     """The floorplan image store, holding each file's bytes, name and metadata as GridFS does."""
 
@@ -1794,6 +1807,11 @@ if not STUBBED_MODULES:
     import organizer_sessions as _organizer_sessions_module
 
     _stand_in(_organizer_sessions_module, "sessions_collection", FakeApplicationsCollection())
+
+    # And the connected apps' fetched client documents, whose expiry index the boot builds (T847).
+    import connected_apps.client_documents as _client_documents_module
+
+    _stand_in(_client_documents_module, "documents_collection", FakeApplicationsCollection())
 
     # And the users collection, whose unique address index the boot builds (E32/F03/S04).
     import api.users as _users_module
