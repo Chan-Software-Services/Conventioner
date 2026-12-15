@@ -3,8 +3,8 @@
 GitHub's merge queue merges files as text and runs no custom merge driver, so a node's front matter is laid out
 to merge that way (docs/README.md, "Nodes merge as text").
 This merges as the queue does: `git merge-tree --write-tree` in a throwaway repository with no merge config.
-The edits keep an unchanged line between branch A's and branch B's in every node, so a conflict comes from the
-layout of the node, or from a `verified` line, the one line both branches set where a node has one
+The edits keep an unchanged line between branch A's and branch B's in every node but a `verified` line, the one
+line both branches set where a node has one, so a conflict comes from the layout of the node or from that line
 (the control test below).
 """
 
