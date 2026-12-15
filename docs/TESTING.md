@@ -40,7 +40,7 @@ Before it delivers, a builder runs only the tests its change reaches:
 
 - **Back end**: each test file the change reaches (those you wrote or changed, and those of the modules you changed), alone, with `cd back-end && python -m pytest <files> -q`, and the real-MongoDB tests among them through `scripts/real-mongo-test.sh tests/real_mongo/<file> -q`, since a plain pytest run skips them.
 - **Front end**: each Vitest file the change reaches, alone, with `cd front-end && npm run test:unit -- <files>`, and `npm run type-check`.
-- **E2E**: on the worktree's stack (`scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`, a team worker's with `team-stack up` then `team-stack seed`), `python3 scripts/affected-specs.py --run` from the worktree root.
+- **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
 
 It never runs a whole suite, which CI runs on every merge queue trial commit and every push to `main`, and on a push to `dev` only when the queue did not test it ([CI and the gate](implementation/testing/ci-and-the-gate.md#which-suite-a-run-runs)).
@@ -78,7 +78,7 @@ Override credentials:
 ```bash
 TEST_EMAIL=myuser@example.com TEST_PASSWORD=mypass \
   NO_ORG_EMAIL=mynoorguser@example.com NO_ORG_PASSWORD=mynoorgpass \
-  ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree
+  ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree; a team worker's: team-stack seed
 ```
 
 ## Back-End Tests
@@ -197,7 +197,7 @@ scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py -q 
 
 Its server is made and removed as [the real-MongoDB suite](implementation/testing/real-mongo-suite.md) describes; its Python is `PYTHON_CMD` (default `python3`), with both requirements files installed.
 Never start a MongoDB for the suite by hand with `docker run`: removing such a container leaves the image's two anonymous volumes, about 0.3 GB a run, with nothing saying whose they are.
-Against a worktree stack's MongoDB instead, its port from `scripts/th-compose.sh ports`:
+Against a worktree stack's MongoDB instead, its port from `scripts/th-compose.sh ports` (a team worker's from `eval "$(~/agent-team/bin/team-stack env)"`):
 
 ```bash
 cd back-end
@@ -276,7 +276,7 @@ The build itself fails if any module of the development-only [component library]
 ```bash
 # Start the Docker stack, then seed test data: the seed never starts a stack
 cd ..
-DISABLE_EMAIL=true DISCORD_FAKE=true docker compose up -d  # scripts/th-compose.sh up -d in a treehouse worktree
+DISABLE_EMAIL=true DISCORD_FAKE=true docker compose up -d  # a person's treehouse worktree: scripts/th-compose.sh up -d; a team worker's: ~/agent-team/bin/team-stack up
 ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree
 
 # Run E2E tests
@@ -286,8 +286,9 @@ npm run test:e2e
 
 E2E tests use Playwright driving Chromium against the running Docker stack.
 
-A second stack beside your worktree's, say for a run that must not touch the slot's database, gets
-its own project name and lets Docker pick its ports (`TH_PORTS=auto`):
+A team worker's second stack beside its worktree's, say for a run that must not touch the slot's database, is an instance: `~/agent-team/bin/team-stack up --instance my-e2e` starts and seeds it, `eval "$(~/agent-team/bin/team-stack env --instance my-e2e)"` exports its ports, and `team-stack down --instance my-e2e` removes it.
+
+A person's second stack beside their worktree's gets its own project name and lets Docker pick its ports (`TH_PORTS=auto`):
 
 ```bash
 export COMPOSE_PROJECT_NAME=my-e2e TH_PORTS=auto
@@ -571,7 +572,7 @@ A stack that is OOM-killed shows `OOMKilled: true` in `docker inspect`; raise it
   `front-end/src/__tests__/theLocalStackIsDialledAt127001.test.ts` loads Playwright's config, the
   suite's fixtures and Vite's config and starts the dev server.
   mongo-express is not part of a worktree or `nm-test.sh` stack unless asked for:
-  `scripts/th-compose.sh --profile tools up -d mongo-express` (the primary stack still starts it).
+  `scripts/th-compose.sh --profile tools up -d mongo-express`, by a person (the primary stack still starts it).
 - **The back end is on 5001, not Flask's default 5000**: macOS's AirPlay Receiver (System
   Settings, General, AirDrop & Handoff) listens on 5000 on both address families, so a client
   dialling 5000 can reach AirPlay instead of the back end.
@@ -582,11 +583,11 @@ A stack that is OOM-killed shows `OOMKilled: true` in `docker inspect`; raise it
   tag a hash of the files its image is built from (`scripts/image-tags.sh`: the back end's
   Dockerfile, entrypoint and two requirements files; the front end's Dockerfile, `package.json`
   and `package-lock.json`), and the source reaches the containers through the bind mounts.
-  So a change to the source needs no build, `scripts/th-compose.sh up -d` builds an image only
+  So a change to the source needs no build, `up` (`team-stack up` runs `scripts/th-compose.sh up -d`) builds an image only
   when none has its tag yet, and `scripts/th-compose.sh build` rebuilds one anyway (say for a
   newer base image). After the front end's dependencies change, a stack keeps its old
   `node_modules` volume however its front end is recreated:
-  `scripts/th-compose.sh rm -s -f -v frontend` then `up -d` refills it from the new image (`up --renew-anon-volumes` would too, but
+  `scripts/th-compose.sh rm -s -f -v frontend` then `up` refills it from the new image (`up --renew-anon-volumes` would too, but
   leaves the old volume behind). The primary stack and CI build their own images from
   `docker-compose.yml`, as before.
 - **Driving a layout**: every gesture is a person's own, a drag with `page.mouse`, a key on the

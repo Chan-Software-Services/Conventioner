@@ -779,6 +779,9 @@ def records(repo, paths, base):
             return 0
     for path in paths:
         print(path)
+        if path == "." or any(tracked.startswith(path + "/") for tracked in repo.paths):
+            print("  a directory: give a file in it")
+            continue
         found = False
         for node_path, doc in sorted(repo.nodes.items()):
             describes = doc.meta.get("describes", (None,))[0]

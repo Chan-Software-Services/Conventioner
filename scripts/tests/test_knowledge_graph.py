@@ -828,12 +828,22 @@ def test_records_finds_the_node_that_owns_a_directory(repo, capsys):
     assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/)"]
 
 
-def test_records_given_a_directory_says_no_record_describes_it_rather_than_a_partial_list(repo, capsys):
+def test_records_given_a_directory_asks_for_a_file_in_it_rather_than_a_false_negative(repo, capsys):
     commit(repo, drift_graph(["back-end/"]))
     for asked in ("back-end", "back-end/"):
         code, lines = records(capsys, asked)
         assert code == 0
-        assert lines == ["back-end", "  no record describes it"]
+        assert lines == ["back-end", "  a directory: give a file in it"]
+    code, lines = records(capsys, ".")
+    assert code == 0
+    assert lines == [".", "  a directory: give a file in it"]
+
+
+def test_records_given_an_untracked_directory_says_no_record_describes_it(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    code, lines = records(capsys, "front-end/src/nothing-here")
+    assert code == 0
+    assert lines == ["front-end/src/nothing-here", "  no record describes it"]
 
 
 def test_records_says_when_no_node_describes_a_path(repo, capsys):

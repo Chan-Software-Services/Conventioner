@@ -29,7 +29,7 @@ def test_with_no_stack_given_it_refuses_and_touches_nothing(tmp_path):
     assert result.returncode == 2
     assert calls == []
     assert "refusing to guess" in result.stderr
-    for remedy in ("th-compose.sh ports", "--primary"):
+    for remedy in ("th-compose.sh ports", "team-stack env", "--primary"):
         assert remedy in result.stderr
 
 

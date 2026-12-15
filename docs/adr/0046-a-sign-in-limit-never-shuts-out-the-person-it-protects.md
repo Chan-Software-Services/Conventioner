@@ -49,7 +49,10 @@ Each limit, its count and its window, are in [users, and the one spelling of an 
 - **The organizer's one code an hour is kept** ([ADR 0028](0028-an-accounts-sign-in-secrets-are-one-machine.md)'s consequences, amended): anyone may ask for an organizer's code, which mails it to the organizer, and use up its five tries; the code sign-in then waits out the hour, while the password and the reset link stay open.
   The wait bounds guesses at a six-digit code to five an hour, which a count per caller and address would not.
 - **Several callers together can still fill an address's hour of mail**, and the person is then refused until it passes; one caller cannot, for the pair's 10 by the hour stops it short (the pair's 5 a quarter alone let one caller ask in each of the hour's four quarters and fill the 20).
-  A count per address alone cannot tell the two apart, so this is accepted and not bounded further.
+  Many callers are cheap to hold: two networks at 10 each fill the 20, and one holder of an IPv6 /48 holds 65,536 /64 callers.
+  Once the hour is full, a count per address alone cannot tell the person's own request from those of the callers who filled it.
+  Refusing the person then is the price of bounding one inbox's mail whoever asks, so it is accepted and not bounded further.
+  For the vendor's code request and the sign-up the human check is no way past it, since they already ask it every time, which is how the secret sign-ins above answer this same many-callers case.
 - A vendor's own mistyped codes are bounded as before, 10 a quarter of an hour from one caller, and a code's own five tries are counted on the code as before.
 - Guesses at one address from many callers together are bounded by the human check, not by a count: a script past the address's fifty gets no further.
 - A right try is written twice more than before, its take-back from the pair and the address.

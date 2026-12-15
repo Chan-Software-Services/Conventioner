@@ -15,6 +15,11 @@
  * from, as every dialog opened from a component inside a dialog is
  * (`docs/implementation/conventions/dialogs.md`). Its write is a `useDialogSubmit` handle keyed by
  * the invitation it was opened on, so an answer never lands in another opening.
+ *
+ * Its read lands after the dialog is open, and in Manage market the list stands above the dialog's invite row. So when
+ * the rows arrive while a control below them has focus (the row's field, opened before the read
+ * landed), the list's height would push that control out of the body's view with the body still
+ * scrolled to the top; the control is brought back into view, as the row's refusal is.
  */
 import { nextTick, ref, watch } from 'vue';
 import type { Invitation, SentInvitation } from '@/assets/types/datatypes';
@@ -54,6 +59,19 @@ const finds = (invitation: SentInvitation<Role>, typed: string) =>
 const keyOf = (invitation: SentInvitation<Role>) => invitation.id;
 
 const list = ref<HTMLElement | null>(null);
+
+// Rows that arrive or change height the dialog above the focused control; once drawn, it is kept in
+// view. Only a control of this dialog, never the page behind it or the Withdraw confirmation.
+watch(
+  rows,
+  () => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body) return;
+    if (!list.value?.closest('[role="dialog"]')?.contains(active)) return;
+    active.scrollIntoView?.({ block: 'nearest' });
+  },
+  { flush: 'post' },
+);
 
 /**
  * The invitation a Withdraw is asking about, until it is confirmed or cancelled, with the words its

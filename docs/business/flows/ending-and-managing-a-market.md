@@ -20,7 +20,7 @@ describes:
   - front-end/src/components/HandOnMarketDialog.vue
   - front-end/e2e/handing-a-market-on.spec.ts
   - front-end/e2e/inviting-someone-to-a-market.spec.ts
-verified: 2026-11-25
+verified: 2026-12-15
 sources:
   - E20/F01/S03
   - E21/F03/S04
@@ -145,7 +145,7 @@ Covered by:
    An address that already has a role on the market is refused beneath the row in the server's words, brought into view as the row may be the last in the body, pointing to that person's own row: adding once overwrote any role, the owner's too, around the guards a role change keeps (T15); so is an address that does not read as one, and too many invitations in a short time, with how long to wait; the address is kept.
 7. "Invited", after "Users with access" and before "Invite someone", for whoever may give some role and only while an invitation waits, lists each invitation newest first: its address, "Invited as Editor, until 8 December, 16:44" (the role as "Users with access" names it, the moment it ends in the reader's own time), and "Withdraw", where the reader may give that role.
    It is a list frame too, a page of 50 with "Find in invited" past 12, so 150 invitations never push the dialog down.
-   The invitations are a read of their own, made as the dialog opens and again after each invitation and withdrawal; when it fails, "Could not read the invitations." with "Try again" stands in its place, and the rest of the dialog works.
+   The invitations are a read of their own, made as the dialog opens and again after each invitation and withdrawal; when it lands while the field of "Invite someone" already has focus, the field is brought back into view rather than left below the list; when it fails, "Could not read the invitations." with "Try again" stands in its place, and the rest of the dialog works.
    Manage organization's "Invited" is the same list: [`InvitationsWaiting.vue`](../../../front-end/src/components/InvitationsWaiting.vue), with its Withdraw confirmation, over the read and the withdrawal of [`useInvitationsWaiting`](../../../front-end/src/utils/useInvitationsWaiting.ts).
    Nobody invited is under "Users with access", among the transfer's choices or in any count until they accept, as [answering an invitation](answering-an-invitation.md) says; the dialog then lists them at their role when it next reads the market.
    "Withdraw" asks first, in a destructive confirmation that opens on Cancel: "Withdraw the invitation to <address>?", then "They can no longer accept it.".
