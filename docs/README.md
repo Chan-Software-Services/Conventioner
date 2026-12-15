@@ -121,7 +121,7 @@ Today is your own calendar day: `check` refuses only a day that has not begun an
 Either way the node is in the diff, and the warning clears.
 To find the nodes that describe a file, before changing it and again after, run `python3 scripts/knowledge_graph.py records path/to/file`.
 It lists, for each path, every node whose `describes` names the file, a `file#symbol` of it, or a directory that owns it, by the matcher `drift` uses, and says so when no node does.
-Given a directory, it asks for a file in it, since a list for a directory would be partial.
+Given a directory that git tracks files in, it asks for a file in it, since a list for a directory would be partial.
 With no path it reads the files changed since the branch left `origin/dev`, committed or not, untracked files included; `--base REF` names another base.
 It finds only the nodes that describe the file: rules, ADRs and conventions that cite a file without describing it come from `git grep -l 'path/to/file' docs`, so run both and read each node either lists.
 
