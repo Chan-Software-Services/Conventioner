@@ -97,10 +97,8 @@ describe('the bar, for anyone else', () => {
 });
 
 describe('the shell and siteAdmin', () => {
-  let get: ReturnType<typeof vi.spyOn>;
-
   async function openTheShell(answer: { email: string; siteAdmin?: boolean } | Error) {
-    get = vi.spyOn(axios, 'get').mockImplementation((async () => {
+    vi.spyOn(axios, 'get').mockImplementation((async () => {
       if (answer instanceof Error) throw answer;
       return { status: 200, data: answer };
     }) as never);
