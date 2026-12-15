@@ -46,6 +46,40 @@ describe('what an organization’s entry says', () => {
     ).toBe('olive@ember.test renamed the organization from "Ember Markets" to "Ember Fairs"');
   });
 
+  it('words each approval and its withdrawal in the six sentences (T832)', () => {
+    const approval = (kind: string, via: string, actor: string | null = null) =>
+      sentence({ action: 'approve-organization', kind, actor, detail: { via } });
+    expect(approval('approved', 'site_admin')).toBe(
+      'Conventioner approved the organization to create markets',
+    );
+    expect(approval('approved', 'link', 'ada@ember.test')).toBe(
+      'ada@ember.test approved the organization to create markets with an approval link',
+    );
+    expect(approval('approved', 'created_by_site_admin')).toBe(
+      'Conventioner approved the organization as it was made',
+    );
+    expect(approval('approved', 'existing')).toBe(
+      'The organization was approved to create markets when approvals began',
+    );
+    expect(approval('approved', 'operator')).toBe(
+      'Conventioner approved the organization for its test markets',
+    );
+    expect(approval('revoked', 'site_admin')).toBe(
+      "Conventioner withdrew the organization's approval to create markets",
+    );
+  });
+
+  it('never shows an actor of a site-admin approval, whatever an entry holds', () => {
+    expect(
+      sentence({
+        action: 'approve-organization',
+        kind: 'approved',
+        actor: 'daniel@site.test',
+        detail: { via: 'site_admin' },
+      }),
+    ).toBe('Conventioner approved the organization to create markets');
+  });
+
   it('words a person given, changed and taken a place, as a market’s roles are', () => {
     expect(
       sentence({
@@ -325,6 +359,7 @@ const ORG: Organization = {
   adminPeople: [],
   memberPeople: [],
   userRole: 'owner',
+  approved: true,
 };
 
 /** The organization the dialog was last mounted on, as its read of the organizations list answers. */

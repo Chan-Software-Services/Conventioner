@@ -93,7 +93,8 @@ def organization(real_db, signed_in, market_in, applications, market_records):
     client = signed_in(OWNER)
     real_db["organizations"].insert_one({
         "id": ORG, "name": "Fixture Deleted Markets", "people": {client.account_id: "owner"},
-        "markets": [], "theme": None})
+        "markets": [], "theme": None,
+        "approval": {"at": ENTERED, "by": None, "via": "operator"}})
     markets = [
         market_in(MarketPhase.DRAFT, organizationId=ORG, phaseHistory=_history(MarketPhase.DRAFT)),
         market_in(MarketPhase.ARCHIVED, organizationId=ORG,

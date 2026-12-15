@@ -107,6 +107,7 @@ The endpoint's 409 stays, for a market that changed between the read and the cli
 
 **A market is created only through `create_owned_market` and moved only through `take_move`.**
 `POST /markets` creates through the one and the transition endpoint moves through the other, and the operator's seeder ([`back-end/seed_test_markets.py`](../../../back-end/seed_test_markets.py)) calls both, so nothing makes a market someone else owns or takes a move unjudged.
+`create_owned_market` also holds the one gate on creating a market: it refuses an organization that is not approved before it writes anything, so the route, the seeder and every later caller meet it ([organization approval](organization-approval.md#the-gate), [only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md)).
 A Google Form market's first import moves it through `take_move` too (`csv_import.enter_review`).
 `take_move` asks nothing about who is moving the market: the endpoint, and the seeder, ask the table's Move the phase row first, and the import's endpoints its Import applications row ([the market's actions](market-actions.md)).
 It records the move through the recorder its caller passes: the endpoint's asking of Move the phase, or the unasked recorder the first import and the seeder open, each with its reason ([the market's history](../data/history.md)).

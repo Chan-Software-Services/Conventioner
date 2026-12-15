@@ -347,6 +347,7 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
 - `DISABLE_CAPTCHA` - Test-only flag to pass any non-empty human check token without asking Cloudflare (default OFF; set `true`/`1`); a request with no token is still refused. Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISABLE_EMAIL` - Test-only flag to skip sending verification, password reset, and OTP emails via Resend, treating them as sent (default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISCORD_FAKE` - Test-only flag to answer the Discord bot's requests from the fake servers in the database instead of Discord (`back-end/discord_fake.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
+- `SITE_ADMIN_EMAILS` - Comma-separated addresses of the site admins, who approve the organizations that create markets. Optional: unset names nobody, and a bad entry refuses the boot. `docker-compose.yml` defaults it to `e2e@example.com`, the E2E fixture organizer, for a local stack only
 - `MONGODB_URI` - A full MongoDB connection string (production's Atlas cluster); when set, the five below are not read
 - `MONGODB_HOST` - MongoDB hostname (default: `127.0.0.1`; the compose file sets `mongodb`)
 - `MONGODB_PORT` - MongoDB port (default: `27017`)

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 
 import MarketsView from '@/views/MarketsView.vue';
+import { parseOrgFromApi } from '@/utils/organizations';
 
 const push = vi.fn();
 vi.mock('vue-router', () => ({
@@ -18,7 +19,18 @@ vi.mock('@/utils/market', async (importOriginal) => ({
 
 vi.mock('@/utils/organizations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/organizations')>()),
-  fetchOrganizations: () => Promise.resolve([]),
+  // One approved organization: with none, Markets says why and has no first-time words
+  // (marketsOnlyApproved.test.ts).
+  fetchOrganizations: () =>
+    Promise.resolve([
+      parseOrgFromApi({
+        id: 'org-1',
+        name: 'Riverside Makers',
+        approved: true,
+        marketCount: 0,
+        marketsWithOwnRole: {},
+      }),
+    ]),
 }));
 
 const fetchInvitations = vi.fn();

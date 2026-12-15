@@ -67,6 +67,7 @@ def market_records(real_db):
     handles the modules hold, bound to this test's database."""
     import api.applicant_auth as ApplicantAuth
     import api.attendance as AttendanceApi
+    import approval_links as ApprovalLinks
     import history as History
     import invitations as Invitations
     import payments as Payments
@@ -75,6 +76,7 @@ def market_records(real_db):
     import vendor_notes as VendorNotes
 
     return SimpleNamespace(
+        approval_links=ApprovalLinks.approval_links_collection,
         invitations=Invitations.invitations_collection,
         attendance=AttendanceApi.attendance_collection,
         challenges=ApplicantAuth.challenges_collection,

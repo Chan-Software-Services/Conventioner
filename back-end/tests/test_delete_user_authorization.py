@@ -77,7 +77,7 @@ def users(monkeypatch):
 @pytest.fixture
 def organizations(monkeypatch):
     def _install(*docs):
-        return install_organizations(monkeypatch, FakeOrganizations(*docs))
+        return install_organizations(monkeypatch, FakeOrganizations(*docs, approved=False))
     return _install
 
 

@@ -6,6 +6,9 @@ method a rule serves, but ``HEAD`` and ``OPTIONS``) falls in exactly one class:
 
 - ``PUBLIC``: it needs no organizer session, for the reason beside it;
 - ``CALLERS_OWN``: it is about the signed-in caller alone, or lists what is filtered to them;
+- ``SITE_ADMIN``: it is Conventioner's site admin's, outside every market's and organization's
+  roles (ADR 0052), so a rule that names an organization does not scope it to that organization's
+  people;
 - scoped: its rule names a market, an organization, an image or a template (``SCOPING_ARGUMENTS``),
   or it names its market in the body (``BODY_NAMES_THE_MARKET``).
 
@@ -95,6 +98,19 @@ CALLERS_OWN = {
         "answers an invitation sent to the caller's own address, and refuses any other",
     ("POST", "/invitations/<invitation_id>/decline"):
         "answers an invitation sent to the caller's own address, and refuses any other",
+    ("POST", "/approval-links/read"):
+        "lists the organizations the caller holds as owner or admin that a link could approve",
+    ("POST", "/approval-links/redeem"):
+        "approves an organization the caller owns or administers, or makes the caller's new one",
+}
+
+SITE_ADMIN = {
+    ("GET", "/site-admin/organizations"): "every organization, for the site admin's Approvals page",
+    ("PUT", "/site-admin/organizations/<org_id>/approval"): "approves any organization",
+    ("DELETE", "/site-admin/organizations/<org_id>/approval"): "revokes any organization's approval",
+    ("POST", "/site-admin/approval-links"): "makes a link that approves the organization that redeems it",
+    ("GET", "/site-admin/approval-links"): "lists the links waiting to be redeemed",
+    ("DELETE", "/site-admin/approval-links/<link_id>"): "withdraws a waiting link",
 }
 
 SCOPING_ARGUMENTS = {"market_id", "org_id", "gridfs_id", "template_id"}
@@ -108,6 +124,7 @@ BODY_NAMES_THE_MARKET = {
 LISTS = {
     "PUBLIC": PUBLIC,
     "CALLERS_OWN": CALLERS_OWN,
+    "SITE_ADMIN": SITE_ADMIN,
     "BODY_NAMES_THE_MARKET": BODY_NAMES_THE_MARKET,
 }
 
@@ -196,7 +213,7 @@ def _classes(method, rule):
     rule names what it acts on."""
     classes = [name for name, entries in LISTS.items() if (method, rule.rule) in entries]
     named = sorted(SCOPING_ARGUMENTS & set(rule.arguments))
-    if named:
+    if named and (method, rule.rule) not in SITE_ADMIN:
         classes.append(f"scoped by its rule's {', '.join(named)}")
     return classes
 
@@ -205,7 +222,7 @@ def _scoped():
     """The route-methods a stranger is sent: those scoped by their rule or by their body."""
     return [
         (method, rule) for method, rule in _route_methods()
-        if any(name not in ("PUBLIC", "CALLERS_OWN") for name in _classes(method, rule))
+        if any(name not in ("PUBLIC", "CALLERS_OWN", "SITE_ADMIN") for name in _classes(method, rule))
     ]
 
 
@@ -307,6 +324,21 @@ class TestASignedInStranger:
             "Check the caller's role on what the route acts on before anything else; a route whose "
             "shape check answers first needs a row in BODIES that passes it."
         )
+        walked.assert_unchanged()
+
+    def test_every_site_admin_route_refuses_an_account_that_is_not_the_site_admin(
+            self, walked, stranger, monkeypatch):
+        """With the site admin set to someone else, and then to nobody: a 403 that says so, before
+        anything is read, and the organization as it was."""
+        for admins in ("someone-else@example.com", ""):
+            monkeypatch.setenv("SITE_ADMIN_EMAILS", admins)
+            for method, path in SITE_ADMIN:
+                rule = next(rule for m, rule in _route_methods()
+                            if (m, rule.rule) == (method, path))
+                response = _request(stranger, method, rule)
+
+                assert response.status_code == 403, f"{method} {path} for {admins!r}"
+                assert _said(response) == "Only Conventioner's site admin does this."
         walked.assert_unchanged()
 
     def test_the_stranger_is_signed_in(self, stranger):

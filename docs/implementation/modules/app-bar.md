@@ -7,6 +7,7 @@ describes:
   - front-end/index.html
   - front-end/src/App.vue#user
   - front-end/src/__tests__/signingOutEverywhere.test.ts
+  - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
   - front-end/src/__tests__/theAppBarsVendorLink.test.ts
   - front-end/src/__tests__/theBarsCurrentPlace.test.ts
   - front-end/src/components/AppBar.vue
@@ -18,6 +19,7 @@ describes:
   - front-end/src/utils/sessionEnded.ts#signOut
   - front-end/src/utils/sessionEnded.ts#signOutEverywhere
   - front-end/src/utils/signedIn.ts
+  - front-end/src/utils/siteAdmin.ts
   - front-end/src/views/PasswordResetRequestView.vue
   - front-end/src/views/PasswordResetView.vue
 ---
@@ -38,11 +40,12 @@ On a phone a market screen pins 44 + 94 = 138px, inside the layout sweep's 150px
 Signed in, it is a link named "Conventioner, Markets"; signed out, it is an image with no link.
 On Markets the link says nothing of being current, `aria-current-value="false"`, so a screen reader hears the current page once, on the place's own link.
 
-**Markets and Organizations are links in a `nav` named "Main".**
+**Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
 Each is the band's full height; the current one is `--mm-green`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
 
 **Which place is current is one pure function of the route**, [`currentPlace`](../../../front-end/src/utils/currentPlace.ts): a route with a `marketId` param or named `markets` is Markets, `organizations` is Organizations, and any other route has none.
+`approvals` is the Approvals page's place.
 A new market screen needs nothing there; [`theBarsCurrentPlace.test.ts`](../../../front-end/src/__tests__/theBarsCurrentPlace.test.ts) reads it off the router's own routes.
 
 **The account menu is `RowMenu` with its `trigger` slot.**
@@ -85,6 +88,13 @@ The router's `requireSignIn` and the Assignments page read the stored user throu
 
 **The shell makes no probe on a public page**, so a stale stored user on "Page not found" or a password page shows a full bar.
 That says nothing about any market, and its links lead to sign-in, since the first read of the page they open answers 401 ([a session that ends mid-work](../conventions/an-exception-never-reaches-a-client.md)).
+
+**Approvals is drawn only while `siteAdmin` is true, and is the last place** (T832), in the nav and in the sheet alike, to [the site admin's page](../../business/flows/approving-an-organization.md).
+[`siteAdmin`](../../../front-end/src/utils/siteAdmin.ts) is one module-level ref, set from the session probe's answer (`/check-session` says `siteAdmin`) and, for a sign-in, by `readSiteAdmin` before the next page opens (the sign-in page is public, so no probe ran there), and cleared when the session goes, so the bar needs nothing but the stored user to start with: it draws the full bar before the probe answers, and Approvals joins when it does.
+A probe is made only on a page that is not public, and sign-in is public, so the sign-in page asks `/check-session` itself (`readSiteAdmin`) before it opens the next page.
+Signing out clears it, a stored user turning to nobody clears it, and `forgetTheSession` clears it, so the next person on a shared browser never sees the link.
+The ref only decides whether the link is drawn; the page's routes and the server hold the rule, so a stale `true` shows a link that answers "Only Conventioner's site admin does this.".
+[`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) holds each of those.
 
 **["Page not found"](../../../front-end/src/components/PageNotFound.vue) offers Markets to a signed-in organizer and Sign in to anyone else.**
 It decides on the person alone, never on the address, so a gated market and a missing one read identically to each ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)).

@@ -90,7 +90,7 @@ class TestSignedIn:
         response = client.get("/check-session")
 
         assert response.status_code == 200
-        assert response.get_json() == {"email": "fixture-organizer@example.com"}
+        assert response.get_json() == {"email": "fixture-organizer@example.com", "siteAdmin": False}
         stored = real_db["users"].find_one({"email": "fixture-organizer@example.com"})
         assert stored["id"] == client.account_id and stored["email_verified"]
 

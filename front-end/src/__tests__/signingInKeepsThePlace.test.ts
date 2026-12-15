@@ -11,7 +11,15 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 const post = vi.fn();
 vi.mock('axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('axios')>();
-  return { ...actual, default: { ...actual.default, post: (...a: unknown[]) => post(...a) } };
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      post: (...a: unknown[]) => post(...a),
+      // The sign-in asks the session probe whether the address is the site admin's.
+      get: async () => ({ data: { siteAdmin: false } }),
+    },
+  };
 });
 
 import LoginView from '@/views/LoginView.vue';

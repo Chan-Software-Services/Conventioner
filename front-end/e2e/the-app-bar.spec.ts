@@ -499,6 +499,8 @@ test.describe('the bar on a phone', () => {
           ![
             'Markets',
             'Organizations',
+            // TEST_USER is the site admin on every local stack, so its sheet holds this link too.
+            'Approvals',
             'Change password',
             'Sign out',
             'Sign out everywhere',
@@ -1083,8 +1085,13 @@ for (const size of SIZES) {
         return read;
       };
 
-      const owners = await readTheBar(TEST_USER.email);
-      expect(owners).toContain('<address>');
+      // TEST_USER is also the site admin, whose bar holds the one link more, Approvals; the
+      // comparison is of the rest, and the link is asserted on each side.
+      const approvals = /\n\s*- link "Approvals":\n\s*- \/url: \/organizations\/approvals/;
+      const ownersWhole = await readTheBar(TEST_USER.email);
+      expect(ownersWhole).toContain('<address>');
+      expect(ownersWhole).toMatch(approvals);
+      const owners = ownersWhole.replace(approvals, '');
       await signOutFromTheBar(page);
       await page.waitForURL(/\/login$/);
 
@@ -1092,7 +1099,9 @@ for (const size of SIZES) {
       await login.signIn(VIEWER.email, VIEWER.password);
       await login.waitForMarkets();
 
-      expect(await readTheBar(VIEWER.email)).toBe(owners);
+      const viewers = await readTheBar(VIEWER.email);
+      expect(viewers).not.toMatch(approvals);
+      expect(viewers).toBe(owners);
     });
 
     test('an organizer with no organization has the same bar', async ({ page }) => {

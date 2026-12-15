@@ -26,6 +26,8 @@
  * - `change-the-default/permission_set`
  * - `change-the-default/permission_reset`
  * - `change-the-default/permission_table_reset`, its sentence and its rows
+ * - `approve-organization/approved`, by how it was approved (T832)
+ * - `approve-organization/revoked`
  *
  * Words the stored values `table_types` and `aisles` for `fieldValue`.
  */
@@ -54,7 +56,39 @@ const AISLES: Array<[string, string]> = [
   ['walkwayWidthMm', 'walkway'],
 ];
 
+/**
+ * What an approval says, by how it was given (T832). Only a link's is a person's act, a club
+ * member's: the others are Conventioner's, and the site admin's own address is never worded, so a
+ * club reading its History sees "Conventioner" whatever an entry holds.
+ */
+const APPROVED_WITHOUT_ACTOR: Record<string, string> = {
+  site_admin: 'Conventioner approved the organization to create markets',
+  created_by_site_admin: 'Conventioner approved the organization as it was made',
+  existing: 'The organization was approved to create markets when approvals began',
+  operator: 'Conventioner approved the organization for its test markets',
+};
+
 export const readers: HistoryReaders = {
+  'approve-organization/approved': {
+    parts(entry, context) {
+      const { actor, text, detail } = sentence(entry, context);
+      const via = str(detail.via);
+      if (via === 'link' && entry.actor) {
+        return [actor, text('approved the organization to create markets with an approval link')];
+      }
+      return [
+        text(
+          APPROVED_WITHOUT_ACTOR[via] ?? 'Conventioner approved the organization to create markets',
+        ),
+      ];
+    },
+  },
+  'approve-organization/revoked': {
+    parts(entry, context) {
+      const { text } = sentence(entry, context);
+      return [text("Conventioner withdrew the organization's approval to create markets")];
+    },
+  },
   'change-organization/renamed': {
     parts(entry, context) {
       const { actor, text, before, after } = sentence(entry, context);

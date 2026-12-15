@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import type { APIRequestContext } from '@playwright/test';
+import { approveOrganization } from './approveOrganization';
 import { decideReviewSetup } from './decideReviewSetup';
 import { mongoEval } from './mongo';
 import { savePlan } from './savePlan';
@@ -210,6 +211,9 @@ export async function ensureTestOrgAuthenticated(
       throw new Error(`Test org creation failed: ${createRes.status()} ${await createRes.text()}`);
     }
     const createBody = (await createRes.json()) as { organization_id: string };
+    // Only an approved organization creates a market (T832): the site admin's own is approved as
+    // it is made, an organization of anyone else's is not.
+    await approveOrganization(createBody.organization_id);
     return createBody.organization_id;
   });
 }
@@ -279,6 +283,9 @@ export async function ensureTestOrgs(
       if (!res.ok()) {
         throw new Error(`Test org creation failed: ${res.status()} ${await res.text()}`);
       }
+      await approveOrganization(
+        ((await res.json()) as { organization_id: string }).organization_id,
+      );
     }
   });
 }

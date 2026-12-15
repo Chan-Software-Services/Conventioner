@@ -3,12 +3,13 @@ import axios from 'axios';
 import { RouterView } from 'vue-router';
 import AppBar from './components/AppBar.vue';
 
-import { onMounted, onUnmounted, ref, provide, inject, computed } from 'vue';
+import { onMounted, onUnmounted, ref, provide, inject, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { routerSettled } from '@/utils/routerReady';
 import { fitsAPhone as routeFitsAPhone } from '@/utils/fitsAPhone';
 import { endSession, keepsTheSession } from '@/utils/sessionEnded';
 import { signedInEmail } from '@/utils/signedIn';
+import { siteAdmin } from '@/utils/siteAdmin';
 import ReadFailed from '@/components/ReadFailed.vue';
 import UnsavedWorkDialog from '@/components/UnsavedWorkDialog.vue';
 import { PAGE_FAILED, openAfresh } from '@/utils/pageFailed';
@@ -45,6 +46,11 @@ onUnmounted(stopReadingTheUser);
 window.addEventListener('storage', readTheUser);
 onUnmounted(() => window.removeEventListener('storage', readTheUser));
 
+/** The bar's "Approvals" goes when the session does; a sign-in sets it (`readSiteAdmin`). */
+watch(user, (now) => {
+  if (!now) siteAdmin.value = false;
+});
+
 onMounted(async () => {
   // Wait for the first navigation to settle before probing the session.
   // Without this, the session check runs before the router knows which page
@@ -73,6 +79,7 @@ onMounted(async () => {
       // answer repeating what it reads here would put back the user that sign-out took away.
       if (user_email !== asked) localStorage.setItem('user', JSON.stringify(user_email));
       user.value = user_email;
+      siteAdmin.value = response.data.siteAdmin === true;
     } else {
       endSession(router, { ended: false });
     }
