@@ -60,7 +60,7 @@ A Python function, method or class whose body was only its docstring keeps a val
 
 ## What runs the check
 
-- CI's required `knowledge-graph` job installs the pinned release of `comment-check` by its SHA-256 and runs `comment-check check --base <base>`, as [CI and the gate](../testing/ci-and-the-gate.md) says.
+- CI's required `knowledge-graph` job installs the pinned release of `comment-check` by its SHA-256 and runs `comment-check check`, with `--base <base>` on a pull request or a trial commit, as [CI and the gate](../testing/ci-and-the-gate.md) says.
 - The gate's lint step, `scripts/nm-lint.sh`, runs the machine's copy of `comment-check check --base origin/dev` on every run, as [the no-mistakes gate](../testing/ci-and-the-gate.md#the-no-mistakes-gate) says.
 - `scripts/tests/test_comment_check.py` runs the binary on a temporary repository holding this config, and fails, never skips, when `comment-check` is not on `PATH`.
 
@@ -68,7 +68,7 @@ A Python function, method or class whose body was only its docstring keeps a val
 
 The cleanup pull requests take the old comments out one directory at a time, and the last holds only the comments a program reads.
 
-- `front-end/src/assets/base.css` and `front-end/src/assets/primitives.css` keep their same-line token notes, which `front-end/scripts/design-md.ts` reads as the notes of `DESIGN.md`'s tokens ([ADR 0048](../../adr/0048-the-design-contract-is-generated-from-the-css.md)).
-  A change that has the generator compute or read them from data would remove them; until then each is named in the baseline's count of those two files.
+- `front-end/src/assets/base.css` keeps its same-line token notes, which `front-end/scripts/design-md.ts` reads as the notes of `DESIGN.md`'s tokens ([ADR 0048](../../adr/0048-the-design-contract-is-generated-from-the-css.md)).
+  A change that has the generator compute or read them from data would remove them; until then each is held in the baseline's count of that file.
 
 A comment a later cleanup could not move is added here with its reason.

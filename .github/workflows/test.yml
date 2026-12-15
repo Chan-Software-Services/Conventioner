@@ -214,8 +214,8 @@ jobs:
       - name: Check the graph
         run: python scripts/knowledge_graph.py check
       # No file's comment lines may rise above comment-check-baseline.json, and a pull request's or
-      # a trial commit's base may not hold a file the head's baseline allows more. A push, a
-      # nightly or a hand-started run has no base, so it checks the baseline alone.
+      # a trial commit's base may not hold a file the head's baseline allows more. A push that
+      # runs the whole suite has no base, so it checks the baseline alone.
       - name: No comment above the baseline
         env:
           EVENT_NAME: ${{ github.event_name }}

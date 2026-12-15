@@ -17,7 +17,7 @@ Its parts are [`comment-check.toml`](../../comment-check.toml) and [its acceptan
 
 ## Context
 
-On 2026-12-15 Conventioner's Python, TypeScript, Vue, JavaScript and CSS held 59,535 comment lines, 19,388 of them docstrings, in 1,640 of 1,655 files.
+On 2026-12-15 Conventioner's Python, TypeScript, Vue, JavaScript and CSS held about 59,500 comment lines in 1,642 of its files.
 A comment repeats the code, goes stale without failing anything, lets a hack stand so that it spreads, or records a decision where only a reader of that one line meets it.
 Agents write most of the code, and each session added comments; no review could hold the line by reading.
 Twenty-two thousand comments cannot leave in one change, and a rule that only new code obeys leaves the old comments as the example new code copies.
@@ -29,7 +29,7 @@ What a comment would say goes into a name, a type, a test, a named constant, an 
 The only comments allowed are the checker's fixed allowlist: lint and type directives, shebangs, encoding lines, license headers and generated-file markers, never one allowed by judgment.
 
 **`comment-check`, agent-team's checker, judges it, at a release pinned by version and SHA-256.**
-CI's required `knowledge-graph` job downloads the pinned release and runs `comment-check check` against the base, and the gate's lint step runs the machine's copy; a change to the checker reaches Conventioner only as a raised pin, so a pull request cannot weaken the check that judges it.
+CI's required `knowledge-graph` job downloads the pinned release and runs `comment-check check`, against the base on a pull request or a trial commit, and the gate's lint step runs the machine's copy; a change to the checker reaches Conventioner only as a raised pin, so a pull request cannot weaken the check that judges it.
 
 **`comment-check-baseline.json` holds each file's comment lines, and only goes down.**
 A file above its line, or a new file with any comment, fails; a file below it fails until the baseline is lowered by `comment-check baseline`, never by hand; a baseline raised since the base fails.
