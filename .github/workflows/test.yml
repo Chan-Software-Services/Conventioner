@@ -475,6 +475,7 @@ jobs:
       DISABLE_CAPTCHA: "true"
       DISABLE_EMAIL: "true"
       DISCORD_FAKE: "true"
+      CLIENT_DOCUMENT_FAKE: "true"
       # Two Playwright workers per shard, the serial project's files first at one
       # (front-end/scripts/e2e-shards.ts).
       E2E_WORKERS: "2"

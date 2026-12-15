@@ -8,6 +8,8 @@ describes:
   - front-end/src/utils/connectedApps.ts
   - front-end/src/__tests__/theConsentScreen.test.ts
   - front-end/src/__tests__/theConnectedAppsPage.test.ts
+  - front-end/e2e/an-organizer-connects-an-app.spec.ts
+  - front-end/e2e/helpers/fakeClientDocument.ts
   - back-end/tests/test_an_authorization_request.py
   - back-end/tests/test_a_connection_is_made_once.py
   - back-end/tests/test_what_ends_a_connection.py
@@ -34,6 +36,7 @@ The back end's side of it is [the connected apps module](../../implementation/mo
 
 Covered by:
 
+- [`an-organizer-connects-an-app.spec.ts`](../../../front-end/e2e/an-organizer-connects-an-app.spec.ts), the whole of it end to end: the request, sign-in, consent reading only, the code's exchange, and the disconnect, with the app a fake one written by [`fakeClientDocument.ts`](../../../front-end/e2e/helpers/fakeClientDocument.ts) ([a fake connected app's document](../../TESTING.md#a-fake-connected-apps-document))
 - [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py), the code exchanged once for a connection and a refresh token used once
 - [`test_an_authorization_request.py`](../../../back-end/tests/test_an_authorization_request.py), the request as the app sends it and each way it is refused
 - [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py), the screen's reads and the one answer each request takes

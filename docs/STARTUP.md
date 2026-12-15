@@ -81,7 +81,7 @@ The easiest way to get started is using Docker Compose:
    services:
      frontend:
        ports: !override
-         - '5173:5173'
+         - "5173:5173"
    ```
 
    The front end proxies `/api` to the back end inside Docker, so the front end's port is enough.
@@ -587,6 +587,12 @@ It is **optional**: without its values the card says Discord is not set up, and 
 To walk it locally, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_BOT_TOKEN` from the Discord Developer Portal in the root `.env` (forwarded by `docker-compose.yml`), with `FRONTEND_URL=http://127.0.0.1:5173`, the address you sign in at (an existing `FRONTEND_URL` line in `.env` overrides compose's default, so it must read that too): the redirect Discord is sent is `FRONTEND_URL` + `/discord/connected`, and a `localhost` one brings you back without your session.
 In the Developer Portal, add `http://127.0.0.1:5173/discord/connected` to the application's OAuth2 redirects, and switch on "Requires OAuth2 Code Grant" on the Bot page.
 Without an application of your own, `DISCORD_FAKE=true` answers for Discord from fake servers written to the database ([a fake Discord](TESTING.md#a-fake-discord)); a worktree's stack sets it unless you pass `DISCORD_FAKE=false`, which you must to use the values above there.
+
+### Connected Apps (On Locally)
+
+The connector for AI apps such as Claude or ChatGPT is on in the local stack: `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the origin the metadata at `/api/.well-known/oauth-authorization-server` names ([connected apps](implementation/modules/connected-apps.md)).
+An app's client document is a web address the back end fetches, so a local stack has no app to connect without a fake: `CLIENT_DOCUMENT_FAKE=true` reads it from fake documents written to the database ([a fake connected app's document](TESTING.md#a-fake-connected-apps-document)).
+A worktree's stack sets it unless you pass `CLIENT_DOCUMENT_FAKE=false`; the primary checkout's plain `docker compose up -d` needs it exported, like `DISCORD_FAKE`.
 
 ### Error Tracking (Off Locally)
 

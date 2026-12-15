@@ -86,6 +86,9 @@ services:
       - DISABLE_EMAIL=${DISABLE_EMAIL:-true}
       # Nor Discord's values, so a fake answers for Discord unless asked not to (discord_fake.py).
       - DISCORD_FAKE=${DISCORD_FAKE:-true}
+      # Nor a connected app's address to fetch a client document from, so a fake answers for it
+      # unless asked not to (connected_apps/client_documents.py).
+      - CLIENT_DOCUMENT_FAKE=${CLIENT_DOCUMENT_FAKE:-true}
     volumes: !override
       - type: bind
         source: ./back-end
