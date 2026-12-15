@@ -621,8 +621,8 @@ def resend_verification_email():
 
 
 def request_password_reset():
-    """Mail a reset link, bounded per caller, per caller and address, and per address by the hour
-    (``_RESET_LINK``).
+    """Mail a reset link, bounded per caller, per caller and address by the quarter and by the hour,
+    and per address by the hour (``_RESET_LINK``).
 
     One link at a time (``account_secrets``): refused until an hour after the last mailed link
     expired, two hours after it was mailed, unless it was used, which clears its wait. The link is
