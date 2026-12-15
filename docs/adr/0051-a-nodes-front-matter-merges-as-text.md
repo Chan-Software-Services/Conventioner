@@ -23,7 +23,7 @@ Without task ids, 52 conflicted; with `describes` sorted too, 26; with no `verif
 
 ## Decision
 
-**A node's front matter holds nothing a task appends at one shared spot, and no line every task rewrites.**
+**A node's front matter holds no task id appended at one shared spot, and no line every task rewrites.**
 `sources` lists provenance git does not hold (stories, Wayfinder tickets, bugs, decisions), never a task id: git and the pull request name the task.
 `verified` is not a key: a node's day is its newest commit, and a node read against changed code and found true without an edit is named in a commit trailer, `Verified: <path>`, which `drift` and `stale` read from history.
 `describes` is sorted, so two tasks adding paths insert at their own places.
@@ -32,7 +32,7 @@ Daniel chose the trailer over keeping `verified` (T844, Q1).
 
 ## Consequences
 
-- Two pull requests that touch one node merge unless they change the same body lines or insert into the same gap of `describes`.
+- Two pull requests that touch one node merge unless they change the same or adjacent body lines, insert into the same gap of `describes`, or both add a source at the end of `sources`.
 - A node's last verification is read from git (`stale`, or `git log`), not from the file.
 - A trailer is part of the commit message: a history rewrite that drops it brings the drift warning back, and the required check fails rather than passes.
 - Rejected: keeping the driver for local merges, since it is what made a local merge disagree with the queue's.
