@@ -90,12 +90,12 @@ A link lasts 14 days (`LINK_LIFETIME`): every read asks `expires_at > now()`, si
 **Two indexes, built at boot** by `ensure_approval_link_indexes`: the unique `approval_link_token_hash` on `token_hash` (through `unique_indexes`, naming records by `_id` and never the hash) and the TTL index `approval_link_ttl` on `expires_at`.
 `app.py`'s `verify_approval_link_indexes` logs "Refusing to start: ..." and re-raises on either, so the app never runs without them ([lookup indexes](../data/lookup-indexes.md)).
 
-| Route                                         | Does                                                                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `POST /site-admin/approval-links`             | Makes a link and answers 201 `{link: {id, url, endsAt}}`: the one time the url is served.                                  |
-| `GET /site-admin/approval-links`              | The waiting, unredeemed links, newest first, `{id, madeAt, endsAt}`, no token.                                             |
-| `DELETE /site-admin/approval-links/<link_id>` | Withdraws a waiting, unredeemed link; any other answers 404 "That link has already been used or has ended."               |
-| `POST /approval-links/read`                   | The caller's organizations the link may approve, `{token}` in the body; uses nothing up.                                   |
+| Route                                         | Does                                                                                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `POST /site-admin/approval-links`             | Makes a link and answers 201 `{link: {id, url, endsAt}}`: the one time the url is served.                                    |
+| `GET /site-admin/approval-links`              | The waiting, unredeemed links, newest first, `{id, madeAt, endsAt}`, no token.                                               |
+| `DELETE /site-admin/approval-links/<link_id>` | Withdraws a waiting, unredeemed link; any other answers 404 "That link has already been used or has ended."                  |
+| `POST /approval-links/read`                   | The caller's organizations the link may approve, `{token}` in the body; uses nothing up.                                     |
 | `POST /approval-links/redeem`                 | Approves one organization of the caller's (`organizationId`) or a new one (`organizationName`) and answers `{organization}`. |
 
 The three `/site-admin/` routes ask `site_admin_refusal` first, so anyone else gets 403 before anything is read.

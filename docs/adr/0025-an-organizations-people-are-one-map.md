@@ -5,7 +5,7 @@ describes:
   - back-end/datatypes.py#Organization
   - back-end/datatypes.py#organization_people_of
   - back-end/organization_people.py
-verified: 2026-11-26
+verified: 2026-12-15
 sources:
   - T277
   - T283
