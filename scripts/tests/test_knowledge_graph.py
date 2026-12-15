@@ -1102,7 +1102,7 @@ def test_records_with_no_path_and_no_change_says_so(repo, capsys):
 
 def test_records_lists_every_entry_the_drift_check_would_warn_on(repo, capsys):
     entries = ["back-end/guards.py", "back-end/guards.py#judge", "back-end/", "front-end/src/stores/market.ts#clear"]
-    commit(repo, drift_graph(entries), "base")
+    commit(repo, drift_graph(entries), "base", date=BASE_DAY)
     git(repo, "checkout", "-q", "-b", "feature")
     commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
     _, warned = errors(capsys, "drift", "--base", "dev")
