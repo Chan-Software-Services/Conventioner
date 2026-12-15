@@ -18,6 +18,7 @@ describes:
   - back-end/migrations/migrate_market_keys.py
   - back-end/migrations/migrate_owed_day_state.py
   - back-end/migrations/migrate_placement_history.py
+  - back-end/migrations/migrate_retire_old_sign_in_fields.py
   - back-end/migrations/migrate_to_one_stage.py
   - back-end/migrations/migrate_user_emails.py
   - front-end/vite.config.ts#assertApiHost
@@ -256,6 +257,12 @@ It also leaves each code mailed after it unusable for its 5 minutes, and each re
 On such a rollback its boot builds the three list indexes again and its writes put partial lists back on the organizations they change, which nothing reads once rolled forward; after the roll forward, run the migration again, `--dry-run` first.
 **A rollback past that release, to v1.1.0 or earlier, is not possible once T583's release is deployed**: that release writes no list, and after the migration no organization holds one, while v1.1.0 reads an organization's people from its lists alone, so it would find nobody in any organization.
 
+**A rollback from the release that stops reading the old sign-in fields ([ADR 0028](adr/0028-an-accounts-sign-in-secrets-are-one-machine.md), [ADR 0029](adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)) to the release before it** is safe before and after [`migrate_retire_old_sign_in_fields.py`](#migrate_retire_old_sign_in_fieldspy) has run.
+The release before reads the records and, for an account that holds none, the old fields: an account the script cleared simply holds none, so a code, reset link or verification link issued before the rollback is still read from its record.
+The release before also reads the `remember_token` cookie again, and this release neither sets nor deletes it, so a browser may still hold one, a browser whose organizer signed out under this release included.
+The release before signs such a browser in while its sign-in id is under 30 days old and its login id is unchanged, so a rollback signs it back in until 30 days have passed since the deploy of the release carrying the records, after which every old id is refused.
+On such a rollback its boot builds the two indexes on the old link fields again; after the roll forward, run the migration again, `--dry-run` first.
+
 ### Bootstrapping Note
 
 The release-please workflow becomes active once it reaches `main` (via the first `dev` → `main` promotion after this config is merged to `dev`).
@@ -419,6 +426,7 @@ python migrations/migrate_placement_history.py        # AFTER the deploy, whenev
 python migrations/migrate_to_one_stage.py             # AFTER the deploy, whenever: moves the three old stage phases into `applications`
 python migrations/migrate_layouts.py                  # AFTER the deploy, whenever: ids on every section and location, the beta's floorplans and their images removed
 python migrations/migrate_drop_organization_lists.py  # AFTER the deploy, whenever, `--dry-run` first, and again after any roll forward over a rollback: removes each organization's three lists of people and their indexes; refuses while an organization holds no people map
+python migrations/migrate_retire_old_sign_in_fields.py  # AFTER the deploy of the release that stops reading the old sign-in fields, `--dry-run` first, and again after any roll forward over a rollback: unsets the seven old sign-in fields from every account and drops the two indexes on them
 python migrations/migrate_assignment_state.py         # AFTER the deploy, `--dry-run` first, and again after any roll forward past a rollback: stores each market's assignment state and its published revision
 python migrations/migrate_owed_day_state.py           # Right AFTER the deploy, `--dry-run` first, and again after any roll forward past a rollback: stores each owed table-day's state, and drops an Admin's amount on a day not held, recording it
 python migrations/migrate_application_status.py       # Right AFTER the deploy, before any organizer uses Begin assignment, `--dry-run` first, and again after any roll forward past a rollback: stores each application's status and origin the review reads, and marks those waiting for the deal
@@ -556,6 +564,27 @@ Until it runs, that release reads each application as the migration would store 
 The migration stores `open` on it, which is why it runs before any organizer uses Begin assignment.
 What running it changes is that the next deal on each market deals the applications it found waiting for the deal, which the market's history reads as dealt ", having waited for the deal".
 An application that changed between the script's read and its write on three tries is listed as skipped, and running it again sets it; one whose status no state names, or whose old status would read as another state, is left alone and listed by id.
+
+### `migrate_retire_old_sign_in_fields.py`
+
+[`migrate_retire_old_sign_in_fields.py`](../back-end/migrations/migrate_retire_old_sign_in_fields.py) runs **after** the deploy of the release that stops reading the old sign-in fields and the `remember_token` cookie, and never before it.
+An account keeps each code, reset link and verification link as a record under `secrets` ([ADR 0028](adr/0028-an-accounts-sign-in-secrets-are-one-machine.md)), and an organizer's sign-in as a record in `organizer_sessions` ([ADR 0029](adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)).
+That release reads none of the fields they replaced, so nothing waits on the script: until it runs, an account stored before the records may still hold `otp`, `otp_expires`, `otp_attempts`, `password_reset_token`, `password_reset_token_expires`, `verification_token` and `verification_token_expires`, and nothing reads them.
+It unsets those seven fields on every account holding any of them, in one write filtered on that, and drops the two indexes on `password_reset_token` and `verification_token`, found by their key whatever their name, leaving every other index alone.
+It never touches `secrets`, `login_id` or any other field.
+Run `--dry-run` first: it writes and drops nothing and prints how many accounts it would change, how many already hold none, and the indexes it would drop.
+That dry run is the read-only count of what the run will change, and only its counts go into the team's records, never an id.
+Then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+It is idempotent and safe beside another run: a second run says the migration has already run, and an index another run dropped first counts as dropped.
+
+**The order that is safe for production.**
+The release before this one, the one carrying the records, issues no old sign-in id and no old code or link, and it reads an old sign-in id only while that id is under 30 days old.
+So the release that stops reading the old shapes signs no one out once 30 days have passed since the deploy of the release carrying the records, because each old id ends by its own length, and no old code or link is pending by then, each having lived an hour or less (a day at most in `v1.1.0`).
+That release reached production as the by-hand deploy of `main` at `e10a87e2` on 2026-11-20 11:21 UTC, so those 30 days end on 2026-12-20 11:21 UTC.
+An Instant Rollback on Vercel since then moves that date, so read the build production serves first, with `curl https://api.conventioner.io/healthz` ([operations](OPERATIONS.md)).
+A deploy before 2026-12-20 11:21 UTC signs out each browser still signed in only by an old id: the `remember_token` cookie, or a session it restored.
+There is nothing else to wait for or to judge.
+Run this script after the deploy.
 
 ### `migrate_business_name.py`
 

@@ -27,21 +27,22 @@ And a copy of the database held every live code and link as it was mailed.
   The module's table of (state, event) is the whole of what may happen, and a test, [`back-end/tests/test_the_sign_in_secret_machine.py`](../../back-end/tests/test_the_sign_in_secret_machine.py), holds every cell of it.
 - A secret is issued as `sending` before it is mailed; the provider's answer makes it `live` with its wait, or unsets it, so a mail the provider refused leaves no wait and no live secret, and nothing earlier is written back.
 - Every function takes the users collection from `api/users.py`, so there is one handle to the collection, and reads the time from the module's own `now()`.
-- A source scan, [`back-end/tests/test_one_writer_of_the_sign_in_secrets.py`](../../back-end/tests/test_one_writer_of_the_sign_in_secrets.py), fails when any other back-end module names the field, a path under it or a legacy field.
-- For one release the legacy fields are still read: the first time the module reads an account holding them it turns them into records in one conditional write and unsets them, so a secret mailed before the deploy keeps working until it would have expired; a named follow-up deletes that upgrade and the fields.
+- A source scan, [`back-end/tests/test_one_writer_of_the_sign_in_secrets.py`](../../back-end/tests/test_one_writer_of_the_sign_in_secrets.py), fails when any other back-end module names the field, a path under it or an old field.
+- For one release the legacy fields were still read: the first time the module read an account holding them it turned them into records in one conditional write and unset them, so a secret mailed before the deploy kept working until it would have expired.
+  T855 deleted that upgrade and the fields, and a script Daniel runs unsets them from every account.
 
 The kinds, their life and their waits, and the table, are in [users, and the one spelling of an address](../implementation/data/users-and-email.md#the-sign-in-secrets).
 
 ## As built
 
-- The sign-in code is the module's first kind, `secrets.code`: `/request-otp` issues it, `/login-otp` counts a try in the write that finds it, and the legacy `otp`, `otp_expires` and `otp_attempts` are upgraded on first read.
-- The reset link is its `reset` kind: `/request-password-reset` issues it, and `/reset-password` uses it in one write that also sets the password, verifies the address, ends the code and replaces the login id; the legacy `password_reset_token` and its expiry are upgraded on first read, and a link is found by that field too for the release.
-- The verification link is its `verify` kind, with no wait: sign-up inserts the account holding it `sending`, `/resend-verification` issues a new one that replaces the last, `/verify-email` uses it in one write that verifies the address, and `create_account.py verify` ends it as it verifies the account; the legacy `verification_token` and its expiry are upgraded on first read, and a link is found by that field too for the release.
-- A resend the provider refused leaves no verification link, as a refused code or reset link leaves none: the route that put back the link mailed before is gone, and no back-end code outside the module writes a legacy field but the old migration that first added them (`migrations/add_email_verification.py`), which sets each an account lacks to null, read as no record.
+- The sign-in code is the module's first kind, `secrets.code`: `/request-otp` issues it, `/login-otp` counts a try in the write that finds it.
+- The reset link is its `reset` kind: `/request-password-reset` issues it, and `/reset-password` uses it in one write that also sets the password, verifies the address, ends the code and replaces the login id.
+- The verification link is its `verify` kind, with no wait: sign-up inserts the account holding it `sending`, `/resend-verification` issues a new one that replaces the last, `/verify-email` uses it in one write that verifies the address, and `create_account.py verify` ends it as it verifies the account.
+- A resend the provider refused leaves no verification link, as a refused code or reset link leaves none: the route that put back the link mailed before is gone, and no back-end code outside the module writes an old field but two migrations: the old one that first added them (`migrations/add_email_verification.py`), which sets each an account lacks to null, read by nothing now, and `migrations/migrate_retire_old_sign_in_fields.py`, which unsets them.
 
 ## Consequences
 
-- A code request costs one write before the mail and one after it; the code sign-in costs one more read for the release, the read that finds legacy fields.
+- A code request costs one write before the mail and one after it; the code sign-in costs one read, which the release that read the legacy fields made two.
 - A state no row of the table names cannot be written, so a later change to how a secret lives is a change to the table and its test.
 - An E2E spec cannot read a secret out of MongoDB: it plants one it knows, as the mail would carry it (`front-end/e2e/helpers/accountSecrets.ts`).
 - A code's wait holds whoever spent its tries: anyone may ask for an organizer's code, which mails it to the organizer, and use up its five tries, and the code sign-in then waits out the hour, while the password and the reset link stay open; kept so, since the wait bounds guesses at a six-digit code to five an hour ([ADR 0046](0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).

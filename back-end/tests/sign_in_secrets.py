@@ -5,6 +5,14 @@ from typing import Optional
 
 import account_secrets
 
+#: The fields an account held its sign-in secrets in before the records: no app code reads or writes
+#: them now, and ``migrations/migrate_retire_old_sign_in_fields.py`` unsets them.
+OLD_SIGN_IN_FIELDS = (
+    "otp", "otp_expires", "otp_attempts",
+    "password_reset_token", "password_reset_token_expires",
+    "verification_token", "verification_token_expires",
+)
+
 
 def live_code(code: str, expires_at: Optional[datetime] = None, tries: int = 0) -> dict:
     """A mailed code: live, kept salted and hashed, its wait running from its expiry.
