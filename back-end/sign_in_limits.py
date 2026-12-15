@@ -24,7 +24,9 @@ once, on IPv6 as on IPv4, and the addresses of its own network add nothing to it
 **No one else's tries refuse a person.** A sign-in that checks a secret (``SecretBounds``) says to
 wait only for the caller's own tries at an address; past the address's own count, which only many
 callers together reach, it asks the human check, which the person passes. A request that mails
-(``MailBounds``) is counted per caller and address too, and per address by the hour.
+(``MailBounds``) is counted per caller and address too, by the quarter and by the hour, and per
+address by the hour: one caller adds at most the pair's hourly count to an address's hour, so the
+person always has the rest from another network, and it takes at least two callers together to fill it.
 
 **A counter names nobody.** Its key is a hash of the limit, the subject and the window: the
 collection holds how many times someone knocked in a window, not who.
@@ -71,14 +73,18 @@ class SignInLimit:
 # a guess at a code is the count per caller and address, and past the address's own count the human
 # check.
 #
-# A request that mails a code or a link (``MailBounds``) is counted three ways: per caller, per
-# caller and address together, and per address alone by the hour. The pair's five a quarter of an
-# hour bound what one caller may ask for one address, and leave every other caller's requests for it
-# as they were; the address's twenty an hour bound one inbox's mail, whoever asks. Twenty is four
-# callers' fives, so a person who asks again from a second network is never near it.
+# A request that mails a code or a link (``MailBounds``) is counted four ways: per caller, per
+# caller and address together by the quarter of an hour and by the hour, and per address alone by
+# the hour. The pair's five a quarter and ten an hour bound what one caller may ask for one address,
+# and leave every other caller's requests for it as they were; the address's twenty an hour bound
+# one inbox's mail, whoever asks. One caller adds at most ten to the address's twenty, so a person
+# who asks again from a second network always has the other ten; many callers together can fill the
+# address's hour, which is the price of bounding the inbox whoever asks.
 REQUEST_CODE_PER_CALLER = SignInLimit("request-code:caller", attempts=300, window=timedelta(minutes=15))
 REQUEST_CODE_PER_CALLER_AND_ADDRESS = SignInLimit(
     "request-code:caller-address", attempts=5, window=timedelta(minutes=15))
+REQUEST_CODE_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
+    "request-code:caller-address-hour", attempts=10, window=timedelta(hours=1))
 REQUEST_CODE_PER_ADDRESS_HOUR = SignInLimit(
     "request-code:address-hour", attempts=20, window=timedelta(hours=1))
 # A sign-in that checks a secret (``SecretBounds``) counts its wrong tries per caller and address
@@ -123,29 +129,37 @@ ORGANIZER_CODE_PER_ADDRESS_CEILING = SignInLimit(
     "organizer-code:address-ceiling", attempts=50, window=timedelta(minutes=15))
 # The organizer's requests that send a mail (``api/users.py``): a sign-in code (``/request-otp``),
 # a reset link, a verification link, and the sign-up's own link. Every request counts and none is
-# taken back. A caller is allowed thirty for organizers who share a venue's address; the pair and
-# the address are counted as the vendor's code request is. Each request has its own three, so each
+# taken back. A caller is allowed thirty for organizers who share a venue's address; the pair
+# and the address are counted as the vendor's code request is. Each request has its own four, so each
 # refusal names its request and one request's use holds back no other.
 ORGANIZER_CODE_REQUEST_PER_CALLER = SignInLimit(
     "organizer-code-request:caller", attempts=30, window=timedelta(minutes=15))
 ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS = SignInLimit(
     "organizer-code-request:caller-address", attempts=5, window=timedelta(minutes=15))
+ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
+    "organizer-code-request:caller-address-hour", attempts=10, window=timedelta(hours=1))
 ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR = SignInLimit(
     "organizer-code-request:address-hour", attempts=20, window=timedelta(hours=1))
 RESET_LINK_PER_CALLER = SignInLimit("reset-link:caller", attempts=30, window=timedelta(minutes=15))
 RESET_LINK_PER_CALLER_AND_ADDRESS = SignInLimit(
     "reset-link:caller-address", attempts=5, window=timedelta(minutes=15))
+RESET_LINK_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
+    "reset-link:caller-address-hour", attempts=10, window=timedelta(hours=1))
 RESET_LINK_PER_ADDRESS_HOUR = SignInLimit(
     "reset-link:address-hour", attempts=20, window=timedelta(hours=1))
 VERIFICATION_LINK_PER_CALLER = SignInLimit(
     "verification-link:caller", attempts=30, window=timedelta(minutes=15))
 VERIFICATION_LINK_PER_CALLER_AND_ADDRESS = SignInLimit(
     "verification-link:caller-address", attempts=5, window=timedelta(minutes=15))
+VERIFICATION_LINK_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
+    "verification-link:caller-address-hour", attempts=10, window=timedelta(hours=1))
 VERIFICATION_LINK_PER_ADDRESS_HOUR = SignInLimit(
     "verification-link:address-hour", attempts=20, window=timedelta(hours=1))
 SIGN_UP_PER_CALLER = SignInLimit("sign-up:caller", attempts=30, window=timedelta(minutes=15))
 SIGN_UP_PER_CALLER_AND_ADDRESS = SignInLimit(
     "sign-up:caller-address", attempts=5, window=timedelta(minutes=15))
+SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
+    "sign-up:caller-address-hour", attempts=10, window=timedelta(hours=1))
 SIGN_UP_PER_ADDRESS_HOUR = SignInLimit("sign-up:address-hour", attempts=20, window=timedelta(hours=1))
 # An organizer's invitation to a market or an organization (``invitations``), which mails the address
 # it names. It is signed in, so it is counted by the inviter's account rather than by the caller,
@@ -173,6 +187,7 @@ CONNECT_TOKEN_PER_CALLER = SignInLimit(
 LIMITS = (
     REQUEST_CODE_PER_CALLER,
     REQUEST_CODE_PER_CALLER_AND_ADDRESS,
+    REQUEST_CODE_PER_CALLER_AND_ADDRESS_HOUR,
     REQUEST_CODE_PER_ADDRESS_HOUR,
     VERIFY_CODE_PER_CALLER,
     VERIFY_CODE_PER_CALLER_AND_ADDRESS,
@@ -187,15 +202,19 @@ LIMITS = (
     ORGANIZER_CODE_PER_ADDRESS_CEILING,
     ORGANIZER_CODE_REQUEST_PER_CALLER,
     ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS,
+    ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS_HOUR,
     ORGANIZER_CODE_REQUEST_PER_ADDRESS_HOUR,
     RESET_LINK_PER_CALLER,
     RESET_LINK_PER_CALLER_AND_ADDRESS,
+    RESET_LINK_PER_CALLER_AND_ADDRESS_HOUR,
     RESET_LINK_PER_ADDRESS_HOUR,
     VERIFICATION_LINK_PER_CALLER,
     VERIFICATION_LINK_PER_CALLER_AND_ADDRESS,
+    VERIFICATION_LINK_PER_CALLER_AND_ADDRESS_HOUR,
     VERIFICATION_LINK_PER_ADDRESS_HOUR,
     SIGN_UP_PER_CALLER,
     SIGN_UP_PER_CALLER_AND_ADDRESS,
+    SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
     SIGN_UP_PER_ADDRESS_HOUR,
     INVITATION_PER_INVITER,
     INVITATION_PER_ADDRESS,
@@ -347,19 +366,21 @@ def _refused(limit: SignInLimit, subject: str, now: datetime) -> Optional[TooMan
 
 @dataclass(frozen=True)
 class MailBounds:
-    """How a request that mails a code or a link is bounded: per caller, per caller and address,
-    and per address alone.
+    """How a request that mails a code or a link is bounded: per caller, per caller and address by
+    the quarter and by the hour, and per address alone by the hour.
 
     A route keeps one order: ``caller_refusal`` before the body is read, then whatever else it asks
     first (the human check, a missing address), then ``before_the_mail`` before any account,
     application or market is looked up, so a refusal is the same for every address. The pair is
-    counted first, and a request it refused is not counted on the address, so one caller adds at
-    most the pair's limit to the address's count in a window. Nothing is taken back: each counts a
-    request, whether or not a mail went.
+    counted by the quarter, then by the hour, then the address, each only when the one before let
+    the request through, so one caller adds at most the pair's hourly count to the address's count
+    in an hour, and the person keeps the rest from any other network; many callers together can
+    still fill it. Nothing is taken back: each counts a request, whether or not a mail went.
     """
 
     per_caller: SignInLimit
     per_caller_and_address: SignInLimit
+    per_caller_and_address_hour: SignInLimit
     per_address: SignInLimit
 
     def caller_refusal(self, now: datetime) -> Optional[TooMany]:
@@ -367,9 +388,14 @@ class MailBounds:
         return _refused(self.per_caller, caller(), now)
 
     def before_the_mail(self, address: str, now: datetime) -> Optional[TooMany]:
-        """The refusal when this caller and ``address`` together, or ``address`` alone, is past its
-        limit, else None; counts the pair, then the address unless the pair refused."""
-        refused = _refused(self.per_caller_and_address, caller_and_address(address), now)
+        """The refusal when this caller and ``address`` together, by the quarter or by the hour, or
+        ``address`` alone, is past its limit, else None; counts the pair by the quarter, then the
+        pair by the hour, then the address, each only when the one before let the request through."""
+        pair = caller_and_address(address)
+        refused = _refused(self.per_caller_and_address, pair, now)
+        if refused is not None:
+            return refused
+        refused = _refused(self.per_caller_and_address_hour, pair, now)
         if refused is not None:
             return refused
         return _refused(self.per_address, address, now)

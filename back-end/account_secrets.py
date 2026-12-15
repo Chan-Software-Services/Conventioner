@@ -37,11 +37,10 @@ A verification link is mailed with the account it verifies: sign-up inserts the 
 already ``sending`` (``issue_with_a_new_account``). An operator verifies an account by hand through
 ``verify_by_hand``, which ends its link as following it would.
 
-For one release the fields an account held its secrets in before this module (``otp``,
-``otp_expires``, ``otp_attempts``; ``password_reset_token``, ``password_reset_token_expires``;
-``verification_token``, ``verification_token_expires``) are still read: ``_upgrade`` turns them
-into the records once, before any change reads the account, and the follow-up named in
-``docs/implementation/data/users-and-email.md`` deletes it whole.
+The fields an account held its secrets in before this module (``otp``, ``otp_expires``,
+``otp_attempts``; ``password_reset_token``, ``password_reset_token_expires``;
+``verification_token``, ``verification_token_expires``) are read by nothing: the script
+``migrations/migrate_retire_old_sign_in_fields.py`` unsets them from every account.
 """
 import hashlib
 import math
@@ -136,10 +135,6 @@ class Kind:
     wait: Optional[timedelta]
     #: What else the account must hold for a secret to be issued.
     issued_to: Dict[str, Any]
-    #: The fields the account held this kind in before ``secrets``, read for one release.
-    legacy_fields: Tuple[str, ...]
-    #: The record those fields stand for, or None when they stand for none.
-    from_legacy: Callable[[dict], Optional[dict]]
 
     def path(self, field: Optional[str] = None) -> str:
         """Where this kind is stored, or one field of it."""
@@ -153,36 +148,6 @@ class Kind:
         return record if isinstance(record, dict) else None
 
 
-def _legacy_moment(stored: Any) -> Optional[datetime]:
-    """A moment the legacy fields stored as an ISO string, as UTC; None when there is none."""
-    if not isinstance(stored, str):
-        return None
-    try:
-        moment = datetime.fromisoformat(stored.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-
-
-def _code_from_legacy(account: dict) -> Optional[dict]:
-    """The code the legacy fields hold: a stored ``otp`` is a live code, a cleared one with its
-    expiry kept (five wrong tries cleared it) a discarded code keeping its wait. A code with no
-    readable expiry, or no expiry at all (a used one), is none."""
-    expires_at = _legacy_moment(account.get("otp_expires"))
-    if expires_at is None:
-        return None
-    tries = account.get("otp_attempts")
-    otp = account.get("otp")
-    live = isinstance(otp, str) and bool(otp)
-    return {
-        "hash": hash_code(otp) if live else None,
-        "expires_at": expires_at,
-        "next_allowed_at": expires_at + CODE_WAIT,
-        "tries": tries if isinstance(tries, int) and not isinstance(tries, bool) else 0,
-        "state": LIVE if live else DISCARDED,
-    }
-
-
 CODE = Kind(
     name="code",
     # Looked up at each call, so a test can stand in for the generator.
@@ -191,26 +156,7 @@ CODE = Kind(
     life=CODE_LIFE,
     wait=CODE_WAIT,
     issued_to={"email_verified": True},
-    legacy_fields=("otp", "otp_expires", "otp_attempts"),
-    from_legacy=_code_from_legacy,
 )
-
-
-def _reset_from_legacy(account: dict) -> Optional[dict]:
-    """The reset link the legacy fields hold: a stored token is a live link, its wait running from
-    its expiry. A link with no readable expiry, or none at all (a used one), is none."""
-    expires_at = _legacy_moment(account.get("password_reset_token_expires"))
-    if expires_at is None:
-        return None
-    token = account.get("password_reset_token")
-    live = isinstance(token, str) and bool(token)
-    return {
-        "hash": hash_link(token) if live else None,
-        "expires_at": expires_at,
-        "next_allowed_at": expires_at + RESET_WAIT,
-        "tries": 0,
-        "state": LIVE if live else DISCARDED,
-    }
 
 
 RESET = Kind(
@@ -221,26 +167,7 @@ RESET = Kind(
     wait=RESET_WAIT,
     # The owner of an address never verified may reset too: the link proves the mailbox.
     issued_to={},
-    legacy_fields=("password_reset_token", "password_reset_token_expires"),
-    from_legacy=_reset_from_legacy,
 )
-
-
-def _verify_from_legacy(account: dict) -> Optional[dict]:
-    """The verification link the legacy fields hold: a stored token is a live link with no wait.
-    A cleared token (a verified account, or one made by hand), or a token with no readable expiry,
-    is none."""
-    token = account.get("verification_token")
-    expires_at = _legacy_moment(account.get("verification_token_expires"))
-    if not (isinstance(token, str) and token) or expires_at is None:
-        return None
-    return {
-        "hash": hash_link(token),
-        "expires_at": expires_at,
-        "next_allowed_at": None,
-        "tries": 0,
-        "state": LIVE,
-    }
 
 
 VERIFY = Kind(
@@ -251,8 +178,6 @@ VERIFY = Kind(
     wait=None,
     # A verified address is never mailed a link to verify it.
     issued_to={"email_verified": {"$ne": True}},
-    legacy_fields=("verification_token", "verification_token_expires"),
-    from_legacy=_verify_from_legacy,
 )
 
 KINDS = (CODE, RESET, VERIFY)
@@ -261,46 +186,8 @@ KINDS = (CODE, RESET, VERIFY)
 LINK_KINDS = (RESET, VERIFY)
 
 #: The fields an account is found by from a link opened, each indexed (``lookup_indexes``): the
-#: link's hash, and for one release the legacy field that held the link as mailed.
-LOOKUP_FIELDS = tuple(field for kind in LINK_KINDS
-                      for field in (kind.path("hash"), kind.legacy_fields[0]))
-
-#: Every legacy field the module still reads, for the one release.
-LEGACY_FIELDS = tuple(field for kind in KINDS for field in kind.legacy_fields)
-
-
-def _upgrade(users, match: dict, account: Optional[dict] = None) -> None:
-    """Turn the legacy fields of the account ``match`` names into records, once.
-
-    ``account`` is the account as the caller read it, which saves the read; without it the account
-    is read, and only when it holds a legacy field. One write per account, filtered on the legacy
-    values read and on each kind it converts being absent, so a request that upgraded or issued
-    meanwhile is left alone; it unsets every legacy field it read.
-    """
-    if account is None:
-        account = users.find_one(
-            {**match, "$or": [{field: {"$exists": True}} for field in LEGACY_FIELDS]},
-            {"_id": 0, "id": 1, SECRETS_FIELD: 1, **{field: 1 for field in LEGACY_FIELDS}},
-        )
-    if not account or not any(field in account for field in LEGACY_FIELDS):
-        return
-    written: Dict[str, Any] = {}
-    unset: Dict[str, str] = {}
-    held: Dict[str, Any] = {"id": account["id"]}
-    for kind in KINDS:
-        if not any(field in account for field in kind.legacy_fields):
-            continue
-        held.update({field: account.get(field) for field in kind.legacy_fields})
-        unset.update({field: "" for field in kind.legacy_fields})
-        if kind.record(account) is None:
-            held[kind.path()] = {"$exists": False}
-            record = kind.from_legacy(account)
-            if record is not None:
-                written[kind.path()] = record
-    update: Dict[str, Any] = {"$unset": unset}
-    if written:
-        update["$set"] = written
-    users.update_one(held, update)
+#: link's hash.
+LOOKUP_FIELDS = tuple(kind.path("hash") for kind in LINK_KINDS)
 
 
 @dataclass(frozen=True)
@@ -345,13 +232,12 @@ def issue(users, kind: Kind, account: dict) -> Union[Issued, Wait, None]:
     """Issue a new secret of ``kind`` to ``account`` (as the caller read it), in one write.
 
     It is issued while no wait is ahead and no other secret of the kind is being mailed; the record
-    becomes ``sending`` with no wait, and the account's legacy fields of the kind are unset.
+    becomes ``sending`` with no wait.
     Refused, the answer is the wait, read once more from the account: what is left of
     ``next_allowed_at``, or for a secret being mailed, of its expiry and the kind's wait (of its
     expiry alone, for a kind with no wait). None when
     the account is gone, or no longer holds what the kind is issued to.
     """
-    _upgrade(users, {"id": account["id"]}, account)
     at = now()
     issued = _new(kind, account["id"], at)
     wrote = users.update_one(
@@ -362,10 +248,7 @@ def issue(users, kind: Kind, account: dict) -> Union[Issued, Wait, None]:
                     {kind.path("next_allowed_at"): {"$lte": at}}],
             "$nor": [{kind.path("state"): SENDING, kind.path("expires_at"): {"$gt": at}}],
         },
-        {
-            "$set": {kind.path(): _sending(issued)},
-            "$unset": {field: "" for field in kind.legacy_fields},
-        },
+        {"$set": {kind.path(): _sending(issued)}},
     )
     if wrote.matched_count == 1:
         return issued
@@ -437,7 +320,6 @@ def try_code(users, email: str, candidate: str) -> CodeTry:
     ever reach it, even when they arrive at once. The fifth wrong try discards it, keeping its
     wait; a right try past the code's life is answered expired and changes nothing more.
     """
-    _upgrade(users, {"email": email})
     at = now()
     account = users.find_one_and_update(
         {"email": email, CODE.path("state"): LIVE, CODE.path("tries"): {"$lt": CODE_TRIES}},
@@ -483,19 +365,10 @@ class Link(Enum):
     LIVE = "live"
 
 
-def _the_legacy_link_field(kind: Kind) -> str:
-    """The legacy field that held a kind's link as mailed, read for one release."""
-    return kind.legacy_fields[0]
-
-
 def find_link(users, kind: Kind, link: str) -> Link:
     """Say what ``link`` is, read without a write, only to tell an expired link from one that is
     not there; using it is a write of its own, which a link used meanwhile does not match.
-
-    For one release a link mailed before this module is found by the legacy field equal to it, and
-    the account is upgraded first, so the link is then found by its hash as any other.
     """
-    _upgrade(users, {_the_legacy_link_field(kind): link})
     held = users.find_one({kind.path("hash"): kind.hashed(link), kind.path("state"): LIVE},
                           {"_id": 0, kind.path(): 1})
     record = kind.record(held)
@@ -514,8 +387,7 @@ def use_reset_link(users, link: str, password: str, login_id: str) -> Optional[s
 
     The write sets ``password`` (already hashed) and the new ``login_id``, which ends every sign-in
     issued before; marks the address verified, since following the link proves the mailbox; uses
-    the link, clearing its wait; and ends the account's code and verification link, with every
-    legacy field the module reads.
+    the link, clearing its wait; and ends the account's code and verification link.
     """
     used = users.find_one_and_update(
         {RESET.path("hash"): hash_link(link), RESET.path("state"): LIVE,
@@ -523,8 +395,7 @@ def use_reset_link(users, link: str, password: str, login_id: str) -> Optional[s
         {
             "$set": {"password": password, "login_id": login_id, "email_verified": True,
                      RESET.path("state"): USED, RESET.path("next_allowed_at"): None},
-            "$unset": {**{kind.path(): "" for kind in KINDS if kind is not RESET},
-                       **{field: "" for field in LEGACY_FIELDS}},
+            "$unset": {kind.path(): "" for kind in KINDS if kind is not RESET},
         },
         projection={"_id": 0, "id": 1},
     )
@@ -551,11 +422,10 @@ def use_verification_link(users, link: str) -> Optional[bool]:
 
 def verify_by_hand(users, email: str) -> bool:
     """Mark the account verified as following its link would, for an operator: the address is
-    verified and its verification link ended, the legacy one with it. False when there is no
-    account for ``email``."""
+    verified and its verification link ended. False when there is no account for ``email``."""
     verified = users.update_one(
         {"email": email},
         {"$set": {"email_verified": True},
-         "$unset": {VERIFY.path(): "", **{field: "" for field in VERIFY.legacy_fields}}},
+         "$unset": {VERIFY.path(): ""}},
     )
     return verified.matched_count == 1
