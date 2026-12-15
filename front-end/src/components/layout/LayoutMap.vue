@@ -333,6 +333,9 @@ let notATap = false;
 let pressEnded = -Infinity;
 /** How long after a press its click may come. */
 const CLICK_AFTER_PRESS_MS = 1000;
+/** Whether the press now ending was a tap of a finger, read at its pointerup: its touch's end, which
+ *  follows, then cancels the click a browser would send for it. */
+let touchTapRead = false;
 
 function onBox(event: MouseEvent): PointPx {
   const rect = svg.value!.getBoundingClientRect();
@@ -350,7 +353,10 @@ function rehand() {
 
 function onPointerDown(event: PointerEvent) {
   if (!byHand.value || (event.pointerType === 'mouse' && event.button !== 0)) return;
-  if (!pointers.size) notATap = false;
+  if (!pointers.size) {
+    notATap = false;
+    touchTapRead = false;
+  }
   pointers.set(event.pointerId, onBox(event));
   if (pointers.size > 1) notATap = true;
   rehand();
@@ -404,7 +410,22 @@ function onPointerUp(event: PointerEvent) {
   if (pointers.size) return;
   pressEnded = performance.now();
   if (event.type !== 'pointerup' || notATap) return;
+  touchTapRead = event.pointerType === 'touch';
   pressAt(event, true);
+}
+
+/**
+ * A finger's tap, read at its pointerup, sends no click. A press may open something over the map (a
+ * drawer, with its overlay), and a browser sends the click of a tap after the touch's end, to what
+ * is under the finger then: on a phone kept busy that is the overlay just opened, whose click
+ * closes it again. Cancelling the touch's end sends no click at all, and with it none of the mouse
+ * events a browser sends for a tap, so a finger's tap moves no focus either: a table pressed is not
+ * focused by it (the drawer a press opens takes the focus itself).
+ */
+function onTouchEnd(event: TouchEvent) {
+  if (!touchTapRead) return;
+  touchTapRead = false;
+  if (event.cancelable) event.preventDefault();
 }
 
 /** What was pressed: the table and the seat the press fell on, or by a tap on the floor (`near`)
@@ -844,6 +865,7 @@ function onKeydown(event: KeyboardEvent) {
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
     @pointercancel="onPointerUp"
+    @touchend="onTouchEnd"
     @wheel="onWheel"
   >
     <defs>

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-Migration script to add email verification, password reset, and OTP fields to existing users.
+Migration script that repairs `email_verified` on existing users.
 
-This script:
-1. Adds email_verified field (default: False)
-2. Adds verification_token, verification_token_expires fields (default: None)
-3. Adds password_reset_token, password_reset_token_expires fields (default: None)
-4. Adds otp, otp_expires, otp_attempts fields (default: None, None, 0)
+This script adds `email_verified` (default: False) to each user that lacks it, and nothing else.
+
+Only a database whose accounts predate `email_verified` needs it: one created by `init_database.py` holds no
+account from before the field, and every account made since carries it, so it has nothing for this script to add.
+
+It once also added the seven old sign-in fields (`verification_token`, `verification_token_expires`,
+`password_reset_token`, `password_reset_token_expires`, `otp`, `otp_expires`, `otp_attempts`). Nothing
+reads them now and `migrate_retire_old_sign_in_fields.py` unsets them, so this script no longer
+writes them back.
 
 Usage:
     python migrations/add_email_verification.py
@@ -21,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db_config import get_database
 
 def migrate_user_fields():
-    """Add email verification fields to existing users."""
+    """Add `email_verified` to existing users that lack it."""
     db = get_database()
     users_collection = db["users"]
     
@@ -34,30 +38,9 @@ def migrate_user_fields():
         user_id = user.get("_id")
         update_data = {"$set": {}}
         
-        # Add fields if they don't exist
+        # Add the field if it doesn't exist
         if 'email_verified' not in user:
             update_data["$set"]["email_verified"] = False
-        
-        if 'verification_token' not in user:
-            update_data["$set"]["verification_token"] = None
-        
-        if 'verification_token_expires' not in user:
-            update_data["$set"]["verification_token_expires"] = None
-        
-        if 'password_reset_token' not in user:
-            update_data["$set"]["password_reset_token"] = None
-        
-        if 'password_reset_token_expires' not in user:
-            update_data["$set"]["password_reset_token_expires"] = None
-        
-        if 'otp' not in user:
-            update_data["$set"]["otp"] = None
-        
-        if 'otp_expires' not in user:
-            update_data["$set"]["otp_expires"] = None
-        
-        if 'otp_attempts' not in user:
-            update_data["$set"]["otp_attempts"] = 0
         
         if update_data["$set"]:
             users_collection.update_one(
@@ -74,7 +57,7 @@ def migrate_user_fields():
 def main():
     """Run the migration."""
     print("=" * 60)
-    print("Starting email verification fields migration...")
+    print("Starting email_verified migration...")
     print("=" * 60)
     
     try:

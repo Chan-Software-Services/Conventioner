@@ -18,7 +18,6 @@ describes:
   - front-end/e2e/helpers/seedApplication.ts#insertApplications
   - front-end/e2e/helpers/seedTheScreens.ts
   - front-end/e2e/helpers/verifiedUser.ts
-  - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/backendScript.ts
   - back-end/create_test_user.py
   - front-end/e2e/helpers/exampleCollegeMarket.ts
@@ -35,6 +34,7 @@ describes:
   - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
   - front-end/e2e/helpers/grantMarketRole.ts
+  - front-end/e2e/helpers/approveOrganization.ts
 verified: 2026-12-15
 sources:
   - E02

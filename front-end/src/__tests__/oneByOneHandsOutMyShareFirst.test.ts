@@ -384,7 +384,8 @@ describe('a chosen reviewer', () => {
     });
     await flushPromises();
     expect(shown(wrapper)).toBe('ben@vendor.test');
-    expect(text(wrapper, 'app-monitor-progress')).toBe('1 of 1 open');
+    // Counted in the whole queue, as the rail counts it: two are open, and this is the second.
+    expect(text(wrapper, 'app-monitor-progress')).toBe('2 of 2 open');
 
     const next = wrapper.get('[data-testid="app-monitor-next-button"]');
     expect(next.attributes('disabled')).toBeUndefined();
@@ -394,6 +395,23 @@ describe('a chosen reviewer', () => {
     expect(lastAsk()).toMatchObject({ after: 'ben', mineOnly: true });
     expect(shown(wrapper)).toBe('amy@vendor.test');
     expect(text(wrapper, 'app-monitor-progress')).toBe('1 of 1 in your share');
+  });
+
+  it('counts a card up outside their share in the whole queue, whichever place it holds', async () => {
+    // The undone verdict sorts first, and is dealt to Sam since: it is the first of two open, not
+    // "1 of 1" among the cards outside the share.
+    stored = [application('ben', 1, SAM), application('amy', 2, ME)];
+    serve();
+    api.post.mockImplementationOnce(async () => ({
+      data: { application: served(stored[0]) },
+    }));
+    const wrapper = mount(ApplicationMonitor, {
+      props: reactive({ market: market(), visible: true }),
+    });
+    await flushPromises();
+
+    expect(shown(wrapper)).toBe('ben@vendor.test');
+    expect(text(wrapper, 'app-monitor-progress')).toBe('1 of 2 open');
   });
 
   it('reads a card in nobody’s share as not dealt yet, warning of no one, and outside their share', async () => {

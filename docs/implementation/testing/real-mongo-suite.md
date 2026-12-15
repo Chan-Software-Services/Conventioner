@@ -32,6 +32,7 @@ sources:
   - T452
   - T583
   - T539
+  - T854
 ---
 
 # The real-MongoDB suite
@@ -62,7 +63,7 @@ The server is `REAL_MONGODB_URI`, a full connection string.
   The server keeps no volume: the image declares `/data/db` and `/data/configdb` as volumes, and the script mounts tmpfs on both and starts the container with `--rm`, where a server started by hand with `docker run` and removed with `docker rm -f` left both as anonymous volumes, about 0.3 GB a run with no label saying whose.
   It is removed by the script's `EXIT` trap, and after a `SIGKILL`, which runs no trap, by a guard in a process group of its own, waiting on a pipe only the script holds open; the container carries the team's labels from `TEAM_*`, as a worktree stack does, which say whose it is to a person reading `docker ps` and remove nothing.
 - **Against a worktree stack**: run it against the stack's MongoDB, which listens on `127.0.0.1:$TH_MONGO_PORT` with the stack's fixed development credentials.
-  Start the stack with `scripts/th-compose.sh up -d` (a team worker's with `team-stack up`), read the port from `scripts/th-compose.sh ports`, then, from `back-end/`:
+  Start the stack with `~/agent-team/bin/team-stack up` (a person's with `scripts/th-compose.sh up -d`), read the port from `team-stack env` (a person's `scripts/th-compose.sh ports`), then, from `back-end/`:
 
   ```bash
   REAL_MONGODB_URI="mongodb://admin:secret@127.0.0.1:<port>/?authSource=admin" python -m pytest tests/real_mongo
@@ -192,6 +193,8 @@ An owed day's first record is an insert, whose refusal does come back, and the o
 [`real_mongo/test_the_owed_day_state_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_owed_day_state_migration_on_the_server.py) runs the owed day's migration as an operator does, a dry run then two runs, removes a hidden amount and a cleared record on the server with the entry, and refuses its held write on a change to each held field ([payments](../data/payments.md#the-migration)).
 [`real_mongo/test_the_application_status_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_application_status_migration_on_the_server.py) runs the application status migration the same way: a dry run then two runs, a run stopped after its first write then run again, a write landing between its read and its write read again or listed as skipped, and its held write refused on a change to each held field, absent, null or a whole sub-document ([the migration](../data/application-document.md#the-migration)).
 [`real_mongo/test_the_organization_lists_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py) runs the organization lists migration over the boot's indexes and the three list indexes built by hand as the release before built them: a run clears every organization's lists, one being deleted among them, drops exactly `owner_1`, `admins_1` and `members_1`, and a second run changes nothing; a run or a dry run refused on organizations with no map changes neither the documents nor the indexes; and the lists and index the release before puts back after a run are cleared by a second ([the migration](../data/organization-document.md#migrations)).
+[`real_mongo/test_the_account_organizations_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_account_organizations_migration_on_the_server.py) runs the account organizations migration as an operator does: a dry run that changes nothing, then a run that removes the field from every account holding it, an empty list, ids, a null or none at all counted, and a second run that changes nothing ([the release](../../RELEASING.md#migrate_drop_account_organizationspy)).
+[`real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs the old sign-in fields migration the same way: a dry run changes neither the documents nor the indexes, a run unsets the seven fields and drops exactly the two old indexes, a second run changes nothing, and what the release before puts back is cleared by a second run ([the migration](../data/users-and-email.md#the-old-fields-retired)).
 
 ## One invitation per address and target
 

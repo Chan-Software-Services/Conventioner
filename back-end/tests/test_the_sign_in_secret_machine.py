@@ -275,7 +275,7 @@ def _link_record(state, expires_at, next_allowed_at):
 
 
 #: Every state the reset link's record can be in, by name; None is no record. A discarded link is
-#: what the fields of one release held for a link cleared with its wait kept.
+#: a link cleared with its wait kept.
 LINK_ROWS = {
     "none": None,
     "sending, unexpired": _link_record(SENDING, NOW + 30 * MINUTE, None),

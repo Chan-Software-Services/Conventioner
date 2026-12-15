@@ -42,12 +42,15 @@ Conventioner runs a vendor market from applications to the door, in production a
 
 ## Running the stack and the suites
 
-- **Bring a worktree's stack up with `scripts/th-compose.sh up -d`**: email is off in it unless you pass `DISABLE_EMAIL=false`, and a fake answers for Discord unless you pass `DISCORD_FAKE=false`.
+- **A team worker brings its worktree's stack up with `~/agent-team/bin/team-stack up`**, never `scripts/th-compose.sh up -d`, which skips the team's admission, heavy-run lock, seed record and labels.
+  `up` seeds a new stack itself; `team-stack seed` seeds it again, and `eval "$(~/agent-team/bin/team-stack env)"` exports its ports to a shell.
+  Email is off in it unless you pass `DISABLE_EMAIL=false`, and a fake answers for Discord unless you pass `DISCORD_FAKE=false`, each as a variable before the command (`DISABLE_EMAIL=false ~/agent-team/bin/team-stack up`); run `team-stack up` again after a change to a compose file to apply it.
+  A person in a treehouse worktree starts it with `scripts/th-compose.sh up -d`.
   The primary checkout's plain `docker compose up -d` needs `DISABLE_EMAIL=true` ([why](docs/TESTING.md#bypassing-captcha-and-email-in-tests)) and `DISCORD_FAKE=true` ([a fake Discord](docs/TESTING.md#a-fake-discord)).
   Every stack listens on `127.0.0.1` only, so dial it there, never at `localhost` ([why](docs/TESTING.md#testing-gotchas)).
   A worktree's stack and ports come from its [treehouse slot](scripts/README-treehouse.md).
-- **The whole E2E suite**: `./scripts/seed_fixture.sh` then `cd front-end && npm run test:e2e`, on a running stack: the seed never starts one.
-  The seed empties the stack's database, so it refuses unless it is told the stack: the slot it sits in, the exported `th-compose.sh ports`, or `--primary` in the primary checkout ([why](docs/TESTING.md#quick-start-seed-fixture)).
+- **The whole E2E suite**: `./scripts/seed_fixture.sh` (a team worker's `team-stack seed`) then `cd front-end && npm run test:e2e`, on a running stack: the seed never starts one.
+  The seed empties the stack's database, so it refuses unless it is told the stack: the slot it sits in, the exported `team-stack env` or `th-compose.sh ports`, or `--primary` in the primary checkout ([why](docs/TESTING.md#quick-start-seed-fixture)).
 - The whole back-end suite: `cd back-end && python -m pytest tests/ -v`, with both `requirements.txt` and `requirements-dev.txt` installed.
   Its real-MongoDB suite, which skips there: `scripts/real-mongo-test.sh`, which starts a MongoDB of its own and removes it; never start one for it by hand with `docker run` ([why](docs/TESTING.md#the-real-mongodb-suite)).
   The whole front-end unit suite: `cd front-end && npm run test:unit`.
@@ -67,7 +70,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 
 ## Before changing an area, read its node
 
-- Before changing a file, run `git grep -l '<path>' docs` and read each node it lists; the lines below name what it does not find.
+- Before changing a file, and again after, run `python3 scripts/knowledge_graph.py records <path>...` (with no path, the files you changed since `origin/dev`), which lists the nodes that describe it, by the matching the drift check uses, and `git grep -l '<path>' docs`, which lists the docs that mention it; read each node either lists; the lines below name what neither finds.
 - Before changing how a screen gets, holds or writes a market, read [one market, from the server](docs/implementation/conventions/one-market-from-the-server.md) and [the market store](docs/implementation/modules/market-store.md).
 - Before changing a market route or link, read [every market page has an address](docs/implementation/conventions/every-market-page-has-an-address.md).
 - Before changing the market bar, its tabs or a market screen's layout, read [the market frame](docs/implementation/modules/market-frame.md).

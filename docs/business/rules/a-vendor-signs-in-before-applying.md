@@ -10,7 +10,7 @@ describes:
   - back-end/api/applicant_auth.py#_send_code_email
   - back-end/api/applicants.py#save_applicant_application
   - back-end/sign_in_limits.py
-verified: 2026-11-24
+verified: 2026-12-15
 sources:
   - E26/F07/S01
   - E32/F03/S02
@@ -45,7 +45,7 @@ Telling the person who just read the code whether they have applied leaks nothin
   A failed send, a send Resend has not answered within 10 seconds among them, is logged and answered as a sent one.
   The code is six digits, kept hashed in `applicant_login_challenges` keyed by market and address, and lasts ten minutes.
   Asking again replaces it, so only the newest code works, and its count of tries starts again.
-- **Every code request asks the human check** ([ADR 0045](../../adr/0045-turnstile-is-the-one-human-check.md)), right after the caller's limit and before anything else is counted, stored or sent: the caller's limit, then the check, then the count per caller and address and the address's count by the hour ([sign-in is bounded](#sign-in-is-bounded)), then the market.
+- **Every code request asks the human check** ([ADR 0045](../../adr/0045-turnstile-is-the-one-human-check.md)), right after the caller's limit and before anything else is counted, stored or sent: the caller's limit, then the check, then the count per caller and address by the quarter hour and by the hour, then the address's count by the hour ([sign-in is bounded](#sign-in-is-bounded)), then the market.
   A request whose token is absent, refused or made for another action than `vendor-sign-in` answers one 403, `{"message": "Confirm you're a person, then try again.", "captcha": "required"}`, the same for every address and every market, real or not, and counts against the caller alone: no code is stored or sent and the address is not counted.
   The sign-in holds one check for both its steps and sends its token as `captcha_token` with Send code and with Sign in, resetting it after each answer; asked for the check, it sends the request once more with a new token, and asked again it says "We couldn't confirm you're a person. Try again.", keeping the step.
   Cloudflare shows its tick box only when it is unsure of the browser, so a vendor at the door usually meets no new step; a check that cannot load says so in the sign-in's error line, and a remembered vendor resumes with no check at all.
@@ -80,12 +80,13 @@ Telling the person who just read the code whether they have applied leaks nothin
 ## Sign-in is bounded
 
 Each code request sends an email and each verify is a guess at a six-digit code, so an unbounded caller could use the product to flood any address with mail or keep guessing.
-**Both endpoints are rate limited**: a code request per caller, per caller and address, and per address alone by the hour (`request-code:*`); a verify per caller, per caller and address, and per address alone, past whose count it asks the human check (`verify-code:*`).
+**Both endpoints are rate limited**: a code request per caller, per caller and address by the quarter hour and by the hour, and per address alone by the hour (`request-code:*`); a verify per caller, per caller and address, and per address alone, past whose count it asks the human check (`verify-code:*`).
 Every limit is in [`back-end/sign_in_limits.py`](../../../back-end/sign_in_limits.py), and its number in [the one table of limits](../../implementation/data/users-and-email.md#the-sign-in-is-bounded), never copied here.
 A caller is allowed far more than an address, since vendors on one venue's wifi share a caller.
 A refused attempt still counts.
-A code request is counted per caller and address, so in a quarter hour one caller's requests for an address leave every other caller's requests for it as they were; the address's own count by the hour, which a few callers together fill, bounds the codes one inbox is sent, whoever asks, so a vendor who asks again from a second network is never near it.
-A request the pair refused is not counted on the address, so one caller adds to it at most the pair's count in each quarter hour.
+A code request is counted per caller and address, so in a quarter hour one caller's requests for an address leave every other caller's requests for it as they were; the same pair's count by the hour stops one caller short of the address's hour, and the address's own count by the hour bounds the codes one inbox is sent, whoever asks.
+A request the pair refused, by the quarter or by the hour, is not counted on the address, so one caller adds to it at most the pair's count by the hour, and the rest of the address's hour is left for a vendor who asks from a second network.
+Several callers together can fill the hour; one cannot ([ADR 0046](../../adr/0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).
 A verify is counted the same two ways (`SecretBounds` in `sign_in_limits.py`), so no one else's wrong codes refuse a vendor's right one ([ADR 0046](../../adr/0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).
 The pair's count bounds one caller's guesses at an address and is the only count that says to wait; the address's own count, which only many callers together reach, asks the human check instead, which the vendor's sign-in already sends with every Sign in, so a vendor sees nothing new.
 A try refused for want of the check is taken back from the pair and the address, a try the pair refused is not counted on the address, and a right code is taken back from all three, so only wrong codes pile up.
@@ -98,7 +99,7 @@ A venue's wifi is one caller for every vendor on it, so a per-caller count of wr
 - **The counters live in the database, never in a process**: a serverless deployment forgets memory.
   One document per limit, subject and fixed clock-aligned window in `sign_in_attempts`, counted by an atomic `$inc` upsert and removed by a TTL index ([lookup indexes](../../implementation/data/lookup-indexes.md)).
   Its key is a hash, so the collection names no address and no caller.
-- **The caller is counted before the body or the slug is read**, then, for a code request, the human check is asked, then the caller and address together, then the address alone in the hour (`MailBounds` in `sign_in_limits.py`); for a verify, the caller and address together, then the address alone, past whose count the human check is asked (`SecretBounds`); so a refusal, and the check's 403, are the same for every address and every market, real or not.
+- **The caller is counted before the body or the slug is read**, then, for a code request, the human check is asked, then the caller and address together by the quarter hour and by the hour, then the address alone in the hour (`MailBounds` in `sign_in_limits.py`); for a verify, the caller and address together, then the address alone, past whose count the human check is asked (`SecretBounds`); so a refusal, and the check's 403, are the same for every address and every market, real or not.
   A limit is the same for every address, applicant or not, so it is not the attempt counter the login ruling forbids: that one existed only for addresses that had applied, and so answered whether they had.
   The caller is `request.remote_addr` as [`TRUSTED_PROXY_HOPS`](../../implementation/conventions/security-invariants.md#the-boot-check) resolves it, counted as a network (`sign_in_limits.caller()`): an IPv4 address as it is, an IPv6 address as its /64 network, and an IPv4-mapped IPv6 address as its IPv4 address.
   A line or a machine is handed a whole /64, so one machine is one caller on IPv6 as on IPv4, and vendors on a venue's IPv6 wifi share a caller as they do on IPv4.
@@ -108,6 +109,6 @@ A venue's wifi is one caller for every vendor on it, so a per-caller count of wr
 - The organizer's password and code sign-ins, and the requests that mail an organizer a code or a link, the sign-up among them, are bounded in the same list, by limits of their own ([the sign-in is bounded](../../implementation/data/users-and-email.md#the-sign-in-is-bounded)).
   Each sign-in is counted as the vendor's verify is: per caller, per caller and address, and past the address's own count of wrong tries the human check (`password:*`, `organizer-code:*`, action `sign-in`), so no one else's wrong tries refuse an organizer's right password or code; a right one, or one that answers that the address needs verifying, takes its try back from all three.
   The organizer's forms send no token until the server asks, then show the check and send once more, so an everyday sign-in loads no script of Cloudflare's.
-  A request that mails is counted per caller, per caller and address and per address in the hour, as the vendor's code request is, and takes nothing back.
+  A request that mails is counted per caller, per caller and address by the quarter hour and by the hour, and per address in the hour, as the vendor's code request is, and takes nothing back.
   The organizer's one code an hour stays: anyone may ask for an organizer's code, which mails it to the organizer, and use up its five tries; the code sign-in then waits out the hour, while the password and the reset link stay open, and the wait bounds guesses at a six-digit code to five an hour ([ADR 0046](../../adr/0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).
 - The E2E suite clears the counters at the start of every run ([E2E patterns](../../implementation/testing/e2e-patterns.md#sharp-edges)).
