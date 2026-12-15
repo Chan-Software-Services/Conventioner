@@ -30,7 +30,7 @@ What the organizer sees is [connecting an app](../../business/flows/connecting-a
 
 ## The files
 
-- [`config.py`](../../../back-end/connected_apps/config.py) reads `API_URL`, this back end's public origin, and builds from it the issuer (`API_URL`), the protected resource (`API_URL/mcp`, the address an organizer pastes) and each endpoint.
+- [`config.py`](../../../back-end/connected_apps/config.py) reads `API_URL`, this back end's public origin, and builds from it the issuer (`API_URL`), the protected resource (`API_URL/mcp`, the one a token is for) and each endpoint.
   It also holds the scopes (`markets:read`, `markets:write`, `offline_access`) and each thing's lifetime: a request 10 minutes, a code 60 seconds, an access token 1 hour, a refresh token 30 days.
 - [`routes.py`](../../../back-end/connected_apps/routes.py) is the blueprint `connected_apps`, registered by `app.py` with no prefix.
   `GET /.well-known/oauth-authorization-server` (RFC 8414) answers the endpoints, `S256` as the only code challenge, no client secret, `client_id_metadata_document_supported` and `authorization_response_iss_parameter_supported`, with `Cache-Control: public, max-age=300`.

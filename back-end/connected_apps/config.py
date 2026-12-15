@@ -1,9 +1,9 @@
 """The one variable that turns the connector on, and what is built from it.
 
 ``API_URL`` is the back end's own public origin: ``https://api.conventioner.io`` in production. It is
-the authorization server's issuer, and ``<API_URL>/mcp`` is the protected resource, the exact address
-an organizer pastes into Claude or ChatGPT. Unset, the connector is off, as Discord is without its
-values: every route of it answers 404 with ``OFF_SENTENCE``.
+the authorization server's issuer, and ``<API_URL>/mcp`` is the protected resource a token is for.
+Unset, the connector is off, as Discord is without its values: every route of it answers 404 with
+``OFF_SENTENCE``.
 
 Everything a client is sent is built from it - the endpoints, the issuer a code comes back under,
 the resource a token is for - so a deployed one must be an ``https://`` origin, and the boot refuses
@@ -114,7 +114,7 @@ def issuer() -> Optional[str]:
 
 
 def resource() -> Optional[str]:
-    """The protected resource, the address an organizer pastes: ``<API_URL>/mcp``."""
+    """The protected resource a token is for: ``<API_URL>/mcp``."""
     base = api_url()
     return None if base is None else f"{base}/mcp"
 

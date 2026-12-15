@@ -2,8 +2,8 @@
 metadata (RFC 8414), the one variable that turns the connector on, and the boot's two refusals.
 
 ``API_URL`` is the back end's own public origin. Unset, the connector is off, as Discord is without
-its values; set, it is the issuer, and ``<API_URL>/mcp`` is the address an organizer pastes into
-Claude or ChatGPT. The boot refuses a deployed ``API_URL`` that is not an ``https://`` origin, since
+its values; set, it is the issuer, and ``<API_URL>/mcp`` is the protected resource a token is for.
+The boot refuses a deployed ``API_URL`` that is not an ``https://`` origin, since
 the issuer, every endpoint the metadata names and the resource the client asks for are built from it,
 and a client that follows an ``http://`` one sends a code and a token in the clear.
 """
