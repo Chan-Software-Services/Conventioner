@@ -322,7 +322,7 @@ An account stored before T855 may still hold the fields, and loads: `User` ignor
 It never touches `secrets` or any other field.
 `--dry-run` counts and writes nothing, a second run finds nothing to do, and [the release docs](../../RELEASING.md#migrate_retire_old_sign_in_fieldspy) say when to run it.
 [`back-end/tests/test_migrate_retire_old_sign_in_fields.py`](../../../back-end/tests/test_migrate_retire_old_sign_in_fields.py) holds its choices of index and its failures, and [`back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs it on a real server: the dry run, a real run, a second run, and a run after a rollback put a field and an index back.
-Outside the tests and that script, the back-end files naming the fields are the migration that first added them, `migrations/add_email_verification.py`, and the module docstring of `account_secrets.py`, which says nothing reads them.
+Outside the tests and that script, the back-end files naming the fields are the docstrings of the migration that first added them, `migrations/add_email_verification.py`, which now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back, and of `account_secrets.py`, which says nothing reads them.
 
 ## Lookups
 
