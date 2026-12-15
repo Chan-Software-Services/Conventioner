@@ -53,7 +53,7 @@ Only a process under `ALLOW_INSECURE_LOCAL_DEV` takes `http://`, and only for `1
 
 A connected app names itself by the address of its document (a Client ID Metadata Document), and the authorization request that carries the address is public, so anyone can make this server fetch any address.
 `read(client_id)` therefore treats the address as hostile, by the rules in [a client document is fetched with care](../conventions/security-invariants.md#a-client-document-is-fetched-with-care): a plain `https://` address with a path, the host resolved once with every answer public, the connection made to the vetted address, no redirect, a 5 second whole-fetch deadline, 64 KiB, a JSON type, and a document validated down to a name, redirect addresses and a client id equal to its own address.
-It raises `ClientDocumentRefused`, whose `reason` is `client`, naming no rule and none of the document's words, since the words are the stranger's.
+It raises `ClientDocumentRefused`, whose `reason` is `client`, the only thing the browser is told; its message names the rule but repeats none of the document's words, since the words are the stranger's.
 `/oauth/authorize` calls it, once per request.
 
 **A valid document is kept in `client_documents`** by its address, `{_id, document, fetched_at, expires_at}`, for the `max-age` it answered with, clamped to between 5 minutes and 24 hours, and 1 hour without one.
@@ -81,7 +81,7 @@ Which of the three it was is never said.
 The front end navigates to the address with `window.location.assign`, since the page's policy lets a form go only to this site.
 Its routes are `/connect/:requestId`, signed in, and `/connect/refused`, public, both in [`router/index.ts`](../../../front-end/src/router/index.ts) before `/:marketSlug` ([every market page has an address](../conventions/every-market-page-has-an-address.md)).
 
-**The indexes are built at boot** by `verify_connected_app_indexes` ([`app.py`](../../../back-end/app.py)), the way `verify_organizer_session_indexes` builds the organizer sessions' ([ADR 0029](../../adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)): a process that cannot hold one logs "Refusing to start: Could not build the indexes on client_documents ..." (or `connected_app_requests`) with the error's class and code, never the driver's words, and re-raises.
+**The indexes are built at boot** by `verify_connected_app_indexes` ([`app.py`](../../../back-end/app.py)), the way `verify_organizer_session_indexes` builds the organizer sessions' ([ADR 0029](../../adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)): a process that cannot hold one logs "Refusing to start: Could not build the indexes on client_documents ..." (or `connected_app_requests`, or `connected_apps and connected_app_tokens`) with the error's class and code, never the driver's words, and re-raises.
 
 **A local stack answers for a client with `CLIENT_DOCUMENT_FAKE`**, honoured only under the hatch and refused on a deployed host like every switch in `LOCAL_SWITCHES`, since a local stack and its E2E cannot reach a public client id.
 With both on, the document is read from the `fake_client_documents` collection (`{_id: <client id>, document: {...}}`) and validated as a fetched one is; nothing is fetched or cached, and each use is logged.

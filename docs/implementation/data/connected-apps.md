@@ -38,7 +38,7 @@ One document is an app's request for an organizer's consent, kept from the momen
   The code is kept as its SHA-256 hash only, as the request id is.
 
 **Two indexes** are built at boot: `connected_app_request_expires_at`, a TTL index on `expires_at` that removes a request once it is past it, and `connected_app_request_code` on `code_hash`, which the exchange of a code and the check for a replayed one read by; `ensure_connected_app_request_indexes` builds them, `verify_connected_app_indexes` ([`app.py`](../../../back-end/app.py)) calls it at boot, and a process that cannot build them logs the error's class and code and refuses to start.
-Reads ignore a request past `expires_at` whether or not the index has removed it yet.
+The consent screen's reads and its answers ignore a request past `expires_at` whether or not the index has removed it yet.
 
 **An answer is one conditional write.**
 `allow` and `deny` are each one `find_one_and_update` whose filter is the hash of the id, `status` `asked` and `expires_at` after now.
@@ -69,11 +69,11 @@ One document is one token: `{_id, connection_id, kind, scopes, expires_at, rotat
 - `kind` is `access` (an hour) or `refresh` (30 days).
   An access token's `scopes` may be narrower than the connection's; a refresh token keeps the connection's.
 - `rotated_at` is null until the refresh token is exchanged.
-  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and its every token.
+  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then; a pair the winner issues after that speaks for no connection, and the TTL index removes it.
 
 **Two indexes** are built at boot: `connected_app_token_expires_at`, a TTL index on `expires_at`, and `connected_app_token_connection` on `connection_id`, which ending a connection reads by.
 A process that cannot build any of the four logs the error's class and code and refuses to start, as for the request's.
-Reads ignore a token past `expires_at` whether or not the index has removed it yet.
+The token check and the refresh exchange refuse a token past `expires_at` whether or not the index has removed it yet, though presenting an expired, rotated refresh token or revoking an expired token still ends its connection.
 
 **What ends a connection** is `store.end` (Disconnect, for one's own only), `store.end_all(user_id)` (Sign out everywhere, a password reset and deleting the account, beside `organizer_sessions.end_all`), a refresh token revoked or replayed, a code presented twice, and the TTL.
 A login id replaced by any means ends every connection of the account at the next token check, even where `end_all` was not called.
