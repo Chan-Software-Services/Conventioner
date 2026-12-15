@@ -866,6 +866,25 @@ def test_records_reads_a_path_from_a_subfolder_of_the_checkout(repo, capsys, mon
     assert lines == 2 * ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
 
 
+def test_records_reads_an_absolute_path_inside_the_checkout_as_the_relative_one(repo, capsys, monkeypatch):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    absolute = str(repo / "back-end/guards.py")
+    expected = ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+    monkeypatch.chdir(repo / "back-end")
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+
+
+def test_records_reads_an_absolute_path_through_a_symlinked_checkout(repo, capsys, tmp_path):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    link = tmp_path / "link-to-checkout"
+    link.symlink_to(repo)
+    code, lines = records(capsys, str(link / "back-end/guards.py"))
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
 def test_records_with_no_path_reads_the_files_changed_against_the_base(repo, capsys):
     commit(repo, drift_graph(["back-end/guards.py"]), "base")
     git(repo, "checkout", "-q", "-b", "feature")

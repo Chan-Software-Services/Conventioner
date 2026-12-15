@@ -67,7 +67,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 
 ## Before changing an area, read its node
 
-- Before changing a file, and again after, run `python3 scripts/knowledge_graph.py records <path>...` (with no path, the files you changed since `origin/dev`) and read each node it lists, by the matching the drift check uses; the lines below name what it does not find.
+- Before changing a file, and again after, run `python3 scripts/knowledge_graph.py records <path>...` (with no path, the files you changed since `origin/dev`), which lists the nodes that describe it, by the matching the drift check uses, and `git grep -l '<path>' docs`, which lists the docs that mention it; read each node either lists; the lines below name what neither finds.
 - Before changing how a screen gets, holds or writes a market, read [one market, from the server](docs/implementation/conventions/one-market-from-the-server.md) and [the market store](docs/implementation/modules/market-store.md).
 - Before changing a market route or link, read [every market page has an address](docs/implementation/conventions/every-market-page-has-an-address.md).
 - Before changing the market bar, its tabs or a market screen's layout, read [the market frame](docs/implementation/modules/market-frame.md).

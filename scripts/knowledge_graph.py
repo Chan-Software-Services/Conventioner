@@ -772,10 +772,16 @@ def drift(repo, base, head):
 
 def records(repo, paths, base):
     """For each path, the nodes whose `describes` covers it, by `describes_match`; with no path, the files
-    changed since this branch left `base`, committed or not. A path is read from the working directory, as a shell gives it."""
+    changed since this branch left `base`, committed or not. A relative path is read from the working directory, as a shell gives it; an absolute one from the checkout root."""
     if paths:
-        prefix = os.path.relpath(os.path.realpath(os.getcwd()), os.path.realpath(repo.root))
-        paths = [posixpath.normpath(posixpath.join("" if prefix == "." else prefix, path)) for path in paths]
+        root = os.path.realpath(repo.root)
+        prefix = os.path.relpath(os.path.realpath(os.getcwd()), root)
+        paths = [
+            os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path)), root).replace(os.sep, "/")
+            if os.path.isabs(path)
+            else posixpath.normpath(posixpath.join("" if prefix == "." else prefix, path))
+            for path in paths
+        ]
     else:
         fork = repo.git("merge-base", base, "HEAD").strip()
         changed = repo.git("diff", "--name-only", "--no-renames", fork).split("\n")

@@ -119,9 +119,10 @@ A merge commit never counts, so a branch merged without a rebase is dated by its
 Answer a warning one of two ways: edit the node so it says what the code now does, or read the node against the change, find it still true, and bump its `verified` to today.
 Today is your own calendar day: `check` refuses only a day that has not begun anywhere on Earth, so a node verified in the morning east of UTC passes CI, which runs in UTC.
 Either way the node is in the diff, and the warning clears.
-To find the nodes that govern a file, before changing it and again after, run `python3 scripts/knowledge_graph.py records path/to/file`.
+To find the nodes that describe a file, before changing it and again after, run `python3 scripts/knowledge_graph.py records path/to/file`.
 It lists, for each path, every node whose `describes` names the file, a `file#symbol` of it, or a directory that owns it, by the matcher `drift` uses, and says so when no node does.
 With no path it reads the files changed since the branch left `origin/dev`, committed or not, untracked files included; `--base REF` names another base.
+It finds only the nodes that describe the file: rules, ADRs and conventions that cite a file without describing it come from `git grep -l 'path/to/file' docs`, so run both and read each node either lists.
 
 ## Merging nodes
 
