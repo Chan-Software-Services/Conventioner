@@ -576,8 +576,9 @@ Hobby sends no usage-limit notification, so only a reading shows how near a limi
 | Fast Origin Transfer     | not read                                      | 151.25 MB          | 10 GB       |
 | Fast Data Transfer       | not read                                      | 230.57 MB          | 100 GB      |
 
-Active CPU is about four times the baseline, though the two readings differ in scope: the baseline is the back end project alone, month to date on 2026-11-10, and the reading is every project over 30 days.
-What drives the rise is [the production check](#the-production-check), which began reading `api-health` every 5 minutes on 2026-11-11, each read a back-end invocation.
+The two readings differ in window and scope: the baseline is the back end project alone, month to date on 2026-11-10 (about 10 days), and the reading is every project over 30 days.
+Scaled to 30 days, the baseline is about 44 minutes of Active CPU and about 12K invocations, so like for like Active CPU rose about 1.4 times, and less than that once the front end and portfolio are counted.
+The likely contributor is [the production check](#the-production-check), which began reading `api-health` every 5 minutes on 2026-11-11, each read a back-end invocation.
 Active CPU is the closest limit, with about a quarter of its 4 hours used and about 3 hours left; every other metric is under 4% of its limit.
 
 ### What notifies Daniel
