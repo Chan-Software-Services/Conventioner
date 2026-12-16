@@ -227,6 +227,7 @@ UNIT_SUITES = [
     "python -m pytest scripts/tests -q",
     "python scripts/knowledge_graph.py check",
     "lock-backend-requirements.sh ",
+    "python scripts/ruff_gate.py",
     "python -m pytest tests/ -v",
     # As CI's frontend-lint-and-types job, in its order.
     "npm ci --engine-strict",
@@ -244,8 +245,8 @@ UNIT_SUITES = [
 
 
 def suites(calls):
-    """The calls but the installs into the run's virtual environment."""
-    return [call for call in calls if not call.startswith("python -m pip")]
+    """The calls but the installs into the run's virtual environment, the ruff gate's path (it is run by its absolute one) made the repository's own."""
+    return [re.sub(r"^python .*/scripts/ruff_gate\.py$", "python scripts/ruff_gate.py", call) for call in calls if not call.startswith("python -m pip")]
 
 
 def test_without_the_switch_the_run_ends_with_playwright_on_a_stack_of_its_own_under_the_lock(stubbed, tmp_path):
