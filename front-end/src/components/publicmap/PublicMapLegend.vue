@@ -56,7 +56,7 @@ defineProps<{ items: readonly PublicMapLegendItem[] }>();
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--mm-border-soft);
   border-radius: var(--radius-pill);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-float);
   list-style: none;
   font-size: var(--text-xs);

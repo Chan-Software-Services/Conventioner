@@ -199,7 +199,7 @@ describe('ToolRow', () => {
       expect(valueOf(styles, '.tool-row', 'padding')).toBe('var(--space-3) var(--space-6)');
       expect(valueOf(styles, '.tool-row', 'padding-inline', PHONE)).toBe('var(--space-4)');
       expect(valueOf(styles, '.tool-row', 'border-block-end')).toBe('1px solid var(--mm-border)');
-      expect(valueOf(styles, '.tool-row', 'background')).toBe('white');
+      expect(valueOf(styles, '.tool-row', 'background')).toBe('var(--mm-white)');
       expect(valueOf(styles, '.tool-row', 'flex-wrap')).toBe('wrap');
       expect(valueOf(styles, '.tool-row', 'align-items')).toBe('center');
       expect(valueOf(styles, '.tool-row', 'gap')).toBe('var(--space-2) var(--space-3)');
@@ -367,7 +367,7 @@ describe('PinnedTools', () => {
         'calc(var(--banner-h) + var(--market-frame-h))',
       );
       expect(valueOf(styles, '.pinned-tools__block', 'z-index', WIDE)).toBe('10');
-      expect(valueOf(styles, '.pinned-tools__block', 'background', WIDE)).toBe('white');
+      expect(valueOf(styles, '.pinned-tools__block', 'background', WIDE)).toBe('var(--mm-white)');
     });
 
     it('stays in the flow under 1024px, and draws no rule of its own', () => {

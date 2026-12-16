@@ -247,7 +247,7 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
   font-size: var(--text-sm);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .form-input.error,
@@ -288,7 +288,7 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
   padding: var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .form-multiselect.error {

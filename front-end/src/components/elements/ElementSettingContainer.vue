@@ -21,7 +21,7 @@
   flex-direction: column;
 
   border-radius: var(--radius-card);
-  background-color: white;
+  background-color: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -38,14 +38,14 @@
   font-family: 'Merge One';
   text-align: left;
   font-size: var(--text-lg);
-  color: white;
+  color: var(--mm-white);
 }
 
 .setting-header {
   height: 35px;
   background-color: var(--mm-black);
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: var(--radius-card);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -56,9 +56,9 @@
   flex-grow: 1;
   /* It clips nothing and never scrolls: the card ends at its content, and a list lying over what
      follows (`ChoiceField`) passes its foot, where a scroller would cut the list off at the card. */
-  background-color: white;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  background-color: var(--mm-white);
+  border-bottom-left-radius: var(--radius-card);
+  border-bottom-right-radius: var(--radius-card);
   padding-top: var(--space-4);
   padding-left: var(--space-6);
   padding-right: var(--space-6);
@@ -83,7 +83,7 @@
   font-size: var(--text-xs);
 
   border-radius: var(--radius-card);
-  background-color: white;
+  background-color: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 

@@ -131,7 +131,7 @@ onMounted(async () => {
 .app-container {
   min-height: 100vh;
   min-width: 1000px;
-  background-color: white;
+  background-color: var(--mm-white);
   padding: 0;
   margin: 0;
 

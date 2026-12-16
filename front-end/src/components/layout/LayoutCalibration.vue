@@ -357,7 +357,7 @@ const ends = computed<Point[]>(() => (line.value ? [line.value.start, line.value
 }
 
 .calibration-end {
-  fill: white;
+  fill: var(--mm-white);
   stroke: var(--mm-blue);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;

@@ -88,7 +88,7 @@ function share(part: SplitPart): number {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .split-bar h3 {
@@ -105,7 +105,7 @@ function share(part: SplitPart): number {
   gap: var(--space-hairline);
   height: var(--space-4);
   border-radius: var(--radius-pill);
-  background: white;
+  background: var(--mm-white);
   overflow: hidden;
 }
 
