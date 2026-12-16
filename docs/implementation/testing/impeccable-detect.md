@@ -25,6 +25,7 @@ The digests in the script are read from the manifest the package ships, never ta
 It sets every switch the engine has for the network, and a scan loads only the dev server on `127.0.0.1`:
 
 - `IMPECCABLE_OFFLINE`, `IMPECCABLE_NO_TELEMETRY`, `IMPECCABLE_NO_UPDATE_CHECK` and `DO_NOT_TRACK`
+- `VITE_TURNSTILE_SITE_KEY` and `VITE_SENTRY_DSN` blank for the dev server, whatever `front-end/.env` holds: Vite reads that file, which invites a Cloudflare test site key whose script `/login` would load, and a variable of the process wins over the file
 - the engine writes only under `$HOME`, a browser profile for each scan, so the script points `HOME` and `IMPECCABLE_HOME` at its temporary directory, which it removes
 
 The engine drives an installed Chrome, Chromium or Edge, which it finds by itself; `IMPECCABLE_BROWSER` names one.
@@ -52,8 +53,3 @@ Output that is not a list of findings, such as an empty file, is reported the sa
 
 The detector reads `DESIGN.md` from the repository root, so a value outside [the design contract](../../design-system.md#the-contract-agents-read-designmd) is a finding.
 A finding that is accepted on purpose is kept with the engine's own ignore comments or its project config, never by dropping a page from the script.
-
-## What a design check would need
-
-A visual check on a machine of its own, such as the agent team's `ui-check`, needs what the script already has: the same pinned engine, installed the same way, and a URL list.
-It can run the engine by its path against a stack it already started, with the four environment switches above; the script is the place to read the pins from, so there is one copy of them.

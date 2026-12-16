@@ -38,7 +38,7 @@ The server is `REAL_MONGODB_URI`, a full connection string.
 
 ## In CI, at the gate and locally
 
-- **CI**: the `backend` job runs a `mongo:7` service ([the MongoDB version](#the-mongodb-version)), its port 27017 published on the runner as 27117, with a `mongosh` ping as its health check and no credentials, and sets `REAL_MONGODB_URI=mongodb://127.0.0.1:27117/?serverSelectionTimeoutMS=5000` and `REAL_MONGODB_REQUIRED=true` for the job ([CI and the gate](ci-and-the-gate.md#ci)).
+- **CI**: the `backend` job runs a `mongo:7` service, pulled through [Google's mirror of Docker Hub](ci-and-the-gate.md#where-ci-gets-docker-hubs-images) ([the MongoDB version](#the-mongodb-version)), its port 27017 published on the runner as 27117, with a `mongosh` ping as its health check and no credentials, and sets `REAL_MONGODB_URI=mongodb://127.0.0.1:27117/?serverSelectionTimeoutMS=5000` and `REAL_MONGODB_REQUIRED=true` for the job ([CI and the gate](ci-and-the-gate.md#ci)).
   The job keeps its name, so the required check is unchanged.
 - **`scripts/nm-test.sh`**: runs the ordinary suite with the variable unset, so the package skips there and runs in CI; the gate runs no suite.
 - **Locally, or for any one-off run**: run [`scripts/real-mongo-test.sh`](../../../scripts/real-mongo-test.sh), from anywhere in the checkout.
@@ -212,7 +212,7 @@ After each, the organization parses with one owner, and holds no `owner`, `admin
 CI's service and the local stack's `mongodb` service ([`docker-compose.yml`](../../../docker-compose.yml)) run `mongo:7`, while production's Atlas cluster runs 8.0 ([`OPERATIONS.md`](../../OPERATIONS.md)).
 mongod 8.0 refuses to start on Linux kernel 6.19 and newer (MongoDB SERVER-121912), and GitHub's `ubuntu-latest` and `ubuntu-24.04` runners both boot one now, so the move to 8.0 waits for MongoDB's fix.
 A local stack on 8.0 fails the same way on a machine with kernel 6.19 or newer, its `mongodb` container never becoming healthy.
-The move changes three lines: the compose file's `image` (which `scripts/real-mongo-test.sh` reads, so it follows), the `backend` job's service `image` in [`test.yml`](../../../.github/workflows/test.yml), and the image [`test_compose_overlay.py`](../../../scripts/tests/test_compose_overlay.py) expects among the primary stack's, which the required `knowledge-graph` job checks.
+The move changes three lines: the compose file's `image` (which `scripts/real-mongo-test.sh` reads, so it follows), the `backend` job's service `image` (`mirror.gcr.io/library/mongo:7`) in [`test.yml`](../../../.github/workflows/test.yml), and the image [`test_compose_overlay.py`](../../../scripts/tests/test_compose_overlay.py) expects among the primary stack's, which the required `knowledge-graph` job checks.
 The docs naming the version follow it: [`STARTUP.md`](../../STARTUP.md), [`TECH_STACK.md`](../../TECH_STACK.md), [`TESTING.md`](../../TESTING.md), [CI and the gate](ci-and-the-gate.md) and this node, found with `git grep -n 'mongo:7'`.
 The tables hold on both versions: on 2026-11-10 the whole back-end suite, every case of every table included, passed on a worktree stack on 8.0.34 and again on 7.0.45.
 

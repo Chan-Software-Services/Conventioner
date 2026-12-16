@@ -146,7 +146,8 @@ services:
       - conventioner_network
 
   mongo-express:
-    image: mongo-express:latest
+    # Pinned, so a new release changes the stack only when this line says so.
+    image: mongo-express:1.0.2
     restart: unless-stopped
     ports:
       - "127.0.0.1:8081:8081"
