@@ -40,7 +40,7 @@ ADR 0018 says keeping these under a weaker filter is a new ADR that narrows it; 
   That is the weakening this ADR accepts, and Daniel's Q05 1 accepted it by name.
 - The market read serves `answers` only when the reader's role passes `CHANGE_FORM` on this market's table and `application_form_lock_reason` is `None`.
 - Everything else that answers with a market removes it, through `leave_out_every_answer` in [`back-end/api/markets.py`](../../back-end/api/markets.py): the read for anyone else, and the two assignment responses that dump the whole market (`get_assigned_market`, and `run_assignment` in [`back-end/api/placements.py`](../../back-end/api/placements.py)).
-  Both also answer a 429 before they build the market once the organization has run the assignment 50 times that day, which no answer is part of ([usage limits](../implementation/modules/usage-limits.md#the-daily-caps)).
+  Both also answer a 429 before they build the market once the organization has run the assignment 50 times that day, `get_assigned_market` only for an asker who may allocate tables; no answer is part of it ([usage limits](../implementation/modules/usage-limits.md#the-daily-caps)).
   Amended 2026-11-16 (T352): the Markets list removed it so too, and now never reads a market's `exampleColumns`, which no card reads: both of `get_markets_for_user`'s finds leave the field out (`LISTED_FIELDS`).
 - No `answers` on a column always means the same: its common options are all there is, for a market started before this, a column of mostly different answers and a reader not served them alike.
 - `kept_readings`, `SHARED_BY`, `OPTION_SHARE` and `options` do not change, so a type change, "Use the answers in your file" and "Add from your file" still fill only the common answers.

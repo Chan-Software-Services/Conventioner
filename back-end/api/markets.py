@@ -1545,7 +1545,8 @@ def organization_refusal(user_email: str, organization_id: Optional[str]) -> Opt
 
 def assignment_run_refusal(market: Market, organization: Optional[Organization]):
     """The 429 for a market whose organization has run the assignment its day's limit, else None
-    (T832). Counts this run either way, and is asked by every run, the solver reached or not."""
+    (T832). Counts this run either way, and is asked by every POST run and by every GET whose asker
+    may allocate tables, the solver reached or not."""
     return UsageLimits.assignment_runs_refusal(
         market.organization_id or "", organization.name if organization else "Your organization")
 

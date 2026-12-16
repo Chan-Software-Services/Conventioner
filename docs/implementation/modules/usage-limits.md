@@ -27,7 +27,7 @@ describes:
 # Usage limits
 
 What an organization or an account may hold ([the rule](../../business/rules/what-an-organization-may-hold.md)), and the runs it may ask of the solver ([assign runs only in assignment](../../business/rules/assign-runs-only-in-assignment.md#the-days-cap)).
-[`usage_limits.py`](../../../back-end/usage_limits.py) holds every number and every sentence, so a route only asks and says what it is told.
+[`usage_limits.py`](../../../back-end/usage_limits.py) holds every number and every sentence but the sign-up day count's, so a route only asks and says what it is told.
 The module also holds the limits of a market's applications, the lengths of an answer and a note, and the daily caps on assignment runs and TypeSafe proposals, which the routes of those features call.
 
 ## The table
@@ -55,7 +55,7 @@ An organization is counted by its id, so two organizations count apart, and a ma
 
 - Assignment runs: `assignment_run_refusal` answers the 429 `Retry-After` response, with "<organization> has run the assignment 50 times today, the most a day allows. It can run again in <wait>."
   `run_assignment` (`POST /markets/:id/assignment`) asks it after the permission and phase checks and before anything that can fail, so a run that fails still counts and a 403 or a 409 does not.
-  `get_assigned_market` (`GET`) asks it before it reads the solver's input, and counts against the same day.
+  `get_assigned_market` (`GET`) asks it before it reads the solver's input when its asker may allocate tables, and counts against the same day; a Viewer's `GET` is not counted.
   Both routes answer through `app.answered`, which sends a `Response` as it is and jsonifies anything else.
 - TypeSafe proposals: `propose` in [`csv_proposal.py`](../../../back-end/csv_proposal.py) passes `_ask_typesafe` a `daily_cap` function, which `_ask_typesafe` calls only when a key is configured and there is a question to ask, before asking.
   A proposal with no key, or with nothing to ask, is not counted.
@@ -79,7 +79,7 @@ The sentence says whole megabytes, rounded down, with a thousands separator.
 It is in `deployment.LOCAL_SWITCHES`: a deployed host refuses to boot with it set, and a local boot warns of it (`warn_when_off`, called from `check_public_endpoint_defenses`).
 Unlike `DISABLE_CAPTCHA` it is not gated by `ALLOW_INSECURE_LOCAL_DEV`, since it opens no way into an account.
 `docker-compose.yml` sets it to `true` unless the caller passes `DISABLE_USAGE_LIMITS=false`; [testing](../../TESTING.md) says how to start a stack with the limits on.
-The unit tests run with the limits on, since the conftest pops every local switch.
+The unit tests run with the limits on, since the conftest pops every local switch but the insecure-local-dev hatch, `DISABLE_USAGE_LIMITS` among them.
 The answer and note lengths and the sign-up day count do not follow the switch: they bound what one request carries, and the sign-up count is a sign-in limit.
 
 ## How it is counted

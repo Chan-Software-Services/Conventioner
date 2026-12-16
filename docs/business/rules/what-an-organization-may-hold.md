@@ -9,9 +9,9 @@ describes:
 
 An organization holds at most 50 live markets, in any phase, and an account owns at most 10 live organizations.
 An organization stores at most 200 MB of floorplan images over its live markets, a megabyte being a million bytes.
-One caller makes at most 100 accounts in a UTC day.
+One caller sends at most 100 sign-ups in a UTC day.
 A market holds at most 2,000 applications, and a text answer or a vendor's note is at most 10,000 characters.
-Each limit refuses with one sentence, and what was refused is not written.
+Each quota refuses with one sentence, and what was refused is not written; past the TypeSafe cap the proposal is made by the rules alone, and an import that fills its market skips the rows left.
 
 ## Why
 
@@ -58,4 +58,4 @@ Revoking an approval does not lower what an organization already holds; it only 
 
 - [Usage limits](../../implementation/modules/usage-limits.md): the numbers, the sentences, how each is counted and the switch that turns the quotas off locally.
 - [Organization approval](../../implementation/modules/organization-approval.md): the gate these sit beside.
-- [`usage_limits.py`](../../../back-end/usage_limits.py), which holds every number and every sentence.
+- [`usage_limits.py`](../../../back-end/usage_limits.py), which holds every number and every sentence but the sign-up day count's, kept in [`sign_in_limits.py`](../../../back-end/sign_in_limits.py).

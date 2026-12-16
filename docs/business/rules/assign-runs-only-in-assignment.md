@@ -37,7 +37,7 @@ An EDITOR, the bar every placement write sets; an archived market refuses anyone
 
 ## The day's cap
 
-An organization may run the solver at most 50 times in a UTC day, through `POST /markets/:id/assignment` or `GET`, across all its markets.
+An organization may run the solver at most 50 times in a UTC day, through `POST /markets/:id/assignment` or a `GET` by someone who may allocate tables, across all its markets; a Viewer's `GET` is not counted.
 The 51st is refused 429 with `Retry-After` set to the seconds to the next 00:00 UTC, and the sentence "<organization> has run the assignment 50 times today, the most a day allows. It can run again in <wait>."
 A run counts when it is asked, after the permission and phase checks and before anything that can fail, so a run that fails and a run that is itself refused count, and a refusal for the caller's role or the market's phase does not.
 Two organizations count apart.

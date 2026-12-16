@@ -1,8 +1,9 @@
 """What an organization or an account may hold, and what an organization may ask in a day (T832).
 
 The limits keep one account from filling the database with markets, organizations, images, applications
-or runs of the costly assignment and TypeSafe calls. Every number and every sentence is here, so a route
-only asks and says what it is told, and the docs name one file. The rule is
+or runs of the costly assignment and TypeSafe calls. Every number and every sentence of the quotas,
+the lengths and the daily caps is here, so a route only asks and says what it is told; the sign-up
+day count is in ``sign_in_limits``. The rule is
 ``docs/business/rules/what-an-organization-may-hold.md``, the module ``docs/implementation/modules/usage-limits.md``.
 
 **A refusal is a sentence, and the route picks the status.** Each quota's and length's ``*_refusal`` function
