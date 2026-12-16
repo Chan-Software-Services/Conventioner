@@ -148,7 +148,7 @@ The connector's tools act as an organizer, with the organizer's own rights, and 
 - **The sign-in is a WSGI environ key, `conventioner.connected_app`**, which a header cannot set (a header arrives as `HTTP_*`), put there only by `in_process.Asker` in the same process.
   `a_request_loader` honours it only for a `(method, rule)` pair of a row of the tool table, so a route no tool asks answers 401 whatever the environ holds.
 - **The request carries no cookie and no `Origin`, and the answer's cookies are dropped**, so a tool's request makes no browser sign-in and the request-origin check is never asked to pass one.
-- **A write tool needs `markets:write`**, challenged with a 403 `insufficient_scope` before the SDK is reached, and each call is counted against its connection's limit.
+- **A write tool needs `markets:write`**, challenged with a 403 `insufficient_scope` before the SDK is reached and refused again inside the tool before its request is made, and each call is counted against its connection's limit.
 - A request is bounded by the account's own rights, since it is the app's own route that answers it; a tool never calls a service.
 
 ## The front end's half

@@ -137,7 +137,8 @@ def _register(server, tool: tools.Tool) -> None:
         assert token is not None and token.claims is not None
         return {
             "connection_id": token.claims["connection_id"], "user_id": token.subject,
-            "client_id": token.client_id, "client_name": token.claims["client_name"]}
+            "client_id": token.client_id, "client_name": token.claims["client_name"],
+            "scopes": token.scopes}
 
     annotations = ToolAnnotations(
         read_only_hint=tool.read_only, open_world_hint=False,
@@ -187,7 +188,7 @@ def _challenge(calls: List[Dict[str, Any]]) -> Optional[Response]:
         if tool is not None and tool.writes and config.WRITE_SCOPE not in connection["scopes"]:
             response = jsonify({
                 "error": "insufficient_scope",
-                "error_description": "Changing a market needs the markets:write scope."})
+                "error_description": tools.NEEDS_WRITE_SCOPE})
             response.status_code = 403
             response.headers["WWW-Authenticate"] = (
                 f'Bearer error="insufficient_scope", '

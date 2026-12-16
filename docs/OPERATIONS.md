@@ -548,7 +548,7 @@ No client id or secret is asked for: the app names itself by the address of its 
   Without it, it can only read, and every change is refused as a missing permission.
 - It never reads applicants' names, addresses or answers, and has no tool to import, review, assign or delete.
 - Each change it makes is one entry in the market's history under the organizer, worded "<person>, through <app>".
-- Each connection answers 600 tool calls in 10 minutes.
+- Each connection's tool calls are limited (`connect:calls:connection`, counted as [the table of limits](implementation/data/users-and-email.md#the-sign-in-is-bounded) says).
 - The organizer ends one on the Connected apps page (Disconnect), and signing out everywhere, a password reset or deleting the account ends them all.
 
 ### Checking it by hand after turning it on

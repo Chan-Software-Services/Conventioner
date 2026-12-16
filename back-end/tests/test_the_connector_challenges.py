@@ -189,6 +189,7 @@ class TestTheServerGuidesTheAi:
         for step in ("Your questions", "Review setup"):
             assert step in market_guide and step in text
         assert "add any of the organizer's own on Your questions, then decide what reviewers read first on Review setup" in text
+        assert "only the essential questions" not in text
         assert "A market whose vendors apply on its page is planned with its application form, then applications are opened" in text
         assert "planned from the form's responses or by hand, then the responses are imported" in text
 
@@ -330,6 +331,19 @@ class TestAWriteToolNeedsTheWriteScope:
         assert challenge["error"] == '"insufficient_scope"'
         assert challenge["scope"] == '"markets:read markets:write"'
         assert challenge["resource_metadata"] == f'"{METADATA_URL}"'
+        assert a_write_tool == []
+
+    def test_the_tool_refuses_again_when_the_challenge_misreads_the_body(
+            self, organizer, client, a_write_tool, monkeypatch):
+        token = connect(organizer, app_module.app.test_client(), changes=False)["access_token"]
+        monkeypatch.setattr(connector, "_challenge", lambda calls: None)
+
+        answer = self._call(client, token)
+
+        assert answer.status_code == 200, answer.get_data(as_text=True)
+        result = answer.get_json()["result"]
+        assert result["isError"] is True
+        assert result["content"][0]["text"] == "Changing a market needs the markets:write scope."
         assert a_write_tool == []
 
     def test_a_connection_that_may_change_reaches_the_tool(self, client, token, a_write_tool):

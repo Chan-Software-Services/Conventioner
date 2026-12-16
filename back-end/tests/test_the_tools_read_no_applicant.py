@@ -23,7 +23,7 @@ skip_without_real_dependencies()
 import app as app_module
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
-from connected_apps import connector
+from connected_apps import connector, in_process
 from connection_helpers import (
     API_URL, EMAIL, account, connect, organizer_fixture)
 from datatypes import MarketPhase
@@ -249,6 +249,25 @@ class TestAnotherOrganizersMarketIsTheAppsOwnRefusal:
 
         assert sentence == the_apps.get_json()["error"]
         assert "Not Mine" not in sentence
+
+
+class TestAMarketIdIsOneSegmentOfTheRoute:
+    @pytest.mark.parametrize("market_id", [
+        "market-1?", "market-1/stats", "market-1/plan?", "market-1#", "market-1%2Fstats", "%"])
+    def test_an_id_that_would_change_the_route_is_a_market_that_does_not_exist(
+            self, client, world, token, monkeypatch, market_id):
+        asked = []
+        real = in_process.Asker._ask
+        monkeypatch.setattr(
+            in_process.Asker, "_ask",
+            lambda self, method, path, body: asked.append(path) or real(self, method, path, body))
+        not_found = world.get("/markets/no-such-market/stats")
+        assert not_found.status_code == 404
+
+        sentence = refused(call(client, token, "get_market_counts", market_id=market_id))
+
+        assert sentence == not_found.get_json()["error"]
+        assert asked and all(path.startswith("/markets/no-such-market") for path in asked), asked
 
 
 class TestWhatIsLeft:

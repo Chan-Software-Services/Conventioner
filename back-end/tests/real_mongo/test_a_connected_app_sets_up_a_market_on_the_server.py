@@ -292,15 +292,31 @@ class TestAConnectedAppSetsUpAMarket:
             sent = getattr(served.second, method)(path, **({"json": body} if body else {}))
             return sent.get_json()["error"]
 
-        read = theirs["answers"]["get_market_setup"].content[0].text
-        assert read == as_the_app_refuses(f"/markets/{market_id}")
-        renamed = theirs["answers"]["rename_market"].content[0].text
-        assert renamed == as_the_app_refuses(
-            f"/markets/{market_id}/name", "put", name="Renamed Fair")
-        created = theirs["answers"]["create_market"].content[0].text
-        assert created == as_the_app_refuses(
-            "/markets", "post", name="Someone's Fair", organizationId=ORG, intakeMode="form",
-            creationDate="2099-01-01T00:00:00+00:00")
+        market = f"/markets/{market_id}"
+        first_asked = {
+            "get_market_setup": ("get", market, {}),
+            "get_application_form": ("get", f"{market}/application-form", {}),
+            "get_market_counts": ("get", f"{market}/stats", {}),
+            "rename_market": ("put", f"{market}/name", {"name": "Renamed Fair"}),
+            "save_market_plan": ("get", market, {}),
+            "choose_how_vendors_apply": ("get", market, {}),
+            "save_table_types": ("put", f"{market}/table-types", {"tableTypes": THE_TABLE_TYPES}),
+            "save_application_form": (
+                "put", f"{market}/application-form",
+                {"fields": [], "unaskedEssentials": [], "formRevision": 0}),
+            "save_review_highlights": (
+                "put", f"{market}/review-highlights", {"keys": [], "nothingLeadsTheCard": True}),
+            "save_automatic_rejections": (
+                "put", f"{market}/rejection-rules", {"rules": [], "noAutomaticRejections": True}),
+            "open_applications": ("post", f"{market}/transition", {"toPhase": "applications"}),
+            "create_market": ("post", "/markets", {
+                "name": "Someone's Fair", "organizationId": ORG, "intakeMode": "form",
+                "creationDate": "2099-01-01T00:00:00+00:00"}),
+        }
+        assert set(first_asked) == set(theirs["answers"])
+        for name, (method, path, body) in first_asked.items():
+            assert theirs["answers"][name].content[0].text == as_the_app_refuses(
+                path, method, **body), name
 
     def test_a_connection_that_may_not_change_anything_is_refused_on_every_write_tool(
             self, the_app_served, real_db):

@@ -48,8 +48,8 @@ The SDK and the bridge cost about half a second of CPU to import, so `get()` bui
 
 1. **The connector's switch**: off, a 404, as no route.
 2. **The bearer**: the SDK's verifier reads it with `store.check` ([the code is exchanged for a connection](connected-apps.md#the-code-is-exchanged-for-a-connection)): a missing, unknown, expired, revoked or other-resource token is the SDK's 401 with its `WWW-Authenticate`, naming the metadata address.
-3. **The scope**: a `tools/call` of a row that writes, with a token that lacks `markets:write`, is a 403 `insufficient_scope` whose `WWW-Authenticate` names both scopes, so the app asks the organizer to allow changes.
-4. **The call limit**: each `tools/call` counts against the connection's limit (`connect:calls:connection`, 600 per 10 minutes, [the limits](../data/users-and-email.md#the-sign-in-is-bounded), [sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)); past it the answer is a JSON-RPC error `-32000` with `Retry-After`, in words the AI can read out.
+3. **The scope**: a `tools/call` of a row that writes, with a token that lacks `markets:write`, is a 403 `insufficient_scope` whose `WWW-Authenticate` names both scopes, so the app asks the organizer to allow changes; the tool checks the scope again before it makes its request, and answers "Changing a market needs the markets:write scope."
+4. **The call limit**: each `tools/call` counts against the connection's limit (`connect:calls:connection`, counted as [the table of limits](../data/users-and-email.md#the-sign-in-is-bounded) says, [sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)); past it the answer is a JSON-RPC error `-32000` with `Retry-After`, in words the AI can read out.
 5. **The tool**, as below.
 
 The route reads the bearer before the SDK does, so a call is checked twice and a token revoked between the two is the SDK's refusal.
@@ -64,6 +64,7 @@ The request is made with Werkzeug's test client, with no cookie jar, the origin 
 - A client's header arrives in the environ as `HTTP_*`, so no request from the network can set that key; [`test_only_a_tool_signs_in_as_a_connected_app.py`](../../../back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py) sends a header named like the key and gets no sign-in.
 - Flask-Login asks `a_request_loader` only for a request with no session and no remember cookie, which is what an in-process request is; it loads the connection's account with `get_user_by_id` and no sign-in is made, so no session or cookie is made and the server keeps nothing of the request.
 - The loader honours the key only for a `(method, rule)` that a row of the table lists (`tools.the_routes_a_tool_may_ask()`), so a route outside the table answers 401 with the key set.
+- A `market_id` that holds `/`, `?`, `#` or `%` would change which route is asked, so the tool asks for a market that does not exist in its place and the app answers as it does for one, before any request that could reach another route.
 - A route's refusal is the tool's: `ToolRefused` carries the route's own sentence to the AI as a tool error.
 - Each request is made inside an app context of its own, because a tool runs inside the `/mcp` request and Flask would lend that one, with the account an earlier request of the tool signed in cached in `g`, so the loader would not be asked again.
 - The answer's cookies are dropped, and the request carries no `Origin`, so the request-origin check never meets it.

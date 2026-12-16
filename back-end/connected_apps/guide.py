@@ -21,12 +21,12 @@ PROMPT_DESCRIPTION = (
 
 _STEPS = (
     "Choose or create the market. Call list_organizations, then list_markets to see the markets "
-    "the organizer already has. To start a new one, ask for its organization and name, and call "
-    "create_market.",
+    "the organizer already has. To start a new one, ask for its organization, its name and how "
+    "vendors apply: on the market's page, or from the organizer's own Google Form's responses, which "
+    "the organizer imports. Then call create_market with all three.",
 
-    "How vendors apply. Ask whether vendors apply on the market's page, or from the organizer's own "
-    "Google Form's responses, which the organizer imports. Call choose_how_vendors_apply. It can be "
-    "chosen only while the market is a draft.",
+    "How vendors apply, for a market that already exists. Ask the same question and call "
+    "choose_how_vendors_apply. It can be chosen only while the market is a draft.",
 
     "Dates. Ask which days the market runs, and save them with save_market_plan.",
 
@@ -41,10 +41,9 @@ _STEPS = (
 
     "Table types. Ask which kinds of table the market offers, and save them with save_table_types.",
 
-    "The application form. Your form asks only the essential questions so far: read them with "
-    "get_application_form, and add any of the organizer's own on Your questions, then decide what "
-    "reviewers read first on Review setup. Save the form with save_application_form, sending back "
-    "the formRevision you read.",
+    "The application form. Read the form with get_application_form, and add any of the organizer's "
+    "own on Your questions, then decide what reviewers read first on Review setup. Save the form "
+    "with save_application_form, sending back the formRevision you read.",
 
     "Review highlights. Ask what reviewers should read first on each application, or whether "
     "nothing should lead the card, and save it with save_review_highlights.",

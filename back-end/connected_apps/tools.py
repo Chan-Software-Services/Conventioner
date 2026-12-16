@@ -26,6 +26,24 @@ from connected_apps import config
 YOUR_REFUSALS = ("change-setup", "change-form", "move-phase")
 
 
+#: What a write tool says to a connection that lacks ``markets:write``, in the challenge before the SDK
+#: and again inside the tool.
+NEEDS_WRITE_SCOPE = "Changing a market needs the markets:write scope."
+
+
+#: An id no market has, which a tool asks for in place of a ``market_id`` that is more than one segment
+#: of a route, so the app answers as it does for a market that does not exist.
+NO_SUCH_MARKET = "no-such-market"
+
+
+def _one_segment(market_id: Any) -> Any:
+    """``market_id``, or ``NO_SUCH_MARKET`` when it holds a character that would end the route's
+    segment or start its query, fragment or an escape."""
+    if isinstance(market_id, str) and any(c in market_id for c in "/?#%"):
+        return NO_SUCH_MARKET
+    return market_id
+
+
 class ToolRefused(Exception):
     """A tool's answer that is a refusal; ``sentence`` is what the AI reads."""
 
@@ -485,9 +503,13 @@ def as_a_result(tool: Tool, connection: Dict[str, Any]):
 
     @functools.wraps(handler)
     def call(**arguments: Any) -> CallToolResult:
-        asker = in_process.Asker(connection())
+        who = connection()
         try:
-            answer = handler(asker, **arguments)
+            if tool.writes and config.WRITE_SCOPE not in who["scopes"]:
+                raise ToolRefused(NEEDS_WRITE_SCOPE)
+            if "market_id" in arguments:
+                arguments["market_id"] = _one_segment(arguments["market_id"])
+            answer = handler(in_process.Asker(who), **arguments)
         except ToolRefused as refused:
             return CallToolResult(
                 content=[TextContent(type="text", text=refused.sentence)], is_error=True)
