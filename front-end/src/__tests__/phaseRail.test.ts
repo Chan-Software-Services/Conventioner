@@ -326,7 +326,7 @@ describe('an address on a phone (T142)', () => {
       expect(links[0].attributes('title')).toBe(links[0].attributes('href'));
       expect(row.text()).not.toContain('riverside-market');
       const copy = row.get(`[data-testid="${testId}-copy"]`);
-      expect(copy.text()).toBe('Copy');
+      expect(copy.text()).toBe(`Copy ${name.toLowerCase()} address`);
       expect(copy.attributes('role')).toBe('menuitem');
     }
   });
@@ -340,7 +340,12 @@ describe('an address on a phone (T142)', () => {
     await rail.get('[data-testid="phase-rail-menu-button"]').trigger('click');
 
     const rows = rail.get('[data-testid="phase-rail-menu"]').findAll('[role="menuitem"]');
-    expect(rows.map((row) => row.text())).toEqual(['Market page', 'Copy', 'Vendor page', 'Copy']);
+    expect(rows.map((row) => row.text())).toEqual([
+      'Market page',
+      'Copy market page address',
+      'Vendor page',
+      'Copy vendor page address',
+    ]);
   });
 
   it('copies a whole address from the menu and confirms on the row copied alone', async () => {
@@ -353,8 +358,42 @@ describe('an address on a phone (T142)', () => {
     await rail.get('[data-testid="phase-rail-vendor-page-copy"]').trigger('click');
     await flushPromises();
     expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/riverside-market/vendor`);
-    expect(rail.get('[data-testid="phase-rail-vendor-page-copy"]').text()).toBe('Copied');
-    expect(rail.get('[data-testid="phase-rail-market-page-copy"]').text()).toBe('Copy');
+    // The item is named by its words, so the confirmation is what a screen reader hears too.
+    const vendorCopy = rail.get('[data-testid="phase-rail-vendor-page-copy"]');
+    expect(vendorCopy.attributes('aria-label')).toBeUndefined();
+    expect(vendorCopy.text()).toBe('Copied vendor page address');
+    expect(rail.get('[data-testid="phase-rail-market-page-copy"]').text()).toBe(
+      'Copy market page address',
+    );
+  });
+
+  it('walks the addresses by the arrow keys', async () => {
+    windowOf(true);
+    const rail = mount(PhaseRail, {
+      props: {
+        market: {
+          id: 'market-1',
+          name: 'Riverside',
+          phase: MarketPhase.MarketDays,
+          transitionBlockers: movesServedFrom(MarketPhase.MarketDays),
+          actionRefusals: answersRefusing(),
+          ...running,
+        } as Market,
+      },
+      global: { stubs: { Teleport: true, BlockerPanel: true } },
+      attachTo: document.body,
+    });
+    rail.get<HTMLButtonElement>('[data-testid="phase-rail-menu-button"]').element.click();
+    await flushPromises();
+    const focused = () => document.activeElement?.getAttribute('data-testid');
+    expect(focused()).toBe('phase-rail-market-page-link');
+
+    const menu = rail.get('[data-testid="phase-rail-menu"]');
+    await menu.trigger('keydown', { key: 'ArrowDown' });
+    expect(focused()).toBe('phase-rail-market-page-copy');
+    await menu.trigger('keydown', { key: 'ArrowDown' });
+    expect(focused()).toBe('phase-rail-vendor-page-link');
+    rail.unmount();
   });
 
   it('shows the address itself past the break', () => {

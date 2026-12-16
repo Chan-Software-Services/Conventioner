@@ -70,23 +70,21 @@ test.describe("The rail's addresses", () => {
       { name: `c${Date.now().toString(36).slice(-5)}` },
     );
     // A phone has no chips: its addresses are rows of More… (`phase-rail.spec.ts`).
-    for (const width of [1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(marketScreenPath(market.marketId, 'applications'));
-      for (const testId of ['phase-rail-market-page', 'phase-rail-vendor-page']) {
-        const chip = page.getByTestId(testId);
-        await expect(chip).toBeVisible();
-        const ends = await chip.evaluate((element) => {
-          const style = getComputedStyle(element);
-          const inner =
-            element.getBoundingClientRect().right -
-            parseFloat(style.borderRightWidth) -
-            parseFloat(style.paddingRight);
-          const copy = element.querySelector('button')!.getBoundingClientRect().right;
-          return { inner, copy };
-        });
-        expect(ends.copy, `${testId}'s Copy's right edge at ${width}px`).toBeCloseTo(ends.inner, 0);
-      }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(marketScreenPath(market.marketId, 'applications'));
+    for (const testId of ['phase-rail-market-page', 'phase-rail-vendor-page']) {
+      const chip = page.getByTestId(testId);
+      await expect(chip).toBeVisible();
+      const ends = await chip.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const inner =
+          element.getBoundingClientRect().right -
+          parseFloat(style.borderRightWidth) -
+          parseFloat(style.paddingRight);
+        const copy = element.querySelector('button')!.getBoundingClientRect().right;
+        return { inner, copy };
+      });
+      expect(ends.copy, `${testId}'s Copy's right edge`).toBeCloseTo(ends.inner, 0);
     }
   });
 });

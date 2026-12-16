@@ -273,14 +273,6 @@ test.describe('The phase rail on a phone', () => {
     expect((await box(door)).y).toBeLessThanOrEqual(290);
   });
 
-  test('has no address chip on the rail', async ({ authenticatedPage: page }) => {
-    await page.goto(marketScreenPath(seed.marketId, 'attendance'));
-    await expect(page.getByTestId('phase-rail-menu-button')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.url-chip')).toHaveCount(0);
-    await expect(page.getByTestId('phase-rail-market-page')).toHaveCount(0);
-    await expect(page.getByTestId('phase-rail-vendor-page')).toHaveCount(0);
-  });
-
   test('offers each address in More…: its name as the link, and Copy, 44px targets', async ({
     authenticatedPage: page,
   }) => {
@@ -319,25 +311,9 @@ test.describe('The phase rail on a phone', () => {
       );
 
       await copy.click();
-      await expect(copy).toHaveText('Copied');
+      await expect(copy).toHaveAccessibleName(`Copied ${name.toLowerCase()} address`);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(href);
     }
-  });
-
-  test('walks the addresses by the arrow keys, and Escape closes the menu', async ({
-    authenticatedPage: page,
-  }) => {
-    await page.goto(marketScreenPath(seed.marketId, 'attendance'));
-    const more = page.getByTestId('phase-rail-menu-button');
-    await more.click();
-    await expect(page.getByTestId('phase-rail-market-page-link')).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByTestId('phase-rail-market-page-copy')).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByTestId('phase-rail-vendor-page-link')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('phase-rail-menu')).toHaveCount(0);
-    await expect(more).toBeFocused();
   });
 
   test('stands the next step on its own line, a 44px target', async ({

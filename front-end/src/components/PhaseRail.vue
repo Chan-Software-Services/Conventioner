@@ -702,11 +702,13 @@ function cancelPending() {
                     role="menuitem"
                     tabindex="-1"
                     class="rail-menu-item rail-menu-address-copy"
-                    :aria-label="`Copy ${address.label.toLowerCase()} address`"
                     :data-testid="`phase-rail-${address.id}-copy`"
                     @click="copyUrl(address.url)"
                   >
-                    {{ copiedUrl === address.url ? 'Copied' : 'Copy' }}
+                    {{ copiedUrl === address.url ? 'Copied' : 'Copy'
+                    }}<span class="visually-hidden">{{
+                      ` ${address.label.toLowerCase()} address`
+                    }}</span>
                   </button>
                 </div>
                 <button
