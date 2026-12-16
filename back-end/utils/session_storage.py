@@ -26,6 +26,7 @@ not call ``Session(app)`` at all.
 
 import logging
 import os
+from time import monotonic, time
 
 from cachelib.file import FileSystemCache
 from flask import Flask, current_app, session
@@ -35,6 +36,34 @@ from flask_session.base import ServerSideSessionInterface
 from utils.deployment import INSECURE_LOCAL_DEV_VAR, insecure_local_dev
 
 logger = logging.getLogger(__name__)
+
+SWEEP_AT_MOST_EVERY_SECONDS = 60
+SWEEP_ABOVE_FILES = 500
+
+
+class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
+    """cachelib's file cache with its eviction taken out.
+
+    Past its threshold cachelib deletes the files that expire soonest until it is back under it, and
+    a signed-in session is one of those files: the oldest sign-in on the disk was ended by whoever
+    signed in after the threshold was crossed, and its browser's next request answered 401. One
+    people-at-scale E2E test signs in about 150 accounts, so three workers crossed 500 files within
+    a minute and a page lost its session. A session ends when it expires or its owner signs out,
+    never because others signed in.
+
+    What bounds the folder instead is the sign-in lifetime: files past their expiry are swept, at most
+    once a minute and only while the folder holds more than ``SWEEP_ABOVE_FILES`` of them.
+    """
+
+    _last_sweep = 0.0
+
+    def _prune(self) -> None:
+        if self._file_count <= SWEEP_ABOVE_FILES:
+            return
+        if self._last_sweep and monotonic() - self._last_sweep < SWEEP_AT_MOST_EVERY_SECONDS:
+            return
+        self._last_sweep = monotonic()
+        self._remove_expired(time())
 
 SESSION_TYPE_VAR = "SESSION_TYPE"
 
@@ -112,11 +141,11 @@ def install_session_storage(app: Flask, backend: str) -> None:
 
     # On disk, through cachelib's file cache handed to flask-session directly. Its own `filesystem`
     # interface is deprecated and said so in every test run (E26/F10/S02); this is the store it
-    # wraps, at the same 500-entry threshold and owner-only file mode, so nothing changes but the
-    # warning. `SESSION_TYPE` here is flask-session's name for the backend, not this variable's.
+    # wraps, at its owner-only file mode, but one that sweeps expired files and never evicts a live
+    # one. `SESSION_TYPE` here is flask-session's name for the backend, not this variable's.
     os.makedirs(SESSION_FOLDER, exist_ok=True)
     app.config[SESSION_TYPE_VAR] = "cachelib"
-    app.config["SESSION_CACHELIB"] = FileSystemCache(SESSION_FOLDER, threshold=500, mode=0o600)
+    app.config["SESSION_CACHELIB"] = FileCacheThatNeverEvictsALiveSession(SESSION_FOLDER, threshold=SWEEP_ABOVE_FILES, mode=0o600)
     Session(app)
 
 
