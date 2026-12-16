@@ -55,6 +55,7 @@ esac
 """
 
 FAKE_NPM = r"""#!/usr/bin/env bash
+printf '%s\n' "$@" >"$FAKE_NPM_ARGS"
 prefix=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,13 +68,15 @@ cp "$FAKE_ENGINE_SOURCE" "$prefix/node_modules/@impeccable/cli-$FAKE_TARGET/bin/
 """
 
 FAKE_VITE = r"""const http = require("http");
+const fs = require("fs");
+fs.writeFileSync(process.env.FAKE_VITE_RECORD, JSON.stringify({ argv: process.argv.slice(2), env: process.env }));
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 http.createServer((req, res) => res.end("<html></html>")).listen(port, "127.0.0.1");
 """
 
 
 def pinned_digest(text, target):
-    return re.search(rf"^\s+\[{target}\]=([0-9a-f]{{64}})$", text, re.MULTILINE).group(1)
+    return re.search(rf"^\s+{target}\) echo ([0-9a-f]{{64}}) ;;$", text, re.MULTILINE).group(1)
 
 
 def free_port():
@@ -112,9 +115,13 @@ def repo(tmp_path):
             "FAKE_TARGET": TARGET,
             "FAKE_ENGINE_SOURCE": str(engine),
             "FAKE_ENGINE_ENV": str(tmp_path / "engine.env"),
+            "FAKE_NPM_ARGS": str(tmp_path / "npm.args"),
+            "FAKE_VITE_RECORD": str(tmp_path / "vite.json"),
             "FAKE_FINDINGS": str(findings),
         },
         "engine_env": tmp_path / "engine.env",
+        "npm_args": tmp_path / "npm.args",
+        "vite_record": tmp_path / "vite.json",
     }
 
 
@@ -145,7 +152,7 @@ def test_the_package_and_each_engine_are_pinned_by_an_exact_version_and_a_digest
 
     assert re.search(r'^IMPECCABLE_VERSION="\d+\.\d+\.\d+"$', text, re.MULTILINE)
     assert re.search(r'^ENGINE_VERSION="\d+\.\d+\.\d+"$', text, re.MULTILINE)
-    digests = re.findall(r"^\s+\[((?:darwin|linux)-(?:arm64|x64))\]=([0-9a-f]+)$", text, re.MULTILINE)
+    digests = re.findall(r"^\s+((?:darwin|linux)-(?:arm64|x64))\) echo ([0-9a-f]+) ;;$", text, re.MULTILINE)
     assert sorted(target for target, _ in digests) == ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"]
     assert all(len(digest) == 64 for _, digest in digests)
     assert dict(digests)["linux-x64"] == "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
@@ -197,6 +204,27 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     for switch in ("IMPECCABLE_OFFLINE", "IMPECCABLE_NO_TELEMETRY", "IMPECCABLE_NO_UPDATE_CHECK", "DO_NOT_TRACK"):
         assert engine_env[switch] == "1"
     assert not Path(engine_env["HOME"]).exists()
+
+    npm_args = repo["npm_args"].read_text().splitlines()
+    assert "--ignore-scripts" in npm_args
+    assert "--no-package-lock" in npm_args
+
+    vite = json.loads(repo["vite_record"].read_text())
+    assert vite["argv"][vite["argv"].index("--host") + 1] == "127.0.0.1"
+    assert vite["argv"][vite["argv"].index("--port") + 1] == repo["env"]["IMPECCABLE_PORT"]
+    assert "--strictPort" in vite["argv"]
+
+
+def test_a_scan_by_hand_loads_nothing_off_host_whatever_the_callers_environment_holds(repo):
+    repo["env"]["VITE_TURNSTILE_SITE_KEY"] = "1x00000000000000000000AA"
+    repo["env"]["VITE_SENTRY_DSN"] = "https://key@sentry.invalid/1"
+
+    result = run(repo, with_fake_engine_pinned(repo))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    vite_env = json.loads(repo["vite_record"].read_text())["env"]
+    assert vite_env["VITE_TURNSTILE_SITE_KEY"] == ""
+    assert vite_env["VITE_SENTRY_DSN"] == ""
 
 
 def test_without_github_it_writes_no_annotation(repo):
