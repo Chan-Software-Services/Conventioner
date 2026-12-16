@@ -748,8 +748,9 @@ def a_request_loader(flask_request) -> Any:
         return None
     if (flask_request.method, flask_request.url_rule.rule) not in ConnectedAppTools.the_routes_a_tool_may_ask():
         return None
+    History.connected_app.set({
+        "app": connection["client_name"], "connection": connection["connection_id"]})
     return UsersApi.get_user_by_id(connection["user_id"])
-
 
 
 @app.route('/login', methods=['POST'])

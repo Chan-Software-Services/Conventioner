@@ -16,6 +16,7 @@ import functools
 import inspect
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Tuple
 
 from connected_apps import config
@@ -156,6 +157,93 @@ def get_market_counts(app, market_id: str) -> Dict[str, Any]:
     }
 
 
+#: What a refusal for a copy older than the stored market adds to the app's sentence.
+READ_AGAIN = "Read the market again before changing it."
+
+#: The way a market's vendors apply, by the sentence the AI is told it in, the intake path the app stores.
+INTAKE_OF = {sentence: intake for intake, sentence in HOW_VENDORS_APPLY.items()}
+
+def _refused_by(answer) -> ToolRefused:
+    """The app's refusal as the tool's: its own sentence, and for a market that changed since it was
+    read, what to do next."""
+    sentence = answer.sentence()
+    if answer.status == 409 and answer.body.get("code") == "market_changed":
+        sentence = f"{sentence} {READ_AGAIN}"
+    return ToolRefused(sentence)
+
+
+def _written(answer) -> Dict[str, Any]:
+    """The body of the app's answer to a write, or its refusal as the tool's."""
+    if not 200 <= answer.status < 300:
+        raise _refused_by(answer)
+    return answer.body
+
+
+def _the_plan_as_stored(app, market_id: str) -> Dict[str, Any]:
+    """The market's stored plan and the intake path, as the market read serves them."""
+    market = _read_of(app, f"/markets/{market_id}").get("market")
+    if not isinstance(market, dict):
+        raise ToolRefused("The market could not be read.")
+    return {"setupObject": market.get("setupObject") or {}, "intakeMode": market.get("intakeMode")}
+
+
+def _the_setup_now(app, market_id: str) -> Dict[str, Any]:
+    """The setup projection, read again after a write: what is stored, not what was sent."""
+    return get_market_setup(app, market_id)
+
+
+def create_market(app, organization_id: str, name: str, how_vendors_apply: str) -> Dict[str, Any]:
+    """Create a market in an organization, a draft with no plan yet, owned by the organizer."""
+    body = _written(app.post("/markets", {
+        "name": name,
+        "organizationId": organization_id,
+        "intakeMode": INTAKE_OF.get(how_vendors_apply, how_vendors_apply),
+        "creationDate": datetime.now(timezone.utc).isoformat(),
+    }))
+    market_id = body.get("market_id")
+    return {"marketId": market_id, **_the_setup_now(app, market_id)}
+
+
+def rename_market(app, market_id: str, name: str) -> Dict[str, Any]:
+    """Rename a market, which moves its public address; the app allows it only in draft."""
+    _written(app.put(f"/markets/{market_id}/name", {"name": name}))
+    return _the_setup_now(app, market_id)
+
+
+def save_market_plan(
+    app, market_id: str, plan_revision: int,
+    market_dates: List[Dict[str, Any]] | None = None, tiers: List[Dict[str, Any]] | None = None,
+    locations: List[Dict[str, Any]] | None = None, sections: List[Dict[str, Any]] | None = None,
+    pricing: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """Replace each given part of a market's plan whole; the parts not given stay as stored."""
+    given = {"marketDates": market_dates, "tiers": tiers, "locations": locations,
+             "sections": sections, "pricing": pricing}
+    stored = _the_plan_as_stored(app, market_id)
+    plan = {**stored["setupObject"], **{key: part for key, part in given.items() if part is not None}}
+    _written(app.put(f"/markets/{market_id}/plan", {"setupObject": plan, "planRevision": plan_revision}))
+    return _the_setup_now(app, market_id)
+
+
+def choose_how_vendors_apply(
+    app, market_id: str, plan_revision: int, how_vendors_apply: str,
+) -> Dict[str, Any]:
+    """Choose how a market's vendors apply; the app allows it only in draft."""
+    stored = _the_plan_as_stored(app, market_id)
+    _written(app.put(f"/markets/{market_id}/plan", {
+        "setupObject": stored["setupObject"],
+        "intakeMode": INTAKE_OF.get(how_vendors_apply, how_vendors_apply),
+        "planRevision": plan_revision,
+    }))
+    return _the_setup_now(app, market_id)
+
+
+def save_table_types(app, market_id: str, table_types: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Replace a market's table types, which size a layout's tables; the app allows it only in draft."""
+    _written(app.put(f"/markets/{market_id}/table-types", {"tableTypes": table_types}))
+    return _the_setup_now(app, market_id)
+
+
 TOOLS: Tuple[Tool, ...] = (
     Tool(
         name="list_markets",
@@ -208,6 +296,66 @@ TOOLS: Tuple[Tool, ...] = (
         read_only=True,
         run=get_market_counts,
         routes=(("GET", "/markets/<market_id>/stats"),),
+    ),
+    Tool(
+        name="create_market",
+        description=(
+            "Create a market, a draft with no plan yet, in an organization the organizer belongs to, "
+            "and answer its setup. how_vendors_apply is \"on the market's page\" or \"from your Google "
+            "Form's responses\". The organizer owns it."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=create_market,
+        routes=(("POST", "/markets"), ("GET", "/markets/<market_id>")),
+    ),
+    Tool(
+        name="rename_market",
+        description=(
+            "Rename a market. Its public address follows the name, so the app allows it only while "
+            "the market is a draft."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=rename_market,
+        routes=(("PUT", "/markets/<market_id>/name"), ("GET", "/markets/<market_id>")),
+        idempotent=True,
+    ),
+    Tool(
+        name="save_market_plan",
+        description=(
+            "Replace the parts of a market's plan you give, each whole: market_dates, tiers, "
+            "locations, sections and pricing. A part you leave out stays as stored. Send the "
+            "planRevision you read; the plan settles on leaving draft. Read the market first."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=save_market_plan,
+        routes=(("PUT", "/markets/<market_id>/plan"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="choose_how_vendors_apply",
+        description=(
+            "Choose how a market's vendors apply: \"on the market's page\" or \"from your Google "
+            "Form's responses\". Send the planRevision you read; the app allows it only while the "
+            "market is a draft."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=choose_how_vendors_apply,
+        routes=(("PUT", "/markets/<market_id>/plan"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="save_table_types",
+        description=(
+            "Replace a market's table types, each with an id, a name and a width and depth in "
+            "millimetres. A type tables use is not taken away, and the types settle on leaving draft."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=save_table_types,
+        routes=(("PUT", "/markets/<market_id>/table-types"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=True,
     ),
 )
 

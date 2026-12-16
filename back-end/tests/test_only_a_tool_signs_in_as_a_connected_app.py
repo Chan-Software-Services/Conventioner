@@ -64,7 +64,7 @@ class TestTheEnvironKeyIsOnlyThisProcesss:
         assert answer.status_code == 401
 
     @pytest.mark.parametrize("method, path", [
-        ("POST", "/markets"), ("GET", "/check-session"), ("POST", "/logout"),
+        ("POST", "/organizations"), ("GET", "/check-session"), ("POST", "/logout"),
         ("GET", "/connected-apps"), ("DELETE", "/markets/market-1")])
     def test_a_route_outside_the_table_answers_401(self, organizer, client, method, path):
         assert asking(method, path, client).status_code == 401

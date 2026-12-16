@@ -14,6 +14,7 @@ The request carries no cookie and no ``Origin``, and the answer's cookies are dr
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
+import history as History
 from connected_apps import config
 
 CONNECTED_APP_KEY = "conventioner.connected_app"
@@ -58,8 +59,15 @@ class Asker:
         if _app is None:
             raise RuntimeError("The in-process client is not bound to the app.")
         client = _app.test_client(use_cookies=False)
-        response = client.open(
-            path, method=method, json=body, base_url=config.api_url(),
-            environ_overrides={CONNECTED_APP_KEY: self._connection})
+        try:
+            # A tool runs inside the request that called it, whose app context Flask would lend this
+            # one: and with it the account an earlier request here signed in (``g``), which the
+            # loader would then not be asked for again, nor set ``History.connected_app`` for.
+            with _app.app_context():
+                response = client.open(
+                    path, method=method, json=body, base_url=config.api_url(),
+                    environ_overrides={CONNECTED_APP_KEY: self._connection})
+        finally:
+            History.connected_app.set(None)
         parsed = response.get_json(silent=True)
         return Answer(response.status_code, parsed if isinstance(parsed, dict) else {})

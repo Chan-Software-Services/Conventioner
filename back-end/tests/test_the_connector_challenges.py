@@ -123,7 +123,8 @@ class TestTheSdkClientReadsTheMarkets:
         assert protocol == "2026-07-28"
         assert [tool.name for tool in listed.tools] == [
             "list_markets", "list_organizations", "get_market_setup", "get_application_form",
-            "get_market_counts"]
+            "get_market_counts", "create_market", "rename_market", "save_market_plan",
+            "choose_how_vendors_apply", "save_table_types"]
         assert not result.is_error
         (text,) = [block.text for block in result.content]
         assert json.loads(text) == {"markets": [{
