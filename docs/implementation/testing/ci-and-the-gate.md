@@ -28,6 +28,7 @@ describes:
   - scripts/impeccable-detect.sh
   - scripts/nm-lint.sh
   - scripts/nm-test.sh
+  - scripts/pull-registry-images.sh
   - scripts/ruff_gate.py
   - scripts/th-compose.sh
   - scripts/use-docker-hub-mirror.sh
@@ -351,7 +352,7 @@ The matrix lists the shards, and each shard's `total` is `strategy.job-total`, t
 Two composite actions set an `e2e-shard` runner up for Playwright, and fill the caches on a [warm push](#which-suite-a-run-runs)'s `warm-caches`.
 [`.github/actions/front-end-deps/action.yml`](../../../.github/actions/front-end-deps/action.yml) sets up the Node `.nvmrc` pins and fills `front-end/node_modules`; it runs first, since with no `front-end/node_modules` on the host Docker (as root) creates the anonymous volume's mountpoint there root-owned, and a later `npm ci` fails with `EACCES`.
 Its input `fill-npm-cache`, `"false"` unless given, is `"true"` for `warm-caches` alone, on npm's cache's miss: `npm ci` then runs on a hit too, and the restore only looks the key up, so a hit downloads nothing for `npm ci` to install over.
-[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) first points Docker at [a mirror of Docker Hub](#where-ci-gets-docker-hubs-images), then installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:1.0.2` ([from the mirror](#where-ci-gets-docker-hubs-images)), retrying only that pull a handful of times, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
+[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) first points Docker at [a mirror of Docker Hub](#where-ci-gets-docker-hubs-images), then installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:1.0.2` ([from the mirror](#where-ci-gets-docker-hubs-images)) with [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh), which retries only that pull, 6 times, 10 seconds apart, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
 Its input `start`, `"true"` unless given, is `"false"` for `warm-caches` alone: the three restores then only look their key up (`lookup-only`), so a hit downloads nothing; Chromium is installed on a miss, and the system packages only on a miss too, since installing them is how [`chromium-packages.sh`](#chromiums-system-packages) makes their files and marks them fit to save, and the images' load, the registry pull, the stack and its seed are skipped, while the build of the images and the three saves run on a miss as they do on a shard.
 Each `uses:` line calls an action by its path (`./.github/actions/...`) with a `zizmor: ignore[self-repository]`: zizmor asks for GitHub's newer `$/` form, which actionlint 1.7.12, the latest, refuses.
 
@@ -379,7 +380,7 @@ Docker Hub counts an anonymous pull against the address of the runner, which a G
 Four images come from Docker Hub: `mongo:7` (the stack's and the `backend` job's), `mongo-express:1.0.2` (the stack's), `python:3.12-slim` and `node:24.22.1-alpine` (the base images of the back end's and the front end's Dockerfiles).
 The `e2e-stack` action's first step and `docker-build`'s step before its build run [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), which puts the mirror first in the daemon's `registry-mirrors` (`/etc/docker/daemon.json`, keeping what is there), restarts the daemon and fails unless `docker info` then reports the mirror, naming it in the step's log: from then on every pull and every `FROM` is asked of the mirror first, and of Docker Hub itself only when the mirror could not give the image.
 The `backend` job's `mongodb` service is the one image no step can redirect, since the runner pulls a service's image before the first step, so its `image` names the mirror (`mirror.gcr.io/library/mongo:7`).
-A pull that Docker Hub still refuses for its limit, because the mirror could not give the image, fails the stack's pull step with an annotation saying so and that nothing is wrong with the change.
+A pull that Docker Hub still refuses for its limit, because the mirror could not give the image, fails the stack's pull step, whose [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh) then annotates the run to say so and that nothing is wrong with the change, when the last try's output carries `toomanyrequests` or `429 Too Many Requests`.
 Local stacks pull from Docker Hub as they always did, `docker-compose.yml` naming `mongo:7` and `mongo-express:1.0.2`: the script rewrites a daemon's settings and is for a CI runner alone.
 `mongo-express` is pinned to 1.0.2, the release `latest` was, so no new release changes a stack unasked.
 

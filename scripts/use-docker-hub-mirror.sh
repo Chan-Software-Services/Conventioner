@@ -6,15 +6,15 @@
 # with every other job on its address and which answered a run's pulls with 429 Too Many Requests.
 #
 # Usage, on a CI runner, before the job's first pull or build:
-#     scripts/use-docker-hub-mirror.sh [mirror-url]          # default https://mirror.gcr.io
+#     scripts/use-docker-hub-mirror.sh
 #
-# The mirror is Google's public pull-through cache of Docker Hub's popular images: it needs no
-# account and no secret. The daemon asks it first for every image on Docker Hub, built from or pulled,
-# and asks Docker Hub itself only for an image the mirror cannot give. It puts the mirror first in
-# /etc/docker/daemon.json's registry-mirrors (DAEMON_JSON), keeping what else is there, restarts the
-# daemon with sudo, and fails unless the daemon then reports the mirror, since a daemon that ignored
-# it would send every pull to Docker Hub and the run would fail later, with a 429, for a reason that
-# is no longer on screen.
+# The mirror, https://mirror.gcr.io, is Google's public pull-through cache of Docker Hub's popular
+# images: it needs no account and no secret. The daemon asks it first for every image on Docker
+# Hub, built from or pulled, and asks Docker Hub itself only for an image the mirror cannot give.
+# It puts the mirror first in /etc/docker/daemon.json's registry-mirrors (DAEMON_JSON), keeping what
+# else is there, restarts the daemon with sudo, and fails unless the daemon then reports the mirror,
+# since a daemon that ignored it would send every pull to Docker Hub and the run would fail later,
+# with a 429, for a reason that is no longer on screen.
 #
 # Not for a developer's machine: it rewrites the daemon's own settings. Local stacks pull from Docker
 # Hub as they always did.
@@ -23,7 +23,7 @@
 #
 set -euo pipefail
 
-MIRROR="${1:-https://mirror.gcr.io}"
+MIRROR="https://mirror.gcr.io"
 DAEMON_JSON="${DAEMON_JSON:-/etc/docker/daemon.json}"
 
 fail() {
