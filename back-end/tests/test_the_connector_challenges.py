@@ -26,7 +26,7 @@ skip_without_real_dependencies()
 import app as app_module
 import api.markets as MarketsApi
 import sign_in_limits
-from connected_apps import config, connector, tools
+from connected_apps import config, connector, guide, tools
 from connected_apps import store as Store
 from connection_helpers import (
     API_URL, EMAIL, RESOURCE, account, connect, move_the_clock, organizer_fixture)
@@ -121,12 +121,83 @@ class TestTheSdkClientReadsTheMarkets:
         protocol, listed, result = self._list(loopback, token)
 
         assert protocol == "2026-07-28"
-        assert [tool.name for tool in listed.tools] == ["list_markets"]
+        assert [tool.name for tool in listed.tools] == [
+            "list_markets", "list_organizations", "get_market_setup", "get_application_form",
+            "get_market_counts"]
         assert not result.is_error
         (text,) = [block.text for block in result.content]
         assert json.loads(text) == {"markets": [{
-            "id": "mongo-1", "name": "Spring Fair", "organization": None,
+            "id": "market-1", "name": "Spring Fair", "organization": None,
             "phase": "draft", "marketDates": []}]}
+
+
+class TestTheServerGuidesTheAi:
+    def _answer(self, client, token, method, params=None):
+        answer = mcp(client, rpc(method, params), token)
+        assert answer.status_code == 200, answer.get_data(as_text=True)
+        return answer.get_json()["result"]
+
+    def test_the_instructions_are_served_at_discovery(self, client, token):
+        result = self._answer(client, token, "initialize", {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "a-client", "version": "1"}})
+
+        assert result["instructions"] == guide.INSTRUCTIONS
+        assert "set_up_a_market" in result["instructions"]
+        assert "planRevision or formRevision" in result["instructions"]
+
+    def test_the_prompt_is_listed_with_an_optional_market(self, client, token):
+        (prompt,) = self._answer(client, token, "prompts/list")["prompts"]
+
+        assert prompt["name"] == "set_up_a_market"
+        assert [(a["name"], a.get("required", False)) for a in prompt["arguments"]] == [
+            ("market_id", False)]
+
+    def test_the_prompt_walks_the_steps_in_the_apps_order(self, client, token):
+        got = self._answer(client, token, "prompts/get", {"name": "set_up_a_market"})
+        (message,) = got["messages"]
+        text = message["content"]["text"]
+
+        assert message["role"] == "user"
+        order = [
+            "list_organizations", "create_market", "choose_how_vendors_apply", "Dates", "Tiers",
+            "Locations", "Sections", "Prices", "save_table_types", "Your questions",
+            "save_review_highlights", "save_automatic_rejections", "whatIsLeft",
+            "open_applications", "/markets/<id>/import"]
+        places = [text.index(word) for word in order]
+        assert places == sorted(places)
+        assert "Help the organizer set up a market" in text
+
+    def test_the_prompt_says_what_the_market_guide_says(self):
+        import pathlib
+
+        market_guide = (pathlib.Path(__file__).resolve().parents[2]
+                        / "front-end/src/utils/marketGuide.ts").read_text()
+        text = guide.set_up_a_market()
+
+        for phrase in (
+                "Your form asks only the essential questions so far. Add any of your own on Your "
+                "questions, ${then} on Review setup.",
+                "Plan the market and its application form, then open applications",
+                "Plan the market, from your Google Form's responses or by hand, then import the "
+                "responses"):
+            assert phrase in market_guide, f"the market guide no longer says {phrase!r}"
+        assert "Decide what reviewers read first" in (
+            pathlib.Path(__file__).resolve().parents[1] / "guards.py").read_text()
+        for step in ("Your questions", "Review setup"):
+            assert step in market_guide and step in text
+        assert "add any of the organizer's own on Your questions, then decide what reviewers read first on Review setup" in text
+        assert "A market whose vendors apply on its page is planned with its application form, then applications are opened" in text
+        assert "planned from the form's responses or by hand, then the responses are imported" in text
+
+    def test_the_prompt_names_the_market_it_is_given(self, client, token):
+        got = self._answer(
+            client, token, "prompts/get",
+            {"name": "set_up_a_market", "arguments": {"market_id": "market-1"}})
+
+        text = got["messages"][0]["content"]["text"]
+        assert "market-1" in text
+        assert "get_market_setup" in text
 
 
 class TestAnOlderProtocolIsAnsweredAsJson:

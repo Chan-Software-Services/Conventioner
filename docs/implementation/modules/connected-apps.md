@@ -22,7 +22,7 @@ describes:
 
 An organizer connects Claude or ChatGPT to their account, signed in as themselves, through an authorization server this back end hosts for its connector.
 [`back-end/connected_apps/`](../../../back-end/connected_apps/) holds the parts of it that make a connection: what turns it on, the metadata a client reads first, the fetch of a client's own document, the authorization request with the organizer's consent, and the exchange of the code for tokens that an organizer's account events end.
-An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; [the connector](the-connector.md) is built on these files, and answers the app's tool calls.
+An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; [the connector](the-connector.md) is built on these files, and answers the app's tool calls; [a connected app acts as its organizer](../../business/rules/a-connected-app-acts-as-its-organizer.md) says what a connection may do.
 What the organizer sees is [connecting an app](../../business/flows/connecting-an-app.md), and what is kept is [the stored shapes](../data/connected-apps.md).
 
 ## The files

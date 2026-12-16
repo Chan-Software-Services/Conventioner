@@ -4,23 +4,27 @@ kind: module
 describes:
   - back-end/app.py#a_request_loader
   - back-end/connected_apps/connector.py
+  - back-end/connected_apps/guide.py
   - back-end/connected_apps/in_process.py
   - back-end/connected_apps/tools.py
   - back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py
   - back-end/tests/test_the_connector_challenges.py
   - back-end/tests/test_the_connector_is_built_once.py
+  - back-end/tests/test_the_tools_read_no_applicant.py
 ---
 
 # The connector
 
 The connector is the MCP server an organizer's AI app talks to, at `/mcp` on this back end.
 It answers the app's tool calls as the organizer who connected it, with exactly the organizer's rights, by making the app's own requests in process.
+What a connection may do is [a connected app acts as its organizer](../../business/rules/a-connected-app-acts-as-its-organizer.md).
 The connection it trusts is made by [connected apps](connected-apps.md); why a tool is a request and not a call of a service is [ADR 0054](../../adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md).
 
 ## The files
 
-- [`connector.py`](../../../back-end/connected_apps/connector.py) builds the MCP server on its first request, verifies a bearer, registers the tool table's rows, answers the challenges and serves the protected resource's metadata.
+- [`connector.py`](../../../back-end/connected_apps/connector.py) builds the MCP server on its first request, verifies a bearer, registers the tool table's rows and the guide's prompt, serves the guide's instructions, answers the challenges and serves the protected resource's metadata.
 - [`tools.py`](../../../back-end/connected_apps/tools.py) is the tool table: a row is a tool's name, what the AI is told, its scope, its annotations, the `(method, rule)` pairs of the app's routes it asks and the function that asks them and answers a projection.
+- [`guide.py`](../../../back-end/connected_apps/guide.py) is what the AI is told: the instructions the server serves at discovery, and the prompt `set_up_a_market`.
 - [`in_process.py`](../../../back-end/connected_apps/in_process.py) makes a tool's request of the app and returns its status and JSON.
 - `a_request_loader` in [`app.py`](../../../back-end/app.py) signs the connection's account in for that one request.
 - [`routes.py`](../../../back-end/connected_apps/routes.py) holds the two Flask routes: `/mcp` (GET, POST and DELETE) and `/.well-known/oauth-protected-resource/mcp`, both a 404 while the connector is off (`API_URL` unset, [the switch](connected-apps.md#the-connector-is-off-without-api_url)).
@@ -65,15 +69,28 @@ A browser's sign-in is read as before, and an old `remember_token` cookie still 
 
 ### The tools
 
-| Tool           | Scope          | Asks           | Answers                                                                                 |
-| -------------- | -------------- | -------------- | --------------------------------------------------------------------------------------- |
-| `list_markets` | `markets:read` | `GET /markets` | each market the organizer can see: `id`, `name`, `organization`, `phase`, `marketDates` |
+| Tool                   | Scope          | Asks                                        | Answers                                                                                                                                                                                                                                                               |
+| ---------------------- | -------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_markets`         | `markets:read` | `GET /markets`                              | each market the organizer can see: `id`, `name`, `organization`, `phase`, `marketDates`                                                                                                                                                                               |
+| `list_organizations`   | `markets:read` | `GET /organizations`                        | each organization: `id`, `name`, `yourRole`                                                                                                                                                                                                                           |
+| `get_market_setup`     | `markets:read` | `GET /markets/<market_id>`                  | the market's `id`, `name`, `address`, `phase`, `howVendorsApply`, its `plan` (dates, tiers, locations, sections, pricing, table types), the setup's revisions and lock reasons, `yourRefusals`, and `whatIsLeft`: the message of each blocker of opening applications |
+| `get_application_form` | `markets:read` | `GET /markets/<market_id>/application-form` | the form's `questions`, `unaskedEssentials`, `essentialQuestions`, `editable`, `lockReason` and `formRevision`                                                                                                                                                        |
+| `get_market_counts`    | `markets:read` | `GET /markets/<market_id>/stats`            | the applicants' counts (`total`, `addedByHand`, `states`, `openedAt`, `closedAt`) and the room                                                                                                                                                                        |
 
-`list_markets` names no role: the list serves none, and a test holds it so.
+`list_markets` serves the market's `id`, the one every other route accepts, and no role: the list serves none, and a test holds it so.
+`list_organizations` is the organizer's own role in each organization, and `yourRefusals` of a market lists which of its change setup, change form and move phase actions the app refuses them, read from the market's action refusals.
+
+### The guide
+
+The server's instructions, served at discovery, say that the AI acts as the signed-in organizer with exactly their rights, that it follows the prompt to set up a market, that it reads a market before changing it and sends back the `planRevision` or `formRevision` it read, and that it never asks an organizer to paste applicants' data.
+The prompt `set_up_a_market` takes an optional `market_id` and walks the steps in the app's order; with a `market_id` it begins by reading that market, and it ends by asking the organizer before `open_applications` for a form market, or by sending a Google Form market's organizer to import the responses at `/markets/<id>/import`.
+Its wording follows [the market guide](market-guide.md) for the same step, and a test reads the market guide's own text for the phrases it must keep.
 
 ## How it is tested
 
 - [`test_the_connector_challenges.py`](../../../back-end/tests/test_the_connector_challenges.py) drives `/mcp` with the SDK's own client (a loopback server, protocol `2026-07-28`) and by hand (protocol `2025-06-18`): the 401 challenges, the metadata, the 403 `insufficient_scope`, the call limit, the `Origin` 403, the 404 while the connector is off, and the 503 of a start that failed.
+  It also holds that the instructions are served at discovery, and that the prompt is listed and got with and without `market_id`.
+- [`test_the_tools_read_no_applicant.py`](../../../back-end/tests/test_the_tools_read_no_applicant.py) holds each read tool's answer: its projection for an organizer who may read, the app's own refusal for one who may not (a stranger's market is the app's 404 sentence), `whatIsLeft` equal to the blockers' messages, and that on a market with applications, example columns, an import mapping, people with access and a review team no answer holds an applicant's address, name or answer, nor a key outside its allowlist.
 - [`test_the_connector_is_built_once.py`](../../../back-end/tests/test_the_connector_is_built_once.py) holds that `import app` imports no `mcp` module, and that two first requests build one connector.
 - [`test_only_a_tool_signs_in_as_a_connected_app.py`](../../../back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py) holds the environ key, the dropped cookies and the browser's own sign-in.
 - `/mcp` and its metadata are public rows of [`test_every_route_asks.py`](../../../back-end/tests/test_every_route_asks.py): they ask for no sign-in, because the bearer is theirs.

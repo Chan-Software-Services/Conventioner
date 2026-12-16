@@ -31,16 +31,13 @@ from urllib.parse import urlsplit
 from flask import Response, jsonify, request
 
 import sign_in_limits
-from connected_apps import config, tools
+from connected_apps import config, guide, tools
 from connected_apps import store as ConnectedApps
 
 START_SECONDS = 5
 STARTING_SENTENCE = "The connector is starting. Try again."
 TOO_MANY_CALLS = "Too many requests from this app. Try again in {wait}."
 RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
-SERVER_INSTRUCTIONS = (
-    "Conventioner runs vendor markets. You act as the signed-in organizer, with exactly their "
-    "rights. Never ask the organizer to paste applicants' data.")
 
 
 class ConnectorStarting(Exception):
@@ -71,17 +68,20 @@ def get() -> Connector:
 def _build() -> Connector:
     from a2wsgi import ASGIMiddleware
     from mcp.server import MCPServer
+    from mcp.server.mcpserver.prompts import Prompt
     from mcp.server.auth.settings import AuthSettings
     from mcp.server.transport_security import TransportSecuritySettings
 
     server = MCPServer(
-        "conventioner", instructions=SERVER_INSTRUCTIONS,
+        "conventioner", instructions=guide.INSTRUCTIONS,
         auth=AuthSettings(
             issuer_url=config.issuer(), resource_server_url=config.resource(),
             required_scopes=[config.READ_SCOPE], validate_token_resource=True),
         token_verifier=_verifier())
     for tool in tools.TOOLS:
         _register(server, tool)
+    server.add_prompt(Prompt.from_function(
+        guide.set_up_a_market, name=guide.PROMPT_NAME, description=guide.PROMPT_DESCRIPTION))
     asgi = server.streamable_http_app(
         stateless_http=True, json_response=True, streamable_http_path="/mcp",
         transport_security=TransportSecuritySettings(
