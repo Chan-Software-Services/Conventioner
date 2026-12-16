@@ -31,8 +31,8 @@ since every use is a membership test against dates that came from the same plan.
 What "required" means
 ---------------------
 Requiredness is defined by what the market actually asked, and the rule for that lives where
-``CLAUDE.md`` says it lives: ``essential_fields`` is the single owner of the essential-questions
-contract, so ``asked_essential_keys`` is read from there rather than restated here. A market
+``docs/implementation/modules/essential-fields.md`` says it lives: ``essential_fields`` is the
+single owner of the essential-questions contract, so ``asked_essential_keys`` is read from there rather than restated here. A market
 offering one table type does not ask for a table-type ranking, so an empty ranking is a complete
 answer, not a missing one - and in MVP that is *every* market, since table type is stubbed to a
 single type. Requiring it unconditionally would reject every application in the product.

@@ -631,9 +631,10 @@ def _normalized_application_form(
     for the same reason: it is stamped by the first recorded applicant answer
     (``essential_fields.freeze_essential_options``) and any value in a payload is discarded.
     """
-    # A form with no custom fields is a form. AGENTS.md states the rule this used to contradict:
-    # "a form is its custom fields PLUS the essential questions the plan asks, and either half
-    # alone is a form". Refusing to persist a zero-field form meant a market whose intake is the
+    # A form with no custom fields is a form. The essential-fields node states the rule this used to
+    # contradict (docs/implementation/modules/essential-fields.md, "A form is custom fields plus
+    # asked essentials"): a form is its custom fields PLUS the essential questions the plan asks,
+    # and either half alone is a form. Refusing to persist a zero-field form meant a market whose intake is the
     # essential questions - the common case - could not record anything ABOUT its form, including
     # which questions it does not ask (E01/F06). Whether a form asks enough to open applications is
     # FormHasFieldsGuard's decision, and it counts both halves; this is not the place for a third
