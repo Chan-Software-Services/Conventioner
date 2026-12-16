@@ -81,6 +81,12 @@ const WRITES: Readonly<Record<string, Writer>> = {
   'components/DoorCodeScreen.vue': { handle: 'here' },
   'components/SignOutEverywhereDialog.vue': { handle: 'here' },
   'components/InvitationsWaiting.vue': { handle: 'here' },
+  'views/ApprovalsView.vue': {
+    handle: 'here',
+    alsoDraws: {
+      'approval-link-made': 'shows the address of a link once, and writes nothing',
+    },
+  },
 
   'components/HandOnMarketDialog.vue': { handle: ['views/ManageMarketOverlay.vue'] },
   'components/application/FollowUpDialog.vue': {

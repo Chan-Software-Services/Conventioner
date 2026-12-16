@@ -9,6 +9,8 @@ load_env_file()
 import api.users as UsersApi
 import organizer_sessions as OrganizerSessions
 import api.organizations as OrgsApi
+import api.site_admin_organizations as SiteAdminOrganizations
+import site_admin as SiteAdmin
 import api.markets as MarketsApi
 import api.layouts as LayoutsApi
 import api.placements as PlacementsApi
@@ -34,6 +36,7 @@ import api.applicants as ApplicantsApi
 import api.invitees as InviteesApi
 import api.market_actions as Actions
 import history as History
+import approval_links as ApprovalLinks
 import invitations as Invitations
 import organization_people as OrganizationPeople
 import review_team as ReviewTeam
@@ -301,6 +304,17 @@ def verify_invitation_indexes() -> None:
 verify_invitation_indexes()
 
 
+def verify_approval_link_indexes() -> None:
+    try:
+        ApprovalLinks.ensure_approval_link_indexes()
+    except (UniqueIndexError, ApprovalLinks.ApprovalLinkIndexError) as e:
+        logger.critical("Refusing to start: %s", e)
+        raise
+
+
+verify_approval_link_indexes()
+
+
 def build_lookup_indexes() -> None:
     """Index every field a document is looked up by (``lookup_indexes``), once, at boot.
 
@@ -327,52 +341,6 @@ class PublicEndpointDefenses(NamedTuple):
 
 
 def check_public_endpoint_defenses() -> PublicEndpointDefenses:
-    """Refuse to boot without the configuration this app's public surface rests on.
-
-    The signup, verification, password-reset and OTP endpoints are unauthenticated, they write to
-    the database, and they send mail from this domain. What keeps a script off them is the human
-    check's Turnstile secret; what makes the session cookie they hand back mean anything is a signing secret; what
-    decides which websites may spend that cookie against the organizer API is the browser origin
-    list; what carries every mail by which an organizer account is ever reached is a mail key, sent
-    from ``FROM_EMAIL`` with links to ``FRONTEND_URL``; what says where that session is kept at all,
-    which has no answer that is right for both a container and a serverless function, is
-    ``SESSION_TYPE``; and what decides whose address the sign-in limits count each caller by, when
-    something the deployment owns sits in front of Flask, is ``TRUSTED_PROXY_HOPS``.
-
-    Some fail *silently* when unset: the human check passes everybody, a session cookie signed with a
-    key the repository publishes is a session anyone can forge, and a credentialed CORS policy with
-    no origin list hands the organizer API to every website an organizer visits. The mail key, the
-    two mail addresses and the session backend are here for the mirror-image reason - unset, the key
-    fails *every* registration, reset and OTP with a 500 that names nothing, the addresses mail
-    links to a laptop from a sender that delivers to nobody, and the session backend sends a
-    serverless deployment looking for a disk it does not have, failing at import and naming nothing
-    either - and a variable whose absence has to be diagnosed one broken deployment at a time
-    belongs in the same refusal as the ones whose absence is never diagnosed at all. The hop count
-    is the quietest of all: unset behind a proxy, every caller in the world is counted as one
-    address, and one caller's limit is the only place it ever shows. As with the
-    market-key migration above, an unknown state is never taken for a safe one: it fails at boot,
-    naming the variables, rather than in production, naming nothing.
-
-    This is a *check*: it reads configuration and nothing else, so asking whether this deployment is
-    configured cannot change it. Installing what it found is ``configure_public_endpoint_defenses``.
-
-    Every check runs, and the refusal carries *all* of them. Stopping at the first would hand an
-    operator one variable at a time and a redeploy between each, which turns one loud failure into
-    a sequence of them and invites the third to be met by giving up. What is required is written
-    down where the promotion is - ``docs/RELEASING.md`` - because this is a boot-time contract,
-    and a deployment that has not met it does not serve the organizer app either.
-
-    This runs for *every* process, not only one that calls itself production. Conditioning it on
-    ``FLASK_ENV`` is what made the whole check dead code: the repo's own image exported
-    ``FLASK_ENV=development`` and nothing overrode it, so the deployments that most needed the
-    check were exactly the ones exempt from it. The escape hatch is opt-in and it is loud - see
-    ``utils.deployment`` - so a development machine can still boot unconfigured while a deployment
-    that forgets cannot. And the hatch, with the test switches it unlocks, is refused first on a
-    host the platform says is deployed, since there it would pass every other check by itself.
-
-    Raises:
-        PublicEndpointDefenseError: naming every variable that is missing, all at once.
-    """
     problems = []
     secret = ""
     origins: List[AllowedOrigin] = []
@@ -422,6 +390,11 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
     try:
         hops = trusted_proxy_hops()
     except TrustedProxyConfigError as e:
+        problems.append(str(e))
+
+    try:
+        SiteAdmin.site_admin_emails()
+    except SiteAdmin.SiteAdminConfigError as e:
         problems.append(str(e))
 
     if problems:
@@ -739,6 +712,53 @@ def get_organizations() -> Response:
     """Get all organizations for the current user."""
     organizations = OrgsApi.get_organizations_for_user(authenticated_email())
     return jsonify({"organizations": organizations}), 200
+
+@app.route('/site-admin/organizations', methods=['GET'])
+@login_required
+def site_admin_organizations() -> Response:
+    return jsonify({
+        "organizations": SiteAdminOrganizations.list_organizations(authenticated_email())}), 200
+
+@app.route('/site-admin/organizations/<org_id>/approval', methods=['PUT'])
+@login_required
+def approve_organization(org_id: str) -> Response:
+    return jsonify(SiteAdminOrganizations.approve(authenticated_email(), org_id)), 200
+
+@app.route('/site-admin/organizations/<org_id>/approval', methods=['DELETE'])
+@login_required
+def revoke_organization_approval(org_id: str) -> Response:
+    return jsonify(SiteAdminOrganizations.revoke(authenticated_email(), org_id)), 200
+
+@app.route('/site-admin/approval-links', methods=['POST'])
+@login_required
+def make_approval_link() -> Response:
+    return jsonify({"link": ApprovalLinks.make(authenticated_email())}), 201
+
+@app.route('/site-admin/approval-links', methods=['GET'])
+@login_required
+def list_approval_links() -> Response:
+    return jsonify({"links": ApprovalLinks.list_waiting(authenticated_email())}), 200
+
+@app.route('/site-admin/approval-links/<link_id>', methods=['DELETE'])
+@login_required
+def withdraw_approval_link(link_id: str) -> Response:
+    ApprovalLinks.withdraw(authenticated_email(), link_id)
+    return jsonify({"message": "Approval link withdrawn"}), 200
+
+@app.route('/approval-links/read', methods=['POST'])
+@login_required
+def read_approval_link() -> Response:
+    data = json_object(required=True)
+    return jsonify(ApprovalLinks.read(string_field(data, 'token'), authenticated_email())), 200
+
+@app.route('/approval-links/redeem', methods=['POST'])
+@login_required
+def redeem_approval_link() -> Response:
+    data = json_object(required=True)
+    return jsonify(ApprovalLinks.redeem(
+        string_field(data, 'token'), authenticated_email(),
+        organization_id=string_field(data, 'organizationId'),
+        organization_name=string_field(data, 'organizationName'))), 200
 
 @app.route('/organizations', methods=['POST'])
 @login_required

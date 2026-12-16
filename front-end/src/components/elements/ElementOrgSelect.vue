@@ -35,7 +35,7 @@ async function loadOrganizations() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    organizations.value = await fetchOrganizations();
+    organizations.value = (await fetchOrganizations()).filter((org) => org.approved);
   } catch (err) {
     errorMessage.value = getApiErrorMessage(err, 'The organizations could not be loaded.');
     organizations.value = [];

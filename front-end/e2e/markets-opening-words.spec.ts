@@ -1,5 +1,6 @@
 import type { APIRequestContext, Locator, Page, Route } from '@playwright/test';
 import { test, expect, BACKEND_URL, LoginPage, ManageMarketPage } from './fixtures';
+import { approveOrganization } from './helpers/approveOrganization';
 import { mongoEval } from './helpers/mongo';
 import { loginViaApi } from './helpers/seeds';
 import { marketSetupPath } from './helpers/marketScreens';
@@ -66,6 +67,7 @@ async function organizerWith(page: Page, request: APIRequestContext, names: stri
   });
   expect(res.ok(), await res.text()).toBe(true);
   const { organization_id: organizationId } = (await res.json()) as { organization_id: string };
+  await approveOrganization(organizationId);
   const markets: { id: string; name: string }[] = [];
   for (const words of names) {
     // A market's address is its name, and addresses are shared across the stack.

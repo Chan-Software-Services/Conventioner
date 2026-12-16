@@ -1,34 +1,3 @@
-/**
- * The organization's own words (E40/F02/S01): its name, its people, its markets coming and going,
- * its floorplan templates, and its default permission table, which Manage organization reads.
- *
- * Reads:
- * - `change-organization/renamed`
- * - `manage-organization-admins/role_given`, said as accepted when given by an invitation
- * - `manage-organization-admins/role_changed`, the same: a member who accepts an admin invitation
- * - `manage-organization-admins/role_taken`
- * - `manage-organization-admins/invited`
- * - `manage-organization-admins/invitation_withdrawn`
- * - `manage-organization-admins/invitation_declined`
- * - `manage-organization-members/role_given`, said as accepted when given by an invitation
- * - `manage-organization-members/role_taken`
- * - `manage-organization-members/invited`
- * - `manage-organization-members/invitation_withdrawn`
- * - `manage-organization-members/invitation_declined`
- * - `transfer-organization/`
- * - `create-market/`
- * - `delete-market/`
- * - `manage-floorplan-templates/template_added`
- * - `manage-floorplan-templates/template_changed`
- * - `manage-floorplan-templates/template_removed`
- * - `manage-floorplan-templates/template_moved_out`
- * - `manage-floorplan-templates/template_moved_in`
- * - `change-the-default/permission_set`
- * - `change-the-default/permission_reset`
- * - `change-the-default/permission_table_reset`, its sentence and its rows
- *
- * Words the stored values `table_types` and `aisles` for `fieldValue`.
- */
 import { getRoleDisplayName } from '@/utils/permissions';
 import {
   asDetail,
@@ -54,7 +23,34 @@ const AISLES: Array<[string, string]> = [
   ['walkwayWidthMm', 'walkway'],
 ];
 
+const APPROVED_WITHOUT_ACTOR: Record<string, string> = {
+  site_admin: 'Conventioner approved the organization to create markets',
+  created_by_site_admin: 'Conventioner approved the organization as it was made',
+  existing: 'The organization was approved to create markets when approvals began',
+  operator: 'Conventioner approved the organization for its test markets',
+};
+
 export const readers: HistoryReaders = {
+  'approve-organization/approved': {
+    parts(entry, context) {
+      const { actor, text, detail } = sentence(entry, context);
+      const via = str(detail.via);
+      if (via === 'link' && entry.actor) {
+        return [actor, text('approved the organization to create markets with an approval link')];
+      }
+      return [
+        text(
+          APPROVED_WITHOUT_ACTOR[via] ?? 'Conventioner approved the organization to create markets',
+        ),
+      ];
+    },
+  },
+  'approve-organization/revoked': {
+    parts(entry, context) {
+      const { text } = sentence(entry, context);
+      return [text("Conventioner withdrew the organization's approval to create markets")];
+    },
+  },
   'change-organization/renamed': {
     parts(entry, context) {
       const { actor, text, before, after } = sentence(entry, context);

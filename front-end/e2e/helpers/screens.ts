@@ -25,6 +25,7 @@ import {
   type TheScreensSeed,
 } from './seedTheScreens';
 import { settle } from './settle';
+import { makeApprovalLink, tokenOf } from './approvalLink';
 
 /**
  * Every screen and deliberate state of the app, walked once by the screen sweeps
@@ -51,29 +52,18 @@ export const PHONE: Size = { width: 390, height: 844 };
 /** The sizes each kind of screen ships at: an organizer works at a desk; the rest may be a phone. */
 const ORGANIZER = [DESKTOP, LAPTOP];
 const PUBLIC = [DESKTOP, PHONE];
-/**
- * A route with `meta.fitsAPhone`: an organizer's that works on a phone too, with the dialogs, menus
- * and drawers that open over it. One place a line, each with the work that brought it:
- *
- * - the door (E29/F01);
- * - Tools, and the Discord return page;
- * - `/markets`, where signing in lands (T142);
- * - the Assignments page (T142), so "Change assignment" at the door lands on a page that fits the
- *   phone it was tapped on;
- * - Organizations (T148);
- * - Invitations (T538), answered from the email on whatever is to hand;
- * - Vendors (T180), with its drawer and dialogs, so a vendor is looked up and corrected at the door;
- * - Payments (T180), so who still owes is read at the door;
- * - the Applications page (T180), the one page of Market Setup's view that fits, both its views,
- *   its drawer and dialogs, so a late application is decided, the review dealt and a vendor's
- *   answer corrected from a phone;
- * - Stats (T180), so how the day stands is read at the market;
- * - a location's layout (T257), read at the venue, pinched and tapped, and edited at a desk.
- */
 const FITS_A_PHONE = [DESKTOP, LAPTOP, PHONE];
 
 /** Who is signed in to see a screen. */
-export type Who = 'organizer' | 'editor' | 'no organization' | 'invitee' | 'applicant' | 'nobody';
+export type Who =
+  | 'organizer'
+  | 'editor'
+  | 'no organization'
+  | 'approved newcomer'
+  | 'invitee'
+  | 'club'
+  | 'applicant'
+  | 'nobody';
 
 export interface Screen {
   name: string;
@@ -754,6 +744,70 @@ export const SCREEN_GROUPS = {
       who: 'organizer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/invitations'), 'invitations-none'),
+    },
+    {
+      name: 'the approvals',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approvals'), 'approval-revoke'),
+    },
+    {
+      name: 'the approvals, a link made',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approvals'), 'approval-revoke', [
+        'approval-link-make',
+        'approval-link-url',
+      ]),
+    },
+    {
+      name: 'the approvals, asked to revoke',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approvals'), 'approval-revoke', [
+        'approval-revoke',
+        'revoke-approval-window',
+      ]),
+    },
+    {
+      name: 'the approvals, a link waiting, asked to withdraw',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: async (page, seed) => {
+        await makeApprovalLink();
+        await at(fixed('/organizations/approvals'), 'approval-link-row', [
+          'approval-link-withdraw',
+          'withdraw-link-window',
+        ])(page, seed);
+      },
+    },
+    {
+      name: 'the approval link, none in the address',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approval'), 'approval-link-no-token'),
+    },
+    {
+      name: 'the approval link, signed out',
+      who: 'nobody',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approval#a-link-nobody-made'), 'approval-link-signed-out'),
+    },
+    {
+      name: 'the approval link, ended',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/organizations/approval#a-link-nobody-made'), 'approval-link-ended'),
+    },
+    {
+      name: 'the approval link, choosing an organization',
+      who: 'club',
+      sizes: FITS_A_PHONE,
+      open: async (page) => {
+        const link = await makeApprovalLink();
+        await page.goto(`/organizations/approval${tokenOf(link)}`);
+        await visible(page, 'approval-link-form');
+      },
     },
     {
       // Someone with no market yet whom two invitations wait for: the line above the first-time
@@ -1880,7 +1934,7 @@ export const SCREEN_GROUPS = {
     // The first thing a new organizer sees, and nothing on it is seeded.
     {
       name: 'the markets list, with no market',
-      who: 'no organization',
+      who: 'approved newcomer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/markets'), 'markets-no-market-yet'),
     },
@@ -2308,6 +2362,8 @@ export async function signIn(page: Page, who: Who, seed: TheScreensSeed): Promis
     editor: SCREENS_EDITOR,
     'no organization': NO_ORG_USER,
     invitee: SCREENS_INVITEE,
+    club: seed.approvalClub,
+    'approved newcomer': seed.approvedNewcomer,
   }[who];
   // At the page's own address for the API (`APP_API`), as its sign-in page would sign in.
   await loginViaApi(page.request, APP_API, user.email, user.password);

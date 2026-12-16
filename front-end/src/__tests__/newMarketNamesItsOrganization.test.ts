@@ -21,8 +21,8 @@ vi.mock('@/utils/organizations', async (importOriginal) => ({
 
 import NewMarketOverlay from '@/views/NewMarketOverlay.vue';
 
-const ONE = { id: 'org-1', name: 'Example Collective' };
-const ANOTHER = { id: 'org-2', name: 'Harbour Makers' };
+const ONE = { id: 'org-1', name: 'Example Collective', approved: true };
+const ANOTHER = { id: 'org-2', name: 'Harbour Makers', approved: true };
 
 async function openWith(...organizations: (typeof ONE)[]) {
   fetchOrganizations.mockResolvedValue(organizations);

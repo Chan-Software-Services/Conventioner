@@ -31,6 +31,7 @@ import IconMenu from '@/components/icons/IconMenu.vue';
 import { currentPlace, standsApart, vendorLinkFor, type AppPlace } from '@/utils/currentPlace';
 import { vendorPagePath } from '@/utils/market';
 import { signOut } from '@/utils/sessionEnded';
+import { siteAdmin } from '@/utils/siteAdmin';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 import { useFocusGoesBack } from '@/utils/useFocusGoesBack';
 import { useInertBehind } from '@/utils/useInertBehind';
@@ -39,6 +40,11 @@ const PLACES: readonly { place: AppPlace; to: string; label: string }[] = [
   { place: 'markets', to: '/markets', label: 'Markets' },
   { place: 'organizations', to: '/organizations', label: 'Organizations' },
 ];
+const APPROVALS: { place: AppPlace; to: string; label: string } = {
+  place: 'approvals',
+  to: '/organizations/approvals',
+  label: 'Approvals',
+};
 const CHANGE_PASSWORD = '/reset-password-request';
 const ACCOUNT_ITEMS = [
   { id: 'change-password', label: 'Change password' },
@@ -51,6 +57,7 @@ const router = useRouter();
 const user = inject<Ref<string | null>>('user', ref(null));
 
 const here = computed(() => currentPlace(route));
+const places = computed(() => (siteAdmin.value ? [...PLACES, APPROVALS] : PLACES));
 /** The organizer the bar is for: none on a vendor's page, which stands apart from the app. */
 const organizer = computed(() => (standsApart(route) ? null : user.value));
 
@@ -151,7 +158,7 @@ onUnmounted(stopWatchingTheWindow);
         </RouterLink>
         <nav class="app-bar-links" aria-label="Main">
           <RouterLink
-            v-for="{ place, to, label } in PLACES"
+            v-for="{ place, to, label } in places"
             :key="place"
             :to="to"
             class="app-bar-link"
@@ -213,7 +220,7 @@ onUnmounted(stopWatchingTheWindow);
           <div class="app-bar-sheet-rows">
             <nav aria-label="Main">
               <RouterLink
-                v-for="{ place, to, label } in PLACES"
+                v-for="{ place, to, label } in places"
                 :key="place"
                 :to="to"
                 class="app-bar-sheet-row"

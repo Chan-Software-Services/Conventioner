@@ -91,7 +91,8 @@ def an_organization(**overrides):
 
 
 def organization_with(monkeypatch, **overrides):
-    return install_organizations(monkeypatch, FakeOrganizations(an_organization(**overrides)))
+    return install_organizations(
+        monkeypatch, FakeOrganizations(an_organization(**overrides), approved=False))
 
 
 @pytest.fixture

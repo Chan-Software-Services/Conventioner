@@ -85,6 +85,7 @@ function org(table: PermissionTableRow[], userRole: OrganizationRoleType): Organ
     memberPeople: [{ userId: 'user-member', email: 'member@ember.test' }],
     marketCount: 0,
     marketsWithOwnRole: {},
+    approved: true,
     userRole,
     defaultPermissionTable: table,
   };

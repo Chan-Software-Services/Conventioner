@@ -17,7 +17,14 @@ import { createPinia, setActivePinia } from 'pinia';
 const post = vi.fn();
 vi.mock('axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('axios')>();
-  return { ...actual, default: { ...actual.default, post: (...a: unknown[]) => post(...a) } };
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      post: (...a: unknown[]) => post(...a),
+      get: async () => ({ data: { siteAdmin: false } }),
+    },
+  };
 });
 
 import LoginView from '@/views/LoginView.vue';

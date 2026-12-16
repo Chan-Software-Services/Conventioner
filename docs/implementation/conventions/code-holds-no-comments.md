@@ -10,7 +10,7 @@ describes:
 
 **Code holds no comments, docstrings and tests included, and CI and the gate fail a file that holds more than its line in `comment-check-baseline.json`.**
 A comment repeats the code, goes stale without failing anything, lets a hack stand so that it spreads, or records a decision where only a reader of that one line meets it.
-[ADR 0052](../../adr/0052-code-holds-no-comments.md) records why, and what was rejected.
+[ADR 0053](../../adr/0053-code-holds-no-comments.md) records why, and what was rejected.
 The check is agent-team's `comment-check`, held to Conventioner's code by [`comment-check.toml`](../../../comment-check.toml) and proved by [`scripts/tests/test_comment_check.py`](../../../scripts/tests/test_comment_check.py).
 
 ## What counts

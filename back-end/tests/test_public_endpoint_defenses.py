@@ -83,7 +83,7 @@ def deployed(monkeypatch):
     variable meets; the tests of that refusal set one themselves.
     """
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR, raising=False)
-    for variable in (*ALL_VARS, *PLATFORM_SIGNALS, *LOCAL_SWITCHES):
+    for variable in (*ALL_VARS, *PLATFORM_SIGNALS, *LOCAL_SWITCHES, "SITE_ADMIN_EMAILS"):
         monkeypatch.delenv(variable, raising=False)
 
 
@@ -576,3 +576,28 @@ def test_under_the_hatch_a_set_mail_variable_is_used_as_given(local_machine, mon
     app_module.check_public_endpoint_defenses()
 
     assert (frontend_url(), from_email()) == ("http://127.0.0.1:5174", "onboarding@resend.dev")
+
+
+def test_a_site_admin_entry_that_is_not_an_address_does_not_serve_and_is_named_by_position(
+    configured, monkeypatch,
+):
+    monkeypatch.setenv("SITE_ADMIN_EMAILS", "admin@example.com, not-an-address-xyz")
+
+    with pytest.raises(app_module.PublicEndpointDefenseError) as exc:
+        app_module.check_public_endpoint_defenses()
+
+    message = str(exc.value)
+    assert "SITE_ADMIN_EMAILS" in message
+    assert "position 2" in message
+    assert "not-an-address-xyz" not in message
+    assert "admin@example.com" not in message
+
+
+@pytest.mark.parametrize("value", [None, "", " , ", "Admin@Example.com , other@example.com"])
+def test_the_site_admin_list_is_optional(configured, monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv("SITE_ADMIN_EMAILS", raising=False)
+    else:
+        monkeypatch.setenv("SITE_ADMIN_EMAILS", value)
+
+    app_module.check_public_endpoint_defenses()

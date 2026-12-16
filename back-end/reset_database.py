@@ -43,6 +43,7 @@ APP_COLLECTIONS = (
     'payments',
     'amounts_owed',
     'invitations',
+    'approval_links',
 )
 
 # GridFS buckets, which are a pair of collections each and are not listed above.

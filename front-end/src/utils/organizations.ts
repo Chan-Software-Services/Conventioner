@@ -20,6 +20,7 @@ export type RawOrganization = {
   defaultPermissionTable?: PermissionTableRow[];
   marketCount: number;
   marketsWithOwnRole: Record<string, number>;
+  approved?: boolean;
 };
 
 export function parseOrgFromApi(org: RawOrganization): Organization {
@@ -35,6 +36,7 @@ export function parseOrgFromApi(org: RawOrganization): Organization {
     defaultPermissionTable: org.defaultPermissionTable,
     marketCount: org.marketCount,
     marketsWithOwnRole: org.marketsWithOwnRole,
+    approved: org.approved === true,
   };
 }
 

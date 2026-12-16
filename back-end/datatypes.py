@@ -905,6 +905,13 @@ def organization_people_of(document: Dict[str, Any]) -> Dict[str, Any]:
     return people if isinstance(people, dict) else {}
 
 
+class OrganizationApproval(BaseModel):
+    at: str
+    by: Optional[str] = None
+    via: str
+    link_id: Optional[str] = None
+
+
 class Organization(BaseModel):
     id: str  # UUID, immutable primary key
     name: str
@@ -914,6 +921,7 @@ class Organization(BaseModel):
     people: Dict[str, OrganizationRole]
     markets: List[str]  # List of market ids
     theme: Optional[ThemeObject] = None  # Organization theming
+    approval: Optional[OrganizationApproval] = None
 
     @model_validator(mode='after')
     def validate_single_owner(self):

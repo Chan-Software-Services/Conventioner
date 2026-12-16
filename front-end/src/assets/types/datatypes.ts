@@ -535,6 +535,7 @@ export interface Organization {
   /** For each admin and member who holds a role of their own on some of its markets, how many:
    *  removing them from it leaves those. */
   marketsWithOwnRole: Record<string, number>;
+  approved: boolean;
 }
 
 /**

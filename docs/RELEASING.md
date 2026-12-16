@@ -10,6 +10,7 @@ describes:
   - back-end/migrations/check_vendor_day_duplicates.py
   - back-end/migrations/create_applications_collection.py
   - back-end/migrations/migrate_application_status.py
+  - back-end/migrations/migrate_approve_existing_organizations.py
   - back-end/migrations/migrate_assignment_state.py
   - back-end/migrations/migrate_business_name.py
   - back-end/migrations/migrate_drop_account_organizations.py
@@ -22,6 +23,7 @@ describes:
   - back-end/migrations/migrate_retire_old_sign_in_fields.py
   - back-end/migrations/migrate_to_one_stage.py
   - back-end/migrations/migrate_user_emails.py
+  - back-end/site_admin.py
   - front-end/vite.config.ts#assertApiHost
   - front-end/vite.config.ts#assertHumanCheckSiteKey
   - front-end/vite.config.ts#assertNoLocalHatchOnVercel
@@ -379,6 +381,16 @@ A heading that holds an email, link, handle or phone number is not sent.
 The upload step tells the organizer this in one line, shown only when the key is set.
 A failure, a rate limit or a wait past 5 seconds leaves the rules' answer, marked "Couldn't reach TypeSafe".
 
+### Optional: the site admin
+
+| Variable            | What it is                                                                                                                                                                                                                                                                                    | What an unset value does                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_ADMIN_EMAILS` | The addresses of Conventioner's site admin, separated by commas, each compared as an account's address is (capitals and spaces change nothing). The site admin approves the organizations that may create markets ([organization approval](implementation/modules/organization-approval.md)). | Nobody is the site admin: every `/site-admin/` route refuses everyone, and no organization is approved but by the migration below. |
+
+It is read by [`site_admin.py`](../back-end/site_admin.py) and is not a boot requirement when unset, since unset fails closed.
+A value with an entry that is not an address refuses the boot, naming the entry's position and never its text.
+**Daniel's step, before the first deploy that carries approval:** set it in the back-end Vercel project to their own address, then run [`migrate_approve_existing_organizations.py`](#migrate_approve_existing_organizationspy) before the deploy.
+
 ### Optional: error tracking
 
 | Variable          | What it is                                                                                                                                                                                                       | What an unset value does                                                                              |
@@ -426,6 +438,7 @@ python migrations/migrate_is_draft_consistency.py     # makes `isDraft` agree wi
 python migrations/create_applications_collection.py   # creates the applications collection and its indexes
 python migrations/migrate_user_emails.py              # stores every account address lowercased; stops and names (by id) accounts that share one
 python migrations/check_vendor_day_duplicates.py      # reads only: names (by market, date and record id) any vendor's day held by two records
+python migrations/migrate_approve_existing_organizations.py  # BEFORE the deploy, `--dry-run` first: approves every live organization, so each can create markets once the deploy gates market creation on approval
 python migrations/migrate_placement_history.py        # AFTER the deploy, whenever: moves the placement history into the market's history
 python migrations/migrate_to_one_stage.py             # AFTER the deploy, whenever: moves the three old stage phases into `applications`
 python migrations/migrate_layouts.py                  # AFTER the deploy, whenever: ids on every section and location, the beta's floorplans and their images removed
@@ -478,6 +491,21 @@ The script reads every collection in `unique_indexes.VENDOR_DAY_INDEXES`, each o
 The script writes nothing: it prints each such vendor's day by market id, date and record id, never by address, and exits 1 when there is any; resolving one is [OPERATIONS.md's](OPERATIONS.md#when-the-back-end-refuses-to-boot).
 Daniel runs it through an ops session, with the production address passed inline: `MONGODB_URI='<URI>' .venv/bin/python migrations/check_vendor_day_duplicates.py`.
 The merge does not wait on it; the promotion does.
+
+### `migrate_approve_existing_organizations.py`
+
+The release that gates market creation on an organization's approval ([ADR 0052](adr/0052-only-an-approved-organization-creates-markets.md)) refuses a market in every organization that holds no `approval`, so every organization that exists today would stop creating markets the moment it is live.
+[`migrate_approve_existing_organizations.py`](../back-end/migrations/migrate_approve_existing_organizations.py) approves each live organization with none, `via: existing`, one conditional write and one history entry each.
+Run it with `--dry-run`, which lists the count and the ids and never a name, then without.
+It runs once: a completed run records its marker in `schema_migrations`, and a second run finds the marker and changes nothing, so an organization the site admin revoked since is never approved again.
+
+It runs **before** the deploy, never after, for two reasons:
+
+- The build before the deploy ignores the field: its `Organization` ignores unknown fields and every organization write is a `$set` of named fields, so approving early changes nothing there.
+- Run after the deploy, it would also approve every organization a stranger made after the gate began, which is the very thing the gate is for.
+
+An organization created between the migration and the deploy is not approved: it shows on the site admin's Approvals page, and Daniel approves it by hand.
+A rollback needs nothing undone: the build before the deploy ignores `approval`.
 
 ### `migrate_placement_history.py`
 

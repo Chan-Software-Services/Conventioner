@@ -17,7 +17,6 @@ const box = async (locator: Locator) => {
   return b;
 };
 
-/** The sheet's rows a person presses, the places, Change password, Sign out and Sign out everywhere. */
 const openTheSheet = async (page: Page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/markets');
@@ -38,7 +37,7 @@ test('every row of the sheet is one shape, Sign out and Sign out everywhere incl
       return { x: Math.round(box.x), width: Math.round(box.width), height: Math.round(box.height) };
     }),
   );
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(6);
   for (const key of ['x', 'width', 'height'] as const) {
     expect(new Set(rows.map((row) => row[key])).size, `${key}: ${JSON.stringify(rows)}`).toBe(1);
   }

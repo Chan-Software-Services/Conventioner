@@ -709,6 +709,9 @@ TEMPLATE_MOVED_IN = "template_moved_in"
 #: ``permission_reset``, or every row reset, ``permission_table_reset``, each with the subject and
 #: detail a market's table records (E39/F02/S01).
 CHANGE_THE_DEFAULT = "change-the-default"
+APPROVE_ORGANIZATION = "approve-organization"
+APPROVED = "approved"
+REVOKED = "revoked"
 
 
 def record_for_organization(

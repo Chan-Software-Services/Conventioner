@@ -33,6 +33,9 @@ const organizations = ref<Organization[]>([]);
 /** False while they are loading, or when they failed to: an organization filter cannot then be
  * told from a stale one, so the address's is kept rather than dropped (see `queryFromAddress`). */
 const organizationsLoaded = ref(false);
+const mayCreateMarkets = computed(
+  () => !organizationsLoaded.value || organizations.value.some((org) => org.approved),
+);
 const organizationIds = computed(() => organizations.value.map((org) => org.id));
 /** The viewer's calendar day, re-read on every load, which splits upcoming markets from past. */
 const today = ref(localToday());
@@ -251,7 +254,12 @@ function handleNewClose() {
   <div class="markets-view">
     <div class="header">
       <h1>Markets</h1>
-      <button class="new-market-button" @click="newOpen = true" data-testid="markets-create-button">
+      <button
+        v-if="mayCreateMarkets"
+        class="new-market-button"
+        @click="newOpen = true"
+        data-testid="markets-create-button"
+      >
         New market
       </button>
     </div>
@@ -264,6 +272,9 @@ function handleNewClose() {
       >
         {{ waitingLine(invitationsWaiting) }}
         <RouterLink to="/invitations">See invitations</RouterLink>
+      </p>
+      <p v-if="!mayCreateMarkets" class="note opening-line" data-testid="markets-only-approved">
+        Only approved organizations create markets.
       </p>
       <!-- With the list, so nothing moves when the answer lands; the finder arrives under it. -->
       <p v-if="goneNote" class="note opening-line" data-testid="markets-last-market-gone">
@@ -299,7 +310,7 @@ function handleNewClose() {
       />
       <!-- "New market" in the header is the step this names, so it carries no button of its own. -->
       <p
-        v-else-if="markets.length === 0 && !hadAMarket"
+        v-else-if="markets.length === 0 && !hadAMarket && mayCreateMarkets"
         class="note"
         data-testid="markets-no-market-yet"
       >
@@ -308,7 +319,7 @@ function handleNewClose() {
         first.
       </p>
       <p
-        v-else-if="markets.length === 0 && !rememberedIsGone"
+        v-else-if="markets.length === 0 && !rememberedIsGone && hadAMarket"
         class="empty-state"
         data-testid="markets-empty"
       >

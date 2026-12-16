@@ -572,6 +572,12 @@ To walk it locally, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCOR
 In the Developer Portal, add `http://127.0.0.1:5173/discord/connected` to the application's OAuth2 redirects, and switch on "Requires OAuth2 Code Grant" on the Bot page.
 Without an application of your own, `DISCORD_FAKE=true` answers for Discord from fake servers written to the database ([a fake Discord](TESTING.md#a-fake-discord)); a worktree's stack sets it unless you pass `DISCORD_FAKE=false`, which you must to use the values above there.
 
+### The site admin (Local Stacks)
+
+`docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the account `seed_fixture.sh` makes, so on a local stack that account approves organizations (Approvals in its app bar) and an organization it makes is approved as it is made.
+Only an approved organization creates markets, so to walk the app as another account, sign in as `e2e@example.com` and approve its organization first.
+Set `SITE_ADMIN_EMAILS` in the root `.env` to name your own address instead ([security invariants](implementation/conventions/security-invariants.md)).
+
 ### Error Tracking (Off Locally)
 
 The back end and the front end send their errors to Sentry only with a DSN ([error tracking](implementation/modules/error-tracking.md)).

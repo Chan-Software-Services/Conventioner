@@ -2,6 +2,7 @@ import type { Router } from 'vue-router';
 import { useMarketStore } from '@/stores/market';
 import { api, getApiErrorStatus, onSessionEnded } from '@/utils/api';
 import { loginAddress } from '@/utils/signInNext';
+import { siteAdmin } from '@/utils/siteAdmin';
 
 /**
  * Forget what this browser holds of a session: `localStorage`, the stored user with it, and the open
@@ -10,6 +11,7 @@ import { loginAddress } from '@/utils/signInNext';
  */
 export function forgetTheSession(): void {
   localStorage.clear();
+  siteAdmin.value = false;
   useMarketStore().clear();
   window.dispatchEvent(new StorageEvent('storage', { key: null }));
 }

@@ -90,6 +90,10 @@ services:
       # DISCORD_FAKE=true answers for Discord from the fake servers in the database instead
       # (back-end/discord_fake.py), honoured only under the escape hatch above; the E2E sets it.
       - DISCORD_FAKE=${DISCORD_FAKE:-}
+      # The site admin: the one address that approves organizations (back-end/site_admin.py). The
+      # E2E fixture organizer, so the seed's organization and every one a spec makes as TEST_USER
+      # is approved as it is made. A local stack's default only: a deployment sets its own.
+      - SITE_ADMIN_EMAILS=${SITE_ADMIN_EMAILS:-e2e@example.com}
     # 5001, not Flask's 5000: docs/TESTING.md ("Testing gotchas") says why.
     ports:
       - "127.0.0.1:5001:5001"

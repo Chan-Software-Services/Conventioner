@@ -1399,6 +1399,7 @@ def market_records(monkeypatch):
         return None
     import api.applicant_auth as ApplicantAuth
     import api.attendance as AttendanceApi
+    import approval_links as ApprovalLinks
     import deletion_trail as DeletionTrail
     import history as History
     import invitations as Invitations
@@ -1408,7 +1409,7 @@ def market_records(monkeypatch):
     import vendor_notes as VendorNotes
 
     fakes = SimpleNamespace(
-        invitations=FakeApplicationsCollection(),
+        invitations=FakeApplicationsCollection(), approval_links=FakeApplicationsCollection(),
         attendance=FakeApplicationsCollection(), challenges=FakeApplicationsCollection(),
         remembered=FakeApplicationsCollection(),
         history=FakeApplicationsCollection(), notes=FakeApplicationsCollection(),
@@ -1417,9 +1418,8 @@ def market_records(monkeypatch):
         # Not a market's record but what outlives one: an organization's deletion asks it first.
         trail=FakeApplicationsCollection(),
     )
-    # The boot builds these four's unique indexes (T270, T538), so a test that runs app.py afresh
-    # builds against them: none stands yet.
-    for built_at_boot in (fakes.attendance, fakes.payments, fakes.amounts_owed, fakes.invitations):
+    for built_at_boot in (fakes.attendance, fakes.payments, fakes.amounts_owed, fakes.invitations,
+                          fakes.approval_links):
         built_at_boot.index_information = lambda: {}
     monkeypatch.setattr(GridfsService, "_fs", fakes.images)
     monkeypatch.setattr(Payments, "payments_collection", fakes.payments)
@@ -1430,6 +1430,7 @@ def market_records(monkeypatch):
     monkeypatch.setattr(RememberedSignIns, "remembered_collection", fakes.remembered)
     monkeypatch.setattr(History, "history_collection", fakes.history)
     monkeypatch.setattr(Invitations, "invitations_collection", fakes.invitations)
+    monkeypatch.setattr(ApprovalLinks, "approval_links_collection", fakes.approval_links)
     monkeypatch.setattr(History, "legacy_placement_collection", fakes.placement_history)
     monkeypatch.setattr(DeletionTrail, "deletion_trail_collection", fakes.trail)
     return fakes
@@ -1620,8 +1621,12 @@ class FakeOrganizations:
     stored. ``writes`` holds every filter and update it was sent, in order.
     """
 
-    def __init__(self, *docs):
+    def __init__(self, *docs, approved=True):
         self.docs = [copy.deepcopy(dict(doc)) for doc in docs]
+        if approved:
+            for doc in self.docs:
+                doc.setdefault("approval", {
+                    "at": "2026-01-01T00:00:00+00:00", "by": None, "via": "existing"})
         self.queries = []
         self.writes = []
         self.before_write = None
@@ -1688,12 +1693,11 @@ class FakeOrganizations:
 
 
 def install_organizations(monkeypatch, organizations):
-    """Make ``organizations`` (a ``FakeOrganizations``) the organizations collection for every
-    reader and for ``organization_people``, the one writer. Answers ``organizations``."""
     import api.organizations as OrgsApi
+    import organization_approval as OrganizationApproval
     import organization_people as OrganizationPeople
 
-    for module in (OrgsApi, OrganizationPeople):
+    for module in (OrgsApi, OrganizationPeople, OrganizationApproval):
         monkeypatch.setattr(module, "organizations_collection", organizations)
     return organizations
 
@@ -1826,6 +1830,12 @@ if not STUBBED_MODULES:
     _invitations_fake = FakeApplicationsCollection()
     _invitations_fake.index_information = lambda: {}
     _stand_in(_invitations_module, "invitations_collection", _invitations_fake)
+
+    import approval_links as _approval_links_module
+
+    _approval_links_fake = FakeApplicationsCollection()
+    _approval_links_fake.index_information = lambda: {}
+    _stand_in(_approval_links_module, "approval_links_collection", _approval_links_fake)
 
 
 def a_solver_vendor(application_id: str = "app-1", **overrides):

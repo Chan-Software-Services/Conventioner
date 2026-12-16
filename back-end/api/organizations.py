@@ -4,6 +4,7 @@ Organization API functions for CRUD operations and role management.
 import uuid
 from collections import Counter
 from typing import Optional, Dict, Any, Iterable, List, Tuple
+from pymongo.errors import DuplicateKeyError
 from pymongo.results import UpdateResult, DeleteResult
 import api.market_actions as Actions
 from assignment.utils import convert_keys_to_camel_case
@@ -25,7 +26,9 @@ import deletion_trail as DeletionTrail
 import history as History
 import invitations as Invitations
 import market_deletion as MarketDeletion
+import organization_approval as OrganizationApproval
 import organization_people as OrganizationPeople
+import site_admin as SiteAdmin
 import phase_record as PhaseRecord
 import api.attendance as AttendanceApi
 import api.users as UsersApi
@@ -53,15 +56,23 @@ def _refuse_a_name_you_already_hold(
             raise ConflictError(f'You already belong to an organization named "{org["name"]}".')
 
 
-def create_organization(owner_email: str, name: str) -> str:
-    """Create a new organization, refused when another of the owner's has the name."""
+def judged_new_name(owner_id: str, name: Any) -> str:
+    trimmed = name.strip() if isinstance(name, str) else ""
+    if not trimmed:
+        raise BadRequestError("Organization name required")
+    _refuse_a_name_you_already_hold(owner_id, trimmed)
+    return trimmed
+
+
+def create_organization(owner_email: str, name: str, org_id: Optional[str] = None) -> str:
     owner = UsersApi.get_user(owner_email)
     if not owner:
         raise BadRequestError("Owner user not found")
     owner_id = owner.id
     _refuse_a_name_you_already_hold(owner_id, name)
 
-    org_id = str(uuid.uuid4())
+    fixed_id = org_id is not None
+    org_id = org_id or str(uuid.uuid4())
     org_dict = {
         "id": org_id,
         "name": name,
@@ -70,8 +81,17 @@ def create_organization(owner_email: str, name: str) -> str:
         "markets": [],
         "theme": None
     }
-    
-    organizations_collection.insert_one(org_dict)
+    if SiteAdmin.is_site_admin(owner_email):
+        org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(
+            owner.email, OrganizationApproval.CREATED_BY_SITE_ADMIN)
+
+    if fixed_id:
+        org_dict["_id"] = org_id
+    try:
+        organizations_collection.insert_one(org_dict)
+    except DuplicateKeyError:
+        if not fixed_id:
+            raise
     return org_id
 
 
@@ -165,6 +185,8 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
         org.update(_what_removing_takes(org))
         # Add user's role so frontend can show Manage button for owner/admin
         org["userRole"] = org["user_role"] = _role_in(org, user_id) or "member"
+        org["approved"] = OrganizationApproval.is_approved(org)
+        org.pop(OrganizationApproval.APPROVAL, None)
         result.append(org)
     
     return result
@@ -225,13 +247,11 @@ def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
 
 
 def read_organization(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """The organization's document, for its own people only.
-
-    It answered anyone signed in who had its id, its people's ids among it.
-    """
     org = _readable(org_id, requesting_user_email)
     if "_id" in org:
         org["_id"] = str(org["_id"])
+    org["approved"] = OrganizationApproval.is_approved(org)
+    org.pop(OrganizationApproval.APPROVAL, None)
     return org
 
 

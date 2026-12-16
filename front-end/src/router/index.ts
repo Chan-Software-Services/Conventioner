@@ -73,6 +73,18 @@ const router = createRouter({
       // The bar's other place, on the way to the door from a phone (T148), so it fits one.
       meta: { fitsAPhone: true },
     },
+    {
+      path: '/organizations/approvals',
+      name: 'approvals',
+      component: () => import('@/views/ApprovalsView.vue'),
+      meta: { fitsAPhone: true },
+    },
+    {
+      path: '/organizations/approval',
+      name: 'approval-link',
+      component: () => import('@/views/ApprovalLinkView.vue'),
+      meta: { public: true, fitsAPhone: true },
+    },
     // The invitations waiting for the signed-in address (T538, ADR 0047), which the invitation's
     // email links to: signed out, it goes to sign in and comes back. Answered on a phone too.
     {

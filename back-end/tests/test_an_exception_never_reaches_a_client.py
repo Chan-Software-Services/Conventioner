@@ -43,7 +43,9 @@ import api.door as DoorApi
 import api.invitees as InviteesApi
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
+import api.site_admin_organizations as SiteAdminOrganizationsApi
 import application_status as ReviewState
+import approval_links as ApprovalLinks
 import organization_people as OrganizationPeople
 import api.payments as PaymentsApi
 import api.permissions as PermissionsApi
@@ -1338,6 +1340,8 @@ REQUIRED_BODIES = [
     ("put", "/organizations/<org_id>/users/<user_id>", None),
     ("post", "/organizations/<org_id>/transfer", None),
     ("post", "/organizations/<org_id>/invitations", None),
+    ("post", "/approval-links/read", None),
+    ("post", "/approval-links/redeem", None),
     ("put", "/markets/<market_id>/roles/<user_id>", None),
     ("post", "/markets/<market_id>/invitations", None),
     ("post", "/markets", None),
@@ -1405,6 +1409,12 @@ READS_NO_BODY = [
     ("post", "/logout", []),
     ("post", "/logout-everywhere", []),
     ("delete", "/organizations/<org_id>", [(OrgsApi, "delete_organization", DELETED)]),
+    ("put", "/site-admin/organizations/<org_id>/approval",
+     [(SiteAdminOrganizationsApi, "approve", {"id": "org-1"})]),
+    ("delete", "/site-admin/organizations/<org_id>/approval",
+     [(SiteAdminOrganizationsApi, "revoke", {"id": "org-1"})]),
+    ("post", "/site-admin/approval-links", [(ApprovalLinks, "make", {"id": "link-1"})]),
+    ("delete", "/site-admin/approval-links/<link_id>", [(ApprovalLinks, "withdraw", None)]),
     ("delete", "/organizations/<org_id>/users/<user_id>", [(OrgsApi, "remove_org_user", True)]),
     ("delete", "/markets/<market_id>/roles/<user_id>", [(MarketsApi, "remove_market_role", True)]),
     ("delete", "/markets/<market_id>/invitations/<invitation_id>",
@@ -1584,7 +1594,7 @@ class TestABodyThatIsNotAnObject:
 
         response = getattr(client, method)(path_for(rule), json=["a body"])
 
-        assert response.status_code == 200
+        assert response.status_code in (200, 201)
         assert reads == []
 
     @pytest.mark.parametrize("method, rule, api, function", BODY_READ_ELSEWHERE)
