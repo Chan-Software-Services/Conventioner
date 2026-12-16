@@ -11,7 +11,7 @@ Then `## Why`; `## Who may` when roles matter; `## Where it is kept`, linking th
 
 One line per node, sorted by file name.
 
-- [A connected app acts as its organizer](a-connected-app-acts-as-its-organizer.md) - an AI app an organizer connected reads and changes only what they may, is refused as they are, and reads no applicant; a connection ends by Disconnect, a password reset, deleting the account, Sign out everywhere or 30 days unused
+- [A connected app acts as its organizer](a-connected-app-acts-as-its-organizer.md) - an AI app an organizer connected reads and changes only what they may, is refused as they are, and reads no applicant; a connection ends by Disconnect, a password reset, deleting the account, Sign out everywhere or 30 days without a token refresh
 - [A gated market answers as absent](a-gated-market-answers-as-absent.md) - a draft, or a CSV market before its results, answers vendors exactly as no market at all; never a "not accepting" message
 - [A person accepts before they join](a-person-accepts-before-they-join.md) - an invited role is gained only by accepting the invitation signed in with its address; inviting gives one answer, one email and one entry for every address not already on it, whether or not it has an account, waits 14 days, and gives nothing meanwhile; Manage market and Manage organization invite, and no direct add remains
 - [A price follows the table](a-price-follows-the-table.md) - an assignment costs the cheapest price group its answers put it in, or "Everyone else", for its table's tier that day, a half table a share rounded half up; set on Market Setup, optional, settled with the setup
