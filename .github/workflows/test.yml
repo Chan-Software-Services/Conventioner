@@ -87,9 +87,11 @@ jobs:
     # MongoDB, whose comment says why it is 7 while production runs 8.0. REAL_MONGODB_REQUIRED
     # makes each of them fail, not skip, when the server's URI is missing, so this job can never
     # skip them in silence.
+    # Pulled from Google's mirror of Docker Hub, since a service's image is pulled before any step
+    # could point the daemon at it and Docker Hub refuses a runner's anonymous pulls with 429.
     services:
       mongodb:
-        image: mongo:7
+        image: mirror.gcr.io/library/mongo:7
         ports:
           - 27117:27017
         # The open-file limit is the compose file's, which says why.
@@ -430,6 +432,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The base images come through a mirror of Docker Hub, which refuses a runner's anonymous
+      # pulls with 429 too often (scripts/use-docker-hub-mirror.sh).
+      - run: scripts/use-docker-hub-mirror.sh
       - run: docker compose build
 
   # What a pull request's E2E run runs (`scripts/affected-specs.py ci`): the specs the test map
