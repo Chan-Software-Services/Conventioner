@@ -26,6 +26,7 @@ const placeLink = (page: Page, name: string) => links(page).getByRole('link', { 
 const accountButton = (page: Page) => page.getByTestId('app-bar-account-button');
 const accountMenu = (page: Page) => page.getByTestId('app-bar-account');
 const signOutItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out', exact: true });
+const yourAccountItem = (page: Page) => page.getByRole('menuitem', { name: 'Your account' });
 const connectedAppsItem = (page: Page) => page.getByRole('menuitem', { name: 'Connected apps' });
 const changePasswordItem = (page: Page) => page.getByRole('menuitem', { name: 'Change password' });
 const everywhereItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out everywhere' });
@@ -151,8 +152,10 @@ test.describe('the bar on a desk', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(accountMenu(page)).toBeVisible();
-    await expect(connectedAppsItem(page)).toBeFocused();
+    await expect(yourAccountItem(page)).toBeFocused();
 
+    await page.keyboard.press('ArrowDown');
+    await expect(connectedAppsItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(changePasswordItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -162,7 +165,7 @@ test.describe('the bar on a desk', () => {
 
     // The arrows go round rather than leaving the menu.
     await page.keyboard.press('ArrowDown');
-    await expect(connectedAppsItem(page)).toBeFocused();
+    await expect(yourAccountItem(page)).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(accountMenu(page)).toBeHidden();
@@ -385,7 +388,7 @@ test.describe('the bar on a phone', () => {
     expect(box!.y + box!.height).toBeLessThanOrEqual(150);
   });
 
-  test('opens a sheet of 44px rows holding the two places, the address, Connected apps, Change password, Sign out and Sign out everywhere', async ({
+  test('opens a sheet of 44px rows holding the two places, the address, Your account, Connected apps, Change password, Sign out and Sign out everywhere', async ({
     authenticatedPage: page,
   }) => {
     await page.goto('/markets');
@@ -402,6 +405,7 @@ test.describe('the bar on a phone', () => {
       sheetLink(page, 'Markets'),
       sheetLink(page, 'Organizations'),
       sheet(page).getByText(TEST_USER.email),
+      sheetLink(page, 'Your account'),
       sheetLink(page, 'Connected apps'),
       sheetLink(page, 'Change password'),
       sheetSignOut(page),
@@ -505,6 +509,7 @@ test.describe('the bar on a phone', () => {
             'Organizations',
             // TEST_USER is the site admin on every local stack, so its sheet holds this link too.
             'Approvals',
+            'Your account',
             'Connected apps',
             'Change password',
             'Sign out',

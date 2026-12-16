@@ -99,6 +99,14 @@ const router = createRouter({
       component: () => import('@/views/InvitationsView.vue'),
       meta: { fitsAPhone: true },
     },
+    // Your account (T874 trial): who is signed in, their organizations and roles, and deleting the
+    // account. Reached from the account menu; neither place of the bar is current on it.
+    {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/views/AccountView.vue'),
+      meta: { fitsAPhone: true },
+    },
     // The apps connected to the signed-in account (T847), reached from the account menu: two
     // segments with a fixed first one, so a market's public address never takes it.
     {

@@ -755,6 +755,35 @@ export const SCREEN_GROUPS = {
       open: at(fixed('/organizations'), 'organization-card'),
     },
     {
+      // Your account (T874 trial): the address and the organizations with their roles.
+      name: 'the account',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/account'), 'account-organizations'),
+    },
+    {
+      name: 'the account: delete-dialog',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/account'), 'account-organizations', [
+        'account-delete-button',
+        'account-delete-dialog',
+      ]),
+    },
+    {
+      // The organizer owns an organization and markets, so the server's 409 names them (nothing is
+      // deleted: the refusal is the real one, not a stand-in).
+      name: 'the account: delete-refused',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(
+        fixed('/account'),
+        'account-organizations',
+        ['account-delete-button', 'account-delete-dialog'],
+        ['account-delete-confirm', 'account-delete-refused'],
+      ),
+    },
+    {
       // Two invitations waiting, to a market and an organization whose names are long (T538).
       name: 'the invitations, two waiting',
       who: 'invitee',
