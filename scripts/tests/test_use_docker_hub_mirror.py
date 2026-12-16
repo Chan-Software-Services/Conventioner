@@ -5,8 +5,8 @@ that address with every other job, so a run's pull of `mongo:7` failed with a 42
 not. The daemon, given a mirror, asks it for every image it pulls or builds from, Docker Hub's
 images included, and asks Docker Hub itself only for what the mirror lacks.
 
-The script is run for real, over a daemon.json of the test's own, with stub `sudo`, `systemctl` and
-`docker` that log every call.
+The script is run for real, over a daemon.json of the test's own, with a stub `sudo` that runs what
+it is given, and stub `systemctl` and `docker` that log every call.
 """
 
 import json
