@@ -156,6 +156,15 @@ def test_a_changed_back_end_python_file_or_ruff_file_runs_the_ruff_gate_on_the_p
     assert "nm-lint: OK" in result.stdout
 
 
+def test_a_branch_changing_only_the_ruff_pin_runs_the_ruff_gate(repo, run):
+    change(repo, {"back-end/requirements-dev.in": "pytest==9.0.0\nruff==0.17.7\nhypothesis==6.0.0\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert log == [RUFF_CALL.format(script=repo / "scripts" / "ruff_gate.py", root=repo)]
+
+
 def test_the_ruff_gate_runs_beside_the_front_end_tools_and_each_failure_fails_the_run(repo, run):
     change(repo, {"back-end/app.py": "x = 2\n", "docs/old.md": "# Changed\n"})
 

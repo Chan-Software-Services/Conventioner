@@ -69,6 +69,8 @@ def long_lines(root):
         sys.exit(2)
     found = {}
     for hit in json.loads(run.stdout or "[]"):
+        if hit["code"] != "E501":
+            continue
         path = Path(hit["filename"]).resolve().relative_to(root.resolve()).as_posix()
         length = int(LENGTH.search(hit["message"]).group(1))
         found.setdefault(path, []).append((length, hit["location"]["row"]))

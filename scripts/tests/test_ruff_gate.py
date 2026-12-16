@@ -65,6 +65,14 @@ def test_one_hit_of_each_rule_fails(back_end, rule, source):
     assert "ruff check failed" in out
 
 
+def test_a_file_that_does_not_parse_fails_without_a_traceback(back_end):
+    (back_end / "added.py").write_text("def f(:\n    pass\n")
+    code, out = gate(back_end)
+    assert code == 1, out
+    assert "added.py" in out
+    assert "Traceback" not in out
+
+
 def test_a_new_long_line_fails_and_names_the_line(back_end):
     (back_end / "added.py").write_text("\n" + LONG)
     code, out = gate(back_end)

@@ -123,7 +123,8 @@ for path in ${CHANGED[@]+"${CHANGED[@]}"}; do
     front-end/stylelint.config.js) WHOLE_STYLELINT=true ;;
   esac
   case "$path" in
-    back-end/*.py | back-end/ruff.toml | back-end/ruff-e501-baseline.json | scripts/ruff_gate.py)
+    back-end/*.py | back-end/ruff.toml | back-end/ruff-e501-baseline.json | back-end/requirements-dev.in \
+      | scripts/ruff_gate.py)
       RUFF_GATE=true ;;
   esac
   case "$path" in
