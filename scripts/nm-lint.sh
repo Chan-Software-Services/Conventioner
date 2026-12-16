@@ -21,8 +21,9 @@
 #   - Stylelint, as lint:css, on the .css and .vue files under front-end/src/;
 #   - scripts/ruff_gate.py, on the whole back end (its checks are about the whole file set: a
 #     baseline of long lines), when the branch changes a .py file or ruff.toml or the baseline under
-#     back-end/, or the script itself, with the ruff back-end/requirements-dev.in pins, through uv
-#     (else the ruff the machine's python already has).
+#     back-end/, or the ruff pin in back-end/requirements-dev.in, or the script itself, with the
+#     ruff back-end/requirements-dev.in pins, through uv (else the ruff the machine's python
+#     already has).
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
 # whole npm script instead, as CI's frontend-lint-and-types does, since the change may reach any
 # file. Each tool with files to check runs even after another fails, and the run fails after the
