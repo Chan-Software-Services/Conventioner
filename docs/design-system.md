@@ -834,8 +834,8 @@ A convention nothing enforces is how the product got here. Six checks, the first
    - A `border-radius`, or the radius of one corner, is `0`, `50%` for a circle, a `--radius-*` token or `calc()` of one over a number.
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
-   - A `font-size` is a `--text-*` token, or a length in `pt` (the door code's print rule sets its sizes in `pt`).
-   - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour.
+   - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
+   - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour and `color-named` for a colour's name (`white`, `black`) in any property, a custom property or a `filter` included.
      `csstools/value-no-unknown-custom-properties` reads the tokens from `base.css`, `main.css` and `primitives.css`, and a property the sheet sets for itself, and refuses a `var(--x)` of any other name; a property a template sets inline, or another component declares, carries a disable that says where it is set.
      It holds every `margin*`, `padding*`, `gap`, `row-gap` and `column-gap` to the spacing scale the same way, by the values the [Spacing](#spacing) section lists.
      [`spacingScale.test.ts`](../front-end/src/__tests__/spacingScale.test.ts) and [`designTokenGate.test.ts`](../front-end/src/__tests__/designTokenGate.test.ts) run the real config over what it allows and refuses.

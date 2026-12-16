@@ -93,7 +93,7 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
 
 - `authorization_code` redeems the code with its `code_verifier` (S256 of the stored challenge), the `client_id` and the `redirect_uri` it was asked for, and the `resource`.
   The code is single use: `consent.redeem` marks the request `used` in one conditional write, so of two exchanges of one code one wins.
-  A code that is unknown, expired, for another client, address or verifier, or already used answers 400 `invalid_grant`, and a code used a second time ends the connection its first use made, since two holders of one code mean it leaked.
+  A code that is unknown, expired, for another client, address or verifier, or already used answers 400 `invalid_grant`, and a code used a second time ends the connection its first use made, since two holders of one code mean it leaked, for as long as its request is kept: `REQUEST_LIFETIME` (ten minutes) after the allow, until the TTL index removes it, after which the second use ends nothing.
   A `resource` other than the one the code was asked for is `invalid_grant`; `invalid_target` and `invalid_scope` are the refresh grant's.
   A code whose account is gone, or no longer holds the login id it was allowed under (a password reset or Sign out everywhere in between), is `invalid_grant` too, and makes no connection.
   It answers `{access_token, token_type: "Bearer", expires_in, refresh_token, scope}`; the refresh token is there only when `offline_access` was granted.
