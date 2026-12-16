@@ -42,7 +42,7 @@ What the organizer sees is [connecting an app](../../business/flows/connecting-a
 
 ## The connector is off without `API_URL`
 
-**Unset, the connector is off**, as Discord is without its values ([the Discord connection](discord.md)): its metadata answers 404 `{"error": "Connected apps are not set up on this Conventioner."}`, and so will every route built on this.
+**Unset, the connector is off**, as Discord is without its values ([the Discord connection](discord.md)): its metadata answers 404 `{"error": "Connected apps are not set up on this Conventioner."}`, and so does every route built on this, the connector's `/mcp` among them.
 The variable is never a boot requirement, but a set one must be an `https://` origin with no path, since every address a client is sent is built from it and a client that followed an `http://` one would send a code and a token in the clear.
 `check_public_endpoint_defenses` ([`app.py`](../../../back-end/app.py)) refuses a set one that is not, listed with every other problem; one trailing slash is dropped.
 Only a process under `ALLOW_INSECURE_LOCAL_DEV` takes `http://`, and only for `127.0.0.1` or `localhost` with a port, the address a local stack answers at ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)).
