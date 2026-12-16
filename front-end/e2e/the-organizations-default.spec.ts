@@ -225,9 +225,11 @@ test.describe('a section, and a dialog over Manage organization', () => {
     const before = await scrolled.evaluate((box) => box.scrollHeight);
     await expect(orgs.defaultsOpen).not.toHaveAttribute('aria-expanded');
     await expect(orgs.defaultsOpen).toHaveAccessibleName('Show default permissions');
-    await expect(
-      orgs.defaultsOpen.getByText('default permissions', { exact: true }),
-    ).toBeAttached();
+    const words = orgs.defaultsOpen.getByText('default permissions', { exact: true });
+    await expect(words).toBeAttached();
+    const { width, height } = await words.evaluate((el) => el.getBoundingClientRect());
+    expect(width).toBeLessThanOrEqual(1);
+    expect(height).toBeLessThanOrEqual(1);
     await expect(orgs.defaultSelects).toHaveCount(0);
 
     await orgs.showDefaults();

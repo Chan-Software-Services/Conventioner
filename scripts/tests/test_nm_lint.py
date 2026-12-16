@@ -290,10 +290,11 @@ def test_a_node_off_the_pin_is_replaced_by_nvms_pinned_one(repo, run, tmp_path):
 
     assert result.returncode == 0, result.stderr
     assert f"nm-lint: Node on PATH is v22.1.0; using nvm's v{PINNED}" in result.stdout
-    assert log[0] == (
+    assert log == [
         "nvm-npm ci --engine-strict --prefer-offline --no-audit --no-fund "
-        f"(in {repo / 'front-end'})"
-    )
+        f"(in {repo / 'front-end'})",
+        f"uv run --no-project --quiet --with ruff==0.17.7 python -m ruff --version (in {repo / 'front-end'})",
+    ]
 
 
 def test_the_tools_run_on_nvms_pinned_node_when_the_one_on_path_is_off_the_pin(repo, run, tmp_path):
