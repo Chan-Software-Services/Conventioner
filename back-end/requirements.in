@@ -21,3 +21,7 @@ shapely>=2.0
 numpy
 # Error tracking, imported only when SENTRY_DSN is set (error_tracking.py, ADR 0049).
 sentry-sdk==3.0.0
+# The connected apps' MCP endpoint (T847, ADR 0054): the official SDK, served on Flask's routes
+# through the WSGI-to-ASGI bridge.
+mcp==2.3.0
+a2wsgi==1.10.11

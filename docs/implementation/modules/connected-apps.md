@@ -22,7 +22,7 @@ describes:
 
 An organizer connects Claude or ChatGPT to their account, signed in as themselves, through an authorization server this back end hosts for its connector.
 [`back-end/connected_apps/`](../../../back-end/connected_apps/) holds the parts of it that make a connection: what turns it on, the metadata a client reads first, the fetch of a client's own document, the authorization request with the organizer's consent, and the exchange of the code for tokens that an organizer's account events end.
-An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; the connector is built on these files.
+An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; [the connector](the-connector.md) is built on these files, and answers the app's tool calls.
 What the organizer sees is [connecting an app](../../business/flows/connecting-an-app.md), and what is kept is [the stored shapes](../data/connected-apps.md).
 
 ## The files
@@ -38,6 +38,7 @@ What the organizer sees is [connecting an app](../../business/flows/connecting-a
 - [`consent.py`](../../../back-end/connected_apps/consent.py) is the only reader and writer of `connected_app_requests`, and builds every address a browser is sent back to the app on.
   It also redeems a request's code, once, for the token exchange (`redeem`).
 - [`store.py`](../../../back-end/connected_apps/store.py) is the only reader and writer of `connected_apps` and `connected_app_tokens`: it makes a connection, checks and rotates its tokens, revokes, ends one or every one of an account, and lists them.
+  `check` answers the live connection to the connector as `connection_id`, `user_id`, `client_id`, `client_name`, `resource` and `scopes`, or nothing.
 
 ## The connector is off without `API_URL`
 

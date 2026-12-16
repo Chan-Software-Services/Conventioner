@@ -195,7 +195,8 @@ def check(access_token: Any) -> Optional[Dict[str, Any]]:
     """The connection an access token speaks for, or None: unknown, expired, not an access token, or
     its connection is not live.
 
-    ``{"connection_id", "user_id", "client_id", "scopes"}``, the scopes being the token's own.
+    ``{"connection_id", "user_id", "client_id", "client_name", "resource", "scopes"}``, the scopes
+    being the token's own.
     Writes ``last_used_at`` at most once an hour.
     """
     if not isinstance(access_token, str) or not access_token:
@@ -214,7 +215,8 @@ def check(access_token: Any) -> Optional[Dict[str, Any]]:
         {"$set": {"last_used_at": at}})
     return {
         "connection_id": connection["_id"], "user_id": connection["user_id"],
-        "client_id": connection["client_id"], "scopes": list(token["scopes"]),
+        "client_id": connection["client_id"], "client_name": connection["client_name"],
+        "resource": connection["resource"], "scopes": list(token["scopes"]),
     }
 
 

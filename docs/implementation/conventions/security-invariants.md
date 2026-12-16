@@ -139,6 +139,18 @@ A connected app names itself by the address of its own document, and the request
   A refusal names the rule's kind, never the document's words, and is not cached.
 - **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).
 
+## A connected app's tool signs in only in process
+
+The connector's tools act as an organizer, with the organizer's own rights, and no request from the network can sign anyone in as one ([the connector](../modules/the-connector.md), [ADR 0054](../../adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md)).
+
+- **The bearer is the app's, and a tool call is its only use.**
+  `/mcp` reads it with `store.check`, which refuses a token that is unknown, expired, revoked, made for another resource or held by an account whose login id has changed, and a bearer is no sign-in on any other route.
+- **The sign-in is a WSGI environ key, `conventioner.connected_app`**, which a header cannot set (a header arrives as `HTTP_*`), put there only by `in_process.Asker` in the same process.
+  `a_request_loader` honours it only for a `(method, rule)` pair of a row of the tool table, so a route no tool asks answers 401 whatever the environ holds.
+- **The request carries no cookie and no `Origin`, and the answer's cookies are dropped**, so a tool's request makes no browser sign-in and the request-origin check is never asked to pass one.
+- **A write tool needs `markets:write`**, challenged with a 403 `insufficient_scope` before the SDK is reached, and each call is counted against its connection's limit.
+- A request is bounded by the account's own rights, since it is the app's own route that answers it; a tool never calls a service.
+
 ## The front end's half
 
 **`VITE_TURNSTILE_SITE_KEY` is the other half of `TURNSTILE_SECRET_KEY`, and a build-time requirement.**

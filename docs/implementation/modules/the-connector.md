@@ -1,0 +1,79 @@
+---
+layer: implementation
+kind: module
+describes:
+  - back-end/app.py#a_request_loader
+  - back-end/connected_apps/connector.py
+  - back-end/connected_apps/in_process.py
+  - back-end/connected_apps/tools.py
+  - back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py
+  - back-end/tests/test_the_connector_challenges.py
+  - back-end/tests/test_the_connector_is_built_once.py
+---
+
+# The connector
+
+The connector is the MCP server an organizer's AI app talks to, at `/mcp` on this back end.
+It answers the app's tool calls as the organizer who connected it, with exactly the organizer's rights, by making the app's own requests in process.
+The connection it trusts is made by [connected apps](connected-apps.md); why a tool is a request and not a call of a service is [ADR 0054](../../adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md).
+
+## The files
+
+- [`connector.py`](../../../back-end/connected_apps/connector.py) builds the MCP server on its first request, verifies a bearer, registers the tool table's rows, answers the challenges and serves the protected resource's metadata.
+- [`tools.py`](../../../back-end/connected_apps/tools.py) is the tool table: a row is a tool's name, what the AI is told, its scope, its annotations, the `(method, rule)` pairs of the app's routes it asks and the function that asks them and answers a projection.
+- [`in_process.py`](../../../back-end/connected_apps/in_process.py) makes a tool's request of the app and returns its status and JSON.
+- `a_request_loader` in [`app.py`](../../../back-end/app.py) signs the connection's account in for that one request.
+- [`routes.py`](../../../back-end/connected_apps/routes.py) holds the two Flask routes: `/mcp` (GET, POST and DELETE) and `/.well-known/oauth-protected-resource/mcp`, both a 404 while the connector is off (`API_URL` unset, [the switch](connected-apps.md#the-connector-is-off-without-api_url)).
+
+## It is built once, on its first request
+
+The official MCP SDK is an ASGI application; the back end is WSGI.
+`/mcp` hands the request to the SDK through `a2wsgi`'s bridge, so every other route is served as before.
+The SDK and the bridge cost about half a second of CPU to import, so `get()` builds the connector under a lock on the first request, and `import app` imports no `mcp` module ([`test_the_connector_is_built_once.py`](../../../back-end/tests/test_the_connector_is_built_once.py) runs that in a fresh interpreter).
+
+- The SDK runs stateless and answers JSON (`stateless_http`, `json_response`), so no session lives in memory and any instance answers any call.
+- Its session manager must be entered once on a loop that stays alive, so the connector starts a thread (`connector-loop`) that holds it open and waits up to five seconds for it to say it is up.
+- A start that fails answers 503 `{"error": "The connector is starting. Try again."}`, and the next request builds again.
+- The SDK's transport security allows the host of `API_URL` and no `Origin`, so a browser page's request is a 403.
+- The two eras of the protocol, `2026-07-28` and `2025-06-18`, are both answered as JSON by the one server.
+
+## What a request meets, in order
+
+1. **The connector's switch**: off, a 404, as no route.
+2. **The bearer**: the SDK's verifier reads it with `store.check` ([the code is exchanged for a connection](connected-apps.md#the-code-is-exchanged-for-a-connection)): a missing, unknown, expired, revoked or other-resource token is the SDK's 401 with its `WWW-Authenticate`, naming the metadata address.
+3. **The scope**: a `tools/call` of a row that writes, with a token that lacks `markets:write`, is a 403 `insufficient_scope` whose `WWW-Authenticate` names both scopes, so the app asks the organizer to allow changes.
+4. **The call limit**: each `tools/call` counts against the connection's limit (`connect:calls:connection`, 600 per 10 minutes, [the limits](../data/users-and-email.md#the-sign-in-is-bounded), [sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)); past it the answer is a JSON-RPC error `-32000` with `Retry-After`, in words the AI can read out.
+5. **The tool**, as below.
+
+The route reads the bearer before the SDK does, so a call is checked twice and a token revoked between the two is the SDK's refusal.
+A request the route cannot place (no body that is a tool call, no bearer) is handed over as it is for the SDK to refuse.
+The protected resource's metadata is the route's own answer and not the SDK's, because the SDK advertises the scopes it requires of every request, and this resource requires `markets:read` but names `markets:write` too.
+
+## A tool is the app's own request, made in process
+
+A tool function takes `app`, an `Asker` bound to the verified connection, and asks `app.get(path)`, `app.put(path, body)` or `app.post(path, body)`.
+The request is made with Werkzeug's test client, with no cookie jar, the origin of `API_URL` as its base and the connection in the WSGI environ key `conventioner.connected_app`.
+
+- A client's header arrives in the environ as `HTTP_*`, so no request from the network can set that key; [`test_only_a_tool_signs_in_as_a_connected_app.py`](../../../back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py) sends a header named like the key and gets no sign-in.
+- Flask-Login asks `a_request_loader` only for a request with no session and no remember cookie, which is what an in-process request is; it loads the connection's account with `get_user_by_id` and no sign-in is made, so no session or cookie is made and the server keeps nothing of the request.
+- The loader honours the key only for a `(method, rule)` that a row of the table lists (`tools.the_routes_a_tool_may_ask()`), so a route outside the table answers 401 with the key set.
+- A route's refusal is the tool's: `ToolRefused` carries the route's own sentence to the AI as a tool error.
+- The answer's cookies are dropped, and the request carries no `Origin`, so the request-origin check never meets it.
+- An answer is built by naming the fields it keeps, so nothing of an applicant passes: no applicant, vendor, layout, assignment, person or deletion tool exists.
+
+A browser's sign-in is read as before, and an old `remember_token` cookie still signs no one in ([users](../data/users-and-email.md)); the user loader that reads the session is named `a_legacy_remembered_account`.
+
+### The tools
+
+| Tool           | Scope          | Asks           | Answers                                                                                 |
+| -------------- | -------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `list_markets` | `markets:read` | `GET /markets` | each market the organizer can see: `id`, `name`, `organization`, `phase`, `marketDates` |
+
+`list_markets` names no role: the list serves none, and a test holds it so.
+
+## How it is tested
+
+- [`test_the_connector_challenges.py`](../../../back-end/tests/test_the_connector_challenges.py) drives `/mcp` with the SDK's own client (a loopback server, protocol `2026-07-28`) and by hand (protocol `2025-06-18`): the 401 challenges, the metadata, the 403 `insufficient_scope`, the call limit, the `Origin` 403, the 404 while the connector is off, and the 503 of a start that failed.
+- [`test_the_connector_is_built_once.py`](../../../back-end/tests/test_the_connector_is_built_once.py) holds that `import app` imports no `mcp` module, and that two first requests build one connector.
+- [`test_only_a_tool_signs_in_as_a_connected_app.py`](../../../back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py) holds the environ key, the dropped cookies and the browser's own sign-in.
+- `/mcp` and its metadata are public rows of [`test_every_route_asks.py`](../../../back-end/tests/test_every_route_asks.py): they ask for no sign-in, because the bearer is theirs.

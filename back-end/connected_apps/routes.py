@@ -19,6 +19,11 @@ told apart by what it holds. The token endpoint's grant answers and OAuth errors
 ``Cache-Control: no-store``, and it is counted per caller. ``GET /connected-apps`` and
 ``DELETE /connected-apps/<id>`` are the organizer's own list of what they connected, and Disconnect.
 
+``/mcp`` and ``/.well-known/oauth-protected-resource/mcp`` are the connector itself, the MCP SDK
+served on these two routes (``connected_apps.connector``). They are public too: the SDK answers an
+app that holds no good token with a 401 naming that metadata, and the metadata is what a client reads
+to find this authorization server.
+
 While ``API_URL`` is unset the connector is off and every route answers 404 with ``OFF_SENTENCE``.
 """
 import re
@@ -29,7 +34,7 @@ from flask_login import current_user, login_required
 import api.permissions as PermissionsApi
 import sign_in_limits
 from connected_apps import client_documents as ClientDocuments
-from connected_apps import config, consent
+from connected_apps import config, connector, consent
 from connected_apps import store as ConnectedApps
 from utils.email import frontend_url
 
@@ -300,3 +305,19 @@ def disconnect_app(connection_id):
     if not ConnectedApps.end(connection_id, current_user.id):
         return jsonify({"error": "That app is not connected."}), 404
     return jsonify({"message": "Disconnected."})
+
+
+@connected_apps_bp.route("/mcp", methods=["GET", "POST", "DELETE"])
+def the_connector():
+    """The MCP endpoint: the SDK's, behind ``connector.ask``."""
+    if not config.enabled():
+        return off_response()
+    return connector.ask()
+
+
+@connected_apps_bp.route("/.well-known/oauth-protected-resource/mcp", methods=["GET"])
+def the_connector_metadata():
+    """The protected resource's metadata (RFC 9728), which an app finds from a 401's challenge."""
+    if not config.enabled():
+        return off_response()
+    return connector.metadata()
