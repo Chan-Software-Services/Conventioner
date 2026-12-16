@@ -2,8 +2,8 @@ name: Start the e2e stack
 description: >-
   Points Docker at a mirror of Docker Hub, installs Playwright's Chromium and the system packages it
   needs, builds or restores the stack's images, starts the stack and seeds it, for a job that runs
-  Playwright on one runner; with `start: "false"`, only restores-or-makes the browser's, the packages' and the images' caches, for
-  the warm-caches job. The job checks the repository out and runs the front-end-deps action first,
+  Playwright on one runner; with `start: "false"`, only restores-or-makes the browser's, the
+  packages' and the images' caches, for the warm-caches job. The job checks the repository out and runs the front-end-deps action first,
   which says why front-end/node_modules must be there before the stack starts. Browsers, packages
   and images come from GitHub's cache when an earlier run left them, keyed on what decides them: the
   Playwright version for the browsers, the packages the runner lacks and their versions for the
