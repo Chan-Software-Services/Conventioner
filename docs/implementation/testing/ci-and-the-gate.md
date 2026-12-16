@@ -412,7 +412,7 @@ It reads modules, not text, so a shipped file that imports the fixture or a part
 **CI fails a back-end change that adds an unused import or variable, a blank-line slip or whitespace on a blank line, or a line past 100 characters.**
 [`scripts/ruff_gate.py`](../../../scripts/ruff_gate.py) runs the ruff the dev lock pins (`back-end/requirements-dev.in`) with [`back-end/ruff.toml`](../../../back-end/ruff.toml), and exits non-zero on any hit.
 It reads that `ruff==` pin first, and exits 2 naming both versions when the python's own `ruff --version` is another, since another ruff may flag other lines under the preview rules.
-It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline, the ruff pin in `requirements-dev.in` or the gate script.
+It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.
 It only checks: it rewrites no Python file, and `ruff format` is not used.
 
 Each rule is there because reviews kept finding what it names:
@@ -569,7 +569,7 @@ What it does not run is CI's alone: `docker compose build`, gitleaks, pip-audit,
 
 ### The gate's lint step
 
-**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, the ruff pin in `requirements-dev.in` or the gate script.**
+**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.**
 The gate's run worktree holds tracked files only, so it has no `front-end/node_modules`; with no `lint` command its agent linted in the document step and, finding no ESLint or Prettier there, parked ask-user on every branch that changed a front-end or docs file, or took an ESLint from an uncached `npx` download, which failed to load the config.
 So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages; it also warms uv's cache with the pinned ruff when uv is installed, so the lint step needs no network for it.
 Both modes run on the `.nvmrc` Node: the one on `PATH`, else nvm's (`$NVM_DIR/versions/node/v<pinned>/bin`, printing `nm-lint: Node on PATH is <found>; using nvm's <pinned>`), else they fail with `nm-lint: ERROR: Node is <found>, not <pinned> (.nvmrc), and nvm has no <pinned>; run nvm install`.

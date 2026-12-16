@@ -12,7 +12,7 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 // More info at https://github.com/vuejs/eslint-config-typescript/#advanced-setup
 
 const AXIOS_MESSAGE =
-  "Axios is utils/api.ts's alone: send with `api` (or `plainAxios` for sign-in and the session probe) and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
+  "Axios is utils/api.ts's alone: send with `api` and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
 const PLAIN_AXIOS_MESSAGE =
   "`plainAxios` is axios itself, without `api`'s defaults, and only the six files that sign in, verify, reset a password or probe the session may import it: send with `api` ('@/utils/api') and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`.";
 const IS_AXIOS_ERROR_MESSAGE =
@@ -39,10 +39,15 @@ const PLAIN_AXIOS_FILES = [
   'src/views/PasswordResetView.vue',
 ];
 
-/** `plainAxios`, imported (renamed or not) or reached as a member of a namespace import. */
+/**
+ * `plainAxios`, however a file takes it: imported (renamed or not), reached as a member of a
+ * namespace import, re-exported, or destructured (from a namespace import or a dynamic import).
+ */
 const PLAIN_AXIOS_SELECTORS = [
   { selector: "ImportSpecifier[imported.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
   { selector: "MemberExpression[property.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "ExportSpecifier[local.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "ObjectPattern > Property[key.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
 ];
 
 /** The restricted selectors for axios: its import (as given), and `isAxiosError` however reached. */

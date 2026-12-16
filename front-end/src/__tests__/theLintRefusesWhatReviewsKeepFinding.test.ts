@@ -42,6 +42,7 @@ describe('axios stays in the api utilities', () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/utils\/api\.ts's alone/);
     expect(found[0]).toMatch(/`api`/);
+    expect(found[0]).not.toMatch(/plainAxios/);
   });
 
   it('refuses it in a utility that is not the api', async () => {
@@ -95,6 +96,18 @@ describe('plainAxios stays in the six files that need it', () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/plainAxios/);
     expect(found[0]).toMatch(/`api`/);
+  });
+
+  it('refuses it re-exported and destructured from a dynamic import', async () => {
+    expect(
+      await refusals('src/views/Leak.ts', "export { plainAxios } from '@/utils/api';\n"),
+    ).toHaveLength(1);
+    expect(
+      await refusals(
+        'src/views/Leak.ts',
+        "export const load = async () => {\n  const { plainAxios } = await import('@/utils/api');\n  return plainAxios;\n};\n",
+      ),
+    ).toHaveLength(1);
   });
 
   it('refuses it renamed on import and reached through a namespace import', async () => {
