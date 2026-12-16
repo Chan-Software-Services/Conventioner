@@ -29,6 +29,12 @@ def test_the_package_and_each_engine_are_pinned_by_an_exact_version_and_a_digest
     assert dict(digests)["linux-x64"] == "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
 
 
+def test_the_stack_doc_names_the_version_the_script_pins():
+    version = re.search(r'^IMPECCABLE_VERSION="([^"]+)"$', script(), re.MULTILINE).group(1)
+
+    assert f"**Impeccable {version}**" in (ROOT / "docs" / "TECH_STACK.md").read_text()
+
+
 def test_it_installs_without_lifecycle_scripts_and_runs_the_engine_only_after_its_digest_matches():
     text = script()
 
