@@ -1,13 +1,3 @@
-"""Approval links: the site admin makes one, a club redeems it once (T832, ADR 0052).
-
-The site admin makes a link and is shown its address once; the token is kept only as its hash. A
-signed-in owner or admin of an organization (or of none yet, naming a new one) redeems it to
-approve one organization to create markets. Whoever claims the link first wins, a cut after the
-claim is finished by the same account's retry, and every link that is used, ended, withdrawn or
-unknown is answered with one sentence.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -39,7 +29,6 @@ SITE_ADMIN = SimpleNamespace(id="user-site-admin", email="site-admin@example.com
 OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 MEMBER = SimpleNamespace(id="user-member", email="member@example.com")
-#: An account with no place in the organization.
 STRANGER = SimpleNamespace(id="user-stranger", email="stranger@example.com")
 PEOPLE = (SITE_ADMIN, OWNER, ADMIN, MEMBER, STRANGER)
 PLACES = {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"}
@@ -76,7 +65,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The links' clock, held at ``MADE_AT`` until a test moves it."""
     held = SimpleNamespace(now=MADE_AT)
     monkeypatch.setattr(ApprovalLinks, "now", lambda: held.now)
     return held
@@ -115,7 +103,6 @@ def signed_in_as(person):
 
 
 def make_a_link():
-    """The site admin makes a link through the route: its token and its id."""
     answer = signed_in_as(SITE_ADMIN).post("/site-admin/approval-links")
     assert answer.status_code == 201, answer.get_json()
     link = answer.get_json()["link"]
@@ -462,7 +449,6 @@ class TestRedeemingForANewOrganization:
 class TestACutAfterTheClaim:
     @pytest.fixture
     def cut(self, organizations):
-        """The connection is lost at the approval, the write after the new organization's insert."""
         organizations.cut_at = 2
 
     def test_the_same_accounts_retry_makes_what_is_missing_and_approves(

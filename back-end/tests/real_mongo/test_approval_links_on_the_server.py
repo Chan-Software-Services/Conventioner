@@ -1,12 +1,3 @@
-"""Approval links on a real server, with real threads meeting (T832).
-
-A link is claimed by one conditional write, ``find_one_and_update`` on the link not yet redeemed,
-and the approval is a second conditional write on the organization not yet approved. The hermetic
-suite proves the order and the answers over the shared fakes (``test_approval_links.py``); these
-run the losing branch where it lives: each racing thread judges on its own read of the link, and
-only then do the writes meet on the server. The indexes the links rest on are in
-``test_the_boot_indexes_on_the_server.py``.
-"""
 import pytest
 
 import approval_links as ApprovalLinks
@@ -20,14 +11,12 @@ LINK_ENDED = ApprovalLinks.LINK_ENDED
 
 @pytest.fixture
 def site_admin(monkeypatch, signed_in):
-    """The site admin, signed in."""
     monkeypatch.setenv(SiteAdmin.SITE_ADMIN_EMAILS_VAR, ADMIN)
     return signed_in(ADMIN)
 
 
 @pytest.fixture
 def token(site_admin, market_records):
-    """The token of one waiting link, made through the route as the site admin makes it."""
     answer = site_admin.post("/site-admin/approval-links")
     assert answer.status_code == 201, answer.get_json()
     return answer.get_json()["link"]["url"].rsplit("#", 1)[1]
@@ -81,8 +70,6 @@ class TestTwoRedemptionsOfOneLinkAtOnce:
 
         answers = race(2, lambda i: _redeem(club, token, organizationName=f"New Club {i}"))
 
-        # The loser meets the winner's claim as its own retry: it finishes what is missing and
-        # answers 200, or finds the organization approved (404) or its name held already (409).
         statuses = sorted(answer.status_code for answer in answers)
         assert statuses[0] == 200
         assert statuses[1] in (200, 404, 409)
@@ -97,7 +84,6 @@ class TestTwoRedemptionsOfOneLinkAtOnce:
 
         answers = race(2, lambda i: _redeem(club, token, organizationId=organization_id))
 
-        # The second is a retry that finishes the approval (200), or finds it done (404).
         assert sorted(answer.status_code for answer in answers)[0] == 200
         assert {answer.status_code for answer in answers} <= {200, 404}
         organization = boot_indexes["organizations"].find_one({"id": organization_id})

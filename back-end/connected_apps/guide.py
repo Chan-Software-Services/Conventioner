@@ -1,11 +1,3 @@
-"""What the connector tells the AI about setting up a market (T847).
-
-``INSTRUCTIONS`` is the server's ``instructions``, sent at discovery.
-``set_up_a_market`` is the one prompt, which walks the steps in the order the app does.
-Where the market guide (``front-end/src/utils/marketGuide.ts``) words the same step, the prompt
-follows it: the Draft row's sentence, the form steps "Your questions" and "Review setup", and the
-blockers' own sentence for what is left.
-"""
 from typing import Optional
 
 INSTRUCTIONS = (
@@ -62,7 +54,6 @@ _STEPS = (
 
 
 def set_up_a_market(market_id: Optional[str] = None) -> str:
-    """The prompt's text: the steps in order, for the market named or for one not chosen yet."""
     if market_id:
         opening = (
             f"Help the organizer set up the market {market_id}. Read it first with "

@@ -19,8 +19,6 @@ vi.mock('@/utils/market', async (importOriginal) => ({
 
 vi.mock('@/utils/organizations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/organizations')>()),
-  // One approved organization: with none, Markets says why and has no first-time words
-  // (marketsOnlyApproved.test.ts).
   fetchOrganizations: () =>
     Promise.resolve([
       parseOrgFromApi({

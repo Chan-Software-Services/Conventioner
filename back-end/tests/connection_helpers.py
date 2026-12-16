@@ -1,5 +1,3 @@
-"""What the connected-app tests share: an organizer signed in, an app's request they allowed, and the
-tokens an app got for it (T847)."""
 from datetime import timedelta
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlsplit
@@ -33,8 +31,6 @@ def account(email=EMAIL, user_id="user-1", login_id="login-1"):
 
 
 def organizer_fixture(monkeypatch, accounts):
-    """The connector on, and one client per account in ``accounts`` ({email: account}); returns a
-    function that makes a client signed in as an email."""
     for signal in PLATFORM_SIGNALS:
         monkeypatch.delenv(signal, raising=False)
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
@@ -44,7 +40,6 @@ def organizer_fixture(monkeypatch, accounts):
     monkeypatch.setattr(UsersApi, "get_user", lambda email: accounts.get(email))
     monkeypatch.setattr(PermissionsApi, "get_user_organizations", lambda email: [])
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
-    # The connector asks the users collection which login id an account holds now.
     users = FakeApplicationsCollection()
     for held in accounts.values():
         users.documents.append({
@@ -63,7 +58,6 @@ def organizer_fixture(monkeypatch, accounts):
 
 
 def ask(**overrides):
-    """A request the authorization endpoint kept: its id."""
     asked = {
         "client_id": CLIENT_ID, "client_name": "Claude", "redirect_uri": REDIRECT,
         "code_challenge": Consent.challenge_of(VERIFIER), "scopes": list(ALL_THREE),
@@ -74,7 +68,6 @@ def ask(**overrides):
 
 
 def allowed_code(browser, changes=True, **asked):
-    """The organizer allows a new request; the code the app is sent back with."""
     request_id = ask(**asked)
     answer = browser.post(f"/oauth/requests/{request_id}/allow", json={"changes": changes})
     assert answer.status_code == 200, answer.get_data(as_text=True)
@@ -101,7 +94,6 @@ def refresh(app_client, refresh_token, **overrides):
 
 
 def connect(browser, app_client, changes=True, **asked):
-    """A whole connection: the answer of the token endpoint to a good code."""
     code = allowed_code(browser, changes, **asked)
     answer = exchange(app_client, code, **{
         name: asked[name] for name in ("client_id", "redirect_uri", "resource") if name in asked})
@@ -110,7 +102,6 @@ def connect(browser, app_client, changes=True, **asked):
 
 
 def move_the_clock(monkeypatch, by: timedelta):
-    """Every clock of the connector, ``by`` later than now."""
     from datetime import datetime, timezone
 
     later = lambda: datetime.now(timezone.utc) + by  # noqa: E731

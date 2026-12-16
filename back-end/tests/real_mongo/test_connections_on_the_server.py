@@ -1,6 +1,3 @@
-"""A connected app's connection kept on a real server (T847, ADR 0046): the indexes and TTLs the
-server stores, one connection from two exchanges of one code at once, and one rotation from two
-refreshes of one token at once, the other ending the connection."""
 import pytest
 
 from connected_apps import store
@@ -14,7 +11,6 @@ ORGANIZER = "fixture-connections-organizer@example.com"
 
 @pytest.fixture
 def connector(boot_indexes, signed_in, connected_apps_held, monkeypatch):
-    """The connector on, an organizer signed in on the real server, and an app's anonymous client."""
     import app as app_module
 
     monkeypatch.setenv("API_URL", API_URL)
@@ -62,9 +58,6 @@ def test_two_exchanges_of_one_code_at_once_make_one_connection(connector):
     assert sorted(a.status_code for a in answers) == [200, 400]
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
-    # The one connection holds its access and refresh token, and no more; unless the refused
-    # exchange read the code as used after the winner recorded its connection, which then ends it
-    # with its tokens, as a replayed code does. Never two connections, never a token left over.
     assert (connections.count_documents({}), tokens.count_documents({})) in {(1, 2), (0, 0)}
 
 
@@ -80,9 +73,6 @@ def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(c
     assert sorted(a.status_code for a in answers) == [200, 400]
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
-    # The replay ended the connection. The winner's new pair is gone with it, unless the winner
-    # issued it after the connection ended: a token whose connection is gone speaks for no one, and
-    # its TTL removes it.
     assert connections.count_documents({}) == 0
     assert tokens.count_documents({}) in {0, 2}
     winner = next(a for a in answers if a.status_code == 200).get_json()

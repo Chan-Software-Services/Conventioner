@@ -458,8 +458,7 @@ def logout_everywhere(current_user, logout_user):
     both cookies.
 
     The one write that replaces the login id ends every sign-in issued before, as a reset's does;
-    ending every record of the account's sign-ins is the clean-up after it, and the account's
-    connected apps end the same way (their connections hold the login id). A failed write is the
+    ending every record of the account's sign-ins is the clean-up after it. A failed write is the
     error handler's 500, and leaves the person signed in.
     """
     users_collection.update_one({"id": current_user.id}, {"$set": {"login_id": _new_login_id()}})

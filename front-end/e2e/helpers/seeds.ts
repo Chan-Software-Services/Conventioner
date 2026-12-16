@@ -211,8 +211,6 @@ export async function ensureTestOrgAuthenticated(
       throw new Error(`Test org creation failed: ${createRes.status()} ${await createRes.text()}`);
     }
     const createBody = (await createRes.json()) as { organization_id: string };
-    // Only an approved organization creates a market (T832): the site admin's own is approved as
-    // it is made, an organization of anyone else's is not.
     await approveOrganization(createBody.organization_id);
     return createBody.organization_id;
   });

@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
 """Check Conventioner's knowledge graph: the Markdown nodes under docs/ and the links between them.
 
-    python scripts/knowledge_graph.py check
-    python scripts/knowledge_graph.py drift --base REF [--head REF]
-    python scripts/knowledge_graph.py records [PATH...] [--base REF]
-    python scripts/knowledge_graph.py stale [--days N]
-    python scripts/knowledge_graph.py ids
-
 `docs/README.md` states the graph's contract; this script is its enforcement. One parser reads the
 tracked files, their frontmatter, links, headings and the symbols nodes describe, and the five
 commands read what it built. Standard library only, Python 3.11+.
@@ -27,8 +21,6 @@ from urllib.parse import unquote
 # ── The contract ─────────────────────────────────────────────────────────────
 
 KEYS = ("layer", "kind", "describes", "sources", "status")
-# A key the contract once had: refused by its own message, not as an unknown key, so a branch cut
-# before the change is told what to do.
 REMOVED_KEYS = ("verified",)
 LIST_KEYS = {"describes", "sources"}
 
@@ -704,9 +696,6 @@ TRAILER = "Verified"
 
 
 def history(repo, head):
-    """Every commit reachable from `head`, newest first: (sha, committer's day, the paths its
-    `Verified:` trailers name). The trailers come from git's own trailer parser, never from a pattern
-    over the message, so only a real trailer block counts."""
     out = repo.git("log", head, f"--format=%x1e%H%x1f%cs%x1f%(trailers:key={TRAILER},valueonly)")
     commits = []
     for record in out.split("\x1e")[1:]:
@@ -717,9 +706,6 @@ def history(repo, head):
 
 
 def node_days(repo, head, commits, nodes):
-    """{node path: its day}: the committer's own day of the newest commit in `head`'s history that
-    changes the node (a merge commit does not: its parents carry the change) or names it in a trailer
-    (any commit). A node with neither has no day."""
     days = {}
 
     def seen(path, day):
@@ -743,10 +729,6 @@ def node_days(repo, head, commits, nodes):
 
 
 def describes_match(value, path, spans=None, touched=None):
-    """Whether a `describes` entry (`file`, `file#symbol` or `dir/`) covers `path`: the one matcher `drift`
-    and `records` share. A `file#symbol` covers its file wherever `touched` is None (a lookup asks about the
-    whole file); with `touched` it covers only a change inside that symbol's span, and a symbol missing at
-    the head counts as changed. `spans` and `touched` are called with the file, and only for a symbol entry."""
     file, _, symbol = value.partition("#")
     if file.endswith("/"):
         return path.startswith(file)
@@ -819,13 +801,9 @@ def drift(repo, base, head):
     return 1 if count else 0
 
 
-# ── records ──────────────────────────────────────────────────────────────────
 
 
 def records(repo, paths, base):
-    """For each path, the nodes whose `describes` covers it, by `describes_match`; a tracked directory is
-    answered "a directory: give a file in it", since a list for a directory would be partial; with no path, the files
-    changed since this branch left `base`, committed or not. A relative path is read from the working directory, as a shell gives it; an absolute one from the checkout root."""
     if paths:
         root = os.path.realpath(repo.root)
         prefix = os.path.relpath(os.path.realpath(os.getcwd()), root)

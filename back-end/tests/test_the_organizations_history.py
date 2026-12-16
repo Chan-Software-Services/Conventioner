@@ -408,7 +408,6 @@ RECORDED = {
     ("POST", "/floorplans/templates"): "a template added",
     ("PUT", "/floorplans/templates/<template_id>"): "a template changed",
     ("DELETE", "/floorplans/templates/<template_id>"): "a template removed",
-    # Sent in ``test_organization_approval.py`` (T832).
     ("PUT", "/site-admin/organizations/<org_id>/approval"): "an organization approved",
     ("DELETE", "/site-admin/organizations/<org_id>/approval"): "an approval revoked",
 }

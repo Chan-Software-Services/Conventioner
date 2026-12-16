@@ -90,9 +90,6 @@ test('the second of two verdicts on one card is refused, naming the first', asyn
     { page, browser, request },
     { ...second, role: 'editor' },
     async (other, card, marketId) => {
-      // The first reviewer's card is Theo from the moment they approve, but the server holds him for
-      // them only once their own hand-out lands, and Next hands the second nothing while he is held.
-      // So wait for that hold, then let it lapse, as the first reviewer stepping away would.
       const theo = `{ market_id: ${JSON.stringify(marketId)}, applicant_email: 'theo@thistle.test' }`;
       await expect
         .poll(() => mongoEval(`db.applications.findOne(${theo}).held_by?.email ?? ''`))

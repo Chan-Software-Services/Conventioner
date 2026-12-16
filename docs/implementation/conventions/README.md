@@ -13,6 +13,7 @@ One line per node, sorted by file name.
 
 - [A request value is a string](a-request-value-is-a-string.md) - `string_field()`: a body value reaches a query only as a string, and any other type reads as absent
 - [An exception never reaches a client](an-exception-never-reaches-a-client.md) - `client_errors`: a refusal raises its status and our copy, anything else is logged and answered a bare 500
+- [Code holds no comments](code-holds-no-comments.md) - `comment-check` and its baseline in CI and the gate: what counts, the allowlist, how to lower it, where each kind of comment's knowledge goes
 - [Dialogs](dialogs.md) - `AppDialog`: a native form in a modal, Enter, focus, closing, and a dialog opened from a dialog
 - [Every control is named](every-control-is-named.md) - a name for every control, the named-controls walk, no ring on a field, answers as links
 - [Every market page has an address](every-market-page-has-an-address.md) - `/markets/:marketId/...`, `marketPath()`, the landing, the redirects

@@ -1,13 +1,3 @@
-"""A connected app's client document is fetched with care (T847, ticket 02).
-
-An app's client id is the address of its own JSON document, which an attacker can name: the
-authorization request is public, so any visitor can make the server fetch any address. The fetch
-therefore resolves the host first, refuses every address that is not public, connects to the
-address it vetted (so a second resolution cannot swap it), follows no redirect, and bounds the
-time and the size. Each rule is proved here with the network faked at the socket: the name
-resolution, the connection and the TLS wrap are replaced, and everything above them, the address
-vetting, the HTTP request and its parsing, runs as it does in production.
-"""
 import json
 import socket
 import threading
@@ -37,7 +27,6 @@ def a_document(**overrides):
 
 def reply(body=b"", status="200 OK", content_type="application/json", headers=None,
           content_length=True):
-    """One HTTP/1.1 answer, as bytes."""
     if isinstance(body, (dict, list)):
         body = json.dumps(body).encode()
     lines = [f"HTTP/1.1 {status}"]
@@ -51,7 +40,6 @@ def reply(body=b"", status="200 OK", content_type="application/json", headers=No
 
 
 class FakeSocket:
-    """A connection, with the server's answer as ``(seconds it takes, bytes)`` steps."""
 
     def __init__(self, network, address, steps):
         self.network = network
@@ -112,7 +100,6 @@ class FakeContext:
 
 
 class Network:
-    """The name resolution, the connections and the TLS wrap, and what went through them."""
 
     def __init__(self, monkeypatch):
         self.names = {}
@@ -129,8 +116,6 @@ class Network:
         monkeypatch.setattr(ClientDocuments, "_monotonic", lambda: self.clock)
 
     def serves(self, answer, host="client.example.test", addresses=(PUBLIC_ADDRESS,)):
-        """``host`` resolves to ``addresses``, each answering with ``answer`` (a ``reply`` or a
-        list of ``(seconds, bytes)`` steps)."""
         self.names[host] = list(addresses)
         for address in addresses:
             self.answers[address] = answer
@@ -277,7 +262,6 @@ class TestTheAddressesItConnectsTo:
         assert network.connections == []
 
     def test_refuses_an_ip_literal_in_another_spelling(self, network):
-        # 2130706433 is 127.0.0.1 to the resolver; the answer is what is vetted, not the spelling.
         network.serves(reply(a_document()), host="2130706433", addresses=("127.0.0.1",))
         refused("https://2130706433/client.json")
         assert network.connections == []
@@ -480,8 +464,6 @@ class TestFiveSecondsForTheWholeFetch:
         assert network.clock == 4.0
 
     def test_refuses_a_name_server_that_does_not_answer_in_time(self, network, monkeypatch):
-        # The resolution of the client id's host is part of the fetch: a resolver that holds on
-        # past the deadline must not hold the request (and its worker) with it.
         monkeypatch.setattr(ClientDocuments, "FETCH_SECONDS", 0.3)
         network.serves(reply(a_document()))
         release = threading.Event()

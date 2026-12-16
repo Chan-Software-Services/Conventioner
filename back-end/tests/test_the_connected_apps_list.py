@@ -1,10 +1,3 @@
-"""The organizer's list of connected apps, and disconnecting one (T847, ticket 04).
-
-``GET /connected-apps`` lists the signed-in account's connections, newest first, with what the
-screen shows (the app's name and host, its scopes, when it connected and when it was last used).
-``DELETE /connected-apps/<id>`` ends one of the caller's own; another account's answers 404, as an
-id that does not exist does, so the id tells nothing; signed out answers 401.
-"""
 from datetime import datetime, timedelta
 
 import pytest
@@ -113,7 +106,6 @@ class TestDisconnecting:
     def test_the_others_stay(self, mine):
         _connect(mine)
         kept = _connect(mine, client_id=CODEX, client_name="Codex")
-        # The newest is Codex; ending the older one leaves it connected.
         mine.delete(f"/connected-apps/{_listed(mine)[1]['id']}")
 
         assert [listed["clientName"] for listed in _listed(mine)] == ["Codex"]

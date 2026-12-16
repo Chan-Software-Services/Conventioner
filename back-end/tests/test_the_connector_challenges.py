@@ -1,13 +1,3 @@
-"""What the connector answers at ``/mcp`` and what it refuses (T847, ticket 07).
-
-An app that holds a token made through the connection store asks ``/mcp`` as the organizer: the SDK's
-own client reads their markets, and a hand-made request of the older protocol is answered as JSON
-too. Every request the token does not stand for is met with the challenge the spec gives: 401 with
-``resource_metadata`` for no token, an expired one, one for another resource and one whose connection
-ended; 403 ``insufficient_scope`` for a write tool without ``markets:write``; and the JSON-RPC error
-with its sentence past the call limit. A request that carries an ``Origin`` is a browser's and gets
-403, and the connector off is 404.
-"""
 import asyncio
 import json
 import threading
@@ -37,7 +27,6 @@ JSON_ASKING = {"Content-Type": "application/json", "Accept": "application/json, 
 
 @pytest.fixture(autouse=True)
 def a_connector_of_this_test(monkeypatch):
-    """Each test builds its own connector, and the one it built is stopped after it."""
     monkeypatch.setattr(connector, "_connector", None)
     yield
     built = connector._connector
@@ -78,7 +67,6 @@ def rpc(method, params=None, request_id=1):
 
 
 def mcp(client, body, token=None, protocol="2025-06-18", **headers):
-    """A POST to /mcp as a hand-made client of the older protocol makes it."""
     asked = {**JSON_ASKING, "MCP-Protocol-Version": protocol, **headers}
     if token is not None:
         asked.update(bearer(token))
@@ -94,7 +82,6 @@ def calls_list_markets():
 class TestTheSdkClientReadsTheMarkets:
     @pytest.fixture
     def loopback(self, organizer):
-        """The app served on a loopback port, as a client of the protocol meets it."""
         server = make_server("127.0.0.1", 0, app_module.app, threaded=True)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -230,7 +217,6 @@ class TestAnOlderProtocolIsAnsweredAsJson:
 
 
 def the_challenge(answer):
-    """What a 401's ``WWW-Authenticate`` carries, by name."""
     header = answer.headers["WWW-Authenticate"]
     assert header.startswith("Bearer ")
     return dict(part.strip().split("=", 1) for part in header.removeprefix("Bearer ").split(", "))

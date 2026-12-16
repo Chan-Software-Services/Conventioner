@@ -1,10 +1,3 @@
-"""The connector is built once, on its first request, and importing the app does not build it (T847).
-
-The MCP SDK and its bridge cost about half a second of CPU to import, so ``import app`` must not
-import them.
-The first request builds the connector under a lock, so two simultaneous first requests build one;
-a start that fails answers 503 and leaves the next request to build again.
-"""
 import os
 import subprocess
 import sys
@@ -28,7 +21,6 @@ MCP_URL = "/mcp"
 
 @pytest.fixture(autouse=True)
 def no_connector_yet(monkeypatch):
-    """Each test starts with no connector built, and leaves none behind."""
     monkeypatch.setattr(connector, "_connector", None)
     organizer_fixture(monkeypatch, {})
     yield

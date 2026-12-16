@@ -192,7 +192,6 @@ VERIFIED_MESSAGE = (
          "  - .scratch/backlog/E31.md",
          "12: not a source string: .scratch/backlog/E31.md"),
         ("layer: business\nkind: rule\nsources: [E31, story 4]", "4: not a source string: story 4"),
-        # the old shapes, each refused by its own message, at its own line
         ("layer: business\nkind: rule\nverified: 2026-10-01",
          "4: " + VERIFIED_MESSAGE.replace("<path>", "docs/business/rules/moves-are-judged.md")),
         ("layer: business\nkind: rule\nsources:\n  - E31\n  - T15",
@@ -822,7 +821,6 @@ def at_noon(file, day):
         ("2026-10-08", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("back-end/guards.py", "2026-10-08")], False),
         # a later commit that leaves the described file alone does not count
         ("2026-10-06", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("README.md", "2026-10-08")], False),
-        # the day is the committer's own: not UTC's
         ("2026-10-06", [("back-end/guards.py", "2026-10-06T07:00:00+08:00")], False),
         ("2026-10-05", [("back-end/guards.py", "2026-10-05T20:00:00-07:00")], False),
     ],
@@ -830,7 +828,6 @@ def at_noon(file, day):
 def test_drift_passes_a_node_whose_day_is_on_or_after_the_day_of_its_newest_change(
     repo, capsys, day, changes, warns
 ):
-    # the node's day is its newest commit: here the commit that wrote it, on `day`
     files = drift_graph(["back-end/guards.py"])
     commit(repo, {GUARDS_NODE: files[GUARDS_NODE]}, "node", date="2026-09-01T12:00:00+08:00")
     commit(repo, {k: v for k, v in files.items() if k != GUARDS_NODE}, "base", date="2026-09-01T12:00:00+08:00")
@@ -975,7 +972,6 @@ def test_ids_lists_uncovered_work_items_with_counts(repo, capsys):
     assert "3 work-item ids" in lines[-1] and "(4 citations)" in lines[-1]
 
 
-# records
 
 
 def records(capsys, *argv):

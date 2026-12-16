@@ -67,7 +67,6 @@ async function organizerWith(page: Page, request: APIRequestContext, names: stri
   });
   expect(res.ok(), await res.text()).toBe(true);
   const { organization_id: organizationId } = (await res.json()) as { organization_id: string };
-  // Only an approved organization creates a market, and this organizer is not the site admin.
   await approveOrganization(organizationId);
   const markets: { id: string; name: string }[] = [];
   for (const words of names) {

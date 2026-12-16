@@ -1,31 +1,3 @@
-"""The routes of the connector's authorization server (T847).
-
-The metadata answers what a client asks first: where to sign in and where to get a token
-(RFC 8414). It needs no sign-in and asks for nothing, so a client that has never seen this server
-can read it.
-
-``GET /oauth/authorize`` is where an app sends the organizer's browser. It is public, counted per
-caller, and trusts nothing the app says: a client document that cannot be read, or a ``redirect_uri``
-it did not register, sends the browser to the front end's own ``/connect/refused`` and never to the
-app; every later fault goes back to the (now trusted) redirect as an OAuth error. A good request is
-kept (``connected_apps.consent``) and the browser goes on to the consent screen, ``/connect/<id>``.
-The three routes under ``/oauth/requests/<request_id>`` are that screen's: they are signed in, and
-the two writes ride the request-origin check.
-
-``POST /oauth/token`` is where the app exchanges its code, or its refresh token, for tokens
-(``connected_apps.store``), and ``POST /oauth/revoke`` where it gives one back (RFC 7009). Both are
-public, take only a form (``application/x-www-form-urlencoded``), and carry no cookie: the app is
-told apart by what it holds. The token endpoint's grant answers and OAuth errors carry
-``Cache-Control: no-store``, and it is counted per caller. ``GET /connected-apps`` and
-``DELETE /connected-apps/<id>`` are the organizer's own list of what they connected, and Disconnect.
-
-``/mcp`` and ``/.well-known/oauth-protected-resource/mcp`` are the connector itself
-(``connected_apps.connector``): the MCP SDK served on ``/mcp``, and the resource's metadata. They are public too: the SDK answers an
-app that holds no good token with a 401 naming that metadata, and the metadata is what a client reads
-to find this authorization server.
-
-While ``API_URL`` is unset the connector is off and every route answers 404 with ``OFF_SENTENCE``.
-"""
 import re
 
 from flask import Blueprint, jsonify, redirect, request
@@ -44,13 +16,11 @@ METADATA_PATH = "/.well-known/oauth-authorization-server"
 
 
 def off_response():
-    """The answer of every route of the connector while it is off."""
     return jsonify({"error": config.OFF_SENTENCE}), 404
 
 
 @connected_apps_bp.route(METADATA_PATH, methods=["GET"])
 def authorization_server_metadata():
-    """The authorization server's metadata, built from ``API_URL`` and nothing else."""
     issuer = config.issuer()
     if issuer is None:
         return off_response()
@@ -72,12 +42,10 @@ def authorization_server_metadata():
     return response
 
 
-#: A PKCE challenge is 43 to 128 unreserved characters (RFC 7636): the S256 of a verifier is 43.
 CODE_CHALLENGE = re.compile(r"[A-Za-z0-9\-._~]{43,128}")
 
 TOO_MANY = "Too many connection requests. Try again in {wait}."
 
-# What an app is told, never what it sent: an address it chose must not be echoed into a page.
 UNSUPPORTED_RESPONSE_TYPE = "Only the authorization code flow is supported."
 BAD_CHALLENGE = "A code challenge of method S256 is required."
 NO_RESOURCE = "The resource the app wants a token for is required."
@@ -85,7 +53,6 @@ WRONG_RESOURCE = "This server only issues tokens for its own MCP resource."
 
 
 def _refused(reason: str):
-    """Send the browser to the front end's own page, never to the app (``reason``: client|redirect)."""
     return redirect(f"{frontend_url()}/connect/refused?reason={reason}", code=302)
 
 
@@ -95,7 +62,6 @@ def _back_with(error: str, description: str, redirect_uri: str, state):
 
 @connected_apps_bp.route("/oauth/authorize", methods=["GET"])
 def authorize():
-    """An app asks for the organizer's consent; see the module's docstring."""
     if not config.enabled():
         return off_response()
     too_many = sign_in_limits.too_many(
@@ -145,7 +111,6 @@ def _ended():
 @connected_apps_bp.route("/oauth/requests/<request_id>", methods=["GET"])
 @login_required
 def read_request(request_id):
-    """What the consent screen shows: the app, where it is from and returns to, and whom it acts as."""
     if not config.enabled():
         return off_response()
     asked = consent.read(request_id)
@@ -165,7 +130,6 @@ def read_request(request_id):
 @connected_apps_bp.route("/oauth/requests/<request_id>/allow", methods=["POST"])
 @login_required
 def allow_request(request_id):
-    """The organizer allows the app: the address to send the browser on to, with a code."""
     if not config.enabled():
         return off_response()
     body = request.get_json(silent=True)
@@ -180,7 +144,6 @@ def allow_request(request_id):
 @connected_apps_bp.route("/oauth/requests/<request_id>/deny", methods=["POST"])
 @login_required
 def deny_request(request_id):
-    """The organizer cancels: the address to send the browser on to, with ``access_denied``."""
     if not config.enabled():
         return off_response()
     address = consent.deny(request_id)
@@ -194,7 +157,6 @@ INVALID_CODE = "The code is not valid, or does not match this request."
 
 
 def _oauth_error(error: str, description: str, status: int = 400):
-    """An OAuth error answer (RFC 6749 section 5.2): never cached, like the endpoint's token answers."""
     response = jsonify({"error": error, "error_description": description})
     response.status_code = status
     response.headers["Cache-Control"] = "no-store"
@@ -227,7 +189,6 @@ def _exchange_code(form):
         code, client_id=client_id, redirect_uri=redirect_uri, resource=resource,
         code_verifier=verifier)
     if asked is None:
-        # A code presented again ends the connection it made (RFC 6749 section 4.1.2).
         ConnectedApps.end_connection(consent.replayed(code))
         return _oauth_error("invalid_grant", INVALID_CODE)
     made = ConnectedApps.connect(asked)
@@ -253,7 +214,6 @@ def _refresh(form):
 
 @connected_apps_bp.route("/oauth/token", methods=["POST"])
 def token():
-    """Exchange a code or a refresh token for tokens; see the module's docstring."""
     if not config.enabled():
         return off_response()
     too_many = sign_in_limits.too_many(
@@ -278,7 +238,6 @@ def token():
 
 @connected_apps_bp.route("/oauth/revoke", methods=["POST"])
 def revoke():
-    """Give a token back (RFC 7009): always 200 with an empty object, whatever the token was."""
     if not config.enabled():
         return off_response()
     if not _is_form():
@@ -290,7 +249,6 @@ def revoke():
 @connected_apps_bp.route("/connected-apps", methods=["GET"])
 @login_required
 def list_connected_apps():
-    """What the signed-in organizer has connected, newest first."""
     if not config.enabled():
         return off_response()
     return jsonify(ConnectedApps.listing(current_user.id))
@@ -299,7 +257,6 @@ def list_connected_apps():
 @connected_apps_bp.route("/connected-apps/<connection_id>", methods=["DELETE"])
 @login_required
 def disconnect_app(connection_id):
-    """Disconnect one of the organizer's own connected apps; 404 for any other's."""
     if not config.enabled():
         return off_response()
     if not ConnectedApps.end(connection_id, current_user.id):
@@ -309,7 +266,6 @@ def disconnect_app(connection_id):
 
 @connected_apps_bp.route("/mcp", methods=["GET", "POST", "DELETE"])
 def the_connector():
-    """The MCP endpoint: the SDK's, behind ``connector.ask``."""
     if not config.enabled():
         return off_response()
     return connector.ask()
@@ -317,7 +273,6 @@ def the_connector():
 
 @connected_apps_bp.route("/.well-known/oauth-protected-resource/mcp", methods=["GET"])
 def the_connector_metadata():
-    """The protected resource's metadata (RFC 9728), which an app finds from a 401's challenge."""
     if not config.enabled():
         return off_response()
     return connector.metadata()

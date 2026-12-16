@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 BASH = shutil.which("bash")
 PINNED = "24.22.1"
 TOOLS = ("prettier", "eslint", "stylelint")
+PINNED_COMMENT_CHECK = "0.1.0"
 
 
 def git(root, *args):
@@ -49,6 +50,10 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "nm-lint.sh", root / "scripts")
+    (root / ".github" / "workflows").mkdir(parents=True)
+    (root / ".github" / "workflows" / "test.yml").write_text(
+        f"env:\n  COMMENT_CHECK_VERSION: {PINNED_COMMENT_CHECK}\n  COMMENT_CHECK_SHA256: abc\n"
+    )
     (root / ".nvmrc").write_text(PINNED + "\n")
     (root / "front-end" / "src").mkdir(parents=True)
     (root / "front-end" / "src" / "old.ts").write_text("export const a = 1;\n")
@@ -73,21 +78,43 @@ def repo(tmp_path):
     return root
 
 
+def fake_comment_check(directory):
+    executable(
+        directory / "comment-check",
+        '[[ "$1" == --version ]] && { echo "comment-check $COMMENT_CHECK_FAKE_VERSION"; exit 0; }\n'
+        'echo "$* (in $PWD)" >>"$COMMENT_CHECK_LOG"\n'
+        '[[ -n "${FAIL_COMMENT_CHECK:-}" ]] && { echo "comment-check: a file is above its baseline" >&2; exit 1; }\n'
+        "exit 0\n",
+    )
+
+
 @pytest.fixture
 def run(tmp_path):
     """Runs the script in `root` on a PATH whose `node` is `node_version`, with an nvm directory
     that holds no Node unless a test puts one there; returns the result and the tools' log."""
 
-    def run_script(root, *args, node_version=PINNED, env=None):
+    comment_check_log = tmp_path / "comment-check.log"
+
+    def run_script(root, *args, node_version=PINNED, env=None, comment_check=True):
         bin_dir = tmp_path / "bin"
         fake_node(bin_dir, node_version)
+        if comment_check:
+            fake_comment_check(bin_dir)
+        comment_check_log.write_text("")
         log = tmp_path / "tools.log"
         log.write_text("")
+        inherited = [
+            entry
+            for entry in os.environ["PATH"].split(os.pathsep)
+            if comment_check or not (Path(entry) / "comment-check").exists()
+        ]
         full_env = {
-            "PATH": f"{bin_dir}:{os.environ['PATH']}",
+            "PATH": os.pathsep.join([str(bin_dir), *inherited]),
             "HOME": str(tmp_path / "home"),
             "NVM_DIR": str(tmp_path / "nvm"),
             "NM_LINT_LOG": str(log),
+            "COMMENT_CHECK_LOG": str(comment_check_log),
+            "COMMENT_CHECK_FAKE_VERSION": PINNED_COMMENT_CHECK,
         }
         full_env.update(env or {})
         result = subprocess.run(
@@ -99,6 +126,7 @@ def run(tmp_path):
         )
         return result, log.read_text().splitlines()
 
+    run_script.comment_check_log = lambda: comment_check_log.read_text().splitlines()
     return run_script
 
 
@@ -313,4 +341,100 @@ def test_a_node_off_the_pin_with_no_pinned_one_in_nvm_fails_loud(repo, run):
         f"nm-lint: ERROR: Node is v22.1.0, not v{PINNED} (.nvmrc), and nvm has no v{PINNED}; "
         "run nvm install"
     ) in result.stderr
+    assert log == []
+
+
+def test_the_comment_check_runs_against_origin_dev_from_the_repository_root(repo, run):
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, _ = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
+    assert "nm-lint: warning" not in result.stderr
+
+
+def test_the_comment_check_runs_on_a_branch_with_nothing_to_lint(repo, run):
+    change(repo, {"back-end/app.py": "print(2)\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert "nm-lint: no changed front-end, docs or root Markdown file to lint" in result.stdout
+    assert log == []
+    assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
+
+
+def test_prepare_runs_no_comment_check(repo, run):
+    result, _ = run(repo, "--prepare")
+
+    assert result.returncode == 0, result.stderr
+    assert run.comment_check_log() == []
+
+
+def test_a_failing_comment_check_fails_the_run_after_every_tool_has_run(repo, run):
+    change(repo, {"front-end/src/a.vue": "<template><p /></template>\n"})
+
+    result, log = run(repo, env={"FAIL_COMMENT_CHECK": "1"})
+
+    assert result.returncode == 1
+    assert [line.split()[0] for line in log] == list(TOOLS)
+    assert "comment-check: a file is above its baseline" in result.stderr
+    assert "nm-lint: FAILED: comment-check" in result.stderr
+    assert "nm-lint: OK" not in result.stdout
+
+
+def test_a_failing_comment_check_and_a_failing_tool_are_both_named(repo, run):
+    change(repo, {"front-end/src/a.vue": "<template><p /></template>\n"})
+
+    result, _ = run(repo, env={"FAIL_COMMENT_CHECK": "1", "FAIL_TOOL": "eslint"})
+
+    assert result.returncode == 1
+    assert "nm-lint: FAILED: comment-check eslint" in result.stderr
+
+
+def test_a_failing_comment_check_fails_a_branch_with_nothing_to_lint(repo, run):
+    change(repo, {"back-end/app.py": "print(2)  # new\n"})
+
+    result, log = run(repo, env={"FAIL_COMMENT_CHECK": "1"})
+
+    assert result.returncode == 1
+    assert log == []
+    assert "nm-lint: FAILED: comment-check" in result.stderr
+
+
+def test_a_missing_comment_check_fails_loud_before_anything_runs(repo, run):
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, log = run(repo, comment_check=False)
+
+    assert result.returncode == 1
+    assert (
+        "nm-lint: ERROR: comment-check is missing; install the version agent-team's "
+        "bin/lib/tools.lock pins (team-doctor names it)"
+    ) in result.stderr
+    assert log == []
+
+
+def test_another_comment_check_version_warns_and_runs_on(repo, run):
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, log = run(repo, env={"COMMENT_CHECK_FAKE_VERSION": "0.2.0"})
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        f"nm-lint: warning: comment-check is 0.2.0, CI runs {PINNED_COMMENT_CHECK}"
+    ) in result.stderr
+    assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
+    assert [line.split()[0] for line in log] == ["prettier", "eslint"]
+
+
+def test_a_workflow_without_the_pinned_version_fails_loud_before_anything_runs(repo, run):
+    (repo / ".github" / "workflows" / "test.yml").write_text("env:\n  COMMENT_CHECK_SHA256: abc\n")
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 1
+    assert "nm-lint: ERROR: COMMENT_CHECK_VERSION is not in .github/workflows/test.yml" in result.stderr
     assert log == []

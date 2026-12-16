@@ -1,7 +1,3 @@
-/**
- * An entry a connected app made for its organizer (T847) names the app after the person: "<person>,
- * through <app>". An entry made in the app reads as it always has.
- */
 import { describe, expect, it } from 'vitest';
 import { entryParts, type MarketHistoryEntry, type MarketHistoryPart } from '@/utils/marketHistory';
 

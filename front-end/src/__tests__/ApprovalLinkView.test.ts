@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The approval link's page (T832): a club opens `/organizations/approval#<token>`, signs in, picks
- * one of its organizations (or "A new organization") and approves it, once.
- * The token is a secret that approves: the page moves it out of the address at once, sends it only
- * in a POST body, keeps it through a refusal, and drops it when the link is used or has ended.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
@@ -31,7 +25,6 @@ function signIn() {
   localStorage.setItem('user', JSON.stringify({ email: 'owner@example.com' }));
 }
 
-/** The page at an address, as the router opens it. */
 async function open(address = `/organizations/approval#${TOKEN}`) {
   router = createRouter({
     history: createMemoryHistory(),
@@ -257,7 +250,6 @@ describe('choosing', () => {
     expect(byId('approval-link-form')).not.toBeNull();
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe(TOKEN);
 
-    // Changing the choice takes the refusal back to editing.
     byId('approval-link-choice-org-2').click();
     await flushPromises();
     expect(byId('approval-link-refusal')).toBeNull();

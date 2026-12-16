@@ -1,12 +1,3 @@
-"""Only an approved organization creates markets (T832, ADR 0052).
-
-An organization carries ``approval`` once the site admin, an approval link or the operator has
-approved it. ``organization_approval`` writes the field, beside ``create_organization``'s insert
-for a site admin; the gate is
-``create_owned_market``'s, so a market already made keeps its upload and its run when its
-organization's approval is revoked. The site admin is a short list of addresses in
-``SITE_ADMIN_EMAILS``, outside every permission table (ADR 0019).
-"""
 import copy
 from types import SimpleNamespace
 
@@ -106,8 +97,6 @@ class TestTheGate:
             self.create()
 
     def test_revoking_writes_the_organizations_approval_and_nothing_else(self, world):
-        """The gate is on creation alone: a market the organization holds keeps its upload and its
-        run, which no write of its approval touches."""
         OrganizationApproval.approve(ORG, OrganizationApproval.SITE_ADMIN, ADMIN.email)
         world.organizations.writes.clear()
 
@@ -340,7 +329,6 @@ class TestReadingOneOrganization:
 
 
 class TestTheRoutes:
-    """The site admin's routes, and ``/check-session``'s answer."""
 
     @pytest.fixture
     def world(self, monkeypatch, history, site_admins):

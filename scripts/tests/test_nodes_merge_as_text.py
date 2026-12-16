@@ -1,12 +1,3 @@
-"""Two branches that each change every knowledge-graph node the way a task does merge as plain text.
-
-GitHub's merge queue merges files as text and runs no custom merge driver, so a node's front matter is laid out
-to merge that way (docs/README.md, "Nodes merge as text").
-This merges as the queue does: `git merge-tree --write-tree` in a throwaway repository with no merge config.
-The edits keep an unchanged line between branch A's and branch B's in every node, so a conflict comes from the
-layout of the node, or from a `verified` line, the one line both branches set where a node has one
-(the control test below).
-"""
 
 import os
 import subprocess
@@ -22,7 +13,6 @@ import knowledge_graph  # noqa: E402
 
 REPO = SCRIPTS.parent
 
-# Git config of the machine, the user's and the system's, never reaches the throwaway repository.
 GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
@@ -33,7 +23,6 @@ def git(repo, *args, check=True):
 
 
 def real_nodes(monkeypatch):
-    """Every node the checker reads, as `{path: text}`, bytes kept as they are."""
     monkeypatch.chdir(REPO)
     repo = knowledge_graph.Repo()
     return {
@@ -43,7 +32,6 @@ def real_nodes(monkeypatch):
 
 
 def front_matter_lines(lines):
-    """The index of the closing `---` of a node's front matter, or None when it has none."""
     if not lines or lines[0].rstrip("\r\n") != "---":
         return None
     for i in range(1, len(lines)):
@@ -53,7 +41,6 @@ def front_matter_lines(lines):
 
 
 def describes_span(lines, end):
-    """The indices of the entries of `describes`, empty when the node has none."""
     for i in range(1, end):
         if lines[i].startswith("describes:"):
             span = []
@@ -70,10 +57,6 @@ def eol_of(lines):
 
 
 def task_a(text, n):
-    """One task: a `describes` path inserted after the first entry (before the only one), the title edited.
-
-    Any single-value line a task wrote, a `verified:` day, is set to the task's day.
-    """
     lines = text.splitlines(keepends=True)
     eol = eol_of(lines)
     end = front_matter_lines(lines)
@@ -94,10 +77,6 @@ def task_a(text, n):
 
 
 def task_b(text, n):
-    """Another task: a `describes` path inserted after the last entry, a line appended to the end of the body.
-
-    Any single-value line a task wrote, a `verified:` day, is set to this task's day.
-    """
     lines = text.splitlines(keepends=True)
     eol = eol_of(lines)
     end = front_matter_lines(lines)
@@ -115,7 +94,6 @@ def task_b(text, n):
 
 
 def merge_conflicts(tmp_path, nodes, gitattributes=None):
-    """Merge branch A and branch B of `nodes` as the queue does; the conflicted paths, and git's exit code."""
     repo = tmp_path / "queue"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "dev")
@@ -144,7 +122,6 @@ def merge_conflicts(tmp_path, nodes, gitattributes=None):
         write({path: task(text, n) for n, (path, text) in enumerate(nodes.items())})
         commit(f"docs: task {branch.upper()} changes every node\n\n{trailers}\n")
     merged = git(repo, "merge-tree", "--write-tree", "--name-only", "a", "b", check=False)
-    # The tree's id, then the conflicted paths, then a blank line and git's messages.
     listed = merged.stdout.split("\n\n")[0].splitlines()[1:]
     return repo, merged.returncode, listed
 
@@ -190,7 +167,6 @@ Its body.
 
 
 def test_a_node_in_the_layout_with_a_verified_line_conflicts(tmp_path):
-    """The control: the harness reports a conflict when two tasks write one line, so a pass above means something."""
     path = "docs/implementation/modules/a-module.md"
     _, code, conflicted = merge_conflicts(tmp_path, {path: CONTROL})
 
@@ -199,7 +175,6 @@ def test_a_node_in_the_layout_with_a_verified_line_conflicts(tmp_path):
 
 
 def test_a_node_in_the_layout_before_the_change_conflicts(tmp_path):
-    """Today's layout, as `origin/dev` had it: a task id at the end of `sources`, and a day to bump."""
     path = "docs/implementation/modules/a-module.md"
     text = CONTROL.replace("verified: 2026-10-01", "sources:\n  - T1\nverified: 2026-10-01")
     _, code, conflicted = merge_conflicts(tmp_path, {path: text})

@@ -1,17 +1,3 @@
-"""The connector's tool table (T847).
-
-A tool is a row: its name, what it says to the AI, the scope it needs, its annotations, the app's own
-requests it makes (``routes``, as ``(method, rule)`` pairs) and the function that makes them and
-answers the projection of what came back.
-The row is the one place a tool lives: ``connector`` registers every row with the MCP server, the
-scope challenge asks a row whether it writes, and ``app.a_request_loader`` signs a connection in only
-for a route some row lists.
-
-A tool's function takes ``app``, the connection's own way of asking the app (``in_process.Asker``),
-then the tool's typed arguments, which become its input schema; it answers a dict, or raises
-``ToolRefused`` with the sentence the AI is told.
-Nothing of an applicant is in any answer: each is built by naming the fields it keeps.
-"""
 import functools
 import inspect
 import json
@@ -22,31 +8,22 @@ from typing import Any, Callable, Dict, List, Tuple
 from connected_apps import config
 
 
-#: The market actions whose refusals the setup tells the AI, by their names in the actions table.
 YOUR_REFUSALS = ("change-setup", "change-form", "move-phase")
 
 
-#: What a write tool says to a connection that lacks ``markets:write``, in the challenge before the SDK
-#: and again inside the tool.
 NEEDS_WRITE_SCOPE = "Changing a market needs the markets:write scope."
 
 
-#: An id no market has, which a tool asks for in place of a ``market_id`` that is more than one segment
-#: of a route: the request is still made, only ever to ``/markets/no-such-market``, and the app answers
-#: as it does for a market that does not exist.
 NO_SUCH_MARKET = "no-such-market"
 
 
 def _one_segment(market_id: Any) -> Any:
-    """``market_id``, or ``NO_SUCH_MARKET`` when it holds a character that would end the route's
-    segment or start its query, fragment or an escape."""
     if isinstance(market_id, str) and any(c in market_id for c in "/?#%"):
         return NO_SUCH_MARKET
     return market_id
 
 
 class ToolRefused(Exception):
-    """A tool's answer that is a refusal; ``sentence`` is what the AI reads."""
 
     def __init__(self, sentence: str):
         super().__init__(sentence)
@@ -70,7 +47,6 @@ class Tool:
 
 
 def list_markets(app) -> Dict[str, Any]:
-    """Each market the organizer can see, as the market list serves it, by its allowlisted fields."""
     answer = app.get("/markets")
     if answer.status != 200:
         raise ToolRefused(answer.sentence())
@@ -87,7 +63,6 @@ def list_markets(app) -> Dict[str, Any]:
     return {"markets": markets}
 
 
-#: How a market's vendors apply, as the market guide says it, by the market's intake path.
 HOW_VENDORS_APPLY = {
     "form": "on the market's page",
     "csv": "from your Google Form's responses",
@@ -95,7 +70,6 @@ HOW_VENDORS_APPLY = {
 
 
 def _read_of(app, route: str) -> Dict[str, Any]:
-    """The body of the app's own answer to ``route``, or the app's refusal as the tool's."""
     answer = app.get(route)
     if answer.status != 200:
         raise ToolRefused(answer.sentence())
@@ -103,7 +77,6 @@ def _read_of(app, route: str) -> Dict[str, Any]:
 
 
 def list_organizations(app) -> Dict[str, Any]:
-    """Each organization the organizer belongs to, by its id, name and the organizer's role in it."""
     body = _read_of(app, "/organizations")
     return {"organizations": [
         {"id": entry.get("id"), "name": entry.get("name"), "yourRole": entry.get("userRole")}
@@ -111,9 +84,6 @@ def list_organizations(app) -> Dict[str, Any]:
 
 
 def get_market_setup(app, market_id: str) -> Dict[str, Any]:
-    """A market's setup as the market read serves it, by the fields the AI is shown: the plan, the
-    review setup, the revisions a write must send back, the reasons a change is locked and what is
-    left before applications may open."""
     from datatypes import IntakeMode, MarketPhase, phase_label
 
     market = _read_of(app, f"/markets/{market_id}").get("market")
@@ -147,8 +117,6 @@ def get_market_setup(app, market_id: str) -> Dict[str, Any]:
 
 
 def get_application_form(app, market_id: str) -> Dict[str, Any]:
-    """A market's application form: its questions as stored, the essential questions every form
-    asks (by key and label), the ones it has declared it does not ask, and whether it may change."""
     import essential_fields
 
     body = _read_of(app, f"/markets/{market_id}/application-form")
@@ -165,8 +133,6 @@ def get_application_form(app, market_id: str) -> Dict[str, Any]:
 
 
 def get_market_counts(app, market_id: str) -> Dict[str, Any]:
-    """How many applied and where each stands, and the room the plan makes: the Stats page's
-    counts, without its answers, check-in, fill or money headlines."""
     figures = _read_of(app, f"/markets/{market_id}/stats")
     applicants = figures.get("applicants") or {}
     return {
@@ -176,15 +142,11 @@ def get_market_counts(app, market_id: str) -> Dict[str, Any]:
     }
 
 
-#: What a refusal for a copy older than the stored market adds to the app's sentence.
 READ_AGAIN = "Read the market again before changing it."
 
-#: The way a market's vendors apply, by the sentence the AI is told it in, the intake path the app stores.
 INTAKE_OF = {sentence: intake for intake, sentence in HOW_VENDORS_APPLY.items()}
 
 def _refused_by(answer) -> ToolRefused:
-    """The app's refusal as the tool's: its own sentence, and for a market that changed since it was
-    read, what to do next."""
     sentence = answer.sentence()
     if answer.status == 409 and answer.body.get("code") == "market_changed":
         sentence = f"{sentence} {READ_AGAIN}"
@@ -192,21 +154,17 @@ def _refused_by(answer) -> ToolRefused:
 
 
 def _written(answer) -> Dict[str, Any]:
-    """The body of the app's answer to a write, or its refusal as the tool's."""
     if not 200 <= answer.status < 300:
         raise _refused_by(answer)
     return answer.body
 
 
-#: The parts a plan write needs that a market made by a tool does not hold yet, empty as the app's own
-#: plan page sends them, so the first plan write is not refused for a part the AI was never asked for.
 NO_PLAN_YET: Dict[str, Any] = {
     "priority": [], "marketDates": [], "tiers": [], "locations": [], "sections": [],
     "assignmentOptions": {}}
 
 
 def _the_plan_as_stored(app, market_id: str) -> Dict[str, Any]:
-    """The market's stored plan and the intake path, as the market read serves them."""
     market = _read_of(app, f"/markets/{market_id}").get("market")
     if not isinstance(market, dict):
         raise ToolRefused("The market could not be read.")
@@ -215,12 +173,10 @@ def _the_plan_as_stored(app, market_id: str) -> Dict[str, Any]:
 
 
 def _the_setup_now(app, market_id: str) -> Dict[str, Any]:
-    """The setup projection, read again after a write: what is stored, not what was sent."""
     return get_market_setup(app, market_id)
 
 
 def create_market(app, organization_id: str, name: str, how_vendors_apply: str) -> Dict[str, Any]:
-    """Create a market in an organization, a draft with no plan yet, owned by the organizer."""
     body = _written(app.post("/markets", {
         "name": name,
         "organizationId": organization_id,
@@ -232,7 +188,6 @@ def create_market(app, organization_id: str, name: str, how_vendors_apply: str) 
 
 
 def rename_market(app, market_id: str, name: str) -> Dict[str, Any]:
-    """Rename a market, which moves its public address; the app allows it only in draft."""
     _written(app.put(f"/markets/{market_id}/name", {"name": name}))
     return _the_setup_now(app, market_id)
 
@@ -243,7 +198,6 @@ def save_market_plan(
     locations: List[Dict[str, Any]] | None = None, sections: List[Dict[str, Any]] | None = None,
     pricing: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
-    """Replace each given part of a market's plan whole; the parts not given stay as stored."""
     given = {"marketDates": market_dates, "tiers": tiers, "locations": locations,
              "sections": sections, "pricing": pricing}
     stored = _the_plan_as_stored(app, market_id)
@@ -255,7 +209,6 @@ def save_market_plan(
 def choose_how_vendors_apply(
     app, market_id: str, plan_revision: int, how_vendors_apply: str,
 ) -> Dict[str, Any]:
-    """Choose how a market's vendors apply; the app allows it only in draft."""
     stored = _the_plan_as_stored(app, market_id)
     _written(app.put(f"/markets/{market_id}/plan", {
         "setupObject": stored["setupObject"],
@@ -266,7 +219,6 @@ def choose_how_vendors_apply(
 
 
 def save_table_types(app, market_id: str, table_types: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Replace a market's table types, which size a layout's tables; the app allows it only in draft."""
     _written(app.put(f"/markets/{market_id}/table-types", {"tableTypes": table_types}))
     return _the_setup_now(app, market_id)
 
@@ -275,8 +227,6 @@ def save_application_form(
     app, market_id: str, form_revision: int, questions: List[Dict[str, Any]],
     unasked_essentials: List[str],
 ) -> Dict[str, Any]:
-    """Replace a market's own questions and the essential questions it does not ask, whole; the app
-    allows it only in draft and before any application exists."""
     _written(app.put(f"/markets/{market_id}/application-form", {
         "fields": questions, "unaskedEssentials": unasked_essentials, "formRevision": form_revision}))
     return get_application_form(app, market_id)
@@ -285,7 +235,6 @@ def save_application_form(
 def save_review_highlights(
     app, market_id: str, keys: List[str], nothing_leads_the_card: bool = False,
 ) -> Dict[str, Any]:
-    """Choose which answers a reviewer reads first, or that nothing leads the card."""
     _written(app.put(f"/markets/{market_id}/review-highlights", {
         "keys": keys, "nothingLeadsTheCard": nothing_leads_the_card}))
     return _the_setup_now(app, market_id)
@@ -294,15 +243,12 @@ def save_review_highlights(
 def save_automatic_rejections(
     app, market_id: str, rules: List[Dict[str, Any]], no_automatic_rejections: bool = False,
 ) -> Dict[str, Any]:
-    """Choose which answers reject an application automatically, or that none does."""
     _written(app.put(f"/markets/{market_id}/rejection-rules", {
         "rules": rules, "noAutomaticRejections": no_automatic_rejections}))
     return _the_setup_now(app, market_id)
 
 
 def open_applications(app, market_id: str) -> Dict[str, Any]:
-    """Open a market to applications, as the Open applications button does: the app refuses while a
-    blocker stands, and each blocker's message is what the AI is told."""
     answer = app.post(f"/markets/{market_id}/transition", {"toPhase": "applications"})
     if answer.status == 409 and answer.body.get("error") == "preconditions_not_met":
         blockers = [b.get("message") for b in answer.body.get("blockers") or [] if isinstance(b, dict)]
@@ -482,7 +428,6 @@ TOOLS: Tuple[Tool, ...] = (
 
 
 def tool_named(name: Any) -> Tool | None:
-    """The row of the table called ``name``, or None; read at call time, so a test may swap the table."""
     for tool in TOOLS:
         if tool.name == name:
             return tool
@@ -490,12 +435,10 @@ def tool_named(name: Any) -> Tool | None:
 
 
 def the_routes_a_tool_may_ask() -> frozenset:
-    """Every ``(method, rule)`` some row makes, the request loader's whole list."""
     return frozenset(route for tool in TOOLS for route in tool.routes)
 
 
 def as_a_result(tool: Tool, connection: Dict[str, Any]):
-    """The function the MCP server runs for ``tool``: it makes the tool's requests as ``connection``."""
     from mcp.types import CallToolResult, TextContent
 
     from connected_apps import in_process

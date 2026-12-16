@@ -1,11 +1,3 @@
-"""What the write tools' tests share: an organizer with a connected app, and markets of every kind a
-write may meet (T847, ticket 09).
-
-The organizer owns ``market-1`` (a draft with a plan); ``market-viewer`` is one they only view,
-``market-editor`` one they may edit but not move, ``market-csv`` a draft that takes a Google Form's
-responses, ``market-settled`` is past draft and ``market-archived`` is archived.
-``call`` is a ``tools/call`` of ``/mcp``; ``answered`` and ``refused`` read its result.
-"""
 import copy
 import json
 from types import SimpleNamespace
@@ -58,7 +50,6 @@ def a_market(market_id, phase=MarketPhase.DRAFT, roles=None, **overrides):
 
 
 class MarketsThatStore(FakeSlugMarketsCollection):
-    """The markets collection, which keeps what a creation inserts, as the server does."""
 
     def insert_one(self, document):
         self.docs.append({"_id": f"mongo-{document['id']}", **copy.deepcopy(document)})
@@ -126,7 +117,6 @@ def client():
 
 
 def call(client, token, tool, **arguments):
-    """A ``tools/call`` of ``/mcp``: the JSON-RPC result of the call."""
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": tool, "arguments": arguments}}
     answer = client.post(

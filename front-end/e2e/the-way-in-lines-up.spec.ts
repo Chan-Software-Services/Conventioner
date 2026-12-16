@@ -17,10 +17,6 @@ const box = async (locator: Locator) => {
   return b;
 };
 
-/**
- * The sheet's rows a person presses: the places (and Approvals, which the site admin the fixture
- * signs in as also has), Connected apps, Change password, Sign out and Sign out everywhere.
- */
 const openTheSheet = async (page: Page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/markets');

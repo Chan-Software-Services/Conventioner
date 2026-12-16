@@ -1,5 +1,3 @@
-"""The old email-verification migration repairs only `email_verified`: run after the retirement of
-the old sign-in fields, it leaves an account without them as it found it."""
 import add_email_verification as Migration
 from sign_in_secrets import OLD_SIGN_IN_FIELDS
 

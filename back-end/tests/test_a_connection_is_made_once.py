@@ -1,13 +1,3 @@
-"""An app's code becomes a connection once, and its refresh token is rotated (T847, ticket 04).
-
-``POST /oauth/token`` takes only a form. A code exchanged with the verifier, client, redirect and
-resource it was given for answers the OAuth 2.1 token response; a refresh token only when
-``offline_access`` was granted. Each mismatch, an expired code and a used one answer
-``invalid_grant`` without spending the code, and a code presented again ends the connection it made.
-A refresh rotates: the new access token may narrow the scope, a rotated token presented again ends
-the connection, and one past thirty days is refused. An access token lives an hour. Revocation
-(RFC 7009) answers 200 for every token, an unknown one included.
-"""
 from datetime import timedelta
 
 import pytest
@@ -33,7 +23,6 @@ def organizer(monkeypatch):
 
 @pytest.fixture
 def app_client(organizer):
-    """The app: no cookie, no session, on a Conventioner whose connector is on."""
     return app_module.app.test_client()
 
 

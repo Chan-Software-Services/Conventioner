@@ -8,12 +8,10 @@ refused before any connection (``harness.server_refusal``).
 
 The four suite-wide fakes of ``tests/conftest.py`` are named again here, so inside this package
 pytest resolves ``applications``, ``market_records``, ``sign_in_attempts`` and
-``organizer_sessions`` to the real collections and installs no fake; ``connected_apps_held``,
-``connected_app_requests`` and ``client_documents_cache`` are named again so they do the same for the
-connections of connected apps, their authorization requests and the client documents fetched for
-them. Since the first four are used by every test, every test here runs on its own bound
-database. Its suite-wide stand-in for the human check, ``human_check``, is named again too, so no
-test's object is left in a back-end module here: no test in this package reaches the human check.
+``organizer_sessions`` to the real collections and installs no fake; and since those four are used
+by every test, every test here runs on its own bound database. Its suite-wide stand-in for the
+human check, ``human_check``, is named again too, so no test's object is left in a back-end
+module here: no test in this package reaches the human check.
 """
 import copy
 import uuid
@@ -108,8 +106,6 @@ def organizer_sessions(real_db):
 
 @pytest.fixture
 def connected_apps_held(real_db):
-    """The real connections and tokens of connected apps, in place of the suite-wide fakes:
-    ``(connections, tokens)``."""
     import connected_apps.store as ConnectedAppStore
 
     return ConnectedAppStore.connections_collection, ConnectedAppStore.tokens_collection
@@ -117,7 +113,6 @@ def connected_apps_held(real_db):
 
 @pytest.fixture
 def client_documents_cache(real_db):
-    """The real fetched client documents of connected apps, in place of the suite-wide fake."""
     import connected_apps.client_documents as ClientDocuments
 
     return ClientDocuments.documents_collection
@@ -125,7 +120,6 @@ def client_documents_cache(real_db):
 
 @pytest.fixture
 def connected_app_requests(real_db):
-    """The real authorization requests of connected apps, in place of the suite-wide fake."""
     import connected_apps.consent as ConnectedAppConsent
 
     return ConnectedAppConsent.requests_collection

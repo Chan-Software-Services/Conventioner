@@ -72,14 +72,6 @@ class SignInLimit:
 # one venue's wifi share an address, so a caller is allowed far more than an address is. What bounds
 # a guess at a code is the count per caller and address, and past the address's own count the human
 # check.
-#
-# A request that mails a code or a link (``MailBounds``) is counted four ways: per caller, per
-# caller and address together by the quarter of an hour and by the hour, and per address alone by
-# the hour. The pair's five a quarter and ten an hour bound what one caller may ask for one address,
-# and leave every other caller's requests for it as they were; the address's twenty an hour bound
-# one inbox's mail, whoever asks. One caller adds at most ten to the address's twenty, so a person
-# who asks again from a second network always has the other ten; many callers together can fill the
-# address's hour, which is the price of bounding the inbox whoever asks.
 REQUEST_CODE_PER_CALLER = SignInLimit("request-code:caller", attempts=300, window=timedelta(minutes=15))
 REQUEST_CODE_PER_CALLER_AND_ADDRESS = SignInLimit(
     "request-code:caller-address", attempts=5, window=timedelta(minutes=15))
@@ -171,23 +163,12 @@ INVITATION_PER_INVITER = SignInLimit(
 INVITATION_PER_ADDRESS = SignInLimit(
     "invitation:address", attempts=5, window=timedelta(minutes=15))
 
-# An app's request for consent (``connected_apps.consent``): public, counted per caller before the
-# client document is read, so a caller cannot make the server fetch a stranger's address without
-# bound. An organizer connecting an app asks once or twice; sixty a quarter of an hour is far above
-# that and a venue's wifi sharing one address.
 CONNECT_AUTHORIZE_PER_CALLER = SignInLimit(
     "connect:authorize:caller", attempts=60, window=timedelta(minutes=15))
 
-# An app's calls to the token endpoint (``connected_apps.store``): public and counted per caller. One
-# connection costs a code exchange, then a refresh an hour; a hundred and twenty a quarter of an
-# hour is far above that for many organizers behind one address, and far below a guessing run.
 CONNECT_TOKEN_PER_CALLER = SignInLimit(
     "connect:token:caller", attempts=120, window=timedelta(minutes=15))
 
-# A connected app's calls to the MCP endpoint (``connected_apps.connector``), counted once per
-# ``tools/call`` and keyed by the connection, so one app's loop cannot spend the back end's reads and
-# writes and no other connection pays for it. An assistant working through a market makes a few
-# dozen calls; six hundred in ten minutes is far above that and far below a runaway loop.
 CONNECT_CALLS_PER_CONNECTION = SignInLimit(
     "connect:calls:connection", attempts=600, window=timedelta(minutes=10))
 

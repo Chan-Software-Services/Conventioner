@@ -1,17 +1,3 @@
-"""A connected app signs in and sets up a market, end to end, on a real server (T847, ticket 11).
-
-The app is served on a loopback port, as an AI app meets it, and the MCP SDK's own client does what
-Claude or ChatGPT does: it finds the authorization server, registers by the client's document (a
-fake fetch answers for its address), sends the organizer to the consent page, takes the code back
-and lists the tools.
-The test stands in for the organizer's browser only at the consent page: the signed-in organizer
-follows the authorize redirect and allows the request, the way the consent page's buttons do.
-Then the app sets a market up through the tools, from creating it to opening applications, and the
-market is in Applications and the history holds each change under the organizer, with the app.
-
-The same file proves a second organizer's connection reaches nothing of the first's, and a
-connection that was not allowed to make changes is refused on every write tool.
-"""
 import asyncio
 import json
 import threading
@@ -66,8 +52,6 @@ WRITES = {
 
 @pytest.fixture
 def the_app_served(boot_indexes, signed_in, connected_apps_held, monkeypatch, real_db):
-    """The app on a loopback port with the connector on, and two organizers on the real server; the
-    first owns an organization. Returns the address the app is served at."""
     import app as app_module
 
     for signal in PLATFORM_SIGNALS:
@@ -113,8 +97,6 @@ class TheServedApp:
 
 
 class AConnectedApp:
-    """One connection the SDK client makes as an organizer allows it: what the browser does at the
-    consent page is ``allow``, and the tools are called through ``tool``."""
 
     def __init__(self, served, organizer, changes=True):
         self.served, self.organizer, self.changes = served, organizer, changes
@@ -169,7 +151,6 @@ class AConnectedApp:
             client_metadata_url=CLIENT_ID)
 
     def run(self, steps):
-        """Run ``steps(client)``, an async function, on a client signed in through the whole flow."""
         from mcp.client import Client
         from mcp.client.streamable_http import streamable_http_client
 
@@ -183,7 +164,6 @@ class AConnectedApp:
 
 
 def said(result):
-    """What a tool answered, as JSON; a refusal fails the test with its sentence."""
     (block,) = result.content
     assert not result.is_error, block.text
     return json.loads(block.text)
@@ -282,7 +262,6 @@ class TestAConnectedAppSetsUpAMarket:
         assert theirs["list"] == {"markets": []} and theirs["organizations"] == {"organizations": []}
         for name, result in theirs["answers"].items():
             assert result.is_error, name
-        # The tool says what the app says to that person on that route, and nothing of the market.
         for name, result in theirs["answers"].items():
             (block,) = result.content
             assert "Private Fair" not in block.text, name

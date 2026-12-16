@@ -1,13 +1,3 @@
-"""What a connected app's authorization request becomes (T847, ticket 03).
-
-``GET /oauth/authorize`` is where an app sends the organizer's browser. It is public: the client is
-named by an address and trusted by nothing it says. A request whose client document cannot be read,
-or whose ``redirect_uri`` the document did not register, never goes to the redirect, since an
-address that is not the client's must never be sent a browser; it goes to the front end's own
-``/connect/refused``. Every later fault goes back to the (now trusted) redirect as an OAuth error
-that carries ``state`` and the issuer (RFC 9207). A good request is kept, under the hash of the id
-the browser is sent on with, for ten minutes.
-"""
 import hashlib
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlsplit
@@ -36,7 +26,6 @@ OFF = {"error": "Connected apps are not set up on this Conventioner."}
 
 @pytest.fixture
 def connector(monkeypatch, client_documents_cache):
-    """A Conventioner whose connector is on, and an app that registered ``REDIRECT``."""
     for signal in PLATFORM_SIGNALS:
         monkeypatch.delenv(signal, raising=False)
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
@@ -62,7 +51,6 @@ def _asking(**overrides):
 
 
 def _where(answer):
-    """The address a 302 sends to: its path and query, and the origin as a prefix."""
     assert answer.status_code == 302, answer.get_data(as_text=True)
     return answer.headers["Location"]
 
@@ -128,7 +116,6 @@ class TestAnAppThatCannotBeTrusted:
 
 
 class TestALoopbackRedirect:
-    """A registered ``http`` loopback address may be asked at any port (RFC 8252)."""
 
     @pytest.mark.parametrize("asked", [
         "http://127.0.0.1/cb", "http://127.0.0.1:54321/cb", "http://127.0.0.1:1/cb",

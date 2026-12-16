@@ -1,11 +1,3 @@
-"""What ends a connected app's connection (T847, ticket 04).
-
-A connection lives only while its account exists with the login id it was made under (ADR 0029). So
-what ends an account's sign-ins ends its connections: sign out everywhere, a password reset and
-deleting the account, each ending every connection of that account and no other's. Signing out of
-one browser does not. A login id replaced by any means makes the next token check fail, whether or
-not the connection's documents were removed.
-"""
 import pytest
 
 from conftest import (
@@ -44,7 +36,6 @@ def mine(accounts):
 
 @pytest.fixture
 def two_connections(accounts, mine):
-    """One connection of each account: the tokens each app was given."""
     return {
         "mine": connect(mine, app_module.app.test_client()),
         "others": connect(accounts(OTHERS), app_module.app.test_client()),

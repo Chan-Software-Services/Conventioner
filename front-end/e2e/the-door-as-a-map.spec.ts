@@ -240,7 +240,6 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The door as a map, South Wing');
     });
 
-    // A click after a touch is a touch screen's, so a desk has nothing to show here.
     if (size.phone) {
       test('a tap that opens the drawer is not closed by its own click, however late the click comes', async ({
         authenticatedPage: page,
@@ -253,10 +252,6 @@ for (const size of PHONE_AND_DESK) {
           TEST_USER.password,
         );
         const vendors = aisleA(seeded);
-        // A slow phone: the page is busy for 120 ms as the finger lifts, after the map has read the tap
-        // and opened the drawer, so the click the browser sends for that tap would come onto the
-        // drawer's overlay, which closes the drawer, as on a phone the page keeps busy. The page also
-        // counts the touches that ended and the clicks that fell on the overlay.
         await page.addInitScript(() => {
           const seen = { ended: 0, onOverlay: 0 };
           (window as unknown as { tapSeen: typeof seen }).tapSeen = seen;
@@ -267,8 +262,6 @@ for (const size of PHONE_AND_DESK) {
           });
           window.addEventListener('touchend', () => {
             seen.ended += 1;
-            // A phone this slow draws a frame before the click comes: the overlay, shown by then, is
-            // what the finger is on.
             document
               .getAnimations()
               .filter(
@@ -294,8 +287,6 @@ for (const size of PHONE_AND_DESK) {
           page.evaluate(
             () =>
               new Promise<{ ended: number; onOverlay: number }>((done) =>
-                // The click of a tap follows its touch's end at once, before the next frame is drawn:
-                // two frames on, it has come or it never will.
                 requestAnimationFrame(() =>
                   requestAnimationFrame(() =>
                     done(

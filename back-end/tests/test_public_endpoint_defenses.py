@@ -585,8 +585,6 @@ def test_under_the_hatch_a_set_mail_variable_is_used_as_given(local_machine, mon
 def test_a_site_admin_entry_that_is_not_an_address_does_not_serve_and_is_named_by_position(
     configured, monkeypatch,
 ):
-    """A typo in the list would leave the one person who approves organizations without the power
-    to, and nothing would say why. The refusal names the entry's place, never its text."""
     monkeypatch.setenv("SITE_ADMIN_EMAILS", "admin@example.com, not-an-address-xyz")
 
     with pytest.raises(app_module.PublicEndpointDefenseError) as exc:

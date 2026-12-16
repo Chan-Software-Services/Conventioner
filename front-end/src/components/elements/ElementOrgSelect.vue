@@ -35,7 +35,6 @@ async function loadOrganizations() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    // Only an approved organization creates markets (T832): the others are not offered.
     organizations.value = (await fetchOrganizations()).filter((org) => org.approved);
   } catch (err) {
     errorMessage.value = getApiErrorMessage(err, 'The organizations could not be loaded.');

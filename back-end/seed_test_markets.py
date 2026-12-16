@@ -103,8 +103,6 @@ def test_plan(today: date) -> Dict[str, Any]:
 
 
 def _test_organization(owner: User) -> str:
-    """The test organization, approved to create markets by the operator running this seed
-    (T832, ADR 0052): a repeat, or an organization an earlier run left unapproved, is made right."""
     existing = OrgsApi.organizations_collection.find_one({"name": TEST_ORGANIZATION})
     if existing is None:
         organization_id = OrgsApi.create_organization(owner.email, TEST_ORGANIZATION)

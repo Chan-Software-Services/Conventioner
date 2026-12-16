@@ -631,11 +631,9 @@ def _normalized_application_form(
     for the same reason: it is stamped by the first recorded applicant answer
     (``essential_fields.freeze_essential_options``) and any value in a payload is discarded.
     """
-    # A form with no custom fields is a form. The essential-fields node states the rule this used to
-    # contradict (docs/implementation/modules/essential-fields.md, "A form is custom fields plus
-    # asked essentials"): a form is its custom fields PLUS the essential questions the plan asks,
-    # and either half alone is a form. Refusing to persist a zero-field form meant a market whose
-    # intake is the essential questions - the common case - could not record anything ABOUT its
+    # A form with no custom fields is a form (docs/implementation/modules/essential-fields.md, "A form
+    # is custom fields plus asked essentials"). Refusing to persist a zero-field form meant a market
+    # whose intake is the essential questions - the common case - could not record anything ABOUT its
     # form, including
     # which questions it does not ask (E01/F06). Whether a form asks enough to open applications is
     # FormHasFieldsGuard's decision, and it counts both halves; this is not the place for a third
@@ -1466,7 +1464,6 @@ def _address_taken(name: str) -> str:
     return "Another market already has this name."
 
 
-#: Said to anyone creating a market in an organization that is not approved (ADR 0052).
 ONLY_APPROVED_CREATE_MARKETS = "Only approved organizations create markets."
 
 
@@ -1489,10 +1486,6 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     refusal = organization_refusal(owner.email, data.get("organization_id"))
     if refusal:
         raise BadRequestError(refusal)
-    # The gate (T832, ADR 0052): only an approved organization creates markets. Here and nowhere
-    # else, so a market it already holds keeps its upload and its run when its approval is revoked.
-    # An organization that began deleting since the check above is not refused here: it is not
-    # unapproved but gone, and the write below takes the market back as it does for any deletion.
     organization = OrgsApi.get_organization(data["organization_id"])
     if organization is not None and not OrganizationApproval.is_approved(organization):
         raise ForbiddenError(ONLY_APPROVED_CREATE_MARKETS)

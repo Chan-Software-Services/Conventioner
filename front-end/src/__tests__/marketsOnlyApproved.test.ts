@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Only an approved organization creates markets (T832): once their organizations are read, the
- * Markets list draws "New market" only for someone with an approved organization, and says why
- * when they have none, in place of the
- * paragraph that would send them to create an organization first. The create-market dialog offers
- * only approved organizations.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 

@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The app bar's way to the Approvals page (T832): "Approvals" shows in the bar, and in the phone
- * sheet, only while the session probe said the signed-in address is Conventioner's site admin
- * (`siteAdmin`). The shell sets it from `/check-session` on its own probe, a sign-in sets it
- * before the next page opens (the sign-in page is public, so no probe ran there), and every
- * sign-out clears it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
@@ -22,7 +15,6 @@ const ADMIN = 'admin@example.com';
 
 let wrapper: VueWrapper | undefined;
 
-/** The bar alone, for the admin or not, on an organizer's page. */
 async function barFor(isSiteAdmin: boolean) {
   localStorage.setItem('user', JSON.stringify({ email: ADMIN }));
   siteAdmin.value = isSiteAdmin;

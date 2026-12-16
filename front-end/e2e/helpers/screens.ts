@@ -52,28 +52,6 @@ export const PHONE: Size = { width: 390, height: 844 };
 /** The sizes each kind of screen ships at: an organizer works at a desk; the rest may be a phone. */
 const ORGANIZER = [DESKTOP, LAPTOP];
 const PUBLIC = [DESKTOP, PHONE];
-/**
- * A route with `meta.fitsAPhone`: an organizer's that works on a phone too, with the dialogs, menus
- * and drawers that open over it. One place a line, each with the work that brought it:
- *
- * - the door (E29/F01);
- * - Tools, and the Discord return page;
- * - `/markets`, where signing in lands (T142);
- * - the Assignments page (T142), so "Change assignment" at the door lands on a page that fits the
- *   phone it was tapped on;
- * - Organizations (T148);
- * - Invitations (T538), answered from the email on whatever is to hand;
- * - Vendors (T180), with its drawer and dialogs, so a vendor is looked up and corrected at the door;
- * - Payments (T180), so who still owes is read at the door;
- * - the Applications page (T180), the one page of Market Setup's view that fits, both its views,
- *   its drawer and dialogs, so a late application is decided, the review dealt and a vendor's
- *   answer corrected from a phone;
- * - Stats (T180), so how the day stands is read at the market;
- * - a location's layout (T257), read at the venue, pinched and tapped, and edited at a desk;
- * - Approvals (T832), the site admin's list of organizations and links, so a club is approved from
- *   a phone;
- * - the approval link's page (T832), opened from a message on whatever is to hand.
- */
 const FITS_A_PHONE = [DESKTOP, LAPTOP, PHONE];
 
 /** Who is signed in to see a screen. */
@@ -768,14 +746,12 @@ export const SCREEN_GROUPS = {
       open: at(fixed('/invitations'), 'invitations-none'),
     },
     {
-      // The site admin's list of every organization on the stack, a row's Revoke in it (T832).
       name: 'the approvals',
       who: 'organizer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/organizations/approvals'), 'approval-revoke'),
     },
     {
-      // The link, shown once to be copied, over the list it was made on (T832).
       name: 'the approvals, a link made',
       who: 'organizer',
       sizes: FITS_A_PHONE,
@@ -794,7 +770,6 @@ export const SCREEN_GROUPS = {
       ]),
     },
     {
-      // A link waiting in its list, then asked to withdraw it (T832).
       name: 'the approvals, a link waiting, asked to withdraw',
       who: 'organizer',
       sizes: FITS_A_PHONE,
@@ -807,28 +782,24 @@ export const SCREEN_GROUPS = {
       },
     },
     {
-      // Opened with no link in the address: what the page says of that (T832).
       name: 'the approval link, none in the address',
       who: 'organizer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/organizations/approval'), 'approval-link-no-token'),
     },
     {
-      // A link opened by someone signed out, its token already out of the address (T832).
       name: 'the approval link, signed out',
       who: 'nobody',
       sizes: FITS_A_PHONE,
       open: at(fixed('/organizations/approval#a-link-nobody-made'), 'approval-link-signed-out'),
     },
     {
-      // A link no one made, or one already used: the server answers the same (T832).
       name: 'the approval link, ended',
       who: 'organizer',
       sizes: FITS_A_PHONE,
       open: at(fixed('/organizations/approval#a-link-nobody-made'), 'approval-link-ended'),
     },
     {
-      // A live link, a club's organization to choose, its long name beside "A new one" (T832).
       name: 'the approval link, choosing an organization',
       who: 'club',
       sizes: FITS_A_PHONE,

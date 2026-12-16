@@ -38,6 +38,10 @@ env:
   ZIZMOR_SHA256: d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99
   ACTIONLINT_VERSION: 1.7.12
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  # comment-check's release is agent-team's; its pin equals agent-team's bin/lib/tools.lock, and
+  # scripts/nm-lint.sh reads this line as the version the gate expects.
+  COMMENT_CHECK_VERSION: 0.1.0
+  COMMENT_CHECK_SHA256: e3cb1291c7ca270b2a4061c73dca2de1688703dea23b8bb7e17bdc6a1e0367d0
   # The E2E shards a whole run takes. The shard matrix's fallback list, which cannot read `env`,
   # lists 1 to it; `e2e-select` asks for no more, and `test-map` expects this many.
   E2E_SHARDS: "5"
@@ -197,10 +201,34 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: pip install -r back-end/requirements-dev.txt
+      - name: Install comment-check ${{ env.COMMENT_CHECK_VERSION }}
+        run: |
+          archive="comment-check-v$COMMENT_CHECK_VERSION-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/Chan-Software-Services/agent-team/releases/download/comment-check-v$COMMENT_CHECK_VERSION/$archive"
+          echo "$COMMENT_CHECK_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/comment-check-bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/comment-check-bin" comment-check
+          echo "$RUNNER_TEMP/comment-check-bin" >>"$GITHUB_PATH"
       - name: Checker tests
         run: python -m pytest scripts/tests -q
       - name: Check the graph
         run: python scripts/knowledge_graph.py check
+      # No file's comment lines may rise above comment-check-baseline.json, and a pull request's or
+      # a trial commit's base may not hold a file the head's baseline allows more. A push that
+      # runs the whole suite has no base, so it checks the baseline alone.
+      - name: No comment above the baseline
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            comment-check check --base "origin/$BASE_REF"
+          elif [ "$EVENT_NAME" = merge_group ]; then
+            comment-check check --base "$MERGE_BASE_SHA"
+          else
+            comment-check check
+          fi
       - name: Drift against the base branch
         if: github.event_name == 'pull_request'
         env:

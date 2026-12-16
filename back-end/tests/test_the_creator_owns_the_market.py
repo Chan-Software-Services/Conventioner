@@ -37,7 +37,6 @@ def created(monkeypatch):
         ) if email == OWNER_EMAIL else None,
     )
     monkeypatch.setattr(MarketsApi, "organization_refusal", lambda *_args: None)
-    # An approved organization: only one creates markets (T832, ADR 0052).
     install_organizations(monkeypatch, FakeOrganizations({
         "_id": "mongo-org-1", "id": "org-1", "name": "Org", "people": {"user-1": "owner"}}))
     seen = []
