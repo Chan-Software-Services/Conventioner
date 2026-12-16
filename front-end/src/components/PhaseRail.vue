@@ -162,8 +162,9 @@ function stepState(index: number): 'done' | 'current' | 'todo' | 'frozen' {
 // ── The market's addresses (ADR 0022, T469) ────────────────────────────────
 
 /**
- * The market's public addresses, each a chip on the rail, from the moment it has them: its market
- * page, `/<slug>`, which the organizer shares with the public, then its vendor page,
+ * The market's public addresses, each a chip on the rail at a desk or a row of More… on a phone,
+ * from the moment it has them: its market page, `/<slug>`, which the organizer shares with the
+ * public, then its vendor page,
  * `/<slug>/vendor`, the one address its vendors keep, from applying, or from their results on a
  * Google Form market, to checking in at the door on the last market day (`sharesVendorPage`).
  *
