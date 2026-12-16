@@ -99,6 +99,14 @@ const router = createRouter({
       component: () => import('@/views/InvitationsView.vue'),
       meta: { fitsAPhone: true },
     },
+    // The apps connected to the signed-in account (T847), reached from the account menu: two
+    // segments with a fixed first one, so a market's public address never takes it.
+    {
+      path: '/account/connected-apps',
+      name: 'connected-apps',
+      component: () => import('@/views/ConnectedAppsView.vue'),
+      meta: { fitsAPhone: true },
+    },
     // A market's own address lands on the page it is worked on in its phase (E22/F04/S02).
     {
       path: '/markets/:marketId',
@@ -190,6 +198,23 @@ const router = createRouter({
       name: 'discord-connected',
       component: () => import('@/views/DiscordConnectedView.vue'),
       // An AuthCard page, as the account pages are, so it fits a phone as they do.
+      meta: { fitsAPhone: true },
+    },
+    // An AI app asked to act as the organizer (T847): the consent screen, signed in, which the
+    // authorization request's redirect names; signed out, it goes to sign in and comes back. Two
+    // segments with a fixed first, so a market's public address (`/:marketSlug`) never takes
+    // them, and `refused` is listed first so it is never read as a request's id. Both are
+    // AuthCard pages, which fit a phone as the account pages do.
+    {
+      path: '/connect/refused',
+      name: 'connect-refused',
+      component: () => import('@/views/ConnectRefusedView.vue'),
+      meta: { public: true, fitsAPhone: true },
+    },
+    {
+      path: '/connect/:requestId',
+      name: 'connect-app',
+      component: () => import('@/views/ConnectAppView.vue'),
       meta: { fitsAPhone: true },
     },
     {

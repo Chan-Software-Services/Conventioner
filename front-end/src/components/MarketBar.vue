@@ -108,7 +108,7 @@ function linkFor(tab: MarketTab): string {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-2xl);
-  color: white;
+  color: var(--mm-white);
 }
 
 .market-bar-loading {
@@ -156,7 +156,7 @@ function linkFor(tab: MarketTab): string {
 }
 
 .market-bar-tab.active {
-  color: white;
+  color: var(--mm-white);
   border-bottom-color: var(--mm-green);
 }
 

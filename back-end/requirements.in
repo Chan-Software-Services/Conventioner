@@ -8,7 +8,7 @@ flask-login==0.6.3
 flask-bcrypt==1.0.1
 flask-cors==6.0.5
 pymongo==4.18.3
-pydantic==2.10.0
+pydantic==2.14.4
 PyJWT>=2.8.0
 cryptography>=41.0.0
 resend>=2.0.0
@@ -21,3 +21,7 @@ shapely>=2.0
 numpy
 # Error tracking, imported only when SENTRY_DSN is set (error_tracking.py, ADR 0049).
 sentry-sdk==3.0.0
+# The connected apps' MCP endpoint (T847, ADR 0054): the official SDK, served on Flask's routes
+# through the WSGI-to-ASGI bridge.
+mcp==2.3.0
+a2wsgi==1.10.11

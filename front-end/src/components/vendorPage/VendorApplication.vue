@@ -154,7 +154,7 @@ const answerRows = computed<AnswerRow[]>(() => {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .answer-row dt {

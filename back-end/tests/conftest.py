@@ -1586,6 +1586,46 @@ def organizer_sessions(monkeypatch):
     return fake
 
 
+@pytest.fixture(autouse=True)
+def client_documents_cache(monkeypatch):
+    """Every connected app's fetched client document (``client_documents``), empty for every test,
+    so a document one test caches is gone with it."""
+    if STUBBED_MODULES:
+        return None
+    import connected_apps.client_documents as ClientDocuments
+
+    fake = FakeApplicationsCollection()
+    monkeypatch.setattr(ClientDocuments, "documents_collection", fake)
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def connected_app_requests(monkeypatch):
+    """Every connected app's authorization request (``connected_apps.consent``), empty for every
+    test, so a request one test makes is gone with it."""
+    if STUBBED_MODULES:
+        return None
+    import connected_apps.consent as Consent
+
+    fake = FakeApplicationsCollection()
+    monkeypatch.setattr(Consent, "requests_collection", fake)
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def connected_apps_held(monkeypatch):
+    """Every connection an organizer made, and the tokens of each (``connected_apps.store``), empty
+    for every test: ``(connections, tokens)``."""
+    if STUBBED_MODULES:
+        return None
+    import connected_apps.store as Store
+
+    connections, tokens = FakeApplicationsCollection(), FakeApplicationsCollection()
+    monkeypatch.setattr(Store, "connections_collection", connections)
+    monkeypatch.setattr(Store, "tokens_collection", tokens)
+    return connections, tokens
+
+
 class FakeGridFS:
     """The floorplan image store, holding each file's bytes, name and metadata as GridFS does."""
 
@@ -1871,6 +1911,22 @@ if not STUBBED_MODULES:
     import organizer_sessions as _organizer_sessions_module
 
     _stand_in(_organizer_sessions_module, "sessions_collection", FakeApplicationsCollection())
+
+    # And the connected apps' fetched client documents, whose expiry index the boot builds (T847).
+    import connected_apps.client_documents as _client_documents_module
+
+    _stand_in(_client_documents_module, "documents_collection", FakeApplicationsCollection())
+
+    # And the connected apps' authorization requests, whose expiry index the boot builds (T847).
+    import connected_apps.consent as _consent_module
+
+    _stand_in(_consent_module, "requests_collection", FakeApplicationsCollection())
+
+    # And the connections and tokens of a connected app, whose indexes the boot builds (T847).
+    import connected_apps.store as _connected_store_module
+
+    _stand_in(_connected_store_module, "connections_collection", FakeApplicationsCollection())
+    _stand_in(_connected_store_module, "tokens_collection", FakeApplicationsCollection())
 
     # And the users collection, whose unique address index the boot builds (E32/F03/S04).
     import api.users as _users_module

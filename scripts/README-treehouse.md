@@ -74,7 +74,7 @@ Only `1` skips the teardown, and a return run by hand, which does not set it, te
 Slot = the pool index `N` in `~/.treehouse/<pool>/<N>/Conventioner`; offset = `N * 10`.
 
 | Service       | main (primary checkout) | slot 1 | slot 2 |
-|---------------|-------------------------|--------|--------|
+| ------------- | ----------------------- | ------ | ------ |
 | mongodb       | 27017                   | 27027  | 27037  |
 | backend       | 5001                    | 5011   | 5021   |
 | frontend      | 5173                    | 5183   | 5193   |
@@ -162,7 +162,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   the files each is built from, so every slot stack and `nm-test.sh` stack with the
   same dependencies uses one image, and the source comes from the bind mounts.
   `th-compose.sh` builds an image only when none has its tag yet (`th-compose.sh
-  ensure-images` does just that, starting nothing); `th-compose.sh build` always
+ensure-images` does just that, starting nothing); `th-compose.sh build` always
   builds. The overlay never pulls them (`pull_policy: never`): `conventioner/*` on
   Docker Hub is not ours. After the front end's dependencies change, a stack keeps
   its old `node_modules` volume: `th-compose.sh rm -s -f -v frontend` then
@@ -175,8 +175,13 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   `DISCORD_FAKE` to `true` unless the shell sets it, since an agent's stack has no
   Discord values; `DISCORD_FAKE=false scripts/th-compose.sh up -d` (a team worker's `DISCORD_FAKE=false ~/agent-team/bin/team-stack up`) talks to Discord
   with the values you give it ([a fake Discord](../docs/TESTING.md#a-fake-discord)).
+- **A fake answers for a connected app's client document in a worktree's stack.** The overlay sets
+  the backend's `CLIENT_DOCUMENT_FAKE` to `true` unless the shell sets it, since an app's address is
+  not one an agent's stack may fetch from; `CLIENT_DOCUMENT_FAKE=false scripts/th-compose.sh up -d` (a team worker's `CLIENT_DOCUMENT_FAKE=false ~/agent-team/bin/team-stack up`)
+  fetches a document from the address its client id names
+  ([a fake connected app's document](../docs/TESTING.md#a-fake-connected-apps-document)).
 - **Returning a slot wipes its DB/volumes.** `th-return.sh` runs `docker compose
-  down -v`, which removes the worktree's isolated mongodb and backend sessions
+down -v`, which removes the worktree's isolated mongodb and backend sessions
   volumes. A re-leased worktree always starts with a fresh DB - this
   is intentional for per-slot isolation. If that teardown fails, the lease is kept
   (see [When the teardown fails](#when-the-teardown-fails)).

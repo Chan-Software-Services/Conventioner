@@ -92,7 +92,7 @@ function move(index: number, delta: number) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .ranked-position {
@@ -101,7 +101,7 @@ function move(index: number, delta: number) {
   height: 24px;
   border-radius: 50%;
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -159,7 +159,7 @@ function move(index: number, delta: number) {
   min-height: var(--target-min);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   font-size: var(--text-xs);
   cursor: pointer;

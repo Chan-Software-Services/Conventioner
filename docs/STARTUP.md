@@ -574,6 +574,12 @@ To walk it locally, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCOR
 In the Developer Portal, add `http://127.0.0.1:5173/discord/connected` to the application's OAuth2 redirects, and switch on "Requires OAuth2 Code Grant" on the Bot page.
 Without an application of your own, `DISCORD_FAKE=true` answers for Discord from fake servers written to the database ([a fake Discord](TESTING.md#a-fake-discord)); a worktree's stack sets it unless you pass `DISCORD_FAKE=false`, which you must to use the values above there.
 
+### Connected Apps (On Locally)
+
+The connector for AI apps such as Claude or ChatGPT is on in the local stack: `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the origin the metadata at `/api/.well-known/oauth-authorization-server` names ([connected apps](implementation/modules/connected-apps.md)).
+An app's client document is a web address the back end fetches, so a local stack has no app to connect without a fake: `CLIENT_DOCUMENT_FAKE=true` reads it from fake documents written to the database ([a fake connected app's document](TESTING.md#a-fake-connected-apps-document)).
+A worktree's stack sets it unless you pass `CLIENT_DOCUMENT_FAKE=false`; the primary checkout's plain `docker compose up -d` needs it exported, like `DISCORD_FAKE`.
+
 ### The site admin (Local Stacks)
 
 `docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the account `seed_fixture.sh` makes, so on a local stack that account approves organizations (Approvals in its app bar) and an organization it makes is approved as it is made.

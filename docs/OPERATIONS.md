@@ -59,25 +59,26 @@ A back end that fails its boot checks answers every request with a 500 and `FUNC
 Everything below is set per environment in the Vercel project (Settings, Environment Variables, **Production**) unless noted.
 Values are never committed, and the app refuses to boot on a blank, a placeholder, or any value this repository has ever printed (see [RELEASING.md](RELEASING.md#pre-deploy-required-production-environment) for what each one defends).
 
-| Variable                                                                   | Project                                  | Value or source                                                                                                                                              |
-| -------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `MONGODB_URI`                                                              | back end                                 | Atlas, Connect, Drivers, with the database user's password                                                                                                   |
-| `SECRET_KEY`                                                               | back end                                 | generated: `python -c 'import secrets; print(secrets.token_urlsafe(48))'`                                                                                    |
-| `SESSION_TYPE`                                                             | back end                                 | `null` (the session lives in the signed cookie)                                                                                                              |
-| `CORS_ALLOWED_ORIGINS`                                                     | back end                                 | `https://conventioner.io`                                                                                                                                    |
-| `TRUSTED_PROXY_HOPS`                                                       | back end                                 | `1`                                                                                                                                                          |
-| `FRONTEND_URL`                                                             | back end                                 | `https://conventioner.io` (the address organizers sign in at: the links in outgoing mail, and Discord's OAuth2 redirect, this + `/discord/connected`)        |
-| `FROM_EMAIL`                                                               | back end                                 | `registration@conventioner.io`                                                                                                                               |
-| `RESEND_API_KEY`                                                           | back end                                 | Resend dashboard, API keys                                                                                                                                   |
-| `TURNSTILE_SECRET_KEY`                                                     | back end                                 | Cloudflare dashboard, Turnstile, the widget's secret key                                                                                                     |
-| `TYPESAFE_API_KEY`                                                         | back end                                 | TypeSafe console (optional; unset means the rules alone)                                                                                                     |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`          | back end                                 | Discord Developer Portal, the Conventioner application: OAuth2's client id and secret, Bot's token (optional, all three or none; unset means Discord is off) |
-| `SENTRY_DSN`                                                               | back end                                 | Sentry, the Python project's Client Keys (optional; unset means no error tracking, [Setting up Sentry](#setting-up-sentry))                                  |
-| `VITE_FLASK_HOST`                                                          | front end, **build time**                | `https://api.conventioner.io`                                                                                                                                |
-| `VITE_TURNSTILE_SITE_KEY`                                                  | front end, **build time**                | Cloudflare dashboard, Turnstile, the same widget's site key                                                                                                  |
-| `VITE_SENTRY_DSN`                                                          | front end, **build time**                | Sentry, the Browser JavaScript project's Client Keys (optional; unset means no error tracking)                                                               |
-| `VERCEL_TOKEN`                                                             | GitHub, environment `production`, secret | vercel.com/account/tokens, scoped to the team                                                                                                                |
-| `VERCEL_ORG_ID`, `VERCEL_BACKEND_PROJECT_ID`, `VERCEL_FRONTEND_PROJECT_ID` | GitHub, repository variables             | the ids in the table above                                                                                                                                   |
+| Variable                                                                   | Project                                  | Value or source                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                                                              | back end                                 | Atlas, Connect, Drivers, with the database user's password                                                                                                                                                                    |
+| `SECRET_KEY`                                                               | back end                                 | generated: `python -c 'import secrets; print(secrets.token_urlsafe(48))'`                                                                                                                                                     |
+| `SESSION_TYPE`                                                             | back end                                 | `null` (the session lives in the signed cookie)                                                                                                                                                                               |
+| `CORS_ALLOWED_ORIGINS`                                                     | back end                                 | `https://conventioner.io`                                                                                                                                                                                                     |
+| `TRUSTED_PROXY_HOPS`                                                       | back end                                 | `1`                                                                                                                                                                                                                           |
+| `FRONTEND_URL`                                                             | back end                                 | `https://conventioner.io` (the address organizers sign in at: the links in outgoing mail, and Discord's OAuth2 redirect, this + `/discord/connected`)                                                                         |
+| `FROM_EMAIL`                                                               | back end                                 | `registration@conventioner.io`                                                                                                                                                                                                |
+| `RESEND_API_KEY`                                                           | back end                                 | Resend dashboard, API keys                                                                                                                                                                                                    |
+| `TURNSTILE_SECRET_KEY`                                                     | back end                                 | Cloudflare dashboard, Turnstile, the widget's secret key                                                                                                                                                                      |
+| `TYPESAFE_API_KEY`                                                         | back end                                 | TypeSafe console (optional; unset means the rules alone)                                                                                                                                                                      |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`          | back end                                 | Discord Developer Portal, the Conventioner application: OAuth2's client id and secret, Bot's token (optional, all three or none; unset means Discord is off)                                                                  |
+| `API_URL`                                                                  | back end                                 | `https://api.conventioner.io` (optional; unset means connected apps are off, a set one must be an `https://` origin with no path or the back end refuses to boot, [connected apps](implementation/modules/connected-apps.md)) |
+| `SENTRY_DSN`                                                               | back end                                 | Sentry, the Python project's Client Keys (optional; unset means no error tracking, [Setting up Sentry](#setting-up-sentry))                                                                                                   |
+| `VITE_FLASK_HOST`                                                          | front end, **build time**                | `https://api.conventioner.io`                                                                                                                                                                                                 |
+| `VITE_TURNSTILE_SITE_KEY`                                                  | front end, **build time**                | Cloudflare dashboard, Turnstile, the same widget's site key                                                                                                                                                                   |
+| `VITE_SENTRY_DSN`                                                          | front end, **build time**                | Sentry, the Browser JavaScript project's Client Keys (optional; unset means no error tracking)                                                                                                                                |
+| `VERCEL_TOKEN`                                                             | GitHub, environment `production`, secret | vercel.com/account/tokens, scoped to the team                                                                                                                                                                                 |
+| `VERCEL_ORG_ID`, `VERCEL_BACKEND_PROJECT_ID`, `VERCEL_FRONTEND_PROJECT_ID` | GitHub, repository variables             | the ids in the table above                                                                                                                                                                                                    |
 
 In the back-end project's Environment Variables settings, **"Enable access to System Environment Variables" stays ticked**: it is how the back end's runtime sees `VERCEL` and `VERCEL_ENV`, and so knows it is deployed and refuses the local-development switches ([RELEASING.md](RELEASING.md#a-deployed-host-refuses-local-switches)).
 The Deploy workflow refuses a back end that does not see it, before anything is promoted.
@@ -513,6 +514,59 @@ Never delete such a document by hand: its records would stay behind, with nothin
 
 `reset_database.py`, `create_test_user.py` and `seed_test_markets.py` refuse, too, a database the environment does not name (neither `MONGODB_HOST` nor `MONGODB_URI` set), which would be `127.0.0.1:27017`, and that same target named outright: a loopback or unspecified host (`127.0.0.1`, `localhost`, `::1`, `0.0.0.0`, `::`) on port 27017, or with no port, is on a developer's machine the primary checkout's stack's MongoDB, and a `MONGODB_HOST` left over from running the back end on the host names it as easily as a meant one.
 Every stack's back-end container sets `MONGODB_HOST=mongodb`, so `scripts/th-compose.sh exec backend python /app/<script>` (or `docker compose exec` for the primary stack) passes; a slot's MongoDB on the host is port `27017 + slot * 10`; and `ALLOW_PRIMARY_STACK=true` opts in to the primary stack's MongoDB from the host.
+
+## The connector
+
+The connector lets an organizer's AI app, such as Claude or ChatGPT, read their markets and, if they allow it, set one up as them ([connecting an app](business/flows/connecting-an-app.md), [the connector](implementation/modules/the-connector.md)).
+It is off until `API_URL` is set, and then it answers at `<API_URL>/mcp`.
+
+### Turning it on
+
+1. Set `API_URL` in the Vercel project's Production environment to the back end's own origin, `https://api.conventioner.io`: an `https://` origin with no path, or the back end refuses to boot ([configuration](#configuration-and-secrets)).
+2. Deploy it, by hand, as for any change ([releasing](RELEASING.md)).
+3. Open `https://api.conventioner.io/.well-known/oauth-protected-resource/mcp`.
+   It answers JSON naming `https://api.conventioner.io/mcp` as the resource.
+   A 404 there means `API_URL` is still unset on the deployment that answered.
+
+Unsetting `API_URL` turns it off again: the Connected apps page says so, and a connection stops working at once.
+
+### Adding it in an app
+
+The address to give is `https://api.conventioner.io/mcp`.
+No client id or secret is asked for: the app names itself by the address of its own document, and Conventioner reads it.
+
+- **Claude:** Settings, Connectors, Add custom connector.
+  Give the address, press Connect, sign in to Conventioner as yourself and press Allow on the consent screen.
+- **ChatGPT:** Settings, Apps and Connectors, Advanced, turn Developer mode on, then Create.
+  Give the address and choose OAuth as its authentication.
+  A plan that offers no custom connector cannot add it, and that is a limit of the plan, not of Conventioner.
+
+### What a connection can do
+
+- It acts as the organizer who allowed it, with exactly their rights in each organization and market, and only while their account exists.
+- With the box "Make changes to your markets" ticked on the consent screen it can create a market, set it up (how vendors apply, the plan, table types, the application form, review highlights and automatic rejections) and open applications.
+  Without it, it can only read, and every change is refused as a missing permission.
+- It never reads applicants' names, addresses or answers, and has no tool to import, review, assign or delete.
+- Each change it makes is one entry in the market's history under the organizer, worded "<person>, through <app>".
+- Each connection's tool calls are limited (`connect:calls:connection`, counted as [the table of limits](implementation/data/users-and-email.md#the-sign-in-is-bounded) says).
+- The organizer ends one on the Connected apps page (Disconnect), and signing out everywhere, a password reset or deleting the account ends them all.
+
+### Checking it by hand after turning it on
+
+The acceptance test, [`test_a_connected_app_sets_up_a_market_on_the_server.py`](../back-end/tests/real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py), runs the whole flow against a real MongoDB and a loopback server, with the SDK's own client for the app.
+What it cannot do is meet Claude or ChatGPT themselves, so Daniel checks that once on production:
+
+1. In Claude, add the custom connector at `https://api.conventioner.io/mcp`, connect, sign in and allow.
+   Ask "List my markets".
+   Then ask "Walk me through setting up a market called Connector Check", and answer to the end, confirming Open applications when asked.
+   In the app, expect Connector Check in the Applications phase, and in its history each change named "<you>, through Claude".
+2. Add the connector a second time (or connect again) with "Make changes to your markets" unticked, and ask it to change something.
+   Expect Claude to ask to allow changes.
+3. Open Connected apps in the app bar's account menu and expect both connections.
+   Disconnect one, and expect Claude's next call on it to ask to sign in again.
+4. In ChatGPT, turn on Developer mode (Settings, Apps and Connectors, Advanced), create the app with the same address and OAuth, and repeat steps 1 and 3.
+   If the plan offers no custom connector, record that and stop.
+5. Archive Connector Check afterwards.
 
 ## Deploying, releasing, and branch rules
 

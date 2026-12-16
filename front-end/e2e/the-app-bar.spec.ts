@@ -26,6 +26,7 @@ const placeLink = (page: Page, name: string) => links(page).getByRole('link', { 
 const accountButton = (page: Page) => page.getByTestId('app-bar-account-button');
 const accountMenu = (page: Page) => page.getByTestId('app-bar-account');
 const signOutItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out', exact: true });
+const connectedAppsItem = (page: Page) => page.getByRole('menuitem', { name: 'Connected apps' });
 const changePasswordItem = (page: Page) => page.getByRole('menuitem', { name: 'Change password' });
 const everywhereItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out everywhere' });
 
@@ -150,8 +151,10 @@ test.describe('the bar on a desk', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(accountMenu(page)).toBeVisible();
-    await expect(changePasswordItem(page)).toBeFocused();
+    await expect(connectedAppsItem(page)).toBeFocused();
 
+    await page.keyboard.press('ArrowDown');
+    await expect(changePasswordItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(signOutItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -159,7 +162,7 @@ test.describe('the bar on a desk', () => {
 
     // The arrows go round rather than leaving the menu.
     await page.keyboard.press('ArrowDown');
-    await expect(changePasswordItem(page)).toBeFocused();
+    await expect(connectedAppsItem(page)).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(accountMenu(page)).toBeHidden();
@@ -382,7 +385,7 @@ test.describe('the bar on a phone', () => {
     expect(box!.y + box!.height).toBeLessThanOrEqual(150);
   });
 
-  test('opens a sheet of 44px rows holding the two places, the address, Change password, Sign out and Sign out everywhere', async ({
+  test('opens a sheet of 44px rows holding the two places, the address, Connected apps, Change password, Sign out and Sign out everywhere', async ({
     authenticatedPage: page,
   }) => {
     await page.goto('/markets');
@@ -399,6 +402,7 @@ test.describe('the bar on a phone', () => {
       sheetLink(page, 'Markets'),
       sheetLink(page, 'Organizations'),
       sheet(page).getByText(TEST_USER.email),
+      sheetLink(page, 'Connected apps'),
       sheetLink(page, 'Change password'),
       sheetSignOut(page),
       sheetEverywhere(page),
@@ -501,6 +505,7 @@ test.describe('the bar on a phone', () => {
             'Organizations',
             // TEST_USER is the site admin on every local stack, so its sheet holds this link too.
             'Approvals',
+            'Connected apps',
             'Change password',
             'Sign out',
             'Sign out everywhere',
@@ -1075,11 +1080,22 @@ for (const size of SIZES) {
     });
 
     test("a Viewer's bar is the same as an Owner's", async ({ authenticatedPage: page }) => {
+      // The probe is held 1.5 s, so a read that does not wait for the site admin's Approvals link
+      // misses it every time, not once in a run.
+      await page.route('**/check-session', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+
       /** The bar as a person reads it, with the one thing that differs, whose it is, taken out. */
-      const readTheBar = async (email: string) => {
+      const readTheBar = async (email: string, siteAdmin: boolean) => {
         await page.goto(marketScreenPath(marketId, 'stats'));
         await expect(logoLink(page)).toBeVisible();
         if (size.phone) await press(menuButton(page));
+        // The session probe answers after the page loads, and the site admin's bar gains Approvals
+        // only then; the read waits for it, as a person looking at the bar would.
+        if (siteAdmin)
+          await expect(bar(page).getByRole('link', { name: 'Approvals' })).toBeVisible();
         const read = (await bar(page).ariaSnapshot()).split(email).join('<address>');
         if (size.phone) await page.keyboard.press('Escape');
         return read;
@@ -1088,7 +1104,7 @@ for (const size of SIZES) {
       // TEST_USER is also the site admin, whose bar holds the one link more, Approvals; the
       // comparison is of the rest, and the link is asserted on each side.
       const approvals = /\n\s*- link "Approvals":\n\s*- \/url: \/organizations\/approvals/;
-      const ownersWhole = await readTheBar(TEST_USER.email);
+      const ownersWhole = await readTheBar(TEST_USER.email, true);
       expect(ownersWhole).toContain('<address>');
       expect(ownersWhole).toMatch(approvals);
       const owners = ownersWhole.replace(approvals, '');
@@ -1099,7 +1115,7 @@ for (const size of SIZES) {
       await login.signIn(VIEWER.email, VIEWER.password);
       await login.waitForMarkets();
 
-      const viewers = await readTheBar(VIEWER.email);
+      const viewers = await readTheBar(VIEWER.email, false);
       expect(viewers).not.toMatch(approvals);
       expect(viewers).toBe(owners);
     });
@@ -1295,6 +1311,27 @@ test.describe('where signing in lands', () => {
     await expectAtMarkets(page);
   });
 });
+
+for (const size of SIZES) {
+  test.describe(`Connected apps, ${size.name}`, () => {
+    test.use(size.use);
+
+    test('is the first entry of the account menu and reaches the page', async ({
+      authenticatedPage: page,
+    }) => {
+      await page.goto('/markets');
+      if (size.phone) {
+        await page.getByTestId('app-bar-menu-button').tap();
+        await page.getByTestId('app-bar-sheet').getByRole('link', { name: 'Connected apps' }).tap();
+      } else {
+        await accountButton(page).click();
+        await connectedAppsItem(page).click();
+      }
+      await page.waitForURL(/\/account\/connected-apps$/);
+      await expect(page.getByTestId('connected-apps-heading')).toHaveText('Connected apps');
+    });
+  });
+}
 
 for (const size of SIZES) {
   test.describe(`Change password, ${size.name}`, () => {

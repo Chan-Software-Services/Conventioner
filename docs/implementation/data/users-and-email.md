@@ -93,6 +93,7 @@ Each signed-in request so costs one read more than the account's, the document b
 - **Sign out everywhere replaces the login id** (`POST /logout-everywhere`, `logout_everywhere`), in one write filtered on the account's id, so every sign-in issued before loads no one at once; `end_all` then removes the account's documents and `logout_user` clears both cookies in this browser ([the app bar](../modules/app-bar.md#sign-out-everywhere)).
   A failed write is the error handler's 500 and ends nothing; signing in again works at once.
 - Deleting the account ends every one of its sign-ins (`end_all`, [deleting an account](#deleting-an-account)).
+- **A connected app's connection ends with the same events**: a password reset, Sign out everywhere and deleting the account each call `connected_apps.store.end_all` beside `organizer_sessions.end_all`, and a connection is live only while its account holds the login id it was made under, so the replaced login id ends it at once even before `end_all` runs ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).
 - A TTL index on `expires_at` removes a document once it has ended, and an index on `user_id` serves `end_all`; both are built by `ensure_organizer_session_indexes`, and the boot refuses to start without them (`verify_organizer_session_indexes` in [`app.py`](../../../back-end/app.py), [lookup indexes](lookup-indexes.md)).
 
 A login id that matches no account loads no one, with no fallback to loading by address: a fallback would keep every sign-in issued before the reset, or before login ids, signing in.
@@ -105,6 +106,7 @@ A read-back that finds none is the server's fault, logged and answered 500, neve
 
 Both read the body's `remember` with `flag_field`, so only JSON `true` is "Remember me" ([a request value is a string](../conventions/a-request-value-is-a-string.md#the-one-spelling)).
 The tests are [`back-end/tests/test_the_remember_cookie.py`](../../../back-end/tests/test_the_remember_cookie.py), with the boot's indexes in [`test_the_organizer_sessions_are_indexed.py`](../../../back-end/tests/test_the_organizer_sessions_are_indexed.py) and the sign-ins on a real server in [`real_mongo/test_organizer_sessions_on_the_server.py`](../../../back-end/tests/real_mongo/test_organizer_sessions_on_the_server.py).
+A connected app's tool is signed in by neither: a request loader (`a_request_loader`) signs the connection's account in for one in-process request, and only for a route the tool table lists ([the connector](../modules/the-connector.md#a-tool-is-the-apps-own-request-made-in-process)); the user loader that reads a session is `a_legacy_remembered_account`.
 A route test that signs in by writing the session with an address points the user loader at its own fake account with conftest's `sessions_load_through_get_user`.
 
 **A refused sign-in says what to do next, in three named sentences in `users.py`** (E38/F14/S02, [the sign-in's messages](../../business/flows/accounts.md#a2-sign-in-and-sign-out)).
@@ -178,10 +180,14 @@ The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the
 | `SIGN_UP_PER_CALLER_DAY`                             | `sign-up:caller-day`                         | 100 `/register` from one caller in a UTC day                                                       |
 | `INVITATION_PER_INVITER`                             | `invitation:inviter`                         | 100 invitations by one inviter's account in 15 minutes                                             |
 | `INVITATION_PER_ADDRESS`                             | `invitation:address`                         | 5 invitations to one address in 15 minutes                                                         |
+| `CONNECT_AUTHORIZE_PER_CALLER`                       | `connect:authorize:caller`                   | 60 `/oauth/authorize` from one caller in 15 minutes                                                |
+| `CONNECT_TOKEN_PER_CALLER`                           | `connect:token:caller`                       | 120 `/oauth/token` from one caller in 15 minutes                                                   |
+| `CONNECT_CALLS_PER_CONNECTION`                       | `connect:calls:connection`                   | 600 `tools/call` of one connected app's connection in 10 minutes                                   |
 
 `SIGN_UP_PER_CALLER_DAY` is counted after the quarter's own limit ([usage limits](../modules/usage-limits.md)).
 
 Each of the organizer's sign-ins has its own three counts and each of its requests its own four, so one's use holds back no other.
+A connected app's request for consent has the one count, per caller, taken before its client document is fetched ([connected apps](../modules/connected-apps.md#the-authorization-request-and-its-consent)), and its exchange of a code or a refresh token has one per caller, taken before anything is read ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).
 
 **Every bounded route keeps one order** (`sign_in_limits.SecretBounds` for a sign-in, `_PASSWORD_SIGN_IN` and `_CODE_SIGN_IN` in `users.py`, and `sign_in_limits.MailBounds` for a request that mails).
 The caller (`sign_in_limits.caller()`, the address `ProxyFix` settled by `TRUSTED_PROXY_HOPS`) is counted before the body is read, so a request that names no address still counts against its caller.
@@ -340,6 +346,6 @@ The body's `msg` is one sentence for each, space-joined: "Transfer ownership of 
 A role below Owner on a market is not ownership, and the deletion goes ahead ([what each role may do](../../business/rules/what-each-role-may-do.md#a-chosen-reviewer-and-where-a-role-comes-from)).
 [`test_delete_user_authorization.py`](../../../back-end/tests/test_delete_user_authorization.py) pins that only the session's own account is deleted, each refusal alone and both together, and an Admin, Editor or Viewer of a market deleted.
 Deleting it takes their place in every organization's people map ([the organization's people](../modules/organization-people.md)); a role entry naming them on a market stays in that market's `roles`.
-It ends every sign-in of the account too (`organizer_sessions.end_all`), so no record of one is left.
+It ends every sign-in of the account too (`organizer_sessions.end_all`), and every connection of a connected app (`connected_apps.store.end_all`), so no record of either is left.
 
 What an organizer does with their account, from registering to resetting a password, is [the accounts flows](../../business/flows/accounts.md).

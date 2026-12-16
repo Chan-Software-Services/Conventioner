@@ -60,6 +60,7 @@
     "prettier": "^3.10.1",
     "stylelint": "^17.15.0",
     "stylelint-config-html": "^2.0.0",
+    "stylelint-value-no-unknown-custom-properties": "6.1.1",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",
     "vite-plugin-vue-devtools": "^8.2.1",

@@ -352,7 +352,7 @@ const short = computed(() =>
   grid-template-columns: repeat(4, auto);
   gap: var(--space-1);
   padding: var(--space-2);
-  background: white;
+  background: var(--mm-white);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
@@ -366,7 +366,7 @@ const short = computed(() =>
   left: calc(var(--space-2) + var(--target-min) / 2 - 5px);
   width: 10px;
   height: 10px;
-  background: white;
+  background: var(--mm-white);
   border-top: 1px solid var(--mm-border);
   border-left: 1px solid var(--mm-border);
   transform: rotate(45deg);

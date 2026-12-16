@@ -38,7 +38,7 @@
 .auth-card {
   width: 100%;
   max-width: 600px;
-  background-color: white;
+  background-color: var(--mm-white);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: var(--space-8);

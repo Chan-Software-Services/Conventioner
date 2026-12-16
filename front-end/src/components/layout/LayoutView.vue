@@ -1291,7 +1291,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 
 .layout-location--here,
 .layout-location--here:hover {
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -1388,7 +1388,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 

@@ -55,8 +55,30 @@ ACCOUNTS = {OWNER: "user-owner", STRANGER: "user-stranger"}
 APPLICANT_SURFACE = "the applicant's own surface, whose tests hold its token checks"
 PUBLIC_MAP = "the public map"
 
+MCP_ENDPOINT = (
+    "the MCP endpoint: its bearer token is checked by the SDK's verifier, and a call without a good "
+    "one is answered 401"
+)
+
 PUBLIC = {
     ("GET", "/healthz"): "the deployment's health check",
+    ("GET", "/.well-known/oauth-authorization-server"): (
+        "the connector's metadata, which a client reads before it has signed anyone in"
+    ),
+    ("GET", "/oauth/authorize"): (
+        "an app asks for consent: it is trusted by nothing it says, and it is counted per caller"
+    ),
+    ("POST", "/oauth/token"): (
+        "an app exchanges its code or refresh token: it is known by the secret it holds, and it is "
+        "counted per caller"
+    ),
+    ("POST", "/oauth/revoke"): "an app gives a token back: it is known by the secret it holds",
+    ("GET", "/mcp"): MCP_ENDPOINT,
+    ("POST", "/mcp"): MCP_ENDPOINT,
+    ("DELETE", "/mcp"): MCP_ENDPOINT,
+    ("GET", "/.well-known/oauth-protected-resource/mcp"): (
+        "the connector's resource metadata, which a client reads to find the authorization server"
+    ),
     ("POST", "/login"): "the password sign-in",
     ("POST", "/login-otp"): "the code sign-in",
     ("POST", "/register"): "the sign-up",
@@ -93,6 +115,15 @@ CALLERS_OWN = {
     ("POST", "/organizations"): "makes an organization the caller owns",
     ("GET", "/floorplans/templates"): "lists the caller's templates, or their organization's",
     ("POST", "/floorplans/templates"): "makes a template the caller owns",
+    ("GET", "/oauth/requests/<request_id>"):
+        "reads the connection request whose unguessable id the caller was sent on with",
+    ("POST", "/oauth/requests/<request_id>/allow"):
+        "answers that request for the caller's own account, once",
+    ("POST", "/oauth/requests/<request_id>/deny"):
+        "answers that request for the caller's own account, once",
+    ("GET", "/connected-apps"): "lists the apps the caller's own account connected",
+    ("DELETE", "/connected-apps/<connection_id>"):
+        "disconnects the caller's own connection, and refuses any other",
     ("GET", "/invitations"): "lists the invitations sent to the caller's own address",
     ("POST", "/invitations/<invitation_id>/accept"):
         "answers an invitation sent to the caller's own address, and refuses any other",

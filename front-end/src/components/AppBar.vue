@@ -47,7 +47,9 @@ const APPROVALS: { place: AppPlace; to: string; label: string } = {
   label: 'Approvals',
 };
 const CHANGE_PASSWORD = '/reset-password-request';
+const CONNECTED_APPS = '/account/connected-apps';
 const ACCOUNT_ITEMS = [
+  { id: 'connected-apps', label: 'Connected apps' },
   { id: 'change-password', label: 'Change password' },
   { id: 'sign-out', label: 'Sign out' },
   { id: 'sign-out-everywhere', label: 'Sign out everywhere' },
@@ -77,6 +79,7 @@ function leave() {
 }
 
 function chooseFromAccount(id: string) {
+  if (id === 'connected-apps') void router.push(CONNECTED_APPS);
   if (id === 'change-password') void router.push(CHANGE_PASSWORD);
   if (id === 'sign-out') leave();
   if (id === 'sign-out-everywhere') askToSignOutEverywhere();
@@ -236,6 +239,15 @@ onUnmounted(stopWatchingTheWindow);
               {{ organizer }}
             </p>
             <RouterLink
+              :to="CONNECTED_APPS"
+              class="app-bar-sheet-row"
+              aria-current-value="false"
+              data-testid="app-bar-sheet-connected-apps"
+              @click="closeSheet"
+            >
+              Connected apps
+            </RouterLink>
+            <RouterLink
               :to="CHANGE_PASSWORD"
               class="app-bar-sheet-row"
               aria-current-value="false"
@@ -277,7 +289,7 @@ onUnmounted(stopWatchingTheWindow);
   /* A token, because the market frame sticks at exactly this offset (E21/F04/S01). */
   height: var(--banner-h);
   border-bottom: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 /*
@@ -412,7 +424,7 @@ onUnmounted(stopWatchingTheWindow);
 .app-bar-scrim {
   position: fixed;
   inset: var(--banner-h) 0 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--mm-scrim);
 }
 
 .app-bar-sheet {
@@ -424,7 +436,7 @@ onUnmounted(stopWatchingTheWindow);
   flex-direction: column;
   /* `dvh`, since a phone's browser bar would otherwise cover its last row. */
   max-height: calc(100dvh - var(--banner-h));
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -445,7 +457,7 @@ onUnmounted(stopWatchingTheWindow);
   border: none;
   /* A filled row the whole width is the target, as a menu's item is, so its focus mark runs its
      width. */
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
   font: inherit;
@@ -481,7 +493,7 @@ a.app-bar-sheet-row:focus-visible {
 
 /* Not a control. A `title` is no use to a thumb, so a long address wraps, whole, and never cuts. */
 .app-bar-sheet-address:hover {
-  background: white;
+  background: var(--mm-white);
 }
 
 .app-bar-sheet-address {

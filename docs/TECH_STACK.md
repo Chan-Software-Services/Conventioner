@@ -61,7 +61,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Data Validation
 
-- **Pydantic 2.10** - Data validation and settings management
+- **Pydantic 2.14** - Data validation and settings management
   - Type-safe data models
   - Automatic validation
   - Used for API request/response validation
@@ -86,6 +86,13 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 - **sentry-sdk 3.0** - Sends the back end's errors to Sentry, only when `SENTRY_DSN` is set; unset, it is never imported ([error tracking](implementation/modules/error-tracking.md))
   - Every event is built from [ADR 0049](adr/0049-what-may-be-sent-to-the-error-tracker.md)'s allowlist, with the Flask integration and the logging integration's breadcrumbs, and no integration that switches itself on
+
+### The connector
+
+- **mcp 2.3** - The official MCP Python SDK, which serves `/mcp` for an organizer's AI app ([the connector](implementation/modules/the-connector.md))
+  - Run stateless and answering JSON, with its session manager held open on a loop thread the connector starts on its first request
+  - Imported by nothing until the first request to `/mcp`, so `import app` and every other route pay nothing for it
+- **a2wsgi 1.10** - The bridge that serves the SDK's ASGI application on a Flask route, so the back end stays one WSGI app ([ADR 0054](adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md))
 
 ### Utilities
 
@@ -214,7 +221,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **Prettier 3.10.1** - Code formatter, configured in `front-end/.prettierrc.json` (semicolons, single quotes, a 100-character line, trailing commas everywhere)
   - `npm run format` fixes and `npm run format:check` verifies; both cover `front-end/`, `docs/` and the Markdown files at the repository's root (`"../*.md"`) with that config, leaving out the generated `docs/schema.d.ts`, which its test compares byte for byte, the root `DESIGN.md`, which its generator writes and its check compares byte for byte, and `CHANGELOG.md`, which release-please writes (`front-end/.prettierignore`); the root glob is quoted so Prettier expands it, passing over the `CLAUDE.md` link to `AGENTS.md`, which it refuses when the shell names it; CI runs the check in `frontend-lint-and-types`, so unformatted front-end code or docs fail the build: run `npm run format` before committing
   - The one-time reformat commits, of the front end, of `docs/` and of the root Markdown, are listed in `.git-blame-ignore-revs`, which `git blame` skips once `git config blame.ignoreRevsFile .git-blame-ignore-revs` is set
-- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`
+- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`: it holds colour, radius, shadow, font size and spacing to the tokens, and with `stylelint-value-no-unknown-custom-properties` (pinned exactly, as its 7.x needs a Stylelint newer than 18) refuses a `var(--x)` that names no property
 - **@google/design.md 0.4.0** (pinned exactly; the format is alpha) - The DESIGN.md linter, whose `lint()` checks the [design contract](design-system.md#the-contract-agents-read-designmd) at the repository's root
   - `npm run design-md` writes `DESIGN.md` from `base.css` and `primitives.css`; `npm run design-md:check` fails when the committed file is not what it writes, or lints with an error or any warning but `orphaned-tokens`, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
 - **Vue TSC 3.3.14** - TypeScript type checker for Vue
@@ -348,6 +355,8 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
 - `DISABLE_EMAIL` - Test-only flag to skip sending verification, password reset, and OTP emails via Resend, treating them as sent (default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISABLE_USAGE_LIMITS` - Local-only flag that lifts the quotas and daily caps of an organization and an account (`back-end/usage_limits.py`: markets, owned organizations, floorplan bytes, applications, assignment runs, TypeSafe checks; default OFF, so they hold; set `true`/`1`). The local stack's `docker-compose.yml` sets it `true`; a deployed host refuses to boot with it. Not gated by `ALLOW_INSECURE_LOCAL_DEV`
 - `DISCORD_FAKE` - Test-only flag to answer the Discord bot's requests from the fake servers in the database instead of Discord (`back-end/discord_fake.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
+- `CLIENT_DOCUMENT_FAKE` - Test-only flag to answer a connected app's client document from the fake documents in the database instead of fetching its address (`back-end/connected_apps/client_documents.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set, and refused on a deployed host like the three above.
+- `API_URL` - The back end's own public origin (`https://api.conventioner.io`), which names the connector in the metadata it serves at `/.well-known/oauth-authorization-server`. Optional: unset, connected apps are off and that route answers 404. Set, a deployed back end refuses to boot unless it is an `https://` origin with no path ([connected apps](implementation/modules/connected-apps.md)).
 - `SITE_ADMIN_EMAILS` - Comma-separated addresses of the site admins, who approve the organizations that create markets. Optional: unset names nobody, and a bad entry refuses the boot. `docker-compose.yml` defaults it to `e2e@example.com`, the E2E fixture organizer, for a local stack only
 - `MONGODB_URI` - A full MongoDB connection string (production's Atlas cluster); when set, the five below are not read
 - `MONGODB_HOST` - MongoDB hostname (default: `127.0.0.1`; the compose file sets `mongodb`)

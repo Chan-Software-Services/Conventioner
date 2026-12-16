@@ -323,7 +323,8 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
         f"and {switches} {verb} on. Each is a local-development or test switch: "
         f"ALLOW_INSECURE_LOCAL_DEV turns off the defenses this check requires, DISABLE_CAPTCHA lets "
         f"every caller sign up, DISABLE_EMAIL sends no mail and reports it sent, DISCORD_FAKE "
-        f"answers for Discord from the database, and DISABLE_USAGE_LIMITS turns off the usage "
+        f"answers for Discord from the database, CLIENT_DOCUMENT_FAKE answers for a connected "
+        f"app's client document from the database, and DISABLE_USAGE_LIMITS turns off the usage "
         f"limits. Remove them from the deployment's environment "
         f"(Vercel, the back-end project, Settings, Environment Variables), and make sure no "
         f"back-end/.env file is deployed, then deploy again."
@@ -331,14 +332,17 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
 
 
 @pytest.mark.parametrize("signal", ["VERCEL", "VERCEL_ENV", "VERCEL_REGION", "AWS_LAMBDA_FUNCTION_NAME"])
-@pytest.mark.parametrize("switch", [
-    "ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE",
-    "DISABLE_USAGE_LIMITS",
-])
+@pytest.mark.parametrize(
+    "switch",
+    [
+        "ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE", "CLIENT_DOCUMENT_FAKE",
+        "DISABLE_USAGE_LIMITS",
+    ],
+)
 def test_a_deployed_host_refuses_each_local_switch(configured, monkeypatch, signal, switch):
     """A variable set while debugging, or a `back-end/.env` that reached a deployment, is refused.
 
-    The first four are honoured only under the hatch, and the hatch turns every defense off; the fifth,
+    The first five are honoured only under the hatch, and the hatch turns every defense off; the sixth,
     `DISABLE_USAGE_LIMITS`, is honoured without it. A deployment carrying any of them passes `/healthz`
     and then takes sign-ups with no captcha, sends no mail while reporting it sent, or holds no quota.
     The platform's own variables say the host is deployed.

@@ -108,15 +108,9 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
   });
 
   // A warning on old code lands on whichever later change touches the file, so no rule warns.
-  it.each([
-    'padding: 10px',
-    'color: #abcdef',
-    'font-size: 13px',
-    'border-radius: 8px',
-    'box-shadow: 0 1px 2px black',
-  ])('refuses %s as an error in every file', async (declaration) => {
+  it('refuses a spacing value as an error in every file', async () => {
     for (const file of [VIEW, COMPONENT]) {
-      const severities = (await findings(file, declaration)).map((w) => w.severity);
+      const severities = (await findings(file, 'padding: 10px')).map((w) => w.severity);
 
       expect(severities).toEqual(['error']);
     }

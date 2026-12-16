@@ -493,7 +493,7 @@ function handleNewClose() {
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-6);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border: none;
   border-radius: var(--radius-control);
   cursor: pointer;
@@ -530,7 +530,7 @@ function handleNewClose() {
   width: 100%;
   min-height: 44px;
   padding: 0 var(--space-3);
-  background: white;
+  background: var(--mm-white);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
   color: var(--mm-black);

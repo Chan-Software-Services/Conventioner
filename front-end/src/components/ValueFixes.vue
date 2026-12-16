@@ -197,7 +197,7 @@ function choicesFor({ target, offered }: ValueFix): PickerGroup[] {
 }
 
 .ledger-fixes--decided .ledger-fix code {
-  background: white;
+  background: var(--mm-white);
 }
 
 /* Its three cells are the grid's own, which is what lines them up across values. */

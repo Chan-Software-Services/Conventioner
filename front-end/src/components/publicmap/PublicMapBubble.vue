@@ -120,7 +120,7 @@ onBeforeUnmount(() => resized?.disconnect());
   padding: var(--space-4);
   border: 1px solid var(--mm-border-soft);
   border-radius: var(--radius-bubble);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-float);
   pointer-events: auto;
   animation: public-map-bubble-in 160ms ease-out;
@@ -135,13 +135,14 @@ onBeforeUnmount(() => resized?.disconnect());
 .public-map-bubble::after {
   content: '';
   position: absolute;
+  /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- set inline by the template, from where the bubble opened */
   left: calc(var(--tail-x) - 7px);
   width: 14px;
   height: 14px;
   border: 1px solid var(--mm-border-soft);
   border-top-color: transparent;
   border-left-color: transparent;
-  background: white;
+  background: var(--mm-white);
 }
 
 .public-map-bubble[data-vert='up']::after {

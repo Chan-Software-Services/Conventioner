@@ -634,7 +634,7 @@ watch(
 .export-cart__preview {
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--mm-white);
 }
 
 .export-cart__title {
@@ -697,7 +697,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  background: white;
+  background: var(--mm-white);
 }
 
 .export-cart__said {

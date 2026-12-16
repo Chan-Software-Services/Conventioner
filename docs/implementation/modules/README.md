@@ -16,6 +16,7 @@ One line per node, sorted by file name.
 - [The assignment solver](assignment-solver.md) - `assign_market` over the approved applications, the one seam `vendor_input.py`, vendor-driven placement
 - [Attendance and the door](attendance-and-door.md) - the roster off the stored assignment, the two doors that check a vendor in, the phone-sized door among the organizer market screens
 - [The component library](component-library.md) - `/dev/components`, a development build's page of every reusable component on synthetic data at real sizes; kept out of production by the router's `DEV` block, an import rule and a build that refuses its modules
+- [Connected apps](connected-apps.md) - `connected_apps/`: the connector's switch (`API_URL`), its authorization server's metadata, a client's document fetched with care and cached, and the fake that stands for it on a local stack
 - [The CSV import](csv-import.md) - a Google Form's responses as applications: the CSV path's in Draft and Review, one row per applicant, one mapping format
 - [The CSV proposal and start](csv-proposal-and-start.md) - a draft started from its Google Form's responses: a proposal that writes nothing, a confirm that writes all or nothing
 - [The Discord connection](discord.md) - a market connected to a server through Discord's approval screen: one bot, REST only, the card editable until archived, who is in the server and giving its role, optional values
@@ -40,5 +41,6 @@ One line per node, sorted by file name.
 - [Placements](placements.md) - the one writer of `assignmentObject`: four EDITOR doors, pins, the held seat, orphans, what a read shows
 - [The public map page](public-map-page.md) - `PublicMapView` and `components/publicmap/`, shown at `/<slug>` on the market page while the map is open: one sheet filling the window, the day, location, table and half in the query, the bubble at a desk and the card over the panel on a phone, the vendor search, the backdrop
 - [The public map](public-map.md) - `public_map.py`: the Public map card's settings, one gate beside the vendor page's, an allowlisted read and its image, `public_answers.py`'s cleaning
+- [The connector](the-connector.md) - `/mcp`, the MCP server an organizer's AI app calls: built once on its first request behind a2wsgi, a bearer checked and challenged (401, 403 `insufficient_scope`, the call limit), and each tool the app's own request made in process as the organizer
 - [Usage limits](usage-limits.md) - `usage_limits.py`: every number and sentence of what an organization or account may hold, how each is counted, the `DISABLE_USAGE_LIMITS` switch, the races and orphaned images accepted
 - [Vendor notes](vendor-notes.md) - `vendor_notes.py`: the organizer's note, the sheet's line and the handled mark, in a collection no applicant endpoint reads

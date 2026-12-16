@@ -283,6 +283,7 @@ npx playwright install chromium
 export DISABLE_CAPTCHA=true
 export DISABLE_EMAIL=true
 export DISCORD_FAKE=true
+export CLIENT_DOCUMENT_FAKE=true
 
 cd "$REPO_ROOT"
 # The images every run with the same dependencies shares: built only when none has their tag yet.

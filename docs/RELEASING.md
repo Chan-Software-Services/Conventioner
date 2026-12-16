@@ -341,7 +341,7 @@ It must never be set on a deployed environment, and a deployed host refuses it.
 
 ### A deployed host refuses local switches
 
-A back end that sees it is on a deployed host **refuses to start** with `ALLOW_INSECURE_LOCAL_DEV`, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` or `DISABLE_USAGE_LIMITS` on (`true` or `1`), naming each and the variable that said the host is deployed, with every other problem the boot check found.
+A back end that sees it is on a deployed host **refuses to start** with `ALLOW_INSECURE_LOCAL_DEV`, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` or `DISABLE_USAGE_LIMITS` on (`true` or `1`), naming each and the variable that said the host is deployed, with every other problem the boot check found.
 It sees a deployed host by a variable only the platform sets, the first of `VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` and `AWS_LAMBDA_FUNCTION_NAME` that is set (`deployed_host` in [`back-end/utils/deployment.py`](../back-end/utils/deployment.py)), and uses it only to refuse, never to permit.
 So a variable set while debugging, or a `back-end/.env` that reached a deployment, cannot turn off the defenses above.
 Vercel exposes `VERCEL` and `VERCEL_ENV` to the runtime only while the back-end project's "Enable access to System Environment Variables" setting is ticked.
@@ -403,6 +403,16 @@ A set `VITE_SENTRY_DSN` that is not a DSN, or whose host the Content-Security-Po
 A DSN's key is Sentry's public client key, which every browser receives anyway, so neither is a secret.
 What an event may hold, and never holds, is [ADR 0049](adr/0049-what-may-be-sent-to-the-error-tracker.md); setting the projects up is [Setting up Sentry](OPERATIONS.md#setting-up-sentry).
 A local stack sets neither, so it sends nothing.
+
+### Optional: connected apps
+
+| Variable  | What it is                                                                                                                                                                              | What an unset value does                                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `API_URL` | This back end's own public origin, `https://api.conventioner.io` in production: the issuer connected apps (Claude, ChatGPT) sign in under, and the root of every address they are sent. | Connected apps are off: their metadata answers 404 "Connected apps are not set up on this Conventioner." and nothing of them is reachable. |
+
+It is not a boot requirement, but a set value must be an `https://` origin with no path (one trailing slash is dropped), and the back end refuses to start with any other, listed with the rest of what its boot check finds; a client that followed an `http://` one would send a code and a token in the clear.
+Only a process under `ALLOW_INSECURE_LOCAL_DEV` takes an `http://` one, and only for `127.0.0.1` or `localhost` with a port.
+`CLIENT_DOCUMENT_FAKE`, which answers for a connected app's client document from a local stack's own database, is a test switch like `DISCORD_FAKE`: a deployment never sets it, and a deployed host refuses it ([connected apps](implementation/modules/connected-apps.md)).
 
 ### Optional: Discord
 

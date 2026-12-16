@@ -103,6 +103,7 @@ def test_every_limit_fits_a_real_applicant():
 QUARTER = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
+TEN_MINUTES = timedelta(minutes=10)
 
 
 def test_the_table_holds_every_limit_in_use_once():
@@ -143,6 +144,9 @@ def test_the_table_holds_every_limit_in_use_once():
         "sign-up:caller-day": (100, DAY),
         "invitation:inviter": (100, QUARTER),
         "invitation:address": (5, QUARTER),
+        "connect:authorize:caller": (60, QUARTER),
+        "connect:token:caller": (120, QUARTER),
+        "connect:calls:connection": (600, TEN_MINUTES),
     }
 
 

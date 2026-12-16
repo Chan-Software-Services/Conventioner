@@ -1741,7 +1741,7 @@ watch(marketId, () => {
 }
 
 .ledger-group-row {
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 .ledger-shape {
@@ -1773,9 +1773,9 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-control);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1792,7 +1792,7 @@ watch(marketId, () => {
 
 /* On a grid row's own tint the chip's ground would vanish. */
 .ledger-group-row .ledger-badge {
-  background: white;
+  background: var(--mm-white);
 }
 
 .ledger-badge.new {
@@ -1820,7 +1820,7 @@ watch(marketId, () => {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   font-size: var(--text-xs);
   max-width: 42ch;
 }
@@ -1886,7 +1886,7 @@ watch(marketId, () => {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--mm-green);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1903,7 +1903,7 @@ watch(marketId, () => {
 }
 
 .rail-unasked-how {
-  color: rgba(39, 35, 35, 0.66);
+  color: color-mix(in srgb, var(--mm-black) 66%, transparent);
 }
 
 .rail-warning {
@@ -1968,7 +1968,7 @@ watch(marketId, () => {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .preview-mapping span {
@@ -1977,7 +1977,7 @@ watch(marketId, () => {
 
 .import-note.warn {
   border-color: var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   color: var(--mm-text-yellow);
 }
 
@@ -2035,14 +2035,14 @@ watch(marketId, () => {
   font-size: var(--text-sm);
   cursor: pointer;
   border: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 .button-primary {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 .button-primary:disabled,
