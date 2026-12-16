@@ -81,6 +81,7 @@ def repo(tmp_path):
 def fake_comment_check(directory):
     executable(
         directory / "comment-check",
+        '[[ "$1" == --version && -n "${FAIL_COMMENT_CHECK_VERSION:-}" ]] && exit 1\n'
         '[[ "$1" == --version ]] && { echo "comment-check $COMMENT_CHECK_FAKE_VERSION"; exit 0; }\n'
         'echo "$* (in $PWD)" >>"$COMMENT_CHECK_LOG"\n'
         '[[ -n "${FAIL_COMMENT_CHECK:-}" ]] && { echo "comment-check: a file is above its baseline" >&2; exit 1; }\n'
@@ -424,6 +425,19 @@ def test_another_comment_check_version_warns_and_runs_on(repo, run):
     assert result.returncode == 0, result.stderr
     assert (
         f"nm-lint: warning: comment-check is 0.2.0, CI runs {PINNED_COMMENT_CHECK}"
+    ) in result.stderr
+    assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
+    assert [line.split()[0] for line in log] == ["prettier", "eslint"]
+
+
+def test_a_comment_check_that_fails_to_say_its_version_warns_and_runs_on(repo, run):
+    change(repo, {"front-end/src/a.ts": "export {};\n"})
+
+    result, log = run(repo, env={"FAIL_COMMENT_CHECK_VERSION": "1"})
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        f"nm-lint: warning: comment-check is of unknown version, CI runs {PINNED_COMMENT_CHECK}"
     ) in result.stderr
     assert run.comment_check_log() == [f"check --base origin/dev (in {repo})"]
     assert [line.split()[0] for line in log] == ["prettier", "eslint"]

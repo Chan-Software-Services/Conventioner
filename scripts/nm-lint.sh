@@ -78,7 +78,7 @@ command -v comment-check >/dev/null 2>&1 ||
 PINNED_COMMENT_CHECK="$(sed -n 's/^[[:space:]]*COMMENT_CHECK_VERSION:[[:space:]]*\([^[:space:]#]*\).*/\1/p' \
   "$REPO_ROOT/.github/workflows/test.yml" | head -n 1)"
 [[ -n "$PINNED_COMMENT_CHECK" ]] || fail "COMMENT_CHECK_VERSION is not in .github/workflows/test.yml"
-FOUND_COMMENT_CHECK="$(comment-check --version 2>/dev/null | sed -n '1s/^comment-check //p')"
+FOUND_COMMENT_CHECK="$({ comment-check --version 2>/dev/null || true; } | sed -n '1s/^comment-check //p')"
 if [[ "$FOUND_COMMENT_CHECK" != "$PINNED_COMMENT_CHECK" ]]; then
   echo "nm-lint: warning: comment-check is ${FOUND_COMMENT_CHECK:-of unknown version}, CI runs $PINNED_COMMENT_CHECK" >&2
 fi
