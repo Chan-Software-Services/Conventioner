@@ -13,6 +13,8 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 
 const AXIOS_MESSAGE =
   "Axios is utils/api.ts's alone: send with `api` (or `plainAxios` for sign-in and the session probe) and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
+const PLAIN_AXIOS_MESSAGE =
+  "`plainAxios` is axios itself, without `api`'s defaults, and only the six files that sign in, verify, reset a password or probe the session may import it: send with `api` ('@/utils/api') and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`.";
 const IS_AXIOS_ERROR_MESSAGE =
   'Ask `isRequestFailure(err)` (a type guard), `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)` from `@/utils/api`, not `isAxiosError`.';
 const LOCAL_STORAGE_MESSAGE =
@@ -26,6 +28,22 @@ const AXIOS_VALUE_IMPORT =
 /** An import of axios's client, the default export, which a test may not take either. */
 const AXIOS_CLIENT_IMPORT =
   "ImportDeclaration[source.value='axios']:has(ImportDefaultSpecifier, ImportNamespaceSpecifier)";
+
+/** The files that may import `plainAxios`: sign-in, email verification, password reset and the session probe. */
+const PLAIN_AXIOS_FILES = [
+  'src/App.vue',
+  'src/utils/siteAdmin.ts',
+  'src/views/LoginView.vue',
+  'src/views/EmailVerificationView.vue',
+  'src/views/PasswordResetRequestView.vue',
+  'src/views/PasswordResetView.vue',
+];
+
+/** `plainAxios`, imported (renamed or not) or reached as a member of a namespace import. */
+const PLAIN_AXIOS_SELECTORS = [
+  { selector: "ImportSpecifier[imported.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "MemberExpression[property.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+];
 
 /** The restricted selectors for axios: its import (as given), and `isAxiosError` however reached. */
 function axiosSelectors(importSelector: string) {
@@ -87,12 +105,27 @@ export default defineConfigWithVueTs(
   {
     // Axios is `utils/api.ts`'s alone, so every request carries the app's defaults (the session
     // cookie, the body-size refusal, the interceptors that end a session) and every failure is read
-    // one way. Anything else asks `api.ts`: `api` to send, `plainAxios` for the few requests that
-    // must not use `api`, `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure` to read
-    // what failed. Types stay free to import (`import type`).
+    // one way. Anything else asks `api.ts`: `api` to send, `getApiErrorMessage`, `getApiErrorStatus`
+    // or `isRequestFailure` to read what failed. Types stay free to import (`import type`).
+    // `plainAxios` is axios under another name, for the few requests that must not use `api`, so
+    // only the six files of `PLAIN_AXIOS_FILES` may import it, and the next object holds them to
+    // the rest of this one: a later `no-restricted-syntax` replaces an earlier one, so each file
+    // is in one of the two objects, never both.
     name: 'app/axios-stays-in-the-api-utilities',
     files: ['src/**/*.{ts,mts,tsx,vue}'],
-    ignores: ['src/utils/api.ts', 'src/__tests__/**'],
+    ignores: ['src/utils/api.ts', 'src/__tests__/**', ...PLAIN_AXIOS_FILES],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...axiosSelectors(AXIOS_VALUE_IMPORT),
+        ...PLAIN_AXIOS_SELECTORS,
+      ],
+    },
+  },
+  {
+    // The six files that may import `plainAxios` still take no axios of their own.
+    name: 'app/plain-axios-stays-in-six-files',
+    files: PLAIN_AXIOS_FILES,
     rules: {
       'no-restricted-syntax': ['error', ...axiosSelectors(AXIOS_VALUE_IMPORT)],
     },
@@ -131,9 +164,10 @@ export default defineConfigWithVueTs(
   },
   {
     // A class is a style's name, and a style is free to change: an e2e spec that finds its element
-    // by one fails the day the style is renamed and says nothing of what the page shows. Find it as
-    // a person does - by role, label or text (`getByRole`, `getByLabel`, `getByText`) - or by the
-    // test id the control carries (`getByTestId`), and name it in a helper when several specs need it.
+    // by one fails the day the style is renamed and says nothing of what the page shows. Find it by
+    // the test id the control carries (`getByTestId`), or by a `data-*` attribute for a state it
+    // shows; by role, label or text (`getByRole`, `getByLabel`, `getByText`) only where its node's
+    // exceptions say so; and name it in a helper when several specs need it.
     name: 'app/e2e-finds-by-what-a-person-sees',
     files: ['e2e/**/*.ts'],
     rules: {
