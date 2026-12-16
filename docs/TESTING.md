@@ -28,6 +28,7 @@ Before it delivers, a builder runs only the tests its change reaches:
 - **Front end**: each Vitest file the change reaches, alone, with `cd front-end && npm run test:unit -- <files>`, and `npm run type-check`.
 - **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
+- **The comment check**: `comment-check check --base origin/dev` when you changed a file it reads, since a new comment fails it ([code holds no comments](implementation/conventions/code-holds-no-comments.md)).
 
 It never runs a whole suite, which CI runs on every merge queue trial commit and every push to `main`, and on a push to `dev` only when the queue did not test it ([CI and the gate](implementation/testing/ci-and-the-gate.md#which-suite-a-run-runs)).
 On a pull request's head CI runs the suites too, but of the E2E suite, on one into `dev`, [the specs the test map names](implementation/testing/ci-and-the-gate.md#what-a-pull-requests-e2e-run-runs) for it, or every spec on any doubt.
