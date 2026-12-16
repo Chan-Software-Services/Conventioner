@@ -43,11 +43,12 @@ scripts/impeccable-detect.sh --out /path/to/reports
 - it starts Vite on `127.0.0.1:5199` (`IMPECCABLE_PORT` moves it) with no back end, and stops it at the end
 - it scans `/login`, `/reset-password-request` and [`/dev/components`](../modules/component-library.md) (every reusable component, development only) at 1280x800 and at the phone width 390x844
 - `--out` keeps each scan's JSON (`<page>-<width>.json`, and its `.err`), else they are removed with the temporary directory
-- `--github` writes each finding as a GitHub Actions annotation, which CI uses; elsewhere read the JSON
+- `--github` writes each finding of that same JSON as a GitHub Actions notice, which CI uses; elsewhere read the JSON
 
 A finding of the JSON has the rule (`antipattern`), its `severity`, a `snippet` that says what was seen, a `selector` and a description that says what to change.
 A rule marked advisory is listed and never changes the engine's exit code; `detect --list-rules` lists every rule.
 The engine's exit codes are 0 for none or advisory findings only, 2 for findings and 1 for a page it could not scan; the script reports a page it could not scan as a warning, and says so in the summary, so a missing browser is never read as a clean page.
+Output that is not a list of findings, such as an empty file, is reported the same way.
 
 The detector reads `DESIGN.md` from the repository root, so a value outside [the design contract](../../design-system.md#the-contract-agents-read-designmd) is a finding.
 A finding that is accepted on purpose is kept with the engine's own ignore comments or its project config, never by dropping a page from the script.

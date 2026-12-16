@@ -62,6 +62,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ -n "$out" ]; then
+  mkdir -p "$out"
+  out="$(cd "$out" && pwd)"
+fi
+
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
@@ -93,8 +98,8 @@ trap cleanup EXIT
 
 if [ -z "$out" ]; then
   out="$work/reports"
+  mkdir -p "$out"
 fi
-mkdir -p "$out"
 
 # The install: no lifecycle script runs, and only the pinned launcher and its one engine package
 # come, each by the version the launcher's own package.json pins.
@@ -168,10 +173,30 @@ if [ "$ready" != true ]; then
   exit 1
 fi
 
+# A scan's JSON is a list of findings; anything else is a scan not made. Each finding becomes a
+# notice, from that same JSON, so the annotations, the summary and the artifact are one scan.
+# shellcheck disable=SC2016 # JavaScript's own template literals, not the shell's
+findings_js='
+const [file, mode, label] = process.argv.slice(1);
+const findings = JSON.parse(require("fs").readFileSync(file, "utf8"));
+if (!Array.isArray(findings) || findings.some((f) => f === null || typeof f !== "object")) process.exit(1);
+if (mode === "count") { console.log(findings.length); process.exit(0); }
+const data = (v) => String(v ?? "").replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const prop = (v) => data(v).replace(/:/g, "%3A").replace(/,/g, "%2C");
+for (const f of findings) {
+  console.log(`::notice title=${prop(`Impeccable ${f.name ?? f.antipattern}, ${label}`)}::${data(`[${f.antipattern}] ${f.snippet ?? ""} (${f.selector ?? ""})\n${f.description ?? ""}`)}`);
+}
+'
+
 # Run from the repository root so DESIGN.md is loaded: the detector reads its rules against it.
 total=0
 unscanned=0
 summary=""
+not_scanned() {
+  unscanned=$((unscanned + 1))
+  echo "::warning title=Impeccable detect::$1 at $2 could not be scanned ($3)"
+  summary="$summary- \`$1\` at $2: not scanned ($4)"$'\n'
+}
 for page in "${PAGES[@]}"; do
   for viewport in "${VIEWPORTS[@]}"; do
     name="$(echo "${page#/}-$viewport" | tr '/' '-')"
@@ -179,16 +204,17 @@ for page in "${PAGES[@]}"; do
     status=0
     "$engine" detect --json --viewport "$viewport" "$url" >"$out/$name.json" 2>"$out/$name.err" || status=$?
     if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then
-      unscanned=$((unscanned + 1))
-      echo "::warning title=Impeccable detect::$page at $viewport could not be scanned (exit $status): $(head -c 300 "$out/$name.err" | tr '\n' ' ')"
-      summary="$summary- \`$page\` at $viewport: not scanned (exit $status)"$'\n'
+      not_scanned "$page" "$viewport" "exit $status: $(head -c 300 "$out/$name.err" | tr '\n' ' ')" "exit $status"
       continue
     fi
-    count="$(node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(Array.isArray(f)?f.length:0)' "$out/$name.json")"
+    if ! count="$(node -e "$findings_js" "$out/$name.json" count 2>/dev/null)"; then
+      not_scanned "$page" "$viewport" "exit $status, its output is not a list of findings" "no list of findings"
+      continue
+    fi
     total=$((total + count))
     summary="$summary- \`$page\` at $viewport: $count findings"$'\n'
-    if [ "$github" = true ] && [ "$count" -gt 0 ]; then
-      "$engine" detect --github --viewport "$viewport" "$url" || true
+    if [ "$github" = true ]; then
+      node -e "$findings_js" "$out/$name.json" annotate "$page at $viewport"
     fi
   done
 done
