@@ -50,4 +50,4 @@ case "$reported" in
   *"${MIRROR#*://}"*) ;;
   *) fail "the Docker daemon does not report $MIRROR as a registry mirror (it reports: ${reported:-none}); its pulls of Docker Hub's images would be anonymous." ;;
 esac
-echo "Docker Hub images are pulled through $MIRROR (the daemon's registry mirrors: $(tr '\n' ' ' <<<"$reported")), and from Docker Hub itself only when the mirror lacks one."
+echo "Docker Hub images are pulled through $MIRROR (the daemon's registry mirrors: $(tr '\n' ' ' <<<"$reported")), and from Docker Hub itself only when the mirror could not give one."

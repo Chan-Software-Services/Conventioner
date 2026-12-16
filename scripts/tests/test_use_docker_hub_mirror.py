@@ -104,3 +104,25 @@ def test_a_daemon_that_does_not_report_the_mirror_fails_the_run_plainly(tmp_path
 
     assert result.returncode == 1
     assert "the Docker daemon does not report https://mirror.gcr.io as a registry mirror" in result.stderr
+
+
+# The stack's pull step annotates a failed pull as Docker Hub's limit only on the text Docker's error
+# carries, never on a layer's id: a pull lists each layer by 12 hex digits, and one holding `429`
+# made a registry 500 read as the limit.
+ACTION = REPO / ".github" / "actions" / "e2e-stack" / "action.yml"
+
+
+def annotates_as_the_limit(pull_output):
+    script = ACTION.read_text()
+    pattern = next(line for line in script.splitlines() if "grep -qiE" in line).split("'")[1]
+    return subprocess.run(["grep", "-qiE", pattern], input=pull_output, text=True).returncode == 0
+
+
+def test_a_layer_id_holding_429_is_not_the_limit():
+    assert not annotates_as_the_limit("4290ab12cd34 Pulling fs layer 0B\nError response from daemon: 500\n")
+
+
+def test_docker_hubs_refusal_is_the_limit():
+    refusal = "Get https://auth.docker.io/token: 429 Too Many Requests"
+    assert annotates_as_the_limit(f"4290ab12cd34 Pulling fs layer 0B\n{refusal}\n")
+    assert annotates_as_the_limit("toomanyrequests: You have reached your pull rate limit")

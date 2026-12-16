@@ -374,12 +374,12 @@ The four caches are about 680 MB together (the images' archive about 340, the br
 
 ### Where CI gets Docker Hub's images
 
-**Every image CI pulls from Docker Hub comes through Google's public mirror of it, `mirror.gcr.io`**, which needs no account and no secret, so a pull counts against Docker Hub's limit on anonymous pulls only when the mirror lacks the image.
+**Every image CI pulls from Docker Hub comes through Google's public mirror of it, `mirror.gcr.io`**, which needs no account and no secret, so a pull counts against Docker Hub's limit on anonymous pulls only when the mirror could not give the image.
 Docker Hub counts an anonymous pull against the address of the runner, which a GitHub-hosted runner shares with every other job on it, and once refused every shard's pull of `mongo:7` and `mongo-express` with `429 Too Many Requests` past the pull step's retries.
 Four images come from Docker Hub: `mongo:7` (the stack's and the `backend` job's), `mongo-express:1.0.2` (the stack's), `python:3.12-slim` and `node:24.22.1-alpine` (the base images of the back end's and the front end's Dockerfiles).
-The `e2e-stack` action's first step and `docker-build`'s step before its build run [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), which puts the mirror first in the daemon's `registry-mirrors` (`/etc/docker/daemon.json`, keeping what is there), restarts the daemon and fails unless `docker info` then reports the mirror, naming it in the step's log: from then on every pull and every `FROM` is asked of the mirror first, and of Docker Hub itself only when the mirror lacks the image.
+The `e2e-stack` action's first step and `docker-build`'s step before its build run [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), which puts the mirror first in the daemon's `registry-mirrors` (`/etc/docker/daemon.json`, keeping what is there), restarts the daemon and fails unless `docker info` then reports the mirror, naming it in the step's log: from then on every pull and every `FROM` is asked of the mirror first, and of Docker Hub itself only when the mirror could not give the image.
 The `backend` job's `mongodb` service is the one image no step can redirect, since the runner pulls a service's image before the first step, so its `image` names the mirror (`mirror.gcr.io/library/mongo:7`).
-A pull that Docker Hub still refuses for its limit, because the mirror lacked the image, fails the stack's pull step with an annotation saying so and that nothing is wrong with the change.
+A pull that Docker Hub still refuses for its limit, because the mirror could not give the image, fails the stack's pull step with an annotation saying so and that nothing is wrong with the change.
 Local stacks pull from Docker Hub as they always did, `docker-compose.yml` naming `mongo:7` and `mongo-express:1.0.2`: the script rewrites a daemon's settings and is for a CI runner alone.
 `mongo-express` is pinned to 1.0.2, the release `latest` was, so no new release changes a stack unasked.
 

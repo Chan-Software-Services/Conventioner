@@ -144,8 +144,8 @@ runs:
 
     # A transient registry 500 on one of the stack's registry images once failed one shard
     # outright. Retry only that pull, so a stack that genuinely fails to start fails the job at once.
-    # A pull Docker Hub itself still refuses for its anonymous limit says so, since the mirror
-    # answers first and sends Docker Hub only what it lacks.
+    # A pull Docker Hub itself still refuses for its anonymous limit says so, since the daemon asks
+    # the mirror first and Docker Hub only for an image the mirror could not give.
     - name: Pull the stack's registry images
       if: inputs.start == 'true'
       shell: bash
@@ -156,8 +156,8 @@ runs:
           echo "docker compose pull failed (attempt $attempt of 6); retrying" >&2
           sleep 10
         done
-        if grep -qiE 'toomanyrequests|429' "$log"; then
-          echo "::error::Docker Hub refused a pull for its limit on anonymous pulls (429 Too Many Requests): the mirror did not have the image, so the daemon asked Docker Hub itself. Nothing is wrong with the change."
+        if grep -qiE 'toomanyrequests|429 Too Many Requests' "$log"; then
+          echo "::error::Docker Hub refused a pull for its limit on anonymous pulls (429 Too Many Requests): the mirror could not give the image, so the daemon asked Docker Hub itself. Nothing is wrong with the change."
         fi
         exit 1
     - name: Start the stack
