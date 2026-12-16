@@ -22,9 +22,9 @@ export const api = axios.create({
 
 /**
  * Axios as it ships, with none of `api`'s defaults, for the requests that must not go through
- * `api`: sign-in, the code and password-reset steps and the session probe, which send to the host
- * by address and answer a refusal on the page itself, not as a session that ended. Every other
- * request goes through `api`.
+ * `api`: sign-in, registration, email verification, the code and password-reset steps and the
+ * session probe, which send to the host by address and answer a refusal on the page itself, not
+ * as a session that ended. Every other axios request goes through `api`.
  */
 export const plainAxios = axios;
 
