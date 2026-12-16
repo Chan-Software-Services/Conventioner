@@ -8,7 +8,6 @@ describes:
   - .github/workflows/codeql.yml
   - .github/workflows/test.yml
   - .no-mistakes.yaml
-  - back-end/ruff-e501-baseline.json
   - back-end/ruff.toml
   - front-end/e2e/helpers/containerNames.ts
   - front-end/e2e/helpers/stack.ts
@@ -401,6 +400,7 @@ It reads modules, not text, so a shipped file that imports the fixture or a part
 
 **CI fails a back-end change that adds an unused import or variable, a blank-line slip or whitespace on a blank line, or a line past 100 characters.**
 [`scripts/ruff_gate.py`](../../../scripts/ruff_gate.py) runs the ruff the dev lock pins (`back-end/requirements-dev.in`) with [`back-end/ruff.toml`](../../../back-end/ruff.toml), and exits non-zero on any hit.
+It reads that `ruff==` pin first, and exits 2 naming both versions when the python's own `ruff --version` is another, since another ruff may flag other lines under the preview rules.
 It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline or the gate script.
 It only checks: it rewrites no Python file, and `ruff format` is not used.
 
@@ -420,7 +420,8 @@ Each rule is there because reviews kept finding what it names:
 `E501` is not in `ruff.toml`'s `select`: the gate holds it against [`back-end/ruff-e501-baseline.json`](../../../back-end/ruff-e501-baseline.json), which lists each file's long lines as their lengths, longest first.
 A line past 100 that the baseline does not list, or one longer than the baseline's, fails; so does a baseline that lists a line since shortened or removed, so the baseline only shrinks.
 It holds lengths, not line numbers, so moving a long line, or editing the lines around it, never touches it.
-To shrink it after shortening a long line, run `python scripts/ruff_gate.py --update`, which rewrites the baseline from the files as they are and refuses to add or lengthen a line.
+To shrink it after shortening a long line, run `python scripts/ruff_gate.py --update`, which rewrites the baseline from the files as they are, but only when each file's long lines are lengths the old baseline lists for that file, each as many times as it lists it, so an update can only drop entries.
+A line shortened but still past 100 is not one of them: break it to 100 or less, else `--update` refuses, naming the line, which also stops a new long line taking the place of a longer one removed from the same file.
 [`scripts/tests/test_ruff_gate.py`](../../../scripts/tests/test_ruff_gate.py) seeds each rule's hit in a throwaway tree and holds that the gate fails on it, so a rule cannot be dropped from the config unseen.
 
 ## The constructs reviews kept finding
@@ -429,13 +430,13 @@ To shrink it after shortening a long line, run `python scripts/ruff_gate.py --up
 They are refused by `no-restricted-syntax`, `no-restricted-globals` and `no-restricted-properties`, set so that no two config objects naming the same rule both match a file, because a rule named in two objects that both match a file does not merge: the later one replaces the earlier.
 [`theLintRefusesWhatReviewsKeepFinding.test.ts`](../../../front-end/src/__tests__/theLintRefusesWhatReviewsKeepFinding.test.ts) lints, with the config itself, a seeded hit of each, and holds that each place a rule lets through is left alone.
 
-| rule                                       | where it applies                                                     | what it bans                                                          | what to use                                                                                                   |
-| ------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts` and the unit tests                       | importing axios's values (`import type` is free)                      | `api` to send, `plainAxios` for sign-in and the session probe, which must not use `api`                       |
-| `app/tests-take-no-axios-client`           | the unit tests                                                       | importing axios's client; `AxiosError` and `AxiosHeaders` stay free   | the spied `api` of `utils/api.ts`                                                                             |
-| (both of the above)                        | the same files                                                       | `isAxiosError`, imported or reached as a member                       | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                      |
-| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value | `localStorage`, bare or as `window.` or `globalThis.` property        | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                   |
-| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                             | `locator('.some-class')` (a string or template starting with a class) | `getByRole`, `getByLabel`, `getByText` or `getByTestId`, or a helper in `e2e/helpers/` that names the element |
+| rule                                       | where it applies                                                     | what it bans                                                          | what to use                                                                                                                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts` and the unit tests                       | importing axios's values (`import type` is free)                      | `api` to send, `plainAxios` for sign-in and the session probe, which must not use `api`                                                                                              |
+| `app/tests-take-no-axios-client`           | the unit tests                                                       | importing axios's client; `AxiosError` and `AxiosHeaders` stay free   | the spied `api` of `utils/api.ts`                                                                                                                                                    |
+| (both of the above)                        | the same files                                                       | `isAxiosError`, imported or reached as a member                       | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                                                                                             |
+| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value | `localStorage`, bare or as `window.` or `globalThis.` property        | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                                                                                          |
+| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                             | `locator('.some-class')` (a string or template starting with a class) | `getByTestId`, or a `data-*` attribute for a state, or where a node's exceptions say, `getByRole`, `getByLabel` or `getByText`; or a helper in `e2e/helpers/` that names the element |
 
 Why each:
 
@@ -444,7 +445,7 @@ Why each:
 - **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
   A test seeds and inspects storage as a browser's user would, so tests are out of the rule.
 - **A class selector in e2e** fails the day a style is renamed and says nothing of what the page shows.
-  Find the element as a person does, by role, label or text; when none of those names it, give the component a `data-testid`, or a `data-*` attribute for a state, such as `data-open` or `data-forward`, and find it by that, so a style change cannot break a spec.
+  Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows, such as `data-open` or `data-forward`, and by role or name only where [E2E patterns](e2e-patterns.md#selectors-and-page-objects) says that node's exceptions allow, so a style change cannot break a spec.
   The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
 
 ## CodeQL
