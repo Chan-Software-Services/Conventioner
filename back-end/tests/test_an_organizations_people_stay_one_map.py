@@ -106,7 +106,7 @@ def test_a_transfer_cut_before_its_owner_write_leaves_an_organization_that_parse
     # the owner set (3). Cut at the third, the owner stood in its own admins and the organization
     # did not parse, so its admin held nothing through it on any market. Now the transfer is one
     # write, and a cut where the third was finds its ownership transferred whole.
-    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED))
+    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED, approved=False))
     stored.cut_at = 3
 
     try:
@@ -121,7 +121,7 @@ def test_a_transfer_cut_after_the_pull_leaves_the_new_owner_a_place(
         monkeypatch, accounts, recorded):
     # On dev a cut after the transfer's first write, the pull, left the member it was handed to
     # with no place in it at all. Now there is no write between the pull and the owner's.
-    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED))
+    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED, approved=False))
     stored.cut_at = 2
 
     try:
@@ -144,7 +144,7 @@ def _cut_history(*_args, **_kwargs):
 @pytest.mark.parametrize("cut", ["the organization's", "the history's"])
 def test_a_cut_at_each_write_of_a_transfer_leaves_one_owner(
         monkeypatch, accounts, new_owner, cut):
-    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED))
+    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED, approved=False))
     if cut == "the organization's":
         stored.cut_at = 1
     monkeypatch.setattr(
@@ -225,7 +225,7 @@ def _answer(run):
 @pytest.mark.parametrize("seed", SEEDS)
 def test_no_sequence_of_changes_breaks_the_map(monkeypatch, accounts, recorded, seed):
     rng = random.Random(seed)
-    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED))
+    stored = install_organizations(monkeypatch, FakeOrganizations(FOLDED, approved=False))
     interleaved = 0
 
     for step in range(EVENTS_PER_SEED):

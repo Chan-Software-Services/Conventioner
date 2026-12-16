@@ -470,6 +470,13 @@ Like the switches above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` an
 The connector itself is on in every local stack, because `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the issuer the metadata names and the resource an app asks a token for is built from (`/mcp` after it).
 The back end's redirect to the consent screen names `FRONTEND_URL`, the front end's default port, which a slot's front end does not listen at, so the spec reads that redirect and opens its path on its own stack's front end.
 
+### The site admin, and approved organizations
+
+Only an approved organization creates markets ([ADR 0052](adr/0052-only-an-approved-organization-creates-markets.md)), and the site admin approves them.
+`docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the fixture organizer (`TEST_USER`), so on a local, worktree or CI stack an organization `TEST_USER` makes is approved as it is made.
+An organization any other account makes is not: a spec that makes one and creates a market in it calls `approveOrganization(orgId)` ([E2E seeds](implementation/testing/e2e-seeds.md#markets-require-an-organization)).
+The default is a local stack's only; a deployment sets its own ([security invariants](implementation/conventions/security-invariants.md)).
+
 ## CI Pipeline
 
 Pushes and PRs to `main` or `dev` and a merge queue's trial commit for `dev` run `.github/workflows/test.yml` and CodeQL's `.github/workflows/codeql.yml`, which also runs weekly on `dev`; `test.yml` also runs nightly on `dev`'s tip, or when started by hand, to make [the test map](implementation/testing/the-test-map.md).

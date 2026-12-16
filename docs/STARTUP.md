@@ -577,6 +577,12 @@ The connector for AI apps such as Claude or ChatGPT is on in the local stack: `d
 An app's client document is a web address the back end fetches, so a local stack has no app to connect without a fake: `CLIENT_DOCUMENT_FAKE=true` reads it from fake documents written to the database ([a fake connected app's document](TESTING.md#a-fake-connected-apps-document)).
 A worktree's stack sets it unless you pass `CLIENT_DOCUMENT_FAKE=false`; the primary checkout's plain `docker compose up -d` needs it exported, like `DISCORD_FAKE`.
 
+### The site admin (Local Stacks)
+
+`docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the account `seed_fixture.sh` makes, so on a local stack that account approves organizations (Approvals in its app bar) and an organization it makes is approved as it is made.
+Only an approved organization creates markets, so to walk the app as another account, sign in as `e2e@example.com` and approve its organization first.
+Set `SITE_ADMIN_EMAILS` in the root `.env` to name your own address instead ([security invariants](implementation/conventions/security-invariants.md)).
+
 ### Error Tracking (Off Locally)
 
 The back end and the front end send their errors to Sentry only with a DSN ([error tracking](implementation/modules/error-tracking.md)).

@@ -14,6 +14,7 @@ One line per node, sorted by file name.
 - [Accounts](accounts.md) - A: registering and verifying, signing in by password or code, resetting a password
 - [Applying online](applying-online.md) - H3: a vendor signs in with a code, applies, edits, and reads their outcome
 - [Answering an invitation](answering-an-invitation.md) - O1 to O4: the Invitations page, accepting, declining, and an invitation that has ended
+- [Approving an organization](approving-an-organization.md) - S1 to S3: the site admin's Approvals page, an approval link made and withdrawn, and a club's member approving with it
 - [The assignment and its result](assignment-and-result.md) - I7, J1 to J5, J14: the rules, the run, the result, publishing results
 - [Connecting an app](connecting-an-app.md) - Q1 to Q6: an organizer signs in, reads what an AI app asks for and allows or cancels it, and sees and disconnects their connected apps
 - [Creating a market](creating-a-market.md) - D: the create-market dialog, how vendors will apply, the organization and the name

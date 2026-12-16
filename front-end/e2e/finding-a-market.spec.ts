@@ -1,5 +1,6 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect, BACKEND_URL, LoginPage } from './fixtures';
+import { approveOrganization } from './helpers/approveOrganization';
 import { loginViaApi } from './helpers/seeds';
 import { decideReviewSetup } from './helpers/decideReviewSetup';
 import { savePlan } from './helpers/savePlan';
@@ -52,7 +53,10 @@ const headers = { 'Content-Type': 'application/json' };
 async function createOrg(request: APIRequestContext, name: string): Promise<string> {
   const res = await request.post(`${BACKEND_URL}/organizations`, { headers, data: { name } });
   expect(res.ok(), await res.text()).toBe(true);
-  return ((await res.json()) as { organization_id: string }).organization_id;
+  const { organization_id: organizationId } = (await res.json()) as { organization_id: string };
+  // Only an approved organization creates a market, and this user is not the site admin.
+  await approveOrganization(organizationId);
+  return organizationId;
 }
 
 async function createMarket(

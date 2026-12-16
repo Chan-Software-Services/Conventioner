@@ -62,6 +62,11 @@ A requirement with nothing behind it teaches operators to work around the check.
 The sign-in limits count each caller by the same address (`sign_in_limits.caller()`, [a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)), so a wrong hop count would put every applicant, and every organizer, behind one caller's limit.
 Make a requirement follow its caller, not the module it was first written for.
 
+**`SITE_ADMIN_EMAILS` is optional, but a bad entry stops the boot.**
+Unset or empty it names no site admin, so every `/site-admin/` route refuses everyone; an entry that is not an address refuses the boot, naming its position and never its text, since a typo that silently named nobody would leave the approval of organizations with no one able to do it ([organization approval](../modules/organization-approval.md#the-site-admin), [the deploy checklist](../../RELEASING.md)).
+
+`docker-compose.yml` defaults `SITE_ADMIN_EMAILS` to `e2e@example.com`, the E2E fixture organizer, so a local stack's seed organization and every one that account makes is approved; that default is a local stack's only, and no deployment's value is read from the compose file ([the site admin on a stack](../../TESTING.md#the-site-admin-and-approved-organizations)).
+
 **The human check is one function, and it lets a request through only when Cloudflare cannot answer.**
 `captcha_passes(token, action)` ([`utils/captcha.py`](../../../back-end/utils/captcha.py)) posts the token to Turnstile's siteverify with `TURNSTILE_SECRET_KEY` and passes only on `success` with the action the route asks (`sign-up`, `sign-in` or `vendor-sign-in`), so a token made on one form is refused on another.
 A route answers a failed check with `human_check_needed(key)`: one 403, `{"<key>": "Confirm you're a person, then try again.", "captcha": "required"}`, for an absent token, a refused one and a mismatched action alike.

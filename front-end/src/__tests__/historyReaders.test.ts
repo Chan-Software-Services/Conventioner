@@ -60,6 +60,8 @@ const SENTENCES = [
   'amend-form/resumed',
   'apply/edited',
   'apply/submitted',
+  'approve-organization/approved',
+  'approve-organization/revoked',
   'assign/assigned',
   'assign/freed',
   'assign/owed_dropped',

@@ -19,7 +19,7 @@ REFUSED = [case for case in UPDATES if case.fake_refuses is not None]
 
 
 def holding(document):
-    return FakeOrganizations(*([] if document is None else [document]))
+    return FakeOrganizations(*([] if document is None else [document]), approved=False)
 
 
 @pytest.mark.parametrize("many", [False, True], ids=["update_one", "update_many"])
@@ -46,7 +46,7 @@ def test_an_update_case_it_does_not_model_is_refused_and_stores_nothing(case):
 
 
 def test_a_write_whose_filter_no_longer_holds_matches_nothing_and_stores_nothing():
-    fake = FakeOrganizations({"id": "o1", "people": {"o": "owner"}})
+    fake = FakeOrganizations({"id": "o1", "people": {"o": "owner"}}, approved=False)
 
     result = fake.update_one({"id": "o1", "people.u1": "member"}, {"$unset": {"people.u1": ""}})
 
@@ -57,7 +57,7 @@ def test_a_write_whose_filter_no_longer_holds_matches_nothing_and_stores_nothing
 def test_update_many_writes_every_document_it_matches():
     fake = FakeOrganizations({"id": "o1", "people": {"o": "owner", "u1": "member"}},
                              {"id": "o2", "people": {"o": "owner", "u1": "admin"}},
-                             {"id": "o3", "people": {"o": "owner"}})
+                             {"id": "o3", "people": {"o": "owner"}}, approved=False)
 
     result = fake.update_many({"people.u1": {"$in": ["admin", "member"]}},
                               {"$unset": {"people.u1": ""}})
@@ -67,7 +67,7 @@ def test_update_many_writes_every_document_it_matches():
 
 
 def test_a_read_is_a_copy_a_caller_cannot_change_the_store_through():
-    fake = FakeOrganizations({"id": "o1", "people": {"o": "owner"}, "markets": []})
+    fake = FakeOrganizations({"id": "o1", "people": {"o": "owner"}, "markets": []}, approved=False)
 
     read = fake.find_one({"id": "o1"})
     read["people"]["u1"] = "admin"
@@ -77,7 +77,7 @@ def test_a_read_is_a_copy_a_caller_cannot_change_the_store_through():
 
 
 def test_the_hook_runs_once_between_the_read_and_the_next_write():
-    fake = FakeOrganizations({"id": "o1", "n": 0})
+    fake = FakeOrganizations({"id": "o1", "n": 0}, approved=False)
     calls = []
 
     def another_request():
@@ -93,7 +93,7 @@ def test_the_hook_runs_once_between_the_read_and_the_next_write():
 
 
 def test_a_cut_raises_at_its_write_and_stores_nothing_of_it():
-    fake = FakeOrganizations({"id": "o1", "n": 0})
+    fake = FakeOrganizations({"id": "o1", "n": 0}, approved=False)
     fake.cut_at = 2
 
     fake.update_one({"id": "o1"}, {"$inc": {"n": 1}})

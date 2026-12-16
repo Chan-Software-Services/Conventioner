@@ -117,24 +117,19 @@ test.describe('New market - organization is required', () => {
     await page.screenshot({ path: testInfo.outputPath('02-org-selected-submit-enabled.png') });
   });
 
-  test('a user with no organizations is pointed at organization creation', async ({
+  test('a user with no approved organization is told only approved organizations create markets', async ({
     page,
   }, testInfo) => {
     const loginPage = new LoginPage(page);
     await loginPage.login(NO_ORG_USER.email, NO_ORG_USER.password);
     await loginPage.waitForMarkets();
 
-    const newMarketPage = new NewMarketPage(page);
-    await page.goto('/markets');
-    await page.getByTestId('markets-create-button').click();
-    await newMarketPage.waitForOverlay();
-
-    await expect(newMarketPage.orgEmptyHint).toBeVisible();
-    await expect(newMarketPage.orgSelect).toBeDisabled();
-    await expect(newMarketPage.submitButton).toBeDisabled();
-    await page.screenshot({ path: testInfo.outputPath('03-zero-org-fallback.png') });
-
-    await newMarketPage.orgCreateLink.click();
-    await expect(page).toHaveURL(/\/organizations/);
+    // There is no New market to open, so there is no dialog to point at organization creation.
+    await expect(page.getByTestId('markets-only-approved')).toHaveText(
+      'Only approved organizations create markets.',
+    );
+    await expect(page.getByTestId('markets-create-button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New market' })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('03-zero-org-only-approved.png') });
   });
 });
