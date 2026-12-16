@@ -826,12 +826,24 @@ An entry merges its selectors' rules as a state merges with its base, except tha
 
 A convention nothing enforces is how the product got here. Six checks, the first three in `E16/F01` and `E16/F02`:
 
-1. **Stylelint** bans raw hex, a raw `font-size` in `px`, `rem` or `em` (the door code's print rule sets its sizes in `pt`), raw `border-radius` and a raw `box-shadow` outside `base.css` and the primitive files.
-   It holds every `margin*`, `padding*`, `gap`, `row-gap` and `column-gap` to the spacing scale with `declaration-property-value-allowed-list`, by the values the [Spacing](#spacing) section lists, and [`spacingScale.test.ts`](../front-end/src/__tests__/spacingScale.test.ts) runs the real config over what it allows and refuses.
-   `npm run lint:css` is the design-language gate, and **every rule is an error in every file**, with `--max-warnings 0` on the script as well: a warning CI let pass reached `dev`, and then landed on whichever later change touched the file (T221).
-   Only a value that is not spacing carries a `stylelint-disable`, with its reason on that declaration ([Spacing](#spacing)); the floorplan beta's own values did too, until it went (T257).
-   The script refuses a disable with no reason, and one left with nothing to disable, as `reportDescriptionlessDisables` and `reportNeedlessDisables` in the config say.
-2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed. Stylelint cannot see that.
+1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens, outside `base.css` and the primitive files, and refuses a `var(--x)` that names no custom property.
+   `declaration-property-value-allowed-list` holds each of them to the values it may take, and a raw one is an error:
+   - A colour (`color`, `background`, `fill`, `stroke`, a `border` or `outline` shorthand, each side's `*-color`, `text-decoration`) is a `var(--*)` token, `currentColor`, `transparent`, `color-mix(in srgb, ...)` of those, or in a `background` or a `mask-image` a `linear-gradient(to <side>, ...)` between two of them; `none` where it names no paint.
+     `white` is `--mm-white`, a dialog's shade is `--mm-scrim` and `--mm-scrim-soft`, and a tint of a hue over what lies under it is `color-mix(in srgb, var(--mm-green) 16%, transparent)`.
+   - A `border-radius`, or the radius of one corner, is `0`, `50%` for a circle, a `--radius-*` token or `calc()` of one over a number.
+   - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
+   - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
+   - A `font-size` is a `--text-*` token, or a length in `pt` (the door code's print rule sets its sizes in `pt`).
+   - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour.
+     `csstools/value-no-unknown-custom-properties` reads the tokens from `base.css`, `main.css` and `primitives.css`, and a property the sheet sets for itself, and refuses a `var(--x)` of any other name; a property a template sets inline, or another component declares, carries a disable that says where it is set.
+     It holds every `margin*`, `padding*`, `gap`, `row-gap` and `column-gap` to the spacing scale the same way, by the values the [Spacing](#spacing) section lists.
+     [`spacingScale.test.ts`](../front-end/src/__tests__/spacingScale.test.ts) and [`designTokenGate.test.ts`](../front-end/src/__tests__/designTokenGate.test.ts) run the real config over what it allows and refuses.
+     `npm run lint:css` is the design-language gate, and **every rule is an error in every file**, with `--max-warnings 0` on the script as well: a warning CI let pass reached `dev`, and then landed on whichever later change touched the file (T221).
+     Only a value that is not a token carries a `stylelint-disable`, with its reason on that declaration ([Spacing](#spacing)); the floorplan beta's own values did too, until it went (T257).
+     The script refuses a disable with no reason, and one left with nothing to disable, as `reportDescriptionlessDisables` and `reportNeedlessDisables` in the config say.
+     A legitimate value it refuses widens the patterns in `stylelint.config.js`, with an example in the test, rather than a disable comment.
+2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed.
+   Stylelint's `value-no-unknown-custom-properties` now refuses one in a style block too (T903), by the sheets it reads; this test stays the check of every reference, and of a fallback.
    **Never write `var(--mm-x, #fallback)`**, and the same test refuses one: a fallback on a defined token is a second definition waiting to drift, and on an undefined one it hides the bug.
 3. **A rendered-usage contrast sweep**, the contrast check of the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), walks each screen and fails on any text node below its AA threshold. The token test stays as well - it fails in milliseconds with a precise message when `base.css` changes, where the sweep would only say "something on the Applications screen went dark".
    It measures text as it is drawn: the colour's own alpha times every opacity up the chain, laid over the ground, since a line dimmed with `opacity: 0.8` drew the Vendors page's 4.59:1 green counts at 3.2:1 and passed while the sweep read colours alone (T162).
