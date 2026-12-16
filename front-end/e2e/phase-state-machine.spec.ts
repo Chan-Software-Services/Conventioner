@@ -103,7 +103,7 @@ test.describe('Phase state machine - full walk', () => {
     const marketBody = await loadMarket(page, seed.marketId);
     await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
 
     await expect(page.getByTestId('phase-rail')).toBeVisible({ timeout: 5000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Draft');
@@ -206,7 +206,7 @@ test.describe('Phase state machine - guard: assignment blocked by unreviewed app
     const marketBody = await loadMarket(page, seed.marketId);
     await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
       timeout: 10000,
     });
@@ -263,7 +263,7 @@ test.describe('Phase state machine - guard: offers blocked by leftover approved'
     const marketBody = await loadMarket(page, seed.marketId);
     await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Assignment', {
       timeout: 10000,
     });
@@ -394,7 +394,7 @@ test.describe('Phase state machine - archive confirmation', () => {
     await setUserInPage(page);
 
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
       timeout: 10000,
     });
@@ -451,7 +451,7 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
     const marketBody = await loadMarket(page, seed.marketId);
     await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Draft', {
       timeout: 10000,
     });
@@ -486,7 +486,7 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
     const marketBody = await loadMarket(page, seed.marketId);
     await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
-    await expect(page.locator('.market-setup-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
 
     // Refused before the click (E31/F02/S01), and the first thing missing is said: the dates. The
     // setup is completed on this page, so the rail offers no link to it.

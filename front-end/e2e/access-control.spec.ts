@@ -28,10 +28,8 @@ const OUTSIDER = {
 async function gotoMarketsLoaded(page: Page): Promise<void> {
   await page.goto('/markets');
   await page.waitForSelector('.markets-view', { timeout: 10000 });
-  await expect(
-    page.locator('.markets-view .empty-state').filter({ hasText: 'Loading markets' }),
-  ).toHaveCount(0, { timeout: 10000 });
-  await expect(page.locator('.markets-view .error-state')).toHaveCount(0);
+  await expect(page.getByText('Loading markets')).toHaveCount(0, { timeout: 10000 });
+  await expect(page.getByTestId('markets-read-failed')).toHaveCount(0);
 }
 
 function marketCard(page: Page, marketName: string) {

@@ -103,7 +103,9 @@ const submitReset = async () => {
 <template>
   <AuthCard>
     <h1>Reset your password</h1>
-    <p class="description">Choose a new password for your account.</p>
+    <p class="description" data-testid="auth-description">
+      Choose a new password for your account.
+    </p>
 
     <form @submit.prevent="submitReset" class="reset-form" data-testid="password-reset-form">
       <label class="field-label" for="reset-new-password">New password</label>

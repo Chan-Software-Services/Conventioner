@@ -60,7 +60,7 @@ test('a long heading keeps to two lines, a grid reads as ignored, and the value 
   await page.goto(marketScreenPath(marketId, 'import'));
   await importPage.chooseFile(csv);
 
-  const terms = page.locator('.ledger-header-text').filter({ hasText: 'By applying' });
+  const terms = page.getByTestId('import-ledger-header-text').filter({ hasText: 'By applying' });
   expect(await lines(terms)).toBeLessThanOrEqual(2);
   await expect(terms).toHaveAttribute('title', TERMS);
 

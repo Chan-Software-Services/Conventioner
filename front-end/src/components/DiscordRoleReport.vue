@@ -113,7 +113,7 @@ const finds = computed(() => (rows.value.length > LIST_FIND_FROM ? findsRow : un
               class="role-report-group"
               data-testid="vendors-role-report-group"
             >
-              <p class="role-report-group-head">
+              <p class="role-report-group-head" data-testid="vendors-role-report-group-head">
                 <span :class="roleOutcomeChip(group.outcome)">{{
                   roleOutcomeLabel(group.outcome)
                 }}</span>

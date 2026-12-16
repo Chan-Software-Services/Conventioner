@@ -69,7 +69,12 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
           :aria-hidden="isLongQuestion(field) ? 'true' : undefined"
         >
           {{ field.label }}
-          <span v-if="field.required" class="preview-required">*</span>
+          <span
+            v-if="field.required"
+            class="preview-required"
+            :data-testid="`preview-${field.key}-required`"
+            >*</span
+          >
         </component>
 
         <p v-if="field.helpText" class="preview-help">{{ field.helpText }}</p>

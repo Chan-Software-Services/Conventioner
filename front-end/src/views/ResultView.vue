@@ -615,7 +615,7 @@ function swapSeats(withEmail: string): void {
               testid="tables"
             >
               <div class="counts-row">
-                <span class="counts-primary">
+                <span class="counts-primary" data-testid="tables-counts-primary">
                   {{ filteredRows.length }} of {{ allRows.length }} tables
                 </span>
                 <!-- Each count shows its tables (E28/F02/S01). -->
@@ -692,12 +692,18 @@ function swapSeats(withEmail: string): void {
                   <template #heading>
                     <span class="section-heading">
                       <span class="section-heading-name">{{ sectionGroup.section }}</span>
-                      <span v-if="sectionGroup.location" class="section-heading-meta">{{
-                        sectionGroup.location
-                      }}</span>
-                      <span v-if="sectionGroup.tier" class="section-heading-meta">{{
-                        sectionGroup.tier
-                      }}</span>
+                      <span
+                        v-if="sectionGroup.location"
+                        class="section-heading-meta"
+                        data-testid="tables-section-heading-meta"
+                        >{{ sectionGroup.location }}</span
+                      >
+                      <span
+                        v-if="sectionGroup.tier"
+                        class="section-heading-meta"
+                        data-testid="tables-section-heading-meta"
+                        >{{ sectionGroup.tier }}</span
+                      >
                     </span>
                   </template>
                   <template #row="{ item: row }">
@@ -708,6 +714,7 @@ function swapSeats(withEmail: string): void {
                         'table-row--partial': rowStatus(row).label === 'partial',
                       }"
                       :data-table-code="row.tableCode"
+                      :data-status="rowStatus(row).label"
                       data-testid="tables-table-row"
                     >
                       <div class="table-row-head">

@@ -225,7 +225,9 @@ test.describe('a section, and a dialog over Manage organization', () => {
     const before = await scrolled.evaluate((box) => box.scrollHeight);
     await expect(orgs.defaultsOpen).not.toHaveAttribute('aria-expanded');
     await expect(orgs.defaultsOpen).toHaveAccessibleName('Show default permissions');
-    await expect(orgs.defaultsOpen.locator('.visually-hidden')).toHaveText('default permissions');
+    await expect(
+      orgs.defaultsOpen.getByText('default permissions', { exact: true }),
+    ).toBeAttached();
     await expect(orgs.defaultSelects).toHaveCount(0);
 
     await orgs.showDefaults();

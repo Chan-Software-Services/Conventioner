@@ -511,6 +511,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
                 tabindex="-1"
                 class="vendor-row"
                 :class="{ 'vendor-row--open': vendor.email === drawer.email.value }"
+                :data-open="vendor.email === drawer.email.value ? '' : undefined"
               >
                 <button
                   type="button"

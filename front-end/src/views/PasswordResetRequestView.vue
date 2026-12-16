@@ -69,7 +69,7 @@ const submitRequest = async () => {
 <template>
   <AuthCard>
     <h1>Reset your password</h1>
-    <p class="description">
+    <p class="description" data-testid="auth-description">
       {{
         user
           ? "We'll send a link to this address to reset your password."

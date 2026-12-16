@@ -1,10 +1,10 @@
 // @vitest-environment node
 /**
  * The lint refuses, by rule, the constructs a review kept finding: axios taken outside the api
- * utilities, and `localStorage` and `isAxiosError` used outside the utilities that own them. Each
- * rule is driven through the project's own ESLint config, on a violation linted as the file it
- * would be in, and each is shown to leave alone what it must (a type import, the utility itself, a
- * test's seed, an object key that only reads like the call).
+ * utilities, `localStorage` and `isAxiosError` used outside the utilities that own them, and a
+ * class selector in an e2e spec. Each rule is driven through the project's own ESLint config, on
+ * a violation linted as the file it would be in, and each is shown to leave alone what it must
+ * (a type import, the utility itself, a test's seed, an object key that only reads like the call).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve } from 'node:path';
@@ -142,6 +142,32 @@ describe('localStorage stays in its utilities', () => {
     ).toEqual([]);
     expect(
       await refusals('src/views/Fine.ts', '// it used to be written to localStorage\nexport {};\n'),
+    ).toEqual([]);
+  });
+});
+
+describe('an e2e spec finds no element by a class', () => {
+  const spec = (body: string) =>
+    `import type { Page } from '@playwright/test';\nexport const f = (page: Page) => ${body};\n`;
+
+  it.each([
+    ["page.locator('.card')"],
+    ['page.locator(`.card-${1}`)'],
+    ["page.getByRole('main').locator('.card .title')"],
+  ])('refuses %s', async (body) => {
+    const found = await refusals('e2e/leak.spec.ts', spec(body));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/getByRole/);
+  });
+
+  it('leaves a role, a test id, a tag or attribute selector and the parent step alone', async () => {
+    expect(
+      await refusals(
+        'e2e/fine.spec.ts',
+        spec(
+          "[page.getByRole('button'), page.getByTestId('x'), page.locator('table'), page.locator('[data-x]'), page.locator('..')]",
+        ),
+      ),
     ).toEqual([]);
   });
 });

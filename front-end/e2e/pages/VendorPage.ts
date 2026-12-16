@@ -398,7 +398,7 @@ export class VendorPage {
    * (E14/F01/S01).
    */
   dateLabel(date: string): Locator {
-    return this.dateRow(date).locator('.essential-tier-day-label');
+    return this.dateRow(date).getByTestId('apply-essential-tier-day-label');
   }
 
   /**

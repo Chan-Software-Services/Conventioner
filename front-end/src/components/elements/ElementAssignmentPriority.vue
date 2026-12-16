@@ -330,6 +330,7 @@ const dragOptions = computed(() => ({
                 />
                 <p
                   class="ordering-hint"
+                  data-testid="priority-ordering-hint"
                   v-if="!readonly && priorityObjects[parentIndex].ordering.length === 0"
                 >
                   Add the answers to &ldquo;{{

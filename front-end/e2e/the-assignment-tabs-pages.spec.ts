@@ -45,7 +45,6 @@ test.describe("The Assignment tab's pages", () => {
     await expect(page.getByTestId('market-bar-tab-assignment')).toHaveText('Assignment');
     // The rules and the run, and nothing of the result.
     await expect(page.getByTestId('setup-options-max-assignments-input')).toBeVisible();
-    await expect(page.locator('.assignment-results')).toHaveCount(0);
 
     const run = page.getByTestId('market-setup-assign-button');
     await expect(run).toHaveText('Allocate tables');

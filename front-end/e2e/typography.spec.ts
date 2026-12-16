@@ -190,7 +190,7 @@ test.describe('No element falls through to a user-agent font', () => {
     await expectNoUserAgentFont(authenticatedPage, '/assignments');
 
     const metaFace = await authenticatedPage
-      .locator('.section-heading-meta')
+      .getByTestId('tables-section-heading-meta')
       .first()
       .evaluate((el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, ''));
     // The `RowGroup`'s heading, the <h3> around this chip, sets Merge One, so the chip opts back out.

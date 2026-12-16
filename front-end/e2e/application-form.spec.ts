@@ -107,9 +107,7 @@ test.describe('Application form builder', () => {
     await expect(formPage.step('preview')).toHaveAttribute('aria-current', 'step');
     await expect(formPage.builder).toHaveCount(0);
     await expect(formPage.previewField('business_name')).toContainText('Business Name');
-    await expect(formPage.previewField('business_name').locator('.preview-required')).toHaveText(
-      '*',
-    );
+    await expect(page.getByTestId('preview-business_name-required')).toHaveText('*');
     await expect(formPage.previewField('business_name')).toContainText(
       'The name shown on your table sign',
     );

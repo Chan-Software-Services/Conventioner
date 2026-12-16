@@ -93,7 +93,7 @@ onMounted(async () => {
 
 <template>
   <div class="app-container" :class="{ 'app-public': fitsAPhone }">
-    <header>
+    <header data-testid="app-header">
       <AppBar />
     </header>
 

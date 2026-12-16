@@ -17,6 +17,8 @@ const IS_AXIOS_ERROR_MESSAGE =
   'Ask `isRequestFailure(err)` (a type guard), `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)` from `@/utils/api`, not `isAxiosError`.';
 const LOCAL_STORAGE_MESSAGE =
   "Do not touch localStorage here: use the utility that keeps the value - `signedInEmail` and `rememberSignedIn` ('@/utils/signedIn'), `lastMarket` ('@/utils/lastMarket'), `sessionEnded` ('@/utils/sessionEnded') or `layoutViewChoices`.";
+const E2E_CLASS_SELECTOR_MESSAGE =
+  'Do not find an element by a CSS class: use `getByRole`, `getByLabel`, `getByText` or `getByTestId`, or a helper in e2e/helpers/ that names the element.';
 
 /** An import of axios's values: the client, or a named function or class. */
 const AXIOS_VALUE_IMPORT =
@@ -124,6 +126,29 @@ export default defineConfigWithVueTs(
         'error',
         { object: 'window', property: 'localStorage', message: LOCAL_STORAGE_MESSAGE },
         { object: 'globalThis', property: 'localStorage', message: LOCAL_STORAGE_MESSAGE },
+      ],
+    },
+  },
+  {
+    // A class is a style's name, and a style is free to change: an e2e spec that finds its element
+    // by one fails the day the style is renamed and says nothing of what the page shows. Find it as
+    // a person does - by role, label or text (`getByRole`, `getByLabel`, `getByText`) - or by the
+    // test id the control carries (`getByTestId`), and name it in a helper when several specs need it.
+    name: 'app/e2e-finds-by-what-a-person-sees',
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='locator'][arguments.0.type='Literal'][arguments.0.value=/^\\.[\\w-]/]",
+          message: E2E_CLASS_SELECTOR_MESSAGE,
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='locator'][arguments.0.type='TemplateLiteral'][arguments.0.quasis.0.value.raw=/^\\.[\\w-]/]",
+          message: E2E_CLASS_SELECTOR_MESSAGE,
+        },
       ],
     },
   },

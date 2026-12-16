@@ -1023,7 +1023,7 @@ watch(marketId, () => {
           <p class="import-help">
             Every column, in file order. Leave a column unmapped to ignore it.
           </p>
-          <table class="ledger-table">
+          <table class="ledger-table" data-testid="import-ledger-table">
             <thead>
               <tr>
                 <th>CSV column</th>
@@ -1040,9 +1040,12 @@ watch(marketId, () => {
                 <template v-if="row.kind === 'group'">
                   <tr class="ledger-group-row" data-testid="import-group-row">
                     <td class="ledger-header">
-                      <span class="ledger-header-text" :title="oneLine(row.group.stem)">{{
-                        oneLine(row.group.stem)
-                      }}</span>
+                      <span
+                        class="ledger-header-text"
+                        data-testid="import-ledger-header-text"
+                        :title="oneLine(row.group.stem)"
+                        >{{ oneLine(row.group.stem) }}</span
+                      >
                       <span
                         v-if="isRestored(groupTarget[row.group.stem])"
                         class="ledger-badge"
@@ -1122,9 +1125,12 @@ watch(marketId, () => {
                   <td class="ledger-header">
                     <!-- Two lines at most, as the proposal shows the same headings (bug 43): one
                          export's terms-and-conditions question ran to twenty. -->
-                    <span class="ledger-header-text" :title="oneLine(headers[row.index] ?? '')">{{
-                      oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})`
-                    }}</span>
+                    <span
+                      class="ledger-header-text"
+                      data-testid="import-ledger-header-text"
+                      :title="oneLine(headers[row.index] ?? '')"
+                      >{{ oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})` }}</span
+                    >
                     <span
                       v-if="isRestored(columnTarget[row.index])"
                       class="ledger-badge"

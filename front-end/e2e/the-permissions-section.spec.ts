@@ -249,7 +249,7 @@ test.describe('a section, and a dialog over Manage market', () => {
     const before = await scrolled.evaluate((box) => box.scrollHeight);
     await expect(manage.permissionsOpen).not.toHaveAttribute('aria-expanded');
     await expect(manage.permissionsOpen).toHaveAccessibleName('Show permissions');
-    await expect(manage.permissionsOpen.locator('.visually-hidden')).toHaveText('permissions');
+    await expect(manage.permissionsOpen.getByText('permissions', { exact: true })).toBeAttached();
     await expect(manage.permissionSelects).toHaveCount(0);
 
     await manage.showPermissions();

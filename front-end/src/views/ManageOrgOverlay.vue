@@ -655,7 +655,7 @@ function handleDeleted() {
       <div class="content">
         <section class="section">
           <h3>Owner</h3>
-          <div class="user-card">
+          <div class="user-card" data-testid="manage-org-person">
             <span class="user-email"
               ><EmailAddress :words="orgData.ownerEmail || 'Unknown'"
             /></span>
@@ -684,7 +684,7 @@ function handleDeleted() {
               testid="manage-org-admin-list"
             >
               <template #row="{ item: admin }">
-                <div class="user-card">
+                <div class="user-card" data-testid="manage-org-person">
                   <span class="user-email" data-testid="manage-org-admin-email"
                     ><EmailAddress :words="admin.email"
                   /></span>
@@ -797,7 +797,7 @@ function handleDeleted() {
               testid="manage-org-member-list"
             >
               <template #row="{ item: member }">
-                <div class="user-card">
+                <div class="user-card" data-testid="manage-org-person">
                   <span class="user-email" data-testid="manage-org-member-email"
                     ><EmailAddress :words="member.email"
                   /></span>

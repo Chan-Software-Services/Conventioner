@@ -51,7 +51,7 @@ async function readsLikeSignIn(page: Page, path: string) {
   await page.goto(path);
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('Reset your password');
-  const description = page.locator('.description');
+  const description = page.getByTestId('auth-description');
   expect((await box(description)).x).toBe((await box(title)).x);
   expect(await description.evaluate((el) => getComputedStyle(el).textAlign)).not.toBe('center');
 
