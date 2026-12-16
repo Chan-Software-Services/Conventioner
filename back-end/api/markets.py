@@ -104,6 +104,7 @@ from assignment.made_from import assignment_rules, changed_since_run
 from placement_reasons import orphaned_pins, overridden_placements, unplaced_dates
 from db_config import get_database
 import services.gridfs_service as GridfsService
+import usage_limits as UsageLimits
 from tombstone import live, new_tombstone, tombstone_of
 from utils.email_address import normalized_email
 
@@ -1498,7 +1499,16 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     organization = OrgsApi.get_organization(data["organization_id"])
     if organization is not None and not OrganizationApproval.is_approved(organization):
         raise ForbiddenError(ONLY_APPROVED_CREATE_MARKETS)
-    _result, market_id = create_market(market, owner.email)
+    # The quota is checked and the market written inside one reservation, so a burst at the edge is
+    # let through only up to the limit (``usage_limits.reservation``).
+    with UsageLimits.reservation(UsageLimits.markets_key(data["organization_id"])) as ahead:
+        if organization is not None:
+            quota_refusal = UsageLimits.markets_refusal(
+                organization.get("name") or "",
+                lambda: organization_market_count(data["organization_id"]) + ahead)
+            if quota_refusal:
+                raise BadRequestError(quota_refusal)
+        _result, market_id = create_market(market, owner.email)
     # The market's own history starts empty; its creation is the organization's change.
     History.record_for_organization(
         data["organization_id"], owner.email, History.CREATE_MARKET,
@@ -1506,6 +1516,19 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
         detail=lambda: History.changes({"name": None}, {"name": market.name}),
     )
     return market_id
+
+
+def organization_market_count(organization_id: str) -> int:
+    """How many live markets an organization holds, in any phase."""
+    return markets_collection.count_documents(live(market_doc_filter("organization_id", organization_id)))
+
+
+def organization_market_ids(organization_id: str) -> List[str]:
+    """The ids of the live markets an organization holds, in any phase."""
+    return [
+        market_doc_field(doc, "id")
+        for doc in markets_collection.find(
+            live(market_doc_filter("organization_id", organization_id)), market_doc_projection(("id",)))]
 
 
 def organization_refusal(user_email: str, organization_id: Optional[str]) -> Optional[str]:
@@ -1526,6 +1549,14 @@ def organization_refusal(user_email: str, organization_id: Optional[str]) -> Opt
     if user is None or user.id not in organization_people_of(organization):
         return "User is not a member of this organization"
     return None
+
+
+def assignment_run_refusal(market: Market, organization: Optional[Organization]):
+    """The 429 for a market whose organization has run the assignment its day's limit, else None
+    (T832). Counts this run either way, and is asked by every POST run and by every GET whose asker
+    may allocate tables, the solver reached or not."""
+    return UsageLimits.assignment_runs_refusal(
+        market.organization_id or "", organization.name if organization else "Your organization")
 
 
 def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -> tuple[Dict[str, Any], int]:
@@ -1563,6 +1594,13 @@ def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -
 
     # Convert dictionary to Market object
     market = market_from_document(context.document, market_dict)
+    # A run counts against its organization's day only when the asker may allocate tables: a Viewer's
+    # read must not spend the runs every editor of the organization is waiting on.
+    if not requesting_user or not Actions.refusal(
+            Actions.ASSIGN, requesting_user, context.market, context.organization):
+        too_many_runs = assignment_run_refusal(market, context.organization)
+        if too_many_runs:
+            return too_many_runs
     try:
         vendors = solver_vendors_for(market)
     except IncompleteApplicationsError as incomplete:

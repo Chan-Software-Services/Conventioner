@@ -25,16 +25,25 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 
 ## What is indexed
 
-| Collection       | Fields, one index each                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `markets`        | `id`; `organizationId`; `roles.$**`                                                                                                                                                                                                                                                                                                                                               |
-| `organizations`  | `id`; `people.$**`                                                                                                                                                                                                                                                                                                                                                                |
-| `users`          | `id`; `secrets.reset.hash`, which a reset link opened finds its account by, and `secrets.verify.hash`, which a verification link opened does (`account_secrets.LOOKUP_FIELDS`: [the sign-in secrets](users-and-email.md#the-sign-in-secrets)); `login_id` (each signed-in request loads the account by it: [users and email](users-and-email.md#a-sign-in-is-kept-on-the-server)) |
-| `applications`   | `id`; `market_id, arriving`, the applications waiting to be dealt as they arrived, read while a deal holds the market by `arriving` being an object (`$type: object`), which the index bounds tightly where `$exists` cannot, since a regular index stores a missing field as null ([ADR 0020](../../adr/0020-an-application-is-dealt-to-one-reviewer.md))                        |
-| `history`        | `market_id`; `market_id, at, id`, the order its pages are read in ([the market's history](history.md#reading-it)); `organization_id, at, id`, an organization's own history, read and deleted by it ([what an organization records](history.md#what-an-organization-records))                                                                                                     |
-| `vendor_notes`   | `market_id, vendor_email`                                                                                                                                                                                                                                                                                                                                                         |
-| `payments`       | `market_id, vendor_email` ([payments](payments.md))                                                                                                                                                                                                                                                                                                                               |
-| `deletion_trail` | `organization_id` ([market deletion](../modules/market-deletion.md))                                                                                                                                                                                                                                                                                                              |
+One block per collection, its fields one index each.
+
+**`markets`**: `id`; `organizationId`; `roles.$**`
+
+**`organizations`**: `id`; `people.$**`
+
+**`users`**: `id`; `secrets.reset.hash`, which a reset link opened finds its account by, and `secrets.verify.hash`, which a verification link opened does (`account_secrets.LOOKUP_FIELDS`: [the sign-in secrets](users-and-email.md#the-sign-in-secrets)); `login_id` (each signed-in request loads the account by it: [users and email](users-and-email.md#a-sign-in-is-kept-on-the-server))
+
+**`applications`**: `id`; `market_id, arriving`, the applications waiting to be dealt as they arrived, read while a deal holds the market by `arriving` being an object (`$type: object`), which the index bounds tightly where `$exists` cannot, since a regular index stores a missing field as null ([ADR 0020](../../adr/0020-an-application-is-dealt-to-one-reviewer.md))
+
+**`history`**: `market_id`; `market_id, at, id`, the order its pages are read in ([the market's history](history.md#reading-it)); `organization_id, at, id`, an organization's own history, read and deleted by it ([what an organization records](history.md#what-an-organization-records))
+
+**`vendor_notes`**: `market_id, vendor_email`
+
+**`payments`**: `market_id, vendor_email` ([payments](payments.md))
+
+**`deletion_trail`**: `organization_id` ([market deletion](../modules/market-deletion.md))
+
+**`floorplan_images.files`**: `metadata.marketId`, which an organization's floorplan bytes are summed by ([usage limits](../modules/usage-limits.md))
 
 Market fields are named through `market_doc_key`, so the list holds the stored camelCase spelling ([the market document](market-document.md#key-spelling)).
 "The organizations this person is in" is `organization_people.of_person`'s filter: the person's key in the organization's `people` map, `{"people.<user id>": {"$exists": true}}`, served by the wildcard index `people.$**` ([one map of people](organization-document.md#one-map-of-people)).

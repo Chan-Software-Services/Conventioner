@@ -102,7 +102,19 @@ export interface Proposal {
     check: string[];
   };
   notAsked: Array<{ key: string; label: string; why: string }>;
-  typesafe: { asked: boolean };
+  /** `dailyUsed` and `retryAfter` (seconds) come when the organization's TypeSafe checks of the
+   * UTC day are used, so the rules alone made this proposal. */
+  typesafe: { asked: boolean; dailyUsed?: boolean; retryAfter?: number };
+}
+
+/** A wait as a person reads it: whole minutes, rounded up; whole hours, rounded up, past two
+ * hours. The server's `wait_in_words`, so a wait reads the same on every screen. */
+export function waitInWords(seconds: number): string {
+  if (seconds > 2 * 3600) {
+    return `${Math.ceil(seconds / 3600)} hours`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
 /* ── The working copy ─────────────────────────────────────────────────────────────────────── */

@@ -29,6 +29,7 @@ import market_deletion as MarketDeletion
 import organization_approval as OrganizationApproval
 import organization_people as OrganizationPeople
 import site_admin as SiteAdmin
+import usage_limits as UsageLimits
 import phase_record as PhaseRecord
 import api.attendance as AttendanceApi
 import api.users as UsersApi
@@ -67,6 +68,15 @@ def judged_new_name(owner_id: str, name: Any) -> str:
     return trimmed
 
 
+def _organizations_owned_by(owner_id: str, except_id: Optional[str]) -> int:
+    """How many live organizations hold this account as an owner, not counting ``except_id``: the
+    one a retried claim is making, which the retry must not be refused for."""
+    query = {OrganizationPeople.people_key(owner_id): OrganizationRole.OWNER.value}
+    if except_id is not None:
+        query["id"] = {"$ne": except_id}
+    return organizations_collection.count_documents(live(query))
+
+
 def create_organization(owner_email: str, name: str, org_id: Optional[str] = None) -> str:
     """Create a new organization, refused when another of the owner's has the name.
 
@@ -100,11 +110,18 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
 
     if fixed_id:
         org_dict["_id"] = org_id
-    try:
-        organizations_collection.insert_one(org_dict)
-    except DuplicateKeyError:
-        if not fixed_id:
-            raise
+    # The quota is checked and the organization written inside one reservation, so a burst at the
+    # edge is let through only up to the limit (``usage_limits.reservation``).
+    with UsageLimits.reservation(UsageLimits.organizations_key(owner_id)) as ahead:
+        refusal = UsageLimits.organizations_refusal(
+            lambda: _organizations_owned_by(owner_id, org_id if fixed_id else None) + ahead)
+        if refusal:
+            raise BadRequestError(refusal)
+        try:
+            organizations_collection.insert_one(org_dict)
+        except DuplicateKeyError:
+            if not fixed_id:
+                raise
     return org_id
 
 

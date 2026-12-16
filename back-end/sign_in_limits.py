@@ -161,6 +161,9 @@ SIGN_UP_PER_CALLER_AND_ADDRESS = SignInLimit(
 SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR = SignInLimit(
     "sign-up:caller-address-hour", attempts=10, window=timedelta(hours=1))
 SIGN_UP_PER_ADDRESS_HOUR = SignInLimit("sign-up:address-hour", attempts=20, window=timedelta(hours=1))
+# A hundred sign-ups a UTC day from one caller: far above a person or a household, and the ceiling a
+# script that makes accounts one after another meets. Counted after the quarter's own limit.
+SIGN_UP_PER_CALLER_DAY = SignInLimit("sign-up:caller-day", attempts=100, window=timedelta(days=1))
 # An organizer's invitation to a market or an organization (``invitations``), which mails the address
 # it names. It is signed in, so it is counted by the inviter's account rather than by the caller,
 # once the inviter is let give the role and before the account is looked up: a hundred bound an
@@ -223,6 +226,7 @@ LIMITS = (
     SIGN_UP_PER_CALLER_AND_ADDRESS,
     SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
     SIGN_UP_PER_ADDRESS_HOUR,
+    SIGN_UP_PER_CALLER_DAY,
     INVITATION_PER_INVITER,
     INVITATION_PER_ADDRESS,
     CONNECT_AUTHORIZE_PER_CALLER,
@@ -316,7 +320,9 @@ def take_back_attempt(limit: SignInLimit, subject: str, now: datetime) -> None:
 
 
 def wait_in_words(seconds: int) -> str:
-    """A wait as a person reads it: whole minutes, rounded up."""
+    """A wait as a person reads it: whole minutes, rounded up; whole hours, rounded up, past two hours."""
+    if seconds > 2 * 3600:
+        return f"{math.ceil(seconds / 3600)} hours"
     minutes = math.ceil(seconds / 60)
     return "1 minute" if minutes == 1 else f"{minutes} minutes"
 
@@ -390,10 +396,17 @@ class MailBounds:
     per_caller_and_address: SignInLimit
     per_caller_and_address_hour: SignInLimit
     per_address: SignInLimit
+    per_caller_day: Optional[SignInLimit] = None
 
     def caller_refusal(self, now: datetime) -> Optional[TooMany]:
-        """The refusal when this caller is past its limit, else None; counts the request either way."""
-        return _refused(self.per_caller, caller(), now)
+        """The refusal when this caller is past its limit, else None; counts the request either way.
+
+        The caller's day count, when the bounds have one, is counted only when the caller's own
+        limit let the request through, so a refused request is counted once."""
+        refused = _refused(self.per_caller, caller(), now)
+        if refused is not None or self.per_caller_day is None:
+            return refused
+        return _refused(self.per_caller_day, caller(), now)
 
     def before_the_mail(self, address: str, now: datetime) -> Optional[TooMany]:
         """The refusal when this caller and ``address`` together, by the quarter or by the hour, or

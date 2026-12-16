@@ -30,6 +30,7 @@ import approval_links as ApprovalLinks  # noqa: E402
 import history as History  # noqa: E402
 import organization_approval as OrganizationApproval  # noqa: E402
 import site_admin as SiteAdmin  # noqa: E402
+import usage_limits as UsageLimits  # noqa: E402
 import utils.email as Email  # noqa: E402
 from tombstone import DELETING  # noqa: E402
 from unique_indexes import UniqueIndexError  # noqa: E402
@@ -436,6 +437,22 @@ class TestRedeemingForANewOrganization:
             assert answer.status_code == 400
         assert "redeemed" not in links.documents[0]
         assert len(organizations.docs) == 1
+
+    def test_an_owner_of_the_most_organizations_is_refused_and_the_link_is_not_claimed(
+            self, organizations, links):
+        token, _ = make_a_link()
+        for number in range(UsageLimits.ORGANIZATIONS_OWNED_PER_ACCOUNT):
+            organizations.docs.append(an_organization(
+                id=f"owned-{number}", name=f"Owned {number}", people={STRANGER.id: "owner"}))
+        stored = [dict(doc) for doc in organizations.docs]
+
+        answer = redeem(STRANGER, token, organizationName="Cinder Club")
+
+        assert (answer.status_code, answer.get_json()["error"]) == (
+            400, UsageLimits.ORGANIZATIONS_SENTENCE.format(
+                limit=f"{UsageLimits.ORGANIZATIONS_OWNED_PER_ACCOUNT:,}"))
+        assert "redeemed" not in links.documents[0]
+        assert organizations.docs == stored
 
     def test_neither_a_name_nor_an_id_is_400(self, organizations, links):
         token, _ = make_a_link()

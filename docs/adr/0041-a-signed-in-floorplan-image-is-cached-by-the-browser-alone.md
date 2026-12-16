@@ -29,6 +29,8 @@ The image is the market's private plan, read only by its team, and an organizer 
 - `no-cache`: the browser keeps the body but must ask the server before each use, sending `If-None-Match`.
 - The tag is the id, since the bytes under an id never change: a replaced floorplan gets a new id, and the old image is deleted.
 
+The tag is an image's id alone, not a size: what an organization may store is counted from the stored images' lengths ([usage limits](../implementation/modules/usage-limits.md)), and a replaced floorplan's old image is deleted, so it stops counting.
+
 **The access check runs first, on every request, unchanged.**
 Then a request whose `If-None-Match` names the image's tag (or `*`, or the tag's weak form) is answered `304 Not Modified` with both headers and no body, without reading the image from GridFS; any other request is sent the image whole, with both headers.
 A refusal is the same 404 whether or not the request carries a tag, so a tag reveals nothing, and a signed-out request is the 401 every floorplan route answers.

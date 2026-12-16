@@ -9,11 +9,12 @@ refused before any connection (``harness.server_refusal``).
 The four suite-wide fakes of ``tests/conftest.py`` are named again here, so inside this package
 pytest resolves ``applications``, ``market_records``, ``sign_in_attempts`` and
 ``organizer_sessions`` to the real collections and installs no fake; ``connected_apps_held``,
-``connected_app_requests`` and ``client_documents_cache`` are named again so they do the same for the
-connections of connected apps, their authorization requests and the client documents fetched for
-them. Since the first four are used by every test, every test here runs on its own bound
-database. Its suite-wide stand-in for the human check, ``human_check``, is named again too, so no
-test's object is left in a back-end module here: no test in this package reaches the human check.
+``connected_app_requests``, ``client_documents_cache`` and ``quota_reservations`` are named again so
+they do the same for the connections of connected apps, their authorization requests, the client
+documents fetched for them and the places queued on a usage limit. Since the first four are used by
+every test, every test here runs on its own bound database. Its suite-wide stand-in for the human
+check, ``human_check``, is named again too, so no test's object is left in a back-end module here:
+no test in this package reaches the human check.
 """
 import copy
 import uuid
@@ -96,6 +97,14 @@ def sign_in_attempts(real_db):
     import sign_in_limits
 
     return sign_in_limits.attempts_collection
+
+
+@pytest.fixture
+def quota_reservations(real_db):
+    """The real quota queues, in place of the suite-wide fake."""
+    import usage_limits
+
+    return usage_limits.reservations_collection
 
 
 @pytest.fixture

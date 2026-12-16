@@ -5,7 +5,7 @@ Uses GridFS for storage and pypdfium2 for PDF-to-image conversion.
 
 import io
 import logging
-from typing import Optional
+from typing import Callable, Optional, Tuple
 
 from bson import ObjectId
 from flask import Blueprint, Response, request, jsonify, send_file
@@ -16,8 +16,10 @@ from api.floorplans_access import image_asking, image_refusal, market_refusal
 import api.market_actions as Actions
 from client_errors import traceback_without_messages
 import floorplan_limits as Limits
+import api.markets as MarketsApi
 import history as History
-from services.gridfs_service import delete_image, get_image, upload_image
+import usage_limits as UsageLimits
+from services.gridfs_service import bytes_held_for_markets, delete_image, get_image, upload_image
 from utils.pdf_converter import TooManyPages, UnreadablePdf, pdf_to_images
 
 logger = logging.getLogger(__name__)
@@ -83,6 +85,31 @@ def _sent_as_pdf(file) -> bool:
 
 # ── POST /api/floorplans/upload ──────────────────────────────────────────────
 
+def _within_the_bytes_quota(market_id: str, adding: int,
+                            store: Callable[[], Tuple[Response, int]]) -> Tuple[Response, int]:
+    """The answer of ``store``, which writes ``adding`` bytes of floorplan, or the 400 refusing them
+    when they would take the market's organization past its limit (T832).
+
+    The check and ``store`` run inside one reservation of ``adding`` bytes on the organization, so a
+    burst of uploads at the edge is let through only up to the limit (``usage_limits.reservation``).
+    Nothing is read or reserved while the limits are off.
+    """
+    organization = None
+    if UsageLimits.limits_on():
+        context = MarketsApi.load_market_context(market_id)
+        organization = context.organization_dict if context else None
+    if not organization:
+        return store()
+    with UsageLimits.reservation(UsageLimits.floorplan_bytes_key(organization["id"]), adding) as ahead:
+        sentence = UsageLimits.floorplan_bytes_refusal(
+            organization.get("name") or "",
+            lambda: bytes_held_for_markets(MarketsApi.organization_market_ids(organization["id"])) + ahead,
+            adding)
+        if sentence is not None:
+            return jsonify({"error": sentence}), 400
+        return store()
+
+
 @floorplans_bp.route("/upload", methods=["POST"])
 @login_required
 def upload_floorplan():
@@ -142,27 +169,33 @@ def upload_floorplan():
                 logger.info("Refused an unreadable PDF for market %s: %s", market_id, exc)
                 return jsonify({"error": Limits.unreadable_pdf(filename)}), 400
 
-            pages = []
-            for i, page_bytes in enumerate(page_images):
-                page_filename = f"{filename}_page_{i + 1}.png"
-                gridfs_id = upload_image(page_bytes, page_filename, market_id)
-                width, height = _get_image_dimensions(page_bytes)
-                pages.append({
-                    "gridfs_id": gridfs_id,
-                    "width": width,
-                    "height": height,
-                })
+            def store_the_pages() -> Tuple[Response, int]:
+                pages = []
+                for i, page_bytes in enumerate(page_images):
+                    page_filename = f"{filename}_page_{i + 1}.png"
+                    gridfs_id = upload_image(page_bytes, page_filename, market_id)
+                    width, height = _get_image_dimensions(page_bytes)
+                    pages.append({
+                        "gridfs_id": gridfs_id,
+                        "width": width,
+                        "height": height,
+                    })
+                return jsonify({"pages": pages}), 201
 
-            return jsonify({"pages": pages}), 201
+            return _within_the_bytes_quota(
+                market_id, sum(len(page) for page in page_images), store_the_pages)
 
         # ── Image path ─────────────────────────────────────────────────
-        gridfs_id = upload_image(file_bytes, filename, market_id)
-        width, height = _get_image_dimensions(file_bytes)
-        return jsonify({
-            "gridfs_id": gridfs_id,
-            "width": width,
-            "height": height,
-        }), 201
+        def store_the_image() -> Tuple[Response, int]:
+            gridfs_id = upload_image(file_bytes, filename, market_id)
+            width, height = _get_image_dimensions(file_bytes)
+            return jsonify({
+                "gridfs_id": gridfs_id,
+                "width": width,
+                "height": height,
+            }), 201
+
+        return _within_the_bytes_quota(market_id, len(file_bytes), store_the_image)
 
     except Exception as exc:
         logger.error("Error uploading floorplan\n%s", traceback_without_messages(exc))

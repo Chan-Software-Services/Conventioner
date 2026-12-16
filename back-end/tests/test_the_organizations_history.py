@@ -227,6 +227,7 @@ class TestWhatIsRecorded:
     def test_a_market_created_in_it_is_recorded_with_its_name(self, org, history, monkeypatch):
         monkeypatch.setattr(MarketsApi, "organization_refusal", lambda *_a: None)
         monkeypatch.setattr(MarketsApi, "create_market", lambda market, _email: (None, "m-9"))
+        monkeypatch.setattr(MarketsApi, "organization_market_count", lambda _organization_id: 0)
 
         market_id = MarketsApi.create_owned_market(MEMBER, {
             "name": "Winter Fair", "organization_id": ORG,
