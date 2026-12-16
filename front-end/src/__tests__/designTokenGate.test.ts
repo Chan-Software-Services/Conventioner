@@ -113,9 +113,11 @@ describe('a colour is a token', () => {
     '--tint: rgba(1, 2, 3, 0.5)',
     '--tint: hsl(10 20% 30%)',
     '--tint: #abcdef',
+    '--tint: white',
     'filter: drop-shadow(0 0 2px rgb(0 0 0))',
+    'filter: drop-shadow(0 0 2px black)',
     'mask: linear-gradient(rgba(0, 0, 0, 0.1), var(--mm-green))',
-  ])('refuses a colour function or a hex in %s', async (declaration) => {
+  ])('refuses a colour function, a hex or a named colour in %s', async (declaration) => {
     const refused = (await findings(VIEW, declaration)).filter((w) => w.severity === 'error');
 
     expect(refused).toHaveLength(1);
@@ -213,9 +215,6 @@ describe('a type size is a text token', () => {
     'font-size: var(--text-lg)',
     'font-size: var(--text-xl)',
     'font-size: var(--text-2xl)',
-    // The door code's print rule sizes in points.
-    'font-size: 28pt',
-    'font-size: 10.5pt',
     'font-size: inherit',
   ])('allows %s', async (declaration) => {
     expect(await ruleFindings(declaration, ALLOWED_LIST)).toEqual([]);
@@ -232,6 +231,9 @@ describe('a type size is a text token', () => {
     'font-size: var(--text-3xl)',
     'font-size: var(--space-4)',
     'font-size: 0',
+    // A point size is print's unit: the print rules disable the gate on the line, as they do for a margin.
+    'font-size: 28pt',
+    'font-size: 10.5pt',
   ])('refuses %s', async (declaration) => {
     expect(await ruleFindings(declaration, ALLOWED_LIST)).toHaveLength(1);
   });
@@ -288,6 +290,7 @@ describe('a custom property read is a custom property defined', () => {
 describe('a refusal is an error in every file', () => {
   it.each([
     'color: white',
+    'color: #abcdef',
     'background: rgba(0, 0, 0, 0.5)',
     'border-radius: 8px',
     'border-top-left-radius: 10px',

@@ -457,6 +457,7 @@ onMounted(async () => {
   }
 
   .door-code-market {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 28pt;
   }
 
@@ -468,10 +469,12 @@ onMounted(async () => {
   }
 
   .door-code-value {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 44pt;
   }
 
   .door-code-instruction {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 18pt;
   }
 }

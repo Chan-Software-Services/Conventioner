@@ -136,6 +136,7 @@ const lists = computed(() =>
   .door-roster-print {
     display: block;
     color: var(--mm-black);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 11pt;
   }
 
@@ -145,6 +146,7 @@ const lists = computed(() =>
 
   .print-market {
     margin: 0;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 20pt;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -155,6 +157,7 @@ const lists = computed(() =>
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
     margin: var(--space-1) 0 0;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 14pt;
   }
 
@@ -167,11 +170,13 @@ const lists = computed(() =>
   .print-printed {
     margin: var(--space-1) 0 0;
     color: var(--mm-text-muted);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 10pt;
   }
 
   .print-heading {
     margin: var(--space-6) 0 var(--space-2);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 13pt;
     font-weight: 600;
   }
@@ -194,6 +199,7 @@ const lists = computed(() =>
 
   .print-table th {
     border-bottom-color: var(--mm-black);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 10pt;
     font-weight: 600;
   }
@@ -227,6 +233,7 @@ const lists = computed(() =>
   .print-email {
     display: block;
     color: var(--mm-text-muted);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 10pt;
   }
 
