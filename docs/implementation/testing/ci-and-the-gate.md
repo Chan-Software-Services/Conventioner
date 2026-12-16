@@ -22,6 +22,7 @@ describes:
   - scripts/e2e-lock.sh
   - scripts/e2e_retries.py
   - scripts/image-tags.sh
+  - scripts/impeccable-detect.sh
   - scripts/nm-lint.sh
   - scripts/nm-test.sh
   - scripts/th-compose.sh
@@ -64,6 +65,14 @@ Each job is one block, what it runs one item a line ([two features never share a
 - it reads no [`suite` word](#which-suite-a-run-runs), so a warm push and a nightly run whose commit has a map run it too
 - it starts once `real-data-and-workflows` has ended, whatever its result, so a run never asks for more than [the account's 20 jobs](#the-e2e-shards) at once
 - not a required check, so an advisory published overnight never holds an unrelated pull request: the red job on a push to `dev`, or on the nightly run on `dev`'s tip, is the alert, so an advisory published on a day with no merge is seen that night
+
+**`impeccable-detect`**
+
+- [Impeccable's `detect` CLI](impeccable-detect.md) against the Vite dev server, through [`scripts/impeccable-detect.sh`](../../../scripts/impeccable-detect.sh), at the version and engine digest that script pins, on the front end the `front-end-deps` action installs
+- report only: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON the artifact `impeccable-detect`, kept 14 days; the job fails only on an install that is not the pinned build or a dev server that does not start
+- on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
+- it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, so a run never asks for more than [the account's 20 jobs](#the-e2e-shards) at once
+- not a required check
 
 **`frontend-unit`**
 
@@ -250,6 +259,7 @@ On it `github.base_ref` and `github.event.pull_request` are empty, since they be
 | `knowledge-graph`                                                     | the scripts' tests and `knowledge_graph.py check`; the drift step, which reads `github.base_ref`, is skipped, as on a push, since it judges a pull request against its base, which the pull request's own run does                                                                                                        |
 | `real-data-and-workflows`                                             | zizmor offline and actionlint; the real-data scans and zizmor online (`if:` a pull request), and gitleaks (`if:` a pull request or a push), are skipped                                                                                                                                                                   |
 | `python-advisories`                                                   | skipped (`if:` not a `merge_group`); not a required check                                                                                                                                                                                                                                                                 |
+| `impeccable-detect`                                                   | skipped (`if:` a pull request only); not a required check                                                                                                                                                                                                                                                                 |
 | `e2e-shard`                                                           | every step, as on a push, all five shards over every spec, but shard 1 saves no cache ([why](#the-e2e-stack-and-its-caches)) and no shard records [the test map](the-test-map.md), which only the nightly run records (`RECORD_TEST_MAP`)                                                                                 |
 | `e2e`                                                                 | its `if:`, which reads `suite`'s empty `run` as the whole suite, and the deal's check, which takes no `--named` and so fails a shard that dealt less than every spec; it publishes the next timings, as a push to `dev` whose shards run does; the queue audit runs; the pull request's (`if:` a pull request) is skipped |
 | `test-map`                                                            | skipped (`if:` a nightly or hand-started run), as on every push; not a required check                                                                                                                                                                                                                                     |
@@ -319,13 +329,14 @@ That saving buys job slots rather than speed: five shards of two workers ask for
 Measured on the change's own green runs at five shards of two workers, dealt by timings measured at one worker: before `dev`'s invitation seeds, the slowest shard job took 1,025 s ([run 45630847154](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45630847154)) and 1,179 s ([run 45635196562](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45635196562)), 1,102 s (18.4 minutes) on average, with the shards 219 s and 420 s apart and 78 and 77 billed E2E minutes.
 With them, `people-at-scale-reviewers.spec.ts` alone takes 12.8 minutes of one worker, and the slowest shard job took 1,112 s (18.5 minutes, [run 45726851570](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45726851570)), with the shards 245 s apart and 85 billed E2E minutes.
 When the slowest shard job of two green runs averages over 22 minutes, the matrix goes back to ten shards, at two workers.
-A pull request's run into `dev` asks for 17 in all, 14 at once at most, and fewer when [slimmed](#what-a-pull-requests-e2e-run-runs) to fewer than five shards: at its start the six short jobs (`backend`, `knowledge-graph`, `real-data-and-workflows`, `frontend-unit`, `frontend-lint-and-types` and `docker-build`), `e2e-select` beside them and CodeQL's three; the shards, five at most, once `e2e-select` is done; `python-advisories` only once `real-data-and-workflows`, under a minute, is done; and `e2e` only once the shards are done.
+A pull request's run into `dev` asks for 18 in all, 14 at once at most, and fewer when [slimmed](#what-a-pull-requests-e2e-run-runs) to fewer than five shards: at its start the six short jobs (`backend`, `knowledge-graph`, `real-data-and-workflows`, `frontend-unit`, `frontend-lint-and-types` and `docker-build`), `e2e-select` beside them and CodeQL's three; the shards, five at most, once `e2e-select` is done; `python-advisories` and `impeccable-detect` only once `real-data-and-workflows`, under a minute, is done; and `e2e` only once the shards are done.
 A push to `main` asks for the six short jobs, the five shards and CodeQL's three at its start, 14, then `python-advisories` and `e2e` as above, 16 in all.
 A trial commit's run asks for the same with no `python-advisories`, 15 in all, 14 at once at most.
 A [warm push](#which-suite-a-run-runs) to `dev` asks for three, `suite` then `warm-caches` and `python-advisories`, and CodeQL's three; a whole-suite push to `dev` asks for `suite` first, then the six short jobs and the five shards, then `python-advisories` once `real-data-and-workflows` is done and `e2e` once the shards are done.
 A [nightly run](#the-nightly-test-map) asks for `suite` and `e2e-retries`, then the five shards and `python-advisories`, then `test-map`, seven at once at most; one whose commit has a map asks for `suite` and `e2e-retries`, then `python-advisories`.
 That is why the five short checks (drift, the real-data scan with gitleaks, zizmor offline, zizmor online and actionlint) are steps of `knowledge-graph` and `real-data-and-workflows`: as five jobs of their own they made one run at ten shards ask for 24, more than the account runs at once.
 `python-advisories` is a job of its own, since a step's failure would fail a required check, so it waits for `real-data-and-workflows` instead, and takes the runner that job leaves.
+`impeccable-detect` waits for it for the same reason, and runs on pull requests alone.
 With another run going, shards still wait: on one run at ten shards four shards queued 9 to 12 minutes, and the run ended at 23 minutes while each shard's own time was 10.5 to 12.5.
 The matrix lists the shards, and each shard's `total` is `strategy.job-total`, the count of shards the matrix expanded, so the two move together.
 
