@@ -4,8 +4,8 @@
 # dev server: a deterministic detector of slop and quality rules, with no model behind it. Rules that
 # read a rendered page (contrast, tiny text, a layout that overflows) need a browser, so it scans
 # URLs, not files. REPORT-ONLY: a finding never fails this script. What fails it is only what makes
-# the report untrustworthy: an install that is not the pinned build, a dev server that does not
-# start, or no browser to scan with (that one only warns, and says so in the report).
+# the report untrustworthy: an install that is not the pinned build, or a dev server that does not
+# start. A page it could not scan, a missing browser included, only warns, and says so in the report.
 #
 # CI's `impeccable-detect` job (.github/workflows/test.yml) runs it with --github; run it by hand
 # from anywhere in the repository after `npm ci` in front-end/ (docs/implementation/testing/impeccable-detect.md):
@@ -20,24 +20,28 @@
 # install scripts, whose optional dependency `@impeccable/cli-<os>-<arch>` is the engine, a static
 # binary. This script installs with --ignore-scripts, runs the binary the launcher would run only
 # after its sha256 matches the table below, and sets the launcher's own environment switches so
-# that nothing is downloaded, no telemetry is sent and no update is looked up: the scan loads only
-# the dev server on 127.0.0.1.
+# that nothing is downloaded, no telemetry is sent and no update is looked up. It also blanks the
+# front end's Turnstile site key and Sentry DSN for the dev server, whatever front-end/.env holds, so
+# the scan loads only the dev server on 127.0.0.1.
 #
 # To bump the pin: set IMPECCABLE_VERSION, read the engine version and the digests of the new
 # package's `skill/scripts/engine-checksums.txt` (npm pack impeccable@<version>), and replace each
-# row of ENGINE_SHA256 below; never take a digest from the package this script installs.
+# row of pinned_sha256 below; never take a digest from the package this script installs.
 
 set -euo pipefail
 
 IMPECCABLE_VERSION="4.13.16"
 # The engine the package above pins as its optional dependency, and its sha256 per platform.
 ENGINE_VERSION="0.1.51"
-declare -A ENGINE_SHA256=(
-  [darwin-arm64]=4259718ccdbf4152b70dc0fada0e7242479046fc579e5fb3f8f7841db373e1f4
-  [darwin-x64]=a40aac34a2b8bdfc213b93278bd2301a891729c3514c6f35ab03d855ec505ef2
-  [linux-arm64]=7e46fd579493d0c9c99af8b86c8efde4dacd423d88597fa4db18847a5bf39177
-  [linux-x64]=0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8
-)
+# A function with a case, not an associative array: macOS's /bin/bash is 3.2, which has none.
+pinned_sha256() {
+  case "$1" in
+    darwin-arm64) echo 4259718ccdbf4152b70dc0fada0e7242479046fc579e5fb3f8f7841db373e1f4 ;;
+    darwin-x64) echo a40aac34a2b8bdfc213b93278bd2301a891729c3514c6f35ab03d855ec505ef2 ;;
+    linux-arm64) echo 7e46fd579493d0c9c99af8b86c8efde4dacd423d88597fa4db18847a5bf39177 ;;
+    linux-x64) echo 0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8 ;;
+  esac
+}
 
 # The pages a signed-out visitor and the component library show without a back end, each scanned at
 # a desktop and a phone width.
@@ -115,7 +119,7 @@ if [ ! -f "$engine" ]; then
   exit 1
 fi
 actual="$( (sha256sum "$engine" 2>/dev/null || shasum -a 256 "$engine") | cut -d' ' -f1)"
-if [ "$actual" != "${ENGINE_SHA256[$target]}" ]; then
+if [ "$actual" != "$(pinned_sha256 "$target")" ]; then
   echo "::error::The $target engine's sha256 is not the pinned one for $ENGINE_VERSION"
   exit 1
 fi
@@ -152,9 +156,11 @@ if [ "${IMPECCABLE_CHROME_NO_SANDBOX:-}" = 1 ]; then
 fi
 
 # The dev server, on loopback only. No back end: these pages render without one, and a request that
-# would reach it fails fast, which the scan does not read.
+# would reach it fails fast, which the scan does not read. Vite reads front-end/.env, where a developer
+# may keep a Turnstile test site key (a script from Cloudflare on /login) or a Sentry DSN; a variable
+# of the process wins over the file, so each is set blank here.
 # Vite's own file, exec'd, so the process this script stops is the server, not a launcher above it.
-(cd front-end && VITE_ALLOW_INSECURE_LOCAL_DEV=true exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$PORT" --strictPort >"$work/vite.log" 2>&1) &
+(cd front-end && VITE_TURNSTILE_SITE_KEY='' VITE_SENTRY_DSN='' exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$PORT" --strictPort >"$work/vite.log" 2>&1) &
 server_pid=$!
 ready=false
 for _ in $(seq 1 120); do
