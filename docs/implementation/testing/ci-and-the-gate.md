@@ -8,8 +8,11 @@ describes:
   - .github/workflows/codeql.yml
   - .github/workflows/test.yml
   - .no-mistakes.yaml
+  - back-end/ruff-e501-baseline.json
+  - back-end/ruff.toml
   - front-end/e2e/helpers/containerNames.ts
   - front-end/e2e/helpers/stack.ts
+  - front-end/eslint.config.ts
   - front-end/scripts/bundle-budget.ts
   - front-end/scripts/e2e-shard-timings.json
   - front-end/scripts/e2e-shards.ts
@@ -24,6 +27,7 @@ describes:
   - scripts/image-tags.sh
   - scripts/nm-lint.sh
   - scripts/nm-test.sh
+  - scripts/ruff_gate.py
   - scripts/th-compose.sh
 ---
 
@@ -53,7 +57,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`backend`**
 
-- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then pytest, with a `mongo:7` service ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
+- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then [the ruff gate](#the-back-ends-ruff-gate), then pytest, with a `mongo:7` service ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
 
 **`python-advisories`**
 
@@ -71,7 +75,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`frontend-lint-and-types`**
 
-- a check that the Node is `.nvmrc`'s, `npm ci --engine-strict` (the npm is `engines.npm`), and a check that npm writes the committed lockfile unchanged ([Node and npm are pinned](../../TECH_STACK.md#node-and-npm-are-pinned)), then Prettier's `format:check` over `front-end/`, `docs/` and the root Markdown files, ESLint (`lint:check`, which never fixes, since a fix on the runner is thrown away, and refuses a warning as it does an error), Stylelint (`lint:css`, the [design language](../../design-system.md) gate, which refuses a warning as it does an error), "DESIGN.md is what its generator writes, and lints clean" (`design-md:check`, which fails when the committed [design contract](../../design-system.md#the-contract-agents-read-designmd) is not what its generator writes from the CSS, or when the pinned `@google/design.md` finds an error or any warning but `orphaned-tokens`), the type-check (`vue-tsc --build` over the app, its unit tests, the E2E specs and the Node-run config files and scripts), and a `vite build`, which fails on [a development page](#no-development-page-in-the-build), measured against [the bundle budget](#the-bundle-budget) and checked for [no string evaluated as script](#no-string-evaluated-as-script)
+- a check that the Node is `.nvmrc`'s, `npm ci --engine-strict` (the npm is `engines.npm`), and a check that npm writes the committed lockfile unchanged ([Node and npm are pinned](../../TECH_STACK.md#node-and-npm-are-pinned)), then Prettier's `format:check` over `front-end/`, `docs/` and the root Markdown files, ESLint (`lint:check`, which never fixes, since a fix on the runner is thrown away, and refuses a warning as it does an error, and which holds [the constructs reviews kept finding](#the-constructs-reviews-kept-finding)), Stylelint (`lint:css`, the [design language](../../design-system.md) gate, which refuses a warning as it does an error), "DESIGN.md is what its generator writes, and lints clean" (`design-md:check`, which fails when the committed [design contract](../../design-system.md#the-contract-agents-read-designmd) is not what its generator writes from the CSS, or when the pinned `@google/design.md` finds an error or any warning but `orphaned-tokens`), the type-check (`vue-tsc --build` over the app, its unit tests, the E2E specs and the Node-run config files and scripts), and a `vite build`, which fails on [a development page](#no-development-page-in-the-build), measured against [the bundle budget](#the-bundle-budget) and checked for [no string evaluated as script](#no-string-evaluated-as-script)
 
 **`knowledge-graph`**
 
@@ -393,6 +397,56 @@ The [component library](../modules/component-library.md) is a development build'
 `noDevModules`, a plugin in [`front-end/vite.config.ts`](../../../front-end/vite.config.ts), reads the modules of every chunk a production build emits and fails the build on any under `src/dev/`, naming each chunk and module; so `npm run build-only` fails in `frontend-lint-and-types` and in `nm-test.sh`, and so would a deploy's build.
 It reads modules, not text, so a shipped file that imports the fixture or a part by any path is caught, as the router's block kept alive is; [`theComponentLibraryNeverShips.test.ts`](../../../front-end/src/__tests__/theComponentLibraryNeverShips.test.ts) builds a shipped module importing the fixture with the project's own configuration and finds the build refused.
 
+## The back end's ruff gate
+
+**CI fails a back-end change that adds an unused import or variable, a blank-line or trailing-space slip, or a line past 100 characters.**
+[`scripts/ruff_gate.py`](../../../scripts/ruff_gate.py) runs the ruff the dev lock pins (`back-end/requirements-dev.in`) with [`back-end/ruff.toml`](../../../back-end/ruff.toml), and exits non-zero on any hit.
+It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a `.py` file, `ruff.toml` or the baseline.
+It only checks: nothing rewrites a file, and `ruff format` is not used.
+
+Each rule is there because reviews kept finding what it names:
+
+| rule   | what it bans                                      | why                                                                                           |
+| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `F401` | an import nothing uses                            | a dead import hides what a module depends on, and keeps a removed feature's module loaded     |
+| `F841` | a local variable assigned and never read          | the value is a call whose result was meant to be used, or a leftover of code that was removed |
+| `E302` | fewer than two blank lines before a top-level def | the file's one visible rhythm; reviews spent comments on it                                   |
+| `E303` | too many blank lines                              | as `E302`                                                                                     |
+| `E305` | fewer than two blank lines after a top-level def  | as `E302`                                                                                     |
+| `W293` | a blank line holding spaces                       | invisible in a review, and a diff that changes only it hides the real change                  |
+| `E501` | a line past 100 characters, held to a baseline    | a long line reads badly in a diff, but the 900 lines already past 100 are not rewritten here  |
+
+`E302`, `E303` and `E305` are pycodestyle's blank-line rules, which ruff holds in preview, so the config turns preview on with `explicit-preview-rules`: only a rule it names leaves preview.
+`E501` is not in `ruff.toml`'s `select`: the gate holds it against [`back-end/ruff-e501-baseline.json`](../../../back-end/ruff-e501-baseline.json), which lists each file's long lines as their lengths, longest first.
+A line past 100 that the baseline does not list, or one longer than the baseline's, fails; so does a baseline that lists a line since shortened or removed, so the baseline only shrinks.
+It holds lengths, not line numbers, so moving a long line, or editing the lines around it, never touches it.
+To shrink it after shortening a long line, run `python scripts/ruff_gate.py --update`, which rewrites the baseline from the files as they are and refuses to add or lengthen a line.
+[`scripts/tests/test_ruff_gate.py`](../../../scripts/tests/test_ruff_gate.py) seeds each rule's hit in a throwaway tree and holds that the gate fails on it, so a rule cannot be dropped from the config unseen.
+
+## The constructs reviews kept finding
+
+**`lint:check` fails a front-end change that adds one of four constructs, each refused by a rule of [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) whose message names what to use instead.**
+They are refused by `no-restricted-syntax`, `no-restricted-globals` and `no-restricted-properties`, set in config objects whose `files` and `ignores` never overlap, because a rule named in two objects that both match a file does not merge: the later one replaces the earlier.
+[`theLintRefusesWhatReviewsKeepFinding.test.ts`](../../../front-end/src/__tests__/theLintRefusesWhatReviewsKeepFinding.test.ts) lints, with the config itself, a seeded hit of each, and holds that each place a rule lets through is left alone.
+
+| rule                                       | where it applies                                                     | what it bans                                                          | what to use                                                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts` and the unit tests                       | importing axios's values (`import type` is free)                      | `api` to send, `plainAxios` for sign-in and the session probe, which must not use `api`                       |
+| `app/tests-take-no-axios-client`           | the unit tests                                                       | importing axios's client; `AxiosError` and `AxiosHeaders` stay free   | the spied `api` of `utils/api.ts`                                                                             |
+| (both of the above)                        | the same files                                                       | `isAxiosError`, imported or reached as a member                       | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                      |
+| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value | `localStorage`, bare or as `window.` or `globalThis.` property        | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                   |
+| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                             | `locator('.some-class')` (a string or template starting with a class) | `getByRole`, `getByLabel`, `getByText` or `getByTestId`, or a helper in `e2e/helpers/` that names the element |
+
+Why each:
+
+- **Axios** reaches the server by one door, so the one place that adds the request-origin header, the session-end handling and the error shape is `utils/api.ts`.
+  A screen that imports axios, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
+- **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
+  A test seeds and inspects storage as a browser's user would, so tests are out of the rule.
+- **A class selector in e2e** fails the day a style is renamed and says nothing of what the page shows.
+  Find the element as a person does, by role, label or text; when none of those names it, give the component a `data-testid`, or a `data-*` attribute for a state, such as `data-open` or `data-forward`, and find it by that, so a style change cannot break a spec.
+  The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
+
 ## CodeQL
 
 [`.github/workflows/codeql.yml`](../../../.github/workflows/codeql.yml), CodeQL's advanced setup, analyses `actions`, `javascript-typescript` and `python` with the default suite and no config, on every pull request and push to `dev` or `main`, every [trial commit](#a-merge-queues-trial-commit) for `dev`, and weekly on `dev`.
@@ -501,7 +555,7 @@ What it does not run is CI's alone: `docker compose build`, gitleaks, pip-audit,
 
 ### The gate's lint step
 
-**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes.**
+**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a Python file, `ruff.toml` or the baseline.**
 The gate's run worktree holds tracked files only, so it has no `front-end/node_modules`; with no `lint` command its agent linted in the document step and, finding no ESLint or Prettier there, parked ask-user on every branch that changed a front-end or docs file, or took an ESLint from an uncached `npx` download, which failed to load the config.
 So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages.
 Both modes run on the `.nvmrc` Node: the one on `PATH`, else nvm's (`$NVM_DIR/versions/node/v<pinned>/bin`, printing `nm-lint: Node on PATH is <found>; using nvm's <pinned>`), else they fail with `nm-lint: ERROR: Node is <found>, not <pinned> (.nvmrc), and nvm has no <pinned>; run nvm install`.
