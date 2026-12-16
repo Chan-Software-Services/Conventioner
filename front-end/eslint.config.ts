@@ -18,7 +18,7 @@ const IS_AXIOS_ERROR_MESSAGE =
 const LOCAL_STORAGE_MESSAGE =
   "Do not touch localStorage here: use the utility that keeps the value - `signedInEmail` and `rememberSignedIn` ('@/utils/signedIn'), `lastMarket` ('@/utils/lastMarket'), `sessionEnded` ('@/utils/sessionEnded') or `layoutViewChoices`.";
 const E2E_CLASS_SELECTOR_MESSAGE =
-  'Do not find an element by a CSS class: use `getByRole`, `getByLabel`, `getByText` or `getByTestId`, or a helper in e2e/helpers/ that names the element.';
+  'Do not find an element by a CSS class: use `getByTestId` (or a `data-*` attribute for a state), or where its node says so, `getByRole`, `getByLabel` or `getByText`, or a helper in e2e/helpers/ that names the element.';
 
 /** An import of axios's values: the client, or a named function or class. */
 const AXIOS_VALUE_IMPORT =

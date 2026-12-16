@@ -11,13 +11,19 @@ lock pins and DIR's ruff.toml:
   every file's long lines as their lengths, longest first. A line past 100 that the baseline does
   not list, or one longer than the baseline's, fails; so does a baseline that lists a line which has
   since been shortened or removed, so the baseline only shrinks. `--update` rewrites it from the
-  files as they are, and refuses to add or lengthen a line; it writes a baseline that is not there.
+  files as they are, but only when each file's long lines are lengths the old baseline lists for
+  that file, each as many times as it lists it, so an update can only drop entries (a line
+  shortened but still past 100 is not one: break it to 100 or less); it refuses otherwise, naming
+  the line, and it writes a baseline that is not there.
 
 The baseline holds lengths, not line numbers, so moving a long line, or editing the lines around
 it, never touches it. It is what makes a line past 100 a failure for new code without a rewrite of
 the 900 lines already past it.
 
-Exit status: 0 when both checks pass, 1 when either fails, 2 when ruff cannot run.
+Before either it reads the `ruff==` pin in back-end/requirements-dev.in and stops, naming both
+versions, when the python's own `ruff --version` is not that.
+
+Exit status: 0 when both checks pass, 1 when either fails, 2 when ruff cannot run or is not the pin.
 """
 import argparse
 import json
@@ -40,6 +46,19 @@ def ruff(root, *args):
         )
     except OSError as err:
         sys.exit(f"ruff_gate: cannot run ruff: {err}")
+
+
+def check_the_pin():
+    """The message that stops the gate when this python's ruff is not the one back-end/requirements-dev.in pins."""
+    pins = re.findall(r"^ruff==([0-9][0-9.]*)$", (BACK_END / "requirements-dev.in").read_text(), re.MULTILINE)
+    if not pins:
+        return "ruff_gate: back-end/requirements-dev.in pins no ruff"
+    version = subprocess.run(
+        [sys.executable, "-m", "ruff", "--version"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    if version != f"ruff {pins[0]}":
+        return f"ruff_gate: the dev lock pins ruff {pins[0]}, but this python runs {version or 'no ruff'}"
+    return None
 
 
 def long_lines(root):
@@ -81,6 +100,19 @@ def judge(found, baseline):
     return over, stale
 
 
+def new_lines(found, baseline):
+    """The long lines whose length the baseline does not list for their file, or lists fewer times."""
+    added = []
+    for path in sorted(found):
+        left = list(baseline.get(path, []))
+        for length, row in found[path]:
+            if length in left:
+                left.remove(length)
+            else:
+                added.append(f"{path}:{row}: {length} characters, not a length the baseline lists")
+    return added
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=BACK_END)
@@ -88,6 +120,10 @@ def main():
     args = parser.parse_args()
     root = args.root
 
+    off_the_pin = check_the_pin()
+    if off_the_pin:
+        print(off_the_pin, file=sys.stderr)
+        return 2
     failed = False
     check = ruff(root)
     if check.returncode not in (0, 1):
@@ -100,9 +136,9 @@ def main():
 
     found = long_lines(root)
     if args.update:
-        over, _ = judge(found, read_baseline(root))
-        if over and (root / BASELINE).exists():
-            print("\n".join(over))
+        added = new_lines(found, read_baseline(root)) if (root / BASELINE).exists() else []
+        if added:
+            print("\n".join(added))
             print("ruff_gate: --update only shrinks the baseline; break those lines instead", file=sys.stderr)
             return 1
         write_baseline(root, found)
