@@ -1585,9 +1585,13 @@ def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -
 
     # Convert dictionary to Market object
     market = market_from_document(context.document, market_dict)
-    too_many_runs = assignment_run_refusal(market, context.organization)
-    if too_many_runs:
-        return too_many_runs
+    # A run counts against its organization's day only when the asker may allocate tables: a Viewer's
+    # read must not spend the runs every editor of the organization is waiting on.
+    if not requesting_user or not Actions.refusal(
+            Actions.ASSIGN, requesting_user, context.market, context.organization):
+        too_many_runs = assignment_run_refusal(market, context.organization)
+        if too_many_runs:
+            return too_many_runs
     try:
         vendors = solver_vendors_for(market)
     except IncompleteApplicationsError as incomplete:

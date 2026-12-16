@@ -338,9 +338,10 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
 def test_a_deployed_host_refuses_each_local_switch(configured, monkeypatch, signal, switch):
     """A variable set while debugging, or a `back-end/.env` that reached a deployment, is refused.
 
-    Each of the five is honoured only under the hatch, and the hatch turns every defense off, so a
-    deployment carrying one passes `/healthz` and then takes sign-ups with no captcha or sends no
-    mail while reporting it sent. The platform's own variables say the host is deployed.
+    The first four are honoured only under the hatch, and the hatch turns every defense off; the fifth,
+    `DISABLE_USAGE_LIMITS`, is honoured without it. A deployment carrying any of them passes `/healthz`
+    and then takes sign-ups with no captcha, sends no mail while reporting it sent, or holds no quota.
+    The platform's own variables say the host is deployed.
     """
     monkeypatch.setenv(signal, "production" if signal == "VERCEL_ENV" else "1")
     monkeypatch.setenv(switch, "true")

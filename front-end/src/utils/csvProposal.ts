@@ -111,8 +111,7 @@ export interface Proposal {
  * hours. The server's `wait_in_words`, so a wait reads the same on every screen. */
 export function waitInWords(seconds: number): string {
   if (seconds > 2 * 3600) {
-    const hours = Math.ceil(seconds / 3600);
-    return hours === 1 ? '1 hour' : `${hours} hours`;
+    return `${Math.ceil(seconds / 3600)} hours`;
   }
   const minutes = Math.ceil(seconds / 60);
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;

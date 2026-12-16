@@ -26,7 +26,9 @@ from test_csv_import import GOOD_ROW, MAPPING, _csv, markets  # noqa: F401 (a fi
 from test_taking_applications_stops_and_resumes import _doc, _install
 
 LIMIT = 3
-FULL = "This market holds 3 applications, the most a market may hold."
+FULL = (
+    "This market holds 3 applications, the most a market may hold. "
+    "Take the rest in another market.")
 ADDER = MarketPerson(user_id="user-editor", email="editor@market.test")
 
 

@@ -1,23 +1,26 @@
 """What an organization or an account may hold, and what an organization may ask in a day (T832).
 
 The limits keep one account from filling the database with markets, organizations, images, applications
-or runs of the paid assignment and TypeSafe calls. Every number and every sentence is here, so a route
+or runs of the costly assignment and TypeSafe calls. Every number and every sentence is here, so a route
 only asks and says what it is told, and the docs name one file. The rule is
 ``docs/business/rules/what-an-organization-may-hold.md``, the module ``docs/implementation/modules/usage-limits.md``.
 
-**A refusal is a sentence, never a status.** Each quota's and length's ``*_refusal`` function answers the sentence to say, or
-None when the limit is met; the route turns it into the answer its screen reads (a 400 ``BadRequestError``,
-the floorplan route's ``{"error"}``, a 409 for a full market). The assignment-run cap answers a 429 with
-``Retry-After``, through ``sign_in_limits.too_many``; past the TypeSafe cap the proposal is made by the rules alone.
+**A refusal is a sentence, and the route picks the status.** Each quota's and length's ``*_refusal`` function
+answers the sentence to say, or None when the limit is met; the route turns it into the answer its screen
+reads (a 400 ``BadRequestError``, the floorplan route's ``{"error"}``, a 409 for a full market). The one
+exception is ``assignment_runs_refusal``, which answers a finished 429 response with ``Retry-After``, through
+``sign_in_limits.too_many``; past the TypeSafe cap the proposal is made by the rules alone.
 
 **A count is a callable.** The count behind a quota is a database read, so a refusal function is given it
 as a function and calls it only when ``limits_on()``: with ``DISABLE_USAGE_LIMITS`` on, nothing is counted.
 The answer and note lengths are not quotas but bounds on what one request may carry, so they hold with
 the switch on.
 
-**The races are accepted.** A quota is read, then the write follows, with nothing between them: two
-requests at the limit's edge may both pass, once, by one. The limits stop a script, not a person at the
-edge, and a second guard would cost a lock every create.
+**The races on a quota are accepted.** A quota is read, then the write follows, with nothing between them:
+a concurrent burst of N requests at a quota's edge may all pass, leaving the limit plus N - 1. A quota
+bounds one account only up to its concurrency; it stops a script that creates one at a time, and a lock
+on every create would cost more than that. The daily caps are not raced: each counts with one atomic
+increment, so they hold exactly.
 """
 import logging
 from datetime import datetime, timedelta
@@ -38,12 +41,12 @@ ORGANIZATIONS_OWNED_PER_ACCOUNT = 10
 #: Bytes of floorplan images an organization stores over its live markets; a megabyte is a million.
 FLOORPLAN_BYTES_PER_ORGANIZATION = 200_000_000
 BYTES_PER_MEGABYTE = 1_000_000
-#: Applications a market holds (ticket 08).
+#: Applications a market holds.
 APPLICATIONS_PER_MARKET = 2_000
-#: Characters of one answer to a question of an application, and of one note (ticket 08).
+#: Characters of one answer to a question of an application, and of one note.
 ANSWER_CHARACTERS = 10_000
 NOTE_CHARACTERS = 10_000
-#: Runs of the assignment an organization asks in a UTC day, and its TypeSafe checks of a CSV (ticket 09).
+#: Runs of the assignment an organization asks in a UTC day, and its TypeSafe checks of a CSV.
 ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY = 50
 TYPESAFE_PROPOSALS_PER_ORGANIZATION_DAY = 20
 
@@ -65,17 +68,17 @@ ORGANIZATIONS_SENTENCE = (
 FLOORPLAN_BYTES_SENTENCE = (
     "{organization}'s floorplans take {used} MB of the {limit} MB an organization may store. "
     "Remove a floorplan it no longer needs, or send a smaller file.")
-APPLICATIONS_SENTENCE = "This market holds {limit} applications, the most a market may hold."
+APPLICATIONS_SENTENCE = (
+    "This market holds {limit} applications, the most a market may hold. "
+    "Take the rest in another market.")
 IMPORT_SENTENCE = (
-    "This file would bring the market to {total} applications, past the {limit} a market may hold.")
+    "This file would bring the market to {total} applications, past the {limit} a market may hold. "
+    "Send a smaller file, or take the rest in another market.")
 ANSWER_SENTENCE = "'{label}' can be at most {limit} characters."
 NOTE_SENTENCE = "A note can be at most {limit} characters."
 ASSIGNMENT_RUNS_SENTENCE = (
     "{organization} has run the assignment {limit} times today, the most a day allows. "
     "It can run again in {{wait}}.")
-TYPESAFE_USED_SENTENCE = (
-    "Your organization has used today's TypeSafe checks, so these columns were read by the rules "
-    "alone. They come back in {wait}.")
 TYPESAFE_USED_CHECK = "TypeSafe's checks for today are used"
 
 Count = Callable[[], int]
@@ -200,9 +203,3 @@ def assignment_runs_refusal(
     sentence = ASSIGNMENT_RUNS_SENTENCE.format(
         organization=_escaped(organization), limit=ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY)
     return sign_in_limits.too_many(retry_after, sentence, key="error")
-
-
-def typesafe_used_sentence(retry_after: int) -> str:
-    """The review step's sentence for an organization whose TypeSafe checks of the day are used, saying
-    in how long they come back."""
-    return TYPESAFE_USED_SENTENCE.format(wait=sign_in_limits.wait_in_words(retry_after))

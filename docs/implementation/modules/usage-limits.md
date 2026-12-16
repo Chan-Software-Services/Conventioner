@@ -60,7 +60,7 @@ An organization is counted by its id, so two organizations count apart, and a ma
 - TypeSafe proposals: `propose` in [`csv_proposal.py`](../../../back-end/csv_proposal.py) passes `_ask_typesafe` a `daily_cap` function, which `_ask_typesafe` calls only when a key is configured and there is a question to ask, before asking.
   A proposal with no key, or with nothing to ask, is not counted.
   Past the cap nothing is asked, so the proposal is made by the rules alone: every row TypeSafe would have asked about, and the plan check TypeSafe would have settled, carries `TYPESAFE_USED_CHECK`, "TypeSafe's checks for today are used", and the answer holds `typesafe: {asked: false, dailyUsed: true, retryAfter}`.
-  `typesafe_used_sentence` says the wait in words; the review step says it from `retryAfter` with the front end's own `waitInWords`.
+  The review step says the wait in words from `retryAfter` with the front end's own `waitInWords`.
 
 ## How a refusal is made
 
@@ -98,8 +98,9 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
 
 ## Accepted
 
-- The races: a count is read, then the write follows, with no lock; two requests at the edge may both pass, once, by one.
-- The applications count has the same race: two first saves at 1,999 may both pass, once, by one.
+- The races: a count is read, then the write follows, with no lock, so a concurrent burst of N requests at a quota's edge may all pass, leaving the limit plus N - 1.
+  A quota bounds one account only up to its concurrency; the daily caps count with one atomic increment and hold exactly.
+- The applications count has the same race: N first saves at 1,999 at once may all pass.
 - An orphaned image counts: one uploaded and never attached to a layout holds its market's organization's bytes until the market is deleted, which removes every image by `metadata.marketId`.
   An image with no `marketId` counts for nobody and is deleted by nobody.
 

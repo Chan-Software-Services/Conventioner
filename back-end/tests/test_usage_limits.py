@@ -131,10 +131,11 @@ class TestTheTable:
             "Ember Markets's floorplans take 197 MB of the 200 MB an organization may store. "
             "Remove a floorplan it no longer needs, or send a smaller file.")
         assert usage_limits.applications_refusal(lambda: 2_000) == (
-            "This market holds 2,000 applications, the most a market may hold.")
+            "This market holds 2,000 applications, the most a market may hold. "
+            "Take the rest in another market.")
         assert usage_limits.import_refusal(lambda: 1_900, 250) == (
             "This file would bring the market to 2,150 applications, past the 2,000 a market "
-            "may hold.")
+            "may hold. Send a smaller file, or take the rest in another market.")
         assert usage_limits.answer_refusal("Booth size", "x" * 10_001) == (
             "'Booth size' can be at most 10,000 characters.")
         assert usage_limits.note_refusal("x" * 10_001) == (
@@ -275,11 +276,6 @@ class TestTheDailyCaps:
             response, _status = usage_limits.assignment_runs_refusal(ORG, "{wait} Fair {0}", NOW)
 
         assert response.get_json()["error"].startswith("{wait} Fair {0} has run the assignment")
-
-    def test_the_typesafe_sentence_for_the_review_step(self):
-        assert usage_limits.typesafe_used_sentence(5 * 3600) == (
-            "Your organization has used today's TypeSafe checks, so these columns were read by "
-            "the rules alone. They come back in 5 hours.")
 
     def test_a_cap_that_is_not_met_answers_nothing(self, attempts):
         assert usage_limits.assignment_runs_refusal(ORG, "Ember Markets", NOW) is None

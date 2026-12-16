@@ -1,7 +1,7 @@
 """What an organization may ask of the assignment solver and of TypeSafe in a day (T832, ticket 09).
 
 An organization runs the assignment at most 50 times a UTC day, through the POST that stores a run
-or the GET that only computes one; the 51st is refused 429 with the wait to the next 00:00 UTC. It
+or the GET that only computes one when its asker may allocate tables; the 51st is refused 429 with the wait to the next 00:00 UTC. It
 asks TypeSafe through the Google Form proposal at most 20 times a day; the 21st is made by the
 rules alone. A run that fails still counts, and two organizations count apart.
 """
@@ -157,6 +157,24 @@ class TestTheAssignmentRuns:
             assert run(client).status_code == 403
 
         assert sign_in_limits.attempts_collection.docs == {}
+
+    def test_a_viewers_computing_get_spends_none_of_the_organizations_runs(self, client, monkeypatch):
+        """Anyone with a role reads the GET; only an editor may run the assignment, so a viewer's
+        fifty reads must not leave every editor of the organization refused until midnight."""
+        monkeypatch.setattr(
+            MarketsApi.markets_collection, "doc",
+            {**MarketsApi.markets_collection.doc, "roles": {OWNER_ID: "owner", "user-viewer": "viewer"}})
+        owner = UsersApi.get_user
+        monkeypatch.setattr(UsersApi, "get_user", lambda email: SimpleNamespace(
+            id="user-viewer", email=email, is_active=True, is_authenticated=True,
+            is_anonymous=False, get_id=lambda e=email: e))
+
+        for _ in range(RUNS + 3):
+            assert compute(client).status_code == 400
+
+        assert sign_in_limits.attempts_collection.docs == {}
+        monkeypatch.setattr(UsersApi, "get_user", owner)
+        assert run(client).status_code == 400
 
     def test_a_market_out_of_its_phase_is_refused_before_it_counts(self, client):
         MarketsApi.markets_collection.doc["phase"] = MarketPhase.APPLICATIONS.value

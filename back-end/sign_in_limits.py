@@ -299,8 +299,7 @@ def take_back_attempt(limit: SignInLimit, subject: str, now: datetime) -> None:
 def wait_in_words(seconds: int) -> str:
     """A wait as a person reads it: whole minutes, rounded up; whole hours, rounded up, past two hours."""
     if seconds > 2 * 3600:
-        hours = math.ceil(seconds / 3600)
-        return "1 hour" if hours == 1 else f"{hours} hours"
+        return f"{math.ceil(seconds / 3600)} hours"
     minutes = math.ceil(seconds / 60)
     return "1 minute" if minutes == 1 else f"{minutes} minutes"
 
