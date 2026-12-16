@@ -1032,7 +1032,7 @@ function cancelPending() {
 /* Both addresses share the end's row with the actions, each shortening alike to make room and
    never past its floor: as wide as its whole address they took a row each, with More… alone beside
    an empty band at 1920 (T142). Above the phone break only, as is the tablet's rule within it: a
-   phone's rail is under 45rem too, and the phone's own rule below is the one that sizes its chips. */
+   phone's rail is under 45rem too, but draws no chip (`onAPhone`). */
 @media (width > 640px) {
   .phase-rail-end--both .url-chip {
     flex: 1 1 18rem;
@@ -1105,7 +1105,7 @@ function cancelPending() {
   color: var(--mm-text-link);
   min-width: 0;
   /* A line `--target-min` tall, so the address is a target (WCAG 2.5.8, T79), and no taller than
-     the Copy button beside it. A phone draws the chip's name in its place (`.url-chip-name`). */
+     the Copy button beside it. */
   line-height: var(--target-min);
   /* One line, ending in an ellipsis where it is cut - but breakable anywhere, so its narrowest is a
      character rather than the whole address. The rail's end measures its own narrowest to decide
