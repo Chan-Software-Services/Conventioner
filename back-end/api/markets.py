@@ -1495,12 +1495,16 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     organization = OrgsApi.get_organization(data["organization_id"])
     if organization is not None and not OrganizationApproval.is_approved(organization):
         raise ForbiddenError(ONLY_APPROVED_CREATE_MARKETS)
-    if organization is not None:
-        quota_refusal = UsageLimits.markets_refusal(
-            organization.get("name") or "", lambda: organization_market_count(data["organization_id"]))
-        if quota_refusal:
-            raise BadRequestError(quota_refusal)
-    _result, market_id = create_market(market, owner.email)
+    # The quota is checked and the market written inside one reservation, so a burst at the edge is
+    # let through only up to the limit (``usage_limits.reservation``).
+    with UsageLimits.reservation(UsageLimits.markets_key(data["organization_id"])) as ahead:
+        if organization is not None:
+            quota_refusal = UsageLimits.markets_refusal(
+                organization.get("name") or "",
+                lambda: organization_market_count(data["organization_id"]) + ahead)
+            if quota_refusal:
+                raise BadRequestError(quota_refusal)
+        _result, market_id = create_market(market, owner.email)
     # The market's own history starts empty; its creation is the organization's change.
     History.record_for_organization(
         data["organization_id"], owner.email, History.CREATE_MARKET,

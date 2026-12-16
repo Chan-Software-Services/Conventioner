@@ -18,6 +18,7 @@ field owned here. The two modules import each other, and neither reads the other
 ``review_team.py`` stays the single owner of dealing (ADR 0020): it decides whom an application
 goes to, holding the market, and calls the deal functions here to write it.
 """
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -293,13 +294,23 @@ class MarketFull(ConflictError):
     """The market holds the most applications it may (``usage_limits.APPLICATIONS_PER_MARKET``)."""
 
 
-def _refuse_past_the_limit(market_id: str, identity: Dict[str, Any]) -> None:
-    """Refuse an application the market has no room for: only one that is not already stored, so
-    an applicant's save, or a write that loses a race to their own, never meets the limit."""
+def _refuse_past_the_limit(market_id: str, ahead: int) -> None:
+    """Refuse an application the market has no room for, counting the ``ahead`` applications that
+    hold a place in the market's queue before this one (``usage_limits.reservation``)."""
     refusal = UsageLimits.applications_refusal(
-        lambda: ApplicationsApi.count_applications_for_market(market_id))
-    if refusal and ApplicationsApi.applications_collection.find_one(identity, {"_id": 1}) is None:
+        lambda: ApplicationsApi.count_applications_for_market(market_id) + ahead)
+    if refusal:
         raise MarketFull(refusal)
+
+
+def _holding_a_place_for(market_id: str, identity: Dict[str, Any]):
+    """The reservation a new application is made inside, so a burst at the market's limit is let
+    through only up to it. An application the market already holds takes none: an applicant's save,
+    or a write that loses a race to their own, never meets the limit."""
+    if not UsageLimits.limits_on() or (
+            ApplicationsApi.applications_collection.find_one(identity, {"_id": 1}) is not None):
+        return nullcontext(None)
+    return UsageLimits.reservation(UsageLimits.applications_key(market_id))
 
 
 def _upsert(app: Application, body: Dict[str, Any]) -> Tuple[Application, bool]:
@@ -324,27 +335,29 @@ def _upsert(app: Application, body: Dict[str, Any]) -> Tuple[Application, bool]:
     # The identity fields come from the filter, which is where an upsert takes them from; repeating
     # them in the insert body would only be a second chance to disagree with it.
     body = {key: value for key, value in body.items() if key not in identity}
-    _refuse_past_the_limit(app.market_id, identity)
+    with _holding_a_place_for(app.market_id, identity) as ahead:
+        if ahead is not None:
+            _refuse_past_the_limit(app.market_id, ahead)
 
-    for _attempt in range(2):
-        try:
-            # The document as it was: none when this upsert inserted it.
-            was = ApplicationsApi.applications_collection.find_one_and_update(
-                identity,
-                {"$setOnInsert": body},
-                upsert=True,
-                return_document=ReturnDocument.BEFORE,
-            )
-            if was:
-                return Application(**was), False
-            made = ApplicationsApi.applications_collection.find_one(identity)
-            if made:
-                return Application(**made), True
-        except DuplicateKeyError:
-            pass
-        existing = ApplicationsApi.applications_collection.find_one(identity)
-        if existing:
-            return Application(**existing), False
+        for _attempt in range(2):
+            try:
+                # The document as it was: none when this upsert inserted it.
+                was = ApplicationsApi.applications_collection.find_one_and_update(
+                    identity,
+                    {"$setOnInsert": body},
+                    upsert=True,
+                    return_document=ReturnDocument.BEFORE,
+                )
+                if was:
+                    return Application(**was), False
+                made = ApplicationsApi.applications_collection.find_one(identity)
+                if made:
+                    return Application(**made), True
+            except DuplicateKeyError:
+                pass
+            existing = ApplicationsApi.applications_collection.find_one(identity)
+            if existing:
+                return Application(**existing), False
 
     # Named by its market and never its address: this escapes to the 500 log, which holds none.
     raise PyMongoError(

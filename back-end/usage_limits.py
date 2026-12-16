@@ -17,21 +17,42 @@ as a function and calls it only when ``limits_on()``: with ``DISABLE_USAGE_LIMIT
 The answer and note lengths are not quotas but bounds on what one request may carry, so they hold with
 the switch on.
 
-**The races on a quota are accepted.** A quota is read, then the write follows, with nothing between them:
-a concurrent burst of N requests at a quota's edge may all pass, leaving the limit plus N - 1. A quota
-bounds one account only up to its concurrency; it stops a script that creates one at a time, and a lock
-on every create would cost more than that. The daily caps are not raced: each counts with one atomic
-increment, so they hold exactly.
+**A quota holds exactly under a burst, by a reservation** (``reservation``). Checking a count and then
+writing leaves a gap that a burst of N requests at a quota's edge all pass, so a quota is never checked
+bare: the request first takes a place in a queue kept for the thing the quota bounds (an organization's
+markets, an account's organizations, an organization's floorplan bytes, a market's applications), with
+one atomic ``$push`` that answers the places ahead of it. It counts what is stored, adds the weight of
+the places ahead, and is let through only when its own weight fits in the rest of the limit; it leaves
+its place after its write. A place ahead is either written already (counted in the stored count as well,
+so counted twice) or not yet written (counted once), never missed: a request is refused for a place
+ahead only when it is still holding it, and a request that was let through is in the count or in the
+queue for any request that comes after it. So a burst never leaves a quota past its limit, and a burst
+at the very edge may refuse one more request than it had to, which asks again and is let through. A
+place left by a process that died is dropped by the next request after ``RESERVATION_SECONDS``, the
+longest the host runs one.
+
+The daily caps need none of it: each counts with one atomic increment (``sign_in_limits.count_attempt``).
 """
 import logging
+import time
+import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Iterator, Optional, Tuple
+
+from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
 import sign_in_limits
+from db_config import get_database
 from sign_in_limits import SignInLimit
 from utils import deployment
 
 logger = logging.getLogger(__name__)
+
+QUOTA_RESERVATIONS_COLLECTION = "quota_reservations"
+db = get_database()
+reservations_collection = db[QUOTA_RESERVATIONS_COLLECTION]
 
 DISABLE_USAGE_LIMITS = "DISABLE_USAGE_LIMITS"
 
@@ -82,6 +103,30 @@ TYPESAFE_USED_CHECK = "TypeSafe's checks for today are used"
 
 Count = Callable[[], int]
 
+#: How long a place in a quota's queue stands before the next request drops it as left by a process that
+#: died: the host's longest run, so a place older than this is never one still being held.
+RESERVATION_SECONDS = 300
+
+
+def markets_key(organization_id: str) -> str:
+    """The queue of the markets an organization holds."""
+    return f"markets:{organization_id}"
+
+
+def organizations_key(account_id: str) -> str:
+    """The queue of the organizations an account owns."""
+    return f"organizations:{account_id}"
+
+
+def floorplan_bytes_key(organization_id: str) -> str:
+    """The queue of the floorplan bytes an organization stores."""
+    return f"floorplan-bytes:{organization_id}"
+
+
+def applications_key(market_id: str) -> str:
+    """The queue of the applications a market holds."""
+    return f"applications:{market_id}"
+
 
 def limits_on() -> bool:
     """Whether the quotas and the daily caps hold: they do unless ``DISABLE_USAGE_LIMITS`` is on.
@@ -101,6 +146,67 @@ def warn_when_off() -> None:
         "floorplan bytes, its applications or its daily runs, and no account at its organizations. "
         "That is a local-development switch. Never set %s on a deployed environment.",
         DISABLE_USAGE_LIMITS, DISABLE_USAGE_LIMITS)
+
+
+def _hold_a_place(key: str, weight: int) -> Tuple[str, int]:
+    """Take the next place in ``key``'s queue: ``(its token, the weight of the places ahead of it)``.
+
+    One atomic ``$push`` on the queue's document, which answers the document as it is after, so the
+    places ahead are exactly those before this one in the array. The places that have outlived
+    ``RESERVATION_SECONDS`` are dropped first.
+    """
+    now = time.time()
+    token = uuid.uuid4().hex
+    place = {"id": token, "weight": weight, "expires": now + RESERVATION_SECONDS}
+    reservations_collection.update_one({"_id": key}, {"$pull": {"places": {"expires": {"$lte": now}}}})
+    for attempt in (1, 2):
+        try:
+            queue = reservations_collection.find_one_and_update(
+                {"_id": key}, {"$push": {"places": place}}, upsert=True,
+                return_document=ReturnDocument.AFTER)
+            break
+        except DuplicateKeyError:
+            # Two first requests upserted the queue at once; the server refused the second, which
+            # finds the queue there now.
+            if attempt == 2:
+                raise
+    ahead = 0
+    for held in queue["places"]:
+        if held["id"] == token:
+            break
+        if held["expires"] > now:
+            ahead += held["weight"]
+    return token, ahead
+
+
+def _leave(key: str, token: str) -> None:
+    """Leave the place ``token`` holds in ``key``'s queue, and delete the queue's document once it is
+    empty, so the collection holds nothing at rest. A failure is logged, not raised: the place is
+    dropped after ``RESERVATION_SECONDS``, and the write it guarded has been made or refused."""
+    try:
+        reservations_collection.update_one({"_id": key}, {"$pull": {"places": {"id": token}}})
+        reservations_collection.delete_one({"_id": key, "places": {"$size": 0}})
+    except PyMongoError as error:
+        logger.warning("Could not leave a place in the %s queue: %s", key.split(":")[0], type(error).__name__)
+
+
+@contextmanager
+def reservation(key: str, weight: int = 1) -> Iterator[int]:
+    """Hold a place of ``weight`` in the queue ``key`` names for the body of the ``with``, which
+    checks its quota and then writes; the place is left when the body ends, however it ends.
+
+    Yields the weight of the places ahead, which the body adds to the count it gives the quota's
+    ``*_refusal`` function: ``lambda: count() + ahead``. Yields 0 and touches no database with the
+    usage limits off.
+    """
+    if not limits_on():
+        yield 0
+        return
+    token, ahead = _hold_a_place(key, weight)
+    try:
+        yield ahead
+    finally:
+        _leave(key, token)
 
 
 def _megabytes(size: int) -> int:

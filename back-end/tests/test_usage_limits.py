@@ -355,6 +355,17 @@ class TestTheMarketsQuota:
 
         assert self.create() == "market-new"
 
+    def test_a_request_ahead_in_the_queue_takes_the_last_place(self, world, quota_reservations):
+        self.hold(world, ORG, 49)
+
+        with usage_limits.reservation(usage_limits.markets_key(ORG)):
+            with pytest.raises(BadRequestError):
+                self.create()
+
+        assert world.created == []
+        assert self.create() == "market-new"
+        assert quota_reservations.docs == {}
+
     def test_the_switch_off_makes_the_fifty_first(self, world, monkeypatch):
         monkeypatch.setenv(DISABLE, "true")
         self.hold(world, ORG, 60)
@@ -591,6 +602,51 @@ def sign_in_for_usage(monkeypatch):
 
 
 # The sign-up day count
+
+
+class TestAReservationQueuesTheWritesOfOneQuota:
+    """``reservation`` is a place in the queue of one quota subject, held for a check and its write."""
+
+    def test_the_first_place_has_nothing_ahead_and_leaves_the_collection_empty(self, quota_reservations):
+        with usage_limits.reservation("markets:org") as ahead:
+            assert ahead == 0
+            assert len(quota_reservations.docs["markets:org"]["places"]) == 1
+        assert quota_reservations.docs == {}
+
+    def test_a_place_counts_the_weight_of_the_places_before_it(self, quota_reservations):
+        with usage_limits.reservation("floorplan-bytes:org", 300):
+            with usage_limits.reservation("floorplan-bytes:org", 50) as ahead:
+                assert ahead == 300
+                with usage_limits.reservation("floorplan-bytes:org", 7) as third:
+                    assert third == 350
+        assert quota_reservations.docs == {}
+
+    def test_a_queue_is_one_subject_s(self, quota_reservations):
+        with usage_limits.reservation("markets:one"):
+            with usage_limits.reservation("markets:two") as ahead:
+                assert ahead == 0
+
+    def test_the_place_is_left_when_the_body_raises(self, quota_reservations):
+        with pytest.raises(RuntimeError):
+            with usage_limits.reservation("markets:org"):
+                raise RuntimeError("the write failed")
+        assert quota_reservations.docs == {}
+
+    def test_a_place_older_than_the_drop_is_not_counted_and_is_pruned(
+            self, quota_reservations, monkeypatch):
+        clock = [1000.0]
+        monkeypatch.setattr(usage_limits.time, "time", lambda: clock[0])
+        with usage_limits.reservation("markets:org"):
+            clock[0] += usage_limits.RESERVATION_SECONDS + 1
+            with usage_limits.reservation("markets:org") as ahead:
+                assert ahead == 0
+                assert len(quota_reservations.docs["markets:org"]["places"]) == 1
+
+    def test_the_limits_off_reserve_nothing(self, quota_reservations, monkeypatch):
+        monkeypatch.setenv(DISABLE, "true")
+        with usage_limits.reservation("markets:org") as ahead:
+            assert ahead == 0
+            assert quota_reservations.docs == {}
 
 
 class TestTheSignUpDayCount:

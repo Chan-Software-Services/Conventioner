@@ -91,9 +91,6 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         raise BadRequestError("Owner user not found")
     owner_id = owner.id
     _refuse_a_name_you_already_hold(owner_id, name)
-    refusal = UsageLimits.organizations_refusal(lambda: _organizations_owned_by(owner_id, org_id))
-    if refusal:
-        raise BadRequestError(refusal)
 
     fixed_id = org_id is not None
     org_id = org_id or str(uuid.uuid4())
@@ -113,11 +110,18 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
 
     if fixed_id:
         org_dict["_id"] = org_id
-    try:
-        organizations_collection.insert_one(org_dict)
-    except DuplicateKeyError:
-        if not fixed_id:
-            raise
+    # The quota is checked and the organization written inside one reservation, so a burst at the
+    # edge is let through only up to the limit (``usage_limits.reservation``).
+    with UsageLimits.reservation(UsageLimits.organizations_key(owner_id)) as ahead:
+        refusal = UsageLimits.organizations_refusal(
+            lambda: _organizations_owned_by(owner_id, org_id if fixed_id else None) + ahead)
+        if refusal:
+            raise BadRequestError(refusal)
+        try:
+            organizations_collection.insert_one(org_dict)
+        except DuplicateKeyError:
+            if not fixed_id:
+                raise
     return org_id
 
 
