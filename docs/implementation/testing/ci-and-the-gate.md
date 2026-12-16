@@ -440,7 +440,7 @@ They are refused by `no-restricted-syntax`, `no-restricted-globals` and `no-rest
 
 Why each:
 
-- **Axios** reaches the server by one door, so the one place that adds the request-origin header, the session-end handling and the error shape is `utils/api.ts`.
+- **Axios** reaches the server by one door, so the one place that holds the session cookie, the body-size refusal, the session-end handling and the error shape is `utils/api.ts`.
   A screen that imports axios, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
 - **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
   A test seeds and inspects storage as a browser's user would, so tests are out of the rule.

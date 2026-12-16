@@ -23,7 +23,7 @@ the 900 lines already past it.
 Before either it reads the `ruff==` pin in back-end/requirements-dev.in and stops, naming both
 versions, when the python's own `ruff --version` is not that.
 
-Exit status: 0 when both checks pass, 1 when either fails, 2 when ruff cannot run or is not the pin.
+Exit status: 0 when both checks pass, 1 when either fails, 2 when ruff is missing or not the pin, or ruff itself errors.
 """
 import argparse
 import json
