@@ -39,7 +39,8 @@ Each tool's answer names its top-level fields, so a new top-level field reaches 
 - Disconnect on the Connected apps page, a password reset, deleting the account or Sign out everywhere ([connecting an app](../flows/connecting-an-app.md)).
 - 30 days pass without a token refresh.
 - An app connected without staying signed in (no `offline_access`) has nothing to refresh, so it loses its connection an hour after connecting.
-- The app's refresh token is revoked, or used again after it was replaced, or the app's one-time sign-in code is used a second time: two holders of one secret mean it leaked, so the whole connection ends.
+- The app revokes its refresh token.
+- The app's refresh token is used again after it was replaced, or its one-time sign-in code is used a second time within ten minutes of the organizer allowing the app: two holders of one secret mean it leaked, so the whole connection ends.
 
 ## Where it is kept
 
