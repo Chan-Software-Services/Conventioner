@@ -165,7 +165,7 @@
 
   /* ---- Lines and states. Never carry text, so exempt from the contrast rule. ---- */
   --mm-border: rgba(39, 35, 35, 0.25);
-  /* The shade a dialog, a drawer and a side panel lay over the page. It carries no text. */
+  /* The shade a dialog, the app bar's sheet and a side panel lay over the page. It carries no text. */
   --mm-scrim: rgba(0, 0, 0, 0.5);
   /* The lighter shade under the vendor drawer, where the page stays readable behind it. */
   --mm-scrim-soft: rgba(0, 0, 0, 0.4);
