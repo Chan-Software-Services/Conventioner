@@ -75,8 +75,8 @@ const RADIUS_TOKEN = String.raw`var\(--radius-(?:control|card|pill|sheet|bubble)
 const RADIUS = values('0', '50%', RADIUS_TOKEN, String.raw`calc\(${RADIUS_TOKEN} / \d+\)`);
 
 const TEXT_TOKEN = String.raw`var\(--text-(?:xs|sm|md|lg|xl|2xl)\)`;
-/** A size is a step of the type scale; the door code's print rule sizes in points. */
-const FONT_SIZE = new RegExp(String.raw`^(?:${KEYWORD}|${TEXT_TOKEN}|\d+(?:\.\d+)?pt)$`);
+/** A size is a step of the type scale; a print rule's point size disables the rule on its line. */
+const FONT_SIZE = new RegExp(String.raw`^(?:${KEYWORD}|${TEXT_TOKEN})$`);
 
 /** A colour written as a function, wherever it is written: no property's list reaches a custom property. */
 const COLOUR_FUNCTION = String.raw`/(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/`;
@@ -92,7 +92,7 @@ const COLOUR_PROPERTIES =
 const SIDES = String.raw`(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end)`;
 
 const SIZE_MESSAGE =
-  'Use a scale token from base.css - --text-* for a size, or pt on the door code print rule. See docs/design-system.md#type.';
+  'Use a scale token from base.css - --text-* for a size; a print rule sizes in pt, with a disable on its line that says so. See docs/design-system.md#type.';
 
 /** @type {import('stylelint').Config} */
 export default {
@@ -118,6 +118,13 @@ export default {
           fileURLToPath(new URL('./src/assets/main.css', import.meta.url)),
           fileURLToPath(new URL('./src/assets/primitives.css', import.meta.url)),
         ],
+      },
+    ],
+    'color-named': [
+      'never',
+      {
+        message:
+          "Use a --mm-* token from base.css, never a colour's name: white is --mm-white. See docs/design-system.md#what-keeps-this-true.",
       },
     ],
     'declaration-property-value-disallowed-list': [
