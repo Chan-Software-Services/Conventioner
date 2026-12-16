@@ -1,4 +1,4 @@
-"""A market holds at most 2,000 applications (T832, ticket 08).
+"""A market holds at most 2,000 applications (T832).
 
 ``application_status._upsert`` is the one door of every new application, so the vendor's first
 save, an import row and a vendor added by hand all meet the limit there (a 409), and an
@@ -26,9 +26,7 @@ from test_csv_import import GOOD_ROW, MAPPING, _csv, markets  # noqa: F401 (a fi
 from test_taking_applications_stops_and_resumes import _doc, _install
 
 LIMIT = 3
-FULL = (
-    "This market holds 3 applications, the most a market may hold. "
-    "Take the rest in another market.")
+FULL = "This market holds 3 applications, the most a market may hold."
 ADDER = MarketPerson(user_id="user-editor", email="editor@market.test")
 
 

@@ -1,4 +1,4 @@
-"""A text answer and a vendor note are each at most 10,000 characters (T832, ticket 08).
+"""A text answer and a vendor note are each at most 10,000 characters (T832).
 
 The cap holds a custom text answer, an essential text answer (the names, the table-share words and
 the request), an organizer's update of either, an import row (skipped with its sentence) and an

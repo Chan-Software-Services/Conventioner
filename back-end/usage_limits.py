@@ -69,9 +69,7 @@ ORGANIZATIONS_SENTENCE = (
 FLOORPLAN_BYTES_SENTENCE = (
     "{organization}'s floorplans take {used} MB of the {limit} MB an organization may store. "
     "Remove a floorplan it no longer needs, or send a smaller file.")
-APPLICATIONS_SENTENCE = (
-    "This market holds {limit} applications, the most a market may hold. "
-    "Take the rest in another market.")
+APPLICATIONS_SENTENCE = "This market holds {limit} applications, the most a market may hold."
 IMPORT_SENTENCE = (
     "This file would bring the market to {total} applications, past the {limit} a market may hold. "
     "Send a smaller file, or take the rest in another market.")

@@ -1,4 +1,4 @@
-"""What an organization may ask of the assignment solver and of TypeSafe in a day (T832, ticket 09).
+"""What an organization may ask of the assignment solver and of TypeSafe in a day (T832).
 
 An organization runs the assignment at most 50 times a UTC day, through the POST that stores a run
 or the GET that only computes one when its asker may allocate tables; the 51st is refused 429 with the wait to the next 00:00 UTC. It

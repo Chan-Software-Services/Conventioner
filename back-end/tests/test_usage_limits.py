@@ -1,4 +1,4 @@
-"""What an organization or an account may hold, and what a caller may ask in a day (T832, ticket 07).
+"""What an organization or an account may hold, and what a caller may ask in a day (T832).
 
 ``usage_limits`` holds every limit and every sentence; the markets, the organizations and the
 floorplan bytes are refused where a market, an organization or an upload is made, and the sign-up
@@ -131,8 +131,7 @@ class TestTheTable:
             "Ember Markets's floorplans take 197 MB of the 200 MB an organization may store. "
             "Remove a floorplan it no longer needs, or send a smaller file.")
         assert usage_limits.applications_refusal(lambda: 2_000) == (
-            "This market holds 2,000 applications, the most a market may hold. "
-            "Take the rest in another market.")
+            "This market holds 2,000 applications, the most a market may hold.")
         assert usage_limits.import_refusal(lambda: 1_900, 250) == (
             "This file would bring the market to 2,150 applications, past the 2,000 a market "
             "may hold. Send a smaller file, or take the rest in another market.")
