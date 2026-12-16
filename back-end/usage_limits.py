@@ -5,10 +5,10 @@ or runs of the paid assignment and TypeSafe calls. Every number and every senten
 only asks and says what it is told, and the docs name one file. The rule is
 ``docs/business/rules/what-an-organization-may-hold.md``, the module ``docs/implementation/modules/usage-limits.md``.
 
-**A refusal is a sentence, never a status.** Each ``*_refusal`` function answers the sentence to say, or
+**A refusal is a sentence, never a status.** Each quota's and length's ``*_refusal`` function answers the sentence to say, or
 None when the limit is met; the route turns it into the answer its screen reads (a 400 ``BadRequestError``,
-the floorplan route's ``{"error"}``, a 409 for a full market). The two daily caps answer a 429 with
-``Retry-After``, through ``sign_in_limits.too_many``.
+the floorplan route's ``{"error"}``, a 409 for a full market). The assignment-run cap answers a 429 with
+``Retry-After``, through ``sign_in_limits.too_many``; past the TypeSafe cap the proposal is made by the rules alone.
 
 **A count is a callable.** The count behind a quota is a database read, so a refusal function is given it
 as a function and calls it only when ``limits_on()``: with ``DISABLE_USAGE_LIMITS`` on, nothing is counted.
@@ -47,7 +47,8 @@ NOTE_CHARACTERS = 10_000
 ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY = 50
 TYPESAFE_PROPOSALS_PER_ORGANIZATION_DAY = 20
 
-#: The daily caps: one count per organization per UTC day, refused 429 with the seconds to its end.
+#: The daily caps: one count per organization per UTC day; past it the assignment run is refused 429 with
+#: the seconds to the day's end, and a proposal goes without TypeSafe.
 ASSIGNMENT_RUNS = SignInLimit(
     "assignment-runs:organization-day",
     attempts=ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY, window=timedelta(days=1))

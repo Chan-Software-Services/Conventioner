@@ -64,7 +64,7 @@ An organization is counted by its id, so two organizations count apart, and a ma
 
 ## How a refusal is made
 
-Each `*_refusal` function answers the sentence to say, or `None` when the limit is met, and the route turns it into its answer: a 400 `BadRequestError` for a market and an organization, `{"error": ...}` with 400 for the floorplan route, which does not raise.
+Each quota's and length's `*_refusal` function answers the sentence to say, or `None` when the limit is met, and the route turns it into its answer: a 400 `BadRequestError` for a market and an organization, `{"error": ...}` with 400 for the floorplan route, which does not raise.
 A count is passed as a function, not a number, and is called only when `limits_on()`, so nothing is read while the quotas are off.
 A quota is a refusal at the count: `held() < limit` passes, so the 50th market is made and the 51st refused.
 A byte quota passes when `used + adding <= limit`, so an upload to exactly 200 MB passes.
