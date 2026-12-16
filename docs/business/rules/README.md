@@ -51,6 +51,7 @@ One line per node, sorted by file name.
 - [Verdicts settle on entering assignment](verdicts-settle-on-entering-assignment.md) - verdicts are open while the market can reach review; after, a seat is changed by hand
 - [What a correct assignment is](what-a-correct-assignment-is.md) - every row imports, no answer broken, every unplaced vendor says why, pairs together, the order respected
 - [What an import may leave unasked](what-an-import-may-leave-unasked.md) - an imported row may leave the number of dates unanswered: no personal limit
+- [What an organization may hold](what-an-organization-may-hold.md) - at most 50 live markets an organization, 10 organizations an account owns, 200 MB of floorplans an organization, 100 sign-ups a caller a day; each refused with one sentence and nothing written
 - [What each role may do](what-each-role-may-do.md) - Viewer reads, Editor works on the market, Admin moves and publishes; served, never decided on the front end
 - [When an organization may be deleted](when-an-organization-may-be-deleted.md) - its drafts and archived markets go with it, refused while one is mid-lifecycle, recorded first
 - [Why a vendor was not placed](why-a-vendor-was-not-placed.md) - every date with no table says why, worked out on read; a tier with no tables never reaches the run

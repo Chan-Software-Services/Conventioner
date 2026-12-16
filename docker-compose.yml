@@ -90,6 +90,11 @@ services:
       # DISCORD_FAKE=true answers for Discord from the fake servers in the database instead
       # (back-end/discord_fake.py), honoured only under the escape hatch above; the E2E sets it.
       - DISCORD_FAKE=${DISCORD_FAKE:-}
+      # DISABLE_USAGE_LIMITS=true turns the usage limits off (back-end/usage_limits.py), honoured
+      # only under the escape hatch above. A local stack's default is off, so a fixture that makes
+      # more than a quota allows is not refused; start it with DISABLE_USAGE_LIMITS=false to see
+      # the limits (docs/TESTING.md).
+      - DISABLE_USAGE_LIMITS=${DISABLE_USAGE_LIMITS:-true}
       # The site admin: the one address that approves organizations (back-end/site_admin.py). The
       # E2E fixture organizer, so the seed's organization and every one a spec makes as TEST_USER
       # is approved as it is made. A local stack's default only: a deployment sets its own.

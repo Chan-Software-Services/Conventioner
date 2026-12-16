@@ -5,7 +5,7 @@ Uses GridFS for storage and pypdfium2 for PDF-to-image conversion.
 
 import io
 import logging
-from typing import Optional
+from typing import Optional, Tuple
 
 from bson import ObjectId
 from flask import Blueprint, Response, request, jsonify, send_file
@@ -16,8 +16,10 @@ from api.floorplans_access import image_asking, image_refusal, market_refusal
 import api.market_actions as Actions
 from client_errors import traceback_without_messages
 import floorplan_limits as Limits
+import api.markets as MarketsApi
 import history as History
-from services.gridfs_service import delete_image, get_image, upload_image
+import usage_limits as UsageLimits
+from services.gridfs_service import bytes_held_for_markets, delete_image, get_image, upload_image
 from utils.pdf_converter import TooManyPages, UnreadablePdf, pdf_to_images
 
 logger = logging.getLogger(__name__)
@@ -83,6 +85,22 @@ def _sent_as_pdf(file) -> bool:
 
 # ── POST /api/floorplans/upload ──────────────────────────────────────────────
 
+def _bytes_quota_refusal(market_id: str, adding: int) -> Optional[Tuple[Response, int]]:
+    """The 400 refusing ``adding`` bytes of floorplan when they would take the market's organization
+    past its limit, else None (T832). Nothing is read while the limits are off."""
+    if not UsageLimits.limits_on():
+        return None
+    context = MarketsApi.load_market_context(market_id)
+    organization = context.organization_dict if context else None
+    if not organization:
+        return None
+    sentence = UsageLimits.floorplan_bytes_refusal(
+        organization.get("name") or "",
+        lambda: bytes_held_for_markets(MarketsApi.organization_market_ids(organization["id"])),
+        adding)
+    return None if sentence is None else (jsonify({"error": sentence}), 400)
+
+
 @floorplans_bp.route("/upload", methods=["POST"])
 @login_required
 def upload_floorplan():
@@ -142,6 +160,10 @@ def upload_floorplan():
                 logger.info("Refused an unreadable PDF for market %s: %s", market_id, exc)
                 return jsonify({"error": Limits.unreadable_pdf(filename)}), 400
 
+            quota_refusal = _bytes_quota_refusal(market_id, sum(len(page) for page in page_images))
+            if quota_refusal:
+                return quota_refusal
+
             pages = []
             for i, page_bytes in enumerate(page_images):
                 page_filename = f"{filename}_page_{i + 1}.png"
@@ -156,6 +178,9 @@ def upload_floorplan():
             return jsonify({"pages": pages}), 201
 
         # ── Image path ─────────────────────────────────────────────────
+        quota_refusal = _bytes_quota_refusal(market_id, len(file_bytes))
+        if quota_refusal:
+            return quota_refusal
         gridfs_id = upload_image(file_bytes, filename, market_id)
         width, height = _get_image_dimensions(file_bytes)
         return jsonify({

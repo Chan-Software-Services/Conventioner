@@ -46,6 +46,7 @@ Absent means not approved, so an organization made by code that does not say oth
 `create_owned_market` in [`api/markets.py`](../../../back-end/api/markets.py) refuses a market in an organization that is not approved with 403 "Only approved organizations create markets." (`ONLY_APPROVED_CREATE_MARKETS`), after `organization_refusal`.
 It is the one door every market passes (`POST /markets` and `seed_test_markets.py`), so no route checks it again, and `create_market` does not change.
 Nothing else reads `approval`, so revoking leaves a market's uploads, imports and runs alone.
+Right after it, in the same function, the organization's market quota is asked ([usage limits](usage-limits.md), [what an organization may hold](../../business/rules/what-an-organization-may-hold.md)): an approved organization at its 50 markets is refused 400.
 
 `create_organization` in [`api/organizations.py`](../../../back-end/api/organizations.py) approves the organization in the same insert when its creator is a site admin (`created_by_site_admin`).
 [`seed_test_markets.py`](../../../back-end/seed_test_markets.py)'s `_test_organization` approves the organization it makes or finds (`operator`, `by` the operator's account), since an operator runs it on purpose.

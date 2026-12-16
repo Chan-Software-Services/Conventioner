@@ -41,6 +41,7 @@ import invitations as Invitations
 import organization_people as OrganizationPeople
 import review_team as ReviewTeam
 import sign_in_limits
+import usage_limits
 from api.floorplans import floorplans_bp
 from api.floorplans_placement import floorplans_placement_bp
 from api.floorplans_templates import floorplans_templates_bp
@@ -467,6 +468,7 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
         logger.critical("%s", message)
         raise PublicEndpointDefenseError(message)
 
+    usage_limits.warn_when_off()
     return PublicEndpointDefenses(
         signing_secret=secret,
         origins=origins,

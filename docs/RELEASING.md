@@ -341,7 +341,7 @@ It must never be set on a deployed environment, and a deployed host refuses it.
 
 ### A deployed host refuses local switches
 
-A back end that sees it is on a deployed host **refuses to start** with `ALLOW_INSECURE_LOCAL_DEV`, `DISABLE_CAPTCHA`, `DISABLE_EMAIL` or `DISCORD_FAKE` on (`true` or `1`), naming each and the variable that said the host is deployed, with every other problem the boot check found.
+A back end that sees it is on a deployed host **refuses to start** with `ALLOW_INSECURE_LOCAL_DEV`, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` or `DISABLE_USAGE_LIMITS` on (`true` or `1`), naming each and the variable that said the host is deployed, with every other problem the boot check found.
 It sees a deployed host by a variable only the platform sets, the first of `VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` and `AWS_LAMBDA_FUNCTION_NAME` that is set (`deployed_host` in [`back-end/utils/deployment.py`](../back-end/utils/deployment.py)), and uses it only to refuse, never to permit.
 So a variable set while debugging, or a `back-end/.env` that reached a deployment, cannot turn off the defenses above.
 Vercel exposes `VERCEL` and `VERCEL_ENV` to the runtime only while the back-end project's "Enable access to System Environment Variables" setting is ticked.

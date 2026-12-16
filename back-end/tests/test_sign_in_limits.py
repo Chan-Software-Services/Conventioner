@@ -91,12 +91,18 @@ def test_the_expiry_index_removes_a_counter_once_its_window_ends(sign_in_attempt
 def test_every_limit_fits_a_real_applicant():
     """A vendor who mistypes or asks again is never near a limit; a flood is."""
     for limit in sign_in_limits.LIMITS:
+        if limit.window == DAY:
+            # A day's cap on one caller is a ceiling on a flood, not a pace: it is far above what
+            # a person who asks again reaches in a day (T832).
+            assert limit.attempts >= 100
+            continue
         assert limit.attempts >= 5
         assert limit.window <= timedelta(hours=1)
 
 
 QUARTER = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
 
 
 def test_the_table_holds_every_limit_in_use_once():
@@ -134,6 +140,7 @@ def test_the_table_holds_every_limit_in_use_once():
         "sign-up:caller-address": (5, QUARTER),
         "sign-up:caller-address-hour": (10, HOUR),
         "sign-up:address-hour": (20, HOUR),
+        "sign-up:caller-day": (100, DAY),
         "invitation:inviter": (100, QUARTER),
         "invitation:address": (5, QUARTER),
     }
@@ -182,6 +189,12 @@ def test_taking_a_try_back_from_a_removed_counter_writes_nothing(sign_in_attempt
 def test_a_wait_is_said_in_whole_minutes_rounded_up():
     assert [wait_in_words(s) for s in (1, 60, 61, 120, 900)] == [
         "1 minute", "1 minute", "2 minutes", "2 minutes", "15 minutes",
+    ]
+
+
+def test_a_wait_past_two_hours_is_said_in_whole_hours_rounded_up():
+    assert [wait_in_words(s) for s in (3600, 3900, 7200, 7201, 12 * 3600, 86400)] == [
+        "60 minutes", "65 minutes", "120 minutes", "3 hours", "12 hours", "24 hours",
     ]
 
 

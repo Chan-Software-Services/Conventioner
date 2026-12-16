@@ -437,6 +437,10 @@ class FakeMarketsCollection:
         [self.doc] = docs
         return found
 
+    def count_documents(self, query):
+        """How many documents the filter matches, as the server counts them."""
+        return 0 if self.doc is None else int(mongo_matches(self.doc, query))
+
     def insert_one(self, document):
         self.inserted = document
         return SimpleNamespace(inserted_id="mongo-id")
@@ -475,6 +479,10 @@ class FakeSlugMarketsCollection:
         self.last_projection = projection
         matched = [copy.deepcopy(d) for d in self.docs if mongo_matches(d, query)]
         return iter([mongo_project(d, projection) for d in matched])
+
+    def count_documents(self, query):
+        """How many documents the filter matches, as the server counts them."""
+        return sum(1 for d in self.docs if mongo_matches(d, query))
 
     def update_one(self, query, update):
         self.last_update = update
@@ -1536,7 +1544,8 @@ class FakeGridFS:
         from bson import ObjectId
 
         file_id = ObjectId()
-        self.files[file_id] = {"data": data, "filename": filename, "metadata": metadata}
+        self.files[file_id] = {
+            "data": data, "filename": filename, "metadata": metadata, "length": len(data)}
         return file_id
 
     def find_one(self, file_filter):
@@ -1645,6 +1654,11 @@ class FakeOrganizations:
 
     def find_one(self, query, projection=None):
         return next(self.find(query, projection), None)
+
+    def count_documents(self, query):
+        """How many organizations the filter matches, as the server counts them."""
+        self.queries.append(query)
+        return sum(1 for doc in self.docs if mongo_matches(doc, query))
 
     def find(self, query, projection=None):
         self.queries.append(query)

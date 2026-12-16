@@ -40,4 +40,5 @@ One line per node, sorted by file name.
 - [Placements](placements.md) - the one writer of `assignmentObject`: four EDITOR doors, pins, the held seat, orphans, what a read shows
 - [The public map page](public-map-page.md) - `PublicMapView` and `components/publicmap/`, shown at `/<slug>` on the market page while the map is open: one sheet filling the window, the day, location, table and half in the query, the bubble at a desk and the card over the panel on a phone, the vendor search, the backdrop
 - [The public map](public-map.md) - `public_map.py`: the Public map card's settings, one gate beside the vendor page's, an allowlisted read and its image, `public_answers.py`'s cleaning
+- [Usage limits](usage-limits.md) - `usage_limits.py`: every number and sentence of what an organization or account may hold, how each is counted, the `DISABLE_USAGE_LIMITS` switch, the races and orphaned images accepted
 - [Vendor notes](vendor-notes.md) - `vendor_notes.py`: the organizer's note, the sheet's line and the handled mark, in a collection no applicant endpoint reads

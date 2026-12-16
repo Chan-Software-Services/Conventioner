@@ -29,6 +29,7 @@ import market_deletion as MarketDeletion
 import organization_approval as OrganizationApproval
 import organization_people as OrganizationPeople
 import site_admin as SiteAdmin
+import usage_limits as UsageLimits
 import phase_record as PhaseRecord
 import api.attendance as AttendanceApi
 import api.users as UsersApi
@@ -67,6 +68,15 @@ def judged_new_name(owner_id: str, name: Any) -> str:
     return trimmed
 
 
+def _organizations_owned_by(owner_id: str, except_id: Optional[str]) -> int:
+    """How many live organizations hold this account as an owner, not counting ``except_id``: the
+    one a retried claim is making, which the retry must not be refused for."""
+    query = {OrganizationPeople.people_key(owner_id): OrganizationRole.OWNER.value}
+    if except_id is not None:
+        query["id"] = {"$ne": except_id}
+    return organizations_collection.count_documents(live(query))
+
+
 def create_organization(owner_email: str, name: str, org_id: Optional[str] = None) -> str:
     """Create a new organization, refused when another of the owner's has the name.
 
@@ -81,6 +91,9 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         raise BadRequestError("Owner user not found")
     owner_id = owner.id
     _refuse_a_name_you_already_hold(owner_id, name)
+    refusal = UsageLimits.organizations_refusal(lambda: _organizations_owned_by(owner_id, org_id))
+    if refusal:
+        raise BadRequestError(refusal)
 
     fixed_id = org_id is not None
     org_id = org_id or str(uuid.uuid4())

@@ -49,6 +49,7 @@ Each limit, its count and its window, are in [users, and the one spelling of an 
   Once the hour is full, a count per address alone cannot tell the person's own request from those of the callers who filled it.
   Refusing the person then is the price of bounding one inbox's mail whoever asks, so it is accepted and not bounded further.
   The secret sign-ins above answer many callers with the human check; for the vendor's code request and the sign-up it is no way past a full hour, since they already ask it every time.
+- **A caller's day of sign-ups is bounded too**: 100 `/register` from one caller in a UTC day (`sign-up:caller-day`, [usage limits](../implementation/modules/usage-limits.md)), counted only when the quarter's own limit let the request through, far above a household and the ceiling of a script that makes accounts one after another; past it the answer is the sign-up's own 429, and its wait is told in hours once it is past two.
 - A vendor's own mistyped codes are bounded as before, 10 a quarter of an hour from one caller, and a code's own five tries are counted on the code as before.
 - Guesses at one address from many callers together are bounded by the human check, not by a count: a script past the address's fifty gets no further.
 - A right try is written twice more than before, its take-back from the pair and the address.

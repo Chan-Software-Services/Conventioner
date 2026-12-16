@@ -1,0 +1,85 @@
+---
+layer: implementation
+kind: module
+describes:
+  - back-end/api/floorplans.py#_bytes_quota_refusal
+  - back-end/api/markets.py#create_owned_market
+  - back-end/api/markets.py#organization_market_count
+  - back-end/api/markets.py#organization_market_ids
+  - back-end/api/organizations.py#_organizations_owned_by
+  - back-end/api/organizations.py#create_organization
+  - back-end/api/users.py#_SIGN_UP
+  - back-end/app.py#check_public_endpoint_defenses
+  - back-end/lookup_indexes.py
+  - back-end/services/gridfs_service.py#bytes_held_for_markets
+  - back-end/sign_in_limits.py#SIGN_UP_PER_CALLER_DAY
+  - back-end/tests/test_usage_limits.py
+  - back-end/usage_limits.py
+  - docker-compose.yml
+---
+
+# Usage limits
+
+What an organization or an account may hold ([the rule](../../business/rules/what-an-organization-may-hold.md)).
+[`usage_limits.py`](../../../back-end/usage_limits.py) holds every number and every sentence, so a route only asks and says what it is told.
+The module also holds the limits of a market's applications, the lengths of an answer and a note, and the daily caps on assignment runs and TypeSafe proposals, which the routes of those features call.
+
+## The table
+
+| Constant                           | Value       | Counts                                                                                                         | Asked by                                                                  |
+| ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `MARKETS_PER_ORGANIZATION`         | 50          | live markets of the organization, any phase (`organization_market_count`)                                      | `create_owned_market`, after the approval gate                            |
+| `ORGANIZATIONS_OWNED_PER_ACCOUNT`  | 10          | live organizations whose `people` holds the account as `owner` (`_organizations_owned_by`)                     | `create_organization`, after the name check                               |
+| `FLOORPLAN_BYTES_PER_ORGANIZATION` | 200,000,000 | the sum of `length` of `floorplan_images.files` whose `metadata.marketId` is a live market of the organization | the floorplan upload, before any image is stored                          |
+| `SIGN_UP_PER_CALLER_DAY`           | 100         | sign-ups from one caller in a UTC day, key `sign-up:caller-day`                                                | `sign_in_limits.MailBounds.caller_refusal`, after the quarter's own limit |
+
+The sign-up count lives in [`sign_in_limits.py`](../../../back-end/sign_in_limits.py)'s `LIMITS`, with the others, so it is bounded, pruned and tested as they are ([users and the one spelling of an address](../data/users-and-email.md)).
+
+## How a refusal is made
+
+Each `*_refusal` function answers the sentence to say, or `None` when the limit is met, and the route turns it into its answer: a 400 `BadRequestError` for a market and an organization, `{"error": ...}` with 400 for the floorplan route, which does not raise.
+A count is passed as a function, not a number, and is called only when `limits_on()`, so nothing is read while the quotas are off.
+A quota is a refusal at the count: `held() < limit` passes, so the 50th market is made and the 51st refused.
+A byte quota passes when `used + adding <= limit`, so an upload to exactly 200 MB passes.
+A floorplan PDF is checked as the sum of its pages, before the first page is stored, so a refused PDF leaves nothing behind.
+The sentence says whole megabytes, rounded down, with a thousands separator.
+
+## The switch
+
+`DISABLE_USAGE_LIMITS` turns the quotas and the daily caps off, so the E2E suite's many markets, uploads and runs are not counted.
+It is in `deployment.LOCAL_SWITCHES`: a deployed host refuses to boot with it set, and a local boot warns of it (`warn_when_off`, called from `check_public_endpoint_defenses`).
+Unlike `DISABLE_CAPTCHA` it is not gated by `ALLOW_INSECURE_LOCAL_DEV`, since it opens no way into an account.
+`docker-compose.yml` sets it to `true` unless the caller passes `DISABLE_USAGE_LIMITS=false`; [testing](../../TESTING.md) says how to start a stack with the limits on.
+The unit tests run with the limits on, since the conftest pops every local switch.
+The answer and note lengths and the sign-up day count do not follow the switch: they bound what one request carries, and the sign-up count is a sign-in limit.
+
+## How it is counted
+
+- Markets: `count_documents` on the organization's live markets, by `organization_id`, which `lookup_indexes.py` already indexes.
+- Organizations: `count_documents` on live organizations with `people.<account>` equal to `owner`.
+  `create_organization` leaves out the organization a retried claim is making, so a retry is not refused for itself.
+- Floorplan bytes: `organization_market_ids` lists the organization's live markets, and `bytes_held_for_markets` sums `length` over their images with one query on `metadata.marketId`.
+  The index on `floorplan_images.files` for that field is built with the lookup indexes ([lookup indexes](../data/lookup-indexes.md)).
+
+## Accepted
+
+- The races: a count is read, then the write follows, with no lock; two requests at the edge may both pass, once, by one.
+- An orphaned image counts: one uploaded and never attached to a layout holds its market's organization's bytes until the market is deleted, which removes every image by `metadata.marketId`.
+  An image with no `marketId` counts for nobody and is deleted by nobody.
+
+## Tests
+
+[`test_usage_limits.py`](../../../back-end/tests/test_usage_limits.py) covers the switch, each quota at and past its limit, the byte sum over two markets of one organization and none of another's, and the sign-up day count.
+It stores bytes directly, since one upload is capped at 4 MB.
+
+## Where it is kept
+
+- [`api/markets.py`](../../../back-end/api/markets.py): `create_owned_market` asks the market quota, `organization_market_count` counts and `organization_market_ids` lists the markets whose images are summed.
+- [`api/organizations.py`](../../../back-end/api/organizations.py): `create_organization` asks the organization quota and `_organizations_owned_by` counts.
+- [`api/floorplans.py`](../../../back-end/api/floorplans.py): `_bytes_quota_refusal` asks the byte quota before any image is stored.
+- [`services/gridfs_service.py`](../../../back-end/services/gridfs_service.py): `bytes_held_for_markets` sums the stored lengths.
+- [`api/users.py`](../../../back-end/api/users.py): `_SIGN_UP` gives the sign-up its day count.
+- [`app.py`](../../../back-end/app.py): `check_public_endpoint_defenses` warns at boot when the limits are off.
+- [`lookup_indexes.py`](../../../back-end/lookup_indexes.py): the index on `floorplan_images.files`.
+- [`docker-compose.yml`](../../../docker-compose.yml): the local stack's default for the switch.
+- [What an organization may hold](../../business/rules/what-an-organization-may-hold.md): the rule, in the organizer's terms.

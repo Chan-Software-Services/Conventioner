@@ -104,6 +104,7 @@ from assignment.made_from import assignment_rules, changed_since_run
 from placement_reasons import orphaned_pins, overridden_placements, unplaced_dates
 from db_config import get_database
 import services.gridfs_service as GridfsService
+import usage_limits as UsageLimits
 from tombstone import live, new_tombstone, tombstone_of
 from utils.email_address import normalized_email
 
@@ -1494,6 +1495,11 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     organization = OrgsApi.get_organization(data["organization_id"])
     if organization is not None and not OrganizationApproval.is_approved(organization):
         raise ForbiddenError(ONLY_APPROVED_CREATE_MARKETS)
+    if organization is not None:
+        quota_refusal = UsageLimits.markets_refusal(
+            organization.get("name") or "", lambda: organization_market_count(data["organization_id"]))
+        if quota_refusal:
+            raise BadRequestError(quota_refusal)
     _result, market_id = create_market(market, owner.email)
     # The market's own history starts empty; its creation is the organization's change.
     History.record_for_organization(
@@ -1502,6 +1508,19 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
         detail=lambda: History.changes({"name": None}, {"name": market.name}),
     )
     return market_id
+
+
+def organization_market_count(organization_id: str) -> int:
+    """How many live markets an organization holds, in any phase."""
+    return markets_collection.count_documents(live(market_doc_filter("organization_id", organization_id)))
+
+
+def organization_market_ids(organization_id: str) -> List[str]:
+    """The ids of the live markets an organization holds, in any phase."""
+    return [
+        market_doc_field(doc, "id")
+        for doc in markets_collection.find(
+            live(market_doc_filter("organization_id", organization_id)), market_doc_projection(("id",)))]
 
 
 def organization_refusal(user_email: str, organization_id: Optional[str]) -> Optional[str]:

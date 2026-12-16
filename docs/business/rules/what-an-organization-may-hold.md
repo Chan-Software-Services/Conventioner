@@ -1,0 +1,52 @@
+---
+layer: business
+kind: rule
+describes:
+  - back-end/usage_limits.py
+---
+
+# What an organization may hold
+
+An organization holds at most 50 live markets, in any phase, and an account owns at most 10 live organizations.
+An organization stores at most 200 MB of floorplan images over its live markets, a megabyte being a million bytes.
+One caller makes at most 100 accounts in a UTC day.
+Each limit refuses with one sentence, and what was refused is not written.
+
+## Why
+
+Anyone with a verified address may make an organization, and an approved one may then make markets, upload floorplans and run the paid assignment and TypeSafe calls.
+Without a ceiling one account, or one script, could fill Conventioner's one database for every club.
+The limits sit far above a club's real use, so no organizer meets one, and below what a script reaches.
+[Only an approved organization creates markets](only-an-approved-organization-creates-markets.md) keeps strangers out; these keep an approved organization, and an account, bounded.
+
+## The limits
+
+| What is limited                               | Limit  | How it is refused                                                                                                                                         |
+| --------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live markets of an organization, in any phase | 50     | 400, "{organization} holds 50 markets, the most an organization may hold. Delete a market it no longer needs to make room."                               |
+| Live organizations an account owns            | 10     | 400, "You own 10 organizations, the most one account may own. Delete one you no longer need to make room."                                                |
+| Floorplan bytes of an organization's markets  | 200 MB | 400, "{organization}'s floorplans take {used} MB of the 200 MB an organization may store. Remove a floorplan it no longer needs, or send a smaller file." |
+| Sign-ups from one caller in a UTC day         | 100    | the sign-up's own "too many" answer, 429 with `Retry-After`                                                                                               |
+
+The 51st market, the 11th organization and an upload that takes the total past 200 MB are refused; the 50th, the 10th and an upload to exactly 200 MB are let through.
+A market or an organization that is deleted stops counting at once, so deleting one makes room.
+Only organizations the account owns count towards its 10: one it is merely a member of does not.
+A market's floorplan images count while the market is live, and stop counting when it is deleted, which deletes them.
+
+## What stays unlimited
+
+The limits count what a person keeps, never what a person does in a market: a club with 50 markets may run them all at once.
+Revoking an approval does not lower what an organization already holds; it only stops new markets.
+
+## Accepted
+
+- Two requests at a limit's edge may both pass, once, by one: the count is read and the write follows with no lock between.
+  The limits stop a script, not a person at the edge.
+- An image uploaded and never attached to a layout counts against its market's organization until the market is deleted.
+  An image with no market counts for nobody and is deleted by nobody.
+
+## Where it is kept
+
+- [Usage limits](../../implementation/modules/usage-limits.md): the numbers, the sentences, how each is counted and the switch that turns the quotas off locally.
+- [Organization approval](../../implementation/modules/organization-approval.md): the gate these sit beside.
+- [`usage_limits.py`](../../../back-end/usage_limits.py), which holds every number and every sentence.
