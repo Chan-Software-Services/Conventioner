@@ -72,7 +72,7 @@ One document is one token: `{_id, connection_id, kind, scopes, expires_at, rotat
 A process that cannot build any of the four logs the error's class and code and refuses to start, as for the request's.
 The token check and the refresh exchange refuse a token past `expires_at` whether or not the index has removed it yet, though presenting an expired, rotated refresh token or revoking an expired token still ends its connection.
 
-**What ends a connection** is `store.end` (Disconnect, for one's own only), `store.end_all(user_id)` (Sign out everywhere, a password reset and deleting the account, beside `organizer_sessions.end_all`), a refresh token revoked or replayed, a code presented twice, and the TTL.
+**What ends a connection** is `store.end` (Disconnect, for one's own only), `store.end_all(user_id)` (Sign out everywhere, a password reset and deleting the account, beside `organizer_sessions.end_all`), a refresh token revoked or replayed, a code presented twice within `REQUEST_LIFETIME` (ten minutes) of the allow, and the TTL.
 A login id replaced by any means ends every connection of the account at the next token check, even where `end_all` was not called.
 
 ## `client_documents`
