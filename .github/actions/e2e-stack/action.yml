@@ -1,8 +1,8 @@
 name: Start the e2e stack
 description: >-
-  Installs Playwright's Chromium and the system packages it needs, builds or restores the stack's
-  images, starts the stack and seeds it, for a job that runs Playwright on one runner; with
-  `start: "false"`, only restores-or-makes the browser's, the packages' and the images' caches, for
+  Points Docker at a mirror of Docker Hub, installs Playwright's Chromium and the system packages it
+  needs, builds or restores the stack's images, starts the stack and seeds it, for a job that runs
+  Playwright on one runner; with `start: "false"`, only restores-or-makes the browser's, the packages' and the images' caches, for
   the warm-caches job. The job checks the repository out and runs the front-end-deps action first,
   which says why front-end/node_modules must be there before the stack starts. Browsers, packages
   and images come from GitHub's cache when an earlier run left them, keyed on what decides them: the
@@ -30,6 +30,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # Before any pull or build: Docker Hub counts an anonymous pull against the runner's shared
+    # address and answered a whole run's pulls with 429, so the daemon asks a mirror first
+    # (scripts/use-docker-hub-mirror.sh).
+    - name: Pull Docker Hub's images through a mirror
+      shell: bash
+      run: scripts/use-docker-hub-mirror.sh
     - name: Playwright's version
       id: playwright
       shell: bash
@@ -136,17 +142,23 @@ runs:
         path: ${{ runner.temp }}/e2e-images
         key: ${{ steps.images-cache.outputs.cache-primary-key }}
 
-    # A transient Docker Hub 500 on one of the stack's registry images once failed one shard
+    # A transient registry 500 on one of the stack's registry images once failed one shard
     # outright. Retry only that pull, so a stack that genuinely fails to start fails the job at once.
+    # A pull Docker Hub itself still refuses for its anonymous limit says so, since the mirror
+    # answers first and sends Docker Hub only what it lacks.
     - name: Pull the stack's registry images
       if: inputs.start == 'true'
       shell: bash
       run: |
+        log="$RUNNER_TEMP/registry-pull.log"
         for attempt in 1 2 3 4 5 6; do
-          docker compose pull mongodb mongo-express && exit 0
+          docker compose pull mongodb mongo-express 2>&1 | tee "$log" && exit 0
           echo "docker compose pull failed (attempt $attempt of 6); retrying" >&2
           sleep 10
         done
+        if grep -qiE 'toomanyrequests|429' "$log"; then
+          echo "::error::Docker Hub refused a pull for its limit on anonymous pulls (429 Too Many Requests): the mirror did not have the image, so the daemon asked Docker Hub itself. Nothing is wrong with the change."
+        fi
         exit 1
     - name: Start the stack
       if: inputs.start == 'true'
