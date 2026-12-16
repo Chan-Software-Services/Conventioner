@@ -12,6 +12,8 @@ import connected_apps.client_documents as ClientDocuments
 import connected_apps.config as ConnectedAppsConfig
 import connected_apps.store as ConnectedAppStore
 import connected_apps.consent as ConnectedAppConsent
+import connected_apps.in_process as ConnectedAppsInProcess
+import connected_apps.tools as ConnectedAppTools
 from connected_apps.routes import connected_apps_bp
 import api.organizations as OrgsApi
 import api.site_admin_organizations as SiteAdminOrganizations
@@ -686,6 +688,7 @@ app.register_blueprint(floorplans_placement_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_templates_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_save_bp, url_prefix="/floorplans")
 app.register_blueprint(connected_apps_bp)
+ConnectedAppsInProcess.bind(app)
 
 
 # The health check's own bound on its ping, the same as every client's server selection.
@@ -727,9 +730,27 @@ def healthz() -> Response:
 # users
 
 @login_manager.user_loader
-def get_user(sign_in: str) -> Any:
+def a_legacy_remembered_account(sign_in: str) -> Any:
     return UsersApi.signed_in_account(sign_in)
 
+
+@login_manager.request_loader
+def a_request_loader(flask_request) -> Any:
+    """The account a connected app's tool acts as, for an in-process request alone.
+
+    Flask-Login asks it only when a request has no session and no remember cookie, which is what an
+    in-process request is. The connection is in a WSGI environ key only this process can set
+    (``connected_apps.in_process``), and is honoured only for a ``(method, rule)`` some row of the tool
+    table lists, so a route outside the table answers 401 whatever is in the environ.
+    """
+    connection = flask_request.environ.get(ConnectedAppsInProcess.CONNECTED_APP_KEY)
+    if connection is None or flask_request.url_rule is None:
+        return None
+    if (flask_request.method, flask_request.url_rule.rule) not in ConnectedAppTools.the_routes_a_tool_may_ask():
+        return None
+    History.connected_app.set({
+        "app": connection["client_name"], "connection": connection["connection_id"]})
+    return UsersApi.get_user_by_id(connection["user_id"])
 
 
 @app.route('/login', methods=['POST'])
