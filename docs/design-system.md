@@ -218,6 +218,7 @@ Some organizer places lift the desktop floor too, by `meta.fitsAPhone`, each wit
 - the Assignments page, where the vendor drawer's "Change assignment" at the door leads ([placements](implementation/modules/placements.md)) (T142);
 - Vendors, with the [vendor drawer](business/flows/vendor-drawer.md), Update info and the payment dialogs, where a vendor is looked up, paid and corrected from the door ([vendors](business/flows/vendors.md)) (T180);
 - Payments, where who still owes is read on market day ([payments](business/flows/payments.md)) (T180);
+- Requests, where every vendor's request is read and marked handled at the door ([read and mark every vendor's request](business/flows/vendors.md#j21-read-and-mark-every-vendors-request)) (T874);
 - Attendance, the door on market day ([attendance and the door](implementation/modules/attendance-and-door.md#sharp-edges));
 - the Tools tab, where an organizer may connect Discord from a phone (Daniel, T113);
 - Stats, where how the day stands is read at the market ([the market's statistics](business/flows/stats.md)) (T180);
@@ -899,6 +900,7 @@ The list holds these states, one a line, each beside the state it is most like, 
 - the phase rail at 390 in every phase the seed holds, both intake paths among them
 - `/markets` and the Assignments page with their dialogs at 390
 - Vendors and Payments with their dialogs and drawers at 390, Payments priced and unpriced
+- Requests, with requests, none asked and read only, at 390
 - the vendor drawer at the door on each of its tabs at 390
 - Attendance as a map, a shared table in halves, at the door's three sizes (T422)
 - an Editor's Update info with its essential questions locked

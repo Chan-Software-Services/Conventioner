@@ -166,6 +166,14 @@ const router = createRouter({
       // does.
       meta: { fitsAPhone: true },
     },
+    // Every vendor's request in one list, handled or not (T874).
+    {
+      path: '/markets/:marketId/requests',
+      name: 'market-requests',
+      component: () => import('@/views/RequestsView.vue'),
+      // A request is dealt with at the door on market day, so it fits a phone, as the door does.
+      meta: { fitsAPhone: true },
+    },
     {
       path: '/markets/:marketId/attendance',
       name: 'attendance-status',

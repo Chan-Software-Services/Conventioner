@@ -221,6 +221,33 @@ Covered by:
 - `lists-at-scale.spec.ts`, "The role report's dialog" (a run over 120 at 1280 and 390: 50 of 121 in their groups, the next 50 taking the focus, a vendor found by name and by address, the words gone with the dialog)
 - `theRoleReportAtScale.test.ts`
 
+## J21. Read and mark every vendor's request
+
+**Status:** Works (T874, `the-requests-page.spec.ts`).
+**Who:** anyone who can read the market reads the list; an Editor and up marks a request handled or takes the mark back, the bar every market write has ([what each role may do](../rules/what-each-role-may-do.md)), and no role may on an archived market ([an archived market is read-only](../rules/an-archived-market-is-read-only.md)).
+**Where they start:** the Requests page, the Assignment tab's fifth page, at `/markets/:marketId/requests`.
+**Serves:** [Reviewing applications as a team](../intents/reviewing-applications-as-a-team.md) and [The door on market day](../intents/the-door-on-market-day.md).
+
+A vendor's request, their answer to "Anything else you need from us?", is otherwise read one vendor at a time: in the vendor drawer, on the review card and on the door's roster ([vendor notes](../rules/vendor-notes.md)).
+The Requests page ([`RequestsView.vue`](../../../front-end/src/views/RequestsView.vue)) lists every vendor who asked, so the organizer working a market reads them all in one place.
+It fits a phone, as the pages read at the door do.
+
+1. The page opens on every request of the market, the outstanding first under "Outstanding", the handled ones under "Handled", each group by the vendors' names (`requestRows` in [`marketRequests.ts`](../../../front-end/src/utils/marketRequests.ts)).
+   Two chips count them, "N outstanding" and "N handled".
+2. Each row says who asked, the vendor's name over their address, which opens the vendor's drawer, as it does on Vendors; what they asked; the organizer's note on them, with who wrote it and when, if there is one; and whether it was handled, and by whom and when.
+3. "Mark handled" marks a request, and "Take back" clears the mark: each is written, then the notes are read again, so the row moves between the groups and the count changes, and a reload shows the same.
+   A failed write says so under the counts and leaves the row where it was.
+4. A Viewer, and anyone on an archived market, read the same list with no button, under the sentence the server refuses the action with.
+5. A market whose vendors asked for nothing says "No vendor has asked for anything." and what a request is.
+
+Covered by:
+
+- `marketRequests.test.ts`
+- `the-requests-page.spec.ts` (the order and what each row holds, a mark made and taken back each surviving a reload, a name opening the drawer, an empty market, an archived market and a Viewer offered no mark)
+
+The screen sweeps walk "the requests", "the requests, none asked" and "the requests, read only".
+Where the list and the mark are kept: [vendor notes](../../implementation/modules/vendor-notes.md).
+
 ## Superseded
 
 - The page was to list only the vendors the run places, a rejected applicant leaving it, so that it and the Assignments page counted the same people by construction (wayfinding/claims-and-room/04, E26/F05/S04).

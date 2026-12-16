@@ -310,6 +310,15 @@ export const SCREENS_EDITOR = {
 };
 
 /**
+ * A Viewer on `rules` and nothing else, who reads a market's requests but may not mark one handled
+ * (T874, "what each role may do"); fixture data.
+ */
+export const SCREENS_VIEWER = {
+  email: 'e2e-screens-viewer@example.com',
+  password: 'e2epassword123',
+};
+
+/**
  * Someone with no market and no organization, invited to `big` as an Editor and to `organization`
  * as a member (T538), neither answered, so the Invitations page draws two rows with long names and
  * the Markets list says two wait; fixture data.
@@ -835,6 +844,8 @@ export async function seedTheScreens(
   await walk(api, backend, email, rules.marketId, UP_TO_ASSIGNMENT);
   await assignAndPublish(api, backend, email, rules.marketId);
   await checkInHalfOfTheFirstDay(api, backend, rules.marketId, email);
+  ensureVerifiedUser(SCREENS_VIEWER.email, SCREENS_VIEWER.password);
+  await grantMarketRole(api, rules.marketId, SCREENS_VIEWER, 'viewer');
 
   const planned = plan(two);
   const longSection = await createMarket(api, backend, email, uniqueMarketName('Long Section'), {

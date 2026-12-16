@@ -23,6 +23,7 @@ describe('the places that fit a phone', () => {
     ['the Assignments page', `${MARKET}/assignments`],
     ['Vendors', `${MARKET}/vendors`],
     ['Payments', `${MARKET}/payments`],
+    ['Requests', `${MARKET}/requests`],
     ['the Applications page', `${MARKET}/applications`],
     ['Stats', `${MARKET}/stats`],
     ['the Discord return page', '/discord/connected'],

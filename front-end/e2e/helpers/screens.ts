@@ -22,6 +22,7 @@ import {
   LATER_IMPORT,
   SCREENS_EDITOR,
   SCREENS_INVITEE,
+  SCREENS_VIEWER,
   type TheScreensSeed,
 } from './seedTheScreens';
 import { settle } from './settle';
@@ -65,6 +66,7 @@ const PUBLIC = [DESKTOP, PHONE];
  * - Invitations (T538), answered from the email on whatever is to hand;
  * - Vendors (T180), with its drawer and dialogs, so a vendor is looked up and corrected at the door;
  * - Payments (T180), so who still owes is read at the door;
+ * - Requests (T874), so a vendor's request is read and marked handled at the door;
  * - the Applications page (T180), the one page of Market Setup's view that fits, both its views,
  *   its drawer and dialogs, so a late application is decided, the review dealt and a vendor's
  *   answer corrected from a phone;
@@ -80,6 +82,7 @@ const FITS_A_PHONE = [DESKTOP, LAPTOP, PHONE];
 export type Who =
   | 'organizer'
   | 'editor'
+  | 'viewer'
   | 'no organization'
   | 'approved newcomer'
   | 'invitee'
@@ -137,6 +140,67 @@ function manageOrgAt(...args: Parameters<typeof at>) {
   return async (page: Page, seed: TheScreensSeed) => {
     await open(page, seed);
     await new OrganizationsPage(page).waitForPeopleRead();
+  };
+}
+
+/**
+ * Five requests on `market`'s first vendors (T874), as the vendors' answers to "Anything else you
+ * need from us?": two handled, two with the organizer's note, one of them long, so the Requests
+ * page is walked with every kind of row. Written straight to the database, as no seed script writes
+ * a request, and the same values each time: every sweep file opens it, and none changes it.
+ */
+function askedForSomething(market: keyof TheScreensSeed, seed: TheScreensSeed): void {
+  const marketId = (seed[market] as { marketId: string }).marketId;
+  const asks = [
+    ['An extra chair, please. My back is not what it was.', null, null],
+    [
+      'Could we have a table near an outlet? I run a small fridge for cold drinks.',
+      'handled',
+      null,
+    ],
+    [
+      'I sell candles and need to be out of direct sun, and the corner the map shows me is in it. ' +
+        'If a shaded spot opens up in the first week, please move me there, and tell me by email ' +
+        'before the market so I can bring the right display.',
+      null,
+      'Asked twice. Try the north wall.',
+    ],
+    ['Parking close to the hall, I carry heavy crates.', 'handled', 'Pass left at the side door.'],
+    ['Can my daughter sit with me on Saturday?', null, null],
+  ] as const;
+  const script = asks
+    .map(([request, handled, note], i) => {
+      const email = `${market}${i}@example.com`;
+      const notes = {
+        ...(handled
+          ? {
+              request_handled_at: `2026-12-1${i}T15:30:00.000+00:00`,
+              request_handled_by: TEST_USER.email,
+            }
+          : { request_handled_at: null, request_handled_by: null }),
+        note: note ?? '',
+        note_edited_by: note ? TEST_USER.email : null,
+        note_edited_at: note ? `2026-12-0${i + 1}T09:15:00.000+00:00` : null,
+      };
+      return (
+        `db.applications.updateOne({market_id:${JSON.stringify(marketId)},` +
+        `applicant_email:${JSON.stringify(email)}},` +
+        `{$set:{"form_data.essential_request":${JSON.stringify(request)}}});` +
+        `db.vendor_notes.updateOne({market_id:${JSON.stringify(marketId)},` +
+        `vendor_email:${JSON.stringify(email)}},{$set:${JSON.stringify(notes)}},{upsert:true});`
+      );
+    })
+    .join('');
+  mongoEval(script);
+}
+
+/** `market`'s Requests page, once its vendors have asked for something (`askedForSomething`). */
+function requestsOf(market: keyof TheScreensSeed) {
+  return async (page: Page, seed: TheScreensSeed) => {
+    askedForSomething(market, seed);
+    await at(screen(market, 'requests'), 'market-requests-row')(page, seed);
+    // The names are a read of their own: wait for the first row's, so no row is drawn twice.
+    await visible(page, 'vendor-identity-name');
   };
 }
 
@@ -1508,6 +1572,28 @@ export const SCREEN_GROUPS = {
       open: at(screen('big', 'payments'), 'payments-row', ['payments-row-open', 'payment-tab']),
     },
     {
+      // Every vendor's request in one list (T874): the outstanding first, each with its note, and
+      // the handled ones below, with who handled them.
+      name: 'the requests',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: requestsOf('rules'),
+    },
+    {
+      // A market whose vendors asked for nothing says so, and says what a request is.
+      name: 'the requests, none asked',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(screen('assignment', 'requests'), 'market-requests-empty'),
+    },
+    {
+      // The same list for a Viewer (T874): the sentence that says why, and no mark to press.
+      name: 'the requests, read only',
+      who: 'viewer',
+      sizes: FITS_A_PHONE,
+      open: requestsOf('rules'),
+    },
+    {
       name: 'the attendance',
       who: 'organizer',
       sizes: FITS_A_PHONE,
@@ -2389,6 +2475,7 @@ export async function signIn(page: Page, who: Who, seed: TheScreensSeed): Promis
   const user = {
     organizer: TEST_USER,
     editor: SCREENS_EDITOR,
+    viewer: SCREENS_VIEWER,
     'no organization': NO_ORG_USER,
     invitee: SCREENS_INVITEE,
     club: seed.approvalClub,

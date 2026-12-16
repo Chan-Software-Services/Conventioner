@@ -7,7 +7,9 @@ describes:
   - back-end/app.py#save_vendor_note
   - back-end/vendor_notes.py
   - front-end/src/components/VendorNotes.vue
+  - front-end/src/utils/marketRequests.ts
   - front-end/src/utils/vendorNotes.ts
+  - front-end/src/views/RequestsView.vue
 sources:
   - wayfinding/what-to-show-and-when/03
   - E31/F04
@@ -35,6 +37,9 @@ The read joins each vendor's request in from their application, so the screens g
 
 On the front end, [`front-end/src/utils/vendorNotes.ts`](../../../front-end/src/utils/vendorNotes.ts) reads a market's notes as a page opens on it and re-reads after every write, never patching, as every market write does.
 The read is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), so a page moved to another market drops the last market's notes in the same tick, and an answer for the market left never lands on this market's rows, where a vendor who sells at both would carry the other market's note (T421).
+[`front-end/src/views/RequestsView.vue`](../../../front-end/src/views/RequestsView.vue), the Assignment tab's Requests page, lists every vendor's request on the market in one place, outstanding first (`requestRows` in [`marketRequests.ts`](../../../front-end/src/utils/marketRequests.ts)), and marks one handled or takes the mark back through `markRequestHandled` and a re-read of the notes ([read and mark every vendor's request](../../business/flows/vendors.md#j21-read-and-mark-every-vendors-request)).
+It draws the list once both the notes and the vendors' names have answered, which `useVendorNotes` says by `settled`, and a failed read by `failure`; every other page draws beside the notes and never waits.
+It offers the mark on the table's "Write vendor notes" answer (`mayTake`), so a Viewer and an archived market see the list with no button.
 [`front-end/src/components/VendorNotes.vue`](../../../front-end/src/components/VendorNotes.vue) is the one disclosure every page draws, its summary marked when anything is inside and at least `--target-min` each way, a thumb's 44px on a phone.
 
 ## Sharp edges
@@ -50,7 +55,7 @@ Applicant endpoints return the application, and a field on it would leak by bein
 **A page that cannot read the notes still does its job.**
 Notes are beside a page's work, never its subject, so a failed first read shows the page without them, and a failed re-read keeps the notes last read.
 
-`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
+`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled, and `front-end/e2e/the-requests-page.spec.ts` holds the Requests page.
 
 **A note that changes, and a handled mark that changes, record into [the market's history](../data/history.md)** (`note`, `request_handled`) with the value each replaced, which `write_note` and `mark_request_handled` return; an import's sheet lines record nothing of their own, as part of the import's one entry.
 

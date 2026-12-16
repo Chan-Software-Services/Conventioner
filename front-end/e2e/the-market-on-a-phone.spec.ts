@@ -913,6 +913,7 @@ test.describe('between a phone and a desk', () => {
         'assignments',
         'vendors',
         'payments',
+        'requests',
         'applications',
         'stats',
       ] as const) {

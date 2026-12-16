@@ -3,7 +3,8 @@
  * The pages of the open tab, when it has more than one (E22/F04/S03).
  *
  * Only the Assignment tab does: Settings (the rules and the run), Assignments (the assignment by
- * table), Vendors (the assignment by vendor) and Payments (the money it is owed, E44/F02/S01), named
+ * table), Vendors (the assignment by vendor), Payments (the money it is owed, E44/F02/S01) and
+ * Requests (every vendor's request, T874), named
  * for what they hold (E38/F08/S01): the first two read "Assignment" and "Result" until the
  * 2026-10-29 walk. The row sits under the rail and is
  * pinned with the frame. The dot marks the page the market is worked on in its phase, as the bar's
@@ -90,9 +91,10 @@ function linkTo(marketId: string, page: MarketPage) {
    The row scrolls away with the rail there (the market frame). Each link stays one whole line: the
    fourth page ran past the card at 390 and squeezed Assignments onto two lines (E44/F02/S01). So
    the links touch, and each label stands on the phone's 16px gutter with its pill reaching into
-   it, which fits all four at 390; a narrower phone scrolls the row sideways inside itself, as the
-   bar's tabs do, never the page, its `ScrollBox` shading the end with more beyond it. The row's own
-   padding keeps a link's halo inside the scroller.
+   it, which fits four at 390. The fifth, Requests (T874), would run past the card there, and a
+   link out of the row's view is a halo cut off by its scroller (the layout sweep), so on a phone
+   the links wrap onto a second line instead, each still one whole line and a thumb's target; the
+   row's own padding keeps a link's halo inside it.
    Only on a screen that fits a phone (the frame's `market-fits-a-phone`): one that keeps the desktop
    floor is a desk's layout in a phone's window, and its labels stay on the page's desk inset. */
 @media (width <= 640px) {
@@ -101,6 +103,7 @@ function linkTo(marketId: string, page: MarketPage) {
   }
 
   .market-fits-a-phone .market-pages-links {
+    flex-wrap: wrap;
     gap: 0;
     padding: var(--space-2);
   }

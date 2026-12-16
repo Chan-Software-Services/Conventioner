@@ -61,7 +61,19 @@ export function useVendorNotes(marketId: Ref<string>) {
     return notes.value[email.trim().toLowerCase()];
   }
 
-  return { notes, load, entryFor };
+  /**
+   * Whether the read has answered or failed: a page that is about the notes (Requests, T874) waits
+   * for it before it says there is nothing, where the others draw beside them and never wait.
+   */
+  const settled = computed(() => read.phase.value !== 'loading' && read.phase.value !== 'empty');
+  /** The sentence for a failed read, or none. */
+  const failure = computed(() =>
+    read.phase.value === 'failed' || read.phase.value === 'refresh_failed'
+      ? read.sentence.value
+      : '',
+  );
+
+  return { notes, load, entryFor, settled, failure };
 }
 
 /** Replace the organizer's note on one vendor. */

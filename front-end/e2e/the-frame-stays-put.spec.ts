@@ -246,9 +246,17 @@ test.describe('The frame stays put', () => {
         ...['setup', 'form', 'applications', 'settings'].map((tab) =>
           marketSetupPath(marketId, tab),
         ),
-        ...(['assignments', 'attendance', 'vendors', 'payments', 'tools', 'stats'] as const).map(
-          (s) => marketScreenPath(marketId, s),
-        ),
+        ...(
+          [
+            'assignments',
+            'attendance',
+            'vendors',
+            'payments',
+            'requests',
+            'tools',
+            'stats',
+          ] as const
+        ).map((s) => marketScreenPath(marketId, s)),
       ];
       await page.setViewportSize(size);
       for (const path of screens) {
@@ -285,9 +293,9 @@ test.describe('The frame stays put', () => {
     const screens = [
       marketSetupPath(marketId, 'setup'),
       marketSetupPath(marketId, 'settings'),
-      ...(['assignments', 'attendance', 'vendors', 'payments', 'tools', 'stats'] as const).map(
-        (s) => marketScreenPath(marketId, s),
-      ),
+      ...(
+        ['assignments', 'attendance', 'vendors', 'payments', 'requests', 'tools', 'stats'] as const
+      ).map((s) => marketScreenPath(marketId, s)),
     ];
     for (const size of [
       { width: 1920, height: 1080 },

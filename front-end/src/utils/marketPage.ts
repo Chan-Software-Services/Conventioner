@@ -4,9 +4,9 @@
  * Every market page has its own address, and the market's bar - rendered once, by `MarketFrame` -
  * reaches every one of them the same way. The bar carries Market Setup, Application Form,
  * Applications, Assignment, Attendance, Tools and Stats in every phase. The Assignment tab holds
- * four pages: Settings (the rules and the run), Assignments (the assignment by table, read and
- * changed), Vendors (the assignment by vendor) and Payments (the money the assignment is owed,
- * E44/F02/S01); the first two were Assignment and Result until E38/F08/S01. Import and a
+ * five pages: Settings (the rules and the run), Assignments (the assignment by table, read and
+ * changed), Vendors (the assignment by vendor), Payments (the money the assignment is owed,
+ * E44/F02/S01) and Requests (every vendor's request in one list, T874); the first two were Assignment and Result until E38/F08/S01. Import and a
  * location's layout (T257) are flows entered from a tab rather than places to go, so they stand
  * under that tab.
  *
@@ -24,6 +24,7 @@ export type MarketPage =
   | 'assignments'
   | 'vendors'
   | 'payments'
+  | 'requests'
   | 'attendance'
   | 'tools'
   | 'stats';
@@ -42,6 +43,7 @@ export const MARKET_PAGES: MarketPage[] = [
   'assignments',
   'vendors',
   'payments',
+  'requests',
   'attendance',
   'tools',
   'stats',
@@ -96,7 +98,7 @@ export const TAB_PAGES: Record<MarketTab, MarketPage[]> = {
   setup: ['setup'],
   form: ['form'],
   applications: ['applications'],
-  assignment: ['settings', 'assignments', 'vendors', 'payments'],
+  assignment: ['settings', 'assignments', 'vendors', 'payments', 'requests'],
   attendance: ['attendance'],
   tools: ['tools'],
   stats: ['stats'],
@@ -120,6 +122,7 @@ export const PAGE_LABELS: Record<MarketPage, string> = {
   assignments: 'Assignments',
   vendors: 'Vendors',
   payments: 'Payments',
+  requests: 'Requests',
   attendance: 'Attendance',
   tools: 'Tools',
   stats: 'Stats',
@@ -173,6 +176,8 @@ export function pageOfRoute(
       return 'vendors';
     case 'market-payments':
       return 'payments';
+    case 'market-requests':
+      return 'requests';
     case 'attendance-status':
       return 'attendance';
     case 'market-tools':

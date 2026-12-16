@@ -235,6 +235,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a review divided between the organizer and a Viewer (the organizer's share all decided)
   - every reviewer, verdict giver and follow-up owner it writes on an application carries their user's id, as the server writes them: the organizer's id from `loginViaApi`, the Viewer's read from their stored account
   - 36 vendors over four dates and three sections, they and the priced market's applications spread over 19 days ending on the seed's day, most in a late rush, so the sweep draws Stats' chart over time at size (T201)
+  - `SCREENS_VIEWER` a Viewer on the priced market, so the Requests page's read-only state signs in as `'viewer'` and is offered no mark (T874); the requests themselves are written by the state's own open (`askedForSomething` in `screens.ts`), as no seed writes one
   - `SCREENS_EDITOR` an Editor on that market, so a `SCREENS` state signed in as `'editor'` reads Update info with the answers the assignment reads locked
   - settled rules, on a priced market, so Payments draws the market's money and its tables by tier and by date (T180)
   - a section of 24 tables on a market in Assignment, past the Assignments page's fold of 20, so a sweep walks a section unfolded (T223)
