@@ -49,8 +49,8 @@ Revoking an approval does not lower what an organization already holds; it only 
 
 ## Accepted
 
-- A concurrent burst of N requests at a quota's edge may all pass, leaving the limit plus N - 1: the count is read and the write follows with no lock between.
-  A quota bounds one account only up to its concurrency; the two daily caps count atomically and hold exactly.
+- A burst of requests at the edge of a quota is let through only up to the limit, never past it, however many arrive at once: each write takes a place first ([how](../../implementation/modules/usage-limits.md#a-quota-holds-exactly-under-a-burst)).
+  The cost is that a request next to one that fails may be told the quota is full when a retry would pass.
 - An image uploaded and never attached to a layout counts against its market's organization until the market is deleted.
   An image with no market counts for nobody and is deleted by nobody.
 

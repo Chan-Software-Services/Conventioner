@@ -2,7 +2,7 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/api/floorplans.py#_bytes_quota_refusal
+  - back-end/api/floorplans.py#_within_the_bytes_quota
   - back-end/api/markets.py#assignment_run_refusal
   - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#organization_market_count
@@ -11,11 +11,13 @@ describes:
   - back-end/api/organizations.py#create_organization
   - back-end/api/users.py#_SIGN_UP
   - back-end/app.py#check_public_endpoint_defenses
+  - back-end/application_status.py#_holding_a_place_for
   - back-end/application_status.py#_refuse_past_the_limit
   - back-end/csv_proposal.py#_ask_typesafe
   - back-end/lookup_indexes.py
   - back-end/services/gridfs_service.py#bytes_held_for_markets
   - back-end/sign_in_limits.py#SIGN_UP_PER_CALLER_DAY
+  - back-end/tests/real_mongo/test_the_quotas_hold_under_a_burst.py
   - back-end/tests/test_answer_and_note_lengths.py
   - back-end/tests/test_applications_per_market.py
   - back-end/tests/test_daily_caps.py
@@ -90,17 +92,34 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
 - Floorplan bytes: `organization_market_ids` lists the organization's live markets, and `bytes_held_for_markets` sums `length` over their images with one query on `metadata.marketId`.
   The index on `floorplan_images.files` for that field is built with the lookup indexes ([lookup indexes](../data/lookup-indexes.md)).
 - Applications: `count_applications_for_market` on the market, which the applications' lookup indexes already serve.
-  `_refuse_past_the_limit` in `application_status.py` asks it from `_upsert`, the one door of every new application, so the vendor's first save, an import row and an added vendor are all met by it: the refusal is a `MarketFull`, a 409 `ConflictError`, and an application the market already holds still saves.
+  `_refuse_past_the_limit` in `application_status.py` asks it from `_upsert`, the one door of every new application, under a place from `_holding_a_place_for`, so the vendor's first save, an import row and an added vendor are all met by it: the refusal is a `MarketFull`, a 409 `ConflictError`, and an application the market already holds still saves.
   The import asks `import_refusal` once for the file, with the number of addresses it would add (new, distinct, from rows that are not refused), and a file that would pass the limit is refused 400 before the mapping or any row is written.
   A market that fills mid-import skips each later new row with the same sentence, and the rows already written stay.
 - Answers and notes: `answer_refusal` is the last step of each text question's validator, for the vendor's save, an organizer's update of an answer and an import row's reasons alike, so one check serves all three; an answer an organizer never touched is not judged again.
   `write_note` asks `note_refusal` before it writes, a 400 `BadRequestError`.
 
+## A quota holds exactly under a burst
+
+A count read and then a write would let N requests at a quota's edge all pass, so each write of a quota takes a place first.
+`usage_limits.reservation(key, weight)` is a context manager around the write: it queues the request on one document of the `quota_reservations` collection, and the write is made inside it.
+The document's `_id` is the key of the quota's subject: `markets:<organization id>`, `organizations:<owner id>`, `floorplan-bytes:<organization id>` and `applications:<market id>`.
+Taking a place is one atomic `find_one_and_update` that `$push`es `{id, weight, expires}`, with `upsert`, and answers the document after it; a first upsert that meets a `DuplicateKeyError` is retried once.
+The request is told `ahead`, the summed weight of the unexpired places before its own, and asks its quota with `count() + ahead` in place of `count()`: the unchanged `*_refusal` functions admit when `count + ahead + weight` is within the limit.
+Two requests never see each other behind them, so of any burst the first ones to take a place are admitted up to the limit and the rest are refused, and the collection is never past the limit.
+Leaving the context `$pull`s the request's place, written or refused alike, and deletes the document when no place is left, so the collection is empty at rest and needs no index.
+A place expires after `RESERVATION_SECONDS`, 300, and the next request to take a place on that key drops the expired ones, so a request that dies between taking a place and leaving it holds a place for five minutes at most.
+While `limits_on()` is false the context yields 0 and touches no database.
+
+- The one cost is over-refusal at the very edge of a burst: a request behind one that is then refused for another reason may be refused for the place that is already gone, and a retry is let through.
+  A quota is never over-admitted.
+- An upload's weight is its bytes: a PDF takes the sum of its pages in one place, before the first page is stored.
+- A new application takes a place in `_upsert` through `_holding_a_place_for`, and an application the market already holds takes none, so an applicant's save, or a first save that loses a race to their own, never meets the limit.
+- An import takes a place for each new row, through the same `_upsert`.
+  Its whole-file `import_refusal` stays a first check that spares a file that cannot fit; a row that no longer fits is left out with the market-full sentence and the rows already written stay.
+  One place for the whole file would sit ahead of the file's own rows and refuse them.
+
 ## Accepted
 
-- The races: a count is read, then the write follows, with no lock, so a concurrent burst of N requests at a quota's edge may all pass, leaving the limit plus N - 1.
-  A quota bounds one account only up to its concurrency; the daily caps count with one atomic increment and hold exactly.
-- The applications count has the same race: N first saves at 1,999 at once may all pass.
 - An orphaned image counts: one uploaded and never attached to a layout holds its market's organization's bytes until the market is deleted, which removes every image by `metadata.marketId`.
   An image with no `marketId` counts for nobody and is deleted by nobody.
 
@@ -109,14 +128,16 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
 [`test_usage_limits.py`](../../../back-end/tests/test_usage_limits.py) covers the switch, each quota at and past its limit, the byte sum over two markets of one organization and none of another's, and the sign-up day count.
 It stores bytes directly, since one upload is capped at 4 MB.
 [`test_daily_caps.py`](../../../back-end/tests/test_daily_caps.py) covers the 50th run and the 51st, the 429 with its `Retry-After` and sentence, a failed run and a refused one counting, a 403 and a 409 not counting, both routes sharing one count, two organizations counting apart, the 20th and the 21st proposal, the used check on the rows and the plan, an unconfigured TypeSafe and a proposal that asks nothing not counting, and the switch counting nothing.
+[`test_the_quotas_hold_under_a_burst.py`](../../../back-end/tests/real_mongo/test_the_quotas_hold_under_a_burst.py) races ten threads at the last place of each quota on a real MongoDB, which the hermetic fakes cannot do, and `test_usage_limits.py` also covers the reservation's queue with a fake.
 [`test_applications_per_market.py`](../../../back-end/tests/test_applications_per_market.py) covers the first save, an added vendor and the import at and past the limit, an existing application still saving, the whole-file refusal writing nothing, and two first saves racing at the edge.
 [`test_answer_and_note_lengths.py`](../../../back-end/tests/test_answer_and_note_lengths.py) covers a custom answer, each essential text answer, an organizer's update, an import row and a note at 10,000 and 10,001 characters.
 
 ## Where it is kept
 
-- [`api/markets.py`](../../../back-end/api/markets.py): `create_owned_market` asks the market quota, `organization_market_count` counts and `organization_market_ids` lists the markets whose images are summed.
-- [`api/organizations.py`](../../../back-end/api/organizations.py): `create_organization` asks the organization quota and `_organizations_owned_by` counts.
-- [`api/floorplans.py`](../../../back-end/api/floorplans.py): `_bytes_quota_refusal` asks the byte quota before any image is stored.
+- [`api/markets.py`](../../../back-end/api/markets.py): `create_owned_market` asks the market quota under a place, `organization_market_count` counts and `organization_market_ids` lists the markets whose images are summed.
+- [`api/organizations.py`](../../../back-end/api/organizations.py): `create_organization` asks the organization quota under a place and `_organizations_owned_by` counts.
+- [`api/floorplans.py`](../../../back-end/api/floorplans.py): `_within_the_bytes_quota` asks the byte quota, under a place of the upload's bytes, before any image is stored.
+- [`usage_limits.py`](../../../back-end/usage_limits.py): `reservation` and the four keys.
 - [`services/gridfs_service.py`](../../../back-end/services/gridfs_service.py): `bytes_held_for_markets` sums the stored lengths.
 - [`application_status.py`](../../../back-end/application_status.py): `_refuse_past_the_limit` asks the applications quota for every new application; [`csv_import.py`](../../../back-end/csv_import.py) asks it once for the whole file.
 - [`application_write.py`](../../../back-end/application_write.py), [`essential_fields.py`](../../../back-end/essential_fields.py) and [`vendor_notes.py`](../../../back-end/vendor_notes.py): the answer and note lengths.
