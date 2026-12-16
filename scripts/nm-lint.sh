@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
 # The no-mistakes gate's lint step: comment-check against origin/dev, then Prettier, ESLint and
-# Stylelint, as the front end pins them, on the files the branch changes since origin/dev
+# Stylelint, as the front end pins them, on the files the branch changes since origin/dev, and the
+# back end's ruff gate when the branch changes a back-end Python file or the gate's own files
 # (docs/implementation/testing/ci-and-the-gate.md).
 #
 # Usage:
-#     ./scripts/nm-lint.sh --prepare   # npm ci in front-end/, from the machine's npm cache
+#     ./scripts/nm-lint.sh --prepare   # npm ci in front-end/, from the machine's npm cache, and the pinned ruff
 #     ./scripts/nm-lint.sh             # lint the branch's changed front-end, docs and root Markdown
 #
 # The gate's run worktree holds tracked files only, so .no-mistakes.yaml's `prepare` runs this with
@@ -23,7 +24,11 @@
 #     at the root (a file Prettier has no parser for, or .prettierignore names, is skipped);
 #   - ESLint, as lint:check, on those under front-end/ it can read (a file its config ignores is
 #     skipped);
-#   - Stylelint, as lint:css, on the .css and .vue files under front-end/src/.
+#   - Stylelint, as lint:css, on the .css and .vue files under front-end/src/;
+#   - scripts/ruff_gate.py, on the whole back end (its checks are about the whole file set: a
+#     baseline of long lines), when the branch changes a .py file or ruff.toml or the baseline under
+#     back-end/, or the script itself, with the ruff back-end/requirements-dev.in pins, through uv
+#     (else the ruff the machine's python already has).
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
 # whole npm script instead, as CI's frontend-lint-and-types does, since the change may reach any
 # file. Each tool with files to check runs even after another fails (comment-check among them), and
@@ -33,7 +38,8 @@
 #
 # Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails; and, without
 # --prepare, comment-check at the version .github/workflows/test.yml pins (agent-team's release;
-# bin/lib/tools.lock on a team machine).
+# bin/lib/tools.lock on a team machine); and, for the back end's ruff gate, uv or a python3 that has
+# the pinned ruff.
 #
 set -euo pipefail
 
@@ -62,10 +68,34 @@ use_pinned_node() {
   export PATH="$nvm_bin:$PATH"
 }
 
+# The ruff the dev lock pins, from the .in file that names it.
+ruff_pin() {
+  sed -n 's/^ruff==\([0-9][0-9.]*\)$/\1/p' "$REPO_ROOT/back-end/requirements-dev.in"
+}
+
+# Runs scripts/ruff_gate.py with that ruff: uv fetches it into its own cache, else the python3's own.
+run_ruff_gate() {
+  local pin
+  pin="$(ruff_pin)"
+  [[ -n "$pin" ]] || fail "back-end/requirements-dev.in pins no ruff"
+  if command -v uv >/dev/null 2>&1; then
+    uv run --no-project --quiet --with "ruff==$pin" python "$REPO_ROOT/scripts/ruff_gate.py"
+  elif python3 -m ruff --version 2>/dev/null | grep -qx "ruff $pin"; then
+    python3 "$REPO_ROOT/scripts/ruff_gate.py"
+  else
+    fail "the back end's ruff gate needs uv, or a python3 with ruff $pin"
+  fi
+}
+
 if [[ "$PREPARE" == true ]]; then
   use_pinned_node
   cd "$FRONT_END"
   npm ci --engine-strict --prefer-offline --no-audit --no-fund
+  # Warm uv's cache with the pinned ruff, so the lint step itself needs no network; a machine with
+  # no uv has nothing to warm.
+  if command -v uv >/dev/null 2>&1; then
+    uv run --no-project --quiet --with "ruff==$(ruff_pin)" python -m ruff --version >/dev/null
+  fi
   exit 0
 fi
 
@@ -104,6 +134,7 @@ STYLELINT_FILES=()
 WHOLE_PRETTIER=false
 WHOLE_ESLINT=false
 WHOLE_STYLELINT=false
+RUFF_GATE=false
 for path in ${CHANGED[@]+"${CHANGED[@]}"}; do
   # Prettier refuses a symlink named on its command line, and format:check's globs pass over one.
   [[ -L "$path" ]] && continue
@@ -113,6 +144,11 @@ for path in ${CHANGED[@]+"${CHANGED[@]}"}; do
     front-end/.prettierrc.json | front-end/.prettierignore) WHOLE_PRETTIER=true ;;
     front-end/eslint.config.ts) WHOLE_ESLINT=true ;;
     front-end/stylelint.config.js) WHOLE_STYLELINT=true ;;
+  esac
+  case "$path" in
+    back-end/*.py | back-end/ruff.toml | back-end/ruff-e501-baseline.json | back-end/requirements-dev.in \
+      | scripts/ruff_gate.py)
+      RUFF_GATE=true ;;
   esac
   case "$path" in
     docs/*) PRETTIER_FILES+=("../$path") ;;
@@ -131,12 +167,26 @@ for path in ${CHANGED[@]+"${CHANGED[@]}"}; do
   esac
 done
 
-if [[ ${#PRETTIER_FILES[@]} -eq 0 ]]; then
-  echo "nm-lint: no changed front-end, docs or root Markdown file to lint"
+if [[ ${#PRETTIER_FILES[@]} -eq 0 && "$RUFF_GATE" == false ]]; then
+  echo "nm-lint: no changed front-end, docs, root Markdown or back-end Python file to lint"
   if [[ ${#FAILED[@]} -gt 0 ]]; then
     echo "nm-lint: FAILED: ${FAILED[*]}" >&2
     exit 1
   fi
+  exit 0
+fi
+
+if [[ "$RUFF_GATE" == true ]]; then
+  echo "nm-lint: ruff gate on the back end"
+  run_ruff_gate || FAILED+=("ruff")
+fi
+
+if [[ ${#PRETTIER_FILES[@]} -eq 0 ]]; then
+  if [[ ${#FAILED[@]} -gt 0 ]]; then
+    echo "nm-lint: FAILED: ${FAILED[*]}" >&2
+    exit 1
+  fi
+  echo "nm-lint: OK"
   exit 0
 fi
 

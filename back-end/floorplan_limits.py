@@ -73,6 +73,8 @@ TOO_MANY_PDF_PAGES = (
 def unreadable_pdf(filename: str) -> str:
     """The sentence a PDF PDFium cannot open is refused with, naming the file."""
     return f"{filename} could not be read as a PDF."
+
+
 TEXT_TOO_LONG = f"A floorplan's names and ids are at most {MAX_TEXT_LENGTH:,} characters."
 UNBOUNDED_MEASUREMENT = (
     f"A floorplan's measurements must be finite numbers no larger than {MAX_MAGNITUDE:,}."

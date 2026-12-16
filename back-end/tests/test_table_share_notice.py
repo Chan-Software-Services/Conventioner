@@ -101,7 +101,6 @@ def test_a_partner_who_asked_for_someone_else_says_who_they_asked_for(applicatio
     assert served["bo@example.com"] is None
 
 
-
 def test_the_partner_applying_later_clears_the_notice_with_nothing_else_done(applications):
     """Derived when read, never stored: the partner may apply, or be imported, after the asker."""
     asker = application("ana@example.com", answer="bo@example.com")

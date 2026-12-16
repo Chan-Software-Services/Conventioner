@@ -17,3 +17,7 @@ export function signedInEmail(): string | null {
     return null;
   }
 }
+
+export function rememberSignedIn(email: string): void {
+  localStorage.setItem('user', JSON.stringify(email));
+}

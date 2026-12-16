@@ -63,9 +63,9 @@ def _as_moment(answer: str) -> Optional[float]:
         return moment.timestamp()
     return moment.timestamp()
 
+
 import math
 from datetime import datetime
-import traceback
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -73,6 +73,7 @@ logger = logging.getLogger(__name__)
 
 # temporary constants
 MAX_HALF_TABLES_PER_SECTION = 0.3
+
 
 class Vendor:
     """A vendor during one assignment run: what they asked for, plus where they have been put.
@@ -116,8 +117,6 @@ class Vendor:
     def accepts_tier(self, market_date: MarketDateObject, tier: Optional[TierObject]) -> bool:
         """Delegated: the answer lives with the answers (``SolverVendor.accepts_tier_on``)."""
         return self.want.accepts_tier_on(market_date.date, tier.name if tier else None)
-
-
 
 
 class Table:
@@ -213,7 +212,6 @@ class Table:
         self.assignment = vendors
 
 
-
 class DateAssignment:
     def __init__(self, market_date: MarketDateObject, sections: List[SectionObject]):
         self.market_date = market_date
@@ -227,7 +225,6 @@ class DateAssignment:
 
     def __repr__(self):
         return "\n".join([repr(table) for table in self.tables])
-
 
 
 class MarketAssignment:
@@ -271,7 +268,6 @@ class MarketAssignment:
 
         self._seat_pins(pinned or [])
 
-
     def _seat_pins(self, pinned: List[VendorAssignmentResult]) -> None:
         """Put the hand-placed vendors in their seats before anyone else is placed.
 
@@ -310,7 +306,6 @@ class MarketAssignment:
                 self.half_tables[pin.date][table.section.name] = (
                     self.half_tables[pin.date].get(table.section.name, 0) + 1
                 )
-
 
     def __repr__(self):
         return f"{vars(self)}"
@@ -363,7 +358,6 @@ class MarketAssignment:
         if cap is None:
             return False
         return vendor.num_assignments >= cap
-
 
     def _calculate_priority_score(self, vendor: Vendor) -> List[int]:
         """Where this vendor sorts under the organizer's rules. Lower is better.
@@ -459,7 +453,6 @@ class MarketAssignment:
             return vendor.want.application_type or ""
         return ""
 
-
     def sort_vendors(self):
         """Order vendors for placement. Earlier sorts first.
 
@@ -494,7 +487,6 @@ class MarketAssignment:
             and not self.is_vendor_max_assigned(vendor)
             and not vendor.is_date_assigned(market_date)
         )
-
 
     def get_vendor_by_email(self, email):
         for vendor in self.vendors:
@@ -605,7 +597,6 @@ class MarketAssignment:
             apart(table), rank(table), 0 if table.assignment else 1,
         ))
 
-
     def get_valid_vendor(self, market_date: MarketDateObject, table):
         for vendor in self.vendors:
             if self.is_valid_vendor(vendor, market_date, table):
@@ -669,7 +660,6 @@ class MarketAssignment:
         """
         mate = self.pair_mate(vendor)
         return mate is not None and self._can_still_sit(mate, market_date)
-
 
     def is_max_half_tables(self, market_date: MarketDateObject, section_object: SectionObject):
         date_key = market_date.date
@@ -742,7 +732,7 @@ class MarketAssignment:
                 )
                 vendor.assign(market_date, assignment)
                 self.half_tables[market_date.date][table.section.name] = self.half_tables[market_date.date].get(table.section.name, 0) + 1
-        
+
         table.assign(vendor_list)
 
     def get_assignment_statistics(self) -> AssignmentStatistics:
@@ -750,7 +740,7 @@ class MarketAssignment:
         vendor_assignments = []
         assigned_vendors = set()
         unassigned_vendors = []
-        
+
         # Collect all vendor assignments and track assigned/unassigned vendors
         for vendor in self.vendors:
             if vendor.num_assignments == 0:
@@ -765,7 +755,7 @@ class MarketAssignment:
         total_tables = sum(len(da.tables) for da in self.date_assignments.values())
         assigned_tables_count = 0
         unassigned_tables = defaultdict(list)
-        
+
         for date_assignment in self.date_assignments.values():
             date = date_assignment.market_date.date
             for table in date_assignment.tables:
@@ -886,7 +876,6 @@ class MarketAssignment:
 
                 self.assign_table(market_date, self.get_valid_vendors(market_date, table, vendor), table)
         self.sort_vendors()
-
 
 
 class IncompleteApplicationsError(ValueError):
@@ -1052,15 +1041,13 @@ def assign_market(
 
     # Convert MarketAssignment to AssignmentObject format
     vendor_assignments = []
-    assigned_vendors = set()
-    assigned_tables = set()
-    
+
     # Collect all vendor assignments, a seat held by hand included
     for vendor in market_assignment.vendors + market_assignment.held_vendors:
         for date, assignment in vendor.assignment.items():
             if assignment is not None:
                 vendor_assignments.append(assignment)
-    
+
     # A pin this plan can no longer hold is kept, not deleted: it is a deliberate guarantee, and
     # dropping it here would lose it with nobody told. E11/F02/S02 raises them as a blocker.
     # Most are already here, held by the vendor whose date they claimed; the rest belong to
@@ -1082,8 +1069,8 @@ def assign_market(
         assignment_date=datetime.now().isoformat(),
         assignment_statistics=market_assignment.get_assignment_statistics()
     )
-    
+
     # Update the market with assignment results
     market.assignment_object = assignment_result
-    
+
     return market

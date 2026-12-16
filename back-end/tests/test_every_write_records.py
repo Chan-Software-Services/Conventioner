@@ -42,7 +42,6 @@ import market_write as MarketWrite  # noqa: E402
 import api.permissions as PermissionsApi  # noqa: E402
 import api.placements as PlacementsApi  # noqa: E402
 import api.users as UsersApi  # noqa: E402
-import api.vendor_check_in as VendorCheckIn  # noqa: E402
 import csv_import as CsvImport  # noqa: E402
 import discord_client as Discord  # noqa: E402
 import db_config  # noqa: E402

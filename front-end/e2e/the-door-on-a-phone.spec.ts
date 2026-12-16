@@ -143,7 +143,7 @@ for (const size of PHONE_AND_DESK) {
       // Scrolled, the market bar stays under the app bar: alone on a phone, with the whole rail at a desk.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-      const appBar = await edgesOf(page.locator('.app-container > header'));
+      const appBar = await edgesOf(page.getByTestId('app-header'));
       const bar = await edgesOf(page.getByTestId('market-bar'));
       const rail = await edgesOf(page.getByTestId('phase-rail'));
       const pinned = await page.evaluate(pinnedBottom);

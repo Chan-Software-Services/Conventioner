@@ -19,7 +19,6 @@ from test_choosing_reviewers_deals_the_open_applications import (  # noqa: F401 
 )
 
 from conftest import seen_as_stored
-import api.applications as ApplicationsApi
 import application_status as ReviewState
 import history as History
 from datatypes import ApplicationStatus, MarketPhase, VerdictGiver

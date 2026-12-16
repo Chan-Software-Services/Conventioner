@@ -1435,6 +1435,7 @@ def market_records(monkeypatch):
     monkeypatch.setattr(DeletionTrail, "deletion_trail_collection", fakes.trail)
     return fakes
 
+
 class FakeAttemptsCollection:
     """The ``sign_in_attempts`` collection: an ``$inc`` upsert by ``_id``, a conditional ``$inc``,
     and its index."""
@@ -1734,6 +1735,7 @@ def install_organizations(monkeypatch, organizations):
     for module in (OrgsApi, OrganizationPeople, OrganizationApproval):
         monkeypatch.setattr(module, "organizations_collection", organizations)
     return organizations
+
 
 # app.py refuses to boot unless the market-key migration is recorded as applied, and it fails
 # closed when it cannot read the marker at all -- which is exactly what would happen here, since

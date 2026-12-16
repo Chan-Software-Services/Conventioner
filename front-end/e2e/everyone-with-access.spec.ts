@@ -73,7 +73,7 @@ test.describe('Users with access', () => {
     const manage = await openManage(page, marketName);
 
     // The owner first, then by the role that counts, then by address.
-    await expect(page.getByTestId('manage-market-person').locator('.user-email')).toHaveText([
+    await expect(page.getByTestId('manage-market-person-email')).toHaveText([
       TEST_USER.email,
       ORG_ADMIN.email,
       ADDED.email,

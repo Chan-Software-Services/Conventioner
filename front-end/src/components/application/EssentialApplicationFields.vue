@@ -441,7 +441,11 @@ function errorFor(key: string): string {
         class="essential-tier-day"
         :data-testid="`${prefix}-essential-tier-day-${date}`"
       >
-        <span class="essential-tier-day-label">{{ formattedEssentialDate(date) }}</span>
+        <span
+          class="essential-tier-day-label"
+          :data-testid="`${prefix}-essential-tier-day-label`"
+          >{{ formattedEssentialDate(date) }}</span
+        >
         <div
           class="essential-choice-list"
           :class="{

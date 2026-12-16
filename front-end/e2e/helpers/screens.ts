@@ -1193,7 +1193,7 @@ export const SCREEN_GROUPS = {
       open: async (page, seed) => {
         await at(screen('big', 'assignments'), 'tables-count-assigned')(page, seed);
         await page.getByTestId('phase-rail-menu-button').click();
-        await expect(page.locator('.rail-menu-item').first()).toBeVisible();
+        await expect(page.getByRole('menuitem').first()).toBeVisible();
       },
     },
     {
@@ -1205,7 +1205,7 @@ export const SCREEN_GROUPS = {
       open: async (page, seed) => {
         await at(screen('big', 'assignments'), 'tables-count-assigned')(page, seed);
         await page.getByTestId('phase-rail-menu-button').click();
-        await page.locator('.rail-menu-item--end').click();
+        await page.getByTestId('phase-rail-menu').locator('[data-direction="end"]').click();
         await visible(page, 'archive-confirm-window');
         // And the button is actually there, which is the whole of E16/F01/S01.
         const fill = await page
@@ -1646,7 +1646,7 @@ export const SCREEN_GROUPS = {
       open: async (page, seed) => {
         await at(screen('big', 'attendance'), 'attendance-row')(page, seed);
         await page.getByTestId('phase-rail-menu-button').click();
-        await page.locator('.rail-menu-item--end').click();
+        await page.getByTestId('phase-rail-menu').locator('[data-direction="end"]').click();
         await visible(page, 'archive-confirm-window');
       },
     },
@@ -1657,7 +1657,7 @@ export const SCREEN_GROUPS = {
       open: async (page, seed) => {
         await at(screen('big', 'attendance'), 'attendance-row')(page, seed);
         await page.getByTestId('phase-rail-menu-button').click();
-        await expect(page.locator('.rail-menu-item').first()).toBeVisible();
+        await expect(page.getByRole('menuitem').first()).toBeVisible();
       },
     },
     // The rail on a phone in every phase the seed holds, on both intake paths (T142): market days is

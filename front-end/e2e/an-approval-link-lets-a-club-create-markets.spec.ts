@@ -9,7 +9,7 @@ import { type Page } from '@playwright/test';
 const PASSWORD = 'ApprovalLinkE2E123!';
 
 async function approvalRowOf(page: Page, name: string) {
-  const row = page.locator('.org-row').filter({ hasText: name });
+  const row = page.getByTestId('approval-row').filter({ hasText: name });
   await page.goto('/organizations/approvals');
   await expect(page.getByTestId('approvals-heading')).toBeVisible({ timeout: 15000 });
   const find = page.getByTestId('approvals-list-find');

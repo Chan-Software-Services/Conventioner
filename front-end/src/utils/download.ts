@@ -4,8 +4,7 @@
  *
  * The request asks for a blob, so an error comes back as one too, and is read out of it here.
  */
-import axios from 'axios';
-import { answerMessage } from '@/utils/api';
+import { answerMessage, isRequestFailure } from '@/utils/api';
 
 /** The filename a `Content-Disposition` header names, or the fallback when it names none. */
 export function filenameFrom(header: string | undefined, fallback: string): string {
@@ -18,7 +17,7 @@ export function filenameFrom(header: string | undefined, fallback: string): stri
  * refusal's sentence read out of the blob the request asked for.
  */
 export async function downloadErrorMessage(err: unknown, fallback: string): Promise<string> {
-  if (!axios.isAxiosError(err) || axios.isCancel(err)) return fallback;
+  if (!isRequestFailure(err)) return fallback;
   const response = err.response;
   if (!response) return answerMessage(undefined, fallback);
   let data: unknown = response.data;

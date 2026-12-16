@@ -545,7 +545,7 @@ function cancelPending() {
            named for it, so the phases past the window's edge can be reached (T82). On a desk it
            fits, and is neither a stop nor a region. -->
       <ScrollBox class="phase-spine-box" axis="x" label="Phases" testid="phase-rail-spine">
-        <ol class="phase-spine" aria-label="Phases">
+        <ol class="phase-spine" aria-label="Phases" data-testid="phase-spine">
           <li
             v-for="(phase, index) in spine"
             :key="phase"
@@ -618,6 +618,7 @@ function cancelPending() {
             v-if="fix"
             :to="fix.to"
             class="btn btn--primary rail-button--forward"
+            data-forward
             data-testid="phase-rail-fix"
             >{{ fix.label }}</RouterLink
           >
@@ -634,6 +635,7 @@ function cancelPending() {
               type="button"
               class="btn"
               :class="fix ? 'btn--secondary' : 'btn--primary rail-button--forward'"
+              :data-forward="fix ? undefined : ''"
               :disabled="transitioning || !!firstBlocker(forwardTransition)"
               :aria-describedby="firstBlocker(forwardTransition) ? 'phase-rail-next' : undefined"
               :data-testid="`phase-transition-${forwardTransition}`"

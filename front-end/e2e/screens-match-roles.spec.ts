@@ -52,7 +52,7 @@ test('a Viewer reads every market page and is offered nothing to change', async 
     await expect(page.getByTestId('plan-card-dates').getByRole('button').first()).toBeDisabled();
     // No phase moves, on the rail or behind it.
     await expect(page.getByTestId('phase-rail')).toBeVisible();
-    await expect(page.locator('.rail-button--forward')).toHaveCount(0);
+    await expect(page.locator('[data-forward]')).toHaveCount(0);
     await expect(page.getByTestId('phase-rail-menu-button')).toHaveCount(0);
 
     await page.goto(marketScreenPath(marketId, 'assignments'));
@@ -80,7 +80,7 @@ test('an Editor changes the seats, but neither decides nor moves a phase once as
     // Past draft nobody changes the setup (E31/F01/S03): the reason is the market's, not the role's.
     await expect(page.getByTestId('plan-setup-settled')).toContainText('The setup is settled');
     await expect(page.getByTestId('market-read-only')).toHaveCount(0);
-    await expect(page.locator('.rail-button--forward')).toHaveCount(0);
+    await expect(page.locator('[data-forward]')).toHaveCount(0);
     await expect(page.getByTestId('phase-rail-menu-button')).toHaveCount(0);
 
     await page.goto(marketScreenPath(marketId, 'assignments'));

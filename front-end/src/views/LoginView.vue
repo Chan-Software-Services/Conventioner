@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import axios from 'axios';
 import { computed, ref, nextTick, useTemplateRef, type Ref, type ShallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
 import CodeInput from '@/components/CodeInput.vue';
 import HumanCheck from '@/components/HumanCheck.vue';
 import SignInMessage from '@/components/SignInMessage.vue';
-import { SESSION_ENDED_MESSAGE } from '@/utils/api';
+import { SESSION_ENDED_MESSAGE, plainAxios } from '@/utils/api';
 import {
   HumanCheckUnavailable,
   withHumanCheck,
   withHumanCheckWhenAsked,
   type HumanCheckHandle,
 } from '@/utils/captcha';
+import { rememberSignedIn } from '@/utils/signedIn';
 import { readSiteAdmin } from '@/utils/siteAdmin';
 import { refusedSignIn, resentLink, type SignInNotice } from '@/utils/signInNotice';
 import { SIGNED_OUT_EVERYWHERE_MESSAGE, safeNext } from '@/utils/signInNext';
@@ -165,7 +165,7 @@ function resendVerification(form: 'login' | 'otp') {
   const notice = form === 'login' ? loginNotice : otpNotice;
   return submitResend(
     () =>
-      axios.post(
+      plainAxios.post(
         `${hostname}/resend-verification`,
         { email: unverifiedAddress.value },
         { withCredentials: true, headers: { 'Content-Type': 'application/json' } },
@@ -194,7 +194,7 @@ const REMEMBER_ME_HELP =
 
 async function signedIn(response: { status: number; data: { user_data: { email: string } } }) {
   if (response.status !== 200) return;
-  localStorage.setItem('user', JSON.stringify(response.data.user_data.email));
+  rememberSignedIn(response.data.user_data.email);
   await readSiteAdmin(hostname);
   router.push(afterSignIn.value);
 }
@@ -208,7 +208,7 @@ const submitLogin = () => {
         passwordCheck.value,
         () => askTheCheck(passwordCheckAsked, passwordCheck),
         (captchaToken) =>
-          axios.post(
+          plainAxios.post(
             `${hostname}/login`,
             {
               email: email.value,
@@ -284,7 +284,7 @@ const submitRegister = () => {
   return submitRegistration(
     () =>
       withHumanCheck(signUpCheck.value!, (captchaToken) =>
-        axios.post(
+        plainAxios.post(
           `${hostname}/register`,
           {
             email: registerEmail.value,
@@ -329,7 +329,7 @@ const requestOTP = () => {
   return submitCodeForm(
     () => {
       otpNotice.value = null;
-      return axios.post(
+      return plainAxios.post(
         `${hostname}/request-otp`,
         {
           email: address,
@@ -376,7 +376,7 @@ const submitOTPLogin = () => {
         codeCheck.value,
         () => askTheCheck(codeCheckAsked, codeCheck),
         (captchaToken) =>
-          axios.post(
+          plainAxios.post(
             `${hostname}/login-otp`,
             {
               email: address,

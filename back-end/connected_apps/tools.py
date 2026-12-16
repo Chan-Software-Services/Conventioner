@@ -146,6 +146,7 @@ READ_AGAIN = "Read the market again before changing it."
 
 INTAKE_OF = {sentence: intake for intake, sentence in HOW_VENDORS_APPLY.items()}
 
+
 def _refused_by(answer) -> ToolRefused:
     sentence = answer.sentence()
     if answer.status == 409 and answer.body.get("code") == "market_changed":

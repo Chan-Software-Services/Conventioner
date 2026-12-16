@@ -18,7 +18,6 @@ from pymongo.errors import DuplicateKeyError
 
 import api.attendance as AttendanceApi
 import api.markets as MarketsApi
-import api.vendor_check_in as VendorCheckIn
 import app as app_module
 import db_config
 import history as History

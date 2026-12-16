@@ -106,7 +106,7 @@ test('its controls are the product size, and inviting someone is one row with it
   }
 
   // The owner's own role is a fact, not a choice the server will refuse.
-  const owner = page.locator('.user-card').filter({ hasText: TEST_USER.email });
+  const owner = page.getByTestId('manage-market-person').filter({ hasText: TEST_USER.email });
   await expect(owner.getByTestId('manage-market-role-select')).toHaveCount(0);
   await expect(owner).toContainText('Owner');
 
@@ -287,7 +287,7 @@ test('inviting someone already on the market says so and leaves their role as it
   await expect(manage.addUserError).toHaveText(
     `${COLLEAGUE.email} already has a role on this market. Change it in their row under Users with access.`,
   );
-  const row = page.locator('.user-entry').filter({ hasText: COLLEAGUE.email });
+  const row = page.getByTestId('manage-market-person').filter({ hasText: COLLEAGUE.email });
   await expect(row.getByTestId('manage-market-role-select')).toHaveValue('editor');
   await expect(manage.addUserInput).toHaveValue(COLLEAGUE.email);
 });

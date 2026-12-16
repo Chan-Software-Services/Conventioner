@@ -611,6 +611,7 @@ class TestATableShareRequest:
         assert seat_of(market, "c-either@example.com", DATES[0])[1] == "Full Table"
         assert seat_of(market, "d-either@example.com", DATES[0])[1] == "Full Table"
 
+
 class TestCapacity:
     def test_no_more_vendors_are_placed_than_there_are_tables(self):
         market = assign(

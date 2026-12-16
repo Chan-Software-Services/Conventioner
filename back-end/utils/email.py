@@ -252,6 +252,7 @@ def assert_mailer_configured() -> None:
         f"set {INSECURE_LOCAL_DEV_VAR}=true if this really is a local development machine."
     )
 
+
 def _email_disabled() -> bool:
     """Return True when email sending is explicitly disabled for testing.
 
@@ -309,16 +310,16 @@ def send_mail(kind: str, email: str, subject: str, html: str, text: str) -> bool
 
 def send_verification_email(email: str, token: str) -> bool:
     """Send email verification link to user.
-    
+
     Args:
         email: User's email address
         token: Verification token
-        
+
     Returns:
         True if email sent successfully, False otherwise
     """
     verification_url = f"{frontend_url()}/verify-email?token={token}"
-    
+
     html_content = f"""
     <!DOCTYPE html>
     <html>
@@ -340,19 +341,19 @@ def send_verification_email(email: str, token: str) -> bool:
     </body>
     </html>
     """
-    
+
     text_content = f"""
     Verify your email address
-    
+
     Thank you for registering! Please verify your email address by visiting the following link:
-    
+
     {verification_url}
-    
+
     This link will expire in 1 hour.
-    
+
     If you didn't create an account, please ignore this email.
     """
-    
+
     return send_mail("verification", email, "Verify your email address", html_content, text_content)
 
 
@@ -490,16 +491,16 @@ def send_invitation_email(
 
 def send_password_reset_email(email: str, token: str) -> bool:
     """Send password reset link to user.
-    
+
     Args:
         email: User's email address
         token: Password reset token
-        
+
     Returns:
         True if email sent successfully, False otherwise
     """
     reset_url = f"{frontend_url()}/reset-password?token={token}"
-    
+
     html_content = f"""
     <!DOCTYPE html>
     <html>
@@ -521,29 +522,29 @@ def send_password_reset_email(email: str, token: str) -> bool:
     </body>
     </html>
     """
-    
+
     text_content = f"""
     Reset your password
-    
+
     You requested to reset your password. Visit the following link to create a new password:
-    
+
     {reset_url}
-    
+
     This link will expire in 1 hour.
-    
+
     If you didn't request a password reset, please ignore this email.
     """
-    
+
     return send_mail("password reset", email, "Reset your password", html_content, text_content)
 
 
 def send_otp_email(email: str, otp: str) -> bool:
     """Send OTP code for passwordless login.
-    
+
     Args:
         email: User's email address
         otp: 6-digit OTP code
-        
+
     Returns:
         True if email sent successfully, False otherwise
     """
@@ -566,17 +567,17 @@ def send_otp_email(email: str, otp: str) -> bool:
     </body>
     </html>
     """
-    
+
     text_content = f"""
     Your sign-in code
-    
+
     You asked to sign in with a code. Here it is:
-    
+
     {otp}
-    
+
     This code will expire in 5 minutes.
-    
+
     If you didn't request this code, please ignore this email.
     """
-    
+
     return send_mail("sign-in code", email, "Your sign-in code", html_content, text_content)

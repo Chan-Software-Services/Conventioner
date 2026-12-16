@@ -8,12 +8,12 @@ import os
 # Add the parent directory to the path to import our modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from datatypes import Market, MarketRole, SetupObject, AssignmentObject, ModificationObject
+from datatypes import Market, MarketRole, AssignmentObject
 
 
 class TestMarketRoleManagement:
     """Test market role management functions."""
-    
+
     @pytest.fixture
     def sample_market(self):
         """Create a sample market for testing."""
@@ -27,7 +27,7 @@ class TestMarketRoleManagement:
             modification_list=[],
             assignment_object=AssignmentObject()
         )
-    
+
     def test_market_has_exactly_one_owner(self):
         """Test that market validation ensures exactly one owner."""
         # Valid: one owner
@@ -39,7 +39,7 @@ class TestMarketRoleManagement:
             assignment_object=AssignmentObject()
         )
         assert market.roles["owner@example.com"] == MarketRole.OWNER
-        
+
         # Invalid: multiple owners (should be caught by validator)
         with pytest.raises(ValueError, match="exactly one owner"):
             Market(
@@ -52,7 +52,7 @@ class TestMarketRoleManagement:
                 modification_list=[],
                 assignment_object=AssignmentObject()
             )
-    
+
     def test_market_must_have_owner(self):
         """Test that market must have exactly one owner in roles."""
         # Invalid: no owner
@@ -64,7 +64,7 @@ class TestMarketRoleManagement:
                 modification_list=[],
                 assignment_object=AssignmentObject()
             )
-    
+
     def test_market_role_hierarchy(self):
         """Test role hierarchy: Owner > Admin > Editor > Viewer."""
         hierarchy = {
@@ -73,7 +73,7 @@ class TestMarketRoleManagement:
             MarketRole.EDITOR: 2,
             MarketRole.VIEWER: 1
         }
-        
+
         assert hierarchy[MarketRole.OWNER] > hierarchy[MarketRole.ADMIN]
         assert hierarchy[MarketRole.ADMIN] > hierarchy[MarketRole.EDITOR]
         assert hierarchy[MarketRole.EDITOR] > hierarchy[MarketRole.VIEWER]

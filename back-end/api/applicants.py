@@ -237,8 +237,6 @@ def giver_payload(by: Optional[VerdictGiver]) -> Optional[Dict[str, Any]]:
     return {"kind": by.kind, "userId": by.user_id, "email": by.email, "rule": by.rule}
 
 
-
-
 # ── JWT authentication ─────────────────────────────────────────────────────
 
 

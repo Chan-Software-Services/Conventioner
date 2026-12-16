@@ -266,6 +266,7 @@ function updateOption(idx: number, value: string) {
           v-for="(opt, optIdx) in shownOptions"
           :key="optIdx"
           class="option-row"
+          data-testid="form-field-option-row"
           :tabindex="rowTabindex(optIdx)"
         >
           <SearchPicker

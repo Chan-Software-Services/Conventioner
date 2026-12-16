@@ -87,8 +87,6 @@ def _instant(value: datetime) -> str:
     return _utc(value).isoformat()
 
 
-
-
 def make(requester_email: str) -> Dict[str, Any]:
     SiteAdmin.site_admin_refusal(requester_email)
     token = secrets.token_urlsafe(32)
@@ -127,8 +125,6 @@ def withdraw(requester_email: str, link_id: Any) -> None:
          "redeemed": {"$exists": False}}))
     if result.deleted_count != 1:
         raise NotFoundError(ALREADY_ENDED)
-
-
 
 
 def read(token: Any, caller_email: str) -> Dict[str, Any]:

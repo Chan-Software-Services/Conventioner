@@ -228,7 +228,7 @@ const fieldCount = computed(() => fields.value.length);
       data-testid="form-builder-field-list"
     >
       <template #item="{ element, index }">
-        <div class="field-item">
+        <div class="field-item" data-testid="form-builder-field-item">
           <div v-if="!readonly" class="drag-handle" data-testid="form-builder-drag-handle">
             <IconClickDrag class="drag-handle__icon" />
           </div>

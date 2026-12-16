@@ -362,7 +362,6 @@ class TestTransitionRejected:
         assert response.status_code == 400
         assert response.get_json()["error"] == "No data provided"
 
-
     def test_transition_not_in_registry_is_400(self, client, markets):
         markets(_market_doc(phase="draft"))
 

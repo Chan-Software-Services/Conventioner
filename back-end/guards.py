@@ -13,7 +13,7 @@ The edges and their guards are the tables at the foot of this file; ``_validate_
 tables that disagree.
 """
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import quote

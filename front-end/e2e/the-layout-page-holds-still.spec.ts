@@ -91,7 +91,7 @@ for (const size of [
       request,
     }) => {
       const layout = await open(page, request);
-      const head = page.locator('.layout-head');
+      const head = page.getByTestId('layout-head');
       const pageBox = await box(layout.root);
       const headBox = await box(head);
       expect(headBox.x).toBeCloseTo(pageBox.x, 0);

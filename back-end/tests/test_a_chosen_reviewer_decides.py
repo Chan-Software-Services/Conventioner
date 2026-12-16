@@ -249,7 +249,6 @@ class TestTheMarketRead:
         assert served["peopleOnMarket"] == []
 
 
-
 class TestTheActionsModule:
     """Being chosen passes the giving row in the one module that compares roles, for a write that
     reads it off the market's team and for the read that passes it."""

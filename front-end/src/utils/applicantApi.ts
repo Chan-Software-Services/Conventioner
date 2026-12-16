@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { api, getApiErrorMessage } from '@/utils/api';
+import { api, getApiErrorMessage, isRequestFailure } from '@/utils/api';
 import type { ApplicantApplication, Application } from '@/assets/types/datatypes';
 
 /**
@@ -107,7 +106,7 @@ export function verifyErrorFrom(err: unknown): string {
 export type CodeState = 'retry' | 'spent';
 
 export function codeStateFrom(err: unknown): CodeState | null {
-  const data = axios.isAxiosError(err) ? err.response?.data : undefined;
+  const data = isRequestFailure(err) ? err.response?.data : undefined;
   const state = (data as { codeState?: unknown } | undefined)?.codeState;
   return state === 'retry' || state === 'spent' ? state : null;
 }

@@ -233,7 +233,7 @@ def get_user_organizations(user_email: str) -> List[Organization]:
         return []
     user_id = user.id
     org_dicts = organizations_collection.find(live(OrganizationPeople.of_person(user_id)))
-    
+
     organizations = []
     for org_dict in org_dicts:
         # Remove MongoDB _id before creating Organization object
@@ -243,5 +243,5 @@ def get_user_organizations(user_email: str) -> List[Organization]:
         except Exception:
             # Skip invalid organizations
             continue
-    
+
     return organizations

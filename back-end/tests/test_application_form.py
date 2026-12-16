@@ -166,7 +166,7 @@ class TestFieldValidation:
             "market-123", {"fields": fields, "form_revision": 0}, "user-1")["application_form"]
 
     def test_a_form_with_no_custom_fields_is_accepted(self, markets, applications):
-        """A form is its custom fields PLUS the essential questions the plan asks (the essential-fields node).
+        """A form is custom fields PLUS the essential questions the plan asks (essential-fields).
 
         This used to refuse an empty field list. That made a market whose intake is the essential
         questions alone - the common case - unable to record anything about its own form, including

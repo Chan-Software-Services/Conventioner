@@ -47,6 +47,7 @@ def holds_a_table_past(section: str, number: int) -> str:
     a layout that follows the plan holds (T422, D21)."""
     return f"{section}'s layout holds table {number}. Remove it from the layout first."
 
+
 TABLE_IDS = "Every table must have an id of its own."
 UNKNOWN_TABLE_TYPE = "Every table must be of one of the market's table types."
 OUTSIDE_THE_FLOORPLAN = "Every table must stand inside the floorplan."

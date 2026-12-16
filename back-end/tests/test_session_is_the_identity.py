@@ -51,6 +51,7 @@ def _server_sources():
             paths.append(os.path.join(api_dir, name))
     return paths
 
+
 OWNER = "owner@example.com"
 OWNER_ID = "id-owner"
 OUTSIDER = "outsider@example.com"

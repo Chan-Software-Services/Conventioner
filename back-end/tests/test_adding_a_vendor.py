@@ -9,7 +9,6 @@ import pytest
 from conftest import FakeMarketsCollection, stored_market
 
 import api.added_vendors as AddedVendors
-import api.market_actions as Actions
 import api.markets as MarketsApi
 import api.permissions as PermissionsApi
 import assignment.vendor_input as VendorInput

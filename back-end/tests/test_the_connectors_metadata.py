@@ -93,7 +93,6 @@ class TestTheMetadata:
         assert client.get(METADATA_PATH, headers={"Origin": "https://client.example.test"}).status_code == 200
 
 
-
 @pytest.fixture
 def deployment(monkeypatch):
     for variable in (INSECURE_LOCAL_DEV_VAR, API_URL_VAR, *PLATFORM_SIGNALS, *LOCAL_SWITCHES):
@@ -173,7 +172,6 @@ class TestTheBootsRefusalsOfTheApiUrl:
         monkeypatch.setenv(API_URL_VAR, value)
 
         assert repr(value) in _refusal()
-
 
 
 class Indexes:

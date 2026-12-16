@@ -448,7 +448,7 @@ test.describe('Draft this market from a Google Form', () => {
     const form = new ApplicationFormPage(page);
     await form.addQuestionFromFile('Review');
     // Two answers nearly every row shares between them come back as a Select of both verdicts.
-    const review = (await form.builder.locator('.field-item').count()) - 1;
+    const review = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
     await expect(form.labelInput(review)).toHaveValue('Review');
     await expect(form.typeSelect(review)).toHaveValue('select');
     await expect.poll(() => form.optionValues(review)).toEqual(['Accepted', 'Rejected']);

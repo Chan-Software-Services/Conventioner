@@ -135,7 +135,7 @@ export class ApplicationFormPage {
 
   /** The nth field card in the builder (0-indexed, top to bottom). */
   fieldCard(index: number): Locator {
-    return this.builder.locator('.field-item').nth(index);
+    return this.builder.getByTestId('form-builder-field-item').nth(index);
   }
 
   labelInput(index: number): Locator {

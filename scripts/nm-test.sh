@@ -215,6 +215,8 @@ $PYTHON -m pip install -q -r requirements.txt -r requirements-floorplan-solver.t
 # difference, which is how a lock edited by hand is caught.
 PATH="$VENV_DIR/bin:$PATH" "$REPO_ROOT/scripts/lock-backend-requirements.sh"
 git diff --exit-code -- 'requirements*.txt'
+# The check-only lint: the rules in back-end/ruff.toml and the long lines held to their baseline.
+$PYTHON "$REPO_ROOT/scripts/ruff_gate.py"
 $PYTHON -m pytest tests/ -v
 echo "Backend tests: OK"
 

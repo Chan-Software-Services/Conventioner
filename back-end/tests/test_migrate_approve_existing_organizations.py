@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 
 import migrate_approve_existing_organizations as Migration

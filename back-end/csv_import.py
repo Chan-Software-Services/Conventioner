@@ -736,6 +736,8 @@ def plan_date_named(text: str, plan_dates: Sequence[str]) -> Optional[str]:
             continue
         named.append(str(iso))
     return named[0] if len(named) == 1 else None
+
+
 # What follows a weekday when the two are one day: "Monday, November 20th" or "Monday, 20 November".
 _DAY_OF_MONTH = re.compile(r"^\s*(\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)",
                            re.IGNORECASE)
