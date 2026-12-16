@@ -83,7 +83,7 @@ _Avoid_: Draft (a phase), suggestion, guess
 
 **Connected app**:
 An AI app, such as Claude or ChatGPT, that an organizer let connect to their account through Conventioner's sign-in, granted to read their markets and, if allowed, change them, with exactly their rights.
-Each is one connection on the Connected apps page, ended by Disconnect, a password reset, deleting the account, Sign out everywhere, or 30 days without a token refresh.
+Each is one connection on the Connected apps page, ended by Disconnect, a password reset, deleting the account, Sign out everywhere, a revoked or reused refresh token, a reused sign-in code, 30 days without a token refresh, or an hour after connecting when the app did not ask to stay signed in.
 _Avoid_: integration, token, MCP client (the protocol's word for the app's side)
 See [a connected app acts as its organizer](docs/business/rules/a-connected-app-acts-as-its-organizer.md).
 
