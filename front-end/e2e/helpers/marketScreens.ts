@@ -44,6 +44,7 @@ export function marketScreenPath(
     | 'assignments'
     | 'vendors'
     | 'payments'
+    | 'requests'
     | 'attendance'
     | 'tools'
     | 'stats'

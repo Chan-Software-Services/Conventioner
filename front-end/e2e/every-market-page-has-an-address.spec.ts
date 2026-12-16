@@ -79,6 +79,8 @@ test.describe('Every market page has its own address', () => {
       ['settings', 'assignment'],
       ['assignments', 'assignment'],
       ['vendors', 'assignment'],
+      ['payments', 'assignment'],
+      ['requests', 'assignment'],
       ['attendance', 'attendance'],
       ['tools', 'tools'],
       ['stats', 'stats'],
@@ -278,7 +280,7 @@ test.describe('Every market page has its own address', () => {
   });
 
   test('no market page keeps a Back button of its own', async ({ authenticatedPage: page }) => {
-    for (const where of ['assignments', 'vendors', 'attendance']) {
+    for (const where of ['assignments', 'vendors', 'requests', 'attendance']) {
       await page.goto(at(published, where));
       await expect(page.getByTestId('market-bar-title')).toBeVisible({ timeout: 15000 });
       await expect(page.locator('[data-testid$="-back-button"]')).toHaveCount(0);

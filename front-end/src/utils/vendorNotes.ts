@@ -61,7 +61,11 @@ export function useVendorNotes(marketId: Ref<string>) {
     return notes.value[email.trim().toLowerCase()];
   }
 
-  return { notes, load, entryFor };
+  /** Where the read stands, and what it said when it failed: for a page whose subject the notes are. */
+  const phase = computed(() => read.phase.value);
+  const sentence = computed(() => read.sentence.value);
+
+  return { notes, load, entryFor, phase, sentence };
 }
 
 /** Replace the organizer's note on one vendor. */

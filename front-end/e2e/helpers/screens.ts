@@ -22,6 +22,7 @@ import {
   LATER_IMPORT,
   SCREENS_EDITOR,
   SCREENS_INVITEE,
+  SCREENS_VIEWER,
   type TheScreensSeed,
 } from './seedTheScreens';
 import { settle } from './settle';
@@ -80,6 +81,7 @@ const FITS_A_PHONE = [DESKTOP, LAPTOP, PHONE];
 export type Who =
   | 'organizer'
   | 'editor'
+  | 'viewer'
   | 'no organization'
   | 'approved newcomer'
   | 'invitee'
@@ -1508,6 +1510,31 @@ export const SCREEN_GROUPS = {
       open: at(screen('big', 'payments'), 'payments-row', ['payments-row-open', 'payment-tab']),
     },
     {
+      // A market's requests (T874): three still to handle and three handled, a note on three, on
+      // `rules`, where the seed plants them.
+      name: 'requests',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(screen('rules', 'requests'), 'market-requests-row'),
+    },
+    {
+      // A market none of whose vendors asked for anything: `big`.
+      name: 'requests-empty',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(screen('big', 'requests'), 'market-requests-empty'),
+    },
+    {
+      // The same list for a Viewer of `rules`: the request and its note, and no control.
+      name: 'requests-read-only',
+      who: 'viewer',
+      sizes: FITS_A_PHONE,
+      open: async (page, seed) => {
+        await at(screen('rules', 'requests'), 'market-requests-row')(page, seed);
+        await expect(page.getByTestId('market-read-only')).toBeVisible();
+      },
+    },
+    {
       name: 'the attendance',
       who: 'organizer',
       sizes: FITS_A_PHONE,
@@ -2389,6 +2416,7 @@ export async function signIn(page: Page, who: Who, seed: TheScreensSeed): Promis
   const user = {
     organizer: TEST_USER,
     editor: SCREENS_EDITOR,
+    viewer: SCREENS_VIEWER,
     'no organization': NO_ORG_USER,
     invitee: SCREENS_INVITEE,
     club: seed.approvalClub,

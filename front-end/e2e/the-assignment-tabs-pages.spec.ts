@@ -5,7 +5,7 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 /**
  * The Assignment tab's pages (E22/F04/S03, from the-assignment-tab tickets 01 and 02).
  *
- * The tab holds four pages - Settings (the rules and the run), Assignments, Vendors and Payments -
+ * The tab holds five pages - Settings (the rules and the run), Assignments, Vendors, Payments and Requests -
  * in a row under the rail, named for what they hold (E38/F08/S01, E44/F02/S01). Settings does not carry the result: a run
  * lands on Assignments, and once an assignment exists the button says it runs again, and what that
  * keeps.
@@ -37,6 +37,7 @@ test.describe("The Assignment tab's pages", () => {
       'Assignments',
       'Vendors',
       'Payments',
+      'Requests',
     ]);
     await expect(page.getByTestId('market-pages-settings')).toHaveClass(/active/);
     // Told apart from the market's own settings on Market Setup (E38/F08/S01).
@@ -74,7 +75,7 @@ test.describe("The Assignment tab's pages", () => {
       TEST_USER.email,
       TEST_USER.password,
     );
-    for (const where of ['settings', 'assignments', 'vendors', 'payments']) {
+    for (const where of ['settings', 'assignments', 'vendors', 'payments', 'requests']) {
       await page.goto(at(marketId, where));
       await expect(page.getByTestId(`market-pages-${where}`)).toHaveClass(/active/, {
         timeout: 15000,
@@ -119,30 +120,26 @@ test.describe("The Assignment tab's pages", () => {
           })),
         };
       });
-    const oneLineTargets = Array(4).fill({ height: 44, whole: true });
+    const oneLineTargets = Array(5).fill({ height: 44, whole: true });
 
-    // A 390 phone fits all four, beside each other.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(at(marketId, 'assignments'));
-    await expect(row).toBeVisible({ timeout: 15000 });
-    expect(await measure()).toEqual({
-      fits: true,
-      pageFits: true,
-      inWindow: true,
-      links: oneLineTargets,
-    });
-
-    // A narrower one keeps each whole and scrolls the row inside itself, never the page.
-    await page.setViewportSize({ width: 320, height: 640 });
-    await expect(row).toBeVisible();
-    const narrow = await measure();
-    expect({ ...narrow, fits: undefined }).toEqual({
-      fits: undefined,
-      pageFits: true,
-      inWindow: true,
-      links: oneLineTargets,
-    });
-    await page.getByTestId('market-pages-payments').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('market-pages-payments')).toBeInViewport({ ratio: 1 });
+    // A phone keeps each link whole and a thumb's height, and scrolls the row inside itself, never
+    // the page: five pages are wider than a 390 phone, as four were wider than a 320 one.
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 640 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto(at(marketId, 'assignments'));
+      await expect(row).toBeVisible({ timeout: 15000 });
+      const measured = await measure();
+      expect({ ...measured, fits: undefined }, `at ${size.width}px`).toEqual({
+        fits: undefined,
+        pageFits: true,
+        inWindow: true,
+        links: oneLineTargets,
+      });
+    }
+    await page.getByTestId('market-pages-requests').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('market-pages-requests')).toBeInViewport({ ratio: 1 });
   });
 });

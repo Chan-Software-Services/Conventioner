@@ -7,7 +7,9 @@ describes:
   - back-end/app.py#save_vendor_note
   - back-end/vendor_notes.py
   - front-end/src/components/VendorNotes.vue
+  - front-end/src/utils/requestsPage.ts
   - front-end/src/utils/vendorNotes.ts
+  - front-end/src/views/RequestsView.vue
 sources:
   - wayfinding/what-to-show-and-when/03
   - E31/F04
@@ -37,6 +39,16 @@ On the front end, [`front-end/src/utils/vendorNotes.ts`](../../../front-end/src/
 The read is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), so a page moved to another market drops the last market's notes in the same tick, and an answer for the market left never lands on this market's rows, where a vendor who sells at both would carry the other market's note (T421).
 [`front-end/src/components/VendorNotes.vue`](../../../front-end/src/components/VendorNotes.vue) is the one disclosure every page draws, its summary marked when anything is inside and at least `--target-min` each way, a thumb's 44px on a phone.
 
+## The Requests page
+
+[`RequestsView.vue`](../../../front-end/src/views/RequestsView.vue) is the Assignment tab's fifth page, at `/markets/:marketId/requests`: every vendor's request in one list, which the drawer, the review card and the door each showed one vendor at a time.
+It reads the notes this module serves, whose entry holds the request (joined in from the application), the organizer's note and the handled mark, and the vendors' names from `useVendorDetails`; [`requestsPage.ts`](../../../front-end/src/utils/requestsPage.ts) keeps the pure part, which vendors count (a non-empty request), their order and what a search finds.
+Two sections, "Still to handle" in the vendors' name order and "Handled" with the latest first, so marking a request moves its row, and the page moves focus to it, as the pressed button has left its section.
+A mark, and taking it back, is the Editor's `PUT .../request-handled`, offered only where `mayTake(market, MarketAction.WriteVendorNotes)` says so, so a Viewer and an archived market read the list with no control; the page re-reads after every write, as every market write does.
+`useVendorNotes` returns its read's `phase` and `sentence` for it, since here the notes are the page's subject, not what sits beside it: a failed first read says so, with a retry, where the other pages carry on without notes.
+A vendor's name opens their drawer on the page's own address (`?vendor=`), and a note saved there is read here at once; the search is in the address as `search`.
+`front-end/e2e/the-requests-page.spec.ts` walks the list, the mark and its reversal across a reload, the drawer, the search, the empty market, a Viewer, an archived market and a phone; the screen sweeps walk `requests`, `requests-empty` and `requests-read-only`.
+
 ## Sharp edges
 
 **The vendor never sees any of it, so it is a collection of its own.**
@@ -57,5 +69,6 @@ Notes are beside a page's work, never its subject, so a failed first read shows 
 ## Why
 
 - [Vendor notes](../../business/rules/vendor-notes.md): two kinds kept apart, the organizer's never shown to the vendor.
+- [Vendors](../../business/flows/vendors.md): the Requests page lists every vendor's request beside the Vendors page it opens each vendor's drawer from.
 
 The glossary concept it serves: [Application](../../business/concepts/application.md).

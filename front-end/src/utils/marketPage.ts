@@ -24,6 +24,7 @@ export type MarketPage =
   | 'assignments'
   | 'vendors'
   | 'payments'
+  | 'requests'
   | 'attendance'
   | 'tools'
   | 'stats';
@@ -42,6 +43,7 @@ export const MARKET_PAGES: MarketPage[] = [
   'assignments',
   'vendors',
   'payments',
+  'requests',
   'attendance',
   'tools',
   'stats',
@@ -96,7 +98,7 @@ export const TAB_PAGES: Record<MarketTab, MarketPage[]> = {
   setup: ['setup'],
   form: ['form'],
   applications: ['applications'],
-  assignment: ['settings', 'assignments', 'vendors', 'payments'],
+  assignment: ['settings', 'assignments', 'vendors', 'payments', 'requests'],
   attendance: ['attendance'],
   tools: ['tools'],
   stats: ['stats'],
@@ -120,6 +122,7 @@ export const PAGE_LABELS: Record<MarketPage, string> = {
   assignments: 'Assignments',
   vendors: 'Vendors',
   payments: 'Payments',
+  requests: 'Requests',
   attendance: 'Attendance',
   tools: 'Tools',
   stats: 'Stats',
@@ -173,6 +176,8 @@ export function pageOfRoute(
       return 'vendors';
     case 'market-payments':
       return 'payments';
+    case 'market-requests':
+      return 'requests';
     case 'attendance-status':
       return 'attendance';
     case 'market-tools':

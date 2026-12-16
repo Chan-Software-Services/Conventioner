@@ -237,6 +237,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - 36 vendors over four dates and three sections, they and the priced market's applications spread over 19 days ending on the seed's day, most in a late rush, so the sweep draws Stats' chart over time at size (T201)
   - `SCREENS_EDITOR` an Editor on that market, so a `SCREENS` state signed in as `'editor'` reads Update info with the answers the assignment reads locked
   - settled rules, on a priced market, so Payments draws the market's money and its tables by tier and by date (T180)
+  - six vendors' requests, three handled, three with the organizer's note and one long, and `SCREENS_VIEWER` a Viewer, so the Requests page's three sweep states have a list, and `big`, which holds none, its empty state (T874)
   - a section of 24 tables on a market in Assignment, past the Assignments page's fold of 20, so a sweep walks a section unfolded (T223)
   - a market connected to Discord with a long last run written on it, in every group of the role report and naming a vendor no longer listed, of its own since a connection changes the Vendors page and the Tools tab the others are walked on (T217)
   - a market on its days with both halls laid out and its public map on (`seedMarketDayMap()`), for the public map, Attendance's map and the Public map card turned on (T422)

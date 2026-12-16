@@ -38,6 +38,7 @@ sources:
 
 **Who:** anyone who can read the market; placing and adding are an Editor's, and exporting is the Export CSV row's, a Viewer's by default, so the button shows only to someone it lets ([what each role may do](../rules/what-each-role-may-do.md)).
 **Where they start:** the Vendors page, the Assignment tab's third page, or the Assignments page's "N unassigned".
+**Every vendor's request, on one page:** the Requests page, the Assignment tab's fifth, lists what each vendor asked for and marks it handled ([vendor notes](../../implementation/modules/vendor-notes.md#the-requests-page)); a vendor's name there opens the same drawer.
 **Serves:** [Every approved vendor gets a table by the market's rules](../intents/every-approved-vendor-gets-a-table-by-the-markets-rules.md).
 
 The Vendors page ([`VendorsView.vue`](../../../front-end/src/views/VendorsView.vue)) lists every applicant of the market, one row each, and a row opens that vendor's [drawer](vendor-drawer.md), behind which it reads as selected ([a selected row](../../design-system.md#the-primitive-layer)); what the page counts is the vendors who need a table: the run's own, and the vendors added by hand.

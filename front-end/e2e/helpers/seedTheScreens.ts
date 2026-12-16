@@ -27,6 +27,7 @@ import { seedMarketDayMap, type SeededMarketDayMap } from './seedMarketDayMap';
 import { uniqueMarketName } from './uniqueName';
 import { ensureVerifiedUser } from './verifiedUser';
 import { withStackLock } from './stackLock';
+import { plantRequests, type PlantedRequest } from './seedRequests';
 import { invitationsWaitingFor, inviteToMarket, inviteToOrganization } from './invitations';
 import { saveApplicationForm } from './saveApplicationForm';
 import {
@@ -93,7 +94,9 @@ export interface TheScreensSeed {
   /**
    * Market days, its priority rules settled, and priced (T180), so Payments draws the market's money
    * and its tables by tier and by date; half its first day's vendors checked in (T201), so Stats
-   * draws every section and its strip counts that day.
+   * draws every section and its strip counts that day. It holds the Requests page's list (T874):
+   * six requests, three handled, three with the organizer's note, one long, and `SCREENS_VIEWER` a
+   * Viewer on it. `big` holds none, for the page's empty state.
    */
   rules: SeededMarket;
   /**
@@ -308,6 +311,52 @@ export const SCREENS_EDITOR = {
   email: 'e2e-screens-editor@example.com',
   password: 'e2epassword123',
 };
+
+/**
+ * A Viewer on `rules` and nothing else, who reads the Requests page with no control to mark a
+ * request (T874); fixture data.
+ */
+export const SCREENS_VIEWER = {
+  email: 'e2e-screens-viewer@example.com',
+  password: 'e2epassword123',
+};
+
+/**
+ * What `rules`' vendors asked for (T874), as `manyVendors` names them: three still to handle, three
+ * handled, a note on three, and one request long enough, with an address of its own with no break
+ * in it, to hold the layout to its width.
+ */
+const REQUESTS: PlantedRequest[] = [
+  {
+    email: 'rules0@example.com',
+    request: 'Could I have a corner table, next to the power? I run a small kiln display.',
+    note: 'Corner by the north door is free on the second day.',
+  },
+  { email: 'rules1@example.com', request: 'An extra chair for my helper, please.' },
+  {
+    email: 'rules2@example.com',
+    request:
+      'Our stall needs a table in the shade all afternoon because the soap softens in the sun. ' +
+      'Our price list is at https://example.test/makers/rules2/the-price-list-for-the-whole-autumn-season-2026.',
+  },
+  {
+    email: 'rules3@example.com',
+    request: 'Please put us near the entrance for loading.',
+    handled: true,
+  },
+  {
+    email: 'rules4@example.com',
+    request: 'Two tables side by side if you can.',
+    note: 'Joined with rules5 for the first day.',
+    handled: true,
+  },
+  {
+    email: 'rules5@example.com',
+    request: 'A power strip for a till.',
+    note: 'Bring your own extension lead.',
+    handled: true,
+  },
+];
 
 /**
  * Someone with no market and no organization, invited to `big` as an Editor and to `organization`
@@ -835,6 +884,9 @@ export async function seedTheScreens(
   await walk(api, backend, email, rules.marketId, UP_TO_ASSIGNMENT);
   await assignAndPublish(api, backend, email, rules.marketId);
   await checkInHalfOfTheFirstDay(api, backend, rules.marketId, email);
+  await plantRequests(api, backend, rules.marketId, REQUESTS);
+  ensureVerifiedUser(SCREENS_VIEWER.email, SCREENS_VIEWER.password);
+  await grantMarketRole(api, rules.marketId, SCREENS_VIEWER, 'viewer');
 
   const planned = plan(two);
   const longSection = await createMarket(api, backend, email, uniqueMarketName('Long Section'), {
