@@ -51,6 +51,8 @@ It seeds a stack that already runs and never starts one: start the stack first, 
 With the stack's back end not running, or not answering within 60 seconds, it exits non-zero before it resets anything.
 It used to bring a stopped stack up itself, so a seed after a refused or forgotten start left a stack outside whatever owned the slot's stacks.
 
+Its one temporary file, a cookie jar for the seed's own sign-in, is made under `$TMPDIR`, else `/tmp`, so a sandboxed session that refuses `/tmp` seeds a stack with `TMPDIR` set to a directory it may write.
+
 On a running stack it empties the database, creates the test users, creates an organization
 (`Seed Test Org`, reused if the user already has one), and creates a market in it.
 The output prints the credentials and market ID.
