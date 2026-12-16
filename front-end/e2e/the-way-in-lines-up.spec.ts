@@ -41,7 +41,7 @@ test('every row of the sheet is one shape, Sign out and Sign out everywhere incl
       return { x: Math.round(box.x), width: Math.round(box.width), height: Math.round(box.height) };
     }),
   );
-  expect(rows).toHaveLength(6);
+  expect(rows).toHaveLength(7);
   for (const key of ['x', 'width', 'height'] as const) {
     expect(new Set(rows.map((row) => row[key])).size, `${key}: ${JSON.stringify(rows)}`).toBe(1);
   }
