@@ -14,7 +14,8 @@
  *   Which is which is read off the spine, not special-cased per phase.
  * - **The market's addresses.** Its market page, for the public, and its vendor page, for its
  *   vendors, each with Copy, from the moment the market has them: nothing in the product used to
- *   tell the organizer its address existed (`E10/F01/S02`, T469).
+ *   tell the organizer its address existed (`E10/F01/S02`, T469). Chips on a desk, rows of More…
+ *   on a phone.
  * - **The next step** (E31/F02/S02). One sentence for the market's phase and intake path, from
  *   `utils/marketGuide.ts`, linking to where it is done. A move the server would refuse is drawn
  *   disabled and the sentence is its first blocker, so the rail says no before the click.
@@ -23,8 +24,8 @@
  * 69-character check-in URL and found it clean at and above 1440, colliding below. Narrower than
  * that the spine wraps rather than compressing, because labels painting over each other is worse
  * than a rail two lines tall. On a phone the rail scrolls with the page under the pinned bar, and
- * is laid out for one: the spine scrolls sideways, each address is named rather than shown, and the
- * next step's link is a line of its own (T142).
+ * is laid out for one: the spine scrolls sideways, the addresses are rows of More… rather than
+ * chips, and the next step's link is a line of its own (T142).
  */
 import { useCopyAddress } from '@/utils/useCopyAddress';
 import { MarketAction, mayTake } from '@/utils/marketActions';
@@ -180,8 +181,17 @@ const addresses = computed(() => {
   ];
 });
 
-/** The app's phone break (`base.css`), where a chip names its address rather than showing it. */
+/**
+ * The app's phone break (`base.css`), where the addresses leave the rail for its More… menu: two
+ * chips took a row of their own under the spine, and Attendance's vendors started a row lower.
+ */
 const onAPhone = useMediaQuery('(width <= 640px)');
+
+/** The addresses drawn as chips on the rail: a desk's. */
+const chips = computed(() => (onAPhone.value ? [] : addresses.value));
+
+/** The addresses drawn in More… instead: a phone's, whose rail has no room for a chip. */
+const menuAddresses = computed(() => (onAPhone.value ? addresses.value : []));
 
 /**
  * An address as the chip shows it: without its scheme, which every one of them shares, so the part
@@ -291,6 +301,11 @@ const otherTransitions = computed(() =>
 /** What the stage offers beside its moves (E38/F04), first in the menu: none is a move. */
 const actions = computed(() => stageActions(props.market));
 
+/** Whether there is a menu to open: a phone's addresses are in it, so it opens with no move. */
+const hasMenu = computed(
+  () => !!(otherTransitions.value.length || actions.value.length || menuAddresses.value.length),
+);
+
 /*
  * "More…" is a menu (bug 44): a menu button that opens into its items, whose arrow keys walk them,
  * and whose Escape - or a click anywhere else - closes it and hands focus back. It opened a list of
@@ -307,8 +322,8 @@ function closeMenu(returnFocus: boolean) {
 }
 useEscapeToClose(menuOpen, () => closeMenu(true));
 
-function menuItems(): HTMLButtonElement[] {
-  return Array.from(menuList.value?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+function menuItems(): HTMLElement[] {
+  return Array.from(menuList.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 }
 
 watch(menuOpen, (open) => {
@@ -317,7 +332,7 @@ watch(menuOpen, (open) => {
 
 function onMenuKey(event: KeyboardEvent) {
   const items = menuItems();
-  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+  const at = items.indexOf(document.activeElement as HTMLElement);
   const last = items.length - 1;
   const to =
     event.key === 'ArrowDown'
@@ -568,41 +583,27 @@ function cancelPending() {
       <div
         class="phase-rail-end"
         :class="{
-          'phase-rail-end--addresses': addresses.length,
-          'phase-rail-end--both': addresses.length > 1,
+          'phase-rail-end--addresses': chips.length,
+          'phase-rail-end--both': chips.length > 1,
         }"
       >
         <!-- Publishing put a public page on the air and nothing has ever said so (E10/F01/S02). -->
         <div
-          v-for="address in addresses"
+          v-for="address in chips"
           :key="address.id"
           class="url-chip"
           :data-testid="`phase-rail-${address.id}`"
         >
-          <!-- A phone has room for one meaningless fragment of the address, so it draws none: the
-               chip's name is the link, and it and Copy carry the whole address (T142). -->
+          <span class="url-chip-label">{{ address.label }}</span>
           <a
-            v-if="onAPhone"
-            class="url-chip-name"
+            class="url-chip-url"
             :data-testid="`phase-rail-${address.id}-link`"
             :href="address.url"
             :title="address.url"
             target="_blank"
             rel="noopener"
-            >{{ address.label }}</a
+            >{{ shown(address.url) }}</a
           >
-          <template v-else>
-            <span class="url-chip-label">{{ address.label }}</span>
-            <a
-              class="url-chip-url"
-              :data-testid="`phase-rail-${address.id}-link`"
-              :href="address.url"
-              :title="address.url"
-              target="_blank"
-              rel="noopener"
-              >{{ shown(address.url) }}</a
-            >
-          </template>
           <button
             type="button"
             class="url-chip-copy"
@@ -623,10 +624,7 @@ function cancelPending() {
           >
           <!-- The move and More… travel together, so More… never stands alone on a phone's row
                where three actions do not fit (T142). -->
-          <div
-            v-if="forwardTransition || otherTransitions.length || actions.length"
-            class="phase-rail-tail"
-          >
+          <div v-if="forwardTransition || hasMenu" class="phase-rail-tail">
             <!-- While its fix is offered, the move waits beside it, disabled, as the step
                  after. -->
             <button
@@ -642,7 +640,7 @@ function cancelPending() {
               {{ transitionLabel(forwardTransition) }}
             </button>
 
-            <div v-if="otherTransitions.length || actions.length" class="rail-menu">
+            <div v-if="hasMenu" class="rail-menu">
               <button
                 id="phase-rail-menu-button"
                 ref="menuButton"
@@ -679,6 +677,38 @@ function cancelPending() {
                 >
                   {{ action.label }}
                 </button>
+                <!-- A phone's rail has no room for the addresses as chips, so each is a row of
+                     the menu: its page as a link, then Copy, both stops of the arrow keys. -->
+                <div
+                  v-for="address in menuAddresses"
+                  :key="address.id"
+                  class="rail-menu-address"
+                  role="none"
+                  :data-testid="`phase-rail-${address.id}`"
+                >
+                  <a
+                    role="menuitem"
+                    tabindex="-1"
+                    class="rail-menu-item rail-menu-address-link"
+                    :data-testid="`phase-rail-${address.id}-link`"
+                    :href="address.url"
+                    :title="address.url"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ address.label }}</a
+                  >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabindex="-1"
+                    class="rail-menu-item rail-menu-address-copy"
+                    :aria-label="`Copy ${address.label.toLowerCase()} address`"
+                    :data-testid="`phase-rail-${address.id}-copy`"
+                    @click="copyUrl(address.url)"
+                  >
+                    {{ copiedUrl === address.url ? 'Copied' : 'Copy' }}
+                  </button>
+                </div>
                 <button
                   v-for="toPhase in otherTransitions"
                   :key="toPhase"
@@ -1050,12 +1080,10 @@ function cancelPending() {
 }
 
 /*
- * A phone (T142): the rail's end is one row group under the spine, the addresses at its start and the
- * actions at its end, and an item that does not fit takes a row of its own rather than shrinking
- * below its content. Squeezing is what drew the application page as one character between its name
- * and Copy, in a 171x148px box beside three stacked buttons that ran out of their own. A chip names
- * its address rather than showing it (`onAPhone`), so it is one line: a 44px Copy inset in its
- * border by the desk's hairline, 50px, since with none Copy's border lay on the chip's.
+ * A phone (T142): the rail's end is one row group under the spine, the actions at its end, and an
+ * action that does not fit takes a row of its own rather than shrinking below its content. The
+ * addresses are not on it (`onAPhone`): they are rows of More…, since two chips took a row each
+ * under the spine and Attendance's vendors started one row lower.
  */
 @media (width <= 640px) {
   .phase-rail-end {
@@ -1064,16 +1092,6 @@ function cancelPending() {
     justify-content: flex-end;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  /* A chip takes what its row leaves, its name at its start and Copy at its end, so a row starts
-     with an address and ends with an action. It asks for over half the row, the rest the actions'
-     beside it (when there were two chips, side by side at a 326px rail they left More… alone on
-     the row beneath). */
-  .url-chip {
-    flex: 1 0 calc(50% + var(--space-2));
-    min-width: min-content;
-    align-self: center;
   }
 }
 
@@ -1101,15 +1119,8 @@ function cancelPending() {
   word-break: break-all;
 }
 
-/* The chip's name as its link, on a phone: a line `--target-min` tall, as the address is on a desk. */
-.url-chip-name {
-  color: var(--mm-text-link);
-  line-height: var(--target-min);
-  white-space: nowrap;
-}
-
-/* At the chip's end at every width, so a chip wider than its words, an 18rem floor round a short
-   address or a phone's half row, leaves its room before Copy rather than after it (T260). */
+/* At the chip's end, so a chip wider than its words, an 18rem floor round a short address, leaves
+   its room before Copy rather than after it (T260). */
 .url-chip-copy {
   flex: none;
   margin-left: auto;
@@ -1139,10 +1150,10 @@ function cancelPending() {
   margin-left: auto;
 }
 
-/* On a phone each action wraps on its own (the move with More…, below), beside the addresses where
-   it fits and at the row's end: a draft's Pick market dates, Open applications and More… ran 33px
-   past a 390px window on one line, and wrapped as one group they left More… alone under two
-   buttons that had room beside the application page (T142). */
+/* On a phone each action wraps on its own (the move with More…, below), at the row's end: a draft's
+   Pick market dates, Open applications and More… ran 33px past a 390px window on one line, and
+   wrapped as one group they left More… alone under two buttons that had room beside the
+   application page (T142). */
 @media (width <= 640px) {
   .phase-rail-actions {
     display: contents;
@@ -1203,6 +1214,26 @@ function cancelPending() {
 
 .rail-menu-item:hover {
   background: var(--mm-beige);
+}
+
+/* A phone's address (`menuAddresses`): its page as a link, which opens it, and Copy at the row's
+   end, each a row of the menu as tall as the others. */
+.rail-menu-address {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.rail-menu-address-link {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  color: var(--mm-text-link);
+}
+
+.rail-menu-address-copy {
+  flex: none;
+  min-width: var(--target-min);
 }
 
 /* Destructive reads as destructive wherever it appears, and going back does not read as going

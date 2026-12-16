@@ -241,9 +241,9 @@ test.describe('The phase rail', () => {
 
 /**
  * The rail on a phone (T142): only the bar pins there, so the rail stands at the top of the page,
- * and a market's two addresses, More… and the next step have to read in the room a phone has.
- * It squeezed the application page into a 171x148px box showing one character of its address, and
- * put the door's check-in list under a rail that ran to 409px of 844.
+ * and More… and the next step have to read in the room a phone has. A market's two addresses are
+ * rows of More…, not chips: they took a row each under the spine, so the door's list started 64px
+ * lower, and before that the rail ran to 409px of 844.
  */
 test.describe('The phase rail on a phone', () => {
   let seed: { marketId: string; marketSlug: string };
@@ -260,100 +260,84 @@ test.describe('The phase rail on a phone', () => {
 
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('leaves the door its screen: the list starts within the top 340px', async ({
+  test('leaves the door its screen: the list starts within the top 290px', async ({
     authenticatedPage: page,
   }) => {
     await page.goto(marketScreenPath(seed.marketId, 'attendance'));
     await expect(page.getByTestId('attendance-summary')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible();
+    await expect(page.getByTestId('phase-rail-menu-button')).toBeVisible();
 
-    // The first thing after the frame in the card: the door itself, on first paint.
+    // The first thing after the frame in the card: the door itself, on first paint. It starts at
+    // 261px here, and started at 325px with the two chips on the rail.
     const door = page.locator('[data-testid="market-frame"] + *');
-    expect((await box(door)).y).toBeLessThanOrEqual(340);
+    expect((await box(door)).y).toBeLessThanOrEqual(290);
   });
 
-  test('draws each address as one line: its name as the link, and Copy', async ({
+  test('has no address chip on the rail', async ({ authenticatedPage: page }) => {
+    await page.goto(marketScreenPath(seed.marketId, 'attendance'));
+    await expect(page.getByTestId('phase-rail-menu-button')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.url-chip')).toHaveCount(0);
+    await expect(page.getByTestId('phase-rail-market-page')).toHaveCount(0);
+    await expect(page.getByTestId('phase-rail-vendor-page')).toHaveCount(0);
+  });
+
+  test('offers each address in More…: its name as the link, and Copy, 44px targets', async ({
     authenticatedPage: page,
   }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(marketScreenPath(seed.marketId, 'attendance'));
+    await page.getByTestId('phase-rail-menu-button').click();
+    const menu = page.getByTestId('phase-rail-menu');
+    await expect(menu).toBeVisible();
+    const inside = await box(menu);
+    expect(inside.x, 'the menu starts inside the window').toBeGreaterThanOrEqual(0);
+    expect(inside.x + inside.width, 'and ends inside it').toBeLessThanOrEqual(390);
+
     for (const [testId, name, end] of [
       ['phase-rail-market-page', 'Market page', marketPagePath(seed.marketSlug)],
       ['phase-rail-vendor-page', 'Vendor page', vendorPagePath(seed.marketSlug)],
     ] as const) {
-      const chip = page.getByTestId(testId);
-      await expect(chip).toBeVisible({ timeout: 15000 });
+      const row = menu.getByTestId(testId);
       // A phone can show only a fragment of the address, so it shows none: the link carries it.
-      const link = chip.getByRole('link', { name, exact: true });
+      const link = row.getByRole('menuitem', { name, exact: true });
       const href = (await link.getAttribute('href')) ?? '';
       expect(href.endsWith(end), href).toBe(true);
       await expect(link).toHaveAttribute('title', href);
-      await expect(chip).not.toContainText(new URL(href).host);
+      await expect(row).not.toContainText(new URL(href).host);
       const copy = page.getByTestId(`${testId}-copy`);
-      await expect(copy).toBeVisible();
-      const outer = await box(chip);
-      expect(outer.height).toBeLessThanOrEqual(50);
-      // Copy stands inside the chip's border, never on it: with no inset its border lay on the
-      // chip's and the two read as one doubled line.
-      const inner = await box(copy);
-      expect(inner.y - outer.y, 'Copy inset at the top').toBeGreaterThanOrEqual(3);
-      expect(
-        outer.y + outer.height - (inner.y + inner.height),
-        'at the bottom',
-      ).toBeGreaterThanOrEqual(3);
-      expect(
-        outer.x + outer.width - (inner.x + inner.width),
-        'at the right',
-      ).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  test("sizes both address chips by the phone's own rule", async ({ authenticatedPage: page }) => {
-    // Each asks for just over half its row, so two never share one. The tablet's rule, for a rail
-    // under 45rem, matched a phone's rail too and set its own basis on both chips, so a change to
-    // the phone's rule never reached them; both lay out alike here, so only the basis tells.
-    await page.goto(marketScreenPath(seed.marketId, 'attendance'));
-    for (const testId of ['phase-rail-market-page', 'phase-rail-vendor-page']) {
-      const chip = page.getByTestId(testId);
-      await expect(chip).toBeVisible({ timeout: 15000 });
-      expect(await chip.evaluate((el) => getComputedStyle(el).flexBasis), testId).toBe(
-        'calc(50% + 8px)',
+      for (const target of [link, copy]) {
+        const size = await box(target);
+        expect(size.height, `${testId} is a 44px target`).toBeGreaterThanOrEqual(44);
+      }
+      const linkBox = await box(link);
+      const copyBox = await box(copy);
+      expect(linkBox.x + linkBox.width, 'Copy is after the link').toBeLessThanOrEqual(
+        copyBox.x + 1,
       );
+      expect(copyBox.x + copyBox.width, 'and inside the menu').toBeLessThanOrEqual(
+        inside.x + inside.width,
+      );
+
+      await copy.click();
+      await expect(copy).toHaveText('Copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(href);
     }
   });
 
-  test('puts the addresses first and the actions at the end, none over another', async ({
+  test('walks the addresses by the arrow keys, and Escape closes the menu', async ({
     authenticatedPage: page,
   }) => {
     await page.goto(marketScreenPath(seed.marketId, 'attendance'));
-    await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible({ timeout: 15000 });
-
-    const market = await box(page.getByTestId('phase-rail-market-page'));
-    const vendor = await box(page.getByTestId('phase-rail-vendor-page'));
-    const more = await box(page.getByTestId('phase-rail-menu-button'));
-    const rail = await box(page.getByTestId('phase-rail'));
-    const apart = (a: Box, b: Box) =>
-      a.x + a.width <= b.x ||
-      b.x + b.width <= a.x ||
-      a.y + a.height <= b.y ||
-      b.y + b.height <= a.y;
-    for (const [a, b] of [
-      [market, vendor],
-      [market, more],
-      [vendor, more],
-    ]) {
-      expect(apart(a, b), `${JSON.stringify(a)} and ${JSON.stringify(b)} overlap`).toBe(true);
-    }
-    // In reading order: the market page, the vendor page, then More… at the row's end, inside
-    // the rail.
-    expect(market.y).toBeLessThanOrEqual(vendor.y);
-    expect(vendor.x).toBeLessThan(more.x);
-    expect(vendor.y).toBeLessThanOrEqual(more.y);
-    for (const chip of [market, vendor]) {
-      expect(chip.x).toBeGreaterThanOrEqual(rail.x);
-      expect(chip.x + chip.width).toBeLessThanOrEqual(rail.x + rail.width);
-    }
-    expect(more.x + more.width).toBeLessThanOrEqual(rail.x + rail.width);
-    expect(rail.x + rail.width).toBeLessThanOrEqual(390);
+    const more = page.getByTestId('phase-rail-menu-button');
+    await more.click();
+    await expect(page.getByTestId('phase-rail-market-page-link')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('phase-rail-market-page-copy')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('phase-rail-vendor-page-link')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('phase-rail-menu')).toHaveCount(0);
+    await expect(more).toBeFocused();
   });
 
   test('stands the next step on its own line, a 44px target', async ({
@@ -384,7 +368,7 @@ test.describe('The phase rail on a phone', () => {
 });
 
 /**
- * The rail's end, its address chips then its actions, wraps an item onto a row of its own only when
+ * The rail's end, its address chips (a desk's) then its actions, wraps an item onto a row of its own only when
  * it does not fit at the end of the row before (T142 review note 2). The actions wrapped as one
  * group, so on a phone More… stood alone under two buttons that had room beside the application
  * page, and at 1920 the two addresses stood one above the other with More… beside an empty band.
@@ -497,19 +481,14 @@ test.describe("The rail's end wraps only when it must", () => {
     return items;
   }
 
-  test('on a phone, in every phase with More… and an action or address before it', async ({
+  test('on a phone, in every phase with More… and an action before it', async ({
     authenticatedPage: page,
   }) => {
-    // Phones from 375 to 430 wide, a classic scrollbar taking 15px of some: at a 326px rail both
-    // chips fitted on one row and More… fell alone under them.
+    // Phones from 375 to 430 wide, a classic scrollbar taking 15px of some: three actions fit no
+    // row of them, and More… fell alone on the next.
     for (const width of [375, 390, 405, 430]) {
       await page.setViewportSize({ width, height: 844 });
-      for (const marketId of [
-        doorSeed.marketId,
-        openSeed.marketId,
-        draftSeed.marketId,
-        reviewSeed.marketId,
-      ]) {
+      for (const marketId of [openSeed.marketId, draftSeed.marketId, reviewSeed.marketId]) {
         await page.goto(marketScreenPath(marketId, 'attendance'));
         const items = await expectNoNeedlessWrap(page);
         // More… at the end of its row, where the rail's actions end, and never alone on it.

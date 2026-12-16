@@ -298,22 +298,63 @@ describe('an address on a phone (T142)', () => {
 
   const running = { slug: 'riverside-market', intakeMode: 'form' } as Partial<Market>;
 
-  it('names each address as its link, which carries the whole address', () => {
+  it('keeps both addresses off the rail, so the page below starts a row higher', () => {
     windowOf(true);
     const rail = railFor(MarketPhase.MarketDays, running);
 
+    expect(rail.findAll('.url-chip')).toHaveLength(0);
+    expect(rail.find('.phase-rail-end--addresses').exists()).toBe(false);
+    expect(rail.find('.phase-rail-end--both').exists()).toBe(false);
+    expect(rail.find('[data-testid="phase-rail-menu"]').exists()).toBe(false);
+  });
+
+  it('names each address as a row of More…, whose link carries the whole address', async () => {
+    windowOf(true);
+    const rail = railFor(MarketPhase.MarketDays, running);
+    await rail.get('[data-testid="phase-rail-menu-button"]').trigger('click');
+
+    const menu = rail.get('[data-testid="phase-rail-menu"]');
     for (const [testId, name, end] of [
       ['phase-rail-market-page', 'Market page', '/riverside-market'],
       ['phase-rail-vendor-page', 'Vendor page', '/riverside-market/vendor'],
     ]) {
-      const chip = rail.get(`[data-testid="${testId}"]`);
-      const links = chip.findAll('a');
+      const row = menu.get(`[data-testid="${testId}"]`);
+      const links = row.findAll('a');
       expect(links.map((link) => link.text())).toEqual([name]);
+      expect(links[0].attributes('role')).toBe('menuitem');
       expect(links[0].attributes('href')).toMatch(new RegExp(`${end}$`));
       expect(links[0].attributes('title')).toBe(links[0].attributes('href'));
-      expect(chip.text()).not.toContain('riverside-market');
-      expect(chip.get(`[data-testid="${testId}-copy"]`).text()).toBe('Copy');
+      expect(row.text()).not.toContain('riverside-market');
+      const copy = row.get(`[data-testid="${testId}-copy"]`);
+      expect(copy.text()).toBe('Copy');
+      expect(copy.attributes('role')).toBe('menuitem');
     }
+  });
+
+  it('opens More… for a market with no move or action, since it holds the addresses', async () => {
+    windowOf(true);
+    const rail = railFor(MarketPhase.Archived, {
+      ...running,
+      phasesReached: [MarketPhase.MarketDays],
+    } as Partial<Market>);
+    await rail.get('[data-testid="phase-rail-menu-button"]').trigger('click');
+
+    const rows = rail.get('[data-testid="phase-rail-menu"]').findAll('[role="menuitem"]');
+    expect(rows.map((row) => row.text())).toEqual(['Market page', 'Copy', 'Vendor page', 'Copy']);
+  });
+
+  it('copies a whole address from the menu and confirms on the row copied alone', async () => {
+    windowOf(true);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const rail = railFor(MarketPhase.MarketDays, running);
+    await rail.get('[data-testid="phase-rail-menu-button"]').trigger('click');
+
+    await rail.get('[data-testid="phase-rail-vendor-page-copy"]').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/riverside-market/vendor`);
+    expect(rail.get('[data-testid="phase-rail-vendor-page-copy"]').text()).toBe('Copied');
+    expect(rail.get('[data-testid="phase-rail-market-page-copy"]').text()).toBe('Copy');
   });
 
   it('shows the address itself past the break', () => {
@@ -326,6 +367,7 @@ describe('an address on a phone (T142)', () => {
     const vendor = rail.get('[data-testid="phase-rail-vendor-page"]');
     expect(vendor.get('a').text()).toMatch(/\/riverside-market\/vendor$/);
     expect(vendor.text()).toContain('Vendor page');
+    expect(rail.find('[data-testid="phase-rail-menu"]').exists()).toBe(false);
   });
 });
 
