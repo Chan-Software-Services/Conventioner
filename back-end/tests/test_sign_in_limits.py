@@ -136,6 +136,8 @@ def test_the_table_holds_every_limit_in_use_once():
         "sign-up:address-hour": (20, HOUR),
         "invitation:inviter": (100, QUARTER),
         "invitation:address": (5, QUARTER),
+        "connect:authorize:caller": (60, QUARTER),
+        "connect:token:caller": (120, QUARTER),
     }
 
 

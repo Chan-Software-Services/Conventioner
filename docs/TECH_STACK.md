@@ -61,7 +61,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Data Validation
 
-- **Pydantic 2.10** - Data validation and settings management
+- **Pydantic 2.14** - Data validation and settings management
   - Type-safe data models
   - Automatic validation
   - Used for API request/response validation
@@ -347,6 +347,8 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
 - `DISABLE_CAPTCHA` - Test-only flag to pass any non-empty human check token without asking Cloudflare (default OFF; set `true`/`1`); a request with no token is still refused. Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISABLE_EMAIL` - Test-only flag to skip sending verification, password reset, and OTP emails via Resend, treating them as sent (default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISCORD_FAKE` - Test-only flag to answer the Discord bot's requests from the fake servers in the database instead of Discord (`back-end/discord_fake.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
+- `CLIENT_DOCUMENT_FAKE` - Test-only flag to answer a connected app's client document from the fake documents in the database instead of fetching its address (`back-end/connected_apps/client_documents.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set, and refused on a deployed host like the three above.
+- `API_URL` - The back end's own public origin (`https://api.conventioner.io`), which names the connector in the metadata it serves at `/.well-known/oauth-authorization-server`. Optional: unset, connected apps are off and that route answers 404. Set, a deployed back end refuses to boot unless it is an `https://` origin with no path ([connected apps](implementation/modules/connected-apps.md)).
 - `SITE_ADMIN_EMAILS` - Comma-separated addresses of the site admins, who approve the organizations that create markets. Optional: unset names nobody, and a bad entry refuses the boot. `docker-compose.yml` defaults it to `e2e@example.com`, the E2E fixture organizer, for a local stack only
 - `MONGODB_URI` - A full MongoDB connection string (production's Atlas cluster); when set, the five below are not read
 - `MONGODB_HOST` - MongoDB hostname (default: `127.0.0.1`; the compose file sets `mongodb`)

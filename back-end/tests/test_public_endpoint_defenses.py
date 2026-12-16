@@ -322,19 +322,23 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
         f"This process runs on a deployed host ({signal} is set, and only the platform sets it), "
         f"and {switches} {verb} on. Each is a local-development or test switch: "
         f"ALLOW_INSECURE_LOCAL_DEV turns off the defenses this check requires, DISABLE_CAPTCHA lets "
-        f"every caller sign up, DISABLE_EMAIL sends no mail and reports it sent, and DISCORD_FAKE "
-        f"answers for Discord from the database. Remove them from the deployment's environment "
+        f"every caller sign up, DISABLE_EMAIL sends no mail and reports it sent, DISCORD_FAKE "
+        f"answers for Discord from the database, and CLIENT_DOCUMENT_FAKE answers for a connected "
+        f"app's client document from the database. Remove them from the deployment's environment "
         f"(Vercel, the back-end project, Settings, Environment Variables), and make sure no "
         f"back-end/.env file is deployed, then deploy again."
     )
 
 
 @pytest.mark.parametrize("signal", ["VERCEL", "VERCEL_ENV", "VERCEL_REGION", "AWS_LAMBDA_FUNCTION_NAME"])
-@pytest.mark.parametrize("switch", ["ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE"])
+@pytest.mark.parametrize(
+    "switch",
+    ["ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE", "CLIENT_DOCUMENT_FAKE"],
+)
 def test_a_deployed_host_refuses_each_local_switch(configured, monkeypatch, signal, switch):
     """A variable set while debugging, or a `back-end/.env` that reached a deployment, is refused.
 
-    Each of the four is honoured only under the hatch, and the hatch turns every defense off, so a
+    Each of the five is honoured only under the hatch, and the hatch turns every defense off, so a
     deployment carrying one passes `/healthz` and then takes sign-ups with no captcha or sends no
     mail while reporting it sent. The platform's own variables say the host is deployed.
     """

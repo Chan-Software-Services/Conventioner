@@ -47,7 +47,9 @@ const APPROVALS: { place: AppPlace; to: string; label: string } = {
   label: 'Approvals',
 };
 const CHANGE_PASSWORD = '/reset-password-request';
+const CONNECTED_APPS = '/account/connected-apps';
 const ACCOUNT_ITEMS = [
+  { id: 'connected-apps', label: 'Connected apps' },
   { id: 'change-password', label: 'Change password' },
   { id: 'sign-out', label: 'Sign out' },
   { id: 'sign-out-everywhere', label: 'Sign out everywhere' },
@@ -77,6 +79,7 @@ function leave() {
 }
 
 function chooseFromAccount(id: string) {
+  if (id === 'connected-apps') void router.push(CONNECTED_APPS);
   if (id === 'change-password') void router.push(CHANGE_PASSWORD);
   if (id === 'sign-out') leave();
   if (id === 'sign-out-everywhere') askToSignOutEverywhere();
@@ -235,6 +238,15 @@ onUnmounted(stopWatchingTheWindow);
             <p class="app-bar-sheet-row app-bar-sheet-address" :title="organizer ?? undefined">
               {{ organizer }}
             </p>
+            <RouterLink
+              :to="CONNECTED_APPS"
+              class="app-bar-sheet-row"
+              aria-current-value="false"
+              data-testid="app-bar-sheet-connected-apps"
+              @click="closeSheet"
+            >
+              Connected apps
+            </RouterLink>
             <RouterLink
               :to="CHANGE_PASSWORD"
               class="app-bar-sheet-row"

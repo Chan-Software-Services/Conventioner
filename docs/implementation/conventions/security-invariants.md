@@ -9,6 +9,7 @@ describes:
   - back-end/app.py#check_public_endpoint_defenses
   - back-end/app.py#configure_public_endpoint_defenses
   - back-end/app.py#hold_a_restored_session_to_its_browser
+  - back-end/connected_apps/client_documents.py
   - back-end/organizer_sessions.py
   - back-end/tests/test_a_changed_network_keeps_the_session.py
   - back-end/tests/test_every_route_asks.py
@@ -73,19 +74,19 @@ When Cloudflare cannot be reached (a connection or a read past 3 seconds, `SITEV
 A token longer than the 2048 characters Cloudflare issues is no Turnstile token: it is refused and never sent, so only a check that was sent can be let through ([`test_captcha.py`](../../../back-end/tests/test_captcha.py)).
 A request with no token is refused everywhere, the local stack included, so a screen that forgets the token fails in E2E rather than in production.
 Cloudflare's published test secrets (`1x0000...AA` and its kin, which pass or fail every token) are refused at boot, hatch or not, by a shape in [`configured_secret`](../../../back-end/utils/configured_secret.py).
-The converse holds too: a value that turns on a feature and defends nothing is optional, read through `configured_secret` when asked for, and never a boot requirement: `TYPESAFE_API_KEY`, and the three Discord values, without which the Discord card says Discord is not set up ([the Discord connection](../modules/discord.md)).
+The converse holds too: a value that turns on a feature and defends nothing is optional, read through `configured_secret` when asked for, and never a boot requirement: `TYPESAFE_API_KEY`, and the three Discord values, without which the Discord card says Discord is not set up ([the Discord connection](../modules/discord.md)), and `API_URL`, without which connected apps are off, and which when set must be an `https://` origin with no path, refused at boot otherwise ([connected apps](../modules/connected-apps.md)).
 `SENTRY_DSN` is optional too, though read once at boot, by the error tracker: none means the SDK is never imported, and a DSN Sentry cannot read logs one warning and leaves tracking off rather than stopping the boot ([error tracking](../modules/error-tracking.md), [ADR 0049](../../adr/0049-what-may-be-sent-to-the-error-tracker.md)).
 
 ## The one escape hatch
 
 **`ALLOW_INSECURE_LOCAL_DEV` is the only escape hatch for the boot requirements** ([`back-end/utils/deployment.py`](../../../back-end/utils/deployment.py)), and it defaults to off.
 Under it a missing value boots: a random signing key for the process's lifetime, loopback origins, sessions on disk, zero hops, no Turnstile secret, no mail key, and links to `http://127.0.0.1:5173` from `onboarding@resend.dev`; each is logged as a defense turned off.
-`DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)).
+`DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)) or a fake connected app's document ([connected apps](../modules/connected-apps.md)).
 The hatch never excuses a published secret ([ADR 0010](../../adr/0010-no-secret-has-a-fallback.md)).
 `docker-compose.yml` and `back-end/.env.example` set it; it must never be set on a deployed environment.
 
 **A deployed host refuses every local switch.**
-A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` or `AWS_LAMBDA_FUNCTION_NAME`, by `deployed_host()`) refuses to boot with any of `LOCAL_SWITCHES` on: the hatch, `DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE`, each read by the one `switch_on()`.
+A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` or `AWS_LAMBDA_FUNCTION_NAME`, by `deployed_host()`) refuses to boot with any of `LOCAL_SWITCHES` on: the hatch, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE`, each read by the one `switch_on()`.
 The refusal is listed with every other problem the boot check finds, and is usually the only one a deployment carrying the hatch meets, since the hatch passes every check but the refusal of a published secret.
 A platform variable is used only to refuse, never to permit, so its absence turns nothing off; whether it is present is what `/healthz` reports as `deployed`, beside the hatch as `localDev`, and the Deploy workflow refuses a back end that does not answer `true` and `false` ([RELEASING.md](../../RELEASING.md#a-deployed-host-refuses-local-switches)).
 A test fails when the back end's source names a `DISABLE_*` or `*_FAKE` switch that is not in `LOCAL_SWITCHES`, so a new test switch cannot skip the refusal.
@@ -119,6 +120,24 @@ The real environment wins (`override=False`): the Docker stack bind-mounts `back
 **Every env template ships blanks, and boots as it stands.**
 A placeholder that is truthy is worse than a blank, because a check that asks only whether a variable is set takes it for a configured secret.
 [`back-end/.env.example`](../../../back-end/.env.example) sets the hatch with `DISABLE_CAPTCHA` and `DISABLE_EMAIL`, and `test_the_local_development_template_boots_as_it_stands` ([`test_public_endpoint_defenses.py`](../../../back-end/tests/test_public_endpoint_defenses.py)) runs it through the real boot check, so an edit that pins an origin or reinstates a placeholder fails there rather than on a laptop.
+
+## A client document is fetched with care
+
+A connected app names itself by the address of its own document, and the request that carries the address is public, so any visitor can make this server fetch any address: a request forgery aimed at the network the back end sits in, and a worker held by a slow answer.
+`read` in [`client_documents.py`](../../../back-end/connected_apps/client_documents.py) ([connected apps](../modules/connected-apps.md)) is the only code that fetches one, and every rule is a test in [`test_a_client_document_is_fetched_with_care.py`](../../../back-end/tests/test_a_client_document_is_fetched_with_care.py), the network faked at the socket:
+
+- **The id is shaped before anything is resolved**: a string of at most 512 printable ASCII characters, `https://`, a host that is a name or an IP literal, no user info, no fragment, no backslash, no port but 443, and a path that is more than `/`.
+- **The host is resolved once and every address it gives must be public.**
+  Loopback, private, link-local, multicast, unspecified, reserved, carrier-grade (`100.64.0.0/10`) and site-local addresses are refused, and so is an IPv4-mapped, 6to4 or NAT64 address that embeds one; a name that gives one public and one private address is refused whole.
+- **The connection is made to the address that was vetted**, with the host name only for the certificate check and SNI and for `Host`, so a second resolution cannot swap what was vetted.
+  It is a TLS connection of at least version 1.2, so a client host that offers only an older one is refused.
+- **No redirect is followed, and only a 200 of a JSON type with no content encoding is read**, of at most 64 KiB.
+- **The whole fetch has 5 seconds**, the resolution of the host included, and every step is given what is left of them, so a host that drips bytes or a name server that stalls cannot hold a worker.
+  The resolver takes no timeout, so it runs on a daemon thread the request waits for only that long; the thread ends when the resolver does.
+  The TLS handshake is bounded per operation, which is a residual.
+- **The document is validated down to what a consent screen shows**: its `client_id` is the address it was fetched from, a name of 1 to 100 characters with the control and format characters dropped, 1 to 20 redirect addresses that are `https://` or loopback `http://`, no client secret method but `none`, and `authorization_code` among its grant types.
+  A refusal names the rule's kind, never the document's words, and is not cached.
+- **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).
 
 ## The front end's half
 

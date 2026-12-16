@@ -81,6 +81,11 @@ _Avoid_: Draft form, drafted form (Draft is a phase)
 What the product suggests each column of a CSV becomes - a plan fact, an essential question, a question of the organizer's own, or left out - before the organizer confirms it. Written nowhere until confirmed; confirming writes the plan facts, the form and that file's import mapping at once.
 _Avoid_: Draft (a phase), suggestion, guess
 
+**Connected app**:
+An AI app, such as Claude or ChatGPT, that an organizer let connect to their account through Conventioner's sign-in, granted to read their markets and, if allowed, change them, with exactly their rights.
+Each is one connection on the Connected apps page, ended by Disconnect, a password reset, deleting the account, Sign out everywhere, or 30 days unused.
+_Avoid_: integration, token, MCP client (the protocol's word for the app's side)
+
 ### Applying
 
 **Market page**:

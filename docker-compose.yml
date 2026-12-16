@@ -90,6 +90,15 @@ services:
       # DISCORD_FAKE=true answers for Discord from the fake servers in the database instead
       # (back-end/discord_fake.py), honoured only under the escape hatch above; the E2E sets it.
       - DISCORD_FAKE=${DISCORD_FAKE:-}
+      # The connector for AI apps (Claude, ChatGPT) is on while API_URL is set: this back end's own
+      # public origin, the issuer of its authorization server and, with /mcp, the address an
+      # organizer pastes into the app. The container's own port, https as the --cert=adhoc server
+      # below answers; a slot's host port differs, which only the address an app is told reads.
+      - API_URL=https://127.0.0.1:5001
+      # CLIENT_DOCUMENT_FAKE=true reads a connected app's client document from the database
+      # (collection fake_client_documents, back-end/connected_apps/client_documents.py) rather than
+      # fetching it from the app's address, honoured only under the escape hatch above; the E2E sets it.
+      - CLIENT_DOCUMENT_FAKE=${CLIENT_DOCUMENT_FAKE:-}
       # The site admin: the one address that approves organizations (back-end/site_admin.py). The
       # E2E fixture organizer, so the seed's organization and every one a spec makes as TEST_USER
       # is approved as it is made. A local stack's default only: a deployment sets its own.

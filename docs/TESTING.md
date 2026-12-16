@@ -162,7 +162,7 @@ Most shared fakes in `back-end/tests/conftest.py` read a filter with `mongo_matc
 So a read that fetches too little, or a write the server would apply otherwise, fails here rather than in production.
 Shared module stubs live in `back-end/tests/conftest.py`, which also points the `.env` loader at a path that does not exist.
 The suite reads no `.env`, so a stale one on your machine cannot change its result.
-It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
+It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
 It also clears `SENTRY_DSN` at import, so a shell's DSN can never send a test's error to Sentry ([error tracking](implementation/modules/error-tracking.md)).
 It clears `MONGODB_URI`, `MONGODB_HOST` and the other `MONGODB_*` variables the back end connects by, and names a port nothing listens on in their place, so a test that reaches a collection no fake stands in for fails at server selection instead of reaching the database a shell exported; a test that needs one sets it itself, and `test_the_suite_reads_no_database_from_its_shell.py` keeps that true.
 The real-MongoDB suite below reads `REAL_MONGODB_URI` instead, which this leaves alone.
@@ -262,7 +262,7 @@ The build itself fails if any module of the development-only [component library]
 ```bash
 # Start the Docker stack, then seed test data: the seed never starts a stack
 cd ..
-DISABLE_EMAIL=true DISCORD_FAKE=true docker compose up -d  # a person's treehouse worktree: scripts/th-compose.sh up -d; a team worker's: ~/agent-team/bin/team-stack up
+DISABLE_EMAIL=true DISCORD_FAKE=true CLIENT_DOCUMENT_FAKE=true docker compose up -d  # a person's treehouse worktree: scripts/th-compose.sh up -d; a team worker's: ~/agent-team/bin/team-stack up
 ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree
 
 # Run E2E tests
@@ -460,6 +460,15 @@ Like the two above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and for
 The primary checkout's plain `docker compose up` does not, so export it there too, or those specs find no "Check Discord" or "Give roles" and say so.
 Connecting through the card skips Discord's approval screen under it, and connects the first fake server.
 "Give roles" gives a role there too: the grant lands on the member in that collection, refused as Discord refuses one (a member not in the server, a role it lacks, or one at or above the bot's own).
+
+### A fake connected app's document
+
+[`an-organizer-connects-an-app.spec.ts`](../front-end/e2e/an-organizer-connects-an-app.spec.ts) walks an AI app's whole connection ([connecting an app](business/flows/connecting-an-app.md)) against the back end's real routes: its authorization request, sign-in, the consent screen, the redirect with the code, the code's exchange for a connection, and Connected apps through to Disconnect.
+Only the app is a fake one, since an app's client document is a web address the back end would fetch.
+With `CLIENT_DOCUMENT_FAKE=true`, the document is read from the `fake_client_documents` collection instead, which the spec writes through [`fakeClientDocument.ts`](../front-end/e2e/helpers/fakeClientDocument.ts): the app `https://client.example.test/client.json`, named "Example Assistant", whose one redirect address is `https://client.example.test/callback`, which the spec answers itself, since nothing serves it.
+Like the switches above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and forwarded by `docker-compose.yml`; the CI e2e job and `scripts/nm-test.sh` set it, and a worktree's stack defaults it to `true` (pass `CLIENT_DOCUMENT_FAKE=false` to turn it off).
+The connector itself is on in every local stack, because `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the issuer the metadata names and the resource an app asks a token for is built from (`/mcp` after it).
+The back end's redirect to the consent screen names `FRONTEND_URL`, the front end's default port, which a slot's front end does not listen at, so the spec reads that redirect and opens its path on its own stack's front end.
 
 ### The site admin, and approved organizations
 

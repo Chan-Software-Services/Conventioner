@@ -51,7 +51,9 @@ INSECURE_LOCAL_DEV_VAR = "ALLOW_INSECURE_LOCAL_DEV"
 
 #: Every local-development or test switch the back end reads. A deployed host refuses each, and a
 #: test fails when the source reads a ``DISABLE_*`` or ``*_FAKE`` variable not listed here.
-LOCAL_SWITCHES = (INSECURE_LOCAL_DEV_VAR, "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE")
+LOCAL_SWITCHES = (
+    INSECURE_LOCAL_DEV_VAR, "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE", "CLIENT_DOCUMENT_FAKE",
+)
 
 #: Variables the platform sets on a deployed host and an operator never does. Vercel exposes
 #: ``VERCEL`` and ``VERCEL_ENV`` to the runtime only while the project's "Enable access to System
@@ -114,8 +116,10 @@ def assert_no_local_switch_on_deployed_host() -> None:
         f"and {_listed(on)} {'is' if len(on) == 1 else 'are'} on. Each is a local-development or "
         f"test switch: {INSECURE_LOCAL_DEV_VAR} turns off the defenses this check requires, "
         f"DISABLE_CAPTCHA lets every caller sign up, DISABLE_EMAIL sends no mail and reports it "
-        f"sent, and DISCORD_FAKE answers for Discord from the database. Remove them from the "
-        f"deployment's environment (Vercel, the back-end project, Settings, Environment Variables), "
+        f"sent, DISCORD_FAKE answers for Discord from the database, and "
+        f"CLIENT_DOCUMENT_FAKE answers for a connected app's client document from the database. "
+        f"Remove them from the deployment's environment "
+        f"(Vercel, the back-end project, Settings, Environment Variables), "
         f"and make sure no back-end/.env file is deployed, then deploy again."
     )
 

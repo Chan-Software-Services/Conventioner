@@ -16,6 +16,7 @@ One line per node, sorted by file name.
 - [Answering an invitation](answering-an-invitation.md) - O1 to O4: the Invitations page, accepting, declining, and an invitation that has ended
 - [Approving an organization](approving-an-organization.md) - S1 to S3: the site admin's Approvals page, an approval link made and withdrawn, and a club's member approving with it
 - [The assignment and its result](assignment-and-result.md) - I7, J1 to J5, J14: the rules, the run, the result, publishing results
+- [Connecting an app](connecting-an-app.md) - Q1 to Q6: an organizer signs in, reads what an AI app asks for and allows or cancels it, and sees and disconnects their connected apps
 - [Creating a market](creating-a-market.md) - D: the create-market dialog, how vendors will apply, the organization and the name
 - [Ending and managing a market](ending-and-managing-a-market.md) - P6, L1 to L5: archiving, access, renaming and deleting a market
 - [Finding and opening markets](finding-a-market.md) - C: where sign-in lands, the Markets list and its finder, a market's addresses, the menu
