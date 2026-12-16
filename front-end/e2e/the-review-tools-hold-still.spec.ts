@@ -211,6 +211,65 @@ test('on a phone the toolbar scrolls with the page, on both views', async ({
   }
 });
 
+for (const size of [
+  { name: 'on a phone', width: 390, height: 844 },
+  { name: 'at a desk', width: 1440, height: 900 },
+]) {
+  test(`All: Refresh and Export hold their place as the first read lands, its words age and a refresh fails, ${size.name}`, async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const marketId = await aLongReview(request);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.clock.install();
+    let landRead = () => {};
+    const readHeld = new Promise<void>((resolve) => {
+      landRead = resolve;
+    });
+    await page.route(THE_LIST, async (route) => {
+      if (route.request().resourceType() !== 'document') await readHeld;
+      await route.continue();
+    });
+    await page.goto(marketSetupPath(marketId, 'applications'));
+    const refresh = page.getByTestId('applications-refresh');
+    const exportButton = page.getByTestId('applications-all-export-button');
+    await expect(refresh).toBeVisible();
+    await expect(exportButton).toBeVisible();
+    await expect(page.getByTestId('applications-updated')).toBeHidden();
+    const boxes = () =>
+      Promise.all(
+        [refresh, exportButton].map((button) =>
+          button.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x, y: y + window.scrollY, width, height };
+          }),
+        ),
+      );
+    const before = await boxes();
+
+    landRead();
+    await expect(page.getByTestId('applications-updated')).toHaveText('Updated just now');
+    expect(await boxes(), 'the buttons stand where they did as the read landed').toEqual(before);
+
+    await page.clock.fastForward(61_000);
+    await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
+    expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
+
+    if (size.width > 640) return;
+    await page.route(THE_LIST, (route) =>
+      route.request().method() === 'GET' && route.request().resourceType() !== 'document'
+        ? route.abort()
+        : route.continue(),
+    );
+    await refresh.click();
+    await expect(page.getByTestId('applications-refresh-error')).toBeVisible();
+    expect(
+      await boxes(),
+      "the buttons stand where they did as a failed refresh's line came",
+    ).toEqual(before);
+  });
+}
+
 test("on a phone the statuses wrap, and nothing on All's two lines passes the window's edge", async ({
   authenticatedPage: page,
   request,
