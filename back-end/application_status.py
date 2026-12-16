@@ -305,8 +305,8 @@ def _refuse_past_the_limit(market_id: str, ahead: int) -> None:
 
 def _holding_a_place_for(market_id: str, identity: Dict[str, Any]):
     """The reservation a new application is made inside, so a burst at the market's limit is let
-    through only up to it. An application the market already holds takes none: an applicant's save,
-    or a write that loses a race to their own, never meets the limit."""
+    through only up to it. An application the market already holds takes none, so an applicant's
+    later save never meets the limit."""
     if not UsageLimits.limits_on() or (
             ApplicationsApi.applications_collection.find_one(identity, {"_id": 1}) is not None):
         return nullcontext(None)

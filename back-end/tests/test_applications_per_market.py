@@ -1,9 +1,9 @@
 """A market holds at most 2,000 applications (T832).
 
 ``application_status._upsert`` is the one door of every new application, so the vendor's first
-save, an import row and a vendor added by hand all meet the limit there (a 409), and an
-application that already exists never does. An import that would take the market past it is
-refused whole, before a row or the saved mapping is written (a 400). The limit is a quota:
+save, an import row and a vendor added by hand all meet the limit there (a 409 for the save and
+the added vendor, a skipped row for the import), and an application already stored when the write
+begins never does. An import that would take the market past it is refused whole, before a row or the saved mapping is written (a 400). The limit is a quota:
 ``DISABLE_USAGE_LIMITS`` turns it off. The tests lower it to a handful of applications.
 """
 import pytest

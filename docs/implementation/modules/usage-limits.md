@@ -113,7 +113,7 @@ While `limits_on()` is false the context yields 0 and touches no database.
 - The one cost is over-refusal at the very edge of a burst: a request behind one that is then refused for another reason may be refused for the place that is already gone, and a retry is let through.
   A quota is never over-admitted.
 - An upload's weight is its bytes: a PDF takes the sum of its pages in one place, before the first page is stored.
-- A new application takes a place in `_upsert` through `_holding_a_place_for`, and an application the market already holds takes none, so an applicant's save, or a first save that loses a race to their own, never meets the limit.
+- A new application takes a place in `_upsert` through `_holding_a_place_for`, and an application the market already holds takes none, so an applicant's later save never meets the limit.
 - An import takes a place for each new row, through the same `_upsert`.
   Its whole-file `import_refusal` stays a first check that spares a file that cannot fit; a row that no longer fits is left out with the market-full sentence and the rows already written stay.
   One place for the whole file would sit ahead of the file's own rows and refuse them.
@@ -129,7 +129,7 @@ While `limits_on()` is false the context yields 0 and touches no database.
 It stores bytes directly, since one upload is capped at 4 MB.
 [`test_daily_caps.py`](../../../back-end/tests/test_daily_caps.py) covers the 50th run and the 51st, the 429 with its `Retry-After` and sentence, a failed run and a refused one counting, a 403 and a 409 not counting, both routes sharing one count, two organizations counting apart, the 20th and the 21st proposal, the used check on the rows and the plan, an unconfigured TypeSafe and a proposal that asks nothing not counting, and the switch counting nothing.
 [`test_the_quotas_hold_under_a_burst.py`](../../../back-end/tests/real_mongo/test_the_quotas_hold_under_a_burst.py) races ten threads at the last place of each quota on a real MongoDB, which the hermetic fakes cannot do, and `test_usage_limits.py` also covers the reservation's queue with a fake.
-[`test_applications_per_market.py`](../../../back-end/tests/test_applications_per_market.py) covers the first save, an added vendor and the import at and past the limit, an existing application still saving, the whole-file refusal writing nothing, and two first saves racing at the edge.
+[`test_applications_per_market.py`](../../../back-end/tests/test_applications_per_market.py) covers the first save, an added vendor and the import at and past the limit, an existing application still saving, the whole-file refusal writing nothing, and a vendor's first save taking the last place mid-import.
 [`test_answer_and_note_lengths.py`](../../../back-end/tests/test_answer_and_note_lengths.py) covers a custom answer, each essential text answer, an organizer's update, an import row and a note at 10,000 and 10,001 characters.
 
 ## Where it is kept
