@@ -19,8 +19,9 @@ import { seedApprovedVendor } from './helpers/seedApplication';
  * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
  * a failed refresh's line, which makes it taller, moves nothing either; on a phone it scrolls with
  * the page, as the frame's rail does, and its Refresh and Export stand where they did as the first
- * read lands, as its "Updated ..." words age and as a failed refresh's line comes. On All the search and the filters stand on one line pinned
- * flush under the toolbar, so neither ever moves; on a phone the statuses wrap inside the window.
+ * read lands, as its "Updated ..." words age and as a failed refresh's line comes. On All the
+ * search and the filters stand on one line pinned flush under the toolbar, so neither ever moves;
+ * on a phone the statuses wrap inside the window.
  */
 
 /**
