@@ -218,6 +218,7 @@ When `.scratch/examples/` holds a file it read nothing from, it says so on stder
 **The hooks are installed by `core.hooksPath`**, which [`scripts/treehouse-setup.sh`](../../../scripts/treehouse-setup.sh) sets for every treehouse worktree as its first step, before any that can fail (`th-lease.sh` hands out a slot whose pre-warm failed), and a clone sets once with `git config core.hooksPath .githooks` ([STARTUP.md](../../STARTUP.md#the-git-hooks)).
 The setting is the repository's, shared by all its worktrees: a worktree on a branch older than the hooks has no [`.githooks/`](../../../.githooks/) and runs no hook at all.
 Each committed hook also runs the hook of its name in the git directory's `hooks/`, so a hook installed there is not skipped.
+[`.githooks/commit-msg`](../../../.githooks/commit-msg) is not a real-data check: it refuses a commit message whose `Verified:` trailer names no knowledge-graph node, by `scripts/knowledge_graph.py trailers`, the check the gate's lint step and CI's drift step run too ([the trailer](../../README.md)).
 **Never skip the hooks to get past a finding** (`--no-verify`): replace the value with a fixture one, from the vocabulary in [test data](../testing/test-data.md).
 A test that needs a real-looking value composes it (`"user@" + "gmail.com"`) instead of writing it out, or the hooks refuse the test file itself.
 
