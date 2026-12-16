@@ -2,7 +2,8 @@
 write may meet (T847, ticket 09).
 
 The organizer owns ``market-1`` (a draft with a plan); ``market-viewer`` is one they only view,
-``market-settled`` is past draft and ``market-archived`` is archived.
+``market-editor`` one they may edit but not move, ``market-csv`` a draft that takes a Google Form's
+responses, ``market-settled`` is past draft and ``market-archived`` is archived.
 ``call`` is a ``tools/call`` of ``/mcp``; ``answered`` and ``refused`` read its result.
 """
 import copy
@@ -92,6 +93,8 @@ def markets(monkeypatch, organizations):
     held = MarketsThatStore([
         a_market("market-1"),
         a_market("market-viewer", roles={"user-9": "owner", "user-1": "viewer"}, organizationId="org-2"),
+        a_market("market-editor", roles={"user-9": "owner", "user-1": "editor"}, organizationId="org-2"),
+        a_market("market-csv", intakeMode="csv"),
         a_market("market-settled", MarketPhase.APPLICATIONS),
         a_market("market-archived", MarketPhase.ARCHIVED)])
     monkeypatch.setattr(MarketsApi, "markets_collection", held)

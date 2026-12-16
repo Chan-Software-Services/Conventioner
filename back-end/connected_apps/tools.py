@@ -244,6 +244,48 @@ def save_table_types(app, market_id: str, table_types: List[Dict[str, Any]]) -> 
     return _the_setup_now(app, market_id)
 
 
+def save_application_form(
+    app, market_id: str, form_revision: int, questions: List[Dict[str, Any]],
+    unasked_essentials: List[str],
+) -> Dict[str, Any]:
+    """Replace a market's own questions and the essential questions it does not ask, whole; the app
+    allows it only in draft and before any application exists."""
+    _written(app.put(f"/markets/{market_id}/application-form", {
+        "fields": questions, "unaskedEssentials": unasked_essentials, "formRevision": form_revision}))
+    return get_application_form(app, market_id)
+
+
+def save_review_highlights(
+    app, market_id: str, keys: List[str], nothing_leads_the_card: bool = False,
+) -> Dict[str, Any]:
+    """Choose which answers a reviewer reads first, or that nothing leads the card."""
+    _written(app.put(f"/markets/{market_id}/review-highlights", {
+        "keys": keys, "nothingLeadsTheCard": nothing_leads_the_card}))
+    return _the_setup_now(app, market_id)
+
+
+def save_automatic_rejections(
+    app, market_id: str, rules: List[Dict[str, Any]], no_automatic_rejections: bool = False,
+) -> Dict[str, Any]:
+    """Choose which answers reject an application automatically, or that none does."""
+    _written(app.put(f"/markets/{market_id}/rejection-rules", {
+        "rules": rules, "noAutomaticRejections": no_automatic_rejections}))
+    return _the_setup_now(app, market_id)
+
+
+def open_applications(app, market_id: str) -> Dict[str, Any]:
+    """Open a market to applications, as the Open applications button does: the app refuses while a
+    blocker stands, and each blocker's message is what the AI is told."""
+    answer = app.post(f"/markets/{market_id}/transition", {"toPhase": "applications"})
+    if answer.status == 409 and answer.body.get("error") == "preconditions_not_met":
+        blockers = [b.get("message") for b in answer.body.get("blockers") or [] if isinstance(b, dict)]
+        raise ToolRefused(
+            "Applications cannot open yet: " + " ".join(m for m in blockers if m)
+            if any(blockers) else "Applications cannot open yet.")
+    _written(answer)
+    return _the_setup_now(app, market_id)
+
+
 TOOLS: Tuple[Tool, ...] = (
     Tool(
         name="list_markets",
@@ -356,6 +398,58 @@ TOOLS: Tuple[Tool, ...] = (
         routes=(("PUT", "/markets/<market_id>/table-types"), ("GET", "/markets/<market_id>")),
         destructive=True,
         idempotent=True,
+    ),
+    Tool(
+        name="save_application_form",
+        description=(
+            "Replace the organizer's own application questions whole (each with a key, label, type "
+            "and options) and the essential questions the market does not ask (unasked_essentials, "
+            "rankings only). Send the formRevision you read. The app allows it only in draft and "
+            "before any application exists."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=save_application_form,
+        routes=(("PUT", "/markets/<market_id>/application-form"),
+                ("GET", "/markets/<market_id>/application-form")),
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="save_review_highlights",
+        description=(
+            "Choose which answers a reviewer reads first, by question key, or set "
+            "nothing_leads_the_card to decide that none leads."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=save_review_highlights,
+        routes=(("PUT", "/markets/<market_id>/review-highlights"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="save_automatic_rejections",
+        description=(
+            "Choose which answers reject an application automatically: each rule names a question "
+            "key and the answers that reject. Set no_automatic_rejections to decide that none "
+            "does. The app refuses a rule a question cannot carry."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=save_automatic_rejections,
+        routes=(("PUT", "/markets/<market_id>/rejection-rules"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="open_applications",
+        description=(
+            "Open a market to applications, which vendors can then send. Ask the organizer to "
+            "confirm first. The app refuses while something is left to do, and says what."),
+        scope=config.WRITE_SCOPE,
+        read_only=False,
+        run=open_applications,
+        routes=(("POST", "/markets/<market_id>/transition"), ("GET", "/markets/<market_id>")),
+        destructive=True,
+        idempotent=False,
     ),
 )
 

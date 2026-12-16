@@ -60,6 +60,54 @@ class TestEachToolsChangeIsOneEntryUnderTheOrganizer:
             EMAIL, "change-setup", "table_types")
         assert entry["via"] == via_of(connection)
 
+    def test_save_application_form(self, client, connection, market_records):
+        saved = answered(call(client, connection["access_token"], "save_application_form",
+                              market_id="market-1", form_revision=3, unasked_essentials=[],
+                              questions=[{"key": "booth", "label": "Booth", "type": "text",
+                                          "required": False, "options": [], "order": 0}]))
+
+        assert saved["formRevision"] == 4
+        assert [question["key"] for question in saved["questions"]] == ["booth"]
+
+        [entry] = entries(market_records, market_id="market-1")
+        assert (entry["actor"], entry["action"], entry["kind"]) == (EMAIL, "change-form", "form")
+        assert entry["via"] == via_of(connection)
+
+    def test_save_review_highlights(self, client, connection, market_records):
+        call(client, connection["access_token"], "save_review_highlights",
+             market_id="market-1", keys=[], nothing_leads_the_card=True)
+
+        [entry] = entries(market_records, market_id="market-1")
+        assert (entry["actor"], entry["action"], entry["kind"]) == (
+            EMAIL, "change-form", "review_highlights")
+        assert entry["via"] == via_of(connection)
+
+    def test_save_automatic_rejections(self, client, connection, market_records):
+        call(client, connection["access_token"], "save_automatic_rejections",
+             market_id="market-1", rules=[], no_automatic_rejections=True)
+
+        [entry] = entries(market_records, market_id="market-1")
+        assert (entry["actor"], entry["action"], entry["kind"]) == (
+            EMAIL, "change-form", "rejection_rules")
+        assert entry["via"] == via_of(connection)
+
+    def test_open_applications_is_the_phase_move_the_app_records(
+            self, client, connection, market_records):
+        for tool, arguments in [
+                ("save_review_highlights", {"keys": [], "nothing_leads_the_card": True}),
+                ("save_automatic_rejections", {"rules": [], "no_automatic_rejections": True})]:
+            answered(call(client, connection["access_token"], tool, market_id="market-1", **arguments))
+
+        opened = answered(call(client, connection["access_token"], "open_applications",
+                               market_id="market-1"))
+
+        [*_, entry] = entries(market_records, market_id="market-1")
+        assert (entry["actor"], entry["action"], entry["kind"]) == (EMAIL, "move-phase", None)
+        assert entry["detail"] == {
+            "before": {"phase": "draft"}, "after": {"phase": "applications"}}
+        assert entry["via"] == via_of(connection)
+        assert opened["phase"] == "Applications"
+
     def test_create_market_is_the_organizations_entry_and_has_via(
             self, client, connection, market_records):
         made = answered(call(client, connection["access_token"], "create_market",

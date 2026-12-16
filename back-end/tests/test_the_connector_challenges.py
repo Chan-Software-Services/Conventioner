@@ -124,7 +124,8 @@ class TestTheSdkClientReadsTheMarkets:
         assert [tool.name for tool in listed.tools] == [
             "list_markets", "list_organizations", "get_market_setup", "get_application_form",
             "get_market_counts", "create_market", "rename_market", "save_market_plan",
-            "choose_how_vendors_apply", "save_table_types"]
+            "choose_how_vendors_apply", "save_table_types", "save_application_form",
+            "save_review_highlights", "save_automatic_rejections", "open_applications"]
         assert not result.is_error
         (text,) = [block.text for block in result.content]
         assert json.loads(text) == {"markets": [{
@@ -219,6 +220,18 @@ class TestAnOlderProtocolIsAnsweredAsJson:
         listed = answer.get_json()["result"]["tools"]
         assert [tool["name"] for tool in listed] == [tool.name for tool in tools.TOOLS]
         assert listed[0]["annotations"]["readOnlyHint"] is True
+
+    def test_tools_list_says_which_calls_change_things_and_which_cannot_be_repeated(
+            self, client, token):
+        answer = mcp(client, rpc("tools/list"), token)
+
+        annotations = {tool["name"]: tool["annotations"] for tool in answer.get_json()["result"]["tools"]}
+        writes = [row.name for row in tools.TOOLS if not row.read_only]
+        assert "open_applications" in writes
+        assert all(annotations[name]["readOnlyHint"] is False for name in writes)
+        assert annotations["open_applications"]["destructiveHint"] is True
+        assert annotations["open_applications"]["idempotentHint"] is False
+        assert annotations["save_application_form"]["idempotentHint"] is True
 
     def test_a_call_to_list_markets(self, client, token):
         answer = mcp(client, calls_list_markets(), token)
