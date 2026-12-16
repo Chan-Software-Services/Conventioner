@@ -454,7 +454,8 @@ A unit test may import `plainAxios` to spy on it, which `tests-take-no-axios-cli
 Why each:
 
 - **Axios** reaches the server by one door, so the one place that holds the session cookie, the body-size refusal, the session-end handling and the error shape is `utils/api.ts`.
-  A screen that imports axios, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
+  `plainAxios` is the same axios without those defaults, so only the six files of the table's second row may import it.
+  A screen that imports axios or `plainAxios`, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
 - **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
   A test seeds and inspects storage as a browser's user would, so tests are out of the rule.
 - **A class selector in e2e** fails the day a style is renamed and says nothing of what the page shows.
