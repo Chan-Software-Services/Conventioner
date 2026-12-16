@@ -179,12 +179,20 @@ def _written(answer) -> Dict[str, Any]:
     return answer.body
 
 
+#: The parts a plan write needs that a market made by a tool does not hold yet, empty as the app's own
+#: plan page sends them, so the first plan write is not refused for a part the AI was never asked for.
+NO_PLAN_YET: Dict[str, Any] = {
+    "priority": [], "marketDates": [], "tiers": [], "locations": [], "sections": [],
+    "assignmentOptions": {}}
+
+
 def _the_plan_as_stored(app, market_id: str) -> Dict[str, Any]:
     """The market's stored plan and the intake path, as the market read serves them."""
     market = _read_of(app, f"/markets/{market_id}").get("market")
     if not isinstance(market, dict):
         raise ToolRefused("The market could not be read.")
-    return {"setupObject": market.get("setupObject") or {}, "intakeMode": market.get("intakeMode")}
+    return {"setupObject": {**NO_PLAN_YET, **(market.get("setupObject") or {})},
+            "intakeMode": market.get("intakeMode")}
 
 
 def _the_setup_now(app, market_id: str) -> Dict[str, Any]:
