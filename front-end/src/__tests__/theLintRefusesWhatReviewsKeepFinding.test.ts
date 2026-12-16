@@ -42,6 +42,7 @@ describe('axios stays in the api utilities', () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/utils\/api\.ts's alone/);
     expect(found[0]).toMatch(/`api`/);
+    expect(found[0]).not.toMatch(/plainAxios/);
   });
 
   it('refuses it in a utility that is not the api', async () => {
@@ -77,6 +78,83 @@ describe('axios stays in the api utilities', () => {
         "import { AxiosError, AxiosHeaders } from 'axios';\nexport const a = [AxiosError, AxiosHeaders];\n",
       ),
     ).toEqual([]);
+  });
+});
+
+describe('plainAxios stays in the six files that need it', () => {
+  const PLAIN = "import { plainAxios } from '@/utils/api';\nexport const a = plainAxios;\n";
+
+  it.each([
+    'src/views/Leak.ts',
+    'src/views/MarketsView.vue',
+    'src/components/Leak.ts',
+    'src/stores/leak.ts',
+    'src/utils/other.ts',
+  ])('refuses importing it in %s', async (path) => {
+    const code = path.endsWith('.vue') ? `<script setup lang="ts">\n${PLAIN}</script>\n` : PLAIN;
+    const found = await refusals(path, code);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/plainAxios/);
+    expect(found[0]).toMatch(/`api`/);
+  });
+
+  it('refuses it re-exported and destructured from a dynamic import', async () => {
+    expect(
+      await refusals('src/views/Leak.ts', "export { plainAxios } from '@/utils/api';\n"),
+    ).toHaveLength(1);
+    expect(
+      await refusals(
+        'src/views/Leak.ts',
+        "export const load = async () => {\n  const { plainAxios } = await import('@/utils/api');\n  return plainAxios;\n};\n",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('refuses it renamed on import and reached through a namespace import', async () => {
+    expect(
+      await refusals(
+        'src/views/Leak.ts',
+        "import { plainAxios as client } from '@/utils/api';\nexport const a = client;\n",
+      ),
+    ).toHaveLength(1);
+    expect(
+      await refusals(
+        'src/views/Leak.ts',
+        "import * as api from '@/utils/api';\nexport const a = api.plainAxios;\n",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    'src/App.vue',
+    'src/utils/siteAdmin.ts',
+    'src/views/LoginView.vue',
+    'src/views/EmailVerificationView.vue',
+    'src/views/PasswordResetRequestView.vue',
+    'src/views/PasswordResetView.vue',
+  ])('leaves %s its import', async (path) => {
+    const code = path.endsWith('.vue') ? `<script setup lang="ts">\n${PLAIN}</script>\n` : PLAIN;
+    expect(await refusals(path, code)).toEqual([]);
+  });
+
+  it('still refuses axios itself and isAxiosError in those six files', async () => {
+    expect(
+      await refusals(
+        'src/views/LoginView.vue',
+        '<script setup lang="ts">\nimport axios from \'axios\';\n</script>\n',
+      ),
+    ).toHaveLength(1);
+    expect(
+      await refusals(
+        'src/utils/siteAdmin.ts',
+        "import { isAxiosError } from 'axios';\nexport const a = isAxiosError;\n",
+      ),
+    ).not.toEqual([]);
+  });
+
+  it('leaves the api utility and a unit test, which spies on it, their import', async () => {
+    expect(await refusals('src/utils/api.ts', 'export const plainAxios = {};\n')).toEqual([]);
+    expect(await refusals('src/__tests__/Fine.test.ts', PLAIN)).toEqual([]);
   });
 });
 
