@@ -66,7 +66,8 @@ One document is one token: `{_id, connection_id, kind, scopes, expires_at, rotat
 - `kind` is `access` (an hour) or `refresh` (30 days).
   An access token's `scopes` may be narrower than the connection's; a refresh token keeps the connection's.
 - `rotated_at` is null until the refresh token is exchanged.
-  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then; a pair the winner issues after that speaks for no connection, and the TTL index removes it.
+  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then.
+  The winner issues its pair after that may have run, so once it has issued both it extends the connection's `refresh_expires_at`, and when that matches no connection it deletes its own pair: the pair is whole or gone, never one token left, which the ending's delete between the two inserts would leave.
 
 **Two indexes** are built at boot: `connected_app_token_expires_at`, a TTL index on `expires_at`, and `connected_app_token_connection` on `connection_id`, which ending a connection reads by.
 A process that cannot build any of the four logs the error's class and code and refuses to start, as for the request's.
