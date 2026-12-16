@@ -16,7 +16,6 @@ from flask_login import login_required
 from utils.identity import authenticated_email
 from utils.request_body import json_object, string_field
 import api.users as UsersApi
-from bson import ObjectId
 
 from datatypes import OrganizationRole, organization_people_of
 from db_config import get_database
@@ -32,6 +31,7 @@ organizations_collection = db["organizations"]
 floorplans_templates_bp = Blueprint("floorplans_templates", __name__)
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
+
 
 def _get_request_user():
     """Resolve the signed-in user from the session.

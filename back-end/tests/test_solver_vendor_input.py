@@ -7,8 +7,6 @@ it should be provable on its own.
 import pytest
 
 from assignment.vendor_input import (
-    IncompleteApplication,
-    SolverVendor,
     approved_solver_vendors,
     solver_vendors_from_applications,
 )

@@ -473,7 +473,6 @@ class TestAnUploadIsHeldToItsLimits:
             assert "alice@example.com" not in record.getMessage()
             assert "Failed to load document" not in record.getMessage()
 
-
     def test_a_pdf_that_opens_but_will_not_draw_is_refused_naming_the_file(
         self, sign_in, market, images, monkeypatch,
     ):

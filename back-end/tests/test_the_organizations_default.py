@@ -21,8 +21,7 @@ from conftest import (
 )
 from test_the_history import FakeHistoryCollection
 from test_the_market_keeps_its_own_rows import (
-    ADMIN, EDITOR, ORG_ADMIN, ORG_ID, ORG_OWNER, OWNER, VIEWER, FakeMarkets, _set_path,
-    _unset_path, market_doc, row,
+    ADMIN, EDITOR, ORG_ADMIN, ORG_ID, ORG_OWNER, OWNER, VIEWER, FakeMarkets, market_doc, row,
 )
 
 import app as app_module

@@ -38,6 +38,7 @@ logger = logging.getLogger(__name__)
 
 # ── helpers ────────────────────────────────────────────────────────────────────
 
+
 def _points_are_close(a: Tuple[float, float], b: Tuple[float, float], tol: float = 0.1) -> bool:
     """Return True when two 2-D points are within *tol* mm of each other."""
     return math.hypot(a[0] - b[0], a[1] - b[1]) <= tol

@@ -182,6 +182,7 @@ READ_AGAIN = "Read the market again before changing it."
 #: The way a market's vendors apply, by the sentence the AI is told it in, the intake path the app stores.
 INTAKE_OF = {sentence: intake for intake, sentence in HOW_VENDORS_APPLY.items()}
 
+
 def _refused_by(answer) -> ToolRefused:
     """The app's refusal as the tool's: its own sentence, and for a market that changed since it was
     read, what to do next."""

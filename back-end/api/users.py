@@ -365,6 +365,7 @@ def _sign_in(login_user, user_doc, remember: bool):
     }
     return jsonify({"message": "Login successful", "user_data": user_data}), 200
 
+
 def get_user(email):
     """Load user from MongoDB using email as the key"""
     user_doc = users_collection.find_one({"email": normalized_email(email)})
@@ -445,6 +446,7 @@ def login(bcrypt, login_user):
 
     return jsonify({"message": SIGN_IN_DOES_NOT_MATCH}), 401
 
+
 def logout(logout_user):
     """Sign out: end this browser's sign-in on the server, so a copy of its cookies stops working
     too, then clear both cookies."""
@@ -467,6 +469,7 @@ def logout_everywhere(current_user, logout_user):
     ConnectedApps.end_all(current_user.id)
     logout_user()
     return jsonify({"message": "Signed out everywhere"}), 200
+
 
 def check_session(current_user):
     return jsonify({

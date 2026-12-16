@@ -1716,7 +1716,6 @@ class TestEveryResolutionLinkPointsAtItsFix:
         assert unknown == [], f"unrecognized resolution_link: {sorted(set(unknown))}"
 
 
-
 class TestEveryRemedyNamesTheActionItTakes:
     """A remedy is offered only to someone who may take it (T142): the rail asks the table's answer
     for the row the remedy takes, so every guard that leads somewhere names that row.

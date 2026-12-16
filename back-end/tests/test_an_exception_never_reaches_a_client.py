@@ -2028,7 +2028,6 @@ class TestTheCopyIsOurs:
         assert "setup_object.sections" in caplog.text
         assert "unreadable-sections" not in caplog.text
 
-
     def test_a_stored_organization_that_cannot_be_read_logs_only_where(
         self, client, monkeypatch, caplog,
     ):

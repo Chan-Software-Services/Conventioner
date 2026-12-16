@@ -168,6 +168,7 @@ def table_choice_for_label(text: Any) -> Optional[str]:
             return code
     return None
 
+
 # STUB until table types are made real. Table type is a property of an individual TABLE, not of
 # its section - any table in any section may be any type - so only a layout can truly describe it.
 # The market's types now live in ``setupObject.tableTypes`` and each layout's table names one

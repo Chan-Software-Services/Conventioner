@@ -81,8 +81,6 @@ class TestWhoMayReadAndWrite:
         import api.permissions as PermissionsApi
         from datatypes import MarketPhase
 
-        granted = {}
-
         def install(phase=MarketPhase.MARKET_DAYS, role=None):
             from datatypes import MarketRole
 

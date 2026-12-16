@@ -20,7 +20,7 @@ from conftest import FakeSlugMarketsCollection, stored_assignment, stored_market
 from datatypes import MarketPhase
 from market_documents import market_from_document
 from migrate_owed_day_state import TRIES, migrate
-from payments import FollowsSeat, Freed, FreedSeat, FreedWaived, HandAmount, SetByHand
+from payments import Freed, FreedSeat, FreedWaived, HandAmount, SetByHand
 from test_a_vendors_payments import PLAN
 from tombstone import new_tombstone
 
