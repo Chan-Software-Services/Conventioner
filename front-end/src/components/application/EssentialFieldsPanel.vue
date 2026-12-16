@@ -319,9 +319,9 @@ function asks(key: string): boolean {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-card);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 /* The badge keeps to the note's first line rather than floating at its middle. */
@@ -336,7 +336,7 @@ function asks(key: string): boolean {
 .essential-badge {
   font-size: var(--text-xs);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
   white-space: nowrap;
@@ -354,9 +354,9 @@ function asks(key: string): boolean {
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .essential-item-header {
@@ -406,8 +406,8 @@ function asks(key: string): boolean {
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--mm-black);
-  background: rgba(54, 130, 111, 0.16);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-card);
   padding: var(--space-hairline) var(--space-2);
 }
@@ -417,7 +417,7 @@ function asks(key: string): boolean {
   height: 16px;
   border-radius: 50%;
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   font-size: var(--text-xs);
   display: inline-flex;
   align-items: center;
@@ -428,7 +428,7 @@ function asks(key: string): boolean {
   font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--mm-text-yellow-on-tint);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border: 1px solid var(--mm-yellow);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
@@ -440,6 +440,6 @@ function asks(key: string): boolean {
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  color: rgba(39, 35, 35, 0.66);
+  color: color-mix(in srgb, var(--mm-black) 66%, transparent);
 }
 </style>

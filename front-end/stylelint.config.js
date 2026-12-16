@@ -10,6 +10,7 @@
  * than one 300-character regex written four times; `src/__tests__/spacingScale.test.ts` runs this
  * file over what it allows and refuses.
  */
+import { fileURLToPath } from 'node:url';
 
 /** The spacing scale's tokens, and the two lengths laid out beside it. */
 const TOKEN = String.raw`var\(--(?:space-(?:1|2|3|4|6|8|12|hairline)|card-grid-gap|banner-h)\)`;
@@ -37,9 +38,49 @@ const MARGIN = values(...SPACED, 'auto');
 const PADDING = values(...SPACED, String.raw`\d+(?:\.\d+)?%`);
 const GAP = values(...SPACED);
 
+const CUSTOM = String.raw`var\(--[a-z][a-z0-9-]*\)`;
+const COLOUR_ATOM = `(?:${CUSTOM}|currentColor|transparent)`;
+const COLOUR = String.raw`(?:${COLOUR_ATOM}|color-mix\(in srgb,\s*${COLOUR_ATOM}\s+\d+%,\s*${COLOUR_ATOM}\)|color-mix\(in srgb,\s*${COLOUR_ATOM},\s*${COLOUR_ATOM}\))`;
+const GRADIENT = String.raw`linear-gradient\(to (?:top|bottom|left|right),\s*${COLOUR},\s*${COLOUR}\)`;
+const LINE_WIDTH = String.raw`(?:0|\d+(?:\.\d+)?(?:px|pt)|thin|medium|thick)`;
+const LINE_STYLE = '(?:none|hidden|solid|dashed|dotted|double)';
+
+const COLOURED = values(COLOUR);
+const PAINT = values(COLOUR, GRADIENT, 'none');
+const GRAPHIC = values(COLOUR, 'none');
+const LINE = values(COLOUR, LINE_WIDTH, LINE_STYLE);
+const DECORATION = values(
+  COLOUR,
+  '(?:underline|overline|line-through|none)',
+  '(?:solid|double|dotted|dashed|wavy)',
+);
+
+const SHADOW_TOKEN = String.raw`var\(--(?:shadow|focus-halo)[a-z-]*\)`;
+const SHADOW = new RegExp(
+  String.raw`^(?:${KEYWORD}|none|${SHADOW_TOKEN}(?:,\s*${SHADOW_TOKEN})*)$`,
+);
+
+const RADIUS_TOKEN = String.raw`var\(--radius-(?:control|card|pill|sheet|bubble)\)`;
+const RADIUS = values('0', '50%', RADIUS_TOKEN, String.raw`calc\(${RADIUS_TOKEN} / \d+\)`);
+
+const TEXT_TOKEN = String.raw`var\(--text-(?:xs|sm|md|lg|xl|2xl)\)`;
+const FONT_SIZE = new RegExp(String.raw`^(?:${KEYWORD}|${TEXT_TOKEN}|\d+(?:\.\d+)?pt)$`);
+
+const COLOUR_FUNCTION = String.raw`/(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/`;
+
+const COLOUR_PROPERTIES =
+  String.raw`/^(?:color|(?:-webkit-)?text-fill-color|(?:background|caret|accent|stop|flood|lighting|scrollbar|text-emphasis)-color` +
+  String.raw`|(?:outline|column-rule|text-decoration)-color` +
+  String.raw`|border(?:-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?-color)$/`;
+const SIDES = String.raw`(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end)`;
+
+const SIZE_MESSAGE =
+  'Use a scale token from base.css - --text-* for a size, or pt on the door code print rule. See docs/design-system.md#type.';
+
 /** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-html/vue'],
+  plugins: ['stylelint-value-no-unknown-custom-properties'],
   reportDescriptionlessDisables: true,
   reportNeedlessDisables: true,
   rules: {
@@ -50,15 +91,23 @@ export default {
           'Use a --mm-* token from base.css. 351 hardcoded colours, nine reds for one semantic role, and a red that could not carry white text is how the product got here (E16/F02).',
       },
     ],
+    'csstools/value-no-unknown-custom-properties': [
+      true,
+      {
+        importFrom: [
+          fileURLToPath(new URL('./src/assets/base.css', import.meta.url)),
+          fileURLToPath(new URL('./src/assets/main.css', import.meta.url)),
+          fileURLToPath(new URL('./src/assets/primitives.css', import.meta.url)),
+        ],
+      },
+    ],
     'declaration-property-value-disallowed-list': [
       {
-        '/^font-size$/': ['/^[0-9.]+(px|rem|em)$/'],
-        '/^border-radius$/': ['/^[0-9.]+(px|rem)/', '/^[0-9.]+%(?<!50%)/'],
-        '/^box-shadow$/': ['/^(?!var\\(|none)/'],
+        '/./': [COLOUR_FUNCTION],
       },
       {
         message:
-          'Use a scale token from base.css - --text-*, --radius-*, --shadow-card or --shadow-float. See docs/design-system.md.',
+          'Use a --mm-* token from base.css, never rgb(), hsl() or another colour function. See docs/design-system.md#what-keeps-this-true.',
       },
     ],
     'declaration-property-value-allowed-list': [
@@ -66,10 +115,30 @@ export default {
         '/^margin(-[a-z-]+)?$/': [MARGIN],
         '/^padding(-[a-z-]+)?$/': [PADDING],
         '/^(grid-)?(row-|column-)?gap$/': [GAP],
+        [COLOUR_PROPERTIES]: [COLOURED],
+        '/^(?:background|background-image|mask-image|border-image-source)$/': [PAINT],
+        '/^(?:fill|stroke)$/': [GRAPHIC],
+        [`/^(?:border|outline|border-${SIDES}|column-rule)$/`]: [LINE],
+        '/^text-decoration$/': [DECORATION],
+        '/^(?:box|text)-shadow$/': [SHADOW],
+        '/^border-(?:radius|(?:top|bottom)-(?:left|right)-radius|(?:start|end)-(?:start|end)-radius)$/':
+          [RADIUS],
+        '/^font-size$/': [FONT_SIZE],
       },
       {
-        message:
-          'Use a --space-* token from base.css - or 0, --space-hairline, --card-grid-gap, --banner-h, a negated token or a sum of them in calc(), env(safe-area-inset-*), max()/min()/clamp() over them, auto on a margin, a percentage on a padding, or a CSS-wide keyword. See docs/design-system.md#spacing.',
+        message: (property, value) => {
+          if (/^(margin|padding|(grid-)?(row-|column-)?gap)/.test(property)) {
+            return `Use a --space-* token from base.css - or 0, --space-hairline, --card-grid-gap, --banner-h, a negated token or a sum of them in calc(), env(safe-area-inset-*), max()/min()/clamp() over them, auto on a margin, a percentage on a padding, or a CSS-wide keyword. See docs/design-system.md#spacing. (${property}: ${value})`;
+          }
+          if (/radius$/.test(property)) {
+            return `Use a --radius-* token from base.css - or 0, 50% for a circle, calc() of a token over a number, or inherit. See docs/design-system.md#radius. (${property}: ${value})`;
+          }
+          if (/shadow$/.test(property)) {
+            return `Use a --shadow-* token or a --focus-halo-* token from base.css, or none. See docs/design-system.md#elevation. (${property}: ${value})`;
+          }
+          if (property === 'font-size') return `${SIZE_MESSAGE} (${property}: ${value})`;
+          return `Use a --mm-* colour token from base.css, currentColor, transparent, or color-mix() of those; a raw colour is how the product got to 351 of them. See docs/design-system.md#what-keeps-this-true. (${property}: ${value})`;
+        },
       },
     ],
   },

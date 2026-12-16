@@ -231,7 +231,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid var(--mm-red);
-  background: rgba(192, 57, 43, 0.08);
+  background: color-mix(in srgb, var(--mm-red) 8%, transparent);
   color: var(--mm-red);
   font-size: var(--text-xs);
   line-height: 1.4;

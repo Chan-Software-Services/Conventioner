@@ -111,7 +111,7 @@ function onDropped(event: DragEvent) {
 .file-drop-zone:hover,
 .file-drop-zone[data-dragging='true'] {
   border-color: var(--mm-green);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 /* The input is invisible, so the zone shows where keyboard focus is. This is the zone marking its

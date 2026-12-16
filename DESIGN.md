@@ -5,6 +5,7 @@ description: "Conventioner's design system, generated from front-end/src/assets/
 colors:
   primary: "{colors.mm-green}" # the format's name for --mm-green; the CSS has no --primary
   mm-black: "#272323" # 15.54 on white, 12.49 on beige
+  mm-white: "#ffffff"
   mm-text-muted: "rgba(39, 35, 35, 0.63)" # #777474, 4.63 on white
   mm-text-muted-on-beige: "rgba(39, 35, 35, 0.7)"
   mm-text-yellow: "#996f1b" # 4.52 on white
@@ -69,6 +70,8 @@ colors:
   layout-zone-hatch: "#c9c5bf" # --mm-black on it: 9.05
   layout-zone-edge: "#817d78" # on the floor: 3.66; on white: 4.09
   mm-border: "rgba(39, 35, 35, 0.25)"
+  mm-scrim: "rgba(0, 0, 0, 0.5)"
+  mm-scrim-soft: "rgba(0, 0, 0, 0.4)"
   mm-border-soft: "rgba(39, 35, 35, 0.16)"
   mm-paper: "#fbfaf8"
   hover-grey: "rgba(192, 192, 192, 0.486)"

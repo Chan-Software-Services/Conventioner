@@ -287,7 +287,7 @@ onUnmounted(stopWatchingTheWindow);
   /* A token, because the market frame sticks at exactly this offset (E21/F04/S01). */
   height: var(--banner-h);
   border-bottom: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 /*
@@ -422,7 +422,7 @@ onUnmounted(stopWatchingTheWindow);
 .app-bar-scrim {
   position: fixed;
   inset: var(--banner-h) 0 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--mm-scrim);
 }
 
 .app-bar-sheet {
@@ -434,7 +434,7 @@ onUnmounted(stopWatchingTheWindow);
   flex-direction: column;
   /* `dvh`, since a phone's browser bar would otherwise cover its last row. */
   max-height: calc(100dvh - var(--banner-h));
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -455,7 +455,7 @@ onUnmounted(stopWatchingTheWindow);
   border: none;
   /* A filled row the whole width is the target, as a menu's item is, so its focus mark runs its
      width. */
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
   font: inherit;
@@ -491,7 +491,7 @@ a.app-bar-sheet-row:focus-visible {
 
 /* Not a control. A `title` is no use to a thumb, so a long address wraps, whole, and never cuts. */
 .app-bar-sheet-address:hover {
-  background: white;
+  background: var(--mm-white);
 }
 
 .app-bar-sheet-address {

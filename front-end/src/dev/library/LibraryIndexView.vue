@@ -84,7 +84,7 @@ import { ENTRIES, LIBRARY_PATH } from './catalog';
   padding: var(--space-2) var(--space-4) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .library-index__name {

@@ -416,7 +416,7 @@ watch(
 .dialog-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--mm-scrim);
   opacity: 0%;
   transition: opacity 0.15s ease-in-out;
   z-index: 0;
@@ -440,7 +440,7 @@ watch(
   display: flex;
   flex-direction: column;
 
-  background: white;
+  background: var(--mm-white);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -636,7 +636,7 @@ watch(
   top: calc(var(--space-6) + var(--text-lg) * var(--leading) / 2);
   right: var(--space-4);
   transform: translateY(-50%);
-  background: white;
+  background: var(--mm-white);
   border: 1px solid transparent;
   font-size: var(--text-xl);
   line-height: 1;

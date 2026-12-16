@@ -201,7 +201,7 @@ async function publish() {
   --focus-border: var(--focus-border-on-fill);
   min-height: var(--target-min);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   /* Transparent at rest, so the disabled state draws its line without a shift (`.btn`). */
   border: 1px solid transparent;
   border-radius: var(--radius-control);

@@ -265,7 +265,7 @@ const aisleError = computed(() => (rowsOf(rowChoices.rows) > 1 ? rowErrors.value
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 

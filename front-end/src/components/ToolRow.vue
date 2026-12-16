@@ -27,7 +27,7 @@ defineProps<{ testid: string }>();
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-6);
   border-block-end: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 .tool-row__start {

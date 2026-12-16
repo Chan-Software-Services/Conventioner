@@ -213,7 +213,7 @@ onBeforeUnmount(() => observer?.disconnect());
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  background-color: white;
+  background-color: var(--mm-white);
   box-shadow: var(--shadow-card);
   /* Square where it meets the app bar, rounded where it ends on the page. */
   border-radius: 0 0 var(--radius-card) var(--radius-card);
@@ -268,7 +268,7 @@ onBeforeUnmount(() => observer?.disconnect());
   top: var(--banner-h);
   /* Above the surface it pins over; below the app bar (30), and the sheet and the drawer. */
   z-index: 20;
-  background-color: white;
+  background-color: var(--mm-white);
 }
 
 /*

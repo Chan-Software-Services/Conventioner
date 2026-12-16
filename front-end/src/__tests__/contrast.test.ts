@@ -338,6 +338,10 @@ describe('the palette carries a contrast contract', () => {
     expect(contrast(WHITE, resolve('--mm-yellow'))).toBeLessThan(AA_NORMAL);
   });
 
+  it('names white as the ground the contrast pairs are measured on', () => {
+    expect(resolve('--mm-white')).toEqual(WHITE);
+  });
+
   it('exempts only tokens that never carry text', () => {
     // If a token is added to base.css, it is either ink (and covered above) or paint (and listed
     // here). A name that is neither should fail this, which is the point.
@@ -355,6 +359,9 @@ describe('the palette carries a contrast contract', () => {
       '--focus-border-on-fill',
       '--mm-border',
       '--mm-border-soft',
+      '--mm-scrim',
+      '--mm-scrim-soft',
+      '--mm-white',
       '--hover-grey',
       '--edge-shade',
       '--edge-shade-on-dark',

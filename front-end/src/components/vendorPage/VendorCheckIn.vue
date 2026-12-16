@@ -369,7 +369,7 @@ function recordOf(seat: ApplicantSeat): string {
   padding: var(--space-6);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .seat p {

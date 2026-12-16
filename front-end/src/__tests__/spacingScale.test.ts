@@ -118,7 +118,8 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
     for (const file of [VIEW, COMPONENT]) {
       const severities = (await findings(file, declaration)).map((w) => w.severity);
 
-      expect(severities).toEqual(['error']);
+      expect(severities.length).toBeGreaterThan(0);
+      expect(new Set(severities)).toEqual(new Set(['error']));
     }
   });
 

@@ -16,7 +16,7 @@
     "back-end/api/invitees.py": 24,
     "back-end/api/layouts.py": 40,
     "back-end/api/market_actions.py": 125,
-    "back-end/api/markets.py": 1119,
+    "back-end/api/markets.py": 1118,
     "back-end/api/organizations.py": 206,
     "back-end/api/payments.py": 136,
     "back-end/api/permissions.py": 75,

@@ -63,7 +63,7 @@ defineEmits<{ select: [] }>();
   padding: var(--space-4) var(--space-6);
   border: 1.5px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   container-type: inline-size;
 }

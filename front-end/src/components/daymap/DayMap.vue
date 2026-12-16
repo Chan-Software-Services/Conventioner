@@ -297,7 +297,7 @@ const swatches = computed(() => {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: white;
+  background: var(--mm-white);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
