@@ -122,6 +122,11 @@ jobs:
             echo "::error::A back-end lock differs from what scripts/lock-backend-requirements.sh writes; run it and commit the result"
             exit 1
           }
+      # The check-only lint (back-end/ruff.toml): unused imports and variables, blank-line style and
+      # whitespace on a blank line, and no new line past 100 characters (the old ones are in
+      # back-end/ruff-e501-baseline.json). Run it with `python ../scripts/ruff_gate.py`.
+      - name: The back end passes its ruff gate
+        run: python ../scripts/ruff_gate.py
       - run: python -m pytest tests/ -v
 
   # Every back-end lock against the advisories PyPI publishes (pip-audit, from its own lock), read as

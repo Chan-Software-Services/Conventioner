@@ -16,7 +16,6 @@ Each is sent through the Flask client, as the screen sends it.
 """
 from datetime import datetime, timedelta, timezone
 
-import pytest
 
 from conftest import at_the_door, skip_without_real_dependencies
 
@@ -24,7 +23,6 @@ skip_without_real_dependencies()
 
 import api.attendance as AttendanceApi  # noqa: E402
 import api.placements as PlacementsApi  # noqa: E402
-import history as History  # noqa: E402
 from datatypes import MarketPhase  # noqa: E402
 from test_every_write_records import (  # noqa: E402,F401
     DATE, MARKET, OWNER, VENDOR, _seated, client, world,

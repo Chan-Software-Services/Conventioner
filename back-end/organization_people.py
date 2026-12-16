@@ -152,6 +152,7 @@ def already_placed(address: str, place: str, held: str) -> str:
     return (f"{address} is already a member of this organization. Make them an admin from their "
             "row.")
 
+
 #: An account deletion never reaches an owner: ``delete_user`` refuses one before it forgets them.
 NEVER_REACHED = "never reached"
 

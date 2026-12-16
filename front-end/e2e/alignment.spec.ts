@@ -39,9 +39,9 @@ test.describe('Things meant to line up do', () => {
     await page.goto(marketScreenPath(marketId, 'vendors'));
     // Wait for a ROW, not for the search box. The box renders before the list has loaded, so
     // waiting on it measured an empty list and the assertion below passed or failed on timing.
-    await expect(page.locator('.vendor-date-count').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('vendor-date-count').first()).toBeVisible({ timeout: 15000 });
 
-    const counts = await page.locator('.vendor-date-count').evaluateAll((nodes) =>
+    const counts = await page.getByTestId('vendor-date-count').evaluateAll((nodes) =>
       nodes.map((n) => ({
         text: (n.textContent ?? '').trim(),
         left: Math.round(n.getBoundingClientRect().left),

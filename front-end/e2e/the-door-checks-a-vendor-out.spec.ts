@@ -136,7 +136,9 @@ for (const size of PHONE_AND_DESK) {
       await expectInside(row, `${vendor}'s row, ${what}`);
       await expectAddressOnOneLine(row, vendor, what);
       if (size.phone) {
-        for (const button of await row.locator('.door-action button, .door-undo').all()) {
+        for (const button of await row
+          .getByTestId(/^attendance-(check-in|check-out|undo|undo-check-out)$/)
+          .all()) {
           const box = (await button.boundingBox())!;
           const name = await button.getAttribute('aria-label');
           expect(box.height, `${name} is a thumb's height, ${what}`).toBeGreaterThanOrEqual(44);
@@ -174,7 +176,9 @@ for (const size of PHONE_AND_DESK) {
       await expect(door.out(COMES)).toHaveCount(0);
       await expect(door.summary).toHaveText('2 of 3 checked in');
       await expectTheRowSound(page, door, COMES, 'a vendor checked in');
-      await expect(door.row(COMES).locator('.btn')).toHaveText(['Check out']);
+      await expect(door.row(COMES).getByTestId(/^attendance-check-(in|out)$/)).toHaveText([
+        'Check out',
+      ]);
       const undo = (await door.action(COMES, 'undo').boundingBox())!;
       const arrival = (await door.status(COMES).boundingBox())!;
       expect(undo.x + undo.width, 'Undo? stands before the status').toBeLessThanOrEqual(arrival.x);
@@ -198,7 +202,7 @@ for (const size of PHONE_AND_DESK) {
       await expect(door.action(COMES, 'undo-check-out')).toHaveAccessibleName(/'s check-out$/);
       await expect(door.action(COMES, 'check-out')).toHaveCount(0);
       await expect(door.action(COMES, 'undo')).toHaveCount(0);
-      await expect(door.row(COMES).locator('.btn')).toHaveCount(0);
+      await expect(door.row(COMES).getByTestId(/^attendance-check-(in|out)$/)).toHaveCount(0);
       const undoOut = (await door.action(COMES, 'undo-check-out').boundingBox())!;
       const departure = (await door.out(COMES).boundingBox())!;
       expect(undoOut.x + undoOut.width, 'Undo? stands before the out chip').toBeLessThanOrEqual(

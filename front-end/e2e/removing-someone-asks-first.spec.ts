@@ -86,7 +86,7 @@ async function openManageMarket(page: Page, marketName: string): Promise<ManageM
 }
 
 const memberRow = (page: Page, email: string) =>
-  page.getByTestId('manage-org-window').locator('.user-card').filter({ hasText: email });
+  page.getByTestId('manage-org-window').getByTestId('manage-org-person').filter({ hasText: email });
 const person = (page: Page, email: string) =>
   page.getByTestId('manage-market-person').filter({ hasText: email });
 

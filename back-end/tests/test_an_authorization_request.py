@@ -21,7 +21,6 @@ skip_without_real_dependencies()
 import app as app_module
 import sign_in_limits
 from connected_apps import client_documents as ClientDocuments
-from connected_apps import consent as Consent
 from utils.deployment import INSECURE_LOCAL_DEV_VAR, PLATFORM_SIGNALS
 from utils.email import FRONTEND_URL_VAR
 

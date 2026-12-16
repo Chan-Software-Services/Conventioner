@@ -39,7 +39,6 @@ skip_without_real_dependencies()
 import app as app_module
 import api.floorplans_templates as TemplatesApi
 import api.markets as MarketsApi
-import api.organizations as OrgsApi
 import api.permissions as PermissionsApi
 import api.users as UsersApi
 import services.gridfs_service as GridfsService

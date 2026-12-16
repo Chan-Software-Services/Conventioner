@@ -225,9 +225,14 @@ function toggle(label: string) {
 
   <LibrarySection title="Chips" about=".chip in its five tones">
     <LibraryPanel label="Tones">
-      <span v-for="tone in TONES" :key="tone" class="chip" :class="`chip--${tone}`">{{
-        tone
-      }}</span>
+      <span
+        v-for="tone in TONES"
+        :key="tone"
+        class="chip"
+        :class="`chip--${tone}`"
+        data-testid="primitives-chip"
+        >{{ tone }}</span
+      >
     </LibraryPanel>
   </LibrarySection>
 

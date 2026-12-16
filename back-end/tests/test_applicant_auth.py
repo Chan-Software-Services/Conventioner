@@ -15,7 +15,6 @@ from types import SimpleNamespace
 
 import sign_in_limits
 from conftest import mongo_matches, mongo_project, reject_malformed_update
-from datatypes import Application, ApplicationStatus, ApplicationType, MarketPhase
 from market_documents import market_name_slug
 
 

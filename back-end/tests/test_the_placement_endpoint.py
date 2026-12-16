@@ -745,7 +745,6 @@ class TestASeatGoesToAnApplicant:
         assert applied.last_update is None
 
 
-
 class AppliedMarketsCollection(FakeMarketsCollection):
     """The shared markets fake, which lands a write only where its filter matches, as Mongo does.
 

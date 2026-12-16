@@ -179,7 +179,7 @@ def test_publishing_results_sends_no_email(monkeypatch, intake_mode):
     monkeypatch.setattr(Email, "ready_mailer", lambda: True)
     sent = []
     monkeypatch.setattr(resend.Emails, "send", lambda *a, **k: sent.append((a, k)))
-    fake = _markets(monkeypatch, publishable(intakeMode=intake_mode))
+    _markets(monkeypatch, publishable(intakeMode=intake_mode))
 
     _, status = publish_results(
         "market-1", let_in(Actions.PUBLISH_RESULTS, "market-1", "owner@example.com"))
@@ -189,7 +189,7 @@ def test_publishing_results_sends_no_email(monkeypatch, intake_mode):
 
 
 def test_publish_results_refuses_when_already_published(monkeypatch):
-    fake = _markets(monkeypatch, publishable(resultsPublished=True))
+    _markets(monkeypatch, publishable(resultsPublished=True))
     result, status = publish_results(
         "market-1", let_in(Actions.PUBLISH_RESULTS, "market-1", "owner@example.com"))
 
@@ -198,7 +198,7 @@ def test_publish_results_refuses_when_already_published(monkeypatch):
 
 
 def test_publish_results_404_on_missing_market(monkeypatch):
-    fake = _markets(monkeypatch, None)
+    _markets(monkeypatch, None)
     result, status = publish_results(
         "nonexistent", let_in(Actions.PUBLISH_RESULTS, "nonexistent", "owner@example.com"))
 
@@ -206,7 +206,7 @@ def test_publish_results_404_on_missing_market(monkeypatch):
 
 
 def test_publish_results_refuses_on_draft_market(monkeypatch):
-    fake = _markets(monkeypatch, publishable(MarketPhase.DRAFT))
+    _markets(monkeypatch, publishable(MarketPhase.DRAFT))
     result, status = publish_results(
         "market-1", let_in(Actions.PUBLISH_RESULTS, "market-1", "owner@example.com"))
 

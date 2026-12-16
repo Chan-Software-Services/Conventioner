@@ -65,9 +65,9 @@ async function startFromGrid(page: Page, request: APIRequestContext) {
 
 async function openQuestions(page: Page, form: ApplicationFormPage, marketId: string) {
   await page.goto(`${marketScreenPath(marketId, 'form')}?step=questions`);
-  await form.builder.locator('.field-item').first().waitFor();
-  const at = (await form.builder.locator('.field-item').allInnerTexts()).findIndex((card) =>
-    card.includes(SELLS),
+  await form.builder.getByTestId('form-builder-field-item').first().waitFor();
+  const at = (await form.builder.getByTestId('form-builder-field-item').allInnerTexts()).findIndex(
+    (card) => card.includes(SELLS),
   );
   expect(at).toBeGreaterThanOrEqual(0);
   return at;
@@ -101,9 +101,9 @@ test('the Questions tab fills options from the example file and adds a left-out 
   await page.goto(marketSetupPath(marketId));
   await form.openFormTab();
   await form.openStep('questions');
-  const booth = (await form.builder.locator('.field-item').allInnerTexts()).findIndex((card) =>
-    card.includes('Booth size'),
-  );
+  const booth = (
+    await form.builder.getByTestId('form-builder-field-item').allInnerTexts()
+  ).findIndex((card) => card.includes('Booth size'));
   expect(booth).toBeGreaterThanOrEqual(0);
   await expect(form.typeSelect(booth)).toHaveValue('checkbox');
 
@@ -127,7 +127,7 @@ test('the Questions tab fills options from the example file and adds a left-out 
     'Notes',
   ]);
   await form.addQuestionFromFile('Status');
-  const status = (await form.builder.locator('.field-item').count()) - 1;
+  const status = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await expect(form.labelInput(status)).toHaveValue('Status');
   await expect(form.keyInput(status)).toHaveValue('status');
   await expect(form.typeSelect(status)).toHaveValue('select');
@@ -174,10 +174,10 @@ test("a question's Key is kept to match its column, and a question added by hand
 
   const form = new ApplicationFormPage(page);
   await page.goto(`${marketScreenPath(marketId, 'form')}?step=questions`);
-  await form.builder.locator('.field-item').first().waitFor();
-  const booth = (await form.builder.locator('.field-item').allInnerTexts()).findIndex((card) =>
-    card.includes('Booth size'),
-  );
+  await form.builder.getByTestId('form-builder-field-item').first().waitFor();
+  const booth = (
+    await form.builder.getByTestId('form-builder-field-item').allInnerTexts()
+  ).findIndex((card) => card.includes('Booth size'));
   expect(booth).toBeGreaterThanOrEqual(0);
 
   // A question the start made: read only, still a stop of the keys, its line read with it.
@@ -203,7 +203,7 @@ test("a question's Key is kept to match its column, and a question added by hand
 
   // A question added from the file is kept the same way.
   await form.addQuestionFromFile('Status');
-  const status = (await form.builder.locator('.field-item').count()) - 1;
+  const status = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await expect(form.keyInput(status)).toHaveValue('status');
   await expect(form.keyInput(status)).not.toBeEditable();
   await expect(form.keyInput(status)).toHaveAccessibleDescription(KEPT);
@@ -211,7 +211,7 @@ test("a question's Key is kept to match its column, and a question added by hand
 
   // A question added by hand follows its label, and its Key is the organizer's to edit.
   await form.addField();
-  const own = (await form.builder.locator('.field-item').count()) - 1;
+  const own = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await form.fillLabel(own, 'Own question');
   await expect(form.keyInput(own)).toHaveValue('own_question');
   await expect(form.keyInput(own)).toBeEditable();
@@ -450,7 +450,7 @@ test('a column the start left out, retyped as a choice, offers its rare answers'
   await form.openFormTab();
   await form.openStep('questions');
   await form.addQuestionFromFile('Notes');
-  const at = (await form.builder.locator('.field-item').count()) - 1;
+  const at = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await form.selectType(at, 'select');
   await expect.poll(() => form.optionValues(at)).toEqual([]);
   await form.fieldCard(at).getByTestId('form-field-add-option-button').click();
@@ -466,7 +466,7 @@ test('a column the start left out, retyped as a choice, offers its rare answers'
 
   // A question of no column keeps the plain input: nothing to offer, so nothing suggests it.
   await form.addField();
-  const plain = (await form.builder.locator('.field-item').count()) - 1;
+  const plain = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await form.fillLabel(plain, 'Own question');
   await form.selectType(plain, 'select');
   await form.addOption(plain, 'Own option');
@@ -533,7 +533,7 @@ test.describe('a question of every answer the file gave', () => {
     await page.keyboard.press('Enter');
     await expect(form.optionInputs(at)).toHaveCount(129);
     await expect(fold).toContainText('Show fewer');
-    const rows = form.fieldCard(at).locator('.option-row');
+    const rows = form.fieldCard(at).getByTestId('form-field-option-row');
     await expect(rows.nth(20)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(form.optionInputs(at).nth(20)).toBeFocused();
@@ -633,7 +633,7 @@ for (const width of [390, 1280]) {
 
       const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
       const closed = await pageWidth();
-      const rows = form.fieldCard(at).locator('.option-row');
+      const rows = form.fieldCard(at).getByTestId('form-field-option-row');
       const count = await rows.count();
       const row = rows.nth(count - 2);
       const below = rows.nth(count - 1);

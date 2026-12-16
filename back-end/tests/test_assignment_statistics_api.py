@@ -66,6 +66,7 @@ def test_get_assignment_statistics_returns_403_when_user_cannot_view(monkeypatch
     assert status == 403
     assert result["error"] == Actions.refusal_sentence(Actions.READ)
 
+
 def test_get_assignment_statistics_returns_derived_statistics(monkeypatch):
     monkeypatch.setattr(
         MarketsApi.markets_collection, "find_one", lambda query: _sample_market_doc_with_setup())
@@ -227,6 +228,7 @@ def test_get_market_tables_returns_403_when_user_cannot_view(monkeypatch):
 
     assert status == 403
     assert result["error"] == Actions.refusal_sentence(Actions.READ)
+
 
 def test_get_market_tables_returns_camel_case_rows(monkeypatch):
     monkeypatch.setattr(
@@ -481,6 +483,7 @@ def test_get_assignment_csv_returns_400_when_setup_missing(monkeypatch):
 
     assert status == 400
     assert result["error"] == "Market has no setup configured"
+
 
 def test_get_assignment_csv_returns_csv_string(monkeypatch):
     monkeypatch.setattr(

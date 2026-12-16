@@ -26,6 +26,7 @@ from market_documents import (
     record_market_key_migration,
 )
 
+
 def init_database():
     """Initialize the database and create collections if they don't exist."""
     db = get_database('conventioner')
@@ -75,7 +76,7 @@ def init_database():
     for coll in existing_collections:
         count = db[coll].count_documents({})
         print(f"   - {coll}: {count} document(s)")
-    
+
     # The app refuses to boot unless the market-document migration is recorded as applied. A
     # database whose markets are all in canonical form -- camelCase keys, and a stored slug --
     # already satisfies it, an empty one trivially so, and recording that here is what lets a
@@ -95,6 +96,7 @@ def init_database():
         print("\n✅ Database already initialized")
 
     return True
+
 
 if __name__ == "__main__":
     init_database()

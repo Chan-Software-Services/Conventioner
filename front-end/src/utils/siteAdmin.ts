@@ -1,5 +1,5 @@
-import axios from 'axios';
 import { ref } from 'vue';
+import { plainAxios } from '@/utils/api';
 
 /**
  * Whether the signed-in address is Conventioner's site admin, as the session probe last said
@@ -21,7 +21,7 @@ export const siteAdmin = ref(false);
  */
 export async function readSiteAdmin(hostname: string): Promise<void> {
   try {
-    const response = await axios.get(`${hostname}/check-session`, { withCredentials: true });
+    const response = await plainAxios.get(`${hostname}/check-session`, { withCredentials: true });
     siteAdmin.value = response.data?.siteAdmin === true;
   } catch {
     siteAdmin.value = false;

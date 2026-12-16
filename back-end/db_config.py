@@ -33,6 +33,7 @@ MAX_IDLE_TIME_MS = 60000
 # the boot even for the 5 every other client waits.
 MIGRATION_PROBE_TIMEOUT_MS = 3000
 
+
 def get_mongodb_client(server_selection_timeout_ms=None):
     """Get MongoDB client using environment variables or defaults, with every client's bounds.
 
@@ -66,6 +67,7 @@ def get_mongodb_client(server_selection_timeout_ms=None):
     # Format: mongodb://user:password@host:port/auth_database
     connection_string = f"mongodb://{mongodb_user}:{mongodb_password}@{mongodb_host}:{mongodb_port}/{mongodb_auth_db}"
     return MongoClient(connection_string, **options)
+
 
 UNNAMED_DATABASE_REFUSAL = (
     "Refusing: neither MONGODB_HOST nor MONGODB_URI is set, so this would use 127.0.0.1:27017, "
@@ -188,6 +190,7 @@ def get_database(db_name='conventioner', server_selection_timeout_ms=None):
             client = get_mongodb_client(None)
             _default_clients[db_name] = client
     return client[db_name]
+
 
 def get_migration_probe_database(db_name='conventioner'):
     """A short-lived, time-bounded handle for the startup migration check in app.py."""

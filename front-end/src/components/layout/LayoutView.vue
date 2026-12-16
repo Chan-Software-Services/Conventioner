@@ -765,7 +765,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 <template>
   <MarketFrame :market="market" :beforeTransition="flushLayout">
     <div v-if="market" class="layout-page" data-testid="layout-page">
-      <header class="layout-head">
+      <header class="layout-head" data-testid="layout-head">
         <h1 class="layout-title">Layout</h1>
         <nav
           v-if="locations.length"

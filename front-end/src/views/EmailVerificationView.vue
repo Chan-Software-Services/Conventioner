@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import type { AxiosError } from 'axios';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
@@ -48,7 +48,7 @@ onMounted(async () => {
   }
 
   try {
-    const response = await axios.post(
+    const response = await plainAxios.post(
       `${hostname}/verify-email`,
       { token },
       {
@@ -102,7 +102,7 @@ async function sendTheLinkAgain() {
   }
   sending.value = true;
   try {
-    await axios.post(
+    await plainAxios.post(
       `${hostname}/resend-verification`,
       { email },
       { withCredentials: true, headers: { 'Content-Type': 'application/json' } },

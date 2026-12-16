@@ -200,7 +200,9 @@ test.describe('changing what is owed and paid', () => {
       `${TEST_USER.email} recorded a refund of $15.00 to Alice Example`,
     );
     for (const action of ['record-payment', 'change-owed', 'adjust-paid']) {
-      await expect(said(action).locator('.history-when')).toHaveText(/\d{4} at \d{1,2}:\d{2}/);
+      await expect(said(action).getByTestId('market-history-when')).toHaveText(
+        /\d{4} at \d{1,2}:\d{2}/,
+      );
     }
   });
 

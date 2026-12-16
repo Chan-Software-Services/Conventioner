@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { defineComponent, h, ref } from 'vue';
 import router from '@/router';
 import App from '@/App.vue';
@@ -98,7 +98,7 @@ describe('the bar, for anyone else', () => {
 
 describe('the shell and siteAdmin', () => {
   async function openTheShell(answer: { email: string; siteAdmin?: boolean } | Error) {
-    vi.spyOn(axios, 'get').mockImplementation((async () => {
+    vi.spyOn(plainAxios, 'get').mockImplementation((async () => {
       if (answer instanceof Error) throw answer;
       return { status: 200, data: answer };
     }) as never);
@@ -130,11 +130,11 @@ describe('the shell and siteAdmin', () => {
   it('is asked of the probe by a sign-in, before the next page opens', async () => {
     await router.push('/login');
     const order: string[] = [];
-    vi.spyOn(axios, 'get').mockImplementation((async () => {
+    vi.spyOn(plainAxios, 'get').mockImplementation((async () => {
       order.push('probe');
       return { status: 200, data: { email: ADMIN, siteAdmin: true } };
     }) as never);
-    vi.spyOn(axios, 'post').mockResolvedValue({
+    vi.spyOn(plainAxios, 'post').mockResolvedValue({
       status: 200,
       data: { user_data: { email: ADMIN } },
     });
@@ -154,7 +154,7 @@ describe('the shell and siteAdmin', () => {
 
   it('is false after a sign-in whose probe failed, with nothing said', async () => {
     siteAdmin.value = true;
-    vi.spyOn(axios, 'get').mockRejectedValue(new Error('offline'));
+    vi.spyOn(plainAxios, 'get').mockRejectedValue(new Error('offline'));
 
     await readSiteAdmin('');
 

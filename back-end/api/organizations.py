@@ -202,7 +202,7 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
         org["approved"] = OrganizationApproval.is_approved(org)
         org.pop(OrganizationApproval.APPROVAL, None)
         result.append(org)
-    
+
     return result
 
 
@@ -216,7 +216,7 @@ def update_organization(org_id: str, requesting_user_email: str, name: str) -> U
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
-    
+
     requesting_user = UsersApi.get_user(requesting_user_email)
     if not requesting_user:
         raise ForbiddenError("User not found")
