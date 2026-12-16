@@ -34,13 +34,13 @@ A spike served the SDK on a Flask route through `a2wsgi`, both protocol eras, wi
 
 - A change to a route's checks reaches its tool with no change to the tool.
 - A tool call costs one in-process request more than a direct call: the route's parsing and the answer's JSON.
-- Every existing route is served as before: the bridge is on two paths only, and `import app` imports no `mcp` module.
+- Every existing route is served as before: the bridge is on `/mcp` only, and `import app` imports no `mcp` module.
 - A new tool is a row of the tool table, and the loader's list of routes follows from the rows.
 - A bearer is read twice on a tool call, by the challenge before the SDK and by the SDK's verifier.
 
 ## Considered and rejected
 
 - **Tools calling the services directly**: a route's own checks would be skipped or would have to move first, route by route.
-- **An ASGI entry mounting Flask**: every route would change server under it on Vercel, for two paths' sake.
+- **An ASGI entry mounting Flask**: every route would change server under it on Vercel, for one path's sake.
 - **A hand-written JSON-RPC endpoint**: the 2026-07-28 protocol (discovery, header checks, two eras at once) is what the SDK keeps up to date.
 - **A second Vercel project for the connector**: a second deploy, domain and set of variables for one route.

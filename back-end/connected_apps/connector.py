@@ -1,8 +1,8 @@
 """The MCP endpoint of the connector, built on its first request (T847).
 
-``/mcp`` is the official MCP SDK, an ASGI application, served on ordinary Flask routes through
+``/mcp`` is the official MCP SDK, an ASGI application, served on an ordinary Flask route through
 ``a2wsgi``'s bridge: the Vercel entry stays WSGI, so every other route is served as before, and only
-the two connector paths cross the bridge.
+``/mcp`` crosses the bridge.
 The SDK and the bridge cost about half a second of CPU to import, so nothing here imports them until
 ``get()`` first builds the connector, under a lock: a cold start of any other route pays nothing, and
 ``import app`` imports no ``mcp`` module.
@@ -223,7 +223,7 @@ def metadata() -> Response:
 
 
 def ask() -> Response:
-    """Answer a request to ``/mcp`` or its metadata: the SDK's, after this's challenges."""
+    """Answer a request to ``/mcp``: the SDK's, after this's challenges."""
     try:
         connector = get()
     except ConnectorStarting:

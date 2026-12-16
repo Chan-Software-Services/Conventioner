@@ -19,8 +19,8 @@ told apart by what it holds. The token endpoint's grant answers and OAuth errors
 ``Cache-Control: no-store``, and it is counted per caller. ``GET /connected-apps`` and
 ``DELETE /connected-apps/<id>`` are the organizer's own list of what they connected, and Disconnect.
 
-``/mcp`` and ``/.well-known/oauth-protected-resource/mcp`` are the connector itself, the MCP SDK
-served on these two routes (``connected_apps.connector``). They are public too: the SDK answers an
+``/mcp`` and ``/.well-known/oauth-protected-resource/mcp`` are the connector itself
+(``connected_apps.connector``): the MCP SDK served on ``/mcp``, and the resource's metadata. They are public too: the SDK answers an
 app that holds no good token with a 401 naming that metadata, and the metadata is what a client reads
 to find this authorization server.
 

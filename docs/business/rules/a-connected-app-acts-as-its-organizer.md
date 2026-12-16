@@ -32,7 +32,7 @@ Applicants gave their answers to the organizer's market, not to an AI app, so wh
 - An example column's answers, an import's mapping, the people with access to a market, a review team, a placement or an assignment.
 - Counts of applicants are served, and who they are is not.
 
-Each tool's answer names the fields it keeps, so a field the app adds later reaches the AI only when a tool is changed to name it.
+Each tool's answer names its top-level fields, so a new top-level field reaches the AI only when a tool is changed to name it; the fields inside a question, a plan part or the room pass as stored.
 
 ## What ends it
 

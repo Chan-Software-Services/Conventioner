@@ -53,7 +53,7 @@ The SDK and the bridge cost about half a second of CPU to import, so `get()` bui
 5. **The tool**, as below.
 
 The route reads the bearer before the SDK does, so a call is checked twice and a token revoked between the two is the SDK's refusal.
-A request the route cannot place (no body that is a tool call, no bearer) is handed over as it is for the SDK to refuse.
+A request the route cannot place (no body that is a tool call, no bearer) is handed over as it is, for the SDK to answer, or to refuse when its bearer does not stand.
 The protected resource's metadata is the route's own answer and not the SDK's, because the SDK advertises the scopes it requires of every request, and this resource requires `markets:read` but names `markets:write` too.
 
 ## A tool is the app's own request, made in process
@@ -112,7 +112,7 @@ Its wording follows [the market guide](market-guide.md) for the same step, and a
 
 ## How it is tested
 
-- [`test_the_connector_challenges.py`](../../../back-end/tests/test_the_connector_challenges.py) drives `/mcp` with the SDK's own client (a loopback server, protocol `2026-07-28`) and by hand (protocol `2025-06-18`): the 401 challenges, the metadata, the annotations of `tools/list`, the 403 `insufficient_scope`, the call limit, the `Origin` 403, the 404 while the connector is off, and the 503 of a start that failed.
+- [`test_the_connector_challenges.py`](../../../back-end/tests/test_the_connector_challenges.py) drives `/mcp` with the SDK's own client (a loopback server, protocol `2026-07-28`) and by hand (protocol `2025-06-18`): the 401 challenges, the metadata, the annotations of `tools/list`, the 403 `insufficient_scope`, the call limit, the `Origin` 403 and the 404 while the connector is off.
   It also holds that the instructions are served at discovery, and that the prompt is listed and got with and without `market_id`.
 - [`test_the_tools_read_no_applicant.py`](../../../back-end/tests/test_the_tools_read_no_applicant.py) holds each read tool's answer: its projection for an organizer who may read, the app's own refusal for one who may not (a stranger's market is the app's 404 sentence), `whatIsLeft` equal to the blockers' messages, and that on a market with applications, example columns, an import mapping, people with access and a review team no answer holds an applicant's address, name or answer, nor a key outside its allowlist.
 - [`test_a_tool_is_refused_as_the_app_is.py`](../../../back-end/tests/test_a_tool_is_refused_as_the_app_is.py) runs one table of cases through the route and through the tool and holds that the refusal's sentence and the stored market are the same: a Viewer (an Editor, for `open_applications`), an archived market, a settled setup, a form the applications lock, a stale or missing revision, a key a question may not use, a rule a question cannot carry, an invalid body, an organization the organizer is not in, a taken address, and a route that throws; a market with blockers, or a Google Form market with no imported responses, is refused with each blocker's message.

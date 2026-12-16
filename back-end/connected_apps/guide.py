@@ -2,9 +2,9 @@
 
 ``INSTRUCTIONS`` is the server's ``instructions``, sent at discovery.
 ``set_up_a_market`` is the one prompt, which walks the steps in the order the app does.
-Each step is worded as the market guide words it (``front-end/src/utils/marketGuide.ts``), so the AI
-and the app say the same thing: the Draft row, the form steps ("Essential questions", "Your
-questions", "Review setup") and the blockers' own sentence for what is left.
+Where the market guide (``front-end/src/utils/marketGuide.ts``) words the same step, the prompt
+follows it: the Draft row's sentence, the form steps "Your questions" and "Review setup", and the
+blockers' own sentence for what is left.
 """
 from typing import Optional
 
