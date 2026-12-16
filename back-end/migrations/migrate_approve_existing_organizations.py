@@ -12,6 +12,7 @@ from tombstone import live  # noqa: E402
 
 MIGRATION_ID = "approve_existing_organizations_v1"
 SCHEMA_COLLECTION = "schema_migrations"
+HELP_TEXT = "Approve every organization that exists before the deploy that gates market creation."
 
 
 def migrate(db, dry_run: bool = False) -> Dict[str, Any]:
@@ -50,7 +51,7 @@ def migrate(db, dry_run: bool = False) -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Approve every organization that exists before the deploy that gates market creation.")
+    parser = argparse.ArgumentParser(description=HELP_TEXT)
     parser.add_argument("--dry-run", action="store_true",
                         help="Say how many organizations would be approved, by id; write nothing")
     args = parser.parse_args()

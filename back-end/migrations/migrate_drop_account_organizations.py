@@ -7,6 +7,7 @@ from typing import Dict
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 HOLDS_THE_FIELD = {"organizations": {"$exists": True}}
+HELP_TEXT = "Remove the unused organizations list from every account."
 
 
 def migrate(db, dry_run: bool = False) -> Dict[str, int]:
@@ -26,7 +27,7 @@ def migrate(db, dry_run: bool = False) -> Dict[str, int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Remove the unused organizations list from every account.")
+    parser = argparse.ArgumentParser(description=HELP_TEXT)
     parser.add_argument("--dry-run", action="store_true",
                         help="Say how many accounts would change; write nothing")
     args = parser.parse_args()
