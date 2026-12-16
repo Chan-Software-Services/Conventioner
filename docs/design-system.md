@@ -24,6 +24,7 @@ describes:
   - front-end/scripts/design-md-content.ts
   - front-end/scripts/design-md.ts
   - front-end/src/__tests__/designMd.test.ts
+  - front-end/src/__tests__/designTokenGate.test.ts
   - front-end/src/__tests__/everyIconIsUsed.test.ts
   - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
   - front-end/src/__tests__/spacingScale.test.ts
