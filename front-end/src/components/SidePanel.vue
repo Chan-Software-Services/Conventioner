@@ -133,7 +133,7 @@ watch(
 .side-panel__scrim {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--mm-scrim);
   opacity: 0;
   transition: opacity 0.25s ease-in-out;
 }
@@ -150,7 +150,7 @@ watch(
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   transition: transform 0.25s ease-in-out;
 }

@@ -131,7 +131,7 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-1) var(--space-2);
-  background: white;
+  background: var(--mm-white);
 }
 
 .ordered-list__row + .ordered-list__row {
@@ -174,7 +174,7 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   padding: var(--space-hairline);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
 }

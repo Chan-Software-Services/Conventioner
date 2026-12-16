@@ -646,7 +646,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 }
 
 .vendors-toolbar {
-  background-color: white;
+  background-color: var(--mm-white);
   /* The label, the search, the show-only choices, the count, and adding a vendor: a row that
      wraps, since which of them are there depends on the market and the person. */
   display: flex;
@@ -768,7 +768,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   cursor: pointer;
   text-align: left;
   color: var(--mm-black);
@@ -799,7 +799,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 /* The tint is a chip's own ground, so a chip on it would lose its edge: each keeps its ink on
    white, where every chip ink measures higher than on its own tint. */
 .vendor-row--open :is(.chip, .vendor-badge) {
-  background: white;
+  background: var(--mm-white);
 }
 
 /* `--mm-text-muted` is 4.27 on the tint; this is 5.25 (`contrast.test.ts`). Both muted lines take

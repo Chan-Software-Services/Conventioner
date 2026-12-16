@@ -851,7 +851,7 @@ function onFocus(): void {
   overflow: hidden;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .search-picker--list-over {

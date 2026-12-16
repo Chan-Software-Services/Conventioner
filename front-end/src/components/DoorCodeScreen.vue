@@ -297,7 +297,7 @@ onMounted(async () => {
   z-index: 95;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
 }
 

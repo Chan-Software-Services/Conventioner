@@ -730,7 +730,7 @@ function errorFor(key: string): string {
   padding: var(--space-1);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .essential-choice-list.error {
@@ -756,8 +756,8 @@ function errorFor(key: string): string {
 }
 
 .essential-choice.checked {
-  background: rgba(54, 130, 111, 0.16);
-  border-color: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
+  border-color: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 .essential-choice input[type='checkbox'],

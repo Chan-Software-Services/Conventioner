@@ -443,7 +443,7 @@ function toggle(label: string) {
   padding: var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   font-size: var(--text-sm);
 }

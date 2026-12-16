@@ -478,7 +478,7 @@ watch(
 .detail-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--mm-scrim-soft);
   opacity: 0;
   visibility: hidden;
   z-index: 50;
@@ -501,7 +501,7 @@ watch(
   height: 100vh;
   height: 100dvh;
   width: min(480px, 92vw);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   transform: translateX(100%);
   transition: transform 0.25s ease-in-out;
@@ -521,7 +521,7 @@ watch(
 .detail-header {
   flex: none;
   background: var(--mm-black);
-  color: white;
+  color: var(--mm-white);
   padding: var(--space-4) var(--space-6);
   display: flex;
   align-items: flex-start;
@@ -549,7 +549,7 @@ watch(
   font-family: 'Merge One', sans-serif;
   font-size: var(--text-lg);
   line-height: var(--leading);
-  color: white;
+  color: var(--mm-white);
   overflow-wrap: anywhere;
 }
 
@@ -578,7 +578,7 @@ watch(
   min-height: var(--target-min);
   background: transparent;
   border: none;
-  color: white;
+  color: var(--mm-white);
   font-size: var(--text-2xl);
   line-height: 1;
   cursor: pointer;
@@ -588,7 +588,7 @@ watch(
 }
 
 .detail-close:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--mm-white) 12%, transparent);
 }
 
 .detail-section {

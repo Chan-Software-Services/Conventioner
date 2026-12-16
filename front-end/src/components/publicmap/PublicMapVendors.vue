@@ -177,7 +177,7 @@ function onScroll(event: Event) {
   padding-inline: var(--space-4);
   border: 1px solid var(--mm-border-soft);
   border-radius: var(--radius-pill);
-  background: white;
+  background: var(--mm-white);
 }
 
 .public-map-vendors__body {
@@ -195,6 +195,7 @@ function onScroll(event: Event) {
 /* The page's card over the panel's top on a phone reaches this far over the list, so a row the
    focus reaches is scrolled clear below it. */
 .public-map-vendors__scroll :deep(.scroll-box__scroller) {
+  /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- declared by PublicMapView, which holds this panel */
   scroll-padding-top: var(--public-map-card-reach);
 }
 
@@ -289,9 +290,9 @@ function onScroll(event: Event) {
   top: 0;
   z-index: 1;
   height: var(--space-8);
-  background: linear-gradient(to bottom, white, transparent);
+  background: linear-gradient(to bottom, var(--mm-white), transparent);
   pointer-events: none;
   backdrop-filter: blur(3px);
-  mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, var(--mm-black), transparent);
 }
 </style>

@@ -811,7 +811,7 @@ watch(formLocked, (locked, wasLocked) => {
   font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--mm-text-yellow-on-tint);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border: 1px solid var(--mm-yellow);
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
@@ -825,7 +825,7 @@ watch(formLocked, (locked, wasLocked) => {
   font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--mm-red);
-  background: rgba(192, 57, 43, 0.14);
+  background: color-mix(in srgb, var(--mm-red) 14%, transparent);
   border: 1px solid var(--mm-red);
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);

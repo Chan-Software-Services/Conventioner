@@ -845,7 +845,7 @@ function cancelPending() {
   /* White, not the white this used to be. --mm-green is measured at 4.59 on WHITE; on that
      off-white it rendered 4.43, so the current-phase label failed AA on every market screen -
      a token is only AA on the ground it was measured against (E16/F01/S03). */
-  background: white;
+  background: var(--mm-white);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -927,7 +927,7 @@ function cancelPending() {
   height: 9px;
   border-radius: 50%;
   border: 1.5px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
   flex: 0 0 auto;
 }
 
@@ -1040,7 +1040,7 @@ function cancelPending() {
   align-self: stretch;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   font-size: var(--text-xs);
   /* The one part of the rail that gives way: its address shortens, and nothing else does - but
      never past the part that names the market (E30/F01/S03). */
@@ -1118,7 +1118,7 @@ function cancelPending() {
   min-width: var(--target-min);
   min-height: var(--target-min);
   border: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
   font: inherit;
@@ -1186,7 +1186,7 @@ function cancelPending() {
   flex-direction: column;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -1194,7 +1194,7 @@ function cancelPending() {
 .rail-menu-item {
   min-height: var(--target-min);
   border: none;
-  background: white;
+  background: var(--mm-white);
   padding: var(--space-2) var(--space-3);
   text-align: left;
   font-size: var(--text-sm);

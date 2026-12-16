@@ -2866,7 +2866,7 @@ defineExpose({
 .layout-tool[aria-pressed='true'] {
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 /* Its fill deepens a step under the pointer and another held down, keeping its white ink (5.23
@@ -2883,7 +2883,7 @@ defineExpose({
 
 /* The key in white on the green, as its name is: anything fainter falls under AA. */
 .layout-tool[aria-pressed='true'] .layout-tool__key {
-  color: white;
+  color: var(--mm-white);
 }
 
 /* A tool that cannot be used keeps its key in the one disabled ink, as its name has: the prototype
@@ -2919,7 +2919,7 @@ defineExpose({
   max-width: calc(100% - 2 * var(--space-3));
   max-height: calc(100% - 2 * var(--space-3));
   overflow: hidden;
-  background: white;
+  background: var(--mm-white);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -2973,7 +2973,7 @@ defineExpose({
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: white;
+  background: var(--mm-white);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }

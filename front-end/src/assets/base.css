@@ -10,6 +10,9 @@
 :root {
   /* ---- Ink. Text on a light ground (white or --mm-beige). ---- */
   --mm-black: #272323; /* 15.54 on white, 12.49 on beige */
+  /* The page's own white: the card, the dialog and the field's ground, and the ink on a filled
+     button. It was written `white` in every sheet, which stylelint now refuses (T903). */
+  --mm-white: #ffffff;
   /* Secondary text. Was --mm-grey at alpha .25, which rendered 1.67 - the hint, empty-state and
      helper colour across the product, and effectively unreadable. The .25 value was never wrong
      as a BORDER, which is what --mm-border below keeps it for. */
@@ -162,6 +165,10 @@
 
   /* ---- Lines and states. Never carry text, so exempt from the contrast rule. ---- */
   --mm-border: rgba(39, 35, 35, 0.25);
+  /* The shade a dialog, the app bar's sheet and a side panel lay over the page. It carries no text. */
+  --mm-scrim: rgba(0, 0, 0, 0.5);
+  /* The lighter shade under the vendor drawer, where the page stays readable behind it. */
+  --mm-scrim-soft: rgba(0, 0, 0, 0.4);
   /* A finer edge, for what floats over a map (T465): the public map's sheet, its pills, its bubble
      and its vendor panel's rules, where `--mm-border` reads as a frame drawn round each. */
   --mm-border-soft: rgba(39, 35, 35, 0.16);

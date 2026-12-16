@@ -635,10 +635,9 @@ def _normalized_application_form(
     # asked essentials"): a form is its custom fields PLUS the essential questions the plan asks,
     # and either half alone is a form. Refusing to persist a zero-field form meant a market whose
     # intake is the essential questions - the common case - could not record anything ABOUT its
-    # form, including
-    # which questions it does not ask (E01/F06). Whether a form asks enough to open applications is
-    # FormHasFieldsGuard's decision, and it counts both halves; this is not the place for a third
-    # copy of that rule.
+    # form, including which questions it does not ask (E01/F06). Whether a form asks enough to open
+    # applications is FormHasFieldsGuard's decision, and it counts both halves; this is not the
+    # place for a third copy of that rule.
 
     # Which essential questions this market declares it does not ask (E01/F06). Unlike
     # ``essential_options`` this IS the organizer's to set, so it is validated rather than

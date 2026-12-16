@@ -230,7 +230,7 @@ h1 {
   /* Stretched, so the input and its Show button fill the box drawn around them: centred, they were
      20px and 15px tall, under the 24px a phone's tap needs (WCAG 2.5.8, T79). */
   align-items: stretch;
-  background-color: white;
+  background-color: var(--mm-white);
 }
 
 .password-field:has(input:disabled) {
