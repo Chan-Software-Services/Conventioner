@@ -24,6 +24,7 @@ import {
   setCeiling,
   settle,
   toggleOption,
+  waitInWords,
   weekdayNote,
   weekdaysFit,
   type DisagreementKind,
@@ -276,6 +277,14 @@ function leave() {
         <p class="help">
           Here is what each column of your form's responses would become. Rows with a yellow edge
           are the ones worth a second look.
+        </p>
+        <p
+          v-if="proposal.typesafe.dailyUsed"
+          class="help"
+          data-testid="start-from-csv-typesafe-used"
+        >
+          Your organization has used today's TypeSafe checks, so these columns were read by the
+          rules alone. They come back in {{ waitInWords(proposal.typesafe.retryAfter ?? 0) }}.
         </p>
         <ProposalLedger
           :proposal="proposal"

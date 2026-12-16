@@ -1543,6 +1543,13 @@ def organization_refusal(user_email: str, organization_id: Optional[str]) -> Opt
     return None
 
 
+def assignment_run_refusal(market: Market, organization: Optional[Organization]):
+    """The 429 for a market whose organization has run the assignment its day's limit, else None
+    (T832). Counts this run either way, and is asked by every run, the solver reached or not."""
+    return UsageLimits.assignment_runs_refusal(
+        market.organization_id or "", organization.name if organization else "Your organization")
+
+
 def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -> tuple[Dict[str, Any], int]:
     """Get an assigned market. Asks ``Actions.READ``."""
     context = load_market_context(market_id)
@@ -1578,6 +1585,9 @@ def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -
 
     # Convert dictionary to Market object
     market = market_from_document(context.document, market_dict)
+    too_many_runs = assignment_run_refusal(market, context.organization)
+    if too_many_runs:
+        return too_many_runs
     try:
         vendors = solver_vendors_for(market)
     except IncompleteApplicationsError as incomplete:

@@ -14,7 +14,7 @@ sources:
 # Assign runs only in assignment
 
 The assignment runs in the `assignment` phase and nowhere else; anywhere else the run is refused with a 409 whose words name what the organizer can do from where they are.
-Inside `assignment` it may be run again as often as needed, until results are published.
+Inside `assignment` it may be run again, until results are published, up to 50 times a day for one organization.
 
 **Serves:** [Every approved vendor gets a table by the market's rules](../intents/every-approved-vendor-gets-a-table-by-the-markets-rules.md), [The market's phase says what to do next](../intents/the-markets-phase-says-what-to-do-next.md) and [Results go out once, and settle the allocation](../intents/results-go-out-once-and-settle-the-allocation.md).
 
@@ -34,6 +34,14 @@ Why Assign is an operation inside the phase rather than a move of its own is [AD
 ## Who may
 
 An EDITOR, the bar every placement write sets; an archived market refuses anyone.
+
+## The day's cap
+
+An organization may run the solver at most 50 times in a UTC day, through `POST /markets/:id/assignment` or `GET`, across all its markets.
+The 51st is refused 429 with `Retry-After` set to the seconds to the next 00:00 UTC, and the sentence "<organization> has run the assignment 50 times today, the most a day allows. It can run again in <wait>."
+A run counts when it is asked, after the permission and phase checks and before anything that can fail, so a run that fails and a run that is itself refused count, and a refusal for the caller's role or the market's phase does not.
+Two organizations count apart.
+The cap is one of the [daily caps](../../implementation/modules/usage-limits.md#the-daily-caps) the usage limits keep.
 
 ## Where it is kept
 

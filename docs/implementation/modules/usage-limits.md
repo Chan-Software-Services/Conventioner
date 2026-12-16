@@ -3,6 +3,7 @@ layer: implementation
 kind: module
 describes:
   - back-end/api/floorplans.py#_bytes_quota_refusal
+  - back-end/api/markets.py#assignment_run_refusal
   - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#organization_market_count
   - back-end/api/markets.py#organization_market_ids
@@ -11,11 +12,13 @@ describes:
   - back-end/api/users.py#_SIGN_UP
   - back-end/app.py#check_public_endpoint_defenses
   - back-end/application_status.py#_refuse_past_the_limit
+  - back-end/csv_proposal.py#_ask_typesafe
   - back-end/lookup_indexes.py
   - back-end/services/gridfs_service.py#bytes_held_for_markets
   - back-end/sign_in_limits.py#SIGN_UP_PER_CALLER_DAY
   - back-end/tests/test_answer_and_note_lengths.py
   - back-end/tests/test_applications_per_market.py
+  - back-end/tests/test_daily_caps.py
   - back-end/tests/test_usage_limits.py
   - back-end/usage_limits.py
   - docker-compose.yml
@@ -23,23 +26,41 @@ describes:
 
 # Usage limits
 
-What an organization or an account may hold ([the rule](../../business/rules/what-an-organization-may-hold.md)).
+What an organization or an account may hold ([the rule](../../business/rules/what-an-organization-may-hold.md)), and the runs it may ask of the solver ([assign runs only in assignment](../../business/rules/assign-runs-only-in-assignment.md#the-days-cap)).
 [`usage_limits.py`](../../../back-end/usage_limits.py) holds every number and every sentence, so a route only asks and says what it is told.
 The module also holds the limits of a market's applications, the lengths of an answer and a note, and the daily caps on assignment runs and TypeSafe proposals, which the routes of those features call.
 
 ## The table
 
-| Constant                           | Value       | Counts                                                                                                         | Asked by                                                                        |
-| ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `MARKETS_PER_ORGANIZATION`         | 50          | live markets of the organization, any phase (`organization_market_count`)                                      | `create_owned_market`, after the approval gate                                  |
-| `ORGANIZATIONS_OWNED_PER_ACCOUNT`  | 10          | live organizations whose `people` holds the account as `owner` (`_organizations_owned_by`)                     | `create_organization`, after the name check                                     |
-| `FLOORPLAN_BYTES_PER_ORGANIZATION` | 200,000,000 | the sum of `length` of `floorplan_images.files` whose `metadata.marketId` is a live market of the organization | the floorplan upload, before any image is stored                                |
-| `SIGN_UP_PER_CALLER_DAY`           | 100         | sign-ups from one caller in a UTC day, key `sign-up:caller-day`                                                | `sign_in_limits.MailBounds.caller_refusal`, after the quarter's own limit       |
-| `APPLICATIONS_PER_MARKET`          | 2,000       | the market's applications, any origin (`count_applications_for_market`)                                        | `application_status._upsert`, and the import's whole-file check                 |
-| `ANSWER_CHARACTERS`                | 10,000      | the characters of one text answer, custom or essential, after it is trimmed                                    | the per-question validators of `application_write.py` and `essential_fields.py` |
-| `NOTE_CHARACTERS`                  | 10,000      | the characters of an organizer's note, after it is trimmed                                                     | `vendor_notes.write_note`                                                       |
+| Constant                                  | Value       | Counts                                                                                                                 | Asked by                                                                                                |
+| ----------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `MARKETS_PER_ORGANIZATION`                | 50          | live markets of the organization, any phase (`organization_market_count`)                                              | `create_owned_market`, after the approval gate                                                          |
+| `ORGANIZATIONS_OWNED_PER_ACCOUNT`         | 10          | live organizations whose `people` holds the account as `owner` (`_organizations_owned_by`)                             | `create_organization`, after the name check                                                             |
+| `FLOORPLAN_BYTES_PER_ORGANIZATION`        | 200,000,000 | the sum of `length` of `floorplan_images.files` whose `metadata.marketId` is a live market of the organization         | the floorplan upload, before any image is stored                                                        |
+| `SIGN_UP_PER_CALLER_DAY`                  | 100         | sign-ups from one caller in a UTC day, key `sign-up:caller-day`                                                        | `sign_in_limits.MailBounds.caller_refusal`, after the quarter's own limit                               |
+| `APPLICATIONS_PER_MARKET`                 | 2,000       | the market's applications, any origin (`count_applications_for_market`)                                                | `application_status._upsert`, and the import's whole-file check                                         |
+| `ANSWER_CHARACTERS`                       | 10,000      | the characters of one text answer, custom or essential, after it is trimmed                                            | the per-question validators of `application_write.py` and `essential_fields.py`                         |
+| `NOTE_CHARACTERS`                         | 10,000      | the characters of an organizer's note, after it is trimmed                                                             | `vendor_notes.write_note`                                                                               |
+| `ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY`    | 50          | solver runs of one organization in a UTC day, key `assignment-runs:organization-day`, a failed or refused run included | `api/placements.run_assignment` and `api/markets.get_assigned_market`, through `assignment_run_refusal` |
+| `TYPESAFE_PROPOSALS_PER_ORGANIZATION_DAY` | 20          | Google Form proposals of one organization in a UTC day that asked TypeSafe, key `typesafe-proposals:organization-day`  | `csv_proposal._ask_typesafe`, through `propose`                                                         |
 
 The sign-up count lives in [`sign_in_limits.py`](../../../back-end/sign_in_limits.py)'s `LIMITS`, with the others, so it is bounded, pruned and tested as they are ([users and the one spelling of an address](../data/users-and-email.md)).
+
+## The daily caps
+
+The two daily caps are `SignInLimit`s of one day, counted by `sign_in_limits.count_attempt` on the same TTL'd `sign_in_attempts` collection as the sign-up day count, one counter per organization and UTC day.
+`daily_cap_refusal(limit, organization_id)` counts the attempt and answers the seconds to the next 00:00 UTC once the day's count is past the limit, or `None`; the attempt that is refused is counted too.
+Nothing is read or counted while `limits_on()` is false.
+An organization is counted by its id, so two organizations count apart, and a market with no organization counts under the empty id.
+
+- Assignment runs: `assignment_run_refusal` answers the 429 `Retry-After` response, with "<organization> has run the assignment 50 times today, the most a day allows. It can run again in <wait>."
+  `run_assignment` (`POST /markets/:id/assignment`) asks it after the permission and phase checks and before anything that can fail, so a run that fails still counts and a 403 or a 409 does not.
+  `get_assigned_market` (`GET`) asks it before it reads the solver's input, and counts against the same day.
+  Both routes answer through `app.answered`, which sends a `Response` as it is and jsonifies anything else.
+- TypeSafe proposals: `propose` in [`csv_proposal.py`](../../../back-end/csv_proposal.py) passes `_ask_typesafe` a `daily_cap` function, which `_ask_typesafe` calls only when a key is configured and there is a question to ask, before asking.
+  A proposal with no key, or with nothing to ask, is not counted.
+  Past the cap nothing is asked, so the proposal is made by the rules alone: every row TypeSafe would have asked about, and the plan check TypeSafe would have settled, carries `TYPESAFE_USED_CHECK`, "TypeSafe's checks for today are used", and the answer holds `typesafe: {asked: false, dailyUsed: true, retryAfter}`.
+  `typesafe_used_sentence` says the wait in words; the review step says it from `retryAfter` with the front end's own `waitInWords`.
 
 ## How a refusal is made
 
@@ -86,6 +107,7 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
 
 [`test_usage_limits.py`](../../../back-end/tests/test_usage_limits.py) covers the switch, each quota at and past its limit, the byte sum over two markets of one organization and none of another's, and the sign-up day count.
 It stores bytes directly, since one upload is capped at 4 MB.
+[`test_daily_caps.py`](../../../back-end/tests/test_daily_caps.py) covers the 50th run and the 51st, the 429 with its `Retry-After` and sentence, a failed run and a refused one counting, a 403 and a 409 not counting, both routes sharing one count, two organizations counting apart, the 20th and the 21st proposal, the used check on the rows and the plan, an unconfigured TypeSafe and a proposal that asks nothing not counting, and the switch counting nothing.
 [`test_applications_per_market.py`](../../../back-end/tests/test_applications_per_market.py) covers the first save, an added vendor and the import at and past the limit, an existing application still saving, the whole-file refusal writing nothing, and two first saves racing at the edge.
 [`test_answer_and_note_lengths.py`](../../../back-end/tests/test_answer_and_note_lengths.py) covers a custom answer, each essential text answer, an organizer's update, an import row and a note at 10,000 and 10,001 characters.
 
