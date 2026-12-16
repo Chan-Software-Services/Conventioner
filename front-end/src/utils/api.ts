@@ -20,6 +20,14 @@ export const api = axios.create({
   transformRequest: [...defaultTransforms(), refuseWhatTheHostWould],
 });
 
+/**
+ * Axios as it ships, with none of `api`'s defaults, for the requests that must not go through
+ * `api`: sign-in, the code and password-reset steps and the session probe, which send to the host
+ * by address and answer a refusal on the page itself, not as a session that ended. Every other
+ * request goes through `api`.
+ */
+export const plainAxios = axios;
+
 export const OFFLINE_MESSAGE = 'You seem to be offline. Check the connection and try again.';
 export const SERVER_FAULT_MESSAGE = 'Something went wrong on our side. Try again in a moment.';
 export const SESSION_ENDED_MESSAGE = 'Your session has ended. Sign in again.';
@@ -113,9 +121,19 @@ function sentenceOf(data: unknown): string | null {
  * Anything that is not a request's failure reads as `fallback` too.
  */
 export function getApiErrorMessage(err: unknown, fallback: string): string {
-  if (!axios.isAxiosError(err) || axios.isCancel(err)) return fallback;
+  if (!isRequestFailure(err)) return fallback;
   if (err.code === REQUEST_TOO_LARGE_CODE) return REQUEST_TOO_LARGE_MESSAGE;
   return answerMessage(err.response, fallback);
+}
+
+/**
+ * Whether a caught error is a request's failure: an answer the server refused with, or none at
+ * all, but not a request the page itself cancelled. It is the one place a screen asks axios what
+ * an error is (the lint refuses `isAxiosError` anywhere else), so a caller reads `err.response`
+ * from here, or takes the status from `getApiErrorStatus`.
+ */
+export function isRequestFailure(err: unknown): err is AxiosError {
+  return axios.isAxiosError(err) && !axios.isCancel(err);
 }
 
 /**

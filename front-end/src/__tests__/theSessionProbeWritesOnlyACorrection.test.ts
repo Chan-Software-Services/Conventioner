@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import App from '@/App.vue';
 
@@ -19,7 +19,7 @@ let writes: unknown[][];
 
 /** Opens the shell on an organizer's page, the probe answering when `answered` resolves. */
 async function openTheShell(answered: Promise<unknown>) {
-  vi.spyOn(axios, 'get').mockReturnValue(answered as ReturnType<typeof axios.get>);
+  vi.spyOn(plainAxios, 'get').mockReturnValue(answered as ReturnType<typeof plainAxios.get>);
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/markets', component: { template: '<div />' } }],

@@ -11,6 +11,29 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 // configureVueProject({ scriptLangs: ['ts', 'tsx'] })
 // More info at https://github.com/vuejs/eslint-config-typescript/#advanced-setup
 
+const AXIOS_MESSAGE =
+  "Axios is utils/api.ts's alone: send with `api` (or `plainAxios` for sign-in and the session probe) and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
+const IS_AXIOS_ERROR_MESSAGE =
+  'Ask `isRequestFailure(err)` (a type guard), `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)` from `@/utils/api`, not `isAxiosError`.';
+const LOCAL_STORAGE_MESSAGE =
+  "Do not touch localStorage here: use the utility that keeps the value - `signedInEmail` and `rememberSignedIn` ('@/utils/signedIn'), `lastMarket` ('@/utils/lastMarket'), `sessionEnded` ('@/utils/sessionEnded') or `layoutViewChoices`.";
+
+/** An import of axios's values: the client, or a named function or class. */
+const AXIOS_VALUE_IMPORT =
+  "ImportDeclaration[source.value='axios'][importKind!='type']:has(ImportSpecifier[importKind!='type'], ImportDefaultSpecifier, ImportNamespaceSpecifier)";
+/** An import of axios's client, the default export, which a test may not take either. */
+const AXIOS_CLIENT_IMPORT =
+  "ImportDeclaration[source.value='axios']:has(ImportDefaultSpecifier, ImportNamespaceSpecifier)";
+
+/** The restricted selectors for axios: its import (as given), and `isAxiosError` however reached. */
+function axiosSelectors(importSelector: string) {
+  return [
+    { selector: importSelector, message: AXIOS_MESSAGE },
+    { selector: "MemberExpression[property.name='isAxiosError']", message: IS_AXIOS_ERROR_MESSAGE },
+    { selector: "ImportSpecifier[imported.name='isAxiosError']", message: IS_AXIOS_ERROR_MESSAGE },
+  ];
+}
+
 export default defineConfigWithVueTs(
   {
     name: 'app/files-to-lint',
@@ -56,6 +79,51 @@ export default defineConfigWithVueTs(
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Axios is `utils/api.ts`'s alone, so every request carries the app's defaults (the session
+    // cookie, the body-size refusal, the interceptors that end a session) and every failure is read
+    // one way. Anything else asks `api.ts`: `api` to send, `plainAxios` for the few requests that
+    // must not use `api`, `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure` to read
+    // what failed. Types stay free to import (`import type`).
+    name: 'app/axios-stays-in-the-api-utilities',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: ['src/utils/api.ts', 'src/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...axiosSelectors(AXIOS_VALUE_IMPORT)],
+    },
+  },
+  {
+    // A test builds the errors axios rejects with, so it may import `AxiosError` and `AxiosHeaders`;
+    // what it may not do is take the client, which sends and is spied on through `utils/api.ts`.
+    name: 'app/tests-take-no-axios-client',
+    files: ['src/__tests__/**/*.{ts,mts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...axiosSelectors(AXIOS_CLIENT_IMPORT)],
+    },
+  },
+  {
+    // The browser's storage is read and written through the utilities that name what they keep:
+    // the signed-in address, the last market, the session's end and a layout's view choices. A
+    // screen that reaches for `localStorage` itself writes a key nothing else knows to clear.
+    // A test seeds and inspects storage as a browser's user would, so tests are out of it.
+    name: 'app/local-storage-stays-in-its-utilities',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: [
+      'src/__tests__/**',
+      'src/utils/lastMarket.ts',
+      'src/utils/signedIn.ts',
+      'src/utils/sessionEnded.ts',
+      'src/components/layout/layoutViewChoices.ts',
+    ],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'localStorage', message: LOCAL_STORAGE_MESSAGE }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'localStorage', message: LOCAL_STORAGE_MESSAGE },
+        { object: 'globalThis', property: 'localStorage', message: LOCAL_STORAGE_MESSAGE },
       ],
     },
   },

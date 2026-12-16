@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { computed, inject, ref, onMounted, type Ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
@@ -53,7 +53,7 @@ const submitReset = async () => {
   isLoading.value = true;
 
   try {
-    const response = await axios.post(
+    const response = await plainAxios.post(
       `${hostname}/reset-password`,
       {
         token: token.value,
