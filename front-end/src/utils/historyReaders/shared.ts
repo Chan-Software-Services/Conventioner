@@ -124,7 +124,7 @@ export function listed(words: string[]): string {
 
 /**
  * What a sentence is made of: words, a vendor as a part of their own, so the screen draws them as
- * a link to their drawer, who made the change, the entry's first vendor, its detail and the detail's
+ * a link to their drawer, who made the change (and, for an app's, "<person>, through <app>,"), the entry's first vendor, its detail and the detail's
  * two sides, and a day as " on <day>", or as nothing where the day leads the entry.
  */
 export function sentence(entry: MarketHistoryEntry, context: ReaderContext) {
@@ -138,7 +138,8 @@ export function sentence(entry: MarketHistoryEntry, context: ReaderContext) {
   const before = asDetail(detail.before);
   const after = asDetail(detail.after);
   const vendor = who(entry.vendors[0]);
-  const actor = text(`${entry.actor || 'Someone'} `);
+  const person = entry.actor || 'Someone';
+  const actor = text(entry.via ? `${person}, through ${entry.via.app}, ` : `${person} `);
   const onDay = (value: unknown) => (value && !context.dayLeads ? ` on ${day(value)}` : '');
   return { text, who, detail, before, after, vendor, actor, onDay };
 }

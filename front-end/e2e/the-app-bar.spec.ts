@@ -1080,11 +1080,22 @@ for (const size of SIZES) {
     });
 
     test("a Viewer's bar is the same as an Owner's", async ({ authenticatedPage: page }) => {
+      // The probe is held 1.5 s, so a read that does not wait for the site admin's Approvals link
+      // misses it every time, not once in a run.
+      await page.route('**/check-session', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+
       /** The bar as a person reads it, with the one thing that differs, whose it is, taken out. */
-      const readTheBar = async (email: string) => {
+      const readTheBar = async (email: string, siteAdmin: boolean) => {
         await page.goto(marketScreenPath(marketId, 'stats'));
         await expect(logoLink(page)).toBeVisible();
         if (size.phone) await press(menuButton(page));
+        // The session probe answers after the page loads, and the site admin's bar gains Approvals
+        // only then; the read waits for it, as a person looking at the bar would.
+        if (siteAdmin)
+          await expect(bar(page).getByRole('link', { name: 'Approvals' })).toBeVisible();
         const read = (await bar(page).ariaSnapshot()).split(email).join('<address>');
         if (size.phone) await page.keyboard.press('Escape');
         return read;
@@ -1093,7 +1104,7 @@ for (const size of SIZES) {
       // TEST_USER is also the site admin, whose bar holds the one link more, Approvals; the
       // comparison is of the rest, and the link is asserted on each side.
       const approvals = /\n\s*- link "Approvals":\n\s*- \/url: \/organizations\/approvals/;
-      const ownersWhole = await readTheBar(TEST_USER.email);
+      const ownersWhole = await readTheBar(TEST_USER.email, true);
       expect(ownersWhole).toContain('<address>');
       expect(ownersWhole).toMatch(approvals);
       const owners = ownersWhole.replace(approvals, '');
@@ -1104,7 +1115,7 @@ for (const size of SIZES) {
       await login.signIn(VIEWER.email, VIEWER.password);
       await login.waitForMarkets();
 
-      const viewers = await readTheBar(VIEWER.email);
+      const viewers = await readTheBar(VIEWER.email, false);
       expect(viewers).not.toMatch(approvals);
       expect(viewers).toBe(owners);
     });

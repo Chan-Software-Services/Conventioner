@@ -22,7 +22,7 @@ describes:
 
 An organizer connects Claude or ChatGPT to their account, signed in as themselves, through an authorization server this back end hosts for its connector.
 [`back-end/connected_apps/`](../../../back-end/connected_apps/) holds the parts of it that make a connection: what turns it on, the metadata a client reads first, the fetch of a client's own document, the authorization request with the organizer's consent, and the exchange of the code for tokens that an organizer's account events end.
-An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; the connector is built on these files.
+An app can be sent to sign in, be given a code, trade it for an access and a refresh token, and be disconnected by the organizer; [the connector](the-connector.md) is built on these files, and answers the app's tool calls; [a connected app acts as its organizer](../../business/rules/a-connected-app-acts-as-its-organizer.md) says what a connection may do.
 What the organizer sees is [connecting an app](../../business/flows/connecting-an-app.md), and what is kept is [the stored shapes](../data/connected-apps.md).
 
 ## The files
@@ -38,10 +38,11 @@ What the organizer sees is [connecting an app](../../business/flows/connecting-a
 - [`consent.py`](../../../back-end/connected_apps/consent.py) is the only reader and writer of `connected_app_requests`, and builds every address a browser is sent back to the app on.
   It also redeems a request's code, once, for the token exchange (`redeem`).
 - [`store.py`](../../../back-end/connected_apps/store.py) is the only reader and writer of `connected_apps` and `connected_app_tokens`: it makes a connection, checks and rotates its tokens, revokes, ends one or every one of an account, and lists them.
+  `check` answers the live connection to the connector as `connection_id`, `user_id`, `client_id`, `client_name`, `resource` and `scopes`, or nothing.
 
 ## The connector is off without `API_URL`
 
-**Unset, the connector is off**, as Discord is without its values ([the Discord connection](discord.md)): its metadata answers 404 `{"error": "Connected apps are not set up on this Conventioner."}`, and so will every route built on this.
+**Unset, the connector is off**, as Discord is without its values ([the Discord connection](discord.md)): its metadata answers 404 `{"error": "Connected apps are not set up on this Conventioner."}`, and so does every route built on this, the connector's `/mcp` among them.
 The variable is never a boot requirement, but a set one must be an `https://` origin with no path, since every address a client is sent is built from it and a client that followed an `http://` one would send a code and a token in the clear.
 `check_public_endpoint_defenses` ([`app.py`](../../../back-end/app.py)) refuses a set one that is not, listed with every other problem; one trailing slash is dropped.
 Only a process under `ALLOW_INSECURE_LOCAL_DEV` takes `http://`, and only for `127.0.0.1` or `localhost` with a port, the address a local stack answers at ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)).
