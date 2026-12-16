@@ -8,6 +8,7 @@ describes:
   - .github/workflows/codeql.yml
   - .github/workflows/test.yml
   - .no-mistakes.yaml
+  - back-end/ruff-e501-baseline.json
   - back-end/ruff.toml
   - front-end/e2e/helpers/containerNames.ts
   - front-end/e2e/helpers/stack.ts
@@ -414,7 +415,7 @@ Each rule is there because reviews kept finding what it names:
 | `E303` | too many blank lines                              | as `E302`                                                                                     |
 | `E305` | fewer than two blank lines after a top-level def  | as `E302`                                                                                     |
 | `W293` | a blank line holding spaces                       | invisible in a review, and a diff that changes only it hides the real change                  |
-| `E501` | a line past 100 characters, held to a baseline    | a long line reads badly in a diff, but the 900 lines already past 100 are not rewritten here  |
+| `E501` | a line past 100 characters, held to a baseline    | a long line reads badly in a diff, but the lines already past 100 are not rewritten here      |
 
 `E302`, `E303` and `E305` are pycodestyle's blank-line rules, which ruff holds in preview, so the config turns preview on with `explicit-preview-rules`: only a rule it names leaves preview.
 `E501` is not in `ruff.toml`'s `select`: the gate holds it against [`back-end/ruff-e501-baseline.json`](../../../back-end/ruff-e501-baseline.json), which lists each file's long lines as their lengths, longest first.
@@ -558,13 +559,14 @@ What it does not run is CI's alone: `docker compose build`, gitleaks, pip-audit,
 
 **The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, the ruff pin in `requirements-dev.in` or the gate script.**
 The gate's run worktree holds tracked files only, so it has no `front-end/node_modules`; with no `lint` command its agent linted in the document step and, finding no ESLint or Prettier there, parked ask-user on every branch that changed a front-end or docs file, or took an ESLint from an uncached `npx` download, which failed to load the config.
-So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages.
+So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages; it also warms uv's cache with the pinned ruff when uv is installed, so the lint step needs no network for it.
 Both modes run on the `.nvmrc` Node: the one on `PATH`, else nvm's (`$NVM_DIR/versions/node/v<pinned>/bin`, printing `nm-lint: Node on PATH is <found>; using nvm's <pinned>`), else they fail with `nm-lint: ERROR: Node is <found>, not <pinned> (.nvmrc), and nvm has no <pinned>; run nvm install`.
 A failed `prepare` fails the step that ran it, the test step as a rule, before its real-data checks.
+The ruff gate runs first, when the branch changes one of its files, through `uv run --with ruff==<pin>` or, without uv, a python3 that already has that ruff; with neither it fails the step.
 
 Without a switch the script takes every file changed since the merge base with `origin/dev` that is still there (committed, staged, edited, or new and not ignored) and is not a symlink, which Prettier refuses when it is named and `format:check` passes over, and from `front-end/` runs Prettier's check on those under `front-end/` and `docs/` and the Markdown files at the root, as `format:check` reads them (skipping a file it has no parser for or `.prettierignore` names), ESLint with `--max-warnings 0` on those under `front-end/` ending `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx` or `.vue` (skipping a file its config ignores), and Stylelint with `--max-warnings 0` on the `.css` and `.vue` files under `front-end/src/`, each the binary in `front-end/node_modules/.bin`, never an `npx` download.
 A tool whose config the branch changes (`.prettierrc.json` or `.prettierignore`, `eslint.config.ts`, `stylelint.config.js`), or every tool when it changes `front-end/package.json` or its lockfile, runs its whole npm script instead (`format:check`, `lint:check`, `lint:css`), as [`frontend-lint-and-types`](#ci) does, since such a change may reach any file.
-Each tool with files to check runs even after another fails, the run ends `nm-lint: OK` or `nm-lint: FAILED: <the tools that failed>`, and a branch that changes no front-end, docs or root Markdown file lints nothing (`nm-lint: no changed front-end, docs or root Markdown file to lint`).
+Each tool with files to check runs even after another fails, the run ends `nm-lint: OK` or `nm-lint: FAILED: <the tools that failed>` (`ruff` among them), and a branch that changes no front-end, docs, root Markdown or back-end Python file lints nothing (`nm-lint: no changed front-end, docs, root Markdown or back-end Python file to lint`).
 A failure parks the lint step as auto-fixable, and a fix round has the gate's agent fix the files and run the command again.
 The gate's lint step runs no type-check; CI runs it and every one of these checks again on the whole front end, as `nm-test.sh` does without `--real-data-only`.
 

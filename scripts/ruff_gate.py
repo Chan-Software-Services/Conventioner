@@ -18,7 +18,7 @@ lock pins and DIR's ruff.toml:
 
 The baseline holds lengths, not line numbers, so moving a long line, or editing the lines around
 it, never touches it. It is what makes a line past 100 a failure for new code without a rewrite of
-the 900 lines already past it.
+the lines already past it.
 
 Before either it reads the `ruff==` pin in back-end/requirements-dev.in and stops, naming both
 versions, when the python's own `ruff --version` is not that.
