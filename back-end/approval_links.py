@@ -34,8 +34,9 @@ import api.organizations as OrgsApi
 import api.users as UsersApi
 import organization_approval as OrganizationApproval
 import site_admin as SiteAdmin
+import usage_limits as UsageLimits
 import utils.email as Email
-from client_errors import ConflictError, ForbiddenError, NotFoundError
+from client_errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from datatypes import OrganizationRole, organization_people_of
 from db_config import get_database
 from unique_indexes import ensure_unique_index
@@ -242,13 +243,18 @@ def _judged_target(caller, organization_id: Any, organization_name: Any) -> Tupl
     """The id of the organization the link would approve, judged before it is claimed, and whether
     it is a new one: an existing one that is live, held by the caller as owner or admin and not
     yet approved, or the id a new one will be made with, its name judged as ``POST
-    /organizations`` judges it."""
+    /organizations`` judges it and refused when the caller owns their limit of organizations, so a
+    refusal leaves the link unclaimed."""
     if isinstance(organization_id, str) and organization_id:
         org = _held(caller, organization_id)
         if OrganizationApproval.is_approved(org):
             raise ConflictError(f"{org.get('name')} can already create markets.")
         return org["id"], False
     OrgsApi.judged_new_name(caller.id, organization_name)
+    refusal = UsageLimits.organizations_refusal(
+        lambda: OrgsApi._organizations_owned_by(caller.id, None))
+    if refusal:
+        raise BadRequestError(refusal)
     return str(uuid.uuid4()), True
 
 
