@@ -8,6 +8,10 @@
  * which, linking each to where it is dealt with, and nothing was deleted. The refusal names markets
  * by name alone, so each is looked up in the markets the person can read (`linkOwnedMarkets`).
  *
+ * A refusal can list as many markets as the person owns, so it scrolls its body with the title and
+ * Close pinned, as a long dialog does ([dialogs](docs/implementation/conventions/dialogs.md)); the
+ * question is short and scrolls as a window.
+ *
  * Destructive, so it opens on Cancel (`AppDialog`). The write belongs to the dialog's opening
  * (ADR 0032): once it is sent the dialog holds, and a closed and reopened dialog starts over.
  */
@@ -92,6 +96,7 @@ async function confirm() {
     :open="open"
     :title="refusal ? 'Your account was not deleted' : 'Delete your account?'"
     testid="account-delete"
+    :scroll="refusal ? 'body' : 'window'"
     destructive
     confirm-label="Delete account"
     :submission="deletion"
@@ -118,18 +123,19 @@ async function confirm() {
           </section>
           <section v-if="refusal.markets.length" class="delete-account-group">
             <h3 class="delete-account-heading">Markets you are the Owner of</h3>
+            <p class="delete-account-text">Transfer or delete each market first.</p>
             <ul class="delete-account-list" data-testid="account-delete-refused-markets">
               <li v-for="market in refusal.markets" :key="market.id ?? market.name">
+                <span class="delete-account-name">{{ market.name }}</span>
                 <RouterLink
                   v-if="market.id"
                   :to="marketPath(market.id)"
+                  class="link-alone"
                   data-testid="account-delete-market-link"
-                  >{{ market.name }}</RouterLink
+                  >Open <span class="visually-hidden">{{ market.name }}</span></RouterLink
                 >
-                <template v-else>{{ market.name }}</template>
               </li>
             </ul>
-            <p class="delete-account-text">Transfer or delete each market first.</p>
           </section>
         </div>
       </template>
@@ -213,25 +219,36 @@ async function confirm() {
   flex-direction: column;
   gap: var(--space-1);
   margin: 0;
-  padding: 0 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
   color: var(--mm-black);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
-.delete-account-list li {
-  padding: var(--space-1) 0;
-}
-
-.delete-account a {
+.delete-account-text a {
   color: var(--mm-text-link);
   text-decoration: underline;
 }
 
-/* A market's name on its own line is a target of its own. */
-.delete-account-list a {
-  display: inline-flex;
+/* A name has its own row, as tall as a target; a market's link is one short word beside it, so a
+   long name wraps as text and the link's halo stays on its word. */
+.delete-account-list li {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   min-height: var(--target-min);
+}
+
+.delete-account-name {
+  min-width: 0;
+}
+
+.delete-account-list .link-alone {
+  flex: none;
+  justify-content: flex-end;
+  min-width: var(--target-min);
+  text-decoration: underline;
 }
 </style>

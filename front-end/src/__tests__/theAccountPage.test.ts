@@ -156,6 +156,8 @@ describe('deleting the account', () => {
     expect(refused.textContent).toContain('Harbour Makers');
     expect(byId('account-delete-organizations-link')!.getAttribute('href')).toBe('/organizations');
     expect(byId('account-delete-market-link')!.getAttribute('href')).toBe('/markets/m1');
+    expect(byId('account-delete-market-link')!.textContent).toBe('Open Spring Fair');
+    expect(refused.textContent).toContain('Spring Fair');
     expect(byId('account-delete-confirm')).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
   });

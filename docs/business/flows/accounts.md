@@ -205,14 +205,37 @@ Covered by:
 - `account-links.spec.ts`
 - `the-app-bar.spec.ts` ("Change password, at a desk" and "on a phone")
 
+## A4b. Your account
+
+**Status:** Works; `your-account.spec.ts` walks it on a desk and a phone, against the real server.
+**Task:** "See who you are signed in as, and what your account belongs to."
+
+1. Choose "Your account" in [the bar's account menu, or its sheet on a phone](finding-a-market.md#c4-the-navigation-menu); it opens `/account`.
+2. Expect the address you are signed in as, and each organization you belong to with your role in it: Owner, Admin or Member.
+3. From here, choose "Sign out", which does what the menu's does, or "Change password", which opens `/reset-password-request` as in [A4a](#a4a-change-a-password-while-signed-in).
+4. Choose "Delete account" to delete it (A5).
+
+How the page works is in [your account](../../implementation/modules/your-account.md).
+Covered by:
+
+- `the-app-bar.spec.ts` ("its account menu names the organizer, and walks and closes as a menu does")
+- `your-account.spec.ts`
+
 ## A5. Delete my account
 
-**Status:** No screen (`POST /delete-user` exists; nothing in the front end calls it).
+**Status:** Works from [your account](#a4b-your-account) (`your-account.spec.ts`): "Delete account" asks first, naming the address and saying it cannot be undone.
+**Task:** "Delete your account."
+
+1. On Your account, choose "Delete account"; the dialog names the address being deleted and says it cannot be undone, and opens on Cancel.
+2. Choose "Delete account" in it; the account is deleted, every browser signed in to it is signed out, and this one lands on `/login`.
 
 A person deletes only their own account.
-While they own an organization or a market, it is refused and the refusal names each, so every organization and every market keeps an owner whose account exists: they transfer the organization's ownership, and transfer the market's ownership or delete it, first ([transferring a market's ownership](ending-and-managing-a-market.md#l4a-transfer-ownership)).
+While they own an organization or a market, it is refused, the dialog turns to the refusal, which names each, nothing is deleted and the person stays signed in, so every organization and every market keeps an owner whose account exists: they transfer the organization's ownership, and transfer the market's ownership or delete it, first ([transferring a market's ownership](ending-and-managing-a-market.md#l4a-transfer-ownership)).
 The market's sentence reads "Transfer or delete <market names> before deleting this account.".
 A deleted account leaves every organization it was an admin or a member of; a role it held below Owner on a market stays in that market's roles.
-How the request reads and answers is in [deleting an account](../../implementation/data/users-and-email.md#deleting-an-account).
+How the request reads and answers is in [deleting an account](../../implementation/data/users-and-email.md#deleting-an-account), and how the dialog says the refusal in [your account](../../implementation/modules/your-account.md#deleting-the-account).
+Covered by:
+
+- `your-account.spec.ts` ("deleting a throwaway account", and the refusal for the test user)
 
 Its gaps worth a spec are in [walking the flows](../../implementation/testing/walking-the-flows.md#coverage-map).
