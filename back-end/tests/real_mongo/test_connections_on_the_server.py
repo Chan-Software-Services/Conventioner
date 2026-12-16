@@ -99,8 +99,9 @@ def test_a_replay_between_the_winners_two_tokens_leaves_neither(connector, monke
     def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
         secret = issued(connection_id, kind, scopes, lifetime)
         if kind == store.ACCESS:
-            # The replay lands between the winner's two inserts: its delete of the connection's
-            # tokens sees the access token alone, and the refresh token is issued after it.
+            # The replay lands between the winner's two inserts: of the winner's pair, its delete
+            # of the connection's tokens sees only the access token, and the refresh token is
+            # issued after it.
             replays.append(refresh(new_client(), first["refresh_token"]))
         return secret
 
