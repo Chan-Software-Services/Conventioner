@@ -635,7 +635,7 @@ async function openVendor(vendor: ListedVendor) {
   overflow: hidden;
   border: 1px solid var(--mm-border-soft);
   border-radius: var(--radius-sheet);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-float);
 }
 
@@ -771,7 +771,7 @@ async function openVendor(vendor: ListedVendor) {
 .public-map__card-box {
   flex: 0 1 auto;
   border-block-end: 1px solid var(--mm-border-soft);
-  background: white;
+  background: var(--mm-white);
 }
 
 .public-map__card {

@@ -309,7 +309,7 @@ function handleManageChanged() {
   --focus-border: var(--focus-border-on-fill);
   padding: var(--space-2) var(--space-6);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border: none;
   border-radius: var(--radius-control);
   cursor: pointer;

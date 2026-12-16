@@ -312,7 +312,7 @@ const indexOf = computed(() => {
   padding: 0;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
 }
@@ -373,7 +373,7 @@ const indexOf = computed(() => {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 /* The list takes the room beside the calendar, and goes under it where there is none: a month's

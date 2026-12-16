@@ -123,7 +123,7 @@ function toggle(key: string, on: boolean) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   cursor: pointer;
 }
 

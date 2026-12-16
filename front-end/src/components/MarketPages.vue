@@ -69,7 +69,7 @@ function linkTo(marketId: string, page: MarketPage) {
 .market-pages {
   --scroll-box-overflow: visible;
   border-bottom: 1px solid var(--mm-border);
-  background-color: white;
+  background-color: var(--mm-white);
 }
 
 .market-pages-links {

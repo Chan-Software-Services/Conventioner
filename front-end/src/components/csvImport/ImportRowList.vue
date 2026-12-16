@@ -78,7 +78,7 @@ defineProps<{
 .import-rows {
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .import-row + .import-row {

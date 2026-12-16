@@ -1488,7 +1488,7 @@ function submittedOn(app: Application): string {
 }
 
 .advisory {
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border: 1px solid var(--mm-yellow);
   border-radius: var(--radius-card);
   padding: var(--space-2) var(--space-3);

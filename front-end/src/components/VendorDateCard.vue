@@ -124,7 +124,7 @@ const canPlace = computed(() => placed.value || reasonIsActionable(props.reason)
   border-left: 4px solid var(--mm-border);
   border-radius: var(--radius-card);
   padding: var(--space-3) var(--space-4);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -139,7 +139,7 @@ const canPlace = computed(() => placed.value || reasonIsActionable(props.reason)
 /* Not green, and not red either: an unplaced date is a fact to act on, not a failure. */
 .vendor-date-card--unplaced {
   border-left-color: var(--mm-text-muted);
-  background: white;
+  background: var(--mm-white);
 }
 
 .vendor-date-card-date {

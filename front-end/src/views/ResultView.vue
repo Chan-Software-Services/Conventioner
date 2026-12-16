@@ -870,7 +870,7 @@ function swapSeats(withEmail: string): void {
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: white;
+  background-color: var(--mm-white);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--mm-border);
 }
@@ -931,7 +931,7 @@ function swapSeats(withEmail: string): void {
   --focus-border: var(--focus-border-on-fill);
   background-color: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 .count-badge--partial {
@@ -1052,7 +1052,7 @@ function swapSeats(withEmail: string): void {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background-color: white;
+  background-color: var(--mm-white);
   border-radius: var(--radius-card);
   border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);
@@ -1064,7 +1064,7 @@ function swapSeats(withEmail: string): void {
 
 .table-row--empty {
   border-left-color: var(--mm-yellow);
-  background-color: rgba(228, 166, 41, 0.18);
+  background-color: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
 }
 
 .table-row-head {
