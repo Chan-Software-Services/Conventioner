@@ -10,6 +10,7 @@ describes:
 An organization holds at most 50 live markets, in any phase, and an account owns at most 10 live organizations.
 An organization stores at most 200 MB of floorplan images over its live markets, a megabyte being a million bytes.
 One caller makes at most 100 accounts in a UTC day.
+A market holds at most 2,000 applications, and a text answer or a vendor's note is at most 10,000 characters.
 Each limit refuses with one sentence, and what was refused is not written.
 
 ## Why
@@ -21,14 +22,19 @@ The limits sit far above a club's real use, so no organizer meets one, and below
 
 ## The limits
 
-| What is limited                               | Limit  | How it is refused                                                                                                                                         |
-| --------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live markets of an organization, in any phase | 50     | 400, "{organization} holds 50 markets, the most an organization may hold. Delete a market it no longer needs to make room."                               |
-| Live organizations an account owns            | 10     | 400, "You own 10 organizations, the most one account may own. Delete one you no longer need to make room."                                                |
-| Floorplan bytes of an organization's markets  | 200 MB | 400, "{organization}'s floorplans take {used} MB of the 200 MB an organization may store. Remove a floorplan it no longer needs, or send a smaller file." |
-| Sign-ups from one caller in a UTC day         | 100    | the sign-up's own "too many" answer, 429 with `Retry-After`                                                                                               |
+| What is limited                               | Limit  | How it is refused                                                                                                                                                                                                           |
+| --------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live markets of an organization, in any phase | 50     | 400, "{organization} holds 50 markets, the most an organization may hold. Delete a market it no longer needs to make room."                                                                                                 |
+| Live organizations an account owns            | 10     | 400, "You own 10 organizations, the most one account may own. Delete one you no longer need to make room."                                                                                                                  |
+| Floorplan bytes of an organization's markets  | 200 MB | 400, "{organization}'s floorplans take {used} MB of the 200 MB an organization may store. Remove a floorplan it no longer needs, or send a smaller file."                                                                   |
+| Sign-ups from one caller in a UTC day         | 100    | the sign-up's own "too many" answer, 429 with `Retry-After`                                                                                                                                                                 |
+| Applications in a market, from any origin     | 2,000  | 409, "This market holds 2,000 applications, the most a market may hold."; an import that would pass it is refused whole, 400, "This file would bring the market to {total} applications, past the 2,000 a market may hold." |
+| Characters of one text answer                 | 10,000 | 400, "'{label}' can be at most 10,000 characters."; an import row is skipped with the same sentence                                                                                                                         |
+| Characters of one vendor note                 | 10,000 | 400, "A note can be at most 10,000 characters."                                                                                                                                                                             |
 
 The 51st market, the 11th organization and an upload that takes the total past 200 MB are refused; the 50th, the 10th and an upload to exactly 200 MB are let through.
+A 2,000th application is let through and the 2,001st refused, for the vendor's first save and a vendor added by hand alike; an application the market already holds still saves.
+An answer or a note of exactly 10,000 characters is kept and one of 10,001 refused.
 A market or an organization that is deleted stops counting at once, so deleting one makes room.
 Only organizations the account owns count towards its 10: one it is merely a member of does not.
 A market's floorplan images count while the market is live, and stop counting when it is deleted, which deletes them.

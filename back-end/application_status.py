@@ -27,6 +27,8 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 import api.applications as ApplicationsApi
+import usage_limits as UsageLimits
+from client_errors import ConflictError
 from datatypes import (
     Application, ApplicationOrigin, ApplicationStatus, ApplicationType, IntakeMode, MarketPerson,
     VerdictGiver,
@@ -287,6 +289,19 @@ class Arrival:
 
 # --- An application arrives, or is added ----------------------------------------------------------
 
+class MarketFull(ConflictError):
+    """The market holds the most applications it may (``usage_limits.APPLICATIONS_PER_MARKET``)."""
+
+
+def _refuse_past_the_limit(market_id: str, identity: Dict[str, Any]) -> None:
+    """Refuse an application the market has no room for: only one that is not already stored, so
+    an applicant's save, or a write that loses a race to their own, never meets the limit."""
+    refusal = UsageLimits.applications_refusal(
+        lambda: ApplicationsApi.count_applications_for_market(market_id))
+    if refusal and ApplicationsApi.applications_collection.find_one(identity, {"_id": 1}) is None:
+        raise MarketFull(refusal)
+
+
 def _upsert(app: Application, body: Dict[str, Any]) -> Tuple[Application, bool]:
     """Store ``app``, written as ``body``, unless one already exists for the applicant it belongs
     to: the one application that exists, and whether this call made it.
@@ -309,6 +324,7 @@ def _upsert(app: Application, body: Dict[str, Any]) -> Tuple[Application, bool]:
     # The identity fields come from the filter, which is where an upsert takes them from; repeating
     # them in the insert body would only be a second chance to disagree with it.
     body = {key: value for key, value in body.items() if key not in identity}
+    _refuse_past_the_limit(app.market_id, identity)
 
     for _attempt in range(2):
         try:

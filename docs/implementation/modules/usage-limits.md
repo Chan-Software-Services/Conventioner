@@ -10,9 +10,12 @@ describes:
   - back-end/api/organizations.py#create_organization
   - back-end/api/users.py#_SIGN_UP
   - back-end/app.py#check_public_endpoint_defenses
+  - back-end/application_status.py#_refuse_past_the_limit
   - back-end/lookup_indexes.py
   - back-end/services/gridfs_service.py#bytes_held_for_markets
   - back-end/sign_in_limits.py#SIGN_UP_PER_CALLER_DAY
+  - back-end/tests/test_answer_and_note_lengths.py
+  - back-end/tests/test_applications_per_market.py
   - back-end/tests/test_usage_limits.py
   - back-end/usage_limits.py
   - docker-compose.yml
@@ -26,12 +29,15 @@ The module also holds the limits of a market's applications, the lengths of an a
 
 ## The table
 
-| Constant                           | Value       | Counts                                                                                                         | Asked by                                                                  |
-| ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `MARKETS_PER_ORGANIZATION`         | 50          | live markets of the organization, any phase (`organization_market_count`)                                      | `create_owned_market`, after the approval gate                            |
-| `ORGANIZATIONS_OWNED_PER_ACCOUNT`  | 10          | live organizations whose `people` holds the account as `owner` (`_organizations_owned_by`)                     | `create_organization`, after the name check                               |
-| `FLOORPLAN_BYTES_PER_ORGANIZATION` | 200,000,000 | the sum of `length` of `floorplan_images.files` whose `metadata.marketId` is a live market of the organization | the floorplan upload, before any image is stored                          |
-| `SIGN_UP_PER_CALLER_DAY`           | 100         | sign-ups from one caller in a UTC day, key `sign-up:caller-day`                                                | `sign_in_limits.MailBounds.caller_refusal`, after the quarter's own limit |
+| Constant                           | Value       | Counts                                                                                                         | Asked by                                                                        |
+| ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `MARKETS_PER_ORGANIZATION`         | 50          | live markets of the organization, any phase (`organization_market_count`)                                      | `create_owned_market`, after the approval gate                                  |
+| `ORGANIZATIONS_OWNED_PER_ACCOUNT`  | 10          | live organizations whose `people` holds the account as `owner` (`_organizations_owned_by`)                     | `create_organization`, after the name check                                     |
+| `FLOORPLAN_BYTES_PER_ORGANIZATION` | 200,000,000 | the sum of `length` of `floorplan_images.files` whose `metadata.marketId` is a live market of the organization | the floorplan upload, before any image is stored                                |
+| `SIGN_UP_PER_CALLER_DAY`           | 100         | sign-ups from one caller in a UTC day, key `sign-up:caller-day`                                                | `sign_in_limits.MailBounds.caller_refusal`, after the quarter's own limit       |
+| `APPLICATIONS_PER_MARKET`          | 2,000       | the market's applications, any origin (`count_applications_for_market`)                                        | `application_status._upsert`, and the import's whole-file check                 |
+| `ANSWER_CHARACTERS`                | 10,000      | the characters of one text answer, custom or essential, after it is trimmed                                    | the per-question validators of `application_write.py` and `essential_fields.py` |
+| `NOTE_CHARACTERS`                  | 10,000      | the characters of an organizer's note, after it is trimmed                                                     | `vendor_notes.write_note`                                                       |
 
 The sign-up count lives in [`sign_in_limits.py`](../../../back-end/sign_in_limits.py)'s `LIMITS`, with the others, so it is bounded, pruned and tested as they are ([users and the one spelling of an address](../data/users-and-email.md)).
 
@@ -41,6 +47,8 @@ Each `*_refusal` function answers the sentence to say, or `None` when the limit 
 A count is passed as a function, not a number, and is called only when `limits_on()`, so nothing is read while the quotas are off.
 A quota is a refusal at the count: `held() < limit` passes, so the 50th market is made and the 51st refused.
 A byte quota passes when `used + adding <= limit`, so an upload to exactly 200 MB passes.
+A market's applications are refused at the count too: the 2,000th is kept and the 2,001st refused.
+A text answer or a note passes at exactly 10,000 characters and is refused at 10,001, counted after it is trimmed.
 A floorplan PDF is checked as the sum of its pages, before the first page is stored, so a refused PDF leaves nothing behind.
 The sentence says whole megabytes, rounded down, with a thousands separator.
 
@@ -60,10 +68,17 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
   `create_organization` leaves out the organization a retried claim is making, so a retry is not refused for itself.
 - Floorplan bytes: `organization_market_ids` lists the organization's live markets, and `bytes_held_for_markets` sums `length` over their images with one query on `metadata.marketId`.
   The index on `floorplan_images.files` for that field is built with the lookup indexes ([lookup indexes](../data/lookup-indexes.md)).
+- Applications: `count_applications_for_market` on the market, which the applications' lookup indexes already serve.
+  `_refuse_past_the_limit` in `application_status.py` asks it from `_upsert`, the one door of every new application, so the vendor's first save, an import row and an added vendor are all met by it: the refusal is a `MarketFull`, a 409 `ConflictError`, and an application the market already holds still saves.
+  The import asks `import_refusal` once for the file, with the number of addresses it would add (new, distinct, from rows that are not refused), and a file that would pass the limit is refused 400 before the mapping or any row is written.
+  A market that fills mid-import skips each later new row with the same sentence, and the rows already written stay.
+- Answers and notes: `answer_refusal` is the last step of each text question's validator, for the vendor's save, an organizer's update of an answer and an import row's reasons alike, so one check serves all three; an answer an organizer never touched is not judged again.
+  `write_note` asks `note_refusal` before it writes, a 400 `BadRequestError`.
 
 ## Accepted
 
 - The races: a count is read, then the write follows, with no lock; two requests at the edge may both pass, once, by one.
+- The applications count has the same race: two first saves at 1,999 may both pass, once, by one.
 - An orphaned image counts: one uploaded and never attached to a layout holds its market's organization's bytes until the market is deleted, which removes every image by `metadata.marketId`.
   An image with no `marketId` counts for nobody and is deleted by nobody.
 
@@ -71,6 +86,8 @@ The answer and note lengths and the sign-up day count do not follow the switch: 
 
 [`test_usage_limits.py`](../../../back-end/tests/test_usage_limits.py) covers the switch, each quota at and past its limit, the byte sum over two markets of one organization and none of another's, and the sign-up day count.
 It stores bytes directly, since one upload is capped at 4 MB.
+[`test_applications_per_market.py`](../../../back-end/tests/test_applications_per_market.py) covers the first save, an added vendor and the import at and past the limit, an existing application still saving, the whole-file refusal writing nothing, and two first saves racing at the edge.
+[`test_answer_and_note_lengths.py`](../../../back-end/tests/test_answer_and_note_lengths.py) covers a custom answer, each essential text answer, an organizer's update, an import row and a note at 10,000 and 10,001 characters.
 
 ## Where it is kept
 
@@ -78,6 +95,8 @@ It stores bytes directly, since one upload is capped at 4 MB.
 - [`api/organizations.py`](../../../back-end/api/organizations.py): `create_organization` asks the organization quota and `_organizations_owned_by` counts.
 - [`api/floorplans.py`](../../../back-end/api/floorplans.py): `_bytes_quota_refusal` asks the byte quota before any image is stored.
 - [`services/gridfs_service.py`](../../../back-end/services/gridfs_service.py): `bytes_held_for_markets` sums the stored lengths.
+- [`application_status.py`](../../../back-end/application_status.py): `_refuse_past_the_limit` asks the applications quota for every new application; [`csv_import.py`](../../../back-end/csv_import.py) asks it once for the whole file.
+- [`application_write.py`](../../../back-end/application_write.py), [`essential_fields.py`](../../../back-end/essential_fields.py) and [`vendor_notes.py`](../../../back-end/vendor_notes.py): the answer and note lengths.
 - [`api/users.py`](../../../back-end/api/users.py): `_SIGN_UP` gives the sign-up its day count.
 - [`app.py`](../../../back-end/app.py): `check_public_endpoint_defenses` warns at boot when the limits are off.
 - [`lookup_indexes.py`](../../../back-end/lookup_indexes.py): the index on `floorplan_images.files`.
