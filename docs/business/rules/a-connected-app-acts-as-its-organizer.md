@@ -36,7 +36,7 @@ Each tool's answer names its top-level fields, so a new top-level field reaches 
 
 ## What ends it
 
-Disconnect on the Connected apps page, a password reset, deleting the account, Sign out everywhere, or 30 days unused ([connecting an app](../flows/connecting-an-app.md)).
+Disconnect on the Connected apps page, a password reset, deleting the account, Sign out everywhere, or 30 days pass without a token refresh ([connecting an app](../flows/connecting-an-app.md)).
 
 ## Where it is kept
 
