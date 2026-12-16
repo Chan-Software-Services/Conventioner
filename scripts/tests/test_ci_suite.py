@@ -678,6 +678,7 @@ JOBS = [
     "suite",
     "backend",
     "python-advisories",
+    "impeccable-detect",
     "knowledge-graph",
     "real-data-and-workflows",
     "frontend-unit",
@@ -1544,6 +1545,26 @@ def test_the_advisory_scan_reads_no_word_so_a_warm_push_and_every_nightly_run_sc
         "python-advisories",
         lambda case: not case["cancelled"] and case["event"] != "merge_group",
     )
+
+
+def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisory_scan_does_and_fails_only_by_its_script():
+    detect = workflow_jobs()["impeccable-detect"]
+
+    assert detect["name"] == "impeccable-detect"
+    assert detect["needs"] == "real-data-and-workflows"
+    assert_the_job_runs_exactly(
+        "impeccable-detect",
+        lambda case: not case["cancelled"] and case["event"] == "pull_request",
+    )
+    checkout, deps, scan, upload = detect["steps"]
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"] == {"persist-credentials": "false"}
+    assert deps["uses"] == "./.github/actions/front-end-deps"
+    assert scan["run"].strip() == 'scripts/impeccable-detect.sh --github --out "$RUNNER_TEMP/impeccable"'
+    assert "continue-on-error" not in scan
+    assert upload["uses"].startswith("actions/upload-artifact@")
+    assert upload["if"] == "always()"
+    assert detect["env"] == {"IMPECCABLE_CHROME_NO_SANDBOX": '"1"'}
 
 
 def test_warm_caches_fills_npm_s_cache_node_modules_and_the_stack_s_caches_and_runs_nothing_else():
