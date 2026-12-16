@@ -127,6 +127,7 @@ const condition = computed(() => {
           <!-- Refresh before Export, so the Tab key meets them in the order they stand. -->
           <ListFreshness
             v-if="tools?.freshness.ready"
+            class="applications-freshness"
             testid="applications"
             :readAt="tools.freshness.readAt"
             :refreshing="tools.freshness.refreshing"
@@ -225,6 +226,18 @@ const condition = computed(() => {
 @media (width <= 640px) {
   .applications-body {
     padding: 0 var(--space-4) var(--space-4);
+  }
+
+  /* The end starts its own line at the start edge, so what leads it moves what follows. Refresh
+     and Export stand first, as the markup has them, and the time and a failed refresh's line, which
+     come and change, follow them and wrap under them, so neither button moves as they do. */
+  .applications-freshness {
+    display: contents;
+  }
+
+  .applications-freshness :deep(.freshness-time),
+  .applications-freshness :deep(.freshness-error) {
+    order: 1;
   }
 }
 </style>

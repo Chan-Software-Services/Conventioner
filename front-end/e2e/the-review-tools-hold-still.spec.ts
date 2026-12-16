@@ -18,7 +18,8 @@ import { seedApprovedVendor } from './helpers/seedApplication';
  * with the 184 applications an organizer reads down. From 1024px it is pinned under the market's
  * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
  * a failed refresh's line, which makes it taller, moves nothing either; on a phone it scrolls with
- * the page, as the frame's rail does. On All the search and the filters stand on one line pinned
+ * the page, as the frame's rail does, and its Refresh and Export stand where they did as the first
+ * read lands, as its "Updated ..." words age and as a failed refresh's line comes. On All the search and the filters stand on one line pinned
  * flush under the toolbar, so neither ever moves; on a phone the statuses wrap inside the window.
  */
 
@@ -220,7 +221,7 @@ for (const size of [
   { name: 'on a phone', width: 390, height: 844 },
   { name: 'at a desk', width: 1440, height: 900 },
 ]) {
-  test(`All: Refresh and Export hold their place as the first read lands and its words age, ${size.name}`, async ({
+  test(`All: Refresh and Export hold their place as the first read lands, its words age and a refresh fails, ${size.name}`, async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -261,6 +262,20 @@ for (const size of [
     await page.clock.fastForward(61_000);
     await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
     expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
+
+    // At a desk the end sits at the row's end, and the line grows it leftward, as it always has.
+    if (size.width > 640) return;
+    await page.route(THE_LIST, (route) =>
+      route.request().method() === 'GET' && route.request().resourceType() !== 'document'
+        ? route.abort()
+        : route.continue(),
+    );
+    await refresh.click();
+    await expect(page.getByTestId('applications-refresh-error')).toBeVisible();
+    expect(
+      await boxes(),
+      "the buttons stand where they did as a failed refresh's line came",
+    ).toEqual(before);
   });
 }
 
