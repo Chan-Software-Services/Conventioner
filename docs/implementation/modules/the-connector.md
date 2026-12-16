@@ -64,7 +64,7 @@ The request is made with Werkzeug's test client, with no cookie jar, the origin 
 - A client's header arrives in the environ as `HTTP_*`, so no request from the network can set that key; [`test_only_a_tool_signs_in_as_a_connected_app.py`](../../../back-end/tests/test_only_a_tool_signs_in_as_a_connected_app.py) sends a header named like the key and gets no sign-in.
 - Flask-Login asks `a_request_loader` only for a request with no session and no remember cookie, which is what an in-process request is; it loads the connection's account with `get_user_by_id` and no sign-in is made, so no session or cookie is made and the server keeps nothing of the request.
 - The loader honours the key only for a `(method, rule)` that a row of the table lists (`tools.the_routes_a_tool_may_ask()`), so a route outside the table answers 401 with the key set.
-- A `market_id` that holds `/`, `?`, `#` or `%` would change which route is asked, so the tool asks for a market that does not exist in its place and the app answers as it does for one, before any request that could reach another route.
+- A `market_id` that holds `/`, `?`, `#` or `%` would change which route is asked, so the tool asks for `no-such-market`, a market that does not exist, in its place: the request is still made, but only ever to `/markets/no-such-market`, and the app answers as it does for a market that does not exist.
 - A route's refusal is the tool's: `ToolRefused` carries the route's own sentence to the AI as a tool error.
 - Each request is made inside an app context of its own, because a tool runs inside the `/mcp` request and Flask would lend that one, with the account an earlier request of the tool signed in cached in `g`, so the loader would not be asked again.
 - The answer's cookies are dropped, and the request carries no `Origin`, so the request-origin check never meets it.
@@ -109,7 +109,7 @@ A write that answers the setup reads the market again after the write, so the AI
 
 The server's instructions, served at discovery, say that the AI acts as the signed-in organizer with exactly their rights, that it follows the prompt to set up a market, that it reads a market before changing it and sends back the `planRevision` or `formRevision` it read, and that it never asks an organizer to paste applicants' data.
 The prompt `set_up_a_market` takes an optional `market_id` and walks the steps in the app's order; with a `market_id` it begins by reading that market, and it ends by asking the organizer before `open_applications` for a form market, or by sending a Google Form market's organizer to import the responses at `/markets/<id>/import`.
-Its wording follows [the market guide](market-guide.md) for the same step, and a test reads the market guide's own text for the phrases it must keep.
+Its wording follows [the market guide](market-guide.md) for the same step, and a test holds that wording in the prompt as the connector serves it.
 
 ## How it is tested
 

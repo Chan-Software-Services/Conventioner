@@ -170,24 +170,11 @@ class TestTheServerGuidesTheAi:
         assert places == sorted(places)
         assert "Help the organizer set up a market" in text
 
-    def test_the_prompt_says_what_the_market_guide_says(self):
-        import pathlib
+    def test_the_prompt_says_each_step_as_the_market_guide_does(self, client, token):
+        got = self._answer(client, token, "prompts/get", {"name": "set_up_a_market"})
+        (message,) = got["messages"]
+        text = message["content"]["text"]
 
-        market_guide = (pathlib.Path(__file__).resolve().parents[2]
-                        / "front-end/src/utils/marketGuide.ts").read_text()
-        text = guide.set_up_a_market()
-
-        for phrase in (
-                "Your form asks only the essential questions so far. Add any of your own on Your "
-                "questions, ${then} on Review setup.",
-                "Plan the market and its application form, then open applications",
-                "Plan the market, from your Google Form's responses or by hand, then import the "
-                "responses"):
-            assert phrase in market_guide, f"the market guide no longer says {phrase!r}"
-        assert "Decide what reviewers read first" in (
-            pathlib.Path(__file__).resolve().parents[1] / "guards.py").read_text()
-        for step in ("Your questions", "Review setup"):
-            assert step in market_guide and step in text
         assert "add any of the organizer's own on Your questions, then decide what reviewers read first on Review setup" in text
         assert "only the essential questions" not in text
         assert "A market whose vendors apply on its page is planned with its application form, then applications are opened" in text

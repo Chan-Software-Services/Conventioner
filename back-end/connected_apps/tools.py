@@ -32,7 +32,8 @@ NEEDS_WRITE_SCOPE = "Changing a market needs the markets:write scope."
 
 
 #: An id no market has, which a tool asks for in place of a ``market_id`` that is more than one segment
-#: of a route, so the app answers as it does for a market that does not exist.
+#: of a route: the request is still made, only ever to ``/markets/no-such-market``, and the app answers
+#: as it does for a market that does not exist.
 NO_SUCH_MARKET = "no-such-market"
 
 
