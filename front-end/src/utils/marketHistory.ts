@@ -40,6 +40,8 @@ export interface MarketHistoryEntry {
   vendors: string[];
   subject: Detail;
   detail: Detail | null;
+  /** The connected app that made the change for its organizer, when one did (T847). */
+  via?: { app: string; connection: string } | null;
   /** How many applications the whole entry was about, on one the server narrowed to a vendor's
    * own part (`?own=`): their application alone is in it. */
   applicationCount?: number;

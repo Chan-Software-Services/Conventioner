@@ -87,6 +87,13 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **sentry-sdk 3.0** - Sends the back end's errors to Sentry, only when `SENTRY_DSN` is set; unset, it is never imported ([error tracking](implementation/modules/error-tracking.md))
   - Every event is built from [ADR 0049](adr/0049-what-may-be-sent-to-the-error-tracker.md)'s allowlist, with the Flask integration and the logging integration's breadcrumbs, and no integration that switches itself on
 
+### The connector
+
+- **mcp 2.3** - The official MCP Python SDK, which serves `/mcp` for an organizer's AI app ([the connector](implementation/modules/the-connector.md))
+  - Run stateless and answering JSON, with its session manager held open on a loop thread the connector starts on its first request
+  - Imported by nothing until the first request to `/mcp`, so `import app` and every other route pay nothing for it
+- **a2wsgi 1.10** - The bridge that serves the SDK's ASGI application on a Flask route, so the back end stays one WSGI app ([ADR 0054](adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md))
+
 ### Utilities
 
 - **Python's `secrets`** - Email verification and password reset links, and sign-in codes, each stored only as its hash (`back-end/account_secrets.py`)
