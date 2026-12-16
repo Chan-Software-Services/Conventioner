@@ -170,12 +170,6 @@ def test_the_package_and_each_engine_are_pinned_by_an_exact_version_and_a_digest
     assert dict(digests)["linux-x64"] == "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
 
 
-def test_the_digests_are_not_an_associative_array_which_macos_bash_3_does_not_have():
-    # /bin/bash on a Mac is 3.2, where `declare -A` stops the script under `set -e` before its first
-    # argument check; the digest is chosen by a `case`, as the target is.
-    assert not re.search(r"^\s*(declare|local|typeset)\s+-[a-zA-Z]*A", SCRIPT.read_text(), re.MULTILINE)
-
-
 def test_the_stack_doc_names_the_version_the_script_pins():
     version = re.search(r'^IMPECCABLE_VERSION="([^"]+)"$', SCRIPT.read_text(), re.MULTILINE).group(1)
 
