@@ -52,7 +52,7 @@ A new market screen needs nothing there; [`theBarsCurrentPlace.test.ts`](../../.
 **The account menu is `RowMenu` with its `trigger` slot.**
 The button shows the address and a chevron, 32px tall and at most 260px wide; the address gives way first when the window is short of room, cut with an ellipsis, with its whole value as a `title` on the words.
 The words name the button, as [every control is named](../conventions/every-control-is-named.md#the-rules) asks, so `RowMenu`'s `label` then names the open menu alone.
-It holds Connected apps, first, which opens [`ConnectedAppsView`](../../../front-end/src/views/ConnectedAppsView.vue) ([the page](../../business/flows/connecting-an-app.md#q6-the-connected-apps-page)), then Change password, Sign out and [Sign out everywhere](#sign-out-everywhere).
+It holds Your account, first, which opens [`AccountView`](../../../front-end/src/views/AccountView.vue) (`/account`, [deleting an account](../../business/flows/accounts.md#a5-delete-my-account)) and makes neither bar place current, then Connected apps, which opens [`ConnectedAppsView`](../../../front-end/src/views/ConnectedAppsView.vue) ([the page](../../business/flows/connecting-an-app.md#q6-the-connected-apps-page)), then Change password, Sign out and [Sign out everywhere](#sign-out-everywhere).
 
 ## Who sees what
 
@@ -106,7 +106,7 @@ Its words stand at the bar's own 16px inset, on the logo's left edge, at a desk 
 **At 640px and below the links and the account menu stand aside for a menu button**, a 44px square at the band's right named "Open menu" or "Close menu", with `aria-expanded` and `aria-controls`; its icon is the menu's, or the close icon while open.
 
 **The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `rgba(0, 0, 0, 0.5)` scrim that fills the window below the bar.
-It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
+It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Your account, Connected apps, Change password, Sign out and Sign out everywhere.
 The current row is `--mm-green`, semibold, with a 3px bar at its left edge, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
 Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../../design-system.md#the-primitive-layer) that shades the edge with more beyond it.

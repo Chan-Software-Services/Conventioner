@@ -755,6 +755,37 @@ export const SCREEN_GROUPS = {
       open: at(fixed('/organizations'), 'organization-card'),
     },
     {
+      // Your account (T874): the address, the organizations and the role in each, and the three
+      // things the account has to do.
+      name: 'your account',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/account'), 'account-organization'),
+    },
+    {
+      // Delete account's question, never confirmed.
+      name: 'your account, deleting it',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/account'), 'account-organization', [
+        'account-delete-button',
+        'account-delete-dialog',
+      ]),
+    },
+    {
+      // The question confirmed: the organizer owns an organization and markets, so the server
+      // refuses, and the dialog names them with their links. Nothing is deleted.
+      name: 'your account, deleting it refused',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(
+        fixed('/account'),
+        'account-organization',
+        ['account-delete-button', 'account-delete-dialog'],
+        ['account-delete-confirm', 'account-delete-refused'],
+      ),
+    },
+    {
       // Two invitations waiting, to a market and an organization whose names are long (T538).
       name: 'the invitations, two waiting',
       who: 'invitee',

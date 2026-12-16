@@ -82,6 +82,7 @@ const WRITES: Readonly<Record<string, Writer>> = {
   'components/SignOutEverywhereDialog.vue': { handle: 'here' },
   'components/InvitationsWaiting.vue': { handle: 'here' },
   'views/ConnectedAppsView.vue': { handle: 'here' },
+  'views/AccountView.vue': { handle: 'here' },
   'views/ApprovalsView.vue': {
     handle: 'here',
     alsoDraws: {

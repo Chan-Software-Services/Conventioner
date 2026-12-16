@@ -26,6 +26,7 @@ const placeLink = (page: Page, name: string) => links(page).getByRole('link', { 
 const accountButton = (page: Page) => page.getByTestId('app-bar-account-button');
 const accountMenu = (page: Page) => page.getByTestId('app-bar-account');
 const signOutItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out', exact: true });
+const accountItem = (page: Page) => page.getByRole('menuitem', { name: 'Your account' });
 const connectedAppsItem = (page: Page) => page.getByRole('menuitem', { name: 'Connected apps' });
 const changePasswordItem = (page: Page) => page.getByRole('menuitem', { name: 'Change password' });
 const everywhereItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out everywhere' });
@@ -151,8 +152,10 @@ test.describe('the bar on a desk', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(accountMenu(page)).toBeVisible();
-    await expect(connectedAppsItem(page)).toBeFocused();
+    await expect(accountItem(page)).toBeFocused();
 
+    await page.keyboard.press('ArrowDown');
+    await expect(connectedAppsItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(changePasswordItem(page)).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -162,7 +165,7 @@ test.describe('the bar on a desk', () => {
 
     // The arrows go round rather than leaving the menu.
     await page.keyboard.press('ArrowDown');
-    await expect(connectedAppsItem(page)).toBeFocused();
+    await expect(accountItem(page)).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(accountMenu(page)).toBeHidden();
@@ -385,7 +388,7 @@ test.describe('the bar on a phone', () => {
     expect(box!.y + box!.height).toBeLessThanOrEqual(150);
   });
 
-  test('opens a sheet of 44px rows holding the two places, the address, Connected apps, Change password, Sign out and Sign out everywhere', async ({
+  test('opens a sheet of 44px rows holding the two places, the address, Your account, Connected apps, Change password, Sign out and Sign out everywhere', async ({
     authenticatedPage: page,
   }) => {
     await page.goto('/markets');
@@ -402,6 +405,7 @@ test.describe('the bar on a phone', () => {
       sheetLink(page, 'Markets'),
       sheetLink(page, 'Organizations'),
       sheet(page).getByText(TEST_USER.email),
+      sheetLink(page, 'Your account'),
       sheetLink(page, 'Connected apps'),
       sheetLink(page, 'Change password'),
       sheetSignOut(page),
@@ -505,6 +509,7 @@ test.describe('the bar on a phone', () => {
             'Organizations',
             // TEST_USER is the site admin on every local stack, so its sheet holds this link too.
             'Approvals',
+            'Your account',
             'Connected apps',
             'Change password',
             'Sign out',
@@ -1302,10 +1307,39 @@ test.describe('where signing in lands', () => {
 });
 
 for (const size of SIZES) {
+  test.describe(`Your account, ${size.name}`, () => {
+    test.use(size.use);
+
+    test('is the first entry of the account menu, makes no place current and reaches the page', async ({
+      authenticatedPage: page,
+    }) => {
+      await page.goto('/markets');
+      if (size.phone) {
+        await page.getByTestId('app-bar-menu-button').tap();
+        const rows = page.getByTestId('app-bar-sheet').getByRole('link');
+        // Under the two places and Approvals, the first row after the address.
+        const names = await rows.allTextContents();
+        const labels = names.map((name) => name.trim());
+        expect(labels.indexOf('Your account')).toBe(labels.indexOf('Connected apps') - 1);
+        await page.getByTestId('app-bar-sheet-account').tap();
+      } else {
+        await accountButton(page).click();
+        await expect(page.getByRole('menuitem').first()).toHaveText('Your account');
+        await accountItem(page).click();
+      }
+      await page.waitForURL(/\/account$/);
+      await expect(page.getByTestId('account-heading')).toHaveText('Your account');
+      // Neither of the bar's places is current on it.
+      await expect(page.getByTestId('app-bar').locator('[aria-current="page"]')).toHaveCount(0);
+    });
+  });
+}
+
+for (const size of SIZES) {
   test.describe(`Connected apps, ${size.name}`, () => {
     test.use(size.use);
 
-    test('is the first entry of the account menu and reaches the page', async ({
+    test('is the second entry of the account menu and reaches the page', async ({
       authenticatedPage: page,
     }) => {
       await page.goto('/markets');

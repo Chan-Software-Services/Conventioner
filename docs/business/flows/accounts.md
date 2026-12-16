@@ -207,12 +207,24 @@ Covered by:
 
 ## A5. Delete my account
 
-**Status:** No screen (`POST /delete-user` exists; nothing in the front end calls it).
+**Status:** Works, from "Your account" (`/account`, [an address of its own](../../implementation/conventions/every-market-page-has-an-address.md)), the first row of the account menu and of the phone sheet: it names the signed-in address and each organization with the role in it, and holds Change password, Sign out and Delete account (`your-account.spec.ts`).
+
+**Task:** "Delete my account."
+
+1. Choose "Your account" in [the bar's account menu, or its sheet on a phone](finding-a-market.md#c4-the-navigation-menu); expect the address, the organizations you are in with your role in each (or "You are not in any organization."), and the three buttons.
+2. Choose "Delete account"; expect a dialog, "Delete <address>?", saying it deletes the account for good, cannot be undone and signs you out, opening on Cancel.
+3. Confirm; expect `/login`, and the account gone.
+4. When the account owns an organization or a market, the dialog answers "Your account cannot be deleted yet", says nothing was deleted, and lists the organizations (each linking to `/organizations`) and the markets (each linking to its market) to hand on or delete first; asking again asks the question again.
+   The server names the markets without their ids, so a market's link is made only when exactly one market the person can reach has that name; otherwise the name stands without a link.
 
 A person deletes only their own account.
 While they own an organization or a market, it is refused and the refusal names each, so every organization and every market keeps an owner whose account exists: they transfer the organization's ownership, and transfer the market's ownership or delete it, first ([transferring a market's ownership](ending-and-managing-a-market.md#l4a-transfer-ownership)).
 The market's sentence reads "Transfer or delete <market names> before deleting this account.".
 A deleted account leaves every organization it was an admin or a member of; a role it held below Owner on a market stays in that market's roles.
 How the request reads and answers is in [deleting an account](../../implementation/data/users-and-email.md#deleting-an-account).
+
+Covered by:
+
+- `your-account.spec.ts` (a throwaway account deleted after it is asked; the fixture organizer refused, naming its organization and market, and nothing deleted)
 
 Its gaps worth a spec are in [walking the flows](../../implementation/testing/walking-the-flows.md#coverage-map).

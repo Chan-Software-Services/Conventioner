@@ -99,6 +99,16 @@ const router = createRouter({
       component: () => import('@/views/InvitationsView.vue'),
       meta: { fitsAPhone: true },
     },
+    // Your account (T874), the account menu's first entry: who is signed in, the organizations
+    // they belong to, Sign out, the password change and Delete account. Listed before
+    // `/:marketSlug`, which a static path outranks, and a phone's too, since the menu is reached
+    // from one.
+    {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/views/AccountView.vue'),
+      meta: { fitsAPhone: true },
+    },
     // The apps connected to the signed-in account (T847), reached from the account menu: two
     // segments with a fixed first one, so a market's public address never takes it.
     {

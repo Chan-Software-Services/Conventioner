@@ -213,6 +213,7 @@ Some organizer places lift the desktop floor too, by `meta.fitsAPhone`, each wit
 
 - `/markets`, where sign-in lands on the way to the door, and the way to the market an organizer runs from it (T142, T148);
 - Organizations, the app bar's other place (T148);
+- Your account, where the address and organizations are read and the account is deleted ([deleting an account](business/flows/accounts.md#a5-delete-my-account)) (T874);
 - Invitations, where an invited person accepts or declines from the email, on whatever is to hand ([answering an invitation](business/flows/answering-an-invitation.md)) (T538);
 - the Applications page, the one page of Market Setup's view that fits, with the vendor drawer and Update info over it, where a late application is decided from a phone ([the review](business/flows/review.md)) (T180);
 - the Assignments page, where the vendor drawer's "Change assignment" at the door leads ([placements](implementation/modules/placements.md)) (T142);
