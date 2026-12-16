@@ -18,8 +18,10 @@ import { seedApprovedVendor } from './helpers/seedApplication';
  * with the 184 applications an organizer reads down. From 1024px it is pinned under the market's
  * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
  * a failed refresh's line, which makes it taller, moves nothing either; on a phone it scrolls with
- * the page, as the frame's rail does. On All the search and the filters stand on one line pinned
- * flush under the toolbar, so neither ever moves; on a phone the statuses wrap inside the window.
+ * the page, as the frame's rail does, and its Refresh and Export stand where they did as the first
+ * read lands, as its "Updated ..." words age and as a failed refresh's line comes. On All the
+ * search and the filters stand on one line pinned flush under the toolbar, so neither ever moves;
+ * on a phone the statuses wrap inside the window.
  */
 
 /**
@@ -210,6 +212,73 @@ test('on a phone the toolbar scrolls with the page, on both views', async ({
     }
   }
 });
+
+/**
+ * The toolbar's Refresh and Export stand where they did before the list's first read, as it lands
+ * and as its "Updated ..." words age: on a phone the end starts its own line at the start edge, so
+ * a time drawn before the buttons would push them along it.
+ */
+for (const size of [
+  { name: 'on a phone', width: 390, height: 844 },
+  { name: 'at a desk', width: 1440, height: 900 },
+]) {
+  test(`All: Refresh and Export hold their place as the first read lands, its words age and a refresh fails, ${size.name}`, async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const marketId = await aLongReview(request);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.clock.install();
+    let landRead = () => {};
+    const readHeld = new Promise<void>((resolve) => {
+      landRead = resolve;
+    });
+    await page.route(THE_LIST, async (route) => {
+      // The page's own address ends as the read's does: only the read is held.
+      if (route.request().resourceType() !== 'document') await readHeld;
+      await route.continue();
+    });
+    await page.goto(marketSetupPath(marketId, 'applications'));
+    const refresh = page.getByTestId('applications-refresh');
+    const exportButton = page.getByTestId('applications-all-export-button');
+    await expect(refresh).toBeVisible();
+    await expect(exportButton).toBeVisible();
+    await expect(page.getByTestId('applications-updated')).toBeHidden();
+    /** Each button's box, unrounded, so a fraction of a pixel shows. */
+    const boxes = () =>
+      Promise.all(
+        [refresh, exportButton].map((button) =>
+          button.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x, y: y + window.scrollY, width, height };
+          }),
+        ),
+      );
+    const before = await boxes();
+
+    landRead();
+    await expect(page.getByTestId('applications-updated')).toHaveText('Updated just now');
+    expect(await boxes(), 'the buttons stand where they did as the read landed').toEqual(before);
+
+    await page.clock.fastForward(61_000);
+    await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
+    expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
+
+    // At a desk the end sits at the row's end, and the line grows it leftward, as it always has.
+    if (size.width > 640) return;
+    await page.route(THE_LIST, (route) =>
+      route.request().method() === 'GET' && route.request().resourceType() !== 'document'
+        ? route.abort()
+        : route.continue(),
+    );
+    await refresh.click();
+    await expect(page.getByTestId('applications-refresh-error')).toBeVisible();
+    expect(
+      await boxes(),
+      "the buttons stand where they did as a failed refresh's line came",
+    ).toEqual(before);
+  });
+}
 
 test("on a phone the statuses wrap, and nothing on All's two lines passes the window's edge", async ({
   authenticatedPage: page,

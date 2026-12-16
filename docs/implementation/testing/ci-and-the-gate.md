@@ -8,7 +8,6 @@ describes:
   - .github/workflows/codeql.yml
   - .github/workflows/test.yml
   - .no-mistakes.yaml
-  - back-end/ruff-e501-baseline.json
   - back-end/ruff.toml
   - front-end/e2e/helpers/containerNames.ts
   - front-end/e2e/helpers/stack.ts
@@ -28,8 +27,10 @@ describes:
   - scripts/impeccable-detect.sh
   - scripts/nm-lint.sh
   - scripts/nm-test.sh
+  - scripts/pull-registry-images.sh
   - scripts/ruff_gate.py
   - scripts/th-compose.sh
+  - scripts/use-docker-hub-mirror.sh
 ---
 
 # CI and the gate
@@ -58,7 +59,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`backend`**
 
-- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then [the ruff gate](#the-back-ends-ruff-gate), then pytest, with a `mongo:7` service ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
+- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then [the ruff gate](#the-back-ends-ruff-gate), then pytest, with a `mongo:7` service pulled from [Google's mirror of Docker Hub](#where-ci-gets-docker-hubs-images) (`mirror.gcr.io/library/mongo:7`) ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
 
 **`python-advisories`**
 
@@ -101,6 +102,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`docker-build`**
 
+- [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), so the base images `docker compose build` starts from come from [Google's mirror of Docker Hub](#where-ci-gets-docker-hubs-images)
 - `docker compose build`
 
 **`e2e-select`**
@@ -340,7 +342,7 @@ A [warm push](#which-suite-a-run-runs) to `dev` asks for three, `suite` then `wa
 A [nightly run](#the-nightly-test-map) asks for `suite` and `e2e-retries`, then the five shards and `python-advisories`, then `test-map`, seven at once at most; one whose commit has a map asks for `suite` and `e2e-retries`, then `python-advisories`.
 That is why the five short checks (drift, the real-data scan with gitleaks, zizmor offline, zizmor online and actionlint) are steps of `knowledge-graph` and `real-data-and-workflows`: as five jobs of their own they made one run at ten shards ask for 24, more than the account runs at once.
 `python-advisories` is a job of its own, since a step's failure would fail a required check, so it waits for `real-data-and-workflows` instead, and takes the runner that job leaves.
-`impeccable-detect` waits for it for the same reason, and runs on pull requests alone.
+`impeccable-detect` waits for it too, and runs on pull requests alone: the two jobs together would have made the first minute of a pull request's run into `dev` ask for 12 jobs, not 10, and that run asks for 18 in all, under the account's 20, with or without the wait.
 With another run going, shards still wait: on one run at ten shards four shards queued 9 to 12 minutes, and the run ended at 23 minutes while each shard's own time was 10.5 to 12.5.
 The matrix lists the shards, and each shard's `total` is `strategy.job-total`, the count of shards the matrix expanded, so the two move together.
 
@@ -349,7 +351,7 @@ The matrix lists the shards, and each shard's `total` is `strategy.job-total`, t
 Two composite actions set an `e2e-shard` runner up for Playwright, and fill the caches on a [warm push](#which-suite-a-run-runs)'s `warm-caches`.
 [`.github/actions/front-end-deps/action.yml`](../../../.github/actions/front-end-deps/action.yml) sets up the Node `.nvmrc` pins and fills `front-end/node_modules`; it runs first, since with no `front-end/node_modules` on the host Docker (as root) creates the anonymous volume's mountpoint there root-owned, and a later `npm ci` fails with `EACCES`.
 Its input `fill-npm-cache`, `"false"` unless given, is `"true"` for `warm-caches` alone, on npm's cache's miss: `npm ci` then runs on a hit too, and the restore only looks the key up, so a hit downloads nothing for `npm ci` to install over.
-[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:latest` from Docker Hub, retrying only that pull a handful of times, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
+[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) first points Docker at [a mirror of Docker Hub](#where-ci-gets-docker-hubs-images), then installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:1.0.2` ([from the mirror](#where-ci-gets-docker-hubs-images)) with [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh), which retries only that pull, 6 times, 10 seconds apart, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
 Its input `start`, `"true"` unless given, is `"false"` for `warm-caches` alone: the three restores then only look their key up (`lookup-only`), so a hit downloads nothing; Chromium is installed on a miss, and the system packages only on a miss too, since installing them is how [`chromium-packages.sh`](#chromiums-system-packages) makes their files and marks them fit to save, and the images' load, the registry pull, the stack and its seed are skipped, while the build of the images and the three saves run on a miss as they do on a shard.
 Each `uses:` line calls an action by its path (`./.github/actions/...`) with a `zizmor: ignore[self-repository]`: zizmor asks for GitHub's newer `$/` form, which actionlint 1.7.12, the latest, refuses.
 
@@ -369,6 +371,17 @@ Only one job of a run saves (`save-cache` and `save-caches`), and only what it d
 A cache written on `dev` is read by every pull request; one written on a pull request's run only by that pull request's later runs.
 A trial commit's shards read `dev`'s, the default branch's, and save none: a cache written on its queue branch would be read by no other run.
 The four caches are about 680 MB together (the images' archive about 340, the browsers about 280, `node_modules` about 40, the packages about 22), the first three saved once by each pull request that changes a key's files and runs a shard and the packages once for each runner image that moves their versions, against the repository's 10 GB of Actions cache, which GitHub evicts least recently used first and after 7 days unread.
+
+### Where CI gets Docker Hub's images
+
+**Every image CI pulls from Docker Hub comes through Google's public mirror of it, `mirror.gcr.io`**, which needs no account and no secret, so a pull counts against Docker Hub's limit on anonymous pulls only when the mirror could not give the image.
+Docker Hub counts an anonymous pull against the address of the runner, which a GitHub-hosted runner shares with every other job on it, and once refused a run's pulls of `mongo:7` and `mongo-express` with `429 Too Many Requests` past the pull step's retries.
+Four images come from Docker Hub: `mongo:7` (the stack's and the `backend` job's), `mongo-express:1.0.2` (the stack's), `python:3.12-slim` and `node:24.22.1-alpine` (the base images of the back end's and the front end's Dockerfiles).
+The `e2e-stack` action's first step and `docker-build`'s step before its build run [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), which puts the mirror first in the daemon's `registry-mirrors` (`/etc/docker/daemon.json`, keeping what is there), restarts the daemon and fails unless `docker info` then reports the mirror, naming it in the step's log: from then on every pull and every `FROM` is asked of the mirror first, and of Docker Hub itself only when the mirror could not give the image.
+The `backend` job's `mongodb` service is the one image no step can redirect, since the runner pulls a service's image before the first step, so its `image` names the mirror (`mirror.gcr.io/library/mongo:7`).
+A pull that Docker Hub still refuses for its limit, because the mirror could not give the image, fails the stack's pull step, whose [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh) then annotates the run to say so and that nothing is wrong with the change, when the last try's output carries `toomanyrequests` or `429 Too Many Requests`.
+Local stacks pull from Docker Hub as they always did, `docker-compose.yml` naming `mongo:7` and `mongo-express:1.0.2`: the script rewrites a daemon's settings and is for a CI runner alone.
+`mongo-express` is pinned to 1.0.2, the release `latest` was, so no new release changes a stack unasked.
 
 ### Chromium's system packages
 
@@ -413,7 +426,7 @@ It reads modules, not text, so a shipped file that imports the fixture or a part
 **CI fails a back-end change that adds an unused import or variable, a blank-line slip or whitespace on a blank line, or a line past 100 characters.**
 [`scripts/ruff_gate.py`](../../../scripts/ruff_gate.py) runs the ruff the dev lock pins (`back-end/requirements-dev.in`) with [`back-end/ruff.toml`](../../../back-end/ruff.toml), and exits non-zero on any hit.
 It reads that `ruff==` pin first, and exits 2 naming both versions when the python's own `ruff --version` is another, since another ruff may flag other lines under the preview rules.
-It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline, the ruff pin in `requirements-dev.in` or the gate script.
+It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.
 It only checks: it rewrites no Python file, and `ruff format` is not used.
 
 Each rule is there because reviews kept finding what it names:
@@ -441,19 +454,22 @@ A line shortened but still past 100 is not one of them: break it to 100 or less,
 **`lint:check` fails a front-end change that adds one of four constructs, each refused by a rule of [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) whose message names what to use instead.**
 They are refused by `no-restricted-syntax`, `no-restricted-globals` and `no-restricted-properties`, set so that no two config objects naming the same rule both match a file, because a rule named in two objects that both match a file does not merge: the later one replaces the earlier.
 [`theLintRefusesWhatReviewsKeepFinding.test.ts`](../../../front-end/src/__tests__/theLintRefusesWhatReviewsKeepFinding.test.ts) lints, with the config itself, a seeded hit of each, and holds that each place a rule lets through is left alone.
+A unit test may import `plainAxios` to spy on it, which `tests-take-no-axios-client` leaves alone.
 
-| rule                                       | where it applies                                                     | what it bans                                                          | what to use                                                                                                                                                                          |
-| ------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts` and the unit tests                       | importing axios's values (`import type` is free)                      | `api` to send, `plainAxios` for sign-in and the session probe, which must not use `api`                                                                                              |
-| `app/tests-take-no-axios-client`           | the unit tests                                                       | importing axios's client; `AxiosError` and `AxiosHeaders` stay free   | the spied `api` of `utils/api.ts`                                                                                                                                                    |
-| (both of the above)                        | the same files                                                       | `isAxiosError`, imported or reached as a member                       | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                                                                                             |
-| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value | `localStorage`, bare or as `window.` or `globalThis.` property        | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                                                                                          |
-| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                             | `locator('.some-class')` (a string or template starting with a class) | `getByTestId`, or a `data-*` attribute for a state, or where a node's exceptions say, `getByRole`, `getByLabel` or `getByText`; or a helper in `e2e/helpers/` that names the element |
+| rule                                       | where it applies                                                                                                                          | what it bans                                                                                                    | what to use                                                                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts`, the unit tests and the six files of the next row                                                             | importing axios's values (`import type` is free), and importing `plainAxios`, which is axios under another name | `api` to send                                                                                                                                                                        |
+| `app/plain-axios-stays-in-six-files`       | `App.vue`, `utils/siteAdmin.ts`, `LoginView.vue`, `EmailVerificationView.vue`, `PasswordResetRequestView.vue` and `PasswordResetView.vue` | importing axios's values (`plainAxios` is theirs)                                                               | `plainAxios` for sign-in, email verification, password reset and the session probe, which must not use `api`                                                                         |
+| `app/tests-take-no-axios-client`           | the unit tests                                                                                                                            | importing axios's client; `AxiosError` and `AxiosHeaders` stay free                                             | the spied `api` of `utils/api.ts`                                                                                                                                                    |
+| (each of the three above)                  | the same files                                                                                                                            | `isAxiosError`, imported or reached as a member                                                                 | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                                                                                             |
+| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value                                                                      | `localStorage`, bare or as `window.` or `globalThis.` property                                                  | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                                                                                          |
+| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                                                                                                  | `locator('.some-class')` (a string or template starting with a class)                                           | `getByTestId`, or a `data-*` attribute for a state, or where a node's exceptions say, `getByRole`, `getByLabel` or `getByText`; or a helper in `e2e/helpers/` that names the element |
 
 Why each:
 
 - **Axios** reaches the server by one door, so the one place that holds the session cookie, the body-size refusal, the session-end handling and the error shape is `utils/api.ts`.
-  A screen that imports axios, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
+  `plainAxios` is the same axios without those defaults, so only the six files of the table's second row may import it.
+  A screen that imports axios or `plainAxios`, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
 - **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
   A test seeds and inspects storage as a browser's user would, so tests are out of the rule.
 - **A class selector in e2e** fails the day a style is renamed and says nothing of what the page shows.
@@ -568,7 +584,7 @@ What it does not run is CI's alone: `docker compose build`, gitleaks, pip-audit,
 
 ### The gate's lint step
 
-**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, the ruff pin in `requirements-dev.in` or the gate script.**
+**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.**
 The gate's run worktree holds tracked files only, so it has no `front-end/node_modules`; with no `lint` command its agent linted in the document step and, finding no ESLint or Prettier there, parked ask-user on every branch that changed a front-end or docs file, or took an ESLint from an uncached `npx` download, which failed to load the config.
 So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages; it also warms uv's cache with the pinned ruff when uv is installed, so the lint step needs no network for it.
 Both modes run on the `.nvmrc` Node: the one on `PATH`, else nvm's (`$NVM_DIR/versions/node/v<pinned>/bin`, printing `nm-lint: Node on PATH is <found>; using nvm's <pinned>`), else they fail with `nm-lint: ERROR: Node is <found>, not <pinned> (.nvmrc), and nvm has no <pinned>; run nvm install`.

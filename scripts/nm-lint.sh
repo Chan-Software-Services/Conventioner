@@ -22,8 +22,9 @@
 #   - Stylelint, as lint:css, on the .css and .vue files under front-end/src/;
 #   - scripts/ruff_gate.py, on the whole back end (its checks are about the whole file set: a
 #     baseline of long lines), when the branch changes a .py file or ruff.toml or the baseline under
-#     back-end/, or the script itself, with the ruff back-end/requirements-dev.in pins, through uv
-#     (else the ruff the machine's python already has).
+#     back-end/, or back-end/requirements-dev.in (which pins ruff), or the script itself, with the
+#     ruff back-end/requirements-dev.in pins, through uv (else the ruff the machine's python
+#     already has).
 #   - scripts/knowledge_graph.py trailers, on every commit since that merge base, always: the same
 #     check as the commit-msg hook (.githooks/commit-msg), which the gate's own push does not run.
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
