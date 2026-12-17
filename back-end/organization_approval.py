@@ -44,6 +44,13 @@ def approve(org_id: str, via: str, by: Optional[str] = None,
 
 
 def revoke(org_id: str) -> bool:
+    from approval_links import finish_claim
+
+    approving = organizations_collection.find_one(
+        live({"id": org_id, APPROVAL: {"$exists": True}}), {"_id": 0, "approval.link_id": 1})
+    link_id = ((approving or {}).get(APPROVAL) or {}).get("link_id")
+    if link_id is not None:
+        finish_claim(link_id)
     result = organizations_collection.update_one(
         live({"id": org_id, APPROVAL: {"$exists": True}}), {"$unset": {APPROVAL: ""}})
     changed = result.modified_count == 1
@@ -52,8 +59,14 @@ def revoke(org_id: str) -> bool:
     return changed
 
 
-def _record(org_id: str, by: Optional[str], via: str, kind: str) -> None:
+def record_created_approved(org_id: str) -> None:
+    _record(org_id, None, CREATED_BY_SITE_ADMIN, History.APPROVED,
+            entry_id=f"{CREATED_BY_SITE_ADMIN}:{org_id}")
+
+
+def _record(org_id: str, by: Optional[str], via: str, kind: str,
+            entry_id: Optional[str] = None) -> None:
     History.record_for_organization(
         org_id, by if via == LINK else None, History.APPROVE_ORGANIZATION, kind=kind,
-        detail={"via": via},
+        detail={"via": via}, entry_id=entry_id,
     )

@@ -6,7 +6,8 @@ import MarketsView from '@/views/MarketsView.vue';
 import ElementOrgSelect from '@/components/elements/ElementOrgSelect.vue';
 import { parseOrgFromApi } from '@/utils/organizations';
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async () => ({
+  RouterLink: (await import('@vue/test-utils')).RouterLinkStub,
   useRoute: () => ({ query: {} }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
@@ -183,5 +184,23 @@ describe('the create-market dialog’s organization select', () => {
     expect(wrapper.find('[data-testid="org-select-only"]').text()).toBe('Organization b');
     expect(wrapper.find('select').exists()).toBe(false);
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['b']);
+  });
+
+  it('says only approved organizations create markets when none of theirs is', async () => {
+    fetchOrganizations.mockResolvedValue([organization('a', false)]);
+    const wrapper = await mountSelect();
+    expect(wrapper.find('[data-testid="org-select-empty-hint"]').text()).toBe(ONLY_APPROVED);
+    expect(wrapper.text()).not.toContain('No organizations available');
+    expect(wrapper.find('[data-testid="org-select-create-link"]').exists()).toBe(false);
+    expect(wrapper.find('select').attributes('disabled')).toBeDefined();
+  });
+
+  it('still sends someone with no organization at all to create one', async () => {
+    fetchOrganizations.mockResolvedValue([]);
+    const wrapper = await mountSelect();
+    expect(wrapper.find('[data-testid="org-select-empty-hint"]').text()).toContain(
+      'No organizations available.',
+    );
+    expect(wrapper.find('[data-testid="org-select-create-link"]').exists()).toBe(true);
   });
 });

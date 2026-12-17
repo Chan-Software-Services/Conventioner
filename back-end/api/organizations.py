@@ -105,6 +105,8 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         except DuplicateKeyError:
             if not fixed_id:
                 raise
+    if OrganizationApproval.APPROVAL in org_dict:
+        OrganizationApproval.record_created_approved(org_id)
     return org_id
 
 

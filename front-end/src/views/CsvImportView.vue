@@ -14,7 +14,7 @@
  */
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { whoMayTake } from '@/utils/permissionTable';
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { marketPath } from '@/utils/market';
 import { useRoute, useRouter } from 'vue-router';
 import { useOpenMarket } from '@/utils/openMarket';
@@ -260,6 +260,12 @@ const error = computed(() => {
   if (!marketId.value) return 'No market is open. Open a market first, then import into it.';
   const at = wizard.value.step;
   return at.kind === 'upload' || at.kind === 'mapping' || at.kind === 'preview' ? at.refusal : '';
+});
+const previewRefusal = ref<HTMLElement | null>(null);
+watch(error, async (words) => {
+  if (!words || !onPreview.value) return;
+  await nextTick();
+  previewRefusal.value?.scrollIntoView({ block: 'nearest', inline: 'start' });
 });
 /** The file's name under the heading: while it is read, and on every step that holds it. */
 const fileName = computed(() => {
@@ -948,7 +954,9 @@ watch(marketId, () => {
         </ol>
       </header>
 
-      <p v-if="error" class="import-error" role="alert" data-testid="import-error">{{ error }}</p>
+      <p v-if="error && !onPreview" class="import-error" role="alert" data-testid="import-error">
+        {{ error }}
+      </p>
 
       <!-- Not taking applications: say so instead of offering a file picker. -->
       <section v-if="refused" class="import-panel" data-testid="import-wrong-phase">
@@ -1510,6 +1518,16 @@ watch(marketId, () => {
           />
         </div>
       </section>
+
+      <p
+        v-if="error && onPreview"
+        ref="previewRefusal"
+        class="import-error"
+        role="alert"
+        data-testid="import-error"
+      >
+        {{ error }}
+      </p>
 
       <footer v-if="!refused" class="import-actions">
         <!-- The way out. Upload, Map columns, Preview and the value reconciliation had none at all -

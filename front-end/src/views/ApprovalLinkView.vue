@@ -60,6 +60,7 @@ const readFailure = ref('');
 const endedWords = ref('');
 const choices = ref<Choice[]>([]);
 const choice = ref('');
+const resuming = ref(false);
 const organizationName = ref('');
 const approvedName = ref('');
 
@@ -81,7 +82,9 @@ async function readLink() {
   try {
     const { data } = await api.post('/approval-links/read', { token: token.value });
     choices.value = (data?.organizations ?? []) as Choice[];
-    choice.value = choices.value.length === 0 ? NEW_ORGANIZATION : '';
+    resuming.value = data?.resuming === true && choices.value.length > 0;
+    if (choices.value.length === 0) choice.value = NEW_ORGANIZATION;
+    else choice.value = resuming.value ? choices.value[0].id : '';
     stage.value = 'choosing';
   } catch (error) {
     if (getApiErrorStatus(error) === 401) {
@@ -218,7 +221,7 @@ async function approve() {
             />
             <span class="choice-name">{{ option.name }}</span>
           </label>
-          <label class="choice">
+          <label v-if="!resuming" class="choice">
             <input
               v-model="choice"
               type="radio"

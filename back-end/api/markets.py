@@ -1471,16 +1471,6 @@ ONLY_APPROVED_CREATE_MARKETS = "Only approved organizations create markets."
 
 
 def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
-    """Create a market from a snake_case body, owned by ``owner`` and nobody else. Returns its id.
-
-    The one way a market is created: ``POST /markets`` and the test-market seeder
-    (``seed_test_markets.py``) both come here. Whoever creates a market owns it, and only they do.
-    The body's roles were taken on trust, so a client could create a market owned by another user
-    or by an id that is nobody, which then sat in the organization with no one able to manage it
-    (bug 46). Anyone else is added afterwards, through the endpoints that manage a market's people.
-
-    Raises a ``BadRequestError``, in words for the organizer, when the market may not be made.
-    """
     try:
         market = new_market(data, {owner.id: MarketRole.OWNER.value})
     except ValidationError as e:
