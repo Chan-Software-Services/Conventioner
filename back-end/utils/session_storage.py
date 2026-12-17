@@ -37,6 +37,13 @@ from utils.deployment import INSECURE_LOCAL_DEV_VAR, insecure_local_dev
 
 logger = logging.getLogger(__name__)
 
+SESSION_TYPE_VAR = "SESSION_TYPE"
+
+ON_DISK = "filesystem"
+IN_COOKIE = "null"
+
+SESSION_FOLDER = "flask_session"
+
 SWEEP_AT_MOST_EVERY_SECONDS = 60
 SWEEP_ABOVE_FILES = 500
 
@@ -48,8 +55,8 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
     a signed-in session is one of those files: the oldest sign-in on the disk was ended by whoever
     signed in after the threshold was crossed, and its browser's next request answered 401. One
     people-at-scale E2E test signs in about 150 accounts, so three workers crossed 500 files within
-    a minute and a page lost its session. A session ends when it expires or its owner signs out,
-    never because others signed in.
+    a minute and a page lost its session. A stored session ends when it expires, or its browser
+    signs out or signs in again, never because another browser signed in.
 
     What bounds the folder instead is the sign-in lifetime: files past their expiry are swept,
     at most once a minute and only while the folder holds more than ``SWEEP_ABOVE_FILES`` of them.
@@ -64,14 +71,6 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
             return
         self._last_sweep = monotonic()
         self._remove_expired(time())
-
-
-SESSION_TYPE_VAR = "SESSION_TYPE"
-
-ON_DISK = "filesystem"
-IN_COOKIE = "null"
-
-SESSION_FOLDER = "flask_session"
 
 
 class SessionStorageNotConfiguredError(RuntimeError):
@@ -150,15 +149,6 @@ def install_session_storage(app: Flask, backend: str) -> None:
         SESSION_FOLDER, threshold=SWEEP_ABOVE_FILES, mode=0o600
     )
     Session(app)
-
-
-def keeps_sessions_on_disk(app: Flask) -> bool:
-    """Whether this app's sessions are files in ``SESSION_FOLDER``: the one store that needs sweeping.
-
-    Asked of what was installed rather than of ``SESSION_TYPE``, which holds flask-session's name
-    for the backend (``cachelib``) and not this app's (``filesystem``).
-    """
-    return isinstance(app.config.get("SESSION_CACHELIB"), FileSystemCache)
 
 
 def start_a_fresh_session() -> None:
