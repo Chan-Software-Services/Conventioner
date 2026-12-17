@@ -185,11 +185,19 @@ def withdraw(requester_email: str, link_id: Any) -> None:
 def read(token: Any, caller_email: str) -> Dict[str, Any]:
     """The caller's organizations the link may approve, by name: live, not yet approved, held as
     owner or admin. Writes nothing and does not claim the link; ``ApprovalLinkEnded`` for a link
-    that cannot be used."""
+    that cannot be used.
+
+    A link the caller claimed and a cut left unfinished is theirs to finish, so it is read, not
+    ended (the page drops its token on an ended link, and a reload would never reach ``redeem``'s
+    retry): it answers ``resuming`` and offers only the claimed organization, or none while it is
+    still to be made, so the page asks for its name again.
+    """
     caller = _caller(caller_email)
     link = _link_of(token)
-    if link is None or "redeemed" in link:
+    if link is None:
         raise ApprovalLinkEnded()
+    if "redeemed" in link:
+        return _resumed(link, caller)
     approvable = [
         org for org in OrgsApi.organization_documents_of(caller.id)
         if _place_in(org, caller.id) in APPROVERS and not OrganizationApproval.is_approved(org)
@@ -197,6 +205,24 @@ def read(token: Any, caller_email: str) -> Dict[str, Any]:
     approvable.sort(key=lambda org: ((org.get("name") or "").casefold(), org["id"]))
     return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}
                               for org in approvable]}
+
+
+def _resumed(link: Dict[str, Any], caller) -> Dict[str, Any]:
+    """What the caller's own unfinished claim offers, as ``read`` answers it. Another account's
+    claim, a finished one, and a claimed organization the caller no longer may approve (gone,
+    approved some other way, or no longer theirs) are each ``ApprovalLinkEnded``."""
+    claim = link["redeemed"]
+    if claim.get("by_user_id") != caller.id or "approved_at" in claim:
+        raise ApprovalLinkEnded()
+    org = OrgsApi.get_organization(claim["organization_id"])
+    if org is None:
+        if not claim.get("new_organization"):
+            raise ApprovalLinkEnded()
+        return {"organizations": [], "resuming": True}
+    if _place_in(org, caller.id) not in APPROVERS or OrganizationApproval.is_approved(org):
+        raise ApprovalLinkEnded()
+    return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}],
+            "resuming": True}
 
 
 def redeem(token: Any, caller_email: str, organization_id: Any = None,

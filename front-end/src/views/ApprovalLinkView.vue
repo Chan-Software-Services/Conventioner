@@ -19,6 +19,10 @@
  * that are not approved yet, and "A new organization". A refusal of the choice (an organization
  * that is already approved, one that is not theirs) is said under it and keeps the token; a link
  * that ended is said, and drops it.
+ *
+ * A reload after the claim was made but not finished (a write cut between the two) reads the
+ * account's own unfinished claim back: its one organization, chosen, and no "A new organization";
+ * a claim whose new organization was not made asks its name again.
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
@@ -91,6 +95,8 @@ const readFailure = ref('');
 const endedWords = ref('');
 const choices = ref<Choice[]>([]);
 const choice = ref('');
+/** The link holds this account's unfinished claim: its one organization is the only choice. */
+const resuming = ref(false);
 const organizationName = ref('');
 const approvedName = ref('');
 
@@ -112,7 +118,9 @@ async function readLink() {
   try {
     const { data } = await api.post('/approval-links/read', { token: token.value });
     choices.value = (data?.organizations ?? []) as Choice[];
-    choice.value = choices.value.length === 0 ? NEW_ORGANIZATION : '';
+    resuming.value = data?.resuming === true && choices.value.length > 0;
+    if (choices.value.length === 0) choice.value = NEW_ORGANIZATION;
+    else choice.value = resuming.value ? choices.value[0].id : '';
     stage.value = 'choosing';
   } catch (error) {
     if (getApiErrorStatus(error) === 401) {
@@ -255,7 +263,7 @@ async function approve() {
             />
             <span class="choice-name">{{ option.name }}</span>
           </label>
-          <label class="choice">
+          <label v-if="!resuming" class="choice">
             <input
               v-model="choice"
               type="radio"

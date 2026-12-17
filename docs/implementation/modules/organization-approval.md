@@ -118,6 +118,9 @@ A retry by the same account that finds the organization approved by this link an
 A finished claim whose organization is no longer approved by the link, revoked or gone, answers `LINK_ENDED`, so a used link never approves a revoked organization again.
 Anyone else's retry, a retry that finds the organization approved some other way, and a link gone since are each `LINK_ENDED`.
 A target deleted since the claim is 404 and leaves the link claimed.
+**Reading a link the caller has claimed and not finished answers `{organizations, resuming: true}`, so a reload after a cut can finish it.**
+`read` offers the claim's one organization, by its name, when it stands live, held by the caller as owner or admin and not approved; a claim for a new organization not yet made answers `organizations: []`, and the page asks its name again.
+The claim of another account, a finished one, a target approved another way and a target the caller no longer holds are each `LINK_ENDED`.
 An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.
 
 ## History
@@ -135,7 +138,7 @@ It runs before the deploy ([releasing](../../RELEASING.md#migrate_approve_existi
 ## Tests
 
 - [`test_organization_approval.py`](../../../back-end/tests/test_organization_approval.py): the writer's two conditional writes and their history, the gate, the site-admin routes (refusals before reads, 404, repeats), the session probe and the list's shape.
-- [`test_approval_links.py`](../../../back-end/tests/test_approval_links.py): make, list and withdraw (site admin only), read and redeem for an existing and a new organization, who may, the order of the refusals, the one sentence, the stored hash never the token, the retry after a cut and the boot's refusal without the indexes.
+- [`test_approval_links.py`](../../../back-end/tests/test_approval_links.py): make, list and withdraw (site admin only), read and redeem for an existing and a new organization, who may, the order of the refusals, the one sentence, the stored hash never the token, the retry after a cut and the read of an unfinished claim and the boot's refusal without the indexes.
 - [`real_mongo/test_approval_links_on_the_server.py`](../../../back-end/tests/real_mongo/test_approval_links_on_the_server.py): on a real server, two accounts and one account redeeming one link at once approve one organization, once.
 - [`test_migrate_approve_existing_organizations.py`](../../../back-end/tests/test_migrate_approve_existing_organizations.py): the migration, its dry run and its second run.
 - `test_every_route_asks.py` lists the site-admin routes as their own class, outside the rule scoping.

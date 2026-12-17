@@ -586,6 +586,100 @@ class TestACutAfterTheClaim:
         assert approval_of(organizations)["via"] == "site_admin"
 
 
+class TestReadingAClaimTheCutLeftUnfinished:
+    """A reload after a cut reads the link again, and must reach the retry (T948 note 7)."""
+
+    @pytest.fixture
+    def cut(self, organizations):
+        organizations.cut_at = 2
+
+    def test_the_same_account_is_offered_the_organization_it_claimed_and_finishes_it(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        before = [dict(doc) for doc in links.documents]
+        written = len(organizations.writes)
+
+        answer = read(OWNER, token)
+
+        assert answer.status_code == 200
+        assert answer.get_json() == {
+            "organizations": [{"id": ORG_ID, "name": "Ember Markets"}], "resuming": True}
+        assert links.documents == before
+        assert len(organizations.writes) == written
+        assert redeem(OWNER, token, organizationId=ORG_ID).status_code == 200
+        assert approval_of(organizations)["via"] == "link"
+
+    def test_a_new_organization_made_but_not_approved_is_offered_by_its_name(
+            self, organizations, links, cut):
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, STRANGER.email, organization_name="Cinder Club")
+        [claim] = [doc["redeemed"] for doc in links.documents]
+
+        answer = read(STRANGER, token)
+
+        assert answer.get_json() == {
+            "organizations": [{"id": claim["organization_id"], "name": "Cinder Club"}],
+            "resuming": True}
+
+    def test_a_new_organization_not_made_yet_is_offered_as_none_to_name_again(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, STRANGER.email, organization_name="Cinder Club")
+
+        answer = read(STRANGER, token)
+
+        assert answer.get_json() == {"organizations": [], "resuming": True}
+        assert redeem(STRANGER, token, organizationName="Cinder Club").status_code == 200
+
+    def test_anyone_elses_read_is_a_used_link(self, organizations, links, cut):
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, STRANGER.email, organization_name="Cinder Club")
+
+        for person in (OWNER, ADMIN):
+            answer = read(person, token)
+            assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+    def test_a_finished_claim_is_a_used_link_to_the_account_that_made_it(
+            self, organizations, links):
+        token, _ = make_a_link()
+        redeem(OWNER, token, organizationId=ORG_ID)
+
+        answer = read(OWNER, token)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+    def test_a_claim_whose_organization_was_approved_another_way_is_a_used_link(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        OrganizationApproval.approve(ORG_ID, OrganizationApproval.SITE_ADMIN, by=ADMIN.email)
+
+        answer = read(OWNER, token)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+    def test_a_claimed_organization_the_account_no_longer_holds_is_a_used_link(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        organizations.docs[0]["people"] = {ADMIN.id: "owner"}
+
+        answer = read(OWNER, token)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+
 class TestTheBootsIndexes:
     class Collection:
         name = "approval_links"

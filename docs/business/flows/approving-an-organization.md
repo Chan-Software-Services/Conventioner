@@ -66,6 +66,7 @@ A failed read of the list says why, with "Try again", and the page draws nothing
 5. The link is spent: whoever opens it again, or the same person a second time, reads "This approval link has been used, has run out, or was withdrawn. Ask for a new one." and never which of the three it was.
 
 A refusal while approving, such as a new organization's name the member already holds, is said in the form and keeps the token, so the member changes the name and presses again.
+A reload after the claim was made but not finished, by a cut between the two, reads the claim back: the one organization, chosen, with no "A new organization" (a new organization not yet made asks its name again), and "Approve" finishes it.
 A failed read says why with "Try again".
 Open with no token in the tab, the page says "Open the approval link you were sent."
 A link opened in a tab that is already on this page only changes the address's fragment; the page takes that new token as it took the first, and reads it.
