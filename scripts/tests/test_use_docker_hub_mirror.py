@@ -3,7 +3,7 @@
 Docker Hub counts an anonymous pull against its runner's address, and a GitHub-hosted runner shares
 that address with every other job, so a run's pull of `mongo:7` failed with a 429 more often than
 not. The daemon, given a mirror, asks it for every image it pulls or builds from, Docker Hub's
-images included, and asks Docker Hub itself only for what the mirror lacks.
+images included, and asks Docker Hub itself only for what the mirror could not give.
 
 The script is run for real, over a daemon.json of the test's own, with a stub `sudo` that runs what
 it is given, and stub `systemctl` and `docker` that log every call.
@@ -97,4 +97,3 @@ def test_a_daemon_that_does_not_report_the_mirror_fails_the_run_plainly(tmp_path
 
     assert result.returncode == 1
     assert "the Docker daemon does not report https://mirror.gcr.io as a registry mirror" in result.stderr
-
