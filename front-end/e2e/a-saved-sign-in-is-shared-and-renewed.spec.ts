@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { test, expect, TEST_USER } from './fixtures';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { withUser } from './helpers/withUser';
@@ -74,7 +75,7 @@ test("a phone's browser string gets a sign-in of its own", async ({
 
 test.describe('two people of one account at once share one sign-in', () => {
   const PERSON = {
-    email: `e2e-saved-sign-in-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`,
+    email: `e2e-saved-sign-in-${Date.now()}${randomInt(1000, 10000)}@example.com`,
     password: 'E2eSavedSignIn123!',
   };
 
