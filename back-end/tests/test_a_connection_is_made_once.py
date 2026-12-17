@@ -5,7 +5,9 @@ resource it was given for answers the OAuth 2.1 token response; a refresh token 
 ``offline_access`` was granted. Each mismatch, an expired code and a used one answer
 ``invalid_grant`` without spending the code, and a code presented again ends the connection it made.
 A refresh rotates: the new access token may narrow the scope, a rotated token presented again ends
-the connection, and one past thirty days is refused. An access token lives an hour. Revocation
+the connection, and one past thirty days is refused. An access token lives an hour. A connection
+ended between the two inserts of the pair an exchange or a refresh issues, by a Disconnect or a
+replay, leaves neither token, and the exchange or refresh answers ``invalid_grant``. Revocation
 (RFC 7009) answers 200 for every token, an unknown one included.
 """
 from datetime import timedelta
@@ -213,6 +215,28 @@ class TestExchangingACode:
         assert _connections(connected_apps_held) == []
         assert _tokens(connected_apps_held) == []
 
+    def test_a_disconnect_between_the_two_tokens_leaves_neither(
+            self, organizer, app_client, connected_apps_held, monkeypatch):
+        issued = Store._issue
+
+        def issue_then_disconnect_after_the_access_token(connection_id, kind, scopes, lifetime):
+            secret = issued(connection_id, kind, scopes, lifetime)
+            if kind == Store.ACCESS:
+                # The organizer's Disconnect lands between the exchange's two inserts: its delete
+                # of the connection's tokens sees only the access token, and the refresh token is
+                # issued after it.
+                assert organizer.delete(f"/connected-apps/{connection_id}").status_code == 200
+            return secret
+
+        monkeypatch.setattr(Store, "_issue", issue_then_disconnect_after_the_access_token)
+
+        answer = exchange(app_client, allowed_code(organizer))
+
+        assert answer.status_code == 400
+        assert answer.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
+        assert _tokens(connected_apps_held) == []
+
     def test_a_missing_parameter_is_invalid_request(self, organizer, app_client):
         code = allowed_code(organizer)
         for name in ("code", "redirect_uri", "client_id", "code_verifier", "resource"):
@@ -321,6 +345,31 @@ class TestRefreshing:
         assert refresh(app_client, second["refresh_token"]).get_json()["error"] == "invalid_grant"
         assert Store.check(second["access_token"]) is None
         assert _connections(connected_apps_held) == []
+
+    def test_a_replay_between_the_winners_two_tokens_leaves_neither(
+            self, organizer, app_client, connected_apps_held, monkeypatch):
+        first = connect(organizer, app_client)
+        issued = Store._issue
+        replays = []
+
+        def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
+            secret = issued(connection_id, kind, scopes, lifetime)
+            if kind == Store.ACCESS:
+                # The replay lands between the winner's two inserts: of the winner's pair, its
+                # delete of the connection's tokens sees only the access token, and the refresh
+                # token is issued after it.
+                replays.append(refresh(app_client, first["refresh_token"]))
+            return secret
+
+        monkeypatch.setattr(Store, "_issue", issue_then_replay_after_the_access_token)
+
+        won = refresh(app_client, first["refresh_token"])
+
+        assert [(a.status_code, a.get_json()["error"]) for a in replays] == [(400, "invalid_grant")]
+        assert won.status_code == 400
+        assert won.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
+        assert _tokens(connected_apps_held) == []
 
     def test_another_clients_refresh_token_is_invalid_grant(self, organizer, app_client):
         first = connect(organizer, app_client)

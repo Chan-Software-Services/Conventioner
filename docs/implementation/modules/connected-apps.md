@@ -100,6 +100,13 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
 - `refresh_token` rotates the token: the old one is marked `rotated_at` in one conditional write and a new pair is issued, so of two refreshes of one token one rotates and the other is refused.
   A rotated token presented again ends the whole connection, and a token of another client or past its life is `invalid_grant`.
 
+**Both grants issue their tokens through one step, `store._issue_pair`, which confirms the connection after its inserts.**
+It inserts the access token, then the refresh token when there is one, then sets the connection's `refresh_expires_at`.
+Whatever ends a connection deletes it before its tokens, and that delete may run between the two inserts and take only the access token.
+So when the confirm matches no connection, the step deletes the pair it inserted, and the grant answers `invalid_grant`.
+When the confirm matches, any ending's delete of the tokens comes after both inserts and takes the pair.
+The pair is whole or gone, never one token left over.
+
 A connection made without `offline_access` has no refresh token to live by, so it ends an hour after it was made (`refresh_expires_at`), with its one access token.
 **`POST /oauth/revoke`** (RFC 7009) answers `{}` with 200 for any token, known or not, so it says nothing of what exists; it ends the connection a refresh token belongs to, and an access token alone, and ignores a token issued to another client.
 
@@ -119,7 +126,7 @@ The account's own events end every connection with `store.end_all`, called besid
 - [`test_a_client_document_is_fetched_with_care.py`](../../../back-end/tests/test_a_client_document_is_fetched_with_care.py): each rule above, with the network faked at the socket (`getaddrinfo`, `create_connection` and the TLS context), so the connection made, its host name and each timing are the ones asserted; and the cache's clamp, its failures not kept, and the fake's two switches.
 - [`test_an_authorization_request.py`](../../../back-end/tests/test_an_authorization_request.py): the off 404, each refusal to the front end's page and each later error back to the redirect, the stored request and the 302, the scope rules and the caller limit's 429.
 - [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py): the three consent routes, signed in and out, the scopes each answer grants, a second answer and an ended request, and the origin check.
-- [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py): the exchange as an app sends it, each refusal, the code's single use and the replay that ends the connection, the refresh rotation and its replay, the scopes and the resource, no-store, form only, the caller limit, and revocation.
+- [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py): the exchange as an app sends it, each refusal, the code's single use and the replay that ends the connection, the refresh rotation and its replay, a Disconnect between an exchange's two inserts and a replay between a refresh's two inserts each leaving neither token, the scopes and the resource, no-store, form only, the caller limit, and revocation.
 - [`test_what_ends_a_connection.py`](../../../back-end/tests/test_what_ends_a_connection.py): Sign out everywhere, a password reset and deleting the account each end every connection of the account and no other's, and a token is refused once its account is gone or has a new login id.
 - [`test_the_connected_apps_list.py`](../../../back-end/tests/test_the_connected_apps_list.py): the list and the disconnect, signed in and out, one organizer's never another's, and no token in either answer.
 - [`test_connections_on_the_server.py`](../../../back-end/tests/real_mongo/test_connections_on_the_server.py): on a real MongoDB, the indexes and their expiry, and two exchanges of one code, or two refreshes of one token, at once making or rotating once ([the real MongoDB suite](../testing/real-mongo-suite.md)).
