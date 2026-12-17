@@ -72,6 +72,7 @@ Its first job, `suite` ([`scripts/ci_suite.py`](../../../scripts/ci_suite.py)), 
    The plugin also writes the app's URL rules as the session ends.
    `endpoints.json` holds `{"rules": [[rule, [methods]], ...], "endpoints": {"METHOD rule": {file: [functions]}}}`.
    The pass reads coverage.py's own SQLite tables (`file`, `context`, `arc`), which the dev lock's version pins; a covered line is either end of an arc, the negative ends being a code object's entry and exit, and each is laid against the functions' bodies.
+   A module first imported while a request is handled runs its module-level lines in that request's context, and the endpoint is credited with no function for them, since which request first imports a module is the suite's order, not what the endpoint runs.
    It exits 1 when the suite failed, writing nothing.
    Nothing else loads it as a plugin: the suite's own runs collect only the tests in it.
 4. **The build makes each spec's endpoints from its tests' records, and audits the logs.**

@@ -1,13 +1,3 @@
-"""real-mongo-test.sh runs the real-MongoDB suite on a server of its own, and leaves nothing behind.
-
-A MongoDB started by hand for the suite (`docker run ... mongo:7`, then `docker rm -f`) left the
-image's two anonymous volumes, `/data/db` and `/data/configdb`, about 0.3 GB a run, with no label
-saying whose they were. The script's server keeps both on tmpfs, is removed when it stops, and is
-removed however the run ends.
-
-The script is run for real, with a stub `docker` and a stub Python that log every call.
-"""
-
 import os
 import signal
 import subprocess
@@ -19,8 +9,6 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "real-mongo-test.sh"
 
-# A stub docker: the compose file's mongodb image is $COMPOSE_MONGO_IMAGE, `run` prints an id,
-# `port` answers the published port, and `exec ... mongosh` answers the ping unless $MONGO_SILENT.
 DOCKER = """#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "$CALL_LOG"
 case "$*" in
@@ -31,8 +19,6 @@ case "$*" in
 esac
 """
 
-# A stub Python: logs what the suite would have been given, and exits $PYTEST_STATUS; with
-# $PYTEST_HANGS it writes its pid to $PYTEST_PID and waits, as a long suite does.
 PYTHON = """#!/usr/bin/env bash
 printf 'python %s | cwd=%s uri=%s required=%s\\n' "$*" "$PWD" "${REAL_MONGODB_URI-unset}" "${REAL_MONGODB_REQUIRED-unset}" >> "$CALL_LOG"
 if [ -n "${PYTEST_HANGS:-}" ]; then
@@ -109,7 +95,6 @@ def test_the_server_keeps_no_volume_and_is_removed_when_it_stops(tmp_path):
 
 
 def test_the_server_is_the_compose_files_mongodb_on_a_loopback_port_docker_picks(tmp_path):
-    # The image is read from docker-compose.yml, so the move to another version changes one line.
     _, calls = run(tmp_path, COMPOSE_MONGO_IMAGE="mongo:99")
 
     run_call = the_run(calls)
@@ -181,7 +166,6 @@ def test_a_server_that_never_answers_runs_no_suite_and_is_removed(tmp_path):
 
 
 def test_a_killed_run_still_has_its_server_removed(tmp_path):
-    # SIGKILL runs no trap, so a guard outside the script's process group removes the server.
     pid_file = tmp_path / "pytest.pid"
     env = environment(tmp_path, PYTEST_HANGS="1", PYTEST_PID=str(pid_file))
     script = subprocess.Popen(

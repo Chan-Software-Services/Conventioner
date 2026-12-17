@@ -1,15 +1,3 @@
-"""seed_walk_market.sh seeds the walk's market only on a stack it was told, as seed_fixture.sh does, and names its vendors from the common-name pools.
-
-It takes the stack exactly as seed_fixture.sh does (the exported stack, the treehouse slot, or
-`--primary`) and refuses anything else, and it never starts a stack: Daniel's own stack and another
-task's must never receive a walk's market by a guess.
-
-The stack cases run the script for real, with the stub `docker` and `th-compose.sh` of `stacks.py`,
-which log every call; each stops before the script dials a back end. The vendor cases load the
-seed's Python from the script without running it or any stack, make its vendors and hold their
-names to the synthetic Google Form exports' pools and each run to the next.
-"""
-
 import importlib.util
 
 import pytest
@@ -79,19 +67,16 @@ def test_it_reads_the_stack_it_was_told_and_never_starts_one(tmp_path, where, en
 
 
 def test_both_seeds_take_the_stack_by_the_one_rule():
-    # One copy of the guard, scripts/lib/stack-identity.sh, so a fix to it reaches both seeds.
     rule = (REPO / "scripts" / "lib" / "stack-identity.sh").read_text()
     assert "stack_identity()" in rule
     for seed in ("seed_fixture.sh", "seed_walk_market.sh"):
         text = (REPO / "scripts" / seed).read_text()
         assert 'source "$SCRIPT_DIR/lib/stack-identity.sh"' in text, seed
         assert 'stack_identity "$PROJECT_DIR" "$PRIMARY"' in text, seed
-        # Neither reads a slot or a stack's variables by a copy of its own.
         assert "STACK_VARS" not in text and r"\.treehouse/" not in text, seed
 
 
 def the_seeds_python(monkeypatch):
-    """The Python the script runs, loaded without running it: its main() runs only as a program."""
     text = WALK.read_text()
     source = text.split("exec python3 -I - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
     for name, value in {"SEED_PROJECT_DIR": str(REPO), "SEED_BACKEND_URL": "https://127.0.0.1:1",
@@ -112,8 +97,6 @@ def the_common_name_pools():
 
 
 def test_every_vendor_it_makes_is_named_from_the_common_name_pools(monkeypatch):
-    # The walk's seed names a person from the generator's pools of common names, as test data names
-    # a person, so no seeded vendor reads as a real person (docs/implementation/testing/test-data.md).
     given, family = the_common_name_pools()
     vendors = the_seeds_python(monkeypatch)["make_vendors"]()
 

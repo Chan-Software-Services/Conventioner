@@ -1,12 +1,3 @@
-"""The test map's build (T349): which app modules and endpoints each E2E spec reached, and which
-back-end functions each endpoint runs.
-
-The build reads what CI's shards recorded (one JSON line per test, front-end/e2e/helpers/testMap.ts)
-beside each shard's back-end log, and the coverage data of the pytest pass that
-back-end/tests/test_map_plugin.py splits by endpoint. These tests give it fixture records, logs and
-a real coverage data file, and read the map it writes and what it says; the endpoint pass runs over
-a back end of its own.
-"""
 import json
 import subprocess
 import sys
@@ -22,7 +13,6 @@ import test_map  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parents[1] / "test_map.py"
 
-# `/markets/new` after `/markets/<market_id>`, so a match that took the first rule listed fails.
 RULES = [
     ["/markets", ["GET", "POST"]],
     ["/markets/<market_id>", ["GET", "PUT"]],
@@ -31,12 +21,10 @@ RULES = [
     ["/static/<path:filename>", ["GET"]],
 ]
 
-# 2026-11-14T15:16:00Z on the wall clock, in milliseconds.
 T0 = 1794672960000
 
 
 def stamp(ms):
-    """A Docker log timestamp, nanoseconds and all, for a wall-clock millisecond."""
     seconds, millis = divmod(ms, 1000)
     import datetime
 
@@ -67,12 +55,10 @@ def record(spec, start, end, requests=(), title="a test"):
 
 
 def between(start, end, requests=()):
-    """A worker's record of what it called between two of its tests."""
     return {"between": True, "start": start, "end": end, "requests": list(requests)}
 
 
 def shard(records, log=(), name="test-map-shard-1"):
-    """A shard as the build reads it; `log=None` for one that saved no back-end log."""
     return test_map.Shard(name, list(records), None if log is None else list(log))
 
 
@@ -137,7 +123,6 @@ class TestTheLogIsAnAudit:
         }
 
     def test_a_line_is_claimed_only_by_a_test_whose_window_holds_it(self):
-        # Two workers: b's window holds both lines, a's the first; only a recorded the call.
         records = [
             record("a.spec.ts", T0, T0 + 1000, ["GET /api/markets"]),
             record("b.spec.ts", T0 + 500, T0 + 2000),
@@ -146,7 +131,6 @@ class TestTheLogIsAnAudit:
         assert audit_of(shard(records, log)) == {"lines": 1, "endpoints": {"GET /markets": 1}}
 
     def test_a_line_another_worker_called_between_its_tests_is_claimed_by_that_record(self):
-        # Worker 0 runs a; worker 1, between two tests of its own, seeds a market in a `beforeAll`.
         records = [
             record("a.spec.ts", T0, T0 + 2000),
             between(T0 + 500, T0 + 800, ["POST /api/markets"]),
@@ -185,7 +169,6 @@ class TestTheLogIsAnAudit:
         assert audit_of(shard([record("a.spec.ts", T0, T0 + 1000)], log=None)) is None
 
     def test_each_shards_log_is_laid_against_its_own_tests_only(self):
-        # Two shards run at once on two runners, so their windows overlap.
         one = shard(
             [record("a.spec.ts", T0, T0 + 1000, ["GET /api/markets"])],
             [log_line(T0 + 500, "GET", "/markets")],
@@ -341,7 +324,6 @@ APP = textwrap.dedent(
 
 @pytest.fixture
 def coverage_data(tmp_path):
-    """A real coverage data file: two tests, each calling its endpoint in a context of its own."""
     back_end = tmp_path / "back-end"
     (back_end / "routes").mkdir(parents=True)
     (back_end / "routes" / "markets.py").write_text(APP)
@@ -374,8 +356,6 @@ def coverage_data(tmp_path):
 
 
 class TestTheEndpointBridge:
-    # `late.py` is first imported inside GET /markets, so its module lines ran in that context:
-    # which request first imports a module is the suite's order, not what the endpoint runs.
     def test_each_endpoint_names_the_functions_its_requests_ran(self, coverage_data):
         data_file, back_end = coverage_data
         assert test_map.endpoint_bridge(data_file, back_end) == {
@@ -387,7 +367,6 @@ class TestTheEndpointBridge:
 
 
 class TestTheCommandLine:
-    # A shard from before records were a file a worker: one `records.jsonl`.
     def test_build_writes_the_map_from_an_older_shards_one_records_file(
         self, tmp_path, coverage_data
     ):
@@ -535,7 +514,6 @@ class TestTheCommandLine:
                 },
             }
         }
-        # The five with the most lines, the most first, a tie by name.
         assert (
             "test-map-shard-1: 9 request lines no test recorded: GET /markets/<market_id> 3, "
             "GET /markets/new 2, GET /markets 1, GET /markets/<market_id>/history 1, "
@@ -580,7 +558,6 @@ class TestTheCommandLine:
         assert "test-map-shard-1 has no records" in done.stderr
 
     def test_build_refuses_fewer_shards_than_expected(self, tmp_path):
-        # A shard that stopped before it uploaded anything leaves no directory at all.
         self.shard(tmp_path, 1)
         self.shard(tmp_path, 3)
         done = self.build(tmp_path, "--shards-expected", "3")
@@ -613,8 +590,6 @@ class TestTheCommandLine:
         "count, said", [(1, "1 endpoint, 1 rule, to "), (2, "2 endpoints, 2 rules, to ")]
     )
     def test_the_endpoint_pass_words_what_it_wrote_by_its_counts(self, tmp_path, count, said):
-        # A back end of its own, with a stand-in for its plugin that names `count` rules, and one
-        # test that calls `count` functions, each in an endpoint's context.
         back_end = tmp_path / "back-end"
         (back_end / "tests").mkdir(parents=True)
         (back_end / "routes.py").write_text("def a():\n    return 1\n\n\ndef b():\n    return 2\n")
@@ -657,6 +632,4 @@ class TestTheCommandLine:
 
 
 def test_the_coverage_installed_is_one_the_bridge_reads():
-    # The bridge reads coverage's SQLite data file, whose tables are coverage's own: the dev lock
-    # pins the version these tests ran on.
     assert coverage.version_info[0] == 7

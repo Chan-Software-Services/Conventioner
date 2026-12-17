@@ -181,6 +181,7 @@ Name a change unproven until a promotion has moved `main` under it whenever it w
 ### How a deploy proves itself
 
 Every check the Deploy workflow makes after it builds lives in [`scripts/deploy_proof.py`](../scripts/deploy_proof.py), header lists included; [`scripts/tests/test_deploy_proof.py`](../scripts/tests/test_deploy_proof.py) runs it against a stub server as the workflow's dry run, and pins the workflow's step order.
+The test finds the steps that deploy by running every step whose `run:` has a command word `npx` or `vercel` under the fakes and reading what the fake CLI received, never the step's text: a command other than `promote`, `curl` or `inspect`, or none (the CLI's default command deploys), counts as a deploy, so a spelling nobody foresaw is held to the rule that every deploy has `--prod` and `--skip-domain`.
 
 1. **"Test passed on main at this commit"** reads the Test workflow's runs on a push to `main` at the commit being deployed, and the newest one decides.
    It refuses, before anything is built, when that run is still running, did not pass, or there is none, with a link to the run when there is one; every check `main` requires is a job of the Test workflow, so a Test run that passed has passed them all.

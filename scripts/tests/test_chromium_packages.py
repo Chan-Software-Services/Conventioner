@@ -1,11 +1,3 @@
-"""chromium-packages.sh run for real, with fakes of npx, sudo, apt-get, apt-config, dpkg-deb, timeout
-and sleep on its PATH.
-
-The fake npx answers `playwright install-deps --dry-run chromium` as Playwright does: the packages
-still missing, or that none is. The fake apt-get installs, downloads and refreshes its lists, and
-fails each call that reaches the mirrors while they are down. No real package is ever touched.
-"""
-
 import hashlib
 import os
 import shutil
@@ -161,8 +153,6 @@ def calls(fake):
 
 
 def mirror_calls(fake):
-    """The apt-get calls that would reach Ubuntu's mirrors: all but a simulation (`install -s`) and
-    an install that may download nothing (`--no-download`)."""
     return [
         call
         for call in calls(fake)
@@ -176,7 +166,6 @@ def mirror_calls(fake):
 
 
 def limited(fake):
-    """The commands run under timeout(1), each with its limit."""
     return [call.removeprefix("timeout ") for call in calls(fake) if call.startswith("timeout ")]
 
 
@@ -291,12 +280,10 @@ class TestInstallFromTheCache:
             "apt-get update",
             f"apt-get install -y --no-install-recommends --download-only {fonts}",
         ]
-        # Only the calls that reach the mirrors are cut: dpkg's part of the install is never.
         assert limited(fake) == [
             "120 sudo apt-get update",
             f"120 sudo apt-get install -y --no-install-recommends --download-only {fonts}",
         ]
-        # The cached files' install, then the downloaded files', neither of them cut.
         offline = f"sudo apt-get install -y --no-install-recommends --no-download {fonts}"
         assert [call for call in calls(fake) if "--no-download" in call] == [
             offline,
@@ -354,7 +341,6 @@ class TestInstallOnAMiss:
         download = "apt-get download " + " ".join(sorted(FONTS))
         assert mirror_calls(fake) == [download, "apt-get update", download]
         assert not [call for call in calls(fake) if call.startswith("sleep")]
-        # The files are not the versions the key names, so they are not kept under it.
         assert outputs["cacheable"] == "false"
 
     def test_a_short_outage_is_waited_out(self, fake, debs):
@@ -377,8 +363,6 @@ class TestInstallOnAMiss:
         assert limited(fake) == [f"120 {download}", "120 sudo apt-get update", f"120 {download}"]
 
     def test_a_call_cut_at_its_limit_is_tried_again(self, fake, debs):
-        # The first try's download and refresh hang; the second's download hangs, then its
-        # refresh and download answer.
         fake.joinpath("hang").write_text("3")
 
         result, outputs = install(fake, debs)
