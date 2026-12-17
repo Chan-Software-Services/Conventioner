@@ -907,6 +907,25 @@ def test_the_branchs_commits_are_checked_by_their_sha(repo, capsys):
     assert f"{GUARDS_NODE} (describes back-end/guards.py)" in out
 
 
+def test_drift_and_trailers_refuse_the_same_commits_of_the_branch(repo, capsys):
+    base_with_guards(repo)
+    first = commit(repo, {}, "one\n" + trailer("back-end/guards.py", "docs/implementation/modules/gone.md"))
+    second = commit(repo, {}, "two\n" + trailer("README.md"))
+    commit(repo, {}, "three\n" + trailer(GUARDS_NODE))
+    _, drift_out = run(capsys, "drift", "--base", "dev")
+    _, trailers_out = run(capsys, "trailers", "--base", "dev")
+    refused = [
+        f"{first}: Verified: back-end/guards.py names no node",
+        f"{first}: Verified: docs/implementation/modules/gone.md names no node",
+        f"{second}: Verified: README.md names no node",
+    ]
+    for prefix in refused:
+        assert prefix in drift_out
+        assert prefix in trailers_out
+    drift_lines = [line for line in drift_out.splitlines() if "names no node" in line]
+    assert drift_lines == [line for line in trailers_out.splitlines() if "names no node" in line]
+
+
 def test_a_branch_whose_trailers_all_name_nodes_passes(repo, capsys):
     base_with_guards(repo)
     commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
