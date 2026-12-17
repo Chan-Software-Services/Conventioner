@@ -587,7 +587,7 @@ class TestACutAfterTheClaim:
 
 
 class TestReadingAClaimTheCutLeftUnfinished:
-    """A reload after a cut reads the link again, and must reach the retry (T948 note 7)."""
+    """A reload after a cut reads the link again, and must reach the retry."""
 
     @pytest.fixture
     def cut(self, organizations):
