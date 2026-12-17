@@ -191,6 +191,18 @@ def test_a_bad_trailer_fails_the_run_after_the_tools_have_run(repo, run):
     assert "nm-lint: FAILED: trailers" in result.stderr
 
 
+def test_a_bad_trailer_fails_a_run_that_has_no_file_to_lint(repo, run):
+    change(repo, {"back-end/README.md": "# Back end\n"})
+    commit_with_trailer(repo, "back-end/README.md")
+
+    result, log = run(repo)
+
+    assert result.returncode == 1
+    assert "no changed front-end, docs, root Markdown or back-end Python file to lint" in result.stdout
+    assert "nm-lint: FAILED: trailers" in result.stderr
+    assert log == []
+
+
 def test_a_branch_changing_nothing_it_lints_lints_nothing(repo, run):
     change(repo, {"back-end/README.md": "# Back end\n", "back-end/data.json": "{}\n"})
 

@@ -866,6 +866,10 @@ def test_every_trailer_that_names_no_node_is_listed_beside_the_one_that_does(rep
     assert "Verified: back-end/guards.py names no node" in out
     assert "Verified: docs/implementation/modules/gone.md names no node" in out
     assert f"Verified: {GUARDS_NODE} names" not in out
+    gone = next(line for line in out.splitlines() if "gone.md" in line)
+    assert "names no tracked file" in gone
+    assert "correct it to the node's path" in gone
+    assert "leave the trailer out" not in gone
 
 
 def test_a_file_no_node_describes_is_told_to_leave_the_trailer_out(repo, capsys, tmp_path):
@@ -901,6 +905,53 @@ def test_the_branchs_commits_are_checked_by_their_sha(repo, capsys):
     assert code == 1
     assert out.splitlines()[0].startswith(f"{bad}: Verified: back-end/guards.py names no node")
     assert f"{GUARDS_NODE} (describes back-end/guards.py)" in out
+
+
+REWORD = "reword the message of each commit named above before the push; a later commit that names the node does not clear it"
+
+
+def test_the_branchs_refusal_says_the_named_commit_must_be_reworded_before_the_push(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert out.splitlines()[-1] == REWORD
+
+
+def test_a_later_commit_naming_the_node_does_not_clear_the_named_commit(repo, capsys):
+    base_with_guards(repo)
+    bad = commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    commit(repo, {}, "read it again\n" + trailer(GUARDS_NODE))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert f"{bad}: Verified: back-end/guards.py names no node" in out
+
+
+def test_a_message_is_not_told_to_reword_a_commit_it_is_not_yet(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: back-end/guards.py\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "reword" not in out
+
+
+def test_drift_and_trailers_refuse_the_same_commits_of_the_branch(repo, capsys):
+    base_with_guards(repo)
+    first = commit(repo, {}, "one\n" + trailer("back-end/guards.py", "docs/implementation/modules/gone.md"))
+    second = commit(repo, {}, "two\n" + trailer("README.md"))
+    commit(repo, {}, "three\n" + trailer(GUARDS_NODE))
+    _, drift_out = run(capsys, "drift", "--base", "dev")
+    _, trailers_out = run(capsys, "trailers", "--base", "dev")
+    refused = [
+        f"{first}: Verified: back-end/guards.py names no node",
+        f"{first}: Verified: docs/implementation/modules/gone.md names no node",
+        f"{second}: Verified: README.md names no node",
+    ]
+    for prefix in refused:
+        assert prefix in drift_out
+        assert prefix in trailers_out
+    drift_lines = [line for line in drift_out.splitlines() if "names no node" in line]
+    assert drift_lines == [line for line in trailers_out.splitlines() if "names no node" in line]
 
 
 def test_a_branch_whose_trailers_all_name_nodes_passes(repo, capsys):
