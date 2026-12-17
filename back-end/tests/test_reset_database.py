@@ -42,7 +42,8 @@ def test_the_invitations_are_cleared():
 
 def test_the_quota_reservations_are_cleared():
     # A reservation names an account, an organization or a market the seed no longer has, and one
-    # kept across a reset would count against the quota of whatever the seed makes next under that key.
+    # kept across a reset would count against the quota of whatever the seed makes next under
+    # that key.
     from usage_limits import QUOTA_RESERVATIONS_COLLECTION
 
     assert QUOTA_RESERVATIONS_COLLECTION in APP_COLLECTIONS
