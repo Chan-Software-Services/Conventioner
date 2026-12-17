@@ -12,6 +12,8 @@ const props = defineProps<{
 const model = defineModel<string>({ required: true });
 
 const organizations = ref<Organization[]>([]);
+/** Whether they have organizations that are not approved, which are not offered. */
+const hasUnapproved = ref(false);
 const loading = ref(true);
 const errorMessage = ref('');
 
@@ -36,7 +38,9 @@ async function loadOrganizations() {
   errorMessage.value = '';
   try {
     // Only an approved organization creates markets (T832): the others are not offered.
-    organizations.value = (await fetchOrganizations()).filter((org) => org.approved);
+    const all = await fetchOrganizations();
+    organizations.value = all.filter((org) => org.approved);
+    hasUnapproved.value = all.length > organizations.value.length;
   } catch (err) {
     errorMessage.value = getApiErrorMessage(err, 'The organizations could not be loaded.');
     organizations.value = [];
@@ -70,6 +74,13 @@ onMounted(() => {
     </select>
     <p v-if="loading" class="org-select-hint">Loading organizations...</p>
     <p v-else-if="errorMessage" class="org-select-error">{{ errorMessage }}</p>
+    <p
+      v-else-if="organizations.length === 0 && hasUnapproved"
+      class="org-select-hint"
+      data-testid="org-select-empty-hint"
+    >
+      Only approved organizations create markets.
+    </p>
     <p
       v-else-if="organizations.length === 0"
       class="org-select-hint"
