@@ -222,19 +222,6 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
         app.test_client().post("/sign-in/after-a-minute")
         assert len(self._on_disk_files(tmp_path, cache)) == live + 2
 
-    def test_the_sweep_waits_until_the_folder_holds_more_than_the_limit(
-        self, tmp_path, monkeypatch
-    ):
-        app = self._on_disk_app(tmp_path, monkeypatch)
-        cache = app.config["SESSION_CACHELIB"]
-        ticks = itertools.count(1000, 61)
-        monkeypatch.setattr("utils.session_storage.monotonic", lambda: next(ticks))
-        self._expire_ten(cache)
-
-        app.test_client().post("/sign-in/the-only-live-one")
-
-        assert len(self._on_disk_files(tmp_path, cache)) == 11
-
     def test_the_sweep_runs_only_above_500_files_not_at_500(self, tmp_path, monkeypatch):
         app = self._on_disk_app(tmp_path, monkeypatch)
         cache = app.config["SESSION_CACHELIB"]

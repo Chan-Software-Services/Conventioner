@@ -48,19 +48,40 @@ test.describe('a sign-out in one test leaves the next signed in', () => {
   });
 });
 
-test("a phone's browser string gets a sign-in of its own", async ({
-  authenticatedPage: desk,
-  browser,
-}) => {
-  const deskCookie = await signedInOnMarkets(desk);
-  const phoneCookie = await withUser(
+test.describe("a phone's browser string gets a sign-in of its own", () => {
+  let deskCookie = '';
+  let phoneCookie = '';
+
+  test('the desk and the phone hold different sessions', async ({
+    authenticatedPage: desk,
     browser,
-    TEST_USER.email,
-    TEST_USER.password,
-    signedInOnMarkets,
-    devices['Pixel 7'],
-  );
-  expect(phoneCookie).not.toBe(deskCookie);
+  }) => {
+    deskCookie = await signedInOnMarkets(desk);
+    phoneCookie = await withUser(
+      browser,
+      TEST_USER.email,
+      TEST_USER.password,
+      signedInOnMarkets,
+      devices['Pixel 7'],
+    );
+    expect(phoneCookie).not.toBe(deskCookie);
+  });
+
+  test('each keeps its own session when they alternate', async ({
+    authenticatedPage: desk,
+    browser,
+  }) => {
+    expect(deskCookie, 'the case before ran in this worker').not.toBe('');
+    expect(await signedInOnMarkets(desk)).toBe(deskCookie);
+    const phone = await withUser(
+      browser,
+      TEST_USER.email,
+      TEST_USER.password,
+      signedInOnMarkets,
+      devices['Pixel 7'],
+    );
+    expect(phone).toBe(phoneCookie);
+  });
 });
 
 test.describe('two people of one account at once share one sign-in', () => {

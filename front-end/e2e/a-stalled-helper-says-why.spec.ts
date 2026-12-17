@@ -70,9 +70,9 @@ const THE_ORGANIZATIONS_READ = /\/api\/organizations$/;
 test('the wait for quiet ends across a reload, though the old page dropped its reads', async ({
   authenticatedPage: page,
 }) => {
-  // The sign-in returns once Markets' reads have answered, so the old page is given a read of its
-  // own, held unanswered; the reload drops it with the old page, and Playwright reports neither its
-  // end nor its failure (T284). The new page's markets read is answered.
+  // Markets is opened and its list shown, so the old page is given a read of its own, held
+  // unanswered; the reload drops it with the old page, and Playwright reports neither its end nor
+  // its failure (T284). The new page's markets read is answered.
   await new MarketsPage(page).goto();
   let heldOne = false;
   let isOut!: () => void;
