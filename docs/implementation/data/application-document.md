@@ -60,6 +60,7 @@ The glossary concepts: [Application](../../business/concepts/application.md) and
 The market foreign key is `market_id`, NOT `marketId`.
 A writer that stored the market reference under any other key would silently disable [the application form lock](../../business/rules/the-form-locks-at-the-first-application.md): the count it reads (`count_applications_for_market`) would just return 0.
 The organizer's and the applicant's views camel-case an application on the way out; the stored document never is.
+A read strips the `_id` Mongo adds, which is not part of the contract this module owns and which a caller that saw it could depend on.
 
 ## The fields that matter
 
@@ -87,6 +88,9 @@ A vendor's names are answers in `form_data` too; `vendor_names_for_market` reads
 A vendor's business name is the built-in essential answer `essential_business_name` ([ADR 0042](../../adr/0042-every-form-asks-a-built-in-business-name.md)), the one essential answer stored only when given: stripped, and no key at all for a blank answer or one that is exactly a none word ("N/A", "none", `NONE_WORDS`), so an application written before it existed reads unchanged on the same answers; an organizer's update of it left blank, or to a none word, is `""` under `answer_updates`, and `EssentialFields.business_name` reads an absent key and `""` alike as none.
 A market whose form asked one as a short text question of its own has those answers, and each update of them, moved to the built-in key by the operator's [`migrate_business_name.py`](../../../back-end/migrations/migrate_business_name.py), which writes no status, verdict or `updated_at` ([moving a market's business name question](../../OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field)).
 Every map from address to answers (`_answers_by_address`) reads a vendor holding a main and a waitlist application by the main one's answers, whichever the query returns last, so their name, the search's terms, the public map's answers and the answers their price group is read from (`vendor_answers_for_market`) never come from the waitlist application.
+Those maps are keyed by the lowercased address, the form every other reader matches on (`record_attendance` normalizes, the importer lowercases on the way in), so a map keyed otherwise would miss the vendor whose form capitalized theirs.
+What a search on the results finds a vendor by (`vendor_search_terms_for_market`, over the vendors placed) is their chosen name, the name on their identification, their business name, then their short answers to the form's text and email questions (`SEARCHED_ANSWER_TYPES`), in the form's order: a choice, a number or a date is shared by many and finds nobody.
+An answer longer than 80 characters (`SEARCHED_ANSWER_LENGTH`) is left out, since a paragraph such as "what do you sell" would find every vendor who mentions a word, not the one the organizer looks for.
 
 Form field keys are held to `^[a-z0-9_]+$` (`FORM_FIELD_KEY_PATTERN` in `datatypes.py`) because they become keys inside `form_data`, where a dot or a leading `$` cannot be addressed by Mongo update operators.
 
@@ -214,7 +218,7 @@ The stored `status` stays served beside it, for the labels; `review.state` is wh
 
 ```ts
 interface ApplicationReview {
-  state: 'open' | 'follow_up' | 'approved' | 'rejected'; // State.served
+  state: "open" | "follow_up" | "approved" | "rejected"; // State.served
   undecided: boolean; // open or follow_up: no verdict yet
   share: string[]; // whose share it is in, reviewer first; [] with no reviewers chosen
   waiting: boolean; // what a deal reaching it would move
@@ -317,6 +321,9 @@ Creating one is a read-then-insert on a public endpoint, so two concurrent saves
 `arrive()` and `add()` (in `application_status.py`, since the document they create holds the review state) are one conditional upsert against that index: `arrive` returns the winner's document when it loses the race, and `add` answers None, so adding never writes over an application; an applicant's first valid save creates theirs through `arrive` ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md)), and so does an import row.
 Both go through `_upsert`, which refuses a new application with `MarketFull`, a 409, once the market holds 2,000, while an application already held still saves ([usage limits](../modules/usage-limits.md)).
 `app.py` builds the index at boot and refuses to start when it cannot (`verify_application_indexes`); the likeliest cause is duplicates already stored, which the refusal names by application id, never by address, and which have to be merged by hand ([Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot)).
+A build that fails raises, and the caller fails with it: the index is the whole guarantee, not a decoration on one the code keeps anyway, and serving without it would leave `arrive` and `add` a read-then-insert with nothing behind it, which is what the market-key migration and the public-endpoint configuration refuse for the same reason: an unknown state is not a safe one.
+The driver's message is neither repeated nor kept as the cause, since a duplicate-key error quotes the applicant's address.
+The build is lazy rather than at import, since it is a network call and tooling and tests import the module without reaching the database.
 The index's `market_id` prefix serves every read of a market's applications; `id` is a [lookup index](lookup-indexes.md).
 
 [`migrations/create_applications_collection.py`](../../../back-end/migrations/create_applications_collection.py) creates the collection, a `market_id` index and the identity index on an older deployed database, and with `--dry-run` names any applicant holding two applications.

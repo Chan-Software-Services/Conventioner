@@ -1,16 +1,5 @@
 {
   "files": {
-    "back-end/account_secrets.py": 128,
-    "back-end/api/added_vendors.py": 27,
-    "back-end/api/applicant_auth.py": 236,
-    "back-end/api/applicants.py": 361,
-    "back-end/api/applications.py": 182,
-    "back-end/api/attendance.py": 209,
-    "back-end/api/discord_connection.py": 225,
-    "back-end/api/door.py": 70,
-    "back-end/api/floorplans.py": 64,
-    "back-end/api/floorplans_access.py": 31,
-    "back-end/api/floorplans_placement.py": 92,
     "back-end/api/floorplans_save.py": 105,
     "back-end/api/floorplans_templates.py": 74,
     "back-end/api/invitees.py": 24,
