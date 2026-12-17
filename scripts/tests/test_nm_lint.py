@@ -50,6 +50,7 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "nm-lint.sh", root / "scripts")
+    shutil.copy(REPO / "scripts" / "knowledge_graph.py", root / "scripts")
     (root / ".nvmrc").write_text(PINNED + "\n")
     (root / "front-end" / "src").mkdir(parents=True)
     (root / "front-end" / "src" / "old.ts").write_text("export const a = 1;\n")
@@ -119,6 +120,47 @@ def change(root, files, commit=True):
     if commit:
         git(root, "add", ".")
         git(root, "commit", "-q", "--no-verify", "-m", "feat: change")
+
+
+NODE = "docs/implementation/modules/app.md"
+NODE_TEXT = "---\nlayer: implementation\nkind: module\ndescribes:\n  - back-end/app.py\n---\n\n# App\n"
+
+
+def commit_with_trailer(root, path):
+    git(root, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"docs: read it\n\nVerified: {path}")
+
+
+def test_a_trailer_naming_a_code_file_fails_the_run_and_names_the_node_to_name(repo, run):
+    change(repo, {NODE: NODE_TEXT})
+    commit_with_trailer(repo, "back-end/app.py")
+
+    result, _ = run(repo)
+
+    assert result.returncode == 1
+    assert f"the node that describes it: {NODE} (describes back-end/app.py)" in result.stdout
+    assert "nm-lint: FAILED: trailers" in result.stderr
+
+
+def test_a_trailer_naming_a_node_leaves_the_run_as_it_was(repo, run):
+    change(repo, {NODE: NODE_TEXT})
+    commit_with_trailer(repo, NODE)
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert "no changed front-end, docs, root Markdown or back-end Python file to lint" not in result.stdout
+    assert len(log) == 1  # the docs file: prettier
+
+
+def test_a_bad_trailer_fails_the_run_after_the_tools_have_run(repo, run):
+    change(repo, {"front-end/src/new.ts": "export const b = 2;\n"})
+    commit_with_trailer(repo, "front-end/src/new.ts")
+
+    result, log = run(repo)
+
+    assert result.returncode == 1
+    assert any(line.startswith("prettier ") for line in log)
+    assert "nm-lint: FAILED: trailers" in result.stderr
 
 
 def test_a_branch_changing_nothing_it_lints_lints_nothing(repo, run):
