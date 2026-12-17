@@ -98,6 +98,7 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
   A code whose account is gone, or no longer holds the login id it was allowed under (a password reset or Sign out everywhere in between), is `invalid_grant` too, and makes no connection.
   It answers `{access_token, token_type: "Bearer", expires_in, refresh_token, scope}`; the refresh token is there only when `offline_access` was granted.
 - `refresh_token` rotates the token: the old one is marked `rotated_at` in one conditional write and a new pair is issued, so of two refreshes of one token one rotates and the other is refused.
+  The rotating one answers its pair only when the connection outlives the pair's issue; a replay that ends the connection first makes it `invalid_grant` too, with no token left ([the step below](#the-code-is-exchanged-for-a-connection)).
   A rotated token presented again ends the whole connection, and a token of another client or past its life is `invalid_grant`.
 
 **Both grants issue their tokens through one step, `store._issue_pair`, which confirms the connection after its inserts.**
