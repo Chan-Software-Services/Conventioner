@@ -1,48 +1,4 @@
 #!/usr/bin/env python3
-"""The test map (T349): which app modules and back-end endpoints each E2E spec file reaches, and
-which back-end functions each endpoint runs. CI's `test-map` job writes it on the nightly Test run
-on `dev`'s tip, or one started by hand, when that commit has no map yet;
-`docs/implementation/testing/the-test-map.md` says what it is for.
-
-    test_map.py endpoints --out <endpoints.json> [-- <pytest arguments, in place of tests/>]
-    test_map.py build --commit <sha> --endpoints <endpoints.json> --shards <dir> --out <test-map.json>
-                      [--shards-expected <n>]
-
-`endpoints` runs the back end's pytest suite once under coverage.py, with branch coverage of the
-back end's own code (not its tests), and back-end/tests/test_map_plugin.py loaded, which names the
-coverage context `<test>|<METHOD> <rule>` while the app handles a request. It writes the app's URL
-rules and, for each endpoint, the functions its requests ran, by file:
-
-    {"rules": [[rule, [methods]], ...], "endpoints": {"METHOD rule": {file: [functions]}}}
-
-A function is its qualified name in the file (`outer.inner`, `Class.method`), the innermost one
-whose body holds the covered line; a line outside every body is left out (`endpoint_bridge` says
-why). It exits 1 when the suite failed, writing nothing.
-
-`build` reads each shard's directory under `--shards` (`test-map-shard-<n>/`, as
-`gh run download` or `actions/download-artifact` lays them out), each holding the shard's
-records, every `*.jsonl` of it (front-end/e2e/helpers/testMap.ts: `records-<worker>.jsonl`, one
-line a test, with its spec file, its window on the wall clock and the requests its pages and its
-Node helpers made, and a `"between"` line for what a worker called between two of its tests; a
-shard recorded before that, one `records.jsonl`), and `backend.log`
-(`docker compose logs --timestamps` of the back end). Each spec's endpoints are its tests'
-recorded `/api/` calls, each path matched to a Flask rule of `endpoints.json`, so `/markets/<id>`
-is one endpoint whatever the id. It writes:
-
-    {"commit": sha, "specs": {spec: {"modules": [paths], "endpoints": ["METHOD rule"]}},
-     "endpoints": {"METHOD rule": {file: [functions]}},
-     "unclaimed": {shard: {"lines": n, "endpoints": {"METHOD rule": n}} or null}}
-
-where a module is the repository path of a file under front-end/src/ a page of the spec loaded.
-`unclaimed` is the audit of each shard's log: the request lines inside some test's window whose
-endpoint no record whose window holds them recorded, a test's or a worker's between its tests,
-which a way of reaching the back end the recorder does not see would leave; a line outside every
-test's window (the global setup, the seed) is left out, and a shard with no log is null. It
-prints each shard's count and its five endpoints with the most lines. It refuses, writing
-nothing, a shard with no test's record, or fewer shards than `--shards-expected`.
-
-Exit codes: 0 written, 1 refused or the suite failed, 2 a usage error.
-"""
 import argparse
 import ast
 import bisect
@@ -61,32 +17,26 @@ from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 ROOT = Path(__file__).resolve().parents[1]
 BACK_END = ROOT / "back-end"
 
+DESCRIPTION = """The test map (T349): which app modules and back-end endpoints each E2E spec file reaches, and
+which back-end functions each endpoint runs. CI's `test-map` job writes it on the nightly Test run
+on `dev`'s tip, or one started by hand, when that commit has no map yet;
+`docs/implementation/testing/the-test-map.md` says what it is for."""
+
 Span = Tuple[int, int, str]
 
 
 class Shard(NamedTuple):
-    """One shard's directory as the build reads it."""
-
     name: str
     records: Sequence[dict]
-    # The back end's log, line by line; None when the shard saved none.
     log: Optional[Sequence[str]]
 
 
 def counted(count: float, noun: str) -> str:
-    """A count and its noun, in the singular for one; a float reads without a needless point, 1.0
-    as "1"."""
     shown = f"{count:g}" if isinstance(count, float) else str(count)
     return f"{shown} {noun}" + ("" if count == 1 else "s")
 
 
 def function_spans(source: str, bodies: bool = False) -> List[Span]:
-    """(first line, last line, qualified name) of every function and method.
-
-    A span is the whole definition, decorators included, which is what a change to the source
-    touches; with `bodies`, only the lines that run when the function is called, from its first
-    statement on, since the decorators and the `def` line run where the function is defined.
-    """
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -110,7 +60,6 @@ def function_spans(source: str, bodies: bool = False) -> List[Span]:
 
 
 def function_at(spans: Sequence[Span], line: int) -> str:
-    """The innermost function holding the line, or `<module>`."""
     best: Optional[Span] = None
     for span in spans:
         if span[0] <= line <= span[1] and (best is None or span[0] >= best[0]):
@@ -122,14 +71,11 @@ VARIABLE = re.compile(r"<(?:([a-zA-Z_][a-zA-Z0-9_]*)(?:\([^)]*\))?:)?[a-zA-Z_][a
 
 
 class Rules:
-    """The app's URL rules, matched as werkzeug matches them: a fixed segment wins over a variable."""
-
     def __init__(self, rules: Sequence[Sequence]):
         self._rules = []
         for rule, methods in rules:
             pattern, fixed = self._compile(rule)
             self._rules.append((pattern, fixed, rule, frozenset(methods)))
-        # The most fixed segments first, so `/markets/new` is tried before `/markets/<id>`.
         self._rules.sort(key=lambda r: -r[1])
 
     @staticmethod
@@ -152,8 +98,6 @@ class Rules:
         return None
 
 
-# `docker compose logs --timestamps`, with or without compose's `<service>  | ` prefix, of a
-# werkzeug request line, whose request may be wrapped in colour codes.
 REQUEST_LINE = re.compile(
     r"^(?:\S+\s+\|\s)?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)\s.*?INFO:werkzeug:.*?"
     r'"(?:\x1b\[[0-9;]*m)*([A-Z]+) (\S+) HTTP/[0-9.]+(?:\x1b\[[0-9;]*m)*"'
@@ -161,7 +105,6 @@ REQUEST_LINE = re.compile(
 
 
 def docker_time(stamp: str) -> int:
-    """A Docker log timestamp (RFC 3339, UTC, up to nanoseconds) as wall-clock milliseconds."""
     main, _, fraction = stamp.rstrip("Z").partition(".")
     when = datetime.datetime.strptime(main, "%Y-%m-%dT%H:%M:%S").replace(
         tzinfo=datetime.timezone.utc
@@ -170,7 +113,6 @@ def docker_time(stamp: str) -> int:
 
 
 def log_requests(lines: Iterable[str]) -> Iterable[Tuple[int, str, str]]:
-    """(milliseconds, method, path without its query) of each request line of a back-end log."""
     for line in lines:
         m = REQUEST_LINE.match(line)
         if m:
@@ -178,12 +120,10 @@ def log_requests(lines: Iterable[str]) -> Iterable[Tuple[int, str, str]]:
 
 
 def is_test(record: dict) -> bool:
-    """Whether a record is a test's, not a worker's between two of its tests."""
     return not record.get("between")
 
 
 def recorded_endpoint(request: str, rules: Rules) -> Optional[str]:
-    """The endpoint of a recorded `/api/` call (`GET /api/markets/m-1`), or None."""
     method, _, path = request.rpartition(" ")
     if method and path.startswith("/api/"):
         return rules.match(method, path[len("/api") :])
@@ -191,13 +131,11 @@ def recorded_endpoint(request: str, rules: Rules) -> Optional[str]:
 
 
 def spec_maps(shards: Iterable[Shard], rules: Rules) -> Dict[str, Dict[str, List[str]]]:
-    """Each spec's modules and endpoints, from its tests' records alone."""
     modules: Dict[str, set] = defaultdict(set)
     endpoints: Dict[str, set] = defaultdict(set)
     for shard in shards:
         for t in filter(is_test, shard.records):
             spec = t["spec"]
-            # Every recorded spec is in the map, whatever it reached.
             modules.setdefault(spec, set())
             endpoints.setdefault(spec, set())
             for request in t["requests"]:
@@ -214,13 +152,6 @@ def spec_maps(shards: Iterable[Shard], rules: Rules) -> Dict[str, Dict[str, List
 
 
 def audit(shard: Shard, rules: Rules) -> Optional[dict]:
-    """The request lines of a shard's log that no test recorded, or None with no log.
-
-    A line counts when some test's window holds it and no record whose window holds it recorded
-    its endpoint: at two workers two tests' windows can hold one line, or one test's and the other
-    worker's between two of its tests (a `beforeAll` seeding), and any of them claims it. A line
-    outside every test's window, or whose path no rule has, is left out.
-    """
     if shard.log is None:
         return None
     windows = sorted(
@@ -243,7 +174,6 @@ def audit(shard: Shard, rules: Rules) -> Optional[dict]:
 
 
 def audit_line(name: str, found: Optional[dict]) -> str:
-    """The build's line for a shard's audit: its count and its five endpoints with the most."""
     if found is None:
         return f"{name}: no back-end log"
     line = f"{name}: {counted(found['lines'], 'request line')} no test recorded"
@@ -254,14 +184,6 @@ def audit_line(name: str, found: Optional[dict]) -> str:
 
 
 def endpoint_bridge(data_file: Path, back_end: Path) -> Dict[str, Dict[str, List[str]]]:
-    """For each `<test>|<endpoint>` context of a coverage data file, the functions it ran, by file.
-
-    Reads coverage.py's own SQLite tables (`file`, `context`, `arc`), which the dev lock's version
-    pins; a covered line is either end of an arc, the negative ends being a code object's entry
-    and exit. A line is laid against the functions' bodies, and a line outside every body is left
-    out: it ran where a module or a function was defined, which happens inside a request only when
-    that request is the first to import the module, an accident of the suite's order.
-    """
     con = sqlite3.connect(str(data_file))
     try:
         files = dict(con.execute("select id, path from file"))
@@ -393,7 +315,7 @@ def run_build(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     sub = parser.add_subparsers(dest="command", required=True)
     endpoints = sub.add_parser("endpoints", help="the pytest pass: each endpoint's functions")
     endpoints.add_argument("--out", type=Path, required=True)

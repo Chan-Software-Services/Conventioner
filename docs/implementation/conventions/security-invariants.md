@@ -193,6 +193,15 @@ A name counts when it stands in a person's-name column of a row that gives an em
 The exports are read into memory at each run: nothing derived from them is written or printed, and a finding names the file and line with at most a masked hint (`j***@g***.com`, `***-***-**19`), never the value.
 The gate and CI have no exports, so there this rule judges shapes only; the exact values are the hooks' work, on the machine that has them.
 
+The checker's constants carry the rules above.
+The fixture domains and top-level names are those RFC 2606 and RFC 6761 reserve for documentation and tests; the fictional numbers are 555-0100 to 555-0199, reserved for fiction in every area code, so the rest of the 555 exchange, which can be assigned, is judged like any other number.
+`NOT_A_DOMAIN` keeps asset and source names that read like an address (`logo@2x.png`) from being judged one, and every extension in it must not be a delegated top-level domain, so check IANA's root-zone list before one is added.
+`DIGIT_RUN` is any run that may spell a phone number however it is punctuated, and is only compared with the exports' numbers.
+`package-lock.json` is unread because it quotes package authors' addresses and hashes, never anyone's details.
+A zip is read up to 256 MiB unpacked, far beyond any export and short of what a zip bomb unpacks to.
+A file is binary as git reads it, a NUL in its first 8000 bytes (`BINARY_SNIFF`), and the checker decodes git's output line by line, so a file saved in Windows-1252 reads whole beside the UTF-8 ones; its `git log` separates a commit's fields by NUL, which a file holding one would make git read as binary and a message cannot hold.
+The checker exits 1 on a finding and 2 when git fails, or on a usage error, which prints its usage, and it uses the standard library only, on Python 3.8 or later.
+
 **No line copies a real form's questions.**
 Where `.scratch/examples/` holds real exports, the checker also holds each export's header row in memory: every run of eight consecutive words of a header cell, and every link and social handle a header cell holds.
 It fails a line or a commit message holding eight of a question's words in their order, however it cases, spaces or punctuates them (words are taken as the real names are, below), or one of those links or handles: the finding reads `words copied from a real export's questions in .scratch/examples/`, never the words.
@@ -213,7 +222,7 @@ A generic word of a listed name is not listed alone, so a project id or a time z
 Run it and type the name at it, never on a command line or in a file, so listing a name never publishes it.
 On a commit, a push or a range, only added lines count, and a merge answers only for the lines new to every parent.
 `python3 scripts/real_data_check.py tree [REV]` judges every line of every file a revision's tree holds (`HEAD` by default) with every rule, the exemptions above applied, so a name listed after a file was committed is found wherever it still stands; the gate and CI run it after the commits, and a file staged but not committed is the hooks' to judge.
-A spreadsheet is read for its text whatever git makes of it, since that is what an export is: an `.xlsx`, `.xlsm` or `.ods` for its cells and shared strings, a `.csv` or `.tsv` in UTF-8, UTF-16 or Windows-1252 with its delimiter found from its first record (a comma, the semicolon a European-locale Excel saves, a tab or a pipe; a `.tsv` is always split on a tab), and each of these inside a `.zip`, which is what Google Forms' "Download responses" saves.
+A spreadsheet is read for its text whatever git makes of it, since that is what an export is: an `.xlsx`, `.xlsm` or `.ods` for its cells and shared strings, a `.csv` or `.tsv` in UTF-8, UTF-16 or Windows-1252 with its delimiter found from its first record (a comma, the semicolon a European-locale Excel saves, a tab or a pipe; a `.tsv` is always split on a tab; a tie keeps the comma; Windows-1252 is what legacy Excel saves a CSV in, and read as UTF-8 it would split an accented name in two at the letter it could not read; UTF-16 with or without its BOM is what Excel saves as "Unicode text"), an Excel string being its runs without the phonetic guide some locales add and a workbook's shared strings no cell refers to still text it holds, and each of these inside a `.zip`, which is what Google Forms' "Download responses" saves.
 The exports are read the same way, a zipped one included.
 A spreadsheet or archive it cannot read (`.xls`, `.xlsb`, `.numbers`, `.et`, `.sxc`, a `.gz`, `.7z`, `.rar`, `.tar` and the like, or a broken workbook or zip) is refused outright, except under `back-end/tests/test_data/` and `back-end/tests/fixtures/`.
 It reads no other binary file, and not `package-lock.json`.

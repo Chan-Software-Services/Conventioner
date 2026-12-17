@@ -1,73 +1,4 @@
 #!/usr/bin/env python3
-"""The E2E spec files a change reaches, by the test map (T349), run in order up to a cap of CI
-minutes; CI's run of a pull request into `dev` is the map's selection, uncapped, or the whole
-suite on any doubt, and the merge queue's run is whole.
-
-    python3 scripts/affected-specs.py --run  [options] [-- <playwright arguments>]
-    python3 scripts/affected-specs.py --list [options] [--json]
-    python3 scripts/affected-specs.py ci [options] --max-shards <n> [--github]
-    python3 scripts/affected-specs.py audit [options] [--queue] [--github] <playwright json report>...
-
-From the worktree root, on the worktree's stack (`team-stack up`, `team-stack seed`, and
-`eval "$(~/agent-team/bin/team-stack env)"`, so Playwright reaches it). The change is the diff from
-the merge-base with `origin/dev` to the worktree, uncommitted and untracked files included
-(`--base` and `--head` name two commits instead, for `--list`, `ci` and `audit`). The map is the
-newest `test-map` artifact of a run on `dev`, which the nightly Test run makes on `dev`'s tip (or
-one started by hand, `gh workflow run test.yml --ref dev`), so up to a day behind `dev`; it is
-downloaded once a run to `.stack-logs/test-map/<run id>/` beside that run's shard results (`--map`
-and `--results` name files instead). A spec is chosen:
-
-1. when the change edits it, or a file it imports, transitively, or deletes a file it imported at
-   the base (scores 1);
-2. when its pages loaded a changed file under `front-end/src/` (scores 1 / the specs that did); a
-   `.ts` or `.vue` file there that reads the same at both sides with its comments out, by `Words`,
-   reaches no spec by any rule;
-3. when it called an endpoint whose requests ran a changed back-end function, found by the
-   hunk's lines on either side, so a deleted function by its old name (scores 1 / the specs that
-   reach it); a line that runs nothing (blank, a comment, a docstring's text) names none, and a
-   change outside any function, or in one the map does not know, counts for every function of its
-   file, choosing the specs that reach the file and scoring nothing;
-4. every spec, when the change edits a file the whole suite stands on, or the E2E run's own
-   machinery: the Test workflow, `.github/workflows/test.yml`, a file under `.github/actions/`,
-   the shard dealer, `front-end/scripts/e2e-shards.ts`, and its `e2e-shard-timings.json`, this
-   script and `scripts/test_map.py`, `scripts/chromium-packages.sh` and `scripts/image-tags.sh`,
-   and `.nvmrc`, the Node every shard runs on (`RUN_EVERY_SPEC`);
-5. every spec, scoring nothing, when the change edits a file under `front-end/` or `back-end/` no
-   rule places: not a spec, not imported by one at the head or the base, in no spec's modules and
-   no endpoint's files (a stylesheet Vite inlines, a module no endpoint ran, a config no rule
-   reads); docs, Markdown, the suites that are not E2E and their configs, the lint and format
-   configs, the front end's scripts that check the build or write DESIGN.md, or that nothing in
-   CI runs, the back end's deploy config, `back-end/vercel.json`, the advisory scan's lock,
-   `back-end/requirements-audit.in` and its `.txt`, and the migrations, `back-end/migrations/`
-   (`DRIVES_NO_SPEC`), choose nothing, and so does a file the change deletes no rule places, since
-   what read it changes with it and is placed on its own.
-
-The chosen specs run by score, the shorter first on a tie, until the next would pass the cap
-(`--minutes`, 30 by default) of CI minutes, by the map's run's shard results, then
-`front-end/scripts/e2e-shard-timings.json`, then the median of those; a spec the change edits runs
-whatever the cap. With no map at all (no `gh`, offline, none made yet) it says so and chooses by
-rule 1 alone, which is what Playwright's own `--only-changed` chooses.
-`ci` decides what a pull request's E2E run runs, and prints it as one JSON object on stdout: the
-specs the map names for the diff, with no cap, but for those the head lacks (`scope` `named`,
-their `specs`, and the `shards` they take by their `minutes` of the `suite_minutes`, 0 for none
-and never more than `--max-shards`, a whole run's); or the whole suite (`scope` `whole`, `shards`
-`--max-shards`), when there is no map, GitHub did not answer, the newest map is more than 7 days
-old (`MAP_MAX_AGE_DAYS`), the change names every spec, or a named spec's name holds a character
-the run cannot pass on (`SPEC_NAME`). `why` says which, `map` where the map came from, and
-`--github` also writes the decision to the run's summary.
-`audit`, which CI's `e2e` job runs on a pull request, names each spec that failed in the reports
-as ran (the selection runs it), left to CI (it chose it past the cap) or missed (it did not
-choose it); `--github` also writes them to the run's summary and, when there is a map, each miss
-as a warning annotation. With `--queue`, for a merge queue's trial commit and the commit it was
-built on (`--base HEAD^1 --head HEAD`), it judges each failed spec instead by what `ci` decides for
-that diff, with no cap (it takes no `--minutes`): ran on the pull request (named), the pull request
-ran the whole suite, or left out by the pull request's run, which `--github` also writes as a
-warning annotation.
-`docs/implementation/testing/the-test-map.md` says what the map holds.
-
-Exit codes: Playwright's with `--run`, 0 with nothing to run, `--list`, `ci` (whatever it
-decides) or `audit` (whatever it finds, or when it cannot audit), 2 a usage error.
-"""
 import argparse
 import ast
 import io
@@ -89,25 +20,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_map import counted, function_at, function_spans  # noqa: E402
 
+DESCRIPTION = """The E2E spec files a change reaches, by the test map (T349), run in order up to a cap of CI
+minutes; CI's run of a pull request into `dev` is the map's selection, uncapped, or the whole
+suite on any doubt, and the merge queue's run is whole."""
+
 E2E = "front-end/e2e/"
 SRC = "front-end/src/"
 TIMINGS = "front-end/scripts/e2e-shard-timings.json"
 CACHE = ".stack-logs/test-map"
 CAP_MINUTES = 30.0
-# A spec with no timing anywhere: a minute.
 UNTIMED_SECONDS = 60.0
-# CI's pull request run reads no older map: a nightly run that made none for a week is a fault.
 MAP_MAX_AGE_DAYS = 7
-# The spec names CI's run passes on, to its shards' filters and its jobs' outputs.
 SPEC_NAME = re.compile(r"[A-Za-z0-9._+/-]+\.spec\.ts")
 
-# What every spec stands on: the fixtures every test is made from, the setup and config of the
-# run, the front end's build and dependencies, and the stack and data every spec runs against:
-# every back-end lock but the advisory scan's, which no stack installs. And the E2E run's own
-# machinery, so a change to it runs the whole suite: the Test workflow and its shared actions, the
-# shard dealer and its timings, this selection and the map's builder, the scripts that give a
-# runner its browser's packages and a stack its image tags, and `.nvmrc`, the Node every shard
-# installs to run the dealer and Playwright.
 RUN_EVERY_SPEC = re.compile(
     r"^(?:front-end/(?:e2e/fixtures\.ts|e2e/global-setup\.ts|playwright\.config\.ts"
     r"|package-lock\.json|vite\.config\.ts|index\.html"
@@ -118,11 +43,6 @@ RUN_EVERY_SPEC = re.compile(
     r"|\.github/(?:workflows/test\.yml|actions/.+)|\.nvmrc)$"
 )
 
-# The changed files that drive no spec, wherever the map places them: the docs, Markdown, the
-# suites the E2E run does not run and their configs, the lint and format configs, the front end's
-# scripts that check the build or write DESIGN.md (or that nothing in CI runs), the back end's
-# deploy config, the advisory scan's lock, which only CI's python-advisories job installs, and the
-# migrations, which an operator runs by hand, none of which the stack or a page reads.
 DRIVES_NO_SPEC = re.compile(
     r"^(?:docs/|back-end/tests/|back-end/migrations/|front-end/src/__tests__/|scripts/tests/)"
     r"|\.md$|\.test\.ts$"
@@ -134,7 +54,6 @@ DRIVES_NO_SPEC = re.compile(
     r"|^back-end/(?:pytest\.ini|vercel\.json|requirements-audit\.(?:in|txt))$"
 )
 
-# `import ... from '<x>'`, `export ... from '<x>'`, `import '<x>'` and `import('<x>')`.
 IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"\n]+)['"]""")
 
 
@@ -148,14 +67,10 @@ def git(root: Path, *args: str) -> str:
 
 
 def git_names(root: Path, command: str, *args: str) -> List[str]:
-    """The paths a git command lists, each as it is: without `-z` git quotes a name it finds
-    unusual, such as one outside ASCII or holding a quote."""
     return git(root, command, "-z", *args).split("\0")[:-1]
 
 
 class Tree:
-    """The files at one side of the diff: a commit's, or the worktree's when `rev` is None."""
-
     def __init__(self, root: Path, rev: Optional[str]):
         self.root, self.rev = root, rev
         self._cache: Dict[str, Optional[str]] = {}
@@ -166,8 +81,6 @@ class Tree:
                 file = self.root / path
                 self._cache[path] = file.read_text(errors="replace") if file.is_file() else None
             else:
-                # `cat-file blob` reads a file alone: `git show` of a directory prints its listing
-                # and succeeds, so `./fixtures` would name `e2e/fixtures/` over `fixtures.ts`.
                 done = subprocess.run(
                     ["git", "-C", str(self.root), "cat-file", "blob", f"{self.rev}:{path}"],
                     capture_output=True,
@@ -194,30 +107,18 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def header_path(line: str) -> Optional[str]:
-    """The path on a diff's `---` or `+++` line; None for no file, and for a name git quotes
-    there (one holding a quote, a backslash or a control character), which the listings of names
-    give as it is, so its change has no lines and counts whole."""
     if line[4:] == "/dev/null" or line[4:].startswith('"'):
         return None
-    # Git ends a name that holds a space with a tab.
     return line[6:].removesuffix("\t")
 
 
 def changed_lines(root: Path, base: str, head: Optional[str]) -> Dict[str, Tuple[Set[int], Set[int]]]:
-    """{path: (head lines changed, base lines changed)} from `base` to `head` or the worktree.
-
-    Only lines a hunk has on each side: a deletion has none on the head side and an addition none
-    on the base side, so a deleted function is named by the base's lines alone. An untracked file
-    is all head lines.
-    """
     options = ["-c", "core.quotePath=false", "diff", "-U0", "--no-renames", "--no-ext-diff",
                "--no-color", "--src-prefix=a/", "--dst-prefix=b/"]  # fmt: skip
     sides = [base] + ([head] if head else [])
     out: Dict[str, Tuple[Set[int], Set[int]]] = defaultdict(lambda: (set(), set()))
     old: Optional[str] = None
     path: Optional[str] = None
-    # A file's `---` and `+++` lines stand between its `diff --git` line and its first hunk; further
-    # down, a changed line that starts `-- ` or `++ ` reads like one.
     in_header = False
     for line in git(root, *options, *sides, "--").split("\n"):
         if line.startswith("diff --git "):
@@ -235,7 +136,6 @@ def changed_lines(root: Path, base: str, head: Optional[str]) -> Dict[str, Tuple
             start, count = int(m.group(3)), int(m.group(4) or 1)
             out[path][0].update(range(start, start + count))
             out[path][1].update(range(ostart, ostart + ocount))
-    # A change with no hunk (a binary file, a change of mode) is a path with no lines.
     for name in git_names(root, "diff", "--name-only", "--no-renames", *sides, "--"):
         out[name]
     if head is None:
@@ -253,12 +153,6 @@ QUIET_TOKENS = {
 
 
 def python_words(source: str) -> Optional[Tuple[Set[int], List[Tuple[int, int]]]]:
-    """(the lines that hold something that runs, the first and last line of each docstring) of a
-    Python file, or None when it does not parse.
-
-    A docstring is the string that opens a module, class or function body. A line runs nothing
-    when it is blank, a comment, or the text of a docstring alone: a `#` inside any other string,
-    or code on a docstring's own line, such as a `def` or a `;`, runs."""
     try:
         tree = ast.parse(source)
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -266,8 +160,7 @@ def python_words(source: str) -> Optional[Tuple[Set[int], List[Tuple[int, int]]]
         return None
     text = source.split("\n")
 
-    def column(line: int, offset: int) -> int:
-        # ast counts a column in UTF-8 bytes, tokenize in characters.
+    def character_column(line: int, offset: int) -> int:
         return len(text[line - 1].encode()[:offset].decode(errors="replace"))
 
     docstrings: List[Tuple[Tuple[int, int], Tuple[int, int]]] = []
@@ -281,8 +174,8 @@ def python_words(source: str) -> Optional[Tuple[Set[int], List[Tuple[int, int]]]
                 and first.end_lineno is not None
                 and first.end_col_offset is not None
             ):
-                start = (first.lineno, column(first.lineno, first.col_offset))
-                end = (first.end_lineno, column(first.end_lineno, first.end_col_offset))
+                start = (first.lineno, character_column(first.lineno, first.col_offset))
+                end = (first.end_lineno, character_column(first.end_lineno, first.end_col_offset))
                 docstrings.append((start, end))
     runs: Set[int] = set()
     for token in tokens:
@@ -299,18 +192,10 @@ def line_count(source: str) -> int:
 
 
 def changed_functions(path: str, lines: Tuple[Set[int], Set[int]], head: Tree, base: Tree) -> Set[str]:
-    """The functions a change to a Python file touches, by the qualified names the map uses, or
-    `<module>` for a line outside every function (or a file whose change has no lines, such as a
-    change of mode).
-
-    A line that runs nothing (blank, a comment, a docstring's text) names none, unless the change
-    moves a docstring's quotes over a line it leaves that ran on the other side; when either side
-    does not parse, a blank or `#` line on both sides names none, and every other line counts."""
     if not lines[0] and not lines[1]:
         return {"<module>"}
     sources = (head.read(path) or "", base.read(path) or "")
     words = [python_words(source) for source in sources]
-    # The lines the change leaves, side by side: the diff keeps them in order.
     left = [
         [n for n in range(1, line_count(source) + 1) if n not in side]
         for source, side in zip(sources, lines)
@@ -331,7 +216,6 @@ def changed_functions(path: str, lines: Tuple[Set[int], Set[int]], head: Tree, b
         runs, docstrings = read
 
         def ran_across(line: int) -> bool:
-            # A line the change leaves that runs on the other side, or one it cannot match there.
             match = across[at].get(line)
             return match is None or match in other[0]
 
@@ -346,10 +230,9 @@ def changed_functions(path: str, lines: Tuple[Set[int], Set[int]], head: Tree, b
 
 
 class Unread(Exception):
-    """A script or template the scanner cannot be sure of, so its change counts whole."""
+    pass
 
 
-# The words after which a `/` opens a regex, not a division.
 BEFORE_REGEX = {
     "return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "do",
     "else", "yield", "await",
@@ -360,41 +243,28 @@ TAG = re.compile(r"</?([A-Za-z][\w-]*)")
 
 
 class Words:
-    """What runs of a script or a Vue file: its text with its comments out and each run of white
-    space outside a string, a template, a regex, a tag, an interpolation or the text of a `<style>`,
-    `<pre>`, `<textarea>` or `<title>` as one space, or one line break when it held one (on which a
-    statement may end), a script's comment counting as such a run and a template's, but an inline
-    one, as nothing (`vue`), so two whose comments alone differ, in the same white space, read the
-    same.
-
-    A `/` after a value (a word, a literal, `)`, `]` or `}`) is read as a division, and after
-    anything else, or a word such as `return`, as opening a regex: a regex just after a `)` or a
-    `}` is read wrong, which a formatted file does not hold."""
-
     def __init__(self, text: str) -> None:
         self.text, self.at = text, 0
         self.out: List[str] = []
         self.space = ""
-        self.value = False  # whether the last piece put was a value, after which `/` divides
+        self.after_value = False
 
     def put(self, piece: str, value: bool) -> None:
         if self.space and self.out:
             self.out.append(self.space)
         self.out.append(piece)
-        self.space, self.value = "", value
+        self.space, self.after_value = "", value
 
     def gap(self, space: str) -> None:
         self.space = "\n" if "\n" in space or self.space == "\n" else " "
 
     def till(self, end: str, start: int) -> int:
-        """Where the first `end` from `start` ends."""
         found = self.text.find(end, start)
         if found < 0:
             raise Unread(f"no {end!r}")
         return found + len(end)
 
     def script(self, in_template: bool = False) -> None:
-        """Read code to the end, or to the `}` that closes a template's `${`."""
         text, depth = self.text, 0
         while self.at < len(text):
             c, at = text[self.at], self.at
@@ -414,7 +284,7 @@ class Words:
                 self.put(text[at : self.at], True)
             elif c == "`":
                 self.template()
-            elif c == "/" and not self.value:
+            elif c == "/" and not self.after_value:
                 self.at = self.regex(at + 1)
                 self.put(text[at : self.at], True)
             elif c == "}" and in_template and depth == 0:
@@ -429,7 +299,6 @@ class Words:
             raise Unread("an unclosed template")
 
     def quoted(self, quote: str, at: int) -> int:
-        """Where a string that opened before `at` ends."""
         text = self.text
         while at < len(text) and text[at] != "\n":
             if text[at] == quote:
@@ -438,7 +307,6 @@ class Words:
         raise Unread("an unclosed string")
 
     def regex(self, at: int) -> int:
-        """Where a regex that opened before `at` ends, its flags included."""
         text, in_class = self.text, False
         while at < len(text) and text[at] != "\n":
             c = text[at]
@@ -469,10 +337,6 @@ class Words:
         raise Unread("an unclosed template")
 
     def vue(self) -> None:
-        """Read a Vue file: its `<script>` blocks as scripts, the rest as a template, whose
-        `<!-- -->` comments read as nothing, but one with white space beside it on its line and no
-        line break there, which is kept; a tag, an interpolation and the text of a `<style>`,
-        `<pre>`, `<textarea>` or `<title>` are kept as written."""
         text = self.text
         while self.at < len(text):
             c, at = text[self.at], self.at
@@ -486,8 +350,6 @@ class Words:
                 after = SPACE.match(text, self.at)
                 around = self.space + (after.group() if after else "")
                 if around and "\n" not in around:
-                    # Vue's dev build keeps the comment and drops the white space between it and an
-                    # element, so one with white space beside it and no line break is code.
                     self.put(text[at : self.at], False)
             elif text.startswith("{{", at):
                 self.at = self.till("}}", at + 2)
@@ -516,7 +378,6 @@ class Words:
         if tag == "script":
             if re.search(r"\blang\s*=\s*['\"](?!ts['\"])", opened):
                 raise Unread("a script in another language")
-            # Vue ends a script at its first `</script`, wherever it stands.
             end = self.till("</script", self.at) - len("</script")
             block = Words(text[self.at : end])
             block.script()
@@ -538,8 +399,6 @@ class Words:
 
 
 def front_end_words(path: str, source: Optional[str]) -> Optional[str]:
-    """What runs of a front-end `.ts` or `.vue` file, by `Words`, or None when there is no file or
-    the scanner cannot be sure of it."""
     if source is None:
         return None
     try:
@@ -549,8 +408,6 @@ def front_end_words(path: str, source: Optional[str]) -> Optional[str]:
 
 
 def words_only(path: str, head: Tree, base: Tree) -> bool:
-    """Whether a change to a file under `front-end/src/` changes its comments alone, so nothing that
-    runs: its `.ts` or `.vue` file, at both sides, reads the same with its comments out."""
     if not (path.startswith(SRC) and path.endswith((".ts", ".vue"))):
         return False
     after = front_end_words(path, head.read(path))
@@ -558,7 +415,6 @@ def words_only(path: str, head: Tree, base: Tree) -> bool:
 
 
 def resolve(importer: str, target: str, tree: Tree) -> Optional[str]:
-    """The repository path a relative (or `@/`) import of a front-end file names, if it is one."""
     if target.startswith("@/"):
         joined = SRC + target[2:]
     elif target.startswith("."):
@@ -578,7 +434,6 @@ def resolve(importer: str, target: str, tree: Tree) -> Optional[str]:
 
 
 def import_closure(spec_path: str, tree: Tree) -> Set[str]:
-    """Every file a spec imports, transitively, by repository path; front-end files only."""
     seen: Set[str] = set()
     todo = [spec_path]
     while todo:
@@ -616,19 +471,14 @@ def select(
     base: Tree,
     test_map: Optional[dict],
 ) -> Tuple[Selection, Set[str]]:
-    """The specs the change reaches, and the specs at the head; with no map, by rule 1 alone."""
     selection = Selection()
-    # A change to a front-end module's comments alone runs nothing, so it reaches no spec.
     changes = {p: lines for p, lines in changes.items() if not words_only(p, head, base)}
     at_head = {short(p) for p in head.files(E2E) if p.endswith(".spec.ts")}
     deleted = {short(p) for p in changes if p.startswith(E2E) and short(p) not in at_head}
-    # The files the change deletes: at the base, gone at the head.
     gone = {p for p in changes if head.read(p) is None and base.read(p) is not None}
     at_base = {short(p) for p in base.files(E2E) if p.endswith(".spec.ts")}
     imported_at_base = {spec: import_closure(E2E + spec, base) for spec in sorted(at_base)}
 
-    # Rule 1: a changed spec, every spec importing a changed file, and every spec that imported a
-    # file the change deletes, which its imports at the head no longer name.
     imported_at_head: Set[str] = set()
     for spec in sorted(at_head):
         path = E2E + spec
@@ -656,9 +506,6 @@ def select(
             by_endpoint[endpoint].add(spec)
     endpoints: Dict[str, Dict[str, List[str]]] = test_map["endpoints"]
     in_endpoints = {path for files in endpoints.values() for path in files}
-    # A file is placed when a rule can read it, whatever this change reaches through it: a spec,
-    # a file a spec imports at the head or the base (so a deleted helper too), a module a spec's
-    # pages loaded, a back-end file an endpoint ran, or a file every spec stands on.
     placed = set(imported_at_head) | set(by_module) | in_endpoints
     for spec, closure in imported_at_base.items():
         placed.add(E2E + spec)
@@ -666,8 +513,6 @@ def select(
     placed |= {E2E + spec for spec in at_head | set(test_map["specs"])}
 
     for path, lines in sorted(changes.items()):
-        # Rule 5: a file no rule places may drive any spec, unless the change deletes it: what
-        # read it changes with it, and is placed on its own.
         if (
             path.startswith(("front-end/", "back-end/"))
             and not DRIVES_NO_SPEC.search(path)
@@ -678,16 +523,13 @@ def select(
             for spec in sorted(universe):
                 selection.add(spec, 0, f"{path} is not in the map")
             continue
-        # Rule 4: every spec.
         if RUN_EVERY_SPEC.match(path):
             for spec in sorted(universe):
                 selection.add(spec, 0, f"{path} runs every spec")
-        # Rule 2: a module the spec's pages loaded.
         if path.startswith(SRC):
             reached = by_module.get(path, set())
             for spec in sorted(reached):
                 selection.add(spec, 1 / len(reached), f"loads {path} (1/{len(reached)})")
-        # Rule 3: a back-end function an endpoint the spec called runs.
         if path.startswith("back-end/") and path.endswith(".py"):
             if path.startswith("back-end/tests/"):
                 continue
@@ -722,10 +564,6 @@ def select(
 
 
 def report_seconds(directory: Path) -> Dict[str, float]:
-    """Each spec file's seconds over the Playwright JSON reports (`results.json`) under `directory`,
-    every attempt counted, as `front-end/scripts/e2e-shards.ts refresh` sums them; a shard's other
-    records beside its report, `e2e-deal.json` and `e2e-phases.json`, are no report."""
-
     def milliseconds(suite: dict) -> float:
         total = 0.0
         for spec in suite.get("specs", []):
@@ -747,8 +585,6 @@ def report_seconds(directory: Path) -> Dict[str, float]:
 
 
 class Seconds:
-    """A spec's CI seconds: the shard results, then the committed timings, then their median."""
-
     def __init__(self, results: Optional[Path], timings: Optional[str]):
         self.results = report_seconds(results) if results else {}
         try:
@@ -763,8 +599,6 @@ class Seconds:
 
 
 def ranked(selection: Selection, seconds: Seconds, cap: float) -> Tuple[List[dict], List[dict]]:
-    """The specs to run and the specs left to CI, each in score order, the shorter first on a tie;
-    the run stops at the first spec past the cap, but a changed spec runs whatever the cap."""
     order = sorted(selection.score, key=lambda s: (-selection.score[s], seconds(s), s))
     run: List[dict] = []
     left: List[dict] = []
@@ -799,9 +633,6 @@ def gh(root: Path, *args: str) -> Optional[str]:
 
 
 def newest_map(root: Path) -> Tuple[Optional[dict], Optional[dict], Optional[Path]]:
-    """(the map, where it came from, its run's shard results) of the newest run on `dev` that
-    made one (a nightly run's, or an older push's), downloaded once a run; offline, the newest one
-    downloaded before."""
     cache = root / CACHE
     listing = gh(root, "api", "repos/{owner}/{repo}/actions/artifacts?name=test-map&per_page=50")
     run_id: Optional[int] = None
@@ -845,8 +676,6 @@ def newest_map(root: Path) -> Tuple[Optional[dict], Optional[dict], Optional[Pat
 
 
 def download(root: Path, cache: Path, run_id: int) -> None:
-    """The run's `test-map` and its shards' Playwright reports, into `<cache>/<run id>/`, whole or
-    not at all: a partial download is in a directory of its own until it is complete."""
     partial = cache / f".{run_id}.{os.getpid()}"
     shutil.rmtree(partial, ignore_errors=True)
     partial.mkdir(parents=True)
@@ -855,14 +684,12 @@ def download(root: Path, cache: Path, run_id: int) -> None:
             return
         if not (partial / "test-map.json").is_file():
             return
-        # The shard results are only the minutes: the committed timings stand in without them.
         gh(root, "run", "download", str(run_id), "-p", "e2e-results-shard-*",
            "-D", str(partial / "results"))  # fmt: skip
         try:
             partial.rename(cache / str(run_id))
         except OSError:
-            return  # another run of this script downloaded it first
-        # Only the newest map is read again, offline: the older ones go.
+            return
         for older in cache.iterdir():
             if older.name.isdigit() and int(older.name) < run_id:
                 shutil.rmtree(older, ignore_errors=True)
@@ -871,8 +698,6 @@ def download(root: Path, cache: Path, run_id: int) -> None:
 
 
 def escape(text: str) -> str:
-    """A path for a Playwright filter, `/source/` and all, as front-end/scripts/e2e-shards.ts
-    escapes it."""
     return re.sub(r"([.*+?^${}()|\[\]\\/])", r"\\\1", text)
 
 
@@ -899,7 +724,6 @@ def capitalize_first(text: str) -> str:
 
 
 def reasons(row: dict) -> str:
-    """A row's first three reasons, and how many more."""
     why = row["why"][:3] + ([f"and {len(row['why']) - 3} more"] if len(row["why"]) > 3 else [])
     return "; ".join(why)
 
@@ -914,9 +738,6 @@ def print_rows(rows: Sequence[dict], absent: Set[str]) -> None:
 
 
 class Chosen:
-    """What the selection chooses for one diff: the shared work of `--list`, `--run`, `ci` and
-    `audit`."""
-
     def __init__(self, args: argparse.Namespace, drop_absent: bool):
         self.root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
         base = args.base or git(self.root, "merge-base", "origin/dev", "HEAD").strip()
@@ -953,19 +774,14 @@ class Chosen:
         )
 
     def describe_basis(self) -> str:
-        """What the selection was made from, as a sentence: the map, then the diff."""
         source = describe_source(self.source).replace("affected-specs: ", "", 1)
         return f"{capitalize_first(source)}; {self.describe_diff()}."
 
     def describe_ci_basis(self) -> str:
-        """The basis of what `ci` decides: with no map there is none to describe, and
-        `describe_source` then tells of the choice a builder's run falls back to, which CI's run
-        does not make."""
         return self.describe_basis() if self.source else f"{self.describe_diff()}."
 
 
 def selection_options(parser: argparse.ArgumentParser, capped: bool = True) -> None:
-    """The options that name a selection's diff and map, and its cap unless it has none."""
     parser.add_argument("--base", help="the base of the diff (the merge-base with origin/dev)")
     parser.add_argument("--head", help="the head of the diff, a commit (the worktree)")
     parser.add_argument("--map", type=Path, help="a test-map.json in place of the newest dev's")
@@ -980,16 +796,10 @@ def selection_options(parser: argparse.ArgumentParser, capped: bool = True) -> N
         parser.set_defaults(minutes=math.inf)
 
 
-# The outcomes of a test that fail a shard.
 FAILED = ("unexpected", "flaky")
 
 
 def failed_specs(reports: Sequence[Path]) -> Tuple[Set[str], List[str]]:
-    """The spec files with a failed test in Playwright JSON reports, and the reports it could not
-    read. A test failed when its outcome is `unexpected`, or `flaky`: it passed only on a retry,
-    which under CI fails its shard (`failOnFlakyTests`). A test is named by its top-level suite's
-    file, the spec file Playwright loaded, never by its own `file`, which is where its `test()`
-    call is: a helper's, for the tests `helpers/screenSweeps.ts` registers."""
     failed: Set[str] = set()
     unread: List[str] = []
 
@@ -1010,8 +820,6 @@ def failed_specs(reports: Sequence[Path]) -> Tuple[Set[str], List[str]]:
 
 
 def verdicts(failed: Set[str], chosen: Chosen) -> List[Tuple[str, str, str]]:
-    """(spec, verdict, why) for each failed spec: `ran` when the selection runs it, so the builder
-    saw it fail; `left to CI` when it chose it past the cap; `missed` when it did not choose it."""
     run = {row["spec"]: row for row in chosen.run}
     left = {row["spec"]: row for row in chosen.left}
     out = []
@@ -1034,14 +842,10 @@ def verdicts(failed: Set[str], chosen: Chosen) -> List[Tuple[str, str, str]]:
     return out
 
 
-# The queue audit's verdict on a spec the pull request's run did not run.
 LEFT_OUT = "left out by the pull request's run"
 
 
 def queue_verdicts(failed: Set[str], chosen: Chosen, decision: dict) -> List[Tuple[str, str, str]]:
-    """(spec, verdict, why) for each failed spec of a merge queue's run, by what `ci` decides for
-    the trial commit's diff: whether the pull request's own E2E run ran it, by name or within the
-    whole suite, or left it out."""
     rows = {row["spec"]: row for row in chosen.run}
     out = []
     for spec in sorted(failed):
@@ -1055,7 +859,6 @@ def queue_verdicts(failed: Set[str], chosen: Chosen, decision: dict) -> List[Tup
 
 
 def annotation(text: str) -> str:
-    """Text for a GitHub workflow command's message."""
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
@@ -1069,11 +872,7 @@ def some(paths: Sequence[str], at_most: int = 20) -> str:
 
 
 class Wording(NamedTuple):
-    """What an audit's report says: the pull request's, or the merge queue's."""
-
     title: str
-    # The verdict the summary shows bold and `--github` annotates, with the annotation's title and
-    # what it says of the run that did not run the spec.
     flagged: str
     warning_title: str
     warning_clause: str
@@ -1104,9 +903,6 @@ QUEUE_AUDIT = Wording(
 
 
 def audit(argv: Sequence[str]) -> int:
-    """Each spec that failed in the reports, as ran, left to CI or missed by the selection for the
-    diff, or with `--queue` by what `ci`, deciding again now, says the pull request's run ran or
-    left out; exits 0 whatever it finds, or when it cannot audit at all."""
     parser = argparse.ArgumentParser(
         prog="affected-specs.py audit",
         description="Each failed spec of Playwright JSON reports, as the selection would have "
@@ -1115,7 +911,6 @@ def audit(argv: Sequence[str]) -> int:
     )
     parser.add_argument("reports", nargs="*", type=Path, help="the run's Playwright JSON reports")
     selection_options(parser)
-    # A cap left unsaid is told apart from one given as the default: `--queue` takes none.
     parser.set_defaults(minutes=None)
     parser.add_argument(
         "--queue",
@@ -1142,9 +937,6 @@ def audit(argv: Sequence[str]) -> int:
     read = len(args.reports) - len(unread)
     try:
         if not failed:
-            # No report read is no sign that nothing failed: the results' download failed, every
-            # shard stopped before Playwright wrote its report, or the selection named no spec,
-            # so no shard ran.
             line = (
                 "no shard report was read: nothing to audit"
                 if read == 0
@@ -1153,7 +945,6 @@ def audit(argv: Sequence[str]) -> int:
             print(f"affected-specs audit: {line}")
             summary.append(f"{capitalize_first(line)}.")
         else:
-            # As `--run` ranks them: a spec the map names that the head lacks takes no minutes.
             chosen = Chosen(args, drop_absent=True)
             if args.queue:
                 decision = ci_decision(chosen, datetime.now(timezone.utc))
@@ -1173,7 +964,6 @@ def audit(argv: Sequence[str]) -> int:
             )
             for spec, verdict, why in found:
                 print(f"  {verdict}: {spec}: {why}")
-                # With no map there is no map to have drifted: the summary lists the spec alone.
                 if verdict == wording.flagged and args.github and chosen.source is not None:
                     print(
                         f"::warning title={wording.warning_title}::"
@@ -1214,20 +1004,16 @@ def audit(argv: Sequence[str]) -> int:
 
 
 def write_summary(lines: Sequence[str]) -> None:
-    """Append a section to the job's summary, when there is one."""
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             out.write("\n".join(lines) + "\n")
 
 
 def ci_decision(chosen: Chosen, now: datetime) -> dict:
-    """Whether a pull request's E2E run runs the whole suite or the specs the map names, which,
-    and why; `chosen` has no cap. Any doubt runs the whole suite."""
     if chosen.source is None:
         return whole_suite("there is no test map")
     if chosen.source.get("offline"):
         return whole_suite("the test map could not be read from GitHub")
-    # A map given by `--map` carries no date, so it is never too old.
     if "made" in chosen.source:
         age = now - datetime.fromisoformat(chosen.source["made"].replace("Z", "+00:00"))
         if age > timedelta(days=MAP_MAX_AGE_DAYS):
@@ -1247,7 +1033,6 @@ def whole_suite(why: str) -> dict:
 
 
 def named_table(chosen: Chosen, specs: Sequence[str]) -> List[str]:
-    """The named specs, folded in a job summary, each with its minutes and why it was chosen."""
     if not specs:
         return []
     rows = {row["spec"]: row for row in chosen.run}
@@ -1269,8 +1054,6 @@ def named_table(chosen: Chosen, specs: Sequence[str]) -> List[str]:
 def shard_count(
     specs: Sequence[str], seconds: Seconds, at_head: Set[str], max_shards: int
 ) -> int:
-    """The shards a named run takes, so that each holds about a whole run's share of the suite, by
-    its minutes: never more than the specs or a whole run's `max_shards`, and none for no spec."""
     if not specs:
         return 0
     named = sum(seconds(spec) for spec in specs)
@@ -1279,7 +1062,6 @@ def shard_count(
 
 
 def summary_sentence(output: dict) -> str:
-    """The sentence a run's summary opens with, from what `ci` prints."""
     if output["scope"] == "whole":
         return f"Ran the whole suite: {output['why']}."
     if not output["specs"]:
@@ -1292,12 +1074,10 @@ def summary_sentence(output: dict) -> str:
 
 
 def ci(argv: Sequence[str]) -> int:
-    """What a pull request's E2E run runs, as one JSON object on stdout."""
     parser = argparse.ArgumentParser(
         prog="affected-specs.py ci",
         description="What a pull request's E2E run runs, as one JSON object on stdout.",
     )
-    # A pull request's run runs every spec the map names.
     selection_options(parser, capped=False)
     parser.add_argument(
         "--max-shards", type=int, required=True, help="the shards a whole run takes"
@@ -1341,7 +1121,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if "--" in argv:
         at = argv.index("--")
         argv, playwright_args = argv[:at], argv[at + 1 :]
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--run", action="store_true", help="run the chosen specs with Playwright")
     what.add_argument("--list", action="store_true", help="print the chosen specs, running none")

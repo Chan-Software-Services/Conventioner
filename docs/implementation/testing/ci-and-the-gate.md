@@ -172,6 +172,8 @@ Under `CI`, Playwright retries twice and sets `failOnFlakyTests` ([`front-end/pl
 Every failed attempt and every retry keeps its trace, so the shard's `playwright-artifacts-shard-<n>` artifact, uploaded on that failure, holds every failed attempt's trace beside its passing retry's ([when a test fails](../../TESTING.md#when-a-test-fails)).
 Such a run is red, so a trial commit is queued again or a shard run again, and the test is easily forgotten: the nightly [`e2e-retries`](#ci) job's summary lists each test that passed only on a retry over `dev`'s last 20 runs that ran the shards, the merge queue's among them.
 Anyone with a token that may read the repository's Actions makes the same report for more runs, up to those among the newest 1,000 Test runs GitHub lists, a personal token from its own budget of 5,000 requests an hour, with `GITHUB_REPOSITORY=Chan-Software-Services/Conventioner GITHUB_TOKEN=<token> python3 scripts/e2e_retries.py --runs <n>`.
+The report is Markdown on stdout and, when `GITHUB_STEP_SUMMARY` is set, in the run's summary, over the newest 20 runs unless `--runs` says otherwise; every read goes through `github_runs.read`, which fails closed with its reason and is never retried.
+The script exits 0 when it reported, 1 when the first page of runs could not be read (past it a 403 or a 429 stops the walk instead), and 2 on a usage error, with nothing on stdout; nothing it prints holds the token.
 Within a shard the tests share one database; never across shards.
 Each shard runs its hand in two passes ([`front-end/scripts/e2e-shards.ts`](../../../front-end/scripts/e2e-shards.ts)): first the spec files of the `chromium-serial` project, the serial list's ([`front-end/e2e/serialSpecs.ts`](../../../front-end/e2e/serialSpecs.ts)), which share state a second worker would change under them, at one worker, then the rest at two (`E2E_WORKERS`, which only the shards set; the config's one when unset), and merges the two passes' reports into the one the `e2e` job reads.
 Both passes run whatever the first's result, so one failed serial spec never hides the rest of the hand, and the shard fails with the first pass that failed.
@@ -188,6 +190,11 @@ The queue merges a pull request by the very trial commit it tested, so the push 
 - `full`: no such run, one that ended otherwise, one with a job not passed yet, GitHub unread or answering unlike GitHub, and every event but a push, a `schedule` and a `workflow_dispatch`
 - `map`, on a `schedule` or `workflow_dispatch` run: no unexpired `test-map` artifact was made by a run at the commit, or the artifacts could not be read ([the nightly test map](#the-nightly-test-map))
 - `none`, on the same runs: such a map exists, so the run makes none
+
+`ci_suite.py` takes a full 40-character sha, upper case read as lower, and needs `GITHUB_REPOSITORY` and `GITHUB_TOKEN`; `GITHUB_API_URL` defaults to `https://api.github.com` and `GITHUB_SERVER_URL`, for a map's link, to `https://github.com`.
+Every read goes through `github_runs.read`, fails closed with its reason and is never retried.
+It exits 0 when it decided and 2 on a usage error, with nothing on stdout, and nothing it prints holds the token.
+A map made on another branch does not count, since [`affected-specs.py`](../../../scripts/affected-specs.py) reads only `dev`'s.
 
 The step's shell turns anything but one of the script's words into `full` (a crash, a usage error, nothing printed, a stray word), and the jobs read an empty `run`, `suite` skipped or failed, as `full` too, so no doubt ever skips a test.
 Each word runs these jobs:
