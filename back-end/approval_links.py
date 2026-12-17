@@ -209,8 +209,9 @@ def read(token: Any, caller_email: str) -> Dict[str, Any]:
 
 def _resumed(link: Dict[str, Any], caller) -> Dict[str, Any]:
     """What the caller's own unfinished claim offers, as ``read`` answers it. Another account's
-    claim, a finished one, and a claimed organization the caller no longer may approve (gone,
-    approved some other way, or no longer theirs) are each ``ApprovalLinkEnded``."""
+    claim, a finished one, and a claimed organization the caller no longer may approve (an existing
+    one gone, one approved some other way, or one no longer theirs) are each ``ApprovalLinkEnded``;
+    a claimed new organization that does not stand answers no organizations, to be named again."""
     claim = link["redeemed"]
     if claim.get("by_user_id") != caller.id or "approved_at" in claim:
         raise ApprovalLinkEnded()
