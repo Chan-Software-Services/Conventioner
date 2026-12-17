@@ -37,6 +37,13 @@ from utils.deployment import INSECURE_LOCAL_DEV_VAR, insecure_local_dev
 
 logger = logging.getLogger(__name__)
 
+SESSION_TYPE_VAR = "SESSION_TYPE"
+
+ON_DISK = "filesystem"
+IN_COOKIE = "null"
+
+SESSION_FOLDER = "flask_session"
+
 SWEEP_AT_MOST_EVERY_SECONDS = 60
 SWEEP_ABOVE_FILES = 500
 
@@ -64,14 +71,6 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
             return
         self._last_sweep = monotonic()
         self._remove_expired(time())
-
-
-SESSION_TYPE_VAR = "SESSION_TYPE"
-
-ON_DISK = "filesystem"
-IN_COOKIE = "null"
-
-SESSION_FOLDER = "flask_session"
 
 
 class SessionStorageNotConfiguredError(RuntimeError):
