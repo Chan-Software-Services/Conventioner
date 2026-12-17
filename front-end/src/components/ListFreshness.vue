@@ -8,7 +8,8 @@
  * view owns the read; this only shows it and asks for another. `testid` starts its test ids, so
  * each screen's are its own: `<testid>-updated`, `<testid>-refresh`, `<testid>-refresh-error`. It
  * draws the time, then a failed refresh's line, then Refresh, so in a row anchored at its end the
- * time and the line grow leftward and Refresh stays where it stands.
+ * time and the line grow leftward and move Refresh nowhere along the row. Where the end no longer
+ * fits beside the toolbar's start it goes under it, and the buttons keep their x.
  * With `showTime` false it draws no time (T466): Attendance says it under its map or over its list.
  */
 import { toRef } from 'vue';
