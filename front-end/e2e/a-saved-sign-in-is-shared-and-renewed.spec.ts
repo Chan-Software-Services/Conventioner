@@ -5,6 +5,8 @@ import { withUser } from './helpers/withUser';
 import { devices, type Page } from '@playwright/test';
 
 /**
+ * Why E2E: the session - a real cookie the server signs in, signs out and renews across a worker's tests.
+ *
  * The worker signs each account in through the form once per browser string and hands every later
  * test that saved sign-in, renewing it when a test ended it (T905, `helpers/savedSignIns.ts`).
  * What a spec can see of that is the session cookie a context holds, so these tests read it.
