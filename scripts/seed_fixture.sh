@@ -42,7 +42,7 @@ stack_identity "$PROJECT_DIR" "$PRIMARY"
 BACKEND_URL="https://127.0.0.1:${BACKEND_PORT}"
 FRONTEND_URL="http://127.0.0.1:${FRONTEND_PORT}"
 
-COOKIE_JAR="$(mktemp /tmp/conventioner_seed.XXXXXX)"
+COOKIE_JAR="$(mktemp "${TMPDIR:-/tmp}/conventioner_seed.XXXXXX")"
 
 cleanup() {
   rm -f "$COOKIE_JAR"

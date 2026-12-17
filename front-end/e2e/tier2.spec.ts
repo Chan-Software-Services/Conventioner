@@ -207,10 +207,6 @@ test.describe('Tier 2 - Assignment CSV export', () => {
   });
 
   test('download CSV with expected columns', async ({ authenticatedPage: page }) => {
-    await page.evaluate((user: string) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     // The assignment is read on the Assignments page (E22/F04/S04), addressed by the market's id.
     await page.goto(marketScreenPath(marketId, 'assignments'));
     await expect(page.getByTestId('result-strip')).toBeVisible({ timeout: 15000 });
@@ -264,10 +260,6 @@ test.describe('Tier 2 - Publish market', () => {
   });
 
   test('publish market and verify check-in URL', async ({ authenticatedPage: page }) => {
-    await page.evaluate((user: string) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     // Publishing is a step on the phase strip, not a Done button on the results screen
     // (E10/F03/S01): that button posted a transition invalid from the phase the organizer was
     // standing in, and failed with a raw enum error.

@@ -92,11 +92,6 @@ test.describe('Market pipeline E2E', () => {
     };
     await savePlan(ctx, APP_API, TEST_USER.email, marketId, minimalSetup);
 
-    // The signed-in user, where the screens that still read it look; the market is the URL's.
-    await page.evaluate((user) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     await page.goto(marketSetupPath(marketId));
 
     // Phase 2: Walk the setup wizard

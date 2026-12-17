@@ -149,3 +149,15 @@ def test_a_back_end_that_never_answers_is_refused_before_the_reset(tmp_path):
     assert resets(calls) == []
     assert "did not answer" in result.stderr
     assert "https://127.0.0.1:5031/" in result.stderr
+
+
+def test_the_cookie_jar_is_made_under_tmpdir(tmp_path):
+    # A sandboxed session refuses /tmp, so the seed makes its temporary file where TMPDIR says.
+    jars = tmp_path / "jars"
+    jars.mkdir()
+    result, calls = run_seed(outside_a_slot(tmp_path), tmp_path, **EXPLICIT, TMPDIR=str(jars))
+
+    assert "Could not extract user ID" in result.stdout, result.stdout + result.stderr
+    named = [call.split()[call.split().index(flag) + 1] for call in calls if call.startswith("curl ") for flag in ("-c", "-b") if flag in call.split()]
+    assert named, calls
+    assert all(path.startswith(f"{jars}/conventioner_seed.") for path in named), named

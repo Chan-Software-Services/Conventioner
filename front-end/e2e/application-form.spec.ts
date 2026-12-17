@@ -32,10 +32,6 @@ async function createMarket(page: Page): Promise<string> {
   }
   const { market_id: marketId } = (await createRes.json()) as { market_id: string };
 
-  await page.evaluate((user) => {
-    localStorage.setItem('user', JSON.stringify(user));
-  }, TEST_USER.email);
-
   await page.goto(marketSetupPath(marketId));
   return marketId;
 }
