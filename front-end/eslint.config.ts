@@ -12,7 +12,9 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 // More info at https://github.com/vuejs/eslint-config-typescript/#advanced-setup
 
 const AXIOS_MESSAGE =
-  "Axios is utils/api.ts's alone: send with `api` (or `plainAxios` for sign-in and the session probe) and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
+  "Axios is utils/api.ts's alone: send with `api` and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`, all from '@/utils/api'. `import type` is free.";
+const PLAIN_AXIOS_MESSAGE =
+  "`plainAxios` is axios itself, without `api`'s defaults, and only the six files that sign in, verify, reset a password or probe the session may import it: send with `api` ('@/utils/api') and read a failure with `getApiErrorMessage`, `getApiErrorStatus` or `isRequestFailure`.";
 const IS_AXIOS_ERROR_MESSAGE =
   'Ask `isRequestFailure(err)` (a type guard), `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)` from `@/utils/api`, not `isAxiosError`.';
 const LOCAL_STORAGE_MESSAGE =
@@ -24,6 +26,22 @@ const AXIOS_VALUE_IMPORT =
   "ImportDeclaration[source.value='axios'][importKind!='type']:has(ImportSpecifier[importKind!='type'], ImportDefaultSpecifier, ImportNamespaceSpecifier)";
 const AXIOS_CLIENT_IMPORT =
   "ImportDeclaration[source.value='axios']:has(ImportDefaultSpecifier, ImportNamespaceSpecifier)";
+
+const PLAIN_AXIOS_FILES = [
+  'src/App.vue',
+  'src/utils/siteAdmin.ts',
+  'src/views/LoginView.vue',
+  'src/views/EmailVerificationView.vue',
+  'src/views/PasswordResetRequestView.vue',
+  'src/views/PasswordResetView.vue',
+];
+
+const PLAIN_AXIOS_SELECTORS = [
+  { selector: "ImportSpecifier[imported.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "MemberExpression[property.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "ExportSpecifier[local.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+  { selector: "ObjectPattern > Property[key.name='plainAxios']", message: PLAIN_AXIOS_MESSAGE },
+];
 
 function axiosSelectors(importSelector: string) {
   return [
@@ -84,7 +102,18 @@ export default defineConfigWithVueTs(
   {
     name: 'app/axios-stays-in-the-api-utilities',
     files: ['src/**/*.{ts,mts,tsx,vue}'],
-    ignores: ['src/utils/api.ts', 'src/__tests__/**'],
+    ignores: ['src/utils/api.ts', 'src/__tests__/**', ...PLAIN_AXIOS_FILES],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...axiosSelectors(AXIOS_VALUE_IMPORT),
+        ...PLAIN_AXIOS_SELECTORS,
+      ],
+    },
+  },
+  {
+    name: 'app/plain-axios-stays-in-six-files',
+    files: PLAIN_AXIOS_FILES,
     rules: {
       'no-restricted-syntax': ['error', ...axiosSelectors(AXIOS_VALUE_IMPORT)],
     },
