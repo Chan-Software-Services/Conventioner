@@ -1,30 +1,3 @@
-"""The market's vendors, exported to a CSV (E42/F01/S01, its placement columns S02, its money
-columns S04, its Discord columns S05).
-
-An organizer exports the vendors a page shows, choosing the columns, as a file for a Google Sheet and
-a mail merge (YAMM). The dialog that asks starts from the page's filters; the file is built here from
-the filters it sends, so what is exported is what the server holds, and the preview it shows first
-is the same rows, cut to three.
-
-A vendor is an application of the market, one row each, whatever its status: the review's lists are
-exported as well as the assignment's. Where they sit is read from the stored placements the
-Assignments page draws (``derive_market_table_rows``), pins and seats moved by hand included, so a
-filter on a seat finds what that page shows, and each date's seat columns export it.
-
-What they owe and have paid is read from the account the drawer's Payment tab reads
-(``api.payments.accounts``), so a payment reminder exported is the vendors that tab says owe.
-
-Who is in the market's Discord server is read as the Vendors page shows it (``shown_vendors``, from
-what the last "Check Discord" kept and the answers now), so a filter on a state finds the vendors
-that page shows in it, "Possible match" and "Check again" included.
-
-A cell holding the applicant's own text is written so no spreadsheet runs it (``as_text_cell``): the
-file is a new way out for applicants' data, and a name beginning with ``=`` is a formula to Sheets.
-A money cell is the server's own, from whole cents, so it is written as it is (``money_cell``): a
-negative difference, "-$15.00", reaches the spreadsheet as a number, where the escape's quote would
-make it text. Where a minus would lead a currency's letters, "-A$15.00" beginning with a minus and the
-cell reference A$15, it is the minus sign U+2212, which no spreadsheet reads as a formula.
-"""
 import csv
 import io
 import logging
@@ -50,19 +23,15 @@ from utils.request_body import string_field
 
 logger = logging.getLogger(__name__)
 
-#: The rows the dialog shows before the download.
 PREVIEW_ROWS = 3
 
-#: Spreadsheets read accents in a UTF-8 file only when it says it is one.
 BYTE_ORDER_MARK = "\ufeff"
 
 
 class ExportInvalid(BadRequestError):
-    """A filter or a column the dialog could not have sent. A 400."""
+    pass
 
 
-# The statuses a vendor is filtered and shown by, in the organizer's words. "Added by hand" is its
-# own, though the adding approves them: they never applied, so no review approved them.
 STATUSES: List[Tuple[str, str]] = [
     ("open", "Open"),
     ("follow_up", "Needs follow-up"),
@@ -72,7 +41,6 @@ STATUSES: List[Tuple[str, str]] = [
 ]
 _STATUS_LABELS = dict(STATUSES)
 
-#: Which of ``STATUSES`` each state of the review is.
 _STATUS_BY_STATE = {
     ReviewState.State.OPEN: "open",
     ReviewState.State.FOLLOW_UP: "follow_up",
@@ -84,10 +52,6 @@ _STATUS_BY_STATE = {
 
 
 def status_of(application: Application) -> str:
-    """Which of ``STATUSES`` an application is, by the review state's one rule
-    (``ReviewState.state_of``), so the file says what the screens say of each vendor: an added
-    vendor whose answers arrived since is an applicant, approved, and every stored spelling reads
-    as the state it stands for."""
     return _STATUS_BY_STATE[ReviewState.state_of(application.model_dump())]
 
 
@@ -95,19 +59,14 @@ def _status_text(application: Application) -> str:
     return _STATUS_LABELS[status_of(application)]
 
 
-# ── columns ───────────────────────────────────────────────────────────────────
-
 ANSWER_PREFIX = "answer:"
 DATE_PREFIX = "date:"
 
-#: Ticked when the dialog opens: who, how to reach them, and where they stand.
 DEFAULT_COLUMNS = ["name", "email", "status"]
 
-#: The questions a vendor is filtered by an answer to: those with options to choose among.
 CHOICE_TYPES = ("select", "multi_select", "checkbox")
 
 
-#: The headings the dialog lists the columns under, in its order.
 GROUPS: List[Tuple[str, str]] = [
     ("vendor", "Vendor"),
     ("answers", "Answers"),
@@ -123,21 +82,14 @@ class Column:
     label: str
     cell: Callable[["Vendor"], str]
     group: str = "vendor"
-    #: A cell the server writes from its own numbers, never from anyone's text, so it is written as
-    #: it is rather than escaped (``as_text_cell``): only an amount, ``money_cell``.
     as_is: bool = False
 
 
 @dataclass
 class Vendor:
-    """One application, where it sits (``{date: table row}``), and its Discord state as the Vendors
-    page shows it (one of ``SHOWN``), None when the last check did not read it."""
-
     application: Application
     seats: Dict[str, Any] = field(default_factory=dict)
     discord_shown: Optional[str] = None
-    #: What they owe and have paid, as the Payment tab reads it; read only when a money column or
-    #: the payment filter asks for it.
     account: Optional[Dict[str, Any]] = None
 
     @property
@@ -146,13 +98,10 @@ class Vendor:
 
     @property
     def answers(self) -> Dict[str, Any]:
-        """Every answer, keyed by question, each update in its place (E41/F01/S01): the one place
-        the export reads them."""
         return ApplicationsApi.effective_answers(self.application)
 
 
 def answer_text(value: Any) -> str:
-    """An answer as one cell: a multi-select's options joined by ", ", a box Yes or No."""
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -163,7 +112,6 @@ def answer_text(value: Any) -> str:
 
 
 def _answer_values(value: Any) -> List[str]:
-    """An answer as the options it chose, to filter by."""
     if isinstance(value, list):
         return [answer_text(item) for item in value]
     text = answer_text(value)
@@ -171,8 +119,6 @@ def _answer_values(value: Any) -> List[str]:
 
 
 def _organizers_questions(market: Market) -> List[FormField]:
-    """The form's own questions in the order it asks them: the essential ones are the plan's, and
-    the two names among them are columns of their own, as is the Discord username's."""
     fields = market.application_form.fields if market.application_form else []
     username_question = DiscordApi.asked_username_question(market)
     return sorted(
@@ -197,8 +143,6 @@ _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
 
 
 def date_heading(date: str) -> str:
-    """A market date as a column's heading: "Wed 18 Nov", in English whatever the server's locale;
-    a date that is not a calendar day as the organizer wrote it."""
     try:
         day = datetime.strptime(date, "%Y-%m-%d")
     except ValueError:
@@ -210,7 +154,6 @@ def _size_text(seat: Any) -> str:
     return "Half table" if "half" in seat.table_choice.lower() else "Full table"
 
 
-#: What a seat is exported as, per date: the column's id part, its heading's words and its cell.
 SEAT_PARTS: List[Tuple[str, str, Callable[[Any], str]]] = [
     ("table", "table", lambda seat: seat.table_code),
     ("section", "section", lambda seat: seat.section),
@@ -220,8 +163,6 @@ SEAT_PARTS: List[Tuple[str, str, Callable[[Any], str]]] = [
 
 
 def _assignment_columns(market: Market) -> List[Column]:
-    """Each market date's seat, empty on a date the vendor holds none, then how many dates they
-    hold one on: one row carries their whole assignment."""
     dates = _market_dates(market)
 
     def seat(date: str, part: Callable[[Any], str]) -> Callable[[Vendor], str]:
@@ -239,23 +180,15 @@ def _assignment_columns(market: Market) -> List[Column]:
     ]
 
 
-#: The minus sign, which no spreadsheet reads as a formula lead, where the hyphen-minus is one.
 MINUS_SIGN = "\u2212"
 
 
 def money_cell(cents: int, currency: Optional[str]) -> str:
-    """An amount as a file writes it: as the Payment tab does (``Pricing.money_text``), but where a
-    minus would lead a currency's letters, "-A$15.00", "-US$15.00" or "-NZ$15.00", a minus and a
-    cell reference that Excel opening a CSV evaluates, with the minus sign U+2212 instead. "-$15.00",
-    "-€15.00" and "-£15.00" keep the hyphen-minus, so a spreadsheet reads the number."""
     text = Pricing.money_text(cents, currency)
     return MINUS_SIGN + text[1:] if text.startswith("-") and text[1].isalpha() else text
 
 
 def _offers_payment_states(market: Market) -> bool:
-    """Whether anyone on the market may be in a payment state, as the Payments page reads it
-    (``Payments.offers_payment_states``). Every account is read only on a market that sets no
-    prices, the one place the rule reads them."""
     pricing = market.setup_object.pricing if market.setup_object else None
     currency = pricing.currency if pricing else None
     return Payments.offers_payment_states(
@@ -263,13 +196,10 @@ def _offers_payment_states(market: Market) -> bool:
 
 
 def _no_account(currency: Optional[str]) -> Dict[str, Any]:
-    """The account of a vendor with no seat, line or entry, as ``Payments.account`` reads it."""
     return Payments.account(currency, [], [])
 
 
 def _payment_columns(market: Market) -> List[Column]:
-    """The price group each table-day is priced by, the amount owed, the amount paid and the
-    difference, "Still owed", below zero where they paid more than owed (Q26)."""
     pricing = market.setup_object.pricing if market.setup_object else None
     currency = pricing.currency if pricing else None
 
@@ -293,10 +223,6 @@ def _payment_columns(market: Market) -> List[Column]:
 
 
 def _discord_columns(market: Market) -> List[Column]:
-    """What the market knows of its vendors on Discord (E42/F01/S05): the username its card's
-    question holds, as updated and tidied as the check reads it, while the form asks it; the state
-    the last check found, once one has run; and the invite link, when the card holds one, the same
-    on every row."""
     connection = _discord(market)
     columns = []
     question = DiscordApi.asked_username_question(market)
@@ -318,8 +244,6 @@ def _discord_columns(market: Market) -> List[Column]:
 
 
 def offered_discord_states(market: Market) -> List[Dict[str, str]]:
-    """The states a vendor may be filtered by, every one the Vendors page can show, once a check
-    has found some."""
     if not _discord(market).checked_at:
         return []
     return [{"id": state, "label": DiscordApi.STATE_LABELS[state]}
@@ -327,7 +251,6 @@ def offered_discord_states(market: Market) -> List[Dict[str, str]]:
 
 
 def offered_columns(market: Market) -> List[Column]:
-    """Every column the market's vendors can be exported with, in the order the dialog lists them."""
     def answer(key: str) -> Callable[[Vendor], str]:
         return lambda vendor: answer_text(vendor.answers.get(key))
 
@@ -350,7 +273,6 @@ def offered_columns(market: Market) -> List[Column]:
 
 
 def offered_questions(market: Market) -> List[Dict[str, Any]]:
-    """The questions a vendor may be filtered by an answer to, with the options each offers."""
     return [
         {
             "key": question.key,
@@ -376,8 +298,6 @@ def _chosen_columns(asked: Any, offered: List[Column]) -> List[Column]:
     return chosen
 
 
-# ── filters ───────────────────────────────────────────────────────────────────
-
 PLACED = ("", "placed", "unplaced")
 SIZES = ("", "full", "half")
 PAYMENT_STATES = ("", *Payments.BALANCE_STATES)
@@ -385,16 +305,6 @@ PAYMENT_STATES = ("", *Payments.BALANCE_STATES)
 
 @dataclass(frozen=True)
 class Filters:
-    """What narrows the vendors, as the dialog shows it; an empty value narrows nothing.
-
-    ``placed`` is "placed" or "unplaced", on ``date`` or, with none, on any date. A section, a tier
-    and a size describe a seat, so they hold only of the vendors placed, and of the same seat.
-    ``answers`` is a choice question's options, any of which the vendor chose. ``follow_ups_of`` is
-    Mine, as the Applications tab has it: the follow-ups that address owns, the one exporting's.
-    ``discord`` is any of the states the Vendors page shows (``SHOWN``).
-    ``payment`` is one of ``Payments.BALANCE_STATES``, as the vendor's Payment tab reads.
-    """
-
     statuses: Tuple[str, ...] = ()
     placed: str = ""
     date: str = ""
@@ -424,8 +334,6 @@ def _strings(value: Any, key: str) -> Tuple[str, ...]:
 
 
 def read_filters(body: Any, questions: List[Dict[str, Any]], requesting_user: str) -> Filters:
-    """The filters a request names, each checked for its type. A key the export does not know is
-    left alone, so a page may send what it holds. Mine is the requesting user's follow-ups."""
     if body is None:
         return Filters()
     if not isinstance(body, dict):
@@ -490,8 +398,6 @@ def _placed_matches(vendor: Vendor, filters: Filters) -> bool:
 
 
 def _search_matches(vendor: Vendor, needle: str) -> bool:
-    """By name or address: the name they chose, or the one on their identification, as Applications
-    All's find field finds them (T223), since Export opens on its words."""
     if not needle:
         return True
     names = [
@@ -511,7 +417,6 @@ def _followed_up_by(vendor: Vendor, address: str) -> bool:
 
 
 def vendor_shown(vendor: Vendor, filters: Filters) -> bool:
-    """Whether the filters keep this vendor."""
     if filters.statuses and status_of(vendor.application) not in filters.statuses:
         return False
     if filters.follow_ups_of and not _followed_up_by(vendor, filters.follow_ups_of):
@@ -528,12 +433,7 @@ def vendor_shown(vendor: Vendor, filters: Filters) -> bool:
     return _search_matches(vendor, filters.search.strip().lower())
 
 
-# ── the vendors and the file ─────────────────────────────────────────────────
-
 def _vendors(market: Market, with_accounts: bool = False) -> List[Vendor]:
-    """Every application of the market, newest first as the Vendors page lists them (a vendor added
-    by hand, never submitted, last), each with the seats the stored placements give them, its
-    Discord state as the Vendors page shows it and, when asked, their account."""
     seats: Dict[str, Dict[str, Any]] = {}
     for row in MarketsApi.derive_market_table_rows(market):
         for email in set(row.assignment):
@@ -548,7 +448,6 @@ def _vendors(market: Market, with_accounts: bool = False) -> List[Vendor]:
         try:
             application = Application(**doc)
         except Exception:
-            # Which one, never its answers.
             logger.warning("Export skipped an unreadable application %s", doc.get("id", "?"))
             continue
         vendor = Vendor(application)
@@ -573,8 +472,6 @@ def _build(market_id: str, body: Any, requesting_user: str) -> Export:
         raise ExportInvalid("The export's request is not one it reads.")
     filters = read_filters(body.get("filters"), offered_questions(market), requesting_user)
     if filters.payment and not _offers_payment_states(market):
-        # Nobody is in a payment state there, so the filter narrows nothing, as the Payments
-        # page's own filter in its address does on such a market.
         filters = replace(filters, payment="")
     columns = _chosen_columns(body.get("columns"), offered_columns(market))
     with_accounts = bool(filters.payment) or any(column.group == "payment" for column in columns)
@@ -588,8 +485,6 @@ def _build(market_id: str, body: Any, requesting_user: str) -> Export:
 
 
 def preview(market_id: str, body: Any, requesting_user: str) -> Tuple[Dict[str, Any], int]:
-    """How many vendors the export holds, its header and its first rows, and every column and
-    filter the market offers the dialog. Asks ``Actions.EXPORT_CSV``."""
     export = _build(market_id, body, requesting_user)
     setup = export.market.setup_object
     return {
@@ -624,11 +519,6 @@ def _today() -> str:
 
 
 def export(market_id: str, body: Any, requesting_user: str) -> Tuple[str, str]:
-    """The CSV and its filename: UTF-8 with a byte-order mark, named for the market and the day.
-
-    The day is the organizer's, sent with the request, since their evening is the server's
-    tomorrow; the server's own when none is sent. Asks ``Actions.EXPORT_CSV``.
-    """
     built = _build(market_id, body, requesting_user)
     day = body.get("day")
     if not isinstance(day, str) or not _DAY.match(day):

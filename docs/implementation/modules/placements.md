@@ -133,6 +133,18 @@ A free refused this way puts back what it kept for the seat, its line and any $0
 `write_placement` writes the applicant's normalised address, and a placement or a swap naming someone the market has no application for is refused (`has_applied`, `_applicant_address`): [a seat only for an applicant](../../business/rules/a-seat-only-for-an-applicant.md).
 A vendor who never applied is first [added by hand](../../business/rules/adding-a-vendor-who-never-applied.md), which gives them an application.
 
+## What the doors refuse, and why
+
+A placement's section and tier are read from the plan (`_seat_section`), never taken from the request, so a placement can never name a tier the organizer did not give that table: the tier sets the price.
+The seat a placement names is taken when anyone else holds it: a whole table needs both seats, so any occupant is in the way, a half needs the side it names, and the vendor's own row never counts, since a placement replaces whatever they held that date.
+Two vendors pinned to the same seat on the same date are a contradiction rather than a preference the solver can weigh, so the moment to refuse it is the pin, while the organizer can see both, and the refusal names the occupant, since "that seat is taken" leaves them hunting.
+`PlacementError` is a type of its own and not a `ValueError`, because anything else escaping a placement write is a bug, and reporting a bug to the client as a bad request would hide it; `SeatTakenError` and `AssignPhaseError` are conflicts rather than malformed requests, since the seat describes a real seat that would have been written a moment earlier and the run is right one transition earlier or later.
+Freeing a seat nobody holds is not an error, since the caller asked for the seat to be empty and it is; it is also how an orphaned pin is cleared when the organizer decides not to re-place it.
+A swap keeps each vendor's own row and trades the whole seat between them (`table_code`, `table_choice`, `section`, `tier`, `location`), flags both rows hand-placed since it is two deliberate placements, and records one history entry, since a trade recorded as two placements reads as two unrelated decisions a week later.
+A run over no vendor to seat is refused, 400 `NOTHING_TO_ASSIGN`, as `get_assigned_market` refuses it, since a run over nobody shows a screen indistinguishable from a run that failed; a run with an incomplete application is refused with the applicants and where each is, since the organizer has to go and fix something; and a run answers the same shape as `GET /markets/:id/assignment`, the organization's display name included, because the browser replaces the market it holds with the response and the summary card reads it.
+The Assignment row's default is Editor, the bar of every market write and deliberately not stricter: an Editor can already rewrite the tiers, sections and table counts the whole assignment is computed from, so withholding "move one vendor between two seats" protects nothing.
+`assignmentObject.vendorAssignments` is what check-in reads at the door, so only these doors change it, each through the assignment's lifecycle (T316), which stores the assignment's state beside the rows.
+
 ## Pins
 
 **A pin is a placement row**, a `VendorAssignmentResult` flagged `hand_placed` ([ADR 0002](../../adr/0002-a-pin-is-a-placement-row.md)); every hand placement and both sides of a swap are flagged.

@@ -25,30 +25,15 @@ import sign_in_limits
 db = get_database()
 users_collection = db["users"]
 
-#: One address is one account (E32/F03/S04): unique over the stored, lowercased address.
 USER_EMAIL_INDEX = "user_email"
 USER_EMAIL_MIGRATION = "migrations/migrate_user_emails.py"
 
 
 class UserIndexError(RuntimeError):
-    """The users collection cannot hold one account per address, so the process refuses to boot."""
+    pass
 
 
 def ensure_user_indexes() -> None:
-    """One account per address, enforced where it can hold (E32/F03/S04).
-
-    Register checked for an address and then inserted it - two steps a second request could fall
-    between, and a double click on Register did, making two accounts for one address. Only a unique
-    index can referee that, so it is built here and ``app.py`` refuses to boot without it, as it
-    does for the applications' identity index. It is unique over the stored form, so an address not
-    yet stored lowercased - written before every writer lowercased it - is refused first, naming the
-    migration that rewrites it; and duplicates that stop the build are named, for the operator to
-    resolve. A plain index on the same key, which the lookup indexes once built, is replaced: this
-    is the one owner of the users' email index.
-    """
-    # Ids, never addresses: this refusal is printed to an operator's terminal and the host's logs.
-    # Once the index stands it is the referee and every writer lowercases, so there is nothing left
-    # to scan for - a boot on a serverless host is every cold start.
     if users_collection.index_information().get(USER_EMAIL_INDEX, {}).get("unique"):
         return
     stored = [
@@ -67,8 +52,6 @@ def ensure_user_indexes() -> None:
                 users_collection.drop_index(name)
         users_collection.create_index([("email", 1)], unique=True, name=USER_EMAIL_INDEX)
     except PyMongoError as exc:
-        # The driver's message is not repeated, nor kept as the cause: a duplicate key error
-        # quotes the address.
         by_address: dict = {}
         for uid, email in stored:
             by_address.setdefault(email, []).append(str(uid))
@@ -81,76 +64,44 @@ def ensure_user_indexes() -> None:
         ) from None
 
 
-#: How long a sign-in lasts without "Remember me", and with it (``organizer_sessions``).
 SIGN_IN_LIFETIME = organizer_sessions.SIGN_IN_LIFETIME
 REMEMBERED_SIGN_IN_LIFETIME = organizer_sessions.REMEMBERED_SIGN_IN_LIFETIME
 
-#: The remember cookie an organizer's sign-in sets (``app.py``'s ``REMEMBER_COOKIE_NAME``): its
-#: ``__Host-`` prefix holds it to the API's host.
 REMEMBER_COOKIE = "__Host-organizer_remember"
 
-#: What a refused sign-in says (E38/F14/S02), in the sign-in screen's words, each with what to do
-#: next beside it on the screen. A wrong password and an address with no account say the same.
 SIGN_IN_DOES_NOT_MATCH = "That email and password do not match."
-#: The screen offers "Send the link again" beside it.
 SIGN_IN_VERIFY_FIRST = "Verify your email address first: we sent you a link when you registered."
-#: A code that is not the one sent, and a code for an address with no account, alike at every try:
-#: an account's fifth wrong code discards its code without saying so, and the sign-in limits count
-#: every address's tries alike.
 SIGN_IN_WRONG_CODE = "That code is not right."
 
-#: What a right code that has expired says, followed by when a new code may be asked for
-#: (``_next_code``).
 CODE_EXPIRED = "That code has expired."
-#: When a new code may be asked for: ``{wait}`` is what is left of the account's wait, which ends an
-#: hour after its last code expired; with no wait left, at once.
 NEXT_CODE_LATER = "You can ask for a new code in {wait}."
 NEXT_CODE_NOW = "Ask for a new one."
 
-#: What a code request answers once the code is mailed, and for an address with no account alike.
 CODE_SENT = "If an account exists for that address, a sign-in code has been sent to it."
 
-#: When another reset link may be asked for: ``{wait}`` is what is left of the account's wait, which
-#: ends an hour after its last link expired (``account_secrets.RESET_WAIT``).
 NEXT_RESET_LATER = "You can ask for another reset link in {wait}."
 
-#: What a reset-link request says whether or not the address has an account.
 RESET_SENT = "If an account exists, a password reset email has been sent"
 
-#: What a reset by a link that is not live says: never mailed, used, replaced, or used meanwhile.
 RESET_INVALID = "Invalid reset token"
 
-#: What a verification resend says once the link is mailed, or while another is being mailed.
 VERIFICATION_SENT = "Verification email sent"
 
-#: What a verification resend says for an address with no account.
 VERIFICATION_NO_ACCOUNT = "If an account exists, a verification email has been sent"
 
-#: What a verification resend, or a verification link, says of an address already verified.
 ALREADY_VERIFIED = "Email already verified"
 
-#: What a verification link that is not live says: never mailed, used, replaced, or used meanwhile.
 VERIFY_INVALID = "Invalid verification token"
 
-#: What a sign-in past its limit says (``sign_in_limits``), ``{wait}`` being the time left of the
-#: limit's window; the password form puts "Forgot password?" beside it.
 SIGN_IN_TOO_MANY = "Too many sign-in attempts. Try again in {wait}, or reset your password."
 
-#: What a request that sends a mail (a code, a reset link, a verification link, a sign-up) says
-#: past its limit, ``{wait}`` being the time left of the limit's window.
 ASKED_TOO_OFTEN = "You have asked several times. Try again in {wait}."
 
-#: The most of a password bcrypt reads, in UTF-8 bytes: bcrypt 5 refuses to hash or check a longer
-#: one, so it is refused at sign-up and at a reset and answers a sign-in as a password that does
-#: not match.
 PASSWORD_MAX_BYTES = 72
 
-#: What a sign-up or a reset with a password longer than ``PASSWORD_MAX_BYTES`` says.
 PASSWORD_TOO_LONG = ("That password is too long. Use 72 characters or fewer; an accented letter or "
                      "an emoji counts as more than one.")
 
-#: What a password for an address with no account is checked against, made once at the app's cost
-#: factor, so that a sign-in takes as long with an account as without one.
 _no_account_hash: Optional[str] = None
 
 
@@ -159,11 +110,6 @@ def _longer_than_bcrypt_reads(password: str) -> bool:
 
 
 def _password_matches(bcrypt, user_doc, password: str) -> bool:
-    """Whether the password is the account's, checked whether or not there is an account.
-
-    A password longer than bcrypt reads matches no account, and is checked against nothing: no
-    stored hash was made from one.
-    """
     global _no_account_hash
     if _longer_than_bcrypt_reads(password):
         return False
@@ -176,13 +122,9 @@ def _password_matches(bcrypt, user_doc, password: str) -> bool:
 
 
 def _now() -> float:
-    """The server's clock, in seconds since the epoch."""
     return time.time()
 
 
-# The sign-ins that check a secret (``sign_in_limits.SecretBounds``): each counted per caller, per
-# caller and address, and per address alone, past which it asks the human check (action
-# ``sign-in``), with limits of its own.
 _PASSWORD_SIGN_IN = sign_in_limits.SecretBounds(
     sign_in_limits.PASSWORD_PER_CALLER,
     sign_in_limits.PASSWORD_PER_CALLER_AND_ADDRESS,
@@ -200,13 +142,9 @@ _CODE_SIGN_IN = sign_in_limits.SecretBounds(
 def _sign_in_refused(
     refusal: Optional[sign_in_limits.Refusal], key: str,
 ) -> Optional[Tuple[Any, int]]:
-    """A sign-in's answer for a refusal, ``SIGN_IN_TOO_MANY`` or the human check's 403 under the
-    route's ``key``, or None."""
     return sign_in_limits.answer(refusal, SIGN_IN_TOO_MANY, key=key)
 
 
-# The requests that mail a code or a link (``sign_in_limits.MailBounds``): each counted per caller,
-# per caller and address by the quarter and by the hour, and per address by the hour, each with limits of its own.
 _CODE_REQUEST = sign_in_limits.MailBounds(
     per_caller=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER,
     per_caller_and_address=sign_in_limits.ORGANIZER_CODE_REQUEST_PER_CALLER_AND_ADDRESS,
@@ -235,33 +173,20 @@ _SIGN_UP = sign_in_limits.MailBounds(
 
 
 def _asked_too_often(refusal: Optional[sign_in_limits.Refusal]) -> Optional[Tuple[Any, int]]:
-    """A mail request's answer for a refusal, ``ASKED_TOO_OFTEN`` under ``msg``, or None."""
     return sign_in_limits.answer(refusal, ASKED_TOO_OFTEN, key="msg")
 
 
 def _limit_clock() -> datetime:
-    """The moment a bounded request is counted at, which its take-back is counted at too."""
     return datetime.fromtimestamp(_now(), tz=timezone.utc)
 
 
 def _next_code(wait: Optional[int]) -> str:
-    """When a new code may be asked for, ``wait`` seconds from now or at once, in the words a
-    refused code ends with."""
     if wait is None:
         return NEXT_CODE_NOW
     return NEXT_CODE_LATER.format(wait=sign_in_limits.wait_in_words(wait))
 
 
-# users
 class AuthUser(UserMixin):
-    """A signed-in account.
-
-    The session and the remember cookie name it by its sign-in (``sign_in``): the secret whose hash
-    keys its record in ``organizer_sessions``. The record loads the account by its login id, so the
-    one write that replaces the login id, a password reset's or Sign out everywhere's, ends every
-    sign-in issued before.
-    """
-
     def __init__(self, user: User, sign_in: Optional[str] = None):
         self.id = user.id
         self.email = user.email
@@ -277,11 +202,6 @@ def _new_login_id() -> str:
 
 
 def get_user_by_login_id(login_id):
-    """The account with this login id, or None.
-
-    There is no fallback to the address a session named before login ids: that would keep every
-    remember-me cookie issued before them, and before a reset, signing in.
-    """
     if not isinstance(login_id, str) or not login_id:
         return None
     user_doc = users_collection.find_one({"login_id": login_id})
@@ -292,13 +212,6 @@ def get_user_by_login_id(login_id):
 
 
 def signed_in_account(sign_in):
-    """The account a session or remember cookie names, or None: the app's user loader.
-
-    A secret is recalled from ``organizer_sessions``: None once its sign-in has ended (signed out,
-    replaced by a sign-in in the browser, ended by Sign out everywhere, a reset or the account's
-    deletion, or past the end its record holds), and None when its account's login id is no
-    longer the one the record was made under.
-    """
     if not isinstance(sign_in, str) or not sign_in:
         return None
     recalled = organizer_sessions.recall(sign_in)
@@ -314,8 +227,6 @@ def signed_in_account(sign_in):
 
 
 def end_this_browsers_sign_ins() -> None:
-    """End, on the server, every sign-in this request's browser holds, whoever's it is: the one its
-    session names and the one its remember cookie names."""
     held = [session.get("_user_id")]
     remembered = request.cookies.get(REMEMBER_COOKIE)
     if remembered:
@@ -326,21 +237,12 @@ def end_this_browsers_sign_ins() -> None:
 
 
 def _sign_in(login_user, user_doc, remember: bool):
-    """Sign the account in for one of the two lengths, giving it a login id at its first sign-in.
-
-    The sign-in the browser held before is ended first, whoever's it was, and the sign-in starts a
-    fresh session (``start_a_fresh_session``); the new sign-in is kept on the server
-    (``organizer_sessions``) under the account's login id. The login id is written only where none
-    is stored, then read back, so two first sign-ins at once agree on one.
-    """
     if not user_doc.get("login_id"):
         users_collection.update_one(
             {"id": user_doc["id"], "login_id": None}, {"$set": {"login_id": _new_login_id()}}
         )
         stored = users_collection.find_one({"id": user_doc["id"]})
         if not stored or not stored.get("login_id"):
-            # Not a refusal: the account was there a moment ago. The error handler logs it and
-            # answers the server's fault.
             raise RuntimeError("an account's login id was not stored at its first sign-in")
         user_doc["login_id"] = stored["login_id"]
 
@@ -355,8 +257,6 @@ def _sign_in(login_user, user_doc, remember: bool):
         login_user(auth_user, remember=True, duration=REMEMBERED_SIGN_IN_LIFETIME)
     else:
         login_user(auth_user, remember=False)
-        # A browser remembered by an earlier sign-in is not once this one chose otherwise:
-        # Flask-Login deletes the cookie on the way out, as it does at sign-out.
         if REMEMBER_COOKIE in request.cookies:
             session["_remember"] = "clear"
 
@@ -368,18 +268,14 @@ def _sign_in(login_user, user_doc, remember: bool):
 
 
 def get_user(email):
-    """Load user from MongoDB using email as the key"""
     user_doc = users_collection.find_one({"email": normalized_email(email)})
     if user_doc:
-        # Remove MongoDB's _id field before creating User object
         user_doc.pop('_id', None)
         return AuthUser(User(**user_doc))
     return None
 
 
-#: What a sign-up the checks pass answers, whether or not its address has an account.
 SIGNED_UP = "User registered successfully. Please check your email to verify your account."
-#: What a sign-up whose email was not sent answers, whether or not its address has an account.
 SIGN_UP_SEND_FAILED = ("Registration failed: Unable to send verification email. Please check your "
                        "email configuration or contact support.")
 
@@ -393,20 +289,12 @@ def _sign_up_send_failed():
 
 
 def _answer_a_taken_address(email: str):
-    """A sign-up for an address that has an account: the account's owner is told by email.
-
-    It answers as a new address's sign-up does, sent or not, and changes nothing on the account.
-    """
     if not send_account_exists_email(email):
         return _sign_up_send_failed()
     return _signed_up()
 
 
 def _insert_unless_taken(user_doc: dict):
-    """Insert a new account, or None when its address is taken.
-
-    The unique index refuses an address a concurrent request took after the caller's own check.
-    """
     try:
         return users_collection.insert_one(user_doc)
     except DuplicateKeyError:
@@ -414,12 +302,6 @@ def _insert_unless_taken(user_doc: dict):
 
 
 def login(bcrypt, login_user):
-    """The password sign-in, bounded per caller, per caller and address, and per address alone,
-    past which it asks the human check (``_PASSWORD_SIGN_IN``), all before the account is looked up.
-
-    A right password takes its try back, whether it signs in or answers that the address needs
-    verifying first, so only wrong passwords pile up.
-    """
     now = _limit_clock()
     refused = _sign_in_refused(_PASSWORD_SIGN_IN.caller_refusal(now), "message")
     if refused:
@@ -449,21 +331,12 @@ def login(bcrypt, login_user):
 
 
 def logout(logout_user):
-    """Sign out: end this browser's sign-in on the server, so a copy of its cookies stops working
-    too, then clear both cookies."""
     end_this_browsers_sign_ins()
     logout_user()
     return jsonify({"message": "Logged out"}), 200
 
 
 def logout_everywhere(current_user, logout_user):
-    """Sign out everywhere: end every sign-in of the account, this browser's with it, then clear
-    both cookies.
-
-    The one write that replaces the login id ends every sign-in issued before, as a reset's does;
-    ending every record of the account's sign-ins is the clean-up after it. A failed write is the
-    error handler's 500, and leaves the person signed in.
-    """
     users_collection.update_one({"id": current_user.id}, {"$set": {"login_id": _new_login_id()}})
     organizer_sessions.end_all(current_user.id)
     ConnectedApps.end_all(current_user.id)
@@ -477,17 +350,6 @@ def check_session(current_user):
 
 
 def register_user_with_captcha(bcrypt):
-    """Register a new user who passed the human check (``utils.captcha``), in one order: the
-    caller is counted, then the check is asked (action ``sign-up``), then the caller and address
-    and the address by the hour are counted (``_SIGN_UP``), so a caller past its limit spends no
-    check and a sign-up that fails the check counts against the caller only.
-
-    A sign-up answers alike whether or not its address has an account: the address's format and
-    the password's rules are checked before the account is looked up, the password is hashed
-    either way, and the answer is the same. A new address is sent its verification link; an
-    address with an account, found by the lookup or by the unique index when a concurrent sign-up
-    took it, is sent one email saying so instead (``_answer_a_taken_address``).
-    """
     now = _limit_clock()
     refused = _asked_too_often(_SIGN_UP.caller_refusal(now))
     if refused:
@@ -508,23 +370,19 @@ def register_user_with_captcha(bcrypt):
     if refused:
         return refused
 
-    # Validate email format
     if "@" not in email or "." not in email.split("@")[1]:
         return jsonify({"msg": "Invalid email format"}), 400
 
-    # The password: at least 8 characters, and no longer than bcrypt reads
     if len(password) < 8:
         return jsonify({"msg": "Password must be at least 8 characters long"}), 400
     if _longer_than_bcrypt_reads(password):
         return jsonify({"msg": PASSWORD_TOO_LONG}), 400
 
-    # Hashed before the lookup, so a taken address costs the work a new one does.
     hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
 
     if users_collection.find_one({"email": email}):
         return _answer_a_taken_address(email)
 
-    # The account is stored holding its verification link, being mailed.
     account_id = str(uuid.uuid4())
     issued, holding_the_link = account_secrets.issue_with_a_new_account(
         account_secrets.VERIFY, account_id)
@@ -542,7 +400,6 @@ def register_user_with_captcha(bcrypt):
 
     if result.inserted_id:
         if not send_verification_email(email, issued.secret):
-            # Email failed - rollback user creation to prevent orphaned unverified accounts
             users_collection.delete_one({"_id": result.inserted_id})
             return _sign_up_send_failed()
 
@@ -553,12 +410,6 @@ def register_user_with_captcha(bcrypt):
 
 
 def verify_email():
-    """Verify the address by the mailed link (``account_secrets.use_verification_link``).
-
-    The link is read first only to tell an expired link from one that is not there; using it is
-    one write found by the live link, so a link used meanwhile is answered as one that is not
-    there.
-    """
     data = json_object(required=False)
     token = string_field(data, "token")
 
@@ -581,14 +432,6 @@ def verify_email():
 
 
 def resend_verification_email():
-    """Mail the verification link again, bounded per caller, per caller and address, and per
-    address by the hour (``_VERIFICATION_LINK``).
-
-    A new link replaces the last, and may be asked for at once (``account_secrets.VERIFY``), but
-    while another request's link is being mailed the request mails none and answers as sent, since
-    one link is on its way. A link the provider refused is unset, so no link is left live: the one
-    mailed before was replaced when this one was issued.
-    """
     now = _limit_clock()
     refused = _asked_too_often(_VERIFICATION_LINK.caller_refusal(now))
     if refused:
@@ -606,7 +449,6 @@ def resend_verification_email():
 
     user_doc = users_collection.find_one({"email": email})
     if not user_doc:
-        # Don't reveal if user exists for security
         return jsonify({"msg": VERIFICATION_NO_ACCOUNT}), 200
 
     if user_doc.get("email_verified", False):
@@ -627,14 +469,6 @@ def resend_verification_email():
 
 
 def request_password_reset():
-    """Mail a reset link, bounded per caller, per caller and address by the quarter and by the hour,
-    and per address by the hour (``_RESET_LINK``).
-
-    One link at a time (``account_secrets``): refused until an hour after the last mailed link
-    expired, two hours after it was mailed, unless it was used, which clears its wait. The link is
-    issued in one write, so of two requests at once one mails a link and the other is answered the
-    wait. A link the provider refused is unset, so the next request may ask again at once.
-    """
     now = _limit_clock()
     refused = _asked_too_often(_RESET_LINK.caller_refusal(now))
     if refused:
@@ -652,7 +486,6 @@ def request_password_reset():
 
     user_doc = users_collection.find_one({"email": email})
     if not user_doc:
-        # Don't reveal if user exists for security
         return jsonify({"msg": RESET_SENT}), 200
 
     issued = account_secrets.issue(users_collection, account_secrets.RESET, user_doc)
@@ -671,14 +504,6 @@ def request_password_reset():
 
 
 def reset_password(bcrypt):
-    """Reset the password by the mailed link (``account_secrets.use_reset_link``).
-
-    The link is read first only to tell an expired link from one that is not there; the reset is
-    one write found by the live link, so of two uses at once one resets and the other is answered
-    as a link that is not there. The write verifies the address, ends the account's code and
-    verification link, and replaces the login id, which signs out every session and remember
-    cookie issued before; every record of the account's sign-ins is then ended.
-    """
     data = json_object(required=False)
     token = string_field(data, "token")
     new_password = string_field(data, "new_password")
@@ -686,7 +511,6 @@ def reset_password(bcrypt):
     if not token or not new_password:
         return jsonify({"msg": "Token and new password required"}), 400
 
-    # The password: at least 8 characters, and no longer than bcrypt reads
     if len(new_password) < 8:
         return jsonify({"msg": "Password must be at least 8 characters long"}), 400
     if _longer_than_bcrypt_reads(new_password):
@@ -711,15 +535,6 @@ def reset_password(bcrypt):
 
 
 def request_otp():
-    """Mail a sign-in code, bounded per caller, per caller and address, and per address by the
-    hour (``_CODE_REQUEST``).
-
-    One code at a time (``account_secrets``): refused until an hour after the last mailed code
-    expired, unless it was used, which clears its wait; a code five wrong tries discarded keeps its
-    wait. The code is issued in one write, so of two requests at once one mails a code and the other
-    is answered the wait. A code the provider refused is unset, so the next request may ask again
-    at once.
-    """
     now = _limit_clock()
     refused = _asked_too_often(_CODE_REQUEST.caller_refusal(now))
     if refused:
@@ -737,7 +552,6 @@ def request_otp():
 
     user_doc = users_collection.find_one({"email": email})
     if not user_doc:
-        # Don't reveal if user exists for security
         return jsonify({"msg": CODE_SENT}), 200
 
     if not user_doc.get("email_verified", False):
@@ -759,13 +573,6 @@ def request_otp():
 
 
 def login_with_otp(login_user):
-    """The code sign-in, bounded as the password is (``_CODE_SIGN_IN``).
-
-    A try is counted on the code in the same write that finds it (``account_secrets.try_code``),
-    so no more than ``account_secrets.CODE_TRIES`` tries ever reach one code, even when they arrive
-    at once; a right code takes its try back, whether it signs in or answers that the address needs
-    verifying first.
-    """
     now = _limit_clock()
     refused = _sign_in_refused(_CODE_SIGN_IN.caller_refusal(now), "msg")
     if refused:
@@ -783,7 +590,6 @@ def login_with_otp(login_user):
     if refused:
         return refused
 
-    # No account, no live code, a code whose tries are all counted, or not the code: alike.
     tried = account_secrets.try_code(users_collection, email, otp)
     if tried.outcome is account_secrets.Tried.WRONG:
         return jsonify({"msg": SIGN_IN_WRONG_CODE}), 401
@@ -795,7 +601,6 @@ def login_with_otp(login_user):
         _CODE_SIGN_IN.signed_in(email, now)
         return jsonify({"msg": SIGN_IN_VERIFY_FIRST}), 403
 
-    # Used only if it is still this code: of two right tries, one signs in.
     if not account_secrets.use_code(users_collection, user_doc):
         return jsonify({"msg": SIGN_IN_WRONG_CODE}), 401
 
@@ -804,7 +609,6 @@ def login_with_otp(login_user):
 
 
 def get_user_by_id(user_id: str):
-    """Load user from MongoDB using id."""
     user_doc = users_collection.find_one({"id": user_id})
     if user_doc:
         user_doc.pop('_id', None)
@@ -813,11 +617,6 @@ def get_user_by_id(user_id: str):
 
 
 def get_users_by_ids(user_ids: Iterable[str]) -> Dict[str, AuthUser]:
-    """The accounts with these ids, by id, read in one ``find`` over the indexed ``id`` (T204).
-
-    An id with no account is left out; no ids read nothing. A read that names many people - the
-    market's, the organizations' - reads them all here at once, never one ``get_user_by_id`` each.
-    """
     wanted = list(dict.fromkeys(user_ids))
     if not wanted:
         return {}
@@ -829,7 +628,6 @@ def get_users_by_ids(user_ids: Iterable[str]) -> Dict[str, AuthUser]:
 
 
 def get_user_raw(email: str) -> Optional[dict]:
-    """Get raw user dict by email (for internal use)."""
     user_doc = users_collection.find_one({"email": normalized_email(email)})
     if user_doc:
         user_doc.pop('_id', None)
@@ -837,33 +635,10 @@ def get_user_raw(email: str) -> Optional[dict]:
     return None
 
 
-#: Said of an account that is the Owner of markets, naming them: its Owner transfers each market's
-#: ownership or deletes it first, as Manage market offers.
 OWNS_MARKETS = "Transfer or delete {markets} before deleting this account."
 
 
 def delete_user(authenticated_email: str):
-    """Delete the authenticated user's own account.
-
-    ``authenticated_email`` is the session's identity, supplied by the caller of this function and
-    never by the HTTP request. An account is deletable by exactly one person: the one signed in to
-    it. There is no unverified-account exception, because "unverified" is a property of the *target*
-    and so let a stranger pick the target.
-
-    An owner of an organization is refused rather than deleted. The previous behaviour deleted them
-    and returned a warning asking someone to transfer ownership manually - but by then the owner id
-    on the organization pointed at a user that no longer existed, stranding every market in it with
-    nobody able to administer them. Ownership transfer is available while the account still exists
-    (``POST /organizations/<id>/transfer-ownership``), so refusing here keeps the only ordering that
-    leaves the data consistent. An owner with nobody to transfer to is not trapped either: deleting
-    the organization is something its owner may do, and then this succeeds.
-
-    The Owner of a market is refused for the same reason, beside the organization refusal (T283): a
-    market's Owner is the only person who may delete it, manage its admins and change who may do
-    what on it, so every market keeps an Owner whose account exists. Transferring its ownership
-    (``POST /markets/<id>/hand-on``) or deleting it is something its Owner may do, and then this
-    succeeds. A role below Owner on a market is not ownership, and the deletion goes ahead.
-    """
     data = json_object(required=False)
     email_to_delete = normalized_email(string_field(data, "email"))
 
@@ -871,8 +646,6 @@ def delete_user(authenticated_email: str):
         return jsonify({"msg": "Email address required"}), 400
 
     if email_to_delete != normalized_email(authenticated_email):
-        # Deliberately the same answer whether or not the target exists: a caller may not use this
-        # endpoint to discover which email addresses are registered.
         return jsonify({"msg": "You can only delete your own account"}), 403
 
     user_to_delete = users_collection.find_one({"email": email_to_delete})
@@ -887,12 +660,10 @@ def delete_user(authenticated_email: str):
 
     user_id_to_delete = user_to_delete.get("id")
 
-    # Read by the person's one place in each organization they are in (T283).
     owned_orgs = [
         org for org in organizations_collection.find(OrganizationPeople.of_person(user_id_to_delete))
         if organization_people_of(org).get(user_id_to_delete) == OrganizationRole.OWNER
     ] if user_id_to_delete else []
-    # The markets they are the Owner of, served by the `roles.$**` index (T283).
     owned_markets = list(MarketsApi.markets_collection.find(
         {f"{market_doc_key('roles')}.{user_id_to_delete}": MarketRole.OWNER.value},
         {"_id": 0, **market_doc_projection(["id", "name"])},
@@ -914,8 +685,6 @@ def delete_user(authenticated_email: str):
     result = users_collection.delete_one({"email": email_to_delete})
 
     if result.deleted_count > 0:
-        # Membership elsewhere is not ownership, so it is safe to drop on the way out: their one
-        # place in every organization they were an admin or a member of (T283).
         if user_id_to_delete:
             OrganizationPeople.forget(user_id_to_delete)
             organizer_sessions.end_all(user_id_to_delete)

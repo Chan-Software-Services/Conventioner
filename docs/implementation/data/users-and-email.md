@@ -97,6 +97,7 @@ Each signed-in request so costs one read more than the account's, the document b
 - A TTL index on `expires_at` removes a document once it has ended, and an index on `user_id` serves `end_all`; both are built by `ensure_organizer_session_indexes`, and the boot refuses to start without them (`verify_organizer_session_indexes` in [`app.py`](../../../back-end/app.py), [lookup indexes](lookup-indexes.md)).
 
 A login id that matches no account loads no one, with no fallback to loading by address: a fallback would keep every sign-in issued before the reset, or before login ids, signing in.
+The login id is written only where none is stored, then read back, so two first sign-ins at once agree on one; an account that holds none after that is not a refusal, since the account was there a moment ago, and is the error handler's 500.
 
 **A sign-in made before sign-ins were kept on the server signs no one in** (T855).
 Its id, `<login id>.<s|r>.<seconds since the epoch>`, in the session, and the old `remember_token` cookie are read by nothing: an old-shaped id fails `recall` like any secret that matches no document, and the cookie is neither restored nor deleted, so a browser holding one is signed out and signs in again.
@@ -130,6 +131,10 @@ Both then answer 201 "User registered successfully. Please check your email to v
   Its subject is "You already have a Conventioner account"; it says someone, maybe its owner, tried to create an account with the address, links the sign-in page (`/login`) and the page that asks for a reset link (`/reset-password-request`), and says nothing about the account has changed.
   Its links carry no token, and a failed send answers the same 500.
 - A sign-up that a concurrent one beat to the address, refused by the unique index at the insert ([one address is one account](#one-address-is-one-account)), takes the taken address's path.
+
+**The other mail requests answer by what they sent**: `/request-otp` answers 200 `CODE_SENT`, "If an account exists for that address, a sign-in code has been sent to it.", once the code is mailed and for an address with no account alike.
+`/request-password-reset` answers `RESET_SENT`, "If an account exists, a password reset email has been sent", whether or not the address has an account.
+`/resend-verification` answers `VERIFICATION_SENT`, "Verification email sent", once the link is mailed or while another request's link is being mailed, and `VERIFICATION_NO_ACCOUNT`, "If an account exists, a verification email has been sent", for an address with no account.
 
 The sign-up's bounds cap how many of these emails one address is sent, from one caller in a quarter hour and in an hour, and whoever asks in an hour (`sign-up:caller-address`, `sign-up:caller-address-hour`, `sign-up:address-hour`, [the sign-in is bounded](#the-sign-in-is-bounded)).
 [`back-end/tests/test_one_account_per_address.py`](../../../back-end/tests/test_one_account_per_address.py) holds each.
@@ -340,6 +345,7 @@ The index is unique over the stored form, so before building it the check refuse
 When two accounts would share an address, the migration writes nothing and names them by id: which account is kept is the organizer's call, not a migration's.
 Duplicates that stop the index build are named the same way.
 Refusals and the migration print ids, never addresses, because they reach an operator's terminal and the host's logs.
+The driver's message is not repeated, nor kept as the cause, since a duplicate key error quotes the address.
 Once the unique index stands, the boot check reads nothing more, since a boot on a serverless host is every cold start.
 A plain index on `email`, which the lookup indexes once built, is replaced by the unique one; `ensure_user_indexes` is the email index's one owner.
 The fix for each refusal is in [Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot).
@@ -347,6 +353,8 @@ The fix for each refusal is in [Operations](../../OPERATIONS.md#when-the-back-en
 ## Deleting an account
 
 A person deletes only their own account, and not while they own an organization or a market, so every organization and every market keeps an owner whose account exists: they transfer the organization's ownership, and transfer the market's ownership (`hand_on_market`, [the market's actions](../modules/market-actions.md#transfer-ownership-hand-on-market)) or delete it, first.
+The email in the body must be the session's own, and any other answers 403 "You can only delete your own account" whether or not that address has an account, so the endpoint cannot be used to find which addresses are registered.
+There is no exception for an unverified account, since whether an account is verified is a fact of the target, and the target is never picked by the request.
 `delete_user` reads the organizations whose people name them `owner` and the markets whose `roles.<id>` is `"owner"` (projecting `id` and `name`, served by the `roles.$**` [lookup index](lookup-indexes.md)), and while either finds one it answers 409 and deletes nothing.
 The body's `msg` is one sentence for each, space-joined: "Transfer ownership of <organization names> before deleting this account." and "Transfer or delete <market names> before deleting this account." (`OWNS_MARKETS`), the names comma-joined; `ownedOrganizations` and `ownedMarkets` list the names, each present only when it is not empty.
 A role below Owner on a market is not ownership, and the deletion goes ahead ([what each role may do](../../business/rules/what-each-role-may-do.md#a-chosen-reviewer-and-where-a-role-comes-from)).
