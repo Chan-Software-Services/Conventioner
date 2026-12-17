@@ -63,7 +63,7 @@ A failed read of the list says why, with "Try again", and the page draws nothing
 2. Signed out, the page says "Sign in, or create an account, to use this approval link." and "After creating an account, open the link again.", with "Sign in", which returns to this page.
 3. Signed in, the page reads the link without using it up and asks "Which organization can create markets?", offering each organization of theirs the link may approve, and "A new organization" with a name field, for a club with none yet.
 4. "Approve" approves the one chosen, or makes the new one and approves it, once for two presses, and says "<name> can now create markets." with a link to Markets.
-5. The link is spent: whoever opens it again, or the same person a second time, reads "This approval link has been used, has run out, or was withdrawn. Ask for a new one." and never which of the three it was.
+5. Once approved, the link is spent: whoever opens it again, or the same person a second time, reads "This approval link has been used, has run out, or was withdrawn. Ask for a new one." and never which of the three it was.
 
 A refusal while approving, such as a new organization's name the member already holds, is said in the form and keeps the token, so the member changes the name and presses again.
 A reload after the claim was made but not finished, by a cut between the two, reads the claim back: the one organization, chosen, with no "A new organization" (a new organization not yet made asks its name again), and "Approve" finishes it.
@@ -74,7 +74,7 @@ A link opened in a tab that is already on this page only changes the address's f
 ## Covered by
 
 - [`ApprovalsView.test.ts`](../../../front-end/src/__tests__/ApprovalsView.test.ts) for the rows, the field past 12 and the pages of 50, the 403 sentence, Approve and Revoke once for two presses and a refusal said, the link shown once, the waiting links and Withdraw
-- [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link, a second link opened in the same tab and no token
+- [`ApprovalLinkView.test.ts`](../../../front-end/src/__tests__/ApprovalLinkView.test.ts) for the token leaving the address, the signed-out sentences, the choices, Approve once for two presses, a refusal that keeps the token, an ended link, a reload that finishes an unfinished claim, a second link opened in the same tab and no token
 - [`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) for the link in the bar and the sheet for the site admin alone, and `siteAdmin` set by the session probe or a sign-in and cleared by sign-out
 - [`an-approval-link-lets-a-club-create-markets.spec.ts`](../../../front-end/e2e/an-approval-link-lets-a-club-create-markets.spec.ts) for the whole of S2 and S3 with the real back end, at a desk and on a phone: the site admin makes a link and reads it from the dialog, a club told it may not create markets, the link opened signed out and again after sign-in, the club approving its organization and making a market, the link spent, and Revoke leaving the market listed
 - [the screen sweeps](../../design-system.md#what-keeps-this-true) for Approvals with a link made, each confirmation asked, and the approval link's page signed out, ended, with no link and choosing an organization, at a desk and on a phone
