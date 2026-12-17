@@ -29,7 +29,7 @@ const clearAll = () => clearFilters(offers('search') ? [] : ['search']);
 
 const formatDate = (date: string) => getFormattedDate(date) ?? date;
 
-const CHOICE_LABELS: Record<string, string> = { full: 'Full Tables', half: 'Half Tables' };
+const CHOICE_LABELS: Record<string, string> = { full: 'Full tables', half: 'Half tables' };
 
 /** One chip per filter that is set and offered, each saying what it narrows to. */
 const chips = computed(() => {

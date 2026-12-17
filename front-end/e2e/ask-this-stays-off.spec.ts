@@ -8,7 +8,7 @@ import { marketSetupPath } from './helpers/marketScreens';
  * (E26/F03/S01, bug 29).
  *
  * Editing any custom field rebuilt the form from its fields alone, dropping the list of essential
- * questions the market does not ask, so the next "Save Form" asked Section preference again. On a
+ * questions the market does not ask, so the next "Save form" asked Section preference again. On a
  * market started from a Google Form that made the import demand a column the file never had.
  */
 
@@ -51,7 +51,7 @@ test('"Ask this" stays off after a custom field is added and the form saved', as
   await page.getByRole('button', { name: 'Add field' }).click();
   await page.getByTestId('form-field-label-input').first().fill('Product category');
   await page.getByTestId('form-field-required-checkbox').first().check();
-  await page.getByRole('button', { name: 'Save Form', exact: true }).click();
+  await page.getByRole('button', { name: 'Save form', exact: true }).click();
   await expect(page.getByText('Saved')).toBeVisible();
 
   const res = await request.get(`${BACKEND_URL}/markets/${marketId}`);

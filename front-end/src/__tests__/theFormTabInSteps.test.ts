@@ -498,7 +498,7 @@ describe('questions not yet saved', () => {
     expect(lastUnsaved(wrapper)).toBe(false);
   });
 
-  it('are none once Save Form has stored them', async () => {
+  it('are none once Save form has stored them', async () => {
     api.put.mockResolvedValue({ data: { application_form: withAdded, formRevision: 4 } });
     const wrapper = await mountTab();
     await addAQuestion(wrapper);
@@ -535,7 +535,7 @@ describe('questions not yet saved', () => {
     await wrapper.get('[data-testid="form-step-questions"]').trigger('click');
     expect(wrapper.get('[data-testid="stub-builder"]').text()).toBe('Business,Booth theme');
 
-    // Save Form then sends the questions with the choice already made.
+    // Save form then sends the questions with the choice already made.
     api.put.mockResolvedValue({
       data: { application_form: { ...withAdded, ...stored }, formRevision: 5 },
     });

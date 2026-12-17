@@ -555,7 +555,7 @@ export const SCREEN_GROUPS = {
     // The organizer's own pages.
     {
       // The count, not "New market": the button is drawn before the list arrives, and on a stack
-      // holding thousands of markets the sweep measured "Loading markets..." and nothing else.
+      // holding thousands of markets the sweep measured "Loading markets…" and nothing else.
       name: 'the markets list',
       who: 'organizer',
       sizes: FITS_A_PHONE,

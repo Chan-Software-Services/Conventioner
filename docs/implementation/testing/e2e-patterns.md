@@ -95,7 +95,7 @@ A picker of people is one too: [`PersonChooser`](../../../front-end/e2e/pages/Pe
 
 **The Application Form tab is a sequence of steps** (E33/F01): the builder, the preview and the highlights are never all on screen.
 A spec opens the step it asserts on, with `ApplicationFormPage.openStep(step)`, whose header is `form-step-<step>` and whose body is `form-step-body-<step>`.
-Each step can show before the form's own read has answered, the copy the market holds under "Loading the application form...", so a spec that sweeps a step waits for `ApplicationFormPage.loading` to be hidden first, as the walked states do with `formAt` (T315).
+Each step can show before the form's own read has answered, the copy the market holds under "Loading the application form…", so a spec that sweeps a step waits for `ApplicationFormPage.loading` to be hidden first, as the walked states do with `formAt` (T315).
 
 ## Fixtures
 
@@ -241,7 +241,7 @@ Such a field rewrites its text on focus, "$50.00" to "50.00", and `fill` selects
 Likewise `selectOption` leaves the focus where it was, so focus a select first where a field must have been left.
 
 **`waitForURL` returns when the route changes, not when the new page has loaded.**
-An element assertion made straight after it spends its budget on the page's own fetch, which under a full suite's contention sometimes takes longer: the applicant form's spec failed one full run in two this way, on "Loading application form...", while passing alone every time.
+An element assertion made straight after it spends its budget on the page's own fetch, which under a full suite's contention sometimes takes longer: the applicant form's spec failed one full run in two this way, on "Loading application form…", while passing alone every time.
 Wait for the page to have finished loading, either way, then assert what it shows ([`essential-fields.spec.ts`](../../../front-end/e2e/essential-fields.spec.ts) waits for the signed-in vendor page or its load-failed state, `vendor-page-signed-in-as` or `vendor-page-load-failed`, and takes the retry the page offers).
 
 **An app request reaches the network a little after the code that made it**, since axios (1.21 on) awaits the XSRF cookie from the browser's Cookie Store before it sends each same-origin XHR, where the browser has one (Chromium does), and a stack's API is same-origin, through the front end's `/api` proxy.

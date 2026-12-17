@@ -164,7 +164,7 @@ describe('what a reviewer reads first, undecided in a draft', () => {
   });
 
   // The guard judges the marks against the form as saved, so the screen does too: a mark on a
-  // question still being written decides nothing until Save Form, and the notice says so while the
+  // question still being written decides nothing until Save form, and the notice says so while the
   // rail does.
   it('stays undecided while the only mark names a question not yet saved', async () => {
     const wrapper = await reviewSetup(WAITING);

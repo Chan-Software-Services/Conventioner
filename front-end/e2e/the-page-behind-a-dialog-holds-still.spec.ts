@@ -143,7 +143,7 @@ test.describe('The page behind a dialog holds still', () => {
         const manage = new ManageMarketPage(page);
         await manage.waitForOverlay();
         // Its read landed, before anything of the window is measured: at a desk the window opens
-        // on "Loading..." and grows round the market once the read does, over a point of scrim
+        // on "Loading…" and grows round the market once the read does, over a point of scrim
         // taken before, and at either width the loading body has nothing to scroll.
         await expect(manage.peopleRows.first()).toBeVisible();
         expect((await pageScroll(page)).y, 'opening scrolled nothing').toBe(start);

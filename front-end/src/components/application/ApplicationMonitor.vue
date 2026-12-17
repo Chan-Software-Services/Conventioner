@@ -1005,7 +1005,7 @@ function submittedOn(app: Application): string {
     </p>
 
     <div v-if="loading" class="loading-state" data-testid="app-monitor-loading">
-      Loading applications...
+      Loading applications…
     </div>
 
     <!-- Said of a list that was read: under a failed load there is nothing to say it of. -->

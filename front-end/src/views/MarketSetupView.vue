@@ -363,7 +363,7 @@ const formUnsaved = ref(false);
  */
 function refuseMove(): string | null {
   return formUnsaved.value
-    ? 'The market did not move: the form has changes that are not saved. Save Form first.'
+    ? 'The market did not move: the form has changes that are not saved. Save form first.'
     : null;
 }
 

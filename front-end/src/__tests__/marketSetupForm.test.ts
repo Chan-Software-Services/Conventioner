@@ -263,7 +263,7 @@ describe('MarketSetupView application form', () => {
     builderOf(wrapper).vm.$emit('update:applicationForm', added);
     await flushPromises();
     expect(refuseMove()).toBe(
-      'The market did not move: the form has changes that are not saved. Save Form first.',
+      'The market did not move: the form has changes that are not saved. Save form first.',
     );
 
     api.put.mockResolvedValue({ data: { application_form: added } });

@@ -163,7 +163,7 @@ onMounted(() => {
   </div>
   <div v-else class="vendor-page" data-testid="vendor-page">
     <div v-if="state === 'loading'" class="vendor-page-loading" data-testid="vendor-page-loading">
-      Loading...
+      Loading…
     </div>
 
     <div
