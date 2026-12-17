@@ -222,11 +222,6 @@ const condition = computed(() => {
   line-height: 1.4;
 }
 
-.applications-freshness :deep(.freshness-time),
-.applications-freshness :deep(.freshness-error) {
-  order: -1;
-}
-
 /* The phone's gutter, as the other pages that fit a phone take it (T180). */
 @media (width <= 640px) {
   .applications-body {

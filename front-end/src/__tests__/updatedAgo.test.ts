@@ -67,6 +67,23 @@ describe('ListFreshness', () => {
     );
     wrapper.unmount();
   });
+
+  it("draws the time, then a failed refresh's line, then Refresh", () => {
+    const wrapper = mount(ListFreshness, {
+      props: {
+        readAt: READ,
+        refreshing: false,
+        failed: 'Could not refresh.',
+        testid: 'applications',
+      },
+    });
+    expect(
+      Array.from(wrapper.element.children as HTMLCollection).map((child) =>
+        child.getAttribute('data-testid'),
+      ),
+    ).toEqual(['applications-updated', 'applications-refresh-error', 'applications-refresh']);
+    wrapper.unmount();
+  });
 });
 
 describe('useUpdatedWords', () => {

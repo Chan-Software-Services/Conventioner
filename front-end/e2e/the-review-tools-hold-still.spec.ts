@@ -17,9 +17,9 @@ import { seedApprovedVendor } from './helpers/seedApplication';
  * The Applications page's toolbar, the view switch and the list's Refresh and Export, scrolled away
  * with the 184 applications an organizer reads down. From 1024px it is pinned under the market's
  * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
- * a failed refresh's line, which makes it taller, moves nothing either; on a phone it scrolls with
- * the page, as the frame's rail does. On All the search and the filters stand on one line pinned
- * flush under the toolbar, so neither ever moves; on a phone the statuses wrap inside the window.
+ * a failed refresh's line moves nothing either; on a phone it scrolls with the page, as the frame's
+ * rail does, and its Refresh and Export stay put as the list lands and ages. On All the search and
+ * the filters stand on one line pinned flush under the toolbar.
  */
 
 /**

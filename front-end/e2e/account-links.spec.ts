@@ -159,7 +159,7 @@ test.describe('Changing a password, signed in', () => {
   });
 
   test('a link for another account ends the session of the browser it is finished in', async ({
-    authenticatedPage: page,
+    pageSignedInByTheForm: page,
     request,
   }) => {
     const { marketId } = await seedDraftMarket(

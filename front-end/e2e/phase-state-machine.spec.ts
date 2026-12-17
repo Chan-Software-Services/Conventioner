@@ -30,13 +30,6 @@ async function loadMarket(page: Page, marketId: string): Promise<Record<string, 
   return json.market as Record<string, unknown>;
 }
 
-/** The signed-in user, where the screens that still read it look for it. The market is the URL's. */
-function setUserInPage(page: Page) {
-  return page.evaluate((user: string) => {
-    localStorage.setItem('user', JSON.stringify(user));
-  }, TEST_USER.email);
-}
-
 /**
  * Seed a market and navigate it to the `offers` phase via the API.
  * Seeds approved applications, transitions to assignment, resolves them,
@@ -101,7 +94,6 @@ test.describe('Phase state machine - full walk', () => {
     authenticatedPage: page,
   }) => {
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
 
@@ -204,7 +196,6 @@ test.describe('Phase state machine - guard: assignment blocked by unreviewed app
     seedApplicationWithStatus(seed.marketId, 'open', 'guard-b@example.com');
 
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
@@ -261,7 +252,6 @@ test.describe('Phase state machine - guard: offers blocked by leftover approved'
     await transitionViaPage(page, seed.marketId, 'assignment');
 
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Assignment', {
@@ -364,7 +354,6 @@ test.describe('Phase state machine - sweep', () => {
 
     // Also show the market_days UI
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Market Days', {
       timeout: 10000,
@@ -391,7 +380,6 @@ test.describe('Phase state machine - archive confirmation', () => {
     await transitionViaPage(page, seed.marketId, 'applications');
 
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
 
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
@@ -449,7 +437,6 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
     );
 
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Draft', {
@@ -484,7 +471,6 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
     );
 
     const marketBody = await loadMarket(page, seed.marketId);
-    await setUserInPage(page);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
 
@@ -518,7 +504,6 @@ test.describe('The applications surface says where the market stands', () => {
   }) => {
     /** What the rail's sentence and the page's own line say, the line where the page has one. */
     const conditionOf = async (marketId: string, pageSays = true) => {
-      await setUserInPage(page);
       await page.goto(marketSetupPath(marketId, 'applications'));
       const rail = page.getByTestId('phase-rail-next');
       await expect(rail).toBeVisible({ timeout: 15000 });
@@ -576,7 +561,6 @@ test.describe('Where the workspace opens', () => {
     });
 
     // The market's own address decides by phase (E22/F04/S02); a page's address always shows it.
-    await setUserInPage(page);
     await page.goto(`/markets/${seed.marketId}`);
     await expect(page).toHaveURL(/\/setup$/, { timeout: 15000 });
     await expect(page.getByTestId('market-bar-tab-setup')).toHaveClass(/active/);
@@ -586,7 +570,6 @@ test.describe('Where the workspace opens', () => {
       data: { toPhase: 'applications' },
     });
     expect(opened.ok()).toBe(true);
-    await setUserInPage(page);
     await page.goto(`/markets/${seed.marketId}`);
     await expect(page).toHaveURL(/\/applications$/, { timeout: 15000 });
     await expect(page.getByTestId('market-bar-tab-applications')).toHaveClass(/active/);

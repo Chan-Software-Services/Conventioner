@@ -227,7 +227,6 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
     ):
         app = self._on_disk_app(tmp_path, monkeypatch)
         cache = app.config["SESSION_CACHELIB"]
-        # A clock a minute on at every read, so the once-a-minute gate is open at every sweep.
         ticks = itertools.count(1000, 61)
         monkeypatch.setattr("utils.session_storage.monotonic", lambda: next(ticks))
         self._expire_ten(cache)
@@ -235,3 +234,19 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
         app.test_client().post("/sign-in/the-only-live-one")
 
         assert len(self._on_disk_files(tmp_path, cache)) == 11
+
+    def test_the_sweep_runs_only_above_500_files_not_at_500(self, tmp_path, monkeypatch):
+        app = self._on_disk_app(tmp_path, monkeypatch)
+        cache = app.config["SESSION_CACHELIB"]
+        ticks = itertools.count(1000, 61)
+        monkeypatch.setattr("utils.session_storage.monotonic", lambda: next(ticks))
+        self._expire_ten(cache)
+        for n in range(490):
+            app.test_client().post(f"/sign-in/live-{n}")
+        assert len(self._on_disk_files(tmp_path, cache)) == 500
+
+        app.test_client().post("/sign-in/the-one-past-the-limit")
+        assert len(self._on_disk_files(tmp_path, cache)) == 501
+
+        app.test_client().post("/sign-in/the-one-that-sweeps")
+        assert len(self._on_disk_files(tmp_path, cache)) == 492

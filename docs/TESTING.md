@@ -53,6 +53,8 @@ It seeds a stack that already runs and never starts one: start the stack first, 
 With the stack's back end not running, or not answering within 60 seconds, it exits non-zero before it resets anything.
 It used to bring a stopped stack up itself, so a seed after a refused or forgotten start left a stack outside whatever owned the slot's stacks.
 
+Its one temporary file, a cookie jar for the seed's own sign-in, is made under `$TMPDIR`, else `/tmp`, so a sandboxed session that refuses `/tmp` seeds a stack with `TMPDIR` set to a directory it may write.
+
 On a running stack it empties the database, creates the test users, creates an organization
 (`Seed Test Org`, reused if the user already has one), and creates a market in it.
 The output prints the credentials and market ID.
@@ -377,6 +379,7 @@ The suite is built on a Page Object Model plus a fixture layer under `front-end/
 objects, fixtures, opening a market by URL, `mongoEval`, market dates and plans), and [E2E
 seeds](implementation/testing/e2e-seeds.md) is every helper that puts users and markets in the state
 a spec starts from.
+`authenticatedPage` and `withUser()` sign their account in from the worker's saved sign-in, and `pageSignedInByTheForm` walks the login form ([Fixtures](implementation/testing/e2e-patterns.md#fixtures)).
 The page objects in `front-end/e2e/pages/` are these, one a line, sorted by class name, so a new one is one line in its place ([two features never share a line](implementation/conventions/two-features-never-share-a-line.md)):
 
 - `ApplicationFormPage`
