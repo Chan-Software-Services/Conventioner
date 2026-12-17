@@ -55,8 +55,8 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
     a signed-in session is one of those files: the oldest sign-in on the disk was ended by whoever
     signed in after the threshold was crossed, and its browser's next request answered 401. One
     people-at-scale E2E test signs in about 150 accounts, so three workers crossed 500 files within
-    a minute and a page lost its session. A session ends when it expires or its owner signs out,
-    never because others signed in.
+    a minute and a page lost its session. A stored session ends when it expires, or its browser
+    signs out or signs in again, never because another browser signed in.
 
     What bounds the folder instead is the sign-in lifetime: files past their expiry are swept,
     at most once a minute and only while the folder holds more than ``SWEEP_ABOVE_FILES`` of them.
