@@ -312,7 +312,7 @@ async function approve() {
 }
 
 .note {
-  color: var(--mm-text-muted);
+  color: var(--mm-text-muted-on-beige);
   font-size: var(--text-sm);
 }
 

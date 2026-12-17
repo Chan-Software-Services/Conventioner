@@ -329,6 +329,23 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
+  const NOTE_GROUND = '--mm-tint-note';
+  const INKS_ON_NOTE = ['--mm-black', '--mm-text-link', '--mm-text-muted-on-beige'];
+
+  for (const ink of INKS_ON_NOTE) {
+    it(`${ink} is legible on the ${NOTE_GROUND} ground`, () => {
+      expect(alphaOf(tokens[NOTE_GROUND])).toBe(1);
+      expect(
+        contrast(inkOn(ink, resolve(NOTE_GROUND)), resolve(NOTE_GROUND)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
+    });
+  }
+
+  it(`--mm-text-muted is below AA on ${NOTE_GROUND}, so --mm-text-muted-on-beige takes its place there`, () => {
+    const ground = resolve(NOTE_GROUND);
+    expect(contrast(inkOn('--mm-text-muted', ground), ground)).toBeLessThan(AA_NORMAL);
+  });
+
   const labOf = (rgb: Rgb): [number, number, number] => {
     const [r, g, b] = rgb.map((c) => {
       const v = c / 255;
@@ -427,6 +444,7 @@ describe('the palette carries a contrast contract', () => {
       ...FILLS.map(([f]) => f),
       ...CHIPS.map(([ground]) => ground),
       ...TINTS,
+      NOTE_GROUND,
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...CHART_MARKS,
       // Lines, hover states and a scroller's edge shades. These never sit under text.

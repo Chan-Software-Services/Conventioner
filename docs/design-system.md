@@ -383,6 +383,12 @@ The two tints and white stand at least 5 apart by CIE76, so the three read apart
 Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
 `contrast.test.ts` holds each of these.
 
+**A note stands on a faint green ground, never beside a rule** (T936).
+`.note` takes `--mm-tint-note` (`#eff5f3`, `--mm-green` at 8% over white), opaque so it reads the same on a white page and on a beige card, with no radius, as the import's tinted callouts take none.
+A table-share notice stands on `--mm-tint-attention-light` instead, over the note's green.
+The inks on it are `--mm-black` (14.08), `--mm-text-link` (5.16) and `--mm-text-muted-on-beige` (5.51); `--mm-text-muted` is 4.43 there, so the approval link's two muted notes take `--mm-text-muted-on-beige`.
+`contrast.test.ts` holds each of these.
+
 **Fills carry the reciprocal check**: each fill declares the ink it is legible under, white on `--mm-green`, `--mm-red` and `--mm-blue`, `--mm-black` on `--mm-yellow` and `--mm-beige`.
 That check is what made the brand green darker rather than leaving each button to a judgement call.
 

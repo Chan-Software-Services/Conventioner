@@ -41,6 +41,7 @@ colors:
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
   mm-tint-attention: "#faefd8"
   mm-tint-attention-light: "#fdf8ee"
+  mm-tint-note: "#eff5f3"
   layout-floor: "#f4f2ee"
   layout-section-1-fill: "#f8e7c2" # gold; --mm-black on it: 12.73
   layout-section-1-edge: "#a97a1b" # on the floor: 3.42; on white: 3.83
@@ -460,6 +461,7 @@ components:
     textColor: "{colors.mm-text-link}"
     typography: "{typography.text-sm}"
   note:
+    backgroundColor: "{colors.mm-tint-note}"
     textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     padding: "var(--space-2) var(--space-3)"
@@ -659,11 +661,11 @@ There is one disabled look for every intent.
 ### Links and notes
 
 `.link-alone` is a link on a line of its own, at least `--target-min` tall; a link inside a sentence is not one.
-`.note` is a fact the page states about itself, quietly, with a rule down its edge.
+`.note` is a fact the page states about itself, quietly, on a faint green ground.
 
 - **`link-alone`** (`.link-alone`): `display: inline-flex`, `align-items: center`, `min-height: var(--target-min)`, `text-decoration: none`.
 - **`link-alone-hover`** (`.link-alone`, `.link-alone:hover`): `text-decoration: underline`.
-- **`note`** (`.note`): `margin: 0`, `border-left: var(--space-hairline) solid var(--mm-green)`.
+- **`note`** (`.note`): `margin: 0`.
 - **`note-link`** (`.note`, `.note a`): `text-decoration: underline`.
 
 ### Card grid

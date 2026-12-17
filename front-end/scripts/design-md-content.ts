@@ -129,7 +129,7 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     name: 'Links and notes',
     words: [
       '`.link-alone` is a link on a line of its own, at least `--target-min` tall; a link inside a sentence is not one.',
-      '`.note` is a fact the page states about itself, quietly, with a rule down its edge.',
+      '`.note` is a fact the page states about itself, quietly, on a faint green ground.',
     ],
   },
   {
