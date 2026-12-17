@@ -15,7 +15,8 @@ nothing, and answers False, as done. A write is never a refusal: whether an orga
 is the caller's to say, by its own read.
 
 Revoking stops the organization creating more markets and nothing else: a market it already holds
-keeps its upload and its run, since the gate is on creation alone.
+keeps its upload and its run, since the gate is on creation alone. It also ends the claim of the
+approval link that approved the organization, so that link cannot approve it again.
 """
 from datetime import datetime, timezone
 from typing import Any, Dict, Mapping, Optional
@@ -74,7 +75,20 @@ def approve(org_id: str, via: str, by: Optional[str] = None,
 
 def revoke(org_id: str) -> bool:
     """Take an organization's approval. True when this call took it, False when it had none or is
-    not live. Only the site admin revokes, so its history entry says ``site_admin``."""
+    not live. Only the site admin revokes, so its history entry says ``site_admin``.
+
+    An approval a link made ends that link's claim first (``approval_links.finish_claim``), so a
+    cut between the two writes leaves the organization approved with a finished claim, never
+    unapproved with a claim that reads unfinished and could approve it again. An approval with no
+    ``link_id`` has no claim to end.
+    """
+    from approval_links import finish_claim  # approval_links imports this module
+
+    approving = organizations_collection.find_one(
+        live({"id": org_id, APPROVAL: {"$exists": True}}), {"_id": 0, "approval.link_id": 1})
+    link_id = ((approving or {}).get(APPROVAL) or {}).get("link_id")
+    if link_id is not None:
+        finish_claim(link_id)
     result = organizations_collection.update_one(
         live({"id": org_id, APPROVAL: {"$exists": True}}), {"$unset": {APPROVAL: ""}})
     changed = result.modified_count == 1

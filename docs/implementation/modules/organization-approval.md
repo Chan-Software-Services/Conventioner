@@ -36,6 +36,9 @@ Absent means not approved, so an organization made by code that does not say oth
 
 - `approve(org_id, via, by=None, link_id=None)` is one `update_one` on a live organization with `approval` absent, so approving an approved organization writes nothing.
 - `revoke(org_id)` is one `update_one` that unsets `approval` on a live organization that holds it.
+  When the approval names a link (`link_id`), `revoke` first marks that link's claim finished, through `approval_links.finish_claim`, so the links collection keeps one writer.
+  A cut between the two writes leaves the organization approved with a finished claim, never unapproved with a claim that reads unfinished, which the link's holder could finish and approve it again.
+  An approval with no `link_id` (a site admin's, an existing organization's) has no claim to end.
 - Each answers whether it changed anything (`modified_count == 1`), and only a write that did records history, so a double press or a retry records once.
   A write is never a refusal: whether the organization exists is the caller's to say.
 - `is_approved(document)` is the one reading, used by the gate, the list the user sees and the site admin's rows.
@@ -116,10 +119,11 @@ A claim for an existing organization that has since been deleted answers 404 "Or
 A claim not yet finished is an interrupted redeem, and the same account's retry finishes it.
 A retry by the same account that finds the organization approved by this link answers as the redeem did, so a redemption whose answer was lost still reads as done.
 A finished claim whose organization is no longer approved by the link, revoked or gone, answers `LINK_ENDED`, so a used link never approves a revoked organization again.
+A revoke finishes the claim of the link that approved the organization before it takes the approval, so a lost `approved_at` write and a revoke cannot be mistaken for each other.
 Anyone else's retry, a retry that finds the organization approved some other way, and a link gone since are each `LINK_ENDED`.
 A target deleted since the claim is 404 and leaves the link claimed.
 **Reading a link the caller has claimed and not finished answers `{organizations, resuming: true}`, so a reload after a cut can finish it.**
-`read` offers the claim's one organization, by its name, when it stands live, held by the caller as owner or admin and not approved; a claim for a new organization not yet made answers `organizations: []`, and the page asks its name again.
+`read` offers the claim's one organization, by its name, when it stands live, held by the caller as owner or admin and not approved by another way (one this link approved, whose `approved_at` write was lost, is offered, and the retry finishes it); a claim for a new organization not yet made answers `organizations: []`, and the page asks its name again.
 The claim of another account, a finished one, a target approved another way and a target the caller no longer holds are each `LINK_ENDED`.
 An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.
 

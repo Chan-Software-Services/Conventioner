@@ -135,6 +135,25 @@ def approval_of(organizations, org_id=ORG_ID):
     return next(doc for doc in organizations.docs if doc["id"] == org_id).get("approval")
 
 
+def lose_the_claims_finishing_write(monkeypatch, links):
+    """The connection is lost once, on the write that marks a claim finished: the approval before
+    it landed, and the claim stays unfinished."""
+    held = {"lost": False}
+
+    class Losing:
+        def __getattr__(self, name):
+            return getattr(links, name)
+
+        def update_one(self, query, update, *args, **kwargs):
+            if "redeemed.approved_at" in update.get("$set", {}) and not held["lost"]:
+                held["lost"] = True
+                raise WriteCut()
+            return links.update_one(query, update, *args, **kwargs)
+
+    monkeypatch.setattr(ApprovalLinks, "approval_links_collection", Losing())
+    return held
+
+
 class TestMakingALink:
     def test_the_site_admin_is_answered_the_address_once_and_the_token_is_kept_only_as_its_hash(
             self, organizations, links, clock):
@@ -585,6 +604,49 @@ class TestACutAfterTheClaim:
         assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
         assert approval_of(organizations)["via"] == "site_admin"
 
+    def test_a_revoke_after_a_lost_finishing_write_ends_the_link_and_approves_nothing(
+            self, organizations, links, monkeypatch):
+        token, link_id = make_a_link()
+        lose_the_claims_finishing_write(monkeypatch, links)
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        assert approval_of(organizations)["link_id"] == link_id
+        assert "approved_at" not in links.documents[0]["redeemed"]
+
+        assert OrganizationApproval.revoke(ORG_ID) is True
+
+        for answer in (read(OWNER, token), redeem(OWNER, token, organizationId=ORG_ID)):
+            assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert approval_of(organizations) is None
+
+    def test_a_revoke_marks_the_claim_finished_before_it_takes_the_approval(
+            self, organizations, links):
+        token, _ = make_a_link()
+        redeem(OWNER, token, organizationId=ORG_ID)
+        seen = []
+        original = organizations.update_one
+
+        def watching(query, update, *args, **kwargs):
+            seen.append(("approved_at" in links.documents[0]["redeemed"], list(update)))
+            return original(query, update, *args, **kwargs)
+        organizations.update_one = watching
+
+        OrganizationApproval.revoke(ORG_ID)
+
+        assert seen[-1] == (True, ["$unset"])
+
+    def test_a_revoke_of_an_approval_no_link_made_touches_no_link(
+            self, organizations, links):
+        token, _ = make_a_link()
+        OrganizationApproval.approve(ORG_ID, OrganizationApproval.SITE_ADMIN, by=ADMIN.email)
+        before = [dict(doc) for doc in links.documents]
+
+        assert OrganizationApproval.revoke(ORG_ID) is True
+
+        assert links.documents == before
+        assert approval_of(organizations) is None
+        assert read(OWNER, token).status_code == 200
+
 
 class TestReadingAClaimTheCutLeftUnfinished:
     """A reload after a cut reads the link again, and must reach the retry."""
@@ -666,6 +728,26 @@ class TestReadingAClaimTheCutLeftUnfinished:
         answer = read(OWNER, token)
 
         assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+
+    def test_a_claim_the_link_approved_but_did_not_finish_is_read_as_resuming_and_finished(
+            self, organizations, links, monkeypatch):
+        token, link_id = make_a_link()
+        lose_the_claims_finishing_write(monkeypatch, links)
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        before = [dict(doc) for doc in links.documents]
+
+        read_answer = read(OWNER, token)
+
+        assert read_answer.status_code == 200
+        assert read_answer.get_json() == {
+            "organizations": [{"id": ORG_ID, "name": "Ember Markets"}], "resuming": True}
+        assert links.documents == before
+        retried = redeem(OWNER, token, organizationId=ORG_ID)
+        assert retried.status_code == 200
+        assert retried.get_json()["organization"]["id"] == ORG_ID
+        assert "approved_at" in links.documents[0]["redeemed"]
+        assert approval_of(organizations)["link_id"] == link_id
 
     def test_a_claimed_organization_the_account_no_longer_holds_is_a_used_link(
             self, organizations, links):
