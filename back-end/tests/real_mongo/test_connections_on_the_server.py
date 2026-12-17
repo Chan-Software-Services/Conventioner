@@ -1,6 +1,9 @@
 """A connected app's connection kept on a real server (T847, ADR 0046): the indexes and TTLs the
 server stores, one connection from two exchanges of one code at once, and one rotation from two
-refreshes of one token at once, the other ending the connection."""
+refreshes of one token at once, the other ending the connection.
+
+A replay landing between the winner's two inserts is run one step at a time in
+``test_a_connection_is_made_once.py``, on the fakes."""
 import pytest
 
 from connected_apps import store
@@ -77,42 +80,14 @@ def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(c
     answers = harness.race(2, lambda _i: refresh(new_client(), first["refresh_token"]))
 
     assert not [a for a in answers if isinstance(a, BaseException)], answers
-    assert sorted(a.status_code for a in answers) == [200, 400]
-    refused = next(a for a in answers if a.status_code == 400)
-    assert refused.get_json()["error"] == "invalid_grant"
+    # One rotates and the other ends the connection. The winner answers its pair only when the
+    # connection outlived both its inserts, and invalid_grant when the replay ended it first.
+    assert sorted(a.status_code for a in answers) in ([200, 400], [400, 400])
+    assert {a.get_json()["error"] for a in answers if a.status_code == 400} == {"invalid_grant"}
     # The replay ended the connection, and the winner's new pair went with it, however its two
     # inserts fell against the replay's delete: never one token of the pair left behind.
     assert connections.count_documents({}) == 0
     assert tokens.count_documents({}) == 0
-    winner = next(a for a in answers if a.status_code == 200).get_json()
-    assert store.check(winner["access_token"]) is None
-    assert refresh(new_client(), winner["refresh_token"]).status_code == 400
-
-
-def test_a_replay_between_the_winners_two_tokens_leaves_neither(connector, monkeypatch):
-    browser, new_client, connections, tokens = connector
-    code = allowed_code(browser)
-    first = exchange(new_client(), code).get_json()
-    issued = store._issue
-    replays = []
-
-    def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
-        secret = issued(connection_id, kind, scopes, lifetime)
-        if kind == store.ACCESS:
-            # The replay lands between the winner's two inserts: of the winner's pair, its delete
-            # of the connection's tokens sees only the access token, and the refresh token is
-            # issued after it.
-            replays.append(refresh(new_client(), first["refresh_token"]))
-        return secret
-
-    monkeypatch.setattr(store, "_issue", issue_then_replay_after_the_access_token)
-
-    won = refresh(new_client(), first["refresh_token"])
-
-    assert [a.status_code for a in replays] == [400]
-    assert won.status_code == 200
-    assert connections.count_documents({}) == 0
-    assert tokens.count_documents({}) == 0
-    winner = won.get_json()
-    assert store.check(winner["access_token"]) is None
-    assert refresh(new_client(), winner["refresh_token"]).status_code == 400
+    for winner in (a.get_json() for a in answers if a.status_code == 200):
+        assert store.check(winner["access_token"]) is None
+        assert refresh(new_client(), winner["refresh_token"]).status_code == 400
