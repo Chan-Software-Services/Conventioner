@@ -20,16 +20,6 @@ test.describe('Vendor browsing and search', () => {
       TEST_USER.password,
     );
 
-    const marketRes = await request.get(`${BACKEND_URL}/markets/${seed.marketId}`);
-    expect(marketRes.ok()).toBeTruthy();
-    const { market: marketData } = (await marketRes.json()) as { market: Record<string, unknown> };
-
-    await page.evaluate((data) => {
-      const m = { ...(data as Record<string, unknown>) };
-      delete (m as Record<string, unknown>)._id;
-      localStorage.setItem('user', JSON.stringify('e2e@example.com'));
-    }, marketData);
-
     const vendorsPage = new VendorsPage(page);
     await vendorsPage.goto(seed.marketId);
 
@@ -136,10 +126,6 @@ test.describe('Vendor browsing and search', () => {
       { tables: 1 },
     );
 
-    await page.evaluate(() => {
-      localStorage.setItem('user', JSON.stringify('e2e@example.com'));
-    });
-
     // "N unassigned" on the Assignments page leads to Vendors filtered to them (E22/F04/S04).
     await page.goto(marketScreenPath(seed.marketId, 'assignments'));
     await page.getByTestId('result-unassigned-link').click();
@@ -174,14 +160,6 @@ test.describe('Vendor browsing and search', () => {
       TEST_USER.email,
       TEST_USER.password,
     );
-
-    const marketRes = await request.get(`${BACKEND_URL}/markets/${seed.marketId}`);
-    const { market: marketData } = (await marketRes.json()) as { market: Record<string, unknown> };
-    await page.evaluate((data) => {
-      const m = { ...(data as Record<string, unknown>) };
-      delete (m as Record<string, unknown>)._id;
-      localStorage.setItem('user', JSON.stringify('e2e@example.com'));
-    }, marketData);
 
     const vendorsPage = new VendorsPage(page);
     await vendorsPage.goto(seed.marketId);
@@ -228,10 +206,6 @@ test.describe('Vendor browsing and search', () => {
     );
     // Published, so the rail's forward step is enabled and can take focus (ADR 0022).
     await publishResults(request, BACKEND_URL, TEST_USER.email, seed.marketId);
-    await page.evaluate(() => {
-      localStorage.setItem('user', JSON.stringify('e2e@example.com'));
-    });
-
     const vendorsPage = new VendorsPage(page);
     await vendorsPage.goto(seed.marketId);
     await expect(vendorsPage.vendorListItems.first()).toBeVisible({ timeout: 10000 });
