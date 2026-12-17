@@ -152,7 +152,6 @@ def test_a_back_end_that_never_answers_is_refused_before_the_reset(tmp_path):
 
 
 def test_the_cookie_jar_is_made_under_tmpdir(tmp_path):
-    # A sandboxed session refuses /tmp, so the seed makes its temporary file where TMPDIR says.
     jars = tmp_path / "jars"
     jars.mkdir()
     result, calls = run_seed(outside_a_slot(tmp_path), tmp_path, **EXPLICIT, TMPDIR=str(jars))

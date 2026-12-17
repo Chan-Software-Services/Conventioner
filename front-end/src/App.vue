@@ -46,7 +46,6 @@ onUnmounted(stopReadingTheUser);
 window.addEventListener('storage', readTheUser);
 onUnmounted(() => window.removeEventListener('storage', readTheUser));
 
-/** The bar's "Approvals" goes when the session does; a sign-in sets it (`readSiteAdmin`). */
 watch(user, (now) => {
   if (!now) siteAdmin.value = false;
 });

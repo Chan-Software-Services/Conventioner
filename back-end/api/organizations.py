@@ -58,9 +58,6 @@ def _refuse_a_name_you_already_hold(
 
 
 def judged_new_name(owner_id: str, name: Any) -> str:
-    """The name a new organization of this owner would take, trimmed: ``POST /organizations``'s
-    judgement, for a caller that must know it before it writes (an approval link's claim, T832).
-    Refused 400 when blank, and 409 when another of the owner's has it."""
     trimmed = name.strip() if isinstance(name, str) else ""
     if not trimmed:
         raise BadRequestError("Organization name required")
@@ -69,8 +66,6 @@ def judged_new_name(owner_id: str, name: Any) -> str:
 
 
 def _organizations_owned_by(owner_id: str, except_id: Optional[str]) -> int:
-    """How many live organizations hold this account as an owner, not counting ``except_id``: the
-    one a retried claim is making, which the retry must not be refused for."""
     query = {OrganizationPeople.people_key(owner_id): OrganizationRole.OWNER.value}
     if except_id is not None:
         query["id"] = {"$ne": except_id}
@@ -78,14 +73,6 @@ def _organizations_owned_by(owner_id: str, except_id: Optional[str]) -> int:
 
 
 def create_organization(owner_email: str, name: str, org_id: Optional[str] = None) -> str:
-    """Create a new organization, refused when another of the owner's has the name.
-
-    ``org_id`` is the id it is made with, for a caller that fixed it earlier (an approval link's
-    claim records it before the organization exists); None makes a new one.
-    An organization made with a fixed id is stored with that id as its ``_id`` too, so two
-    attempts at it at once (the same account's two tabs finishing one claim) meet at the server's
-    own unique ``_id`` index: the second finds it made and answers the id.
-    """
     owner = UsersApi.get_user(owner_email)
     if not owner:
         raise BadRequestError("Owner user not found")
@@ -102,16 +89,12 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         "markets": [],
         "theme": None
     }
-    # A site admin's organization is approved in the same insert (T832, ADR 0052): there is no
-    # moment it exists unapproved for them to approve.
     if SiteAdmin.is_site_admin(owner_email):
         org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(
             owner.email, OrganizationApproval.CREATED_BY_SITE_ADMIN)
 
     if fixed_id:
         org_dict["_id"] = org_id
-    # The quota is checked and the organization written inside one reservation, so a burst at the
-    # edge is let through only up to the limit (``usage_limits.reservation``).
     with UsageLimits.reservation(UsageLimits.organizations_key(owner_id)) as ahead:
         refusal = UsageLimits.organizations_refusal(
             lambda: _organizations_owned_by(owner_id, org_id if fixed_id else None) + ahead)
@@ -123,8 +106,6 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
             if not fixed_id:
                 raise
     if OrganizationApproval.APPROVAL in org_dict:
-        # Once the organization is stored, as every history entry is; written under an id of the
-        # organization's, so a retried claim that finds it made adds none a second time.
         OrganizationApproval.record_created_approved(org_id)
     return org_id
 
@@ -219,7 +200,6 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
         org.update(_what_removing_takes(org))
         # Add user's role so frontend can show Manage button for owner/admin
         org["userRole"] = org["user_role"] = _role_in(org, user_id) or "member"
-        # Whether it may create markets: the whole of its approval a screen is told (T832).
         org["approved"] = OrganizationApproval.is_approved(org)
         org.pop(OrganizationApproval.APPROVAL, None)
         result.append(org)
@@ -282,15 +262,9 @@ def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
 
 
 def read_organization(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """The organization's document, for its own people only.
-
-    It answered anyone signed in who had its id, its people's ids among it. It tells whether the
-    organization is approved and serves nothing more of its approval.
-    """
     org = _readable(org_id, requesting_user_email)
     if "_id" in org:
         org["_id"] = str(org["_id"])
-    # Whether it may create markets, and no more of its approval, as the list serves it (T832).
     org["approved"] = OrganizationApproval.is_approved(org)
     org.pop(OrganizationApproval.APPROVAL, None)
     return org

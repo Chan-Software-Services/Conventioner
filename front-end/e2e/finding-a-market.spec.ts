@@ -54,7 +54,6 @@ async function createOrg(request: APIRequestContext, name: string): Promise<stri
   const res = await request.post(`${BACKEND_URL}/organizations`, { headers, data: { name } });
   expect(res.ok(), await res.text()).toBe(true);
   const { organization_id: organizationId } = (await res.json()) as { organization_id: string };
-  // Only an approved organization creates a market, and this user is not the site admin.
   await approveOrganization(organizationId);
   return organizationId;
 }

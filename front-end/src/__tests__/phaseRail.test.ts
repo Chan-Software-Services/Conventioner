@@ -358,7 +358,6 @@ describe('an address on a phone (T142)', () => {
     await rail.get('[data-testid="phase-rail-vendor-page-copy"]').trigger('click');
     await flushPromises();
     expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/riverside-market/vendor`);
-    // The item is named by its words, so the confirmation is what a screen reader hears too.
     const vendorCopy = rail.get('[data-testid="phase-rail-vendor-page-copy"]');
     expect(vendorCopy.attributes('aria-label')).toBeUndefined();
     expect(vendorCopy.text()).toBe('Copied vendor page address');

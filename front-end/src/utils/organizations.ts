@@ -36,7 +36,6 @@ export function parseOrgFromApi(org: RawOrganization): Organization {
     defaultPermissionTable: org.defaultPermissionTable,
     marketCount: org.marketCount,
     marketsWithOwnRole: org.marketsWithOwnRole,
-    // Anything but true is not approved: the gate fails closed here as it does on the server.
     approved: org.approved === true,
   };
 }

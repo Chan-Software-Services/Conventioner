@@ -136,15 +136,7 @@ export interface TheScreensSeed {
    * nothing.
    */
   organizationMarket: SeededMarket;
-  /**
-   * A club whose one organization no one has approved (T832), signed in to the link page's choice
-   * (`ensureApprovalClub`).
-   */
   approvalClub: ApprovalClub;
-  /**
-   * An account whose organization is approved and which has no market yet, for the markets list's
-   * note that none is made (`ensureApprovedNewcomer`).
-   */
   approvedNewcomer: ApprovedNewcomer;
 }
 

@@ -76,10 +76,6 @@ async function failUntilCleared(page: Page, url: RegExp, kind: Kind): Promise<vo
   });
 }
 
-/**
- * A form market in review, holding three applications, open unless `status` says otherwise, made
- * by `account`: the fixture organizer unless a test names another.
- */
 async function reviewingMarket(
   request: APIRequestContext,
   status = 'open',
@@ -315,10 +311,6 @@ test.describe('a failed write', () => {
 });
 
 test.describe('signing in keeps the place', () => {
-  /**
-   * An account of this describe's own, whose sign-ins its tests end: ending the fixture organizer's
-   * would sign out every worker's `TEST_USER` pages, and the worker's saved sign-in with them.
-   */
   const ACCOUNT = {
     email: 'e2e-ends-its-sign-in@example.com',
     password: 'e2eendsitssignin123',
@@ -336,7 +328,6 @@ test.describe('signing in keeps the place', () => {
   const endTheSession = () =>
     mongoEval(`db.users.updateOne({ email: '${ACCOUNT.email}' }, { $unset: { login_id: '' } })`);
 
-  /** The review's All view of a market of the account's own, its three rows shown. */
   async function onTheReview(page: Page, request: APIRequestContext): Promise<void> {
     await new LoginPage(page).signInToMarkets(ACCOUNT.email, ACCOUNT.password);
     const { marketId } = await reviewingMarket(request, 'open', ACCOUNT);

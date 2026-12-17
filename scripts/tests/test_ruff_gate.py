@@ -1,9 +1,3 @@
-"""scripts/ruff_gate.py, run as CI runs it, on a small back end of its own beside the real ruff.toml.
-
-Each test is one change a pull request may make to the back end, and what the gate says of it: one
-hit of each rule fails, a line past 100 characters fails unless the baseline lists it at that
-length or longer, and the baseline only ever shrinks.
-"""
 import importlib.util
 import json
 import shutil
@@ -15,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "ruff_gate.py"
-LONG = "x = '" + "a" * 100 + "'\n"  # 106 characters
+LONG = "x = '" + "a" * 100 + "'\n"
 CLEAN = "import os\n\n\ndef f():\n    return os.getcwd()\n"
 
 
@@ -84,7 +78,7 @@ def test_a_new_long_line_fails_and_names_the_line(back_end):
 def test_a_baselined_long_line_passes_wherever_it_sits(back_end):
     (back_end / "old.py").write_text(LONG)
     assert gate(back_end, "--update")[0] == 0
-    (back_end / "old.py").write_text("\n\ny = 1\n" + LONG)  # moved down: the baseline holds lengths
+    (back_end / "old.py").write_text("\n\ny = 1\n" + LONG)
     code, out = gate(back_end)
     assert code == 0, out
 

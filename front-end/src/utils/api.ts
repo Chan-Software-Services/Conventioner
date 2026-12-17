@@ -20,12 +20,6 @@ export const api = axios.create({
   transformRequest: [...defaultTransforms(), refuseWhatTheHostWould],
 });
 
-/**
- * Axios as it ships, with none of `api`'s defaults, for the requests that must not go through
- * `api`: sign-in, registration, email verification, the code and password-reset steps and the
- * session probe, which send to the host by address and answer a refusal on the page itself, not
- * as a session that ended. Every other axios request goes through `api`.
- */
 export const plainAxios = axios;
 
 export const OFFLINE_MESSAGE = 'You seem to be offline. Check the connection and try again.';
@@ -126,12 +120,6 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
   return answerMessage(err.response, fallback);
 }
 
-/**
- * Whether a caught error is a request's failure: an answer the server refused with, or none at
- * all, but not a request the page itself cancelled. It is the one place a screen asks axios what
- * an error is (the lint refuses `isAxiosError` anywhere else), so a caller reads `err.response`
- * from here, or takes the status from `getApiErrorStatus`.
- */
 export function isRequestFailure(err: unknown): err is AxiosError {
   return axios.isAxiosError(err) && !axios.isCancel(err);
 }

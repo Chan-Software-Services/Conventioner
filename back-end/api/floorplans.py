@@ -87,13 +87,6 @@ def _sent_as_pdf(file) -> bool:
 
 def _within_the_bytes_quota(market_id: str, adding: int,
                             store: Callable[[], Tuple[Response, int]]) -> Tuple[Response, int]:
-    """The answer of ``store``, which writes ``adding`` bytes of floorplan, or the 400 refusing them
-    when they would take the market's organization past its limit (T832).
-
-    The check and ``store`` run inside one reservation of ``adding`` bytes on the organization, so a
-    burst of uploads at the edge is let through only up to the limit (``usage_limits.reservation``).
-    Nothing is read or reserved while the limits are off.
-    """
     organization = None
     if UsageLimits.limits_on():
         context = MarketsApi.load_market_context(market_id)

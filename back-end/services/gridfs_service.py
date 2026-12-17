@@ -98,11 +98,6 @@ def delete_image(gridfs_id: str) -> bool:
 
 
 def bytes_held_for_markets(market_ids: List[str]) -> int:
-    """The bytes of every image uploaded for any of these markets: the sum of their ``length``.
-
-    Read by the organization's floorplan quota (``usage_limits``) over the ids of the markets it
-    holds; an image whose market is gone is not counted, whether or not it was ever deleted.
-    """
     if not market_ids:
         return 0
     return sum(

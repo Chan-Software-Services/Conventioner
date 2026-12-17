@@ -595,8 +595,6 @@ for (const size of PHONE_AND_DESK) {
     }) => {
       const seed = await seedPeopleAtScale(request);
       const all = new ApplicationsAllPage(page);
-      // A slow read, as a loaded CI shard's is: the toolbar stands before the list lands, and the
-      // read stays held until the test lets it go.
       let landRead = () => {};
       const readHeld = new Promise<void>((resolve) => {
         landRead = resolve;
@@ -609,8 +607,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(all.exportButton).toBeVisible();
       await expect(page.getByTestId('applications-updated')).toBeHidden();
       landRead();
-      // The time follows Export on a phone and grows the toolbar leftward at a desk, so Export
-      // stays either way; measure after the read lands, as the page then stands.
       await expect(page.getByTestId('applications-updated')).toBeVisible();
 
       // The list lies over the rows, so neither the filters nor the rows move.

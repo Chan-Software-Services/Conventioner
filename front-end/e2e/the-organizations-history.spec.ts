@@ -101,7 +101,6 @@ test('an admin invited and accepting, and the organization renamed, each read ba
     `${me} renamed the organization from "${org.name}" to "${renamed}"`,
     `${me} gave ${ADMIN.email} the Admin role, which they accepted`,
     `${me} invited ${ADMIN.email} as an Admin`,
-    // The test user is a site admin, so each organization they make is approved as it is made.
     `Conventioner approved the organization as it was made`,
   ]);
   const day = await today(page);
@@ -168,7 +167,6 @@ test('a long history opens on one page in its box, and the box’s end brings th
   await expect(orgs.historyBoxShadeBottom).toBeVisible();
   await expect(orgs.history).not.toContainText('Load more');
 
-  // The CHANGES renames and the approval the organization was made with.
   await orgs.scrollHistoryToEnd();
   await expect(orgs.historySentences).toHaveCount(CHANGES + 1);
 

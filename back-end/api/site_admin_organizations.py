@@ -1,10 +1,3 @@
-"""The site admin's view of every organization, and its approval (T832, ADR 0052).
-
-The ``/site-admin/`` routes' logic: the list the Approvals page reads, and approving and revoking
-one organization. Every function asks ``site_admin_refusal`` first, before anything is read, so
-anyone else is refused without learning whether an organization exists. The write itself is
-``organization_approval``'s alone.
-"""
 from typing import Any, Dict, List, Mapping
 
 import api.users as UsersApi
@@ -24,8 +17,6 @@ ORGANIZATION_NOT_FOUND = "Organization not found"
 
 
 def list_organizations(requester_email: str) -> List[Dict[str, Any]]:
-    """Every live organization as a row, by name casefolded: one read of organizations, one of
-    their owners' accounts, one count of live markets by organization."""
     SiteAdmin.site_admin_refusal(requester_email)
     organizations = list(organizations_collection.find(live({})))
     owner_of = {org["id"]: _owner_id(org) for org in organizations}
@@ -37,8 +28,6 @@ def list_organizations(requester_email: str) -> List[Dict[str, Any]]:
 
 
 def approve(requester_email: str, org_id: str) -> Dict[str, Any]:
-    """Approve the organization, a repeat changing nothing, and answer its row. 404 when it is not
-    live."""
     SiteAdmin.site_admin_refusal(requester_email)
     _live_or_not_found(org_id)
     OrganizationApproval.approve(
@@ -47,8 +36,6 @@ def approve(requester_email: str, org_id: str) -> Dict[str, Any]:
 
 
 def revoke(requester_email: str, org_id: str) -> Dict[str, Any]:
-    """Take the organization's approval, a repeat changing nothing, and answer its row. 404 when it
-    is not live."""
     SiteAdmin.site_admin_refusal(requester_email)
     _live_or_not_found(org_id)
     OrganizationApproval.revoke(org_id)
@@ -61,7 +48,6 @@ def _live_or_not_found(org_id: str) -> None:
 
 
 def _row_of(org_id: str) -> Dict[str, Any]:
-    """The organization's row as the list serves it, read again after a write."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if org is None:
         raise NotFoundError(ORGANIZATION_NOT_FOUND)
@@ -76,7 +62,6 @@ def _owner_id(org: Mapping[str, Any]) -> str:
 
 
 def _market_counts(only: str = "") -> Dict[str, int]:
-    """Live markets by the organization they belong to, one aggregate."""
     key = market_doc_key("organization_id")
     match: Dict[str, Any] = {key: {"$ne": None}, DELETING: {"$exists": False}}
     if only:

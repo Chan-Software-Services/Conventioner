@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The consent screen (T847 ticket 03): an AI app asked to act as the signed-in organizer, and the
- * organizer says yes or no on `/connect/:requestId`. A refused request lands on
- * `/connect/refused` and says why.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { AxiosError } from 'axios';

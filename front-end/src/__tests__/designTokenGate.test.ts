@@ -1,13 +1,4 @@
 // @vitest-environment node
-/**
- * The design tokens' lint rules: colour, border radius, box shadow and font size.
- *
- * `spacingScale.test.ts` holds a margin, a padding and a gap to the `--space-*` tokens. These rules
- * hold the rest of what `base.css` names the same way: a colour, a corner, a shadow and a type size
- * each take a token, and a `var(--...)` names a property something defines. The test runs the real
- * `stylelint.config.js` through Stylelint, so what it allows and refuses is asserted against the
- * file `npm run lint:css` reads.
- */
 import { describe, expect, it } from 'vitest';
 import { resolve as resolvePath } from 'node:path';
 import stylelint from 'stylelint';
@@ -95,7 +86,6 @@ describe('a colour is a token', () => {
     'text-decoration-color: black',
     'caret-color: blue',
     'accent-color: green',
-    // A part of a value may be a token while another is not.
     'border: 1px solid var(--mm-border) white',
     'background: var(--mm-beige), white',
   ])('refuses %s', async (declaration) => {
@@ -108,7 +98,6 @@ describe('a colour is a token', () => {
     expect(finding.text).toContain('--mm-*');
   });
 
-  // A property the lists do not name can still hold one, in a custom property or a filter.
   it.each([
     '--tint: rgba(1, 2, 3, 0.5)',
     '--tint: hsl(10 20% 30%)',
@@ -231,7 +220,6 @@ describe('a type size is a text token', () => {
     'font-size: var(--text-3xl)',
     'font-size: var(--space-4)',
     'font-size: 0',
-    // A point size is print's unit: the print rules disable the gate on the line, as they do for a margin.
     'font-size: 28pt',
     'font-size: 10.5pt',
   ])('refuses %s', async (declaration) => {
@@ -247,7 +235,6 @@ describe('a type size is a text token', () => {
 
 describe('a custom property read is a custom property defined', () => {
   it.each([
-    // base.css defines these, and the gate reads them from there.
     'color: var(--mm-black)',
     'padding: var(--space-2)',
     'border-radius: var(--radius-card)',
@@ -258,7 +245,6 @@ describe('a custom property read is a custom property defined', () => {
   });
 
   it.each([
-    // The misspelling that rendered the market-archive button's white text on a white dialog.
     'color: var(--mm-text-red)',
     'background: var(--mm-reed)',
     'border-radius: var(--radius-large)',

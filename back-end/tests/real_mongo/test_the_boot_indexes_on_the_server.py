@@ -183,7 +183,6 @@ class TestTheApprovalLinkIndexes:
             self, real_db, monkeypatch, caplog):
         import approval_links as ApprovalLinks
 
-        # The same key, built without the expiry: the server refuses the TTL index beside it.
         real_db["approval_links"].create_index([("expires_at", 1)], name="fixture_no_ttl")
 
         with caplog.at_level(logging.CRITICAL), pytest.raises(ApprovalLinks.ApprovalLinkIndexError):

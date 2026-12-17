@@ -261,7 +261,6 @@ const error = computed(() => {
   const at = wizard.value.step;
   return at.kind === 'upload' || at.kind === 'mapping' || at.kind === 'preview' ? at.refusal : '';
 });
-/** The refusal of a Confirm, which sits above the buttons and is brought into view when it appears. */
 const previewRefusal = ref<HTMLElement | null>(null);
 watch(error, async (words) => {
   if (!words || !onPreview.value) return;
@@ -1520,8 +1519,6 @@ watch(marketId, () => {
         </div>
       </section>
 
-      <!-- A refused Confirm is said right above the buttons, where the organizer is looking: the
-        preview above them is many screens long, and the top of the page is out of view. -->
       <p
         v-if="error && onPreview"
         ref="previewRefusal"

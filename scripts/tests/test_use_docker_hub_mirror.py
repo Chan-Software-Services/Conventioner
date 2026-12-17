@@ -1,14 +1,3 @@
-"""use-docker-hub-mirror.sh points the Docker daemon at a mirror of Docker Hub, and says so.
-
-Docker Hub counts an anonymous pull against its runner's address, and a GitHub-hosted runner shares
-that address with every other job, so a run's pull of `mongo:7` failed with a 429 more often than
-not. The daemon, given a mirror, asks it for every image it pulls or builds from, Docker Hub's
-images included, and asks Docker Hub itself only for what the mirror could not give.
-
-The script is run for real, over a daemon.json of the test's own, with a stub `sudo` that runs what
-it is given, and stub `systemctl` and `docker` that log every call.
-"""
-
 import json
 import os
 import subprocess
@@ -17,11 +6,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "use-docker-hub-mirror.sh"
 
-# `sudo` runs what it is given, as the runner's does without a password.
 SUDO = '#!/usr/bin/env bash\nexec "$@"\n'
 
-# `systemctl` only logs, and `docker info` answers the mirrors the daemon.json names, as the daemon
-# does once restarted, unless $DAEMON_IGNORES_IT.
 SYSTEMCTL = "#!/usr/bin/env bash\nprintf 'systemctl %s\\n' \"$*\" >> \"$CALL_LOG\"\n"
 DOCKER = """#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "$CALL_LOG"

@@ -109,18 +109,10 @@ export const test = base.extend<
       annotateANetworkChange(testInfo, lines);
     }
   },
-  /**
-   * The test's page, signed in as `TEST_USER` from the worker's saved sign-in (`helpers/savedSignIns.ts`),
-   * on `about:blank`: the test goes where it needs, Markets included.
-   */
   authenticatedPage: async ({ page }, use) => {
     await signInFromSaved(page, TEST_USER);
     await use(page);
   },
-  /**
-   * The test's page signed in as `TEST_USER` through the form, landing on Markets with its three
-   * reads answered. For a test whose subject is signing in, signing out or a sign-in ending.
-   */
   pageSignedInByTheForm: async ({ page }, use) => {
     await login(page, TEST_USER.email, TEST_USER.password);
     await use(page);

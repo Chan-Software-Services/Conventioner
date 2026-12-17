@@ -1550,8 +1550,6 @@ def test_the_advisory_scan_reads_no_word_so_a_warm_push_and_every_nightly_run_sc
 def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisory_scan_does_and_fails_only_by_its_script():
     detect = workflow_jobs()["impeccable-detect"]
 
-    # A pull request's check, never a push's, a trial commit's or a nightly run's, and no required
-    # check: it takes the runner real-data-and-workflows leaves, as python-advisories does.
     assert detect["name"] == "impeccable-detect"
     assert detect["needs"] == "real-data-and-workflows"
     assert_the_job_runs_exactly(
@@ -1562,7 +1560,6 @@ def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisor
     assert checkout["uses"].startswith("actions/checkout@")
     assert checkout["with"] == {"persist-credentials": "false"}
     assert deps["uses"] == "./.github/actions/front-end-deps"
-    # Its findings are annotations and an artifact; the script, not a flag here, says what fails it.
     assert scan["run"].strip() == 'scripts/impeccable-detect.sh --github --out "$RUNNER_TEMP/impeccable"'
     assert "continue-on-error" not in scan
     assert upload["uses"].startswith("actions/upload-artifact@")

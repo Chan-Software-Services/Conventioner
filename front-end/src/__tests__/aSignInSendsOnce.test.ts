@@ -22,7 +22,6 @@ vi.mock('axios', async (importOriginal) => {
     default: {
       ...actual.default,
       post: (...a: unknown[]) => post(...a),
-      // The sign-in asks the session probe whether the address is the site admin's.
       get: async () => ({ data: { siteAdmin: false } }),
     },
   };

@@ -206,8 +206,6 @@ function handleManageChanged() {
                   >
                     {{ getRoleDisplayName(org.userRole) }}
                   </span>
-                  <!-- To all its people, not only its owner: it explains why nobody there can make a
-                       market (T832). An approved card says nothing more. -->
                   <span
                     v-if="!org.approved"
                     class="not-approved"
@@ -361,9 +359,6 @@ function handleManageChanged() {
   text-align: right;
 }
 
-/* Two short lines rather than one long one on a narrow card: on a phone the one line took half the
-   card and shortened the name beside it to "Unapproved..." (T832). The card's 45rem is the width
-   at which it stacks its columns. */
 @container (width < 45rem) {
   .not-approved {
     max-inline-size: 8.5rem;

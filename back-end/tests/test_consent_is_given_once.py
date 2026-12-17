@@ -1,14 +1,3 @@
-"""An organizer's answer to a connected app's request is taken once (T847, ticket 03).
-
-The consent screen reads the request (``GET /oauth/requests/<id>``) and answers it (``allow`` or
-``deny``). All three are signed in, and the two writes ride the request-origin check. An answer is
-one conditional write from ``asked`` to ``allowed`` or ``denied``, so a double click, a replayed
-request and a second tab cannot answer it twice; each of these, an expired request and an unknown id
-answer the same "has ended" 404. Allowing grants ``markets:read`` always, ``markets:write`` only
-when the app asked for it and the organizer left the box ticked, and ``offline_access`` when asked;
-it stores the hash of a code that lives sixty seconds and answers the redirect the browser is sent
-on to, carrying ``code``, ``state`` and the issuer beside the redirect's own query.
-"""
 import hashlib
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -45,7 +34,6 @@ def _account():
 
 @pytest.fixture
 def organizer(monkeypatch):
-    """The connector on, and an organizer of two organizations signed in."""
     for signal in PLATFORM_SIGNALS:
         monkeypatch.delenv(signal, raising=False)
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
@@ -64,7 +52,6 @@ def organizer(monkeypatch):
 
 
 def _ask(**overrides):
-    """A request the authorization endpoint kept: the id the browser is sent on with."""
     asked = {
         "client_id": "https://claude.example.test/client.json", "client_name": "Claude",
         "redirect_uri": REDIRECT, "code_challenge": CHALLENGE, "scopes": list(ALL_THREE),
@@ -396,7 +383,6 @@ class TestAnAnswerIsGivenOnce:
 
     def test_a_concurrent_second_answer_loses_the_one_conditional_write(
             self, organizer, connected_app_requests, monkeypatch):
-        """The other answer lands between this one's read and its write: this one writes nothing."""
         request_id = _ask()
         write = connected_app_requests.find_one_and_update
         once = []

@@ -1,11 +1,3 @@
-"""scripts/impeccable-detect.sh, the report-only run of Impeccable's `detect` CLI that CI's
-`impeccable-detect` job and a person run.
-
-Its pin table is read as text: the exact versions and the digests are the script's owned contract,
-which a person bumps by hand. Everything else runs the script, in a throwaway repository, with a stub
-`npm` on PATH that installs a fake engine and a stub Vite that answers on 127.0.0.1, so what it
-refuses, what it reports and what never fails it are seen from its exit code and its output.
-"""
 import hashlib
 import json
 import os
@@ -42,8 +34,6 @@ FINDING = {
     "selector": "p",
 }
 
-# What the fake engine does for each page and width: exit 2 with a finding, a clean page, a page it
-# could not scan, and the outputs that are not a list of findings.
 FAKE_ENGINE = r"""#!/usr/bin/env bash
 env >"$FAKE_ENGINE_ENV"
 viewport="" url=""
@@ -160,13 +150,11 @@ def with_fake_engine_pinned(repo):
 def test_the_package_and_each_engine_are_pinned_by_an_exact_version_and_a_digest():
     text = SCRIPT.read_text()
 
-    # An exact version, never a range or a tag, which would move the scanned code under a pull request.
     assert re.search(r'^IMPECCABLE_VERSION="\d+\.\d+\.\d+"$', text, re.MULTILINE)
     assert re.search(r'^ENGINE_VERSION="\d+\.\d+\.\d+"$', text, re.MULTILINE)
     digests = re.findall(r"^\s+((?:darwin|linux)-(?:arm64|x64))\) echo ([0-9a-f]+) ;;$", text, re.MULTILINE)
     assert sorted(target for target, _ in digests) == ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"]
     assert all(len(digest) == 64 for _, digest in digests)
-    # CI's runner is linux-x64, the one digest this task's evidence was taken for.
     assert dict(digests)["linux-x64"] == "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
 
 
@@ -192,7 +180,6 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     assert result.returncode == 0, result.stdout + result.stderr
     lines = result.stdout.splitlines()
 
-    # Exit 2 with a finding: counted, and annotated from the JSON the artifact keeps.
     assert "- `/login` at 1280x800: 1 findings" in lines
     assert "- `/login` at 390x844: 0 findings" in lines
     notices = [line for line in lines if line.startswith("::notice ")]
@@ -202,7 +189,6 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     ]
     assert json.loads((out / "login-1280x800.json").read_text()) == [FINDING]
 
-    # Exit 1, empty output, output that is not JSON and JSON that is not a list: each a warning.
     warnings = [line for line in lines if line.startswith("::warning title=Impeccable detect::")]
     assert len(warnings) == 4
     assert any("/reset-password-request at 1280x800" in w and "no browser found" in w for w in warnings)
@@ -212,7 +198,6 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     assert "- `/dev/components` at 390x844: not scanned (no list of findings)" in lines
     assert any(line.endswith(": 1 findings, 4 scans not made") for line in lines)
 
-    # The engine ran with every network switch off and its home in the temporary directory.
     engine_env = dict(
         line.split("=", 1) for line in repo["engine_env"].read_text().splitlines() if "=" in line
     )
@@ -220,13 +205,10 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
         assert engine_env[switch] == "1"
     assert not Path(engine_env["HOME"]).exists()
 
-    # Nothing runs before the digest check: the install keeps lifecycle scripts off and takes no
-    # lock file, so the launcher's and the engine package's scripts never run.
     npm_args = repo["npm_args"].read_text().splitlines()
     assert "--ignore-scripts" in npm_args
     assert "--no-package-lock" in npm_args
 
-    # The dev server listens on loopback alone, on the port it was given and no other.
     vite = json.loads(repo["vite_record"].read_text())
     assert vite["argv"][vite["argv"].index("--host") + 1] == "127.0.0.1"
     assert vite["argv"][vite["argv"].index("--port") + 1] == repo["env"]["IMPECCABLE_PORT"]
@@ -234,9 +216,6 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
 
 
 def test_a_scan_by_hand_loads_nothing_off_host_whatever_the_callers_environment_holds(repo):
-    # Vite reads front-end/.env, which invites a Turnstile site key (a script from Cloudflare on
-    # /login) and may hold an error tracker's DSN; a variable of the process wins over the file, so
-    # the script sets each blank for the dev server.
     repo["env"]["VITE_TURNSTILE_SITE_KEY"] = "1x00000000000000000000AA"
     repo["env"]["VITE_SENTRY_DSN"] = "https://key@sentry.invalid/1"
 

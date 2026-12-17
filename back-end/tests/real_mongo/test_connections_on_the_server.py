@@ -1,9 +1,3 @@
-"""A connected app's connection kept on a real server (T847, ADR 0046): the indexes and TTLs the
-server stores, one connection from two exchanges of one code at once, and one rotation from two
-refreshes of one token at once, the other ending the connection.
-
-A replay landing between the winner's two inserts is run one step at a time in
-``test_a_connection_is_made_once.py``, on the fakes."""
 import pytest
 
 from connected_apps import store
@@ -17,7 +11,6 @@ ORGANIZER = "fixture-connections-organizer@example.com"
 
 @pytest.fixture
 def connector(boot_indexes, signed_in, connected_apps_held, monkeypatch):
-    """The connector on, an organizer signed in on the real server, and an app's anonymous client."""
     import app as app_module
 
     monkeypatch.setenv("API_URL", API_URL)
@@ -65,9 +58,6 @@ def test_two_exchanges_of_one_code_at_once_make_one_connection(connector):
     assert sorted(a.status_code for a in answers) == [200, 400]
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
-    # The one connection holds its access and refresh token, and no more; unless the refused
-    # exchange read the code as used after the winner recorded its connection, which then ends it
-    # with its tokens, as a replayed code does. Never two connections, never a token left over.
     assert (connections.count_documents({}), tokens.count_documents({})) in {(1, 2), (0, 0)}
 
 
@@ -80,12 +70,8 @@ def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(c
     answers = harness.race(2, lambda _i: refresh(new_client(), first["refresh_token"]))
 
     assert not [a for a in answers if isinstance(a, BaseException)], answers
-    # One rotates and the other ends the connection. The winner answers its pair only when the
-    # connection outlived both its inserts, and invalid_grant when the replay ended it first.
     assert sorted(a.status_code for a in answers) in ([200, 400], [400, 400])
     assert {a.get_json()["error"] for a in answers if a.status_code == 400} == {"invalid_grant"}
-    # The replay ended the connection, and the winner's new pair went with it, however its two
-    # inserts fell against the replay's delete: never one token of the pair left behind.
     assert connections.count_documents({}) == 0
     assert tokens.count_documents({}) == 0
     for winner in (a.get_json() for a in answers if a.status_code == 200):

@@ -60,9 +60,6 @@ ORGANIZATION_ID_FIELD = "organization_id"
 # ``migrations/migrate_placement_history.py``; a later release removes it (ADR 0017).
 LEGACY_PLACEMENT_COLLECTION = "placement_history"
 
-#: The connected app a request runs for, as ``{"app", "connection"}``: set by ``app.a_request_loader``
-#: while a tool's in-process request signs its account in, cleared by ``connected_apps.in_process``
-#: when that request ends. Every entry written while it is set says so in ``via`` (T847).
 connected_app: ContextVar[Optional[Dict[str, str]]] = ContextVar("history_connected_app", default=None)
 
 db = get_database()
@@ -718,10 +715,6 @@ TEMPLATE_MOVED_IN = "template_moved_in"
 #: ``permission_reset``, or every row reset, ``permission_table_reset``, each with the subject and
 #: detail a market's table records (E39/F02/S01).
 CHANGE_THE_DEFAULT = "change-the-default"
-#: The organization approved to create markets, or its approval revoked (T832, ADR 0052):
-#: ``approved``, ``revoked``, ``{"via": ...}`` its detail. The actor is the person who redeemed an
-#: approval link, for ``via`` ``link``, and nobody otherwise: the site admin is not named in an
-#: organization's history, and neither is the bulk migration.
 APPROVE_ORGANIZATION = "approve-organization"
 APPROVED = "approved"
 REVOKED = "revoked"

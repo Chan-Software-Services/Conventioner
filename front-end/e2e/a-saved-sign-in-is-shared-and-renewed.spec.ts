@@ -4,20 +4,8 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { withUser } from './helpers/withUser';
 import { devices, type Page } from '@playwright/test';
 
-/**
- * Why E2E: the session - a real cookie the server signs in, signs out and renews across a worker's tests.
- *
- * The worker signs each account in through the form once per browser string and hands every later
- * test that saved sign-in, renewing it when a test ended it (T905, `helpers/savedSignIns.ts`).
- * What a spec can see of that is the session cookie a context holds, so these tests read it.
- *
- * The tests of a case run in order by one worker and read each other's cookie, so a
- * run of this file is `npx playwright test <this file>`, never `--repeat-each`. It is not in
- * `SERIAL_SPECS`: it touches only its own account and the worker's own saved sign-in.
- */
 test.describe.configure({ mode: 'default' });
 
-/** Opens Markets and expects to be signed in on it, then returns the session cookie's value. */
 async function signedInOnMarkets(page: Page): Promise<string> {
   await page.goto('/markets');
   await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeVisible();
@@ -79,8 +67,6 @@ test.describe("a phone's browser string gets a sign-in of its own", () => {
     expect(phoneCookie).not.toBe(deskCookie);
   });
 
-  // A key without the browser string still gives the two different cookies above, since the phone's
-  // form sign-in overwrites the desk's saved one; only a second round shows the saving was lost.
   test('each keeps its own session when they alternate', async ({
     authenticatedPage: desk,
     browser,

@@ -38,7 +38,6 @@ def created(monkeypatch):
     )
     monkeypatch.setattr(MarketsApi, "organization_refusal", lambda *_args: None)
     monkeypatch.setattr(MarketsApi, "organization_market_count", lambda _organization_id: 0)
-    # An approved organization: only one creates markets (T832, ADR 0052).
     install_organizations(monkeypatch, FakeOrganizations({
         "_id": "mongo-org-1", "id": "org-1", "name": "Org", "people": {"user-1": "owner"}}))
     seen = []

@@ -1,13 +1,6 @@
 #!/usr/bin/env python3
 """Check Conventioner's knowledge graph: the Markdown nodes under docs/ and the links between them.
 
-    python scripts/knowledge_graph.py check
-    python scripts/knowledge_graph.py drift --base REF [--head REF]
-    python scripts/knowledge_graph.py records [PATH...] [--base REF]
-    python scripts/knowledge_graph.py trailers (--message-file FILE | --base REF [--head REF])
-    python scripts/knowledge_graph.py stale [--days N]
-    python scripts/knowledge_graph.py ids
-
 `docs/README.md` states the graph's contract; this script is its enforcement. One parser reads the
 tracked files, their frontmatter, links, headings and the symbols nodes describe, and the
 commands read what it built. Standard library only, Python 3.11+.
@@ -28,8 +21,6 @@ from urllib.parse import unquote
 # ── The contract ─────────────────────────────────────────────────────────────
 
 KEYS = ("layer", "kind", "describes", "sources", "status")
-# A key the contract once had: refused by its own message, not as an unknown key, so a branch cut
-# before the change is told what to do.
 REMOVED_KEYS = ("verified",)
 LIST_KEYS = {"describes", "sources"}
 
@@ -709,9 +700,6 @@ REWORD = (
 
 
 def history(repo, head):
-    """Every commit reachable from `head`, newest first: (sha, committer's day, the paths its
-    `Verified:` trailers name). The trailers come from git's own trailer parser, never from a pattern
-    over the message, so only a real trailer block counts."""
     out = repo.git("log", head, f"--format=%x1e%H%x1f%cs%x1f%(trailers:key={TRAILER},valueonly)")
     commits = []
     for record in out.split("\x1e")[1:]:
@@ -722,9 +710,6 @@ def history(repo, head):
 
 
 def node_days(repo, head, commits, nodes):
-    """{node path: its day}: the committer's own day of the newest commit in `head`'s history that
-    changes the node (a merge commit does not: its parents carry the change) or names it in a trailer
-    (any commit). A node with neither has no day."""
     days = {}
 
     def seen(path, day):
@@ -748,10 +733,6 @@ def node_days(repo, head, commits, nodes):
 
 
 def describes_match(value, path, spans=None, touched=None):
-    """Whether a `describes` entry (`file`, `file#symbol` or `dir/`) covers `path`: the one matcher `drift`
-    and `records` share. A `file#symbol` covers its file wherever `touched` is None (a lookup asks about the
-    whole file); with `touched` it covers only a change inside that symbol's span, and a symbol missing at
-    the head counts as changed. `spans` and `touched` are called with the file, and only for a symbol entry."""
     file, _, symbol = value.partition("#")
     if file.endswith("/"):
         return path.startswith(file)
@@ -764,8 +745,6 @@ def describes_match(value, path, spans=None, touched=None):
 
 
 def describing(repo, path):
-    """[(node path, the `describes` entries that cover `path`)], by `describes_match`: the one lookup
-    `records` and a refused trailer's advice share."""
     found = []
     for node_path, doc in sorted(repo.nodes.items()):
         describes = doc.meta.get("describes", (None,))[0]
@@ -778,10 +757,6 @@ def describing(repo, path):
 
 
 def names_no_node(repo, path):
-    """What a `Verified:` trailer that names no node is told, which `drift`, `trailers`, the commit-msg
-    hook and the gate's lint step all print: the trailer names the doc node's own path, so it says which
-    node describes the file a trailer named by mistake, to leave the trailer out of a tracked file no node
-    describes, and to correct the path of one that names no tracked file (a typo, or a node since moved)."""
     found = describing(repo, path)
     if not found:
         if path in repo.paths:
@@ -795,9 +770,6 @@ def names_no_node(repo, path):
 
 
 def branch_trailers(repo, base, head, commits):
-    """The `Verified:` trailers of the commits of `base..head`, oldest first, as (the paths that name a
-    node, [(sha, path) of each that names none]): the one place `drift` and `trailers` both read which
-    trailers of the branch are refused."""
     nodes = repo.nodes
     in_range = set(repo.git("rev-list", f"{base}..{head}").split())
     named, unnamed = set(), []
@@ -865,13 +837,9 @@ def drift(repo, base, head):
     return 1 if count else 0
 
 
-# ── records ──────────────────────────────────────────────────────────────────
 
 
 def records(repo, paths, base):
-    """For each path, the nodes whose `describes` covers it, by `describes_match`; a tracked directory is
-    answered "a directory: give a file in it", since a list for a directory would be partial; with no path, the files
-    changed since this branch left `base`, committed or not. A relative path is read from the working directory, as a shell gives it; an absolute one from the checkout root."""
     if paths:
         root = os.path.realpath(repo.root)
         prefix = os.path.relpath(os.path.realpath(os.getcwd()), root)
@@ -902,15 +870,7 @@ def records(repo, paths, base):
     return 0
 
 
-# ── trailers ─────────────────────────────────────────────────────────────────
-
-
 def trailers(repo, message_file, base, head):
-    """Refuses each `Verified:` trailer that names no node: those of one commit message (the commit-msg
-    hook, which runs before the commit exists) or of each commit of `base..head` (the gate's lint step,
-    before the push). It is `drift`'s own refusal, said before the branch is pushed, since a pushed
-    commit is cured only by rewriting history: the branch's refusal says so, since a new commit naming the
-    node leaves the named commit's own trailer as it was."""
     if message_file:
         parsed = repo.git("interpret-trailers", "--parse", "--no-divider", message_file)
         refused = [

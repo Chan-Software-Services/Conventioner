@@ -17,11 +17,9 @@ import { seedApprovedVendor } from './helpers/seedApplication';
  * The Applications page's toolbar, the view switch and the list's Refresh and Export, scrolled away
  * with the 184 applications an organizer reads down. From 1024px it is pinned under the market's
  * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
- * a failed refresh's line moves nothing either, growing the toolbar only where it takes the end
- * under the start; on a phone it scrolls with the page, as the frame's rail does, and its Refresh
- * and Export stand where they did as the first read lands, as its "Updated ..." words age and as a
- * failed refresh's line comes. On All the search and the filters stand on one line pinned flush
- * under the toolbar, so neither ever moves; on a phone the statuses wrap inside the window.
+ * a failed refresh's line moves nothing either; on a phone it scrolls with the page, as the frame's
+ * rail does, and its Refresh and Export stay put as the list lands and ages. On All the search and
+ * the filters stand on one line pinned flush under the toolbar.
  */
 
 /**
@@ -148,8 +146,7 @@ for (const { view, query, shown, withFilters } of VIEWS) {
       await expect(page.getByTestId('applications-refresh')).toBeVisible();
       await expectHeldStill(page, at, withFilters);
 
-      // A refresh that cannot reach the server says so before Refresh, which makes the end wider, so
-      // it grows leftward and the toolbar keeps its height.
+      // A refresh that cannot reach the server says so before Refresh, so the end grows leftward.
       await page.route(THE_LIST, (route) =>
         route.request().method() === 'GET' ? route.abort() : route.continue(),
       );
@@ -214,12 +211,6 @@ test('on a phone the toolbar scrolls with the page, on both views', async ({
   }
 });
 
-/**
- * The toolbar's Refresh and Export stand where they did before the list's first read, as it lands
- * and as its "Updated ..." words age and a failed refresh's line comes: on a phone the end starts
- * its own line at the start edge, so a time drawn before the buttons would push them along it, and
- * at a desk the end is right-anchored, so a line drawn after Refresh would push it left.
- */
 for (const size of [
   { name: 'on a phone', width: 390, height: 844 },
   { name: 'at a desk', width: 1440, height: 900 },
@@ -236,7 +227,6 @@ for (const size of [
       landRead = resolve;
     });
     await page.route(THE_LIST, async (route) => {
-      // The page's own address ends as the read's does: only the read is held.
       if (route.request().resourceType() !== 'document') await readHeld;
       await route.continue();
     });
@@ -246,7 +236,6 @@ for (const size of [
     await expect(refresh).toBeVisible();
     await expect(exportButton).toBeVisible();
     await expect(page.getByTestId('applications-updated')).toBeHidden();
-    /** Each button's box, unrounded, so a fraction of a pixel shows. */
     const boxes = () =>
       Promise.all(
         [refresh, exportButton].map((button) =>
@@ -256,7 +245,6 @@ for (const size of [
           }),
         ),
       );
-    // Outfit loads with `font-display: swap`: a swap after the measure would resize the buttons.
     await page.evaluate(() => document.fonts.ready);
     const before = await boxes();
 

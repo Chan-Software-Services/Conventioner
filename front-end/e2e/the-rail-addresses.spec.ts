@@ -69,7 +69,6 @@ test.describe("The rail's addresses", () => {
       TEST_USER.password,
       { name: `c${Date.now().toString(36).slice(-5)}` },
     );
-    // A phone has no chips: its addresses are rows of More… (`phase-rail.spec.ts`).
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(marketScreenPath(market.marketId, 'applications'));
     for (const testId of ['phase-rail-market-page', 'phase-rail-vendor-page']) {

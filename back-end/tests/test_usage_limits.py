@@ -1,11 +1,3 @@
-"""What an organization or an account may hold, and what a caller may ask in a day (T832).
-
-``usage_limits`` holds every limit and every sentence; the markets, the organizations and the
-floorplan bytes are refused where a market, an organization or an upload is made, and the sign-up
-day count joins ``sign_in_limits``. ``DISABLE_USAGE_LIMITS`` is the local switch that turns the
-quotas and the daily caps off (never the answer and note lengths, never the sign-up day count), and
-a deployed host refuses it.
-"""
 import io
 import logging
 from datetime import datetime, timezone
@@ -50,11 +42,7 @@ MB = 1_000_000
 
 @pytest.fixture(autouse=True)
 def limits_on(monkeypatch):
-    """The suite's own state: the switch off, so every test of a quota meets it."""
     monkeypatch.delenv(DISABLE, raising=False)
-
-
-# The switch
 
 
 class TestTheSwitch:
@@ -102,9 +90,6 @@ class TestTheSwitch:
         usage_limits.warn_when_off()
 
         assert caplog.records == []
-
-
-# The numbers and the sentences
 
 
 class TestTheTable:
@@ -198,9 +183,6 @@ class TestAQuotaIsRefusedPastItsLimitAndNotAtIt:
         assert usage_limits.note_refusal("x" * 10_001) is not None
 
 
-# The daily caps
-
-
 class TestTheDailyCaps:
     @pytest.fixture
     def attempts(self, monkeypatch):
@@ -278,9 +260,6 @@ class TestTheDailyCaps:
 
     def test_a_cap_that_is_not_met_answers_nothing(self, attempts):
         assert usage_limits.assignment_runs_refusal(ORG, "Ember Markets", NOW) is None
-
-
-# The markets quota, at the create
 
 
 class TestTheMarketsQuota:
@@ -373,9 +352,6 @@ class TestTheMarketsQuota:
         assert self.create() == "market-new"
 
 
-# The organizations quota, at the create
-
-
 class TestTheOrganizationsQuota:
     OTHER = SimpleNamespace(id="user-other", email="other@example.com")
 
@@ -430,8 +406,6 @@ class TestTheOrganizationsQuota:
         assert OrgsApi.create_organization(OWNER.email, "Tenth")
 
     def test_the_organization_a_claim_is_making_is_not_counted_against_itself(self, stored):
-        """The approval link's new organization is made with an id fixed by the link, so a retry
-        that finds its own row met the limit by itself: it is not counted."""
         self.hold(stored, OWNER, 9)
         stored.docs.append({
             "_id": "fixed", "id": "org-fixed", "name": "Linked", "people": {OWNER.id: "owner"},
@@ -453,14 +427,10 @@ class TestTheOrganizationsQuota:
         assert OrgsApi.create_organization(OWNER.email, "Thirteenth")
 
 
-# The floorplan bytes quota, at the upload
-
-
 PNG_HEADER = b"\x89PNG\r\n\x1a\n"
 
 
 def png_of(length):
-    """A file of ``length`` bytes that reads as a PNG by its first bytes."""
     return PNG_HEADER + b"\0" * (length - len(PNG_HEADER))
 
 
@@ -581,7 +551,6 @@ class TestTheFloorplanBytesQuota:
 
 @pytest.fixture
 def sign_in_for_usage(monkeypatch):
-    """A client signed in as the one account the upload tests use."""
     import api.users as UsersApi
 
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
@@ -602,11 +571,7 @@ def sign_in_for_usage(monkeypatch):
     return signed_in
 
 
-# The sign-up day count
-
-
 class TestAReservationQueuesTheWritesOfOneQuota:
-    """``reservation`` is a place in one quota subject's queue, held for a check and its write."""
 
     def test_the_first_place_has_nothing_ahead_and_leaves_the_collection_empty(
             self, quota_reservations):
@@ -682,7 +647,6 @@ class TestTheSignUpDayCount:
         assert refusals[100].seconds == 12 * 3600
 
     def test_the_day_count_holds_with_the_usage_switch_off(self, monkeypatch):
-        """The sign-up day count is the sign-in limits', not a quota: the switch leaves it."""
         monkeypatch.setenv(DISABLE, "true")
         attempts = FakeAttemptsCollection()
         monkeypatch.setattr(sign_in_limits, "attempts_collection", attempts)

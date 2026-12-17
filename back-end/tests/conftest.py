@@ -438,7 +438,6 @@ class FakeMarketsCollection:
         return found
 
     def count_documents(self, query):
-        """How many documents the filter matches, as the server counts them."""
         return 0 if self.doc is None else int(mongo_matches(self.doc, query))
 
     def insert_one(self, document):
@@ -481,7 +480,6 @@ class FakeSlugMarketsCollection:
         return iter([mongo_project(d, projection) for d in matched])
 
     def count_documents(self, query):
-        """How many documents the filter matches, as the server counts them."""
         return sum(1 for d in self.docs if mongo_matches(d, query))
 
     def update_one(self, query, update):
@@ -1426,8 +1424,6 @@ def market_records(monkeypatch):
         # Not a market's record but what outlives one: an organization's deletion asks it first.
         trail=FakeApplicationsCollection(),
     )
-    # The boot builds these five's unique indexes (T270, T538, T832), so a test that runs app.py
-    # afresh builds against them: none stands yet.
     for built_at_boot in (fakes.attendance, fakes.payments, fakes.amounts_owed, fakes.invitations,
                           fakes.approval_links):
         built_at_boot.index_information = lambda: {}
@@ -1496,9 +1492,6 @@ def sign_in_attempts(monkeypatch):
 
 
 class FakeReservationsCollection:
-    """The ``quota_reservations`` collection: a queue document by ``_id``, a ``$push`` upsert that
-    answers the document after it, a ``$pull`` of places by id or by expiry, and a delete of an
-    emptied queue."""
 
     def __init__(self):
         self.docs = {}
@@ -1537,7 +1530,6 @@ class FakeReservationsCollection:
 
 @pytest.fixture(autouse=True)
 def quota_reservations(monkeypatch):
-    """The queues that hold a quota's burst, empty for every test (T832)."""
     if STUBBED_MODULES:
         return None
     import usage_limits
@@ -1589,8 +1581,6 @@ def organizer_sessions(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def client_documents_cache(monkeypatch):
-    """Every connected app's fetched client document (``client_documents``), empty for every test,
-    so a document one test caches is gone with it."""
     if STUBBED_MODULES:
         return None
     import connected_apps.client_documents as ClientDocuments
@@ -1602,8 +1592,6 @@ def client_documents_cache(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def connected_app_requests(monkeypatch):
-    """Every connected app's authorization request (``connected_apps.consent``), empty for every
-    test, so a request one test makes is gone with it."""
     if STUBBED_MODULES:
         return None
     import connected_apps.consent as Consent
@@ -1615,8 +1603,6 @@ def connected_app_requests(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def connected_apps_held(monkeypatch):
-    """Every connection an organizer made, and the tokens of each (``connected_apps.store``), empty
-    for every test: ``(connections, tokens)``."""
     if STUBBED_MODULES:
         return None
     import connected_apps.store as Store
@@ -1726,9 +1712,6 @@ class FakeOrganizations:
     """
 
     def __init__(self, *docs, approved=True):
-        """``docs`` are the organizations held. Each is approved to create markets (T832, ADR 0052)
-        unless it names ``approval`` itself or ``approved`` is False, so a test of anything else
-        creates its markets as before; a test of the gate says what it holds."""
         self.docs = [copy.deepcopy(dict(doc)) for doc in docs]
         if approved:
             for doc in self.docs:
@@ -1749,7 +1732,6 @@ class FakeOrganizations:
         return next(self.find(query, projection), None)
 
     def count_documents(self, query):
-        """How many organizations the filter matches, as the server counts them."""
         self.queries.append(query)
         return sum(1 for doc in self.docs if mongo_matches(doc, query))
 
@@ -1805,8 +1787,6 @@ class FakeOrganizations:
 
 
 def install_organizations(monkeypatch, organizations):
-    """Make ``organizations`` (a ``FakeOrganizations``) the organizations collection for every
-    reader and for ``organization_people`` and ``organization_approval``, the writers. Answers ``organizations``."""
     import api.organizations as OrgsApi
     import organization_approval as OrganizationApproval
     import organization_people as OrganizationPeople
@@ -1914,17 +1894,14 @@ if not STUBBED_MODULES:
 
     _stand_in(_organizer_sessions_module, "sessions_collection", FakeApplicationsCollection())
 
-    # And the connected apps' fetched client documents, whose expiry index the boot builds (T847).
     import connected_apps.client_documents as _client_documents_module
 
     _stand_in(_client_documents_module, "documents_collection", FakeApplicationsCollection())
 
-    # And the connected apps' authorization requests, whose expiry index the boot builds (T847).
     import connected_apps.consent as _consent_module
 
     _stand_in(_consent_module, "requests_collection", FakeApplicationsCollection())
 
-    # And the connections and tokens of a connected app, whose indexes the boot builds (T847).
     import connected_apps.store as _connected_store_module
 
     _stand_in(_connected_store_module, "connections_collection", FakeApplicationsCollection())
@@ -1962,7 +1939,6 @@ if not STUBBED_MODULES:
     _invitations_fake.index_information = lambda: {}
     _stand_in(_invitations_module, "invitations_collection", _invitations_fake)
 
-    # And the approval links, whose unique and expiry indexes the boot builds (T832).
     import approval_links as _approval_links_module
 
     _approval_links_fake = FakeApplicationsCollection()

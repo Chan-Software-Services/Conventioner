@@ -1777,8 +1777,6 @@ def _write_row(
                 market_id, email, ApplicationOrigin.IMPORTED, submitted_at or None, arrival,
             ).model_dump()
         except ReviewState.MarketFull as full:
-            # A vendor's save took the last place after the whole file was checked: this row is
-            # left out with the sentence, and the rows written stay.
             return _RowOutcome(error=str(full))
         created_now = existing is None
         created_here = created_here or created_now
@@ -1900,8 +1898,6 @@ def import_applications(
     arrival = ReviewState.Arrival(by, Actions.IMPORT_APPLICATIONS.id)
 
     existing_by_email = _existing_by_email(market_id)
-    # A file whose new addresses would take the market past its limit is refused whole, before the
-    # mapping or a row is written: a limit never leaves a market half imported.
     arriving = len({
         email for row_number, email, *_rest in applicants
         if row_number not in refused and email not in existing_by_email

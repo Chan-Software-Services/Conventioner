@@ -1,11 +1,3 @@
-"""A write tool is refused in the app's own words, and stores what the app's own refusal stores (T847, ticket 10).
-
-One table of cases, each run twice: as the organizer's browser asks the route, and as the AI asks the
-tool.
-Both must say the same sentence, and leave the same stored markets, which here is the markets as they
-were: a refusal stores nothing.
-The stale revision is the one refusal the tool says more of: it adds what to do next.
-"""
 import copy
 
 import pytest
@@ -46,9 +38,7 @@ def move_route(market_id):
     return "POST", f"/markets/{market_id}/transition", {"toPhase": "applications"}
 
 
-#: (id, tool, its arguments, the route the app's own screen would send for the same change)
 CASES = [
-    # A Viewer may change nothing.
     ("rename, a viewer", "rename_market", {"market_id": "market-viewer", "name": "New"},
      ("PUT", "/markets/market-viewer/name", {"name": "New"})),
     ("plan, a viewer", "save_market_plan",
@@ -61,7 +51,6 @@ CASES = [
     ("table types, a viewer", "save_table_types",
      {"market_id": "market-viewer", "table_types": TABLE_TYPES},
      ("PUT", "/markets/market-viewer/table-types", {"tableTypes": TABLE_TYPES})),
-    # An archived market is read-only.
     ("rename, archived", "rename_market", {"market_id": "market-archived", "name": "New"},
      ("PUT", "/markets/market-archived/name", {"name": "New"})),
     ("plan, archived", "save_market_plan",
@@ -74,7 +63,6 @@ CASES = [
     ("table types, archived", "save_table_types",
      {"market_id": "market-archived", "table_types": TABLE_TYPES},
      ("PUT", "/markets/market-archived/table-types", {"tableTypes": TABLE_TYPES})),
-    # The setup settles on leaving draft.
     ("rename, settled", "rename_market", {"market_id": "market-settled", "name": "New"},
      ("PUT", "/markets/market-settled/name", {"name": "New"})),
     ("plan, settled", "save_market_plan",
@@ -87,7 +75,6 @@ CASES = [
     ("table types, settled", "save_table_types",
      {"market_id": "market-settled", "table_types": TABLE_TYPES},
      ("PUT", "/markets/market-settled/table-types", {"tableTypes": TABLE_TYPES})),
-    # A copy older than the stored plan.
     ("plan, a stale revision", "save_market_plan",
      {"market_id": "market-1", "plan_revision": 1, "tiers": A_TIER},
      plan_route("market-1", a_plan_with(tiers=A_TIER), revision=1)),
@@ -95,7 +82,6 @@ CASES = [
      {"market_id": "market-1", "plan_revision": 1,
       "how_vendors_apply": "from your Google Form's responses"},
      plan_route("market-1", a_plan_with(), revision=1, intakeMode="csv")),
-    # A body the app refuses.
     ("rename, a blank name", "rename_market", {"market_id": "market-1", "name": "  "},
      ("PUT", "/markets/market-1/name", {"name": "  "})),
     ("rename, a taken address", "rename_market", {"market_id": "market-1", "name": "Fair market-viewer"},
@@ -109,7 +95,6 @@ CASES = [
     ("how vendors apply, a way there is not", "choose_how_vendors_apply",
      {"market_id": "market-1", "plan_revision": 5, "how_vendors_apply": "carrier pigeon"},
      plan_route("market-1", a_plan_with(), intakeMode="carrier pigeon")),
-    # Creating.
     ("create, an organization the organizer is not in", "create_market",
      {"organization_id": "org-2", "name": "Fresh Fair", "how_vendors_apply": "on the market's page"},
      ("POST", "/markets", {"name": "Fresh Fair", "organizationId": "org-2", "intakeMode": "form"})),
@@ -122,7 +107,6 @@ CASES = [
     ("create, a blank name", "create_market",
      {"organization_id": "org-1", "name": " ", "how_vendors_apply": "on the market's page"},
      ("POST", "/markets", {"name": " ", "organizationId": "org-1", "intakeMode": "form"})),
-    # The form and the review setup.
     ("form, a viewer", "save_application_form",
      {"market_id": "market-viewer", "form_revision": 3, "questions": [], "unasked_essentials": []},
      form_route("market-viewer", [])),
@@ -165,8 +149,6 @@ CASES = [
      {"market_id": "market-1", "rules": [A_RULE_ON_NO_QUESTION], "no_automatic_rejections": True},
      ("PUT", "/markets/market-1/rejection-rules",
       {"rules": [A_RULE_ON_NO_QUESTION], "noAutomaticRejections": True})),
-    # Opening applications asks to move the phase, which an Editor may not.
-    # (A market with blockers is refused below, where the route's answer is a list.)
     ("open applications, a viewer", "open_applications", {"market_id": "market-viewer"},
      move_route("market-viewer")),
     ("open applications, an editor", "open_applications", {"market_id": "market-editor"},

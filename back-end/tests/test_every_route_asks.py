@@ -1,21 +1,3 @@
-"""Every route asks for a session, and every route about a market, an organization, an image or a
-template refuses a signed-in account that holds no place in it.
-
-The walk reads ``app.url_map``, so a route added later is walked too. Each route-method (every
-method a rule serves, but ``HEAD`` and ``OPTIONS``) falls in exactly one class:
-
-- ``PUBLIC``: it needs no organizer session, for the reason beside it;
-- ``CALLERS_OWN``: it is about the signed-in caller alone, or lists what is filtered to them;
-- ``SITE_ADMIN``: it is Conventioner's site admin's, outside every market's and organization's
-  roles (ADR 0052), so a rule that names an organization does not scope it to that organization's
-  people;
-- scoped: its rule names a market, an organization, an image or a template (``SCOPING_ARGUMENTS``),
-  or it names its market in the body (``BODY_NAMES_THE_MARKET``).
-
-Without a session, every route-method but the public ones answers 401. A signed-in stranger, an
-account with no role on the market and no place in the organization, gets 403 or 404 on every
-scoped one, and the market, the organization, the image and the template are as they were.
-"""
 import copy
 import io
 from types import SimpleNamespace
@@ -358,8 +340,6 @@ class TestASignedInStranger:
 
     def test_every_site_admin_route_refuses_an_account_that_is_not_the_site_admin(
             self, walked, stranger, monkeypatch):
-        """With the site admin set to someone else, and then to nobody: a 403 that says so, before
-        anything is read, and the organization as it was."""
         for admins in ("someone-else@example.com", ""):
             monkeypatch.setenv("SITE_ADMIN_EMAILS", admins)
             for method, path in SITE_ADMIN:

@@ -189,7 +189,6 @@ test.describe('The create-market dialog with exactly one organization', () => {
         headers: { 'Content-Type': 'application/json' },
         data: { name: 'The Only Org' },
       });
-      // Only an approved organization is offered in the dialog (T832).
       await approveOrganization(
         ((await made.json()) as { organization_id: string }).organization_id,
       );

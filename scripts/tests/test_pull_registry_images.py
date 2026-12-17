@@ -1,10 +1,3 @@
-"""pull-registry-images.sh pulls the e2e stack's registry images, retrying a failed pull, and says
-when Docker Hub refused it for its limit on anonymous pulls.
-
-The script is run for real, with a stub `docker` that logs each call and prints what the test gives
-it, and with no pause between tries.
-"""
-
 import os
 import subprocess
 from pathlib import Path

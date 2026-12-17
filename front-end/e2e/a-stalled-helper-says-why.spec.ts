@@ -20,7 +20,6 @@ test('a withUser page that fails attaches what its browser said, naming a failed
 }, testInfo) => {
   const failed = withUser(browser, TEST_USER.email, TEST_USER.password, async (page) => {
     await page.route(THE_MARKETS_READ, (route) => route.abort());
-    // The page starts blank, so Markets, whose read is aborted, is opened here.
     await page.goto('/markets');
     // The list never arrives, so this wait fails, as a real stall would.
     await expect(page.getByTestId('market-card-name')).toBeVisible({ timeout: 2_000 });

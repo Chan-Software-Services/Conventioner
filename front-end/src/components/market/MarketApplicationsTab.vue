@@ -228,10 +228,6 @@ const condition = computed(() => {
     padding: 0 var(--space-4) var(--space-4);
   }
 
-  /* The end starts its own line at the start edge, so what leads it moves what follows.
-     `ListFreshness` draws the time and a failed refresh's line before Refresh, so here the rule
-     below puts them after it and Export, on their line where they fit and under them where they
-     do not, and neither button moves as they come and change. */
   .applications-freshness {
     display: contents;
   }

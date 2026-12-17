@@ -132,7 +132,6 @@ for (const size of PHONE_AND_DESK) {
       const attendance = new AttendanceStatusPage(page);
       await page.waitForURL(/\/attendance$/);
       await expect(attendance.row(VENDOR)).toBeVisible({ timeout: 15000 });
-      // On a desk the rail carries the addresses as chips; on a phone they are in More….
       await expect(
         page.getByTestId(size.phone ? 'phase-rail-menu-button' : 'phase-rail-vendor-page'),
       ).toBeVisible();

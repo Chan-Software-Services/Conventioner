@@ -909,13 +909,10 @@ def organization_people_of(document: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class OrganizationApproval(BaseModel):
-    """Why an organization may create markets (T832, ADR 0052): written by
-    ``organization_approval``, or in ``create_organization``'s insert for a site admin, and served
-    beyond ``approved`` only to the site admin."""
-    at: str  # ISO 8601 instant, UTC
-    by: Optional[str] = None  # the approving person's address; None for a bulk or anonymous way
-    via: str  # one of ``organization_approval.VIAS``
-    link_id: Optional[str] = None  # the approval link redeemed, for ``via`` ``link``
+    at: str
+    by: Optional[str] = None
+    via: str
+    link_id: Optional[str] = None
 
 
 class Organization(BaseModel):
@@ -927,7 +924,6 @@ class Organization(BaseModel):
     people: Dict[str, OrganizationRole]
     markets: List[str]  # List of market ids
     theme: Optional[ThemeObject] = None  # Organization theming
-    # Absent until approved: only an approved organization creates markets (T832, ADR 0052).
     approval: Optional[OrganizationApproval] = None
 
     @model_validator(mode='after')

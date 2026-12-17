@@ -1,29 +1,4 @@
 <script setup lang="ts">
-/**
- * The approval link's page, `/organizations/approval` (T832): where a club uses the link its site
- * admin sent it, to let one of its organizations create markets.
- *
- * The link reads `/organizations/approval#<token>`. The token is a secret that approves, once, so
- * the page moves it out of the address as its first act: into `sessionStorage`, which a refresh and
- * the sign-in's round trip keep and a closed tab does not, and the address is replaced without the
- * fragment, so the history, the sign-in page's `next` and a copied address never carry it. It is
- * sent only in the body of a POST, never in a URL, and dropped once the link is used or has ended.
- *
- * The route is public, since a club arrives signed out. The shell does not probe the session on a
- * public page, so this page decides for itself: no address in `localStorage` is signed out, and so
- * is a 401 from reading the link (a session that ended). Signed out, it sends the visitor to sign
- * in with this page as `next`; an account made there is verified in another tab, and the link is
- * opened again from the message it came in.
- *
- * Signed in, it reads the link, which writes nothing, and offers the reader's own organizations
- * that are not approved yet, and "A new organization". A refusal of the choice (an organization
- * that is already approved, one that is not theirs) is said under it and keeps the token; a link
- * that ended is said, and drops it.
- *
- * A reload after the claim was made but not finished (a write cut between the two) reads the
- * account's own unfinished claim back: its one organization, chosen, and no "A new organization";
- * a claim whose new organization was not made asks its name again.
- */
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import ReadFailed from '@/components/ReadFailed.vue';
@@ -33,9 +8,7 @@ import { loginAddress } from '@/utils/signInNext';
 import { useSubmit } from '@/utils/useSubmit';
 
 const PATH = '/organizations/approval';
-/** Where the token waits while the page is open, the sign-in's round trip included. */
 const TOKEN_KEY = 'conventioner.approvalLinkToken';
-/** The choice that is no listed organization, and makes one. */
 const NEW_ORGANIZATION = 'new';
 
 const LINK_ENDED_CODE = 'approval_link_ended';
@@ -61,24 +34,16 @@ function storedToken(): string {
 function keepToken(token: string) {
   try {
     sessionStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    // Storage refused: the token stays in this page's memory, and a refresh asks for the link again.
-  }
+  } catch {}
 }
 
 function dropToken() {
   token.value = '';
   try {
     sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Nothing was kept.
-  }
+  } catch {}
 }
 
-/**
- * The first act of the page, before anything reads the address or builds a sign-in one: the
- * fragment's token goes into storage and out of the address.
- */
 function takeTokenFromAddress(): string {
   const fromAddress = route.hash.replace(/^#/, '');
   if (!fromAddress) return storedToken();
@@ -95,7 +60,6 @@ const readFailure = ref('');
 const endedWords = ref('');
 const choices = ref<Choice[]>([]);
 const choice = ref('');
-/** The link holds this account's unfinished claim: its one organization is the only choice. */
 const resuming = ref(false);
 const organizationName = ref('');
 const approvedName = ref('');
@@ -138,10 +102,6 @@ onMounted(() => {
   if (token.value && stage.value === 'reading') void readLink();
 });
 
-/**
- * A link opened in a tab already on this page only changes the address's fragment, which does not
- * load the page again: the new token is taken as the first one was, and read.
- */
 watch(
   () => route.hash,
   (hash) => {
@@ -162,7 +122,6 @@ const canApprove = computed(
   () => !!choice.value && (!choosingNew.value || !!organizationName.value.trim()),
 );
 
-/** A change of choice or of the name takes a refusal back to editing. */
 function edited() {
   approval.edit();
 }
@@ -192,7 +151,6 @@ async function approve() {
           stage.value = 'signed-out';
           return;
         }
-        // Anything else is about the choice: its sentence under it, the token kept.
       },
     },
   );
@@ -314,7 +272,6 @@ async function approve() {
 </template>
 
 <style scoped>
-/* A narrow column, as a form page's: one question and one button, on a phone as on a desktop. */
 .approval-link-view {
   display: flex;
   flex-direction: column;

@@ -295,8 +295,6 @@ class TestNamingSomeoneForARole:
 
 
 class TestRedeemingAnApprovalLink:
-    """A link's token and the organization a redeemer names are strings or nothing: the link is
-    answered as one that has ended, and no collection is asked about an object or a list."""
 
     @pytest.fixture
     def asked(self, monkeypatch):

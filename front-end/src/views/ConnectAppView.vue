@@ -1,20 +1,4 @@
 <script setup lang="ts">
-/**
- * The consent screen, `/connect/:requestId` (T847): an AI app, such as Claude or ChatGPT, asked to
- * act as the signed-in organizer, and the organizer's browser was sent here to say yes or no.
- *
- * It names the app and the two addresses that matter, the one its details came from and the one
- * the answer returns to, so a lookalike can be told apart; says what the app may do, reading apart
- * from changing, which is a tick the organizer may take off; and names the organizations it will
- * reach. Allow and Cancel each answer the server, which answers the app's own address, and the
- * browser navigates there, a navigation and never a form post (the page's policy lets a form go
- * only to this site). The page is signed in: a signed-out organizer is sent to sign in and
- * returns here.
- *
- * A request that has ended (answered, left past ten minutes, or never made) and a Conventioner
- * with the connector off both answer 404 with their own sentence, which is said with a way back
- * to Markets.
- */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
@@ -46,7 +30,6 @@ const connection = ref<ConnectionRequest | null>(null);
 const ended = ref('');
 const readError = ref('');
 const changes = ref(false);
-/** The answer is given and the browser is leaving: nothing is pressed twice. */
 const leaving = ref(false);
 
 const answer = useSubmit({ failure: NOT_ANSWERED });
@@ -73,11 +56,6 @@ onMounted(() => {
   void read();
 });
 
-/**
- * Sends the answer and leaves for the address the server gave. An address the browser may not
- * navigate to (never one the server gives, which checked it against the app's registration) is
- * said as a refusal and the buttons stay, so nothing is left pressed and unanswered.
- */
 function send(write: () => Promise<string>) {
   void answer.submit(
     async () => {
@@ -202,8 +180,6 @@ const busy = computed(() => answer.sending.value || leaving.value);
   line-height: 1.5;
 }
 
-/* An address in the app's monospace address style; a long one breaks rather than runs off a
-   phone. */
 .connect-host {
   font-family: monospace;
   overflow-wrap: anywhere;
@@ -231,7 +207,6 @@ const busy = computed(() => answer.sending.value || leaving.value);
   margin-bottom: var(--space-2);
 }
 
-/* The tick and its words, a target's height, the words wrapping beside the box. */
 .connect-change {
   display: flex;
   align-items: flex-start;

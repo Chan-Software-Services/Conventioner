@@ -192,10 +192,6 @@ const remember = ref(false);
 const REMEMBER_ME_HELP =
   'Keeps you signed in on this device for 30 days. Leave it unticked on a shared one.';
 
-/**
- * Signed in: the address is kept for the app bar, whether it is the site admin's is read for the
- * bar's "Approvals", and the sign-in goes on to where it was for.
- */
 async function signedIn(response: { status: number; data: { user_data: { email: string } } }) {
   if (response.status !== 200) return;
   rememberSignedIn(response.data.user_data.email);

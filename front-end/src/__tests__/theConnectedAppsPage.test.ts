@@ -1,8 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The Connected apps page (T847): every app connected to the signed-in organizer's account, each
- * with what it may do and when it was connected and last used, and Disconnect, which asks first.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';

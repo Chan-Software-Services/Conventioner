@@ -1,12 +1,3 @@
-"""What a connected app learns of Conventioner before it asks anything: the authorization server's
-metadata (RFC 8414), the one variable that turns the connector on, and the boot's two refusals.
-
-``API_URL`` is the back end's own public origin. Unset, the connector is off, as Discord is without
-its values; set, it is the issuer, and ``<API_URL>/mcp`` is the protected resource a token is for.
-The boot refuses a deployed ``API_URL`` that is not an ``https://`` origin, since
-the issuer, every endpoint the metadata names and the resource the client asks for are built from it,
-and a client that follows an ``http://`` one sends a code and a token in the clear.
-"""
 import logging
 
 import pytest
@@ -102,12 +93,8 @@ class TestTheMetadata:
         assert client.get(METADATA_PATH, headers={"Origin": "https://client.example.test"}).status_code == 200
 
 
-# What the boot refuses
-
-
 @pytest.fixture
 def deployment(monkeypatch):
-    """A deployment that has been told everything else the check asks for, with no ``API_URL``."""
     for variable in (INSECURE_LOCAL_DEV_VAR, API_URL_VAR, *PLATFORM_SIGNALS, *LOCAL_SWITCHES):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv(TURNSTILE_SECRET_KEY_VAR, "prod-secret")
@@ -187,11 +174,7 @@ class TestTheBootsRefusalsOfTheApiUrl:
         assert repr(value) in _refusal()
 
 
-# What the boot builds
-
-
 class Indexes:
-    """A collection that records the indexes built on it, or refuses to build them."""
 
     def __init__(self, build_fails=False):
         self.built = []

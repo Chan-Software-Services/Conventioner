@@ -1,13 +1,3 @@
-"""The read tools answer a market's setup, form, counts and organizations, and no applicant (T847, ticket 08).
-
-Each tool asks one of the app's own routes as the organizer and answers the fields its row names, so
-what the route holds but the row does not name never reaches the AI.
-The market here holds everything the spec leaves out by construction: applications with their
-addresses, names and answers, example columns, an import mapping, a colleague with access and a review
-team.
-Each answer is read twice: by its exact keys, and as text for every string that would name a person.
-A market that is not the organizer's is the app's own sentence, as the app tells its organizer.
-"""
 import copy
 import json
 from types import SimpleNamespace
@@ -132,7 +122,6 @@ def client():
 
 
 def call(client, token, name, **arguments):
-    """A ``tools/call`` of ``/mcp``: the JSON-RPC result of the call."""
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": name, "arguments": arguments}}
     answer = client.post(

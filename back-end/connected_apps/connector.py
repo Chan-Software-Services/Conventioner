@@ -1,24 +1,3 @@
-"""The MCP endpoint of the connector, built on its first request (T847).
-
-``/mcp`` is the official MCP SDK, an ASGI application, served on an ordinary Flask route through
-``a2wsgi``'s bridge: the Vercel entry stays WSGI, so every other route is served as before, and only
-``/mcp`` crosses the bridge.
-The SDK and the bridge cost about half a second of CPU to import, so nothing here imports them until
-``get()`` first builds the connector, under a lock: a cold start of any other route pays nothing, and
-``import app`` imports no ``mcp`` module.
-
-The SDK runs stateless and answers JSON, so no session lives in memory and any instance answers any
-call.
-Its session manager must be entered once, on an event loop that stays alive, so the connector starts a
-loop thread that holds it open and waits for it to say it is up; a start that fails answers 503 and
-leaves the next request to build again.
-
-Before the SDK sees a ``tools/call``, ``ask`` challenges it here: a write tool without the
-``markets:write`` scope gets ``403 insufficient_scope`` (so the client asks the organizer to allow
-changes), and each call is counted against its connection's limit.
-The bearer is therefore read twice, here and by the SDK's verifier; a request this cannot place is
-handed over as it is, for the SDK to refuse with its own 401.
-"""
 import asyncio
 import io
 import json
@@ -41,7 +20,7 @@ RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 
 
 class ConnectorStarting(Exception):
-    """The connector's event loop did not come up in time, or failed to."""
+    pass
 
 
 @dataclass
@@ -55,7 +34,6 @@ _connector: Optional[Connector] = None
 
 
 def get() -> Connector:
-    """The connector, built by the first caller while any other waits; raises ``ConnectorStarting``."""
     global _connector
     if _connector is not None:
         return _connector
@@ -99,7 +77,6 @@ def _build() -> Connector:
 
 
 async def _hold_open(server, up: Future) -> None:
-    """Enter the SDK's session manager and stay in it, saying whether it came up."""
     try:
         async with server.session_manager.run():
             up.set_result(True)
@@ -150,8 +127,6 @@ def _register(server, tool: tools.Tool) -> None:
 
 
 def _tool_calls() -> List[Dict[str, Any]]:
-    """Each ``tools/call`` of this request, as ``{"name", "id"}``: from the body, else the
-    ``Mcp-Method`` and ``Mcp-Name`` headers of protocol 2026-07-28."""
     data = request.get_data()
     request.environ["wsgi.input"] = io.BytesIO(data)
     try:
@@ -178,7 +153,6 @@ def _bearer() -> Optional[str]:
 
 
 def _challenge(calls: List[Dict[str, Any]]) -> Optional[Response]:
-    """The answer to a ``tools/call`` this refuses before the SDK, or None to hand it over."""
     token = _bearer()
     connection = ConnectedApps.check(token) if token else None
     if connection is None or connection["resource"] != config.resource():
@@ -208,13 +182,6 @@ def _challenge(calls: List[Dict[str, Any]]) -> Optional[Response]:
 
 
 def metadata() -> Response:
-    """The protected resource's metadata (RFC 9728): this resource, its authorization server and the
-    scopes it names.
-
-    Served here and not by the SDK, which names the scopes it *requires* of every request; the
-    resource requires only ``markets:read`` and names ``markets:write`` too, so an app asks for both.
-    Nothing of it needs the connector built.
-    """
     return jsonify({
         "resource": config.resource(),
         "authorization_servers": [config.issuer()],
@@ -224,7 +191,6 @@ def metadata() -> Response:
 
 
 def ask() -> Response:
-    """Answer a request to ``/mcp``: the SDK's, after this's challenges."""
     try:
         connector = get()
     except ConnectorStarting:

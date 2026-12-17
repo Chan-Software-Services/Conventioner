@@ -1,16 +1,14 @@
 /**
  * The design language's gate (`npm run lint:css`; `docs/design-system.md#what-keeps-this-true`).
  *
- * It holds spacing, colour, border radius, box shadow and font size to the tokens of `base.css`, and
- * refuses a `var(--x)` that names no custom property (T903). Every rule is an error in every file,
- * and `lint:css` passes `--max-warnings 0` too: a warning on old code lands on whichever later
- * change touches the file. A legitimate value the patterns refuse widens them; only a value that
- * is no token carries a `stylelint-disable`, with its reason on that declaration, and a disable
- * with no reason or nothing to disable is refused too.
+ * Every rule is an error in every file, and `lint:css` passes `--max-warnings 0` too: a warning on
+ * old code lands on whichever later change touches the file. A legitimate value the patterns refuse
+ * widens them; only a value that is not spacing carries a `stylelint-disable`, with its reason on
+ * that declaration, and a disable with no reason or nothing to disable is refused too.
  *
- * A module rather than JSON (T82) so the patterns are built once, from named parts, rather than one
- * 300-character regex written four times; `src/__tests__/spacingScale.test.ts` and
- * `src/__tests__/designTokenGate.test.ts` run this file over what it allows and refuses.
+ * A module rather than JSON (T82) so the spacing patterns are built once, from named parts, rather
+ * than one 300-character regex written four times; `src/__tests__/spacingScale.test.ts` runs this
+ * file over what it allows and refuses.
  */
 import { fileURLToPath } from 'node:url';
 
@@ -40,22 +38,15 @@ const MARGIN = values(...SPACED, 'auto');
 const PADDING = values(...SPACED, String.raw`\d+(?:\.\d+)?%`);
 const GAP = values(...SPACED);
 
-/** A custom property read: the design tokens, and a property a component sets for itself. */
 const CUSTOM = String.raw`var\(--[a-z][a-z0-9-]*\)`;
-/** A colour is a custom property, the text's own colour or none at all. */
 const COLOUR_ATOM = `(?:${CUSTOM}|currentColor|transparent)`;
-/** A colour, or a mix of two: `color-mix(in srgb, var(--mm-red) 14%, transparent)`. */
 const COLOUR = String.raw`(?:${COLOUR_ATOM}|color-mix\(in srgb,\s*${COLOUR_ATOM}\s+\d+%,\s*${COLOUR_ATOM}\)|color-mix\(in srgb,\s*${COLOUR_ATOM},\s*${COLOUR_ATOM}\))`;
-/** A fade from one colour to another, along a side: `linear-gradient(to bottom, var(--x), transparent)`. */
 const GRADIENT = String.raw`linear-gradient\(to (?:top|bottom|left|right),\s*${COLOUR},\s*${COLOUR}\)`;
-/** A line's width: nothing, a length or a keyword. A width is not a colour, and `border: 1px solid` is one. */
 const LINE_WIDTH = String.raw`(?:0|\d+(?:\.\d+)?(?:px|pt)|thin|medium|thick)`;
 const LINE_STYLE = '(?:none|hidden|solid|dashed|dotted|double)';
 
 const COLOURED = values(COLOUR);
-/** A paint: a colour, a fade between two or nothing. */
 const PAINT = values(COLOUR, GRADIENT, 'none');
-/** `fill` and `stroke` may name no paint too. */
 const GRAPHIC = values(COLOUR, 'none');
 const LINE = values(COLOUR, LINE_WIDTH, LINE_STYLE);
 const DECORATION = values(
@@ -64,27 +55,19 @@ const DECORATION = values(
   '(?:solid|double|dotted|dashed|wavy)',
 );
 
-/** The shadow tokens and the focus halos: a shadow is never drawn from numbers and a colour. */
 const SHADOW_TOKEN = String.raw`var\(--(?:shadow|focus-halo)[a-z-]*\)`;
 const SHADOW = new RegExp(
   String.raw`^(?:${KEYWORD}|none|${SHADOW_TOKEN}(?:,\s*${SHADOW_TOKEN})*)$`,
 );
 
 const RADIUS_TOKEN = String.raw`var\(--radius-(?:control|card|pill|sheet|bubble)\)`;
-/** A corner or four: a token, none, a circle's 50%, or a token's fraction. */
 const RADIUS = values('0', '50%', RADIUS_TOKEN, String.raw`calc\(${RADIUS_TOKEN} / \d+\)`);
 
 const TEXT_TOKEN = String.raw`var\(--text-(?:xs|sm|md|lg|xl|2xl)\)`;
-/** A size is a step of the type scale; a print rule's point size disables the rule on its line. */
 const FONT_SIZE = new RegExp(String.raw`^(?:${KEYWORD}|${TEXT_TOKEN})$`);
 
-/** A colour written as a function, wherever it is written: no property's list reaches a custom property. */
 const COLOUR_FUNCTION = String.raw`/(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/`;
 
-/**
- * Every property that paints with a colour, as one name or a side's: `border-top-color`,
- * `border-inline-start-color`, `text-decoration-color`, `scrollbar-color`.
- */
 const COLOUR_PROPERTIES =
   String.raw`/^(?:color|(?:-webkit-)?text-fill-color|(?:background|caret|accent|stop|flood|lighting|scrollbar|text-emphasis)-color` +
   String.raw`|(?:outline|column-rule|text-decoration)-color` +
@@ -111,8 +94,6 @@ export default {
     'csstools/value-no-unknown-custom-properties': [
       true,
       {
-        // A token is read from the sheets that define them, as `everyTokenResolves.test.ts` reads
-        // them; a property a component sets for itself is read from the component.
         importFrom: [
           fileURLToPath(new URL('./src/assets/base.css', import.meta.url)),
           fileURLToPath(new URL('./src/assets/main.css', import.meta.url)),
@@ -129,7 +110,6 @@ export default {
     ],
     'declaration-property-value-disallowed-list': [
       {
-        // A colour function in a property no list below names: a custom property, a filter.
         '/./': [COLOUR_FUNCTION],
       },
       {

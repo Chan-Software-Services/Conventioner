@@ -1,13 +1,3 @@
-"""Each quota holds exactly under a concurrent burst, on a real server (T832).
-
-A quota is checked, then its write follows; with nothing between them, ten requests at the edge each
-read "one short of the limit" and all pass. Each quota's check is a reservation
-(``usage_limits.reservation``) taken before the write and given back after it, so a burst is let
-through only up to the limit. The hermetic suite proves each quota's count and sentence over fakes
-(``test_usage_limits.py``); these run the burst where it lives, on real threads: the markets,
-organizations and uploads through the route on a test client of their own, the applications through
-``ReviewState.arrive``.
-"""
 import io
 
 import pytest
@@ -65,7 +55,6 @@ def test_ten_creations_at_the_forty_ninth_market_make_one(boot_indexes, signed_i
 
 
 def _second_session(email):
-    """Another sign-in of the account ``email``: its own client, signed in by ``POST /login``."""
     import app as app_module
     from real_mongo.conftest import FIXTURE_PASSWORD
 
