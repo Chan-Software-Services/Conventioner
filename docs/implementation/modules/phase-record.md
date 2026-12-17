@@ -44,6 +44,11 @@ Only a complete record may say a market never reached a phase; [the phase rail](
 
 **`checked_in` is a parameter**, so this module reads documents and nothing else: the check-in surface needs its answer, and could not import a module that imported it.
 
+Every market starts with one `phase_history` entry, server-owned (E26/F06/S03).
+`applications_stopped` belongs to the one stay in the stage it was made in (E38/F04/S02): Reopen for editing and then Open applications is opening applications, so a stop made before does not leave the form shut, and it is cleared on entering draft and on entering the stage from draft, in the update that moves the phase.
+Back to review (T207) is the review again, not applying: a market whose vendors apply on its page enters the stage from Assignment with its form stopped, and Take applications again is the organizer's way to reopen it; a Google Form market has no form to stop and is left as it is.
+Elsewhere it is left alone, since past the stage the phase closes the form whatever the flag says.
+
 ## Why
 
 [The phase rail](phase-rail.md) states what became of an archived market from its furthest phase here; it once read evidence instead, and told a market that ran that no check-in page ever went on the air (bug 8).

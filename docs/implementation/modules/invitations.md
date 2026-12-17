@@ -110,6 +110,11 @@ Nothing writes the market's `roles`.
 The list is for a reader whom either roles row lets through, else 403 with the Editor and Viewer row's sentence.
 The withdrawal refuses such a reader first in the same sentence, whether or not the invitation waits, then finds it, then asks the row of its role, and records `invitation_withdrawn` through that asking.
 
+`_already_has_a_role` is said of inviting someone who already has a role here: the inviter reads them in "Users with access", so it tells nothing they cannot see.
+`_refused_every_role` is the Editor and Viewer row's refusal when neither roles row lets the person through, so one who may give no role is refused in one sentence before anything else is read.
+`ALREADY_ON_THE_MARKET` is said to an invitee accepting an invitation to a market they already have a role on: accepting never changes a role, so the invitation ends.
+`_judged_for_accepting` judges the invitation as the inviter's act at this moment, in this order: the market live, the inviter's account still the one that sent it (by the address and the id it was sent by, so an account deleted, or deleted and made again, is no longer the one that invited), that row asked of the inviter again, and the invitee holding no role here yet.
+
 ## Inviting to an organization
 
 The routes, in [`back-end/app.py`](../../../back-end/app.py), each `@login_required`, answer as the market's do:

@@ -632,6 +632,13 @@ class TestACutAfterTheClaim:
         assert read(OWNER, token).status_code == 200
 
 
+def assert_the_claim_stands_unfinished_and_nothing_approved(organizations, links):
+    assert approval_of(organizations) is None
+    [stored] = links.documents
+    assert "redeemed" in stored
+    assert "approved_at" not in stored["redeemed"]
+
+
 class TestReadingAClaimTheCutLeftUnfinished:
 
     @pytest.fixture
@@ -743,6 +750,44 @@ class TestReadingAClaimTheCutLeftUnfinished:
         answer = read(OWNER, token)
 
         assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert_the_claim_stands_unfinished_and_nothing_approved(organizations, links)
+        retried = redeem(OWNER, token, organizationId=ORG_ID)
+        assert (retried.status_code, retried.get_json()["error"]) == (
+            404, "Organization not found")
+        assert_the_claim_stands_unfinished_and_nothing_approved(organizations, links)
+
+    def test_a_claimant_who_is_now_a_member_is_a_used_link_and_cannot_approve_on_a_retry(
+            self, organizations, links):
+        organizations.cut_at = 1
+        token, _ = make_a_link()
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        organizations.docs[0]["people"] = {OWNER.id: "member", ADMIN.id: "owner"}
+
+        answer = read(OWNER, token)
+
+        assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
+        retried = redeem(OWNER, token, organizationId=ORG_ID)
+        assert (retried.status_code, retried.get_json()["error"]) == (403, ONLY_OWNER_OR_ADMIN)
+        assert_the_claim_stands_unfinished_and_nothing_approved(organizations, links)
+
+    def test_a_claim_the_link_approved_whose_claimant_lost_their_place_is_finished_by_a_retry(
+            self, organizations, links, monkeypatch):
+        token, link_id = make_a_link()
+        lose_the_claims_finishing_write(monkeypatch, links)
+        with pytest.raises(WriteCut):
+            ApprovalLinks.redeem(token, OWNER.email, organization_id=ORG_ID)
+        organizations.docs[0]["people"] = {ADMIN.id: "owner"}
+
+        read_answer = read(OWNER, token)
+
+        assert (read_answer.status_code, read_answer.get_json()["error"]) == (404, LINK_ENDED)
+        assert "approved_at" not in links.documents[0]["redeemed"]
+        retried = redeem(OWNER, token, organizationId=ORG_ID)
+        assert retried.status_code == 200
+        assert retried.get_json()["organization"] == {"id": ORG_ID, "name": "Ember Markets"}
+        assert "approved_at" in links.documents[0]["redeemed"]
+        assert approval_of(organizations)["link_id"] == link_id
 
 
 LINK_ID = "link-1"
@@ -800,6 +845,9 @@ CLAIM_STATES = {
 
 
 class TestWhatAClaimIs:
+    def test_the_table_has_a_row_for_every_state_a_claim_can_be_in(self):
+        assert {row[3] for row in CLAIM_STATES.values()} == set(STATES)
+
     @pytest.mark.parametrize(
         "claim, org, asker, state", CLAIM_STATES.values(), ids=CLAIM_STATES.keys())
     def test_it_names_each_state_of_a_claim(self, monkeypatch, people, claim, org, asker, state):

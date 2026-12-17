@@ -228,6 +228,8 @@ The token is read from `DISCORD_BOT_TOKEN`, never from an argument, so it stays 
 Listing members needs the Server Members Intent switched on in the Developer Portal, and giving the role needs Manage Roles and a role below the bot's own.
 It uses only the standard library, exits 0 when both calls worked, and exits 1 naming the step that did not.
 
+`leave_out_what_is_not_served` drops a Discord check's stored inputs (`vendor_states`, `declined_matches`) from a market list entry, which no list entry serves, as no market read does.
+
 ## Sharp edges
 
 **A failure is answered in Conventioner's words, never Discord's, and never with a value sent**: a 400 from the exchange asks to connect again, a 401 from the exchange or the bot says Discord refused this Conventioner's Discord settings and logs the 401 (the client secret or the bot token is wrong or revoked, which only whoever runs the deployment can fix), a 403 or 404 from the bot says it can no longer reach the server, a 429 asks to wait, and anything else is "could not reach Discord"; a log line names the status and what was asked, never a value.
@@ -240,8 +242,10 @@ A 403 or 404 from List Guild Members says "can no longer reach this server", as 
 **The market keeps the role's and the server's names** beside their ids, so a reader the row refuses, and a card whose roles cannot be read, still says them; a role the server no longer lists stays offered under its kept name.
 
 **The market document's `discord` field is `DiscordConnection`** in [`back-end/datatypes.py`](../../../back-end/datatypes.py), stored camelCase ([the market document](../data/market-document.md)).
+A market the product creates stores `discord: null`, and Mongo cannot create a field under an explicit null parent, so the first connection writes the whole sub-document, holding the none it read, and every later write `$set`s its own fields.
 
 **Every change records one entry** in [the market's history](../data/history.md) under `connect-discord`, with the card's fields before and after (`discord_connected`, `discord`, `discord_disconnected`), the username question's label beside its key; who connected it and when are the entry's actor and time, and the market keeps no field of its own for them, and starting the approval screen changes nothing on the market.
+The fields an entry holds are `RECORDED_FIELDS`: the server, the role, the invite link and the username question, never who connected the card or when, which the entry's actor and time already say, and never a check's, which records its own entry.
 **Declining a possible match is one entry** (`discord_match_declined`, under `update-vendor-info`), and confirming one is the update it is ([possible matches](#possible-matches)).
 **A check is one entry** (`discord_checked`), as an assignment run is, naming each vendor whose state it changed, with their states before and after and their address, each by application id, and how many it found in each; one that changed nobody still records who checked and when.
 **A "Give roles" run is one entry** (`discord_roles_given`), even one that gave nobody the role: the role by its name, the application ids it gave the role, each vendor it gave the role or whose state it changed, with their states before and after and their address, by application id, and how many assigned vendors ended in each outcome ([the market's history](../data/history.md)).
