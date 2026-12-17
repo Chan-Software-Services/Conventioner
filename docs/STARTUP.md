@@ -36,6 +36,7 @@ git config core.hooksPath .githooks
 ```
 
 The hooks refuse a commit or a push that holds a real person's email, phone number or name, since the repository is public and a pushed branch is published at once ([real data never leaves the PC](implementation/conventions/security-invariants.md#real-data-never-leaves-the-pc)).
+The `commit-msg` hook also refuses a commit message whose `Verified:` trailer names no knowledge-graph node, such as the code file a node describes, and it names the node to use instead ([the trailer](README.md#the-checks)).
 A treehouse worktree gets them from `scripts/treehouse-setup.sh`.
 
 ## Quick Start with Docker (Recommended)

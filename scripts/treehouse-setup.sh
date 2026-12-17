@@ -7,7 +7,8 @@
 # A fresh git checkout has no git-ignored files, so we recreate:
 #   - .env files (copied from the primary checkout)
 #   - front-end/node_modules           -> front-end / JS tooling works locally
-# and points git at the committed hooks (.githooks/), which keep real people's details off GitHub.
+# and points git at the committed hooks (.githooks/), which keep real people's details off GitHub
+# and refuse a Verified: trailer that names no knowledge-graph node.
 #
 # Back-end Python is intentionally NOT set up as a local venv: the project runs
 # the back-end via Docker (python:3.12-slim, see back-end/Dockerfile), and this

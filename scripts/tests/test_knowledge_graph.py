@@ -672,7 +672,10 @@ def drift_graph(describes):
 
 BASE_DAY = "2026-10-01T12:00:00+08:00"
 GUARDS_NODE = "docs/implementation/modules/guards.md"
-ANSWER = 're-read it, then change the node or add the trailer "Verified: docs/implementation/modules/guards.md" to a commit'
+ANSWER = (
+    "re-read it, then change the node or add the trailer "
+    '"Verified: docs/implementation/modules/guards.md" (the node\'s own path, never the code file\'s) to a commit'
+)
 
 
 def drifted(repo, capsys, describes, change, *argv):
@@ -792,6 +795,19 @@ def test_drift_counts_a_trailer_naming_a_file_that_is_no_node(repo, capsys):
     assert f"{sha}: Verified: back-end/guards.py names no node" in out
 
 
+def test_drift_says_a_trailer_names_the_doc_node_never_the_code_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    _, out = run(capsys, "drift", "--base", "dev")
+    assert f"never the code file's; the node that describes it: {GUARDS_NODE} (describes back-end/guards.py)" in out
+
+
+def test_the_drift_warning_says_the_trailer_is_the_nodes_own_path(repo, capsys):
+    _, lines = drifted(repo, capsys, ["back-end/guards.py"], {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    assert "(the node's own path, never the code file's) to a commit" in lines[0]
+
+
 def test_drift_ignores_a_verified_line_that_is_not_in_the_trailer_block(repo, capsys):
     commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
     git(repo, "checkout", "-q", "-b", "feature")
@@ -803,6 +819,107 @@ def test_drift_ignores_a_verified_line_that_is_not_in_the_trailer_block(repo, ca
 def test_drift_is_quiet_when_nothing_described_changed(repo, capsys):
     code, lines = drifted(repo, capsys, ["back-end/guards.py"], {"README.md": "# Project\n\n[docs](docs/README.md)\n"})
     assert (code, lines) == (0, [])
+
+
+def message_file(tmp_path, text):
+    path = tmp_path / "COMMIT_EDITMSG"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def base_with_guards(repo):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+
+
+def test_a_message_whose_trailer_names_a_code_file_is_refused_with_the_node_to_name(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: back-end/guards.py\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert (
+        "Verified: back-end/guards.py names no node; a trailer names the doc node's own path, never the code file's; "
+        f"the node that describes it: {GUARDS_NODE} (describes back-end/guards.py)"
+    ) in out
+
+
+def test_a_message_whose_trailer_names_a_node_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, f"docs: read it\n\nVerified: {GUARDS_NODE}\n")
+    assert run(capsys, "trailers", "--message-file", path) == (0, "")
+
+
+def test_a_message_without_a_trailer_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    assert run(capsys, "trailers", "--message-file", message_file(tmp_path, "fix: a thing\n")) == (0, "")
+
+
+def test_every_trailer_that_names_no_node_is_listed_beside_the_one_that_does(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(
+        tmp_path,
+        "docs: read them\n\n"
+        f"Verified: {GUARDS_NODE}\nVerified: back-end/guards.py\nVerified: docs/implementation/modules/gone.md\n",
+    )
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "Verified: back-end/guards.py names no node" in out
+    assert "Verified: docs/implementation/modules/gone.md names no node" in out
+    assert f"Verified: {GUARDS_NODE} names" not in out
+
+
+def test_a_file_no_node_describes_is_told_to_leave_the_trailer_out(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: README.md\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "Verified: README.md names no node; a trailer names the doc node's own path, never the code file's; no node describes it" in out
+
+
+def test_a_trailer_naming_the_node_a_commit_adds_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    write(repo, {"docs/implementation/modules/new-guards.md": (repo / GUARDS_NODE).read_text()})
+    git(repo, "add", "-A")
+    path = message_file(tmp_path, "docs: add it\n\nVerified: docs/implementation/modules/new-guards.md\n")
+    assert run(capsys, "trailers", "--message-file", path) == (0, "")
+
+
+def test_a_verified_line_outside_the_trailer_block_and_the_editors_comments_are_not_read(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    text = (
+        f"docs: read it\n\nVerified: back-end/guards.py\n\nA closing paragraph.\n\n"
+        f"Verified: {GUARDS_NODE}\n# Verified: back-end/guards.py\n"
+    )
+    assert run(capsys, "trailers", "--message-file", message_file(tmp_path, text)) == (0, "")
+
+
+def test_the_branchs_commits_are_checked_by_their_sha(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
+    bad = commit(repo, {}, "read it again\n" + trailer("back-end/guards.py"))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert out.splitlines()[0].startswith(f"{bad}: Verified: back-end/guards.py names no node")
+    assert f"{GUARDS_NODE} (describes back-end/guards.py)" in out
+
+
+def test_a_branch_whose_trailers_all_name_nodes_passes(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
+    assert run(capsys, "trailers", "--base", "dev") == (0, "")
+
+
+def test_a_commit_before_the_base_is_not_the_branchs_to_answer_for(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base\n" + trailer("back-end/guards.py"), date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    assert run(capsys, "trailers", "--base", "dev") == (0, "")
+
+
+def test_trailers_needs_a_message_file_or_a_base(repo, capsys):
+    with pytest.raises(SystemExit):
+        knowledge_graph.main(["trailers"])
+    with pytest.raises(SystemExit):
+        knowledge_graph.main(["trailers", "--base", "dev", "--message-file", "x"])
 
 
 def at_noon(file, day):

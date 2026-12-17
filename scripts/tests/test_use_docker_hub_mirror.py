@@ -83,4 +83,3 @@ def test_a_daemon_that_does_not_report_the_mirror_fails_the_run_plainly(tmp_path
 
     assert result.returncode == 1
     assert "the Docker daemon does not report https://mirror.gcr.io as a registry mirror" in result.stderr
-

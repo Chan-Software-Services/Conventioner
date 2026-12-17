@@ -67,6 +67,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 - **Durable knowledge lives in the graph, entered at [`docs/README.md`](docs/README.md)**, which lists every folder of nodes.
 - Before adding a node or editing a node's frontmatter, read [adding a node](docs/README.md#adding-a-node).
 - **A PR that changes a described file touches the node or names it in a `Verified: <path>` commit trailer**: the required `knowledge-graph` check fails a PR that does neither.
+  The path is the doc node's own, never the code file's: the `commit-msg` hook and the gate's lint step refuse a trailer that names no node, and only a force-push cures one that is pushed.
 - **Run `python3 scripts/knowledge_graph.py check` after editing any Markdown.**
 - Before adding a row to a doc's shared list or table, read [two features never share a line](docs/implementation/conventions/two-features-never-share-a-line.md).
 

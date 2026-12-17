@@ -1334,7 +1334,12 @@ def hooked(tmp_path):
     """A clone of a repository with the committed hooks and checker, set up by treehouse-setup.sh,
     and a bare remote it pushes to."""
     origin = make_repo(tmp_path / "origin-src")
-    for path in (".githooks", "scripts/real_data_check.py", "scripts/treehouse-setup.sh"):
+    for path in (
+        ".githooks",
+        "scripts/real_data_check.py",
+        "scripts/knowledge_graph.py",
+        "scripts/treehouse-setup.sh",
+    ):
         source = REPO / path
         target = origin / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1375,6 +1380,47 @@ def test_the_pre_commit_hook_refuses_a_real_shaped_address(hooked):
     assert result.returncode != 0
     assert "notes.md:1:" in result.stdout + result.stderr
     assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "chore: hooks"
+
+
+NODE = "docs/implementation/modules/guards.md"
+NODE_TEXT = "---\nlayer: implementation\nkind: module\ndescribes:\n  - back-end/guards.py\n---\n\n# Guards\n"
+
+
+def test_the_commit_msg_hook_refuses_a_trailer_naming_a_code_file_and_names_the_node(hooked):
+    stage(hooked, NODE, NODE_TEXT)
+    git(hooked, "commit", "-q", "-m", "docs: add the guards node")
+    stage(hooked, "notes.md", "fine\n")
+
+    result = git(hooked, "commit", "-m", "docs: notes\n\nVerified: back-end/guards.py", check=False)
+
+    assert result.returncode != 0
+    assert f"the node that describes it: {NODE} (describes back-end/guards.py)" in result.stdout + result.stderr
+    assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "docs: add the guards node"
+
+
+def test_the_commit_msg_hook_lets_a_trailer_naming_a_node_through(hooked):
+    stage(hooked, NODE, NODE_TEXT)
+    git(hooked, "commit", "-q", "-m", "docs: add the guards node")
+    stage(hooked, "notes.md", "fine\n")
+
+    git(hooked, "commit", "-q", "-m", f"docs: notes\n\nVerified: {NODE}")
+
+    assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "docs: notes"
+
+
+def test_a_commit_msg_hook_in_the_git_directory_still_runs(hooked):
+    marker = hooked / "ran"
+    own = Path(git(hooked, "rev-parse", "--git-common-dir").stdout.strip())
+    if not own.is_absolute():
+        own = hooked / own
+    hook = own / "hooks" / "commit-msg"
+    hook.write_text(f"#!/bin/sh\ntouch {marker}\n")
+    hook.chmod(0o755)
+    stage(hooked, "notes.md", "fine\n")
+
+    git(hooked, "commit", "-q", "-m", "docs: notes")
+
+    assert marker.exists()
 
 
 def test_the_pre_push_hook_refuses_a_commit_made_without_hooks(hooked):

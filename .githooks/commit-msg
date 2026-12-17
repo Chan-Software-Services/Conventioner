@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuses a commit message whose `Verified:` trailer names no knowledge-graph node, and says which
+# node describes the file it named instead (scripts/knowledge_graph.py trailers), since only a
+# history rewrite and a force-push cure such a trailer once it is pushed. Then runs any commit-msg
+# hook installed in the git directory, which core.hooksPath would otherwise skip.
+# Installed by scripts/treehouse-setup.sh, or by hand:
+#     git config core.hooksPath .githooks
+top=$(git rev-parse --show-toplevel) || exit 1
+python3 "$top/scripts/knowledge_graph.py" trailers --message-file "$1" || exit 1
+own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks/commit-msg"
+if [ -x "$own" ]; then
+  exec "$own" "$@"
+fi

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
 # The no-mistakes gate's lint step: comment-check against origin/dev, then Prettier, ESLint and
-# Stylelint, as the front end pins them, on the files the branch changes since origin/dev, and the
-# back end's ruff gate when the branch changes a back-end Python file or the gate's own files
-# (docs/implementation/testing/ci-and-the-gate.md).
+# Stylelint, as the front end pins them, on the files the branch changes since origin/dev, the back
+# end's ruff gate when the branch changes a back-end Python file or the gate's own files
+# (docs/implementation/testing/ci-and-the-gate.md), and the check that no commit's Verified: trailer
+# names a file that is no knowledge-graph node.
 #
 # Usage:
 #     ./scripts/nm-lint.sh --prepare   # npm ci in front-end/, from the machine's npm cache, and the pinned ruff
@@ -30,6 +31,8 @@
 #     back-end/, or back-end/requirements-dev.in (which pins ruff), or the script itself, with the
 #     ruff back-end/requirements-dev.in pins, through uv (else the ruff the machine's python
 #     already has).
+#   - scripts/knowledge_graph.py trailers, on every commit since that merge base, always: the same
+#     check as the commit-msg hook (.githooks/commit-msg), which the gate's own push does not run.
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
 # whole npm script instead, as CI's frontend-lint-and-types does, since the change may reach any
 # file. Each tool with files to check runs even after another fails (comment-check among them), and
@@ -117,6 +120,11 @@ echo "nm-lint: comment-check check --base origin/dev"
 comment-check check --base origin/dev || FAILED+=("comment-check")
 
 BASE="$(git merge-base origin/dev HEAD)"
+
+# A branch's commit whose Verified: trailer names no knowledge-graph node is refused here, as the
+# commit-msg hook refuses it, by the one check (scripts/knowledge_graph.py trailers): once pushed,
+# only a force-push cures it. It prints the node to name, and the run fails after the last tool.
+python3 "$REPO_ROOT/scripts/knowledge_graph.py" trailers --base "$BASE" || FAILED+=("trailers")
 
 # The changed files that are still there, each once, in path order.
 CHANGED=()
