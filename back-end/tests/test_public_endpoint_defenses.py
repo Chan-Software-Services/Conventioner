@@ -335,17 +335,17 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
 @pytest.mark.parametrize(
     "switch",
     [
-        "ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE", "CLIENT_DOCUMENT_FAKE",
-        "DISABLE_USAGE_LIMITS",
+        "ALLOW_INSECURE_LOCAL_DEV", "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE",
+        "CLIENT_DOCUMENT_FAKE", "DISABLE_USAGE_LIMITS",
     ],
 )
 def test_a_deployed_host_refuses_each_local_switch(configured, monkeypatch, signal, switch):
     """A variable set while debugging, or a `back-end/.env` that reached a deployment, is refused.
 
-    The first five are honoured only under the hatch, and the hatch turns every defense off; the sixth,
-    `DISABLE_USAGE_LIMITS`, is honoured without it. A deployment carrying any of them passes `/healthz`
-    and then takes sign-ups with no captcha, sends no mail while reporting it sent, or holds no quota.
-    The platform's own variables say the host is deployed.
+    The first five are honoured only under the hatch, and the hatch turns every defense off; the
+    sixth, `DISABLE_USAGE_LIMITS`, is honoured without it. A deployment carrying any of them passes
+    `/healthz` and then takes sign-ups with no captcha, sends no mail while reporting it sent, or
+    holds no quota. The platform's own variables say the host is deployed.
     """
     monkeypatch.setenv(signal, "production" if signal == "VERCEL_ENV" else "1")
     monkeypatch.setenv(switch, "true")

@@ -100,10 +100,12 @@ def _within_the_bytes_quota(market_id: str, adding: int,
         organization = context.organization_dict if context else None
     if not organization:
         return store()
-    with UsageLimits.reservation(UsageLimits.floorplan_bytes_key(organization["id"]), adding) as ahead:
+    organization_id = organization["id"]
+    with UsageLimits.reservation(UsageLimits.floorplan_bytes_key(organization_id), adding) as ahead:
         sentence = UsageLimits.floorplan_bytes_refusal(
             organization.get("name") or "",
-            lambda: bytes_held_for_markets(MarketsApi.organization_market_ids(organization["id"])) + ahead,
+            lambda: bytes_held_for_markets(
+                MarketsApi.organization_market_ids(organization_id)) + ahead,
             adding)
         if sentence is not None:
             return jsonify({"error": sentence}), 400

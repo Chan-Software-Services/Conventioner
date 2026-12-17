@@ -1520,7 +1520,8 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
 
 def organization_market_count(organization_id: str) -> int:
     """How many live markets an organization holds, in any phase."""
-    return markets_collection.count_documents(live(market_doc_filter("organization_id", organization_id)))
+    return markets_collection.count_documents(
+        live(market_doc_filter("organization_id", organization_id)))
 
 
 def organization_market_ids(organization_id: str) -> List[str]:
@@ -1528,7 +1529,8 @@ def organization_market_ids(organization_id: str) -> List[str]:
     return [
         market_doc_field(doc, "id")
         for doc in markets_collection.find(
-            live(market_doc_filter("organization_id", organization_id)), market_doc_projection(("id",)))]
+            live(market_doc_filter("organization_id", organization_id)),
+            market_doc_projection(("id",)))]
 
 
 def organization_refusal(user_email: str, organization_id: Optional[str]) -> Optional[str]:
@@ -1594,8 +1596,8 @@ def get_assigned_market(market_id: str, requesting_user: Optional[str] = None) -
 
     # Convert dictionary to Market object
     market = market_from_document(context.document, market_dict)
-    # A run counts against its organization's day only when the asker may allocate tables: a Viewer's
-    # read must not spend the runs every editor of the organization is waiting on.
+    # A run counts against its organization's day only when the asker may allocate tables: a
+    # Viewer's read must not spend the runs every editor of the organization is waiting on.
     if not requesting_user or not Actions.refusal(
             Actions.ASSIGN, requesting_user, context.market, context.organization):
         too_many_runs = assignment_run_refusal(market, context.organization)

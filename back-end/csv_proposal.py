@@ -991,7 +991,8 @@ def proposal(headers: Sequence[str], rows: Sequence[Sequence[str]],
         })
 
     plan = _plan(columns, decisions, market_doc)
-    typesafe = _ask_typesafe(asker, columns, proposed, plan, daily_cap) if asker else {"asked": False}
+    typesafe = (
+        _ask_typesafe(asker, columns, proposed, plan, daily_cap) if asker else {"asked": False})
 
     answered = {column["essential"] for column in proposed if column["essential"]}
     tier_columns = [c for c in proposed if c["essential"] == EssentialFields.TIER_PREFERENCE_KEY]

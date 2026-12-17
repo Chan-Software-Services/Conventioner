@@ -763,8 +763,8 @@ def _store_preferred_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> O
 
 
 def _store_business_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Optional[str]:
-    """The name a vendor trades under, optional and refused only for its length: stored stripped when one was
-    given, and NO KEY AT ALL when it is blank, missing or exactly a none word
+    """The name a vendor trades under, optional and refused only for its length: stored stripped
+    when one was given, and NO KEY AT ALL when it is blank, missing or exactly a none word
     (``given_business_name``).
 
     Every other optional answer stores its empty value, and this one must not. An applicant's save

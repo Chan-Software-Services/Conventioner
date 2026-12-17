@@ -1,37 +1,40 @@
 """What an organization or an account may hold, and what an organization may ask in a day (T832).
 
-The limits keep one account from filling the database with markets, organizations, images, applications
-or runs of the costly assignment and TypeSafe calls. Every number and every sentence of the quotas,
-the lengths and the daily caps is here, so a route only asks and says what it is told; the sign-up
-day count is in ``sign_in_limits``. The rule is
-``docs/business/rules/what-an-organization-may-hold.md``, the module ``docs/implementation/modules/usage-limits.md``.
+The limits keep one account from filling the database with markets, organizations, images,
+applications or runs of the costly assignment and TypeSafe calls. Every number and every sentence of
+the quotas, the lengths and the daily caps is here, so a route only asks and says what it is told;
+the sign-up day count is in ``sign_in_limits``. The rule is
+``docs/business/rules/what-an-organization-may-hold.md``, the module
+``docs/implementation/modules/usage-limits.md``.
 
-**A refusal is a sentence, and the route picks the status.** Each quota's and length's ``*_refusal`` function
-answers the sentence to say, or None when the limit is met; the route turns it into the answer its screen
-reads (a 400 ``BadRequestError``, the floorplan route's ``{"error"}``, a 409 for a full market). The one
-exception is ``assignment_runs_refusal``, which answers a finished 429 response with ``Retry-After``, through
-``sign_in_limits.too_many``; past the TypeSafe cap the proposal is made by the rules alone.
+**A refusal is a sentence, and the route picks the status.** Each quota's and length's ``*_refusal``
+function answers the sentence to say, or None when the limit is met; the route turns it into the
+answer its screen reads (a 400 ``BadRequestError``, the floorplan route's ``{"error"}``, a 409 for a
+full market). The one exception is ``assignment_runs_refusal``, which answers a finished 429
+response with ``Retry-After``, through ``sign_in_limits.too_many``; past the TypeSafe cap the
+proposal is made by the rules alone.
 
-**A count is a callable.** The count behind a quota is a database read, so a refusal function is given it
-as a function and calls it only when ``limits_on()``: with ``DISABLE_USAGE_LIMITS`` on, nothing is counted.
-The answer and note lengths are not quotas but bounds on what one request may carry, so they hold with
-the switch on.
+**A count is a callable.** The count behind a quota is a database read, so a refusal function is
+given it as a function and calls it only when ``limits_on()``: with ``DISABLE_USAGE_LIMITS`` on,
+nothing is counted. The answer and note lengths are not quotas but bounds on what one request may
+carry, so they hold with the switch on.
 
-**A quota holds exactly under a burst, by a reservation** (``reservation``). Checking a count and then
-writing leaves a gap that a burst of N requests at a quota's edge all pass, so a quota is never checked
-bare: the request first takes a place in a queue kept for the thing the quota bounds (an organization's
-markets, an account's organizations, an organization's floorplan bytes, a market's applications), with
-one atomic ``$push`` that answers the places ahead of it. It counts what is stored, adds the weight of
-the places ahead, and is let through only when its own weight fits in the rest of the limit; it leaves
-its place after its write. A place ahead is either written already (counted in the stored count as well,
-so counted twice) or not yet written (counted once), never missed: a request is refused for a place
-ahead only when it is still holding it, and a request that was let through is in the count or in the
-queue for any request that comes after it. So a burst never leaves a quota past its limit, and a burst
-at the very edge may refuse one more request than it had to, which asks again and is let through. A
-place left by a process that died is dropped by the next request after ``RESERVATION_SECONDS``, the
-longest the host runs one.
+**A quota holds exactly under a burst, by a reservation** (``reservation``). Checking a count and
+then writing leaves a gap that a burst of N requests at a quota's edge all pass, so a quota is never
+checked bare: the request first takes a place in a queue kept for the thing the quota bounds (an
+organization's markets, an account's organizations, an organization's floorplan bytes, a market's
+applications), with one atomic ``$push`` that answers the places ahead of it. It counts what is
+stored, adds the weight of the places ahead, and is let through only when its own weight fits in the
+rest of the limit; it leaves its place after its write. A place ahead is either written already
+(counted in the stored count as well, so counted twice) or not yet written (counted once), never
+missed: a request is refused for a place ahead only when it is still holding it, and a request that
+was let through is in the count or in the queue for any request that comes after it. So a burst
+never leaves a quota past its limit, and a burst at the very edge may refuse one more request than
+it had to, which asks again and is let through. A place left by a process that died is dropped by
+the next request after ``RESERVATION_SECONDS``, the longest the host runs one.
 
-The daily caps need none of it: each counts with one atomic increment (``sign_in_limits.count_attempt``).
+The daily caps need none of it: each counts with one atomic increment
+(``sign_in_limits.count_attempt``).
 """
 import logging
 import time
@@ -72,8 +75,8 @@ NOTE_CHARACTERS = 10_000
 ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY = 50
 TYPESAFE_PROPOSALS_PER_ORGANIZATION_DAY = 20
 
-#: The daily caps: one count per organization per UTC day; past it the assignment run is refused 429 with
-#: the seconds to the day's end, and a proposal goes without TypeSafe.
+#: The daily caps: one count per organization per UTC day; past it the assignment run is refused 429
+#: with the seconds to the day's end, and a proposal goes without TypeSafe.
 ASSIGNMENT_RUNS = SignInLimit(
     "assignment-runs:organization-day",
     attempts=ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY, window=timedelta(days=1))
@@ -103,8 +106,8 @@ TYPESAFE_USED_CHECK = "TypeSafe's checks for today are used"
 
 Count = Callable[[], int]
 
-#: How long a place in a quota's queue stands before the next request drops it as left by a process that
-#: died: the host's longest run, so a place older than this is never one still being held.
+#: How long a place in a quota's queue stands before the next request drops it as left by a process
+#: that died: the host's longest run, so a place older than this is never one still being held.
 RESERVATION_SECONDS = 300
 
 
@@ -142,14 +145,15 @@ def warn_when_off() -> None:
     if limits_on():
         return
     logger.warning(
-        "The usage limits are off because %s is set: no organization is stopped at its markets, its "
-        "floorplan bytes, its applications or its daily runs, and no account at its organizations. "
+        "The usage limits are off because %s is set: no organization is stopped at its markets, "
+        "its floorplan bytes, its applications or its daily runs, and no account at its "
+        "organizations. "
         "That is a local-development switch. Never set %s on a deployed environment.",
         DISABLE_USAGE_LIMITS, DISABLE_USAGE_LIMITS)
 
 
 def _hold_a_place(key: str, weight: int) -> Tuple[str, int]:
-    """Take the next place in ``key``'s queue: ``(its token, the weight of the places ahead of it)``.
+    """Take the next place in ``key``'s queue: ``(its token, the weight ahead of it)``.
 
     One atomic ``$push`` on the queue's document, which answers the document as it is after, so the
     places ahead are exactly those before this one in the array. The places that have outlived
@@ -158,7 +162,8 @@ def _hold_a_place(key: str, weight: int) -> Tuple[str, int]:
     now = time.time()
     token = uuid.uuid4().hex
     place = {"id": token, "weight": weight, "expires": now + RESERVATION_SECONDS}
-    reservations_collection.update_one({"_id": key}, {"$pull": {"places": {"expires": {"$lte": now}}}})
+    reservations_collection.update_one(
+        {"_id": key}, {"$pull": {"places": {"expires": {"$lte": now}}}})
     for attempt in (1, 2):
         try:
             queue = reservations_collection.find_one_and_update(
@@ -180,14 +185,15 @@ def _hold_a_place(key: str, weight: int) -> Tuple[str, int]:
 
 
 def _leave(key: str, token: str) -> None:
-    """Leave the place ``token`` holds in ``key``'s queue, and delete the queue's document once it is
-    empty, so the collection holds nothing at rest. A failure is logged, not raised: the place is
+    """Leave the place ``token`` holds in ``key``'s queue, and delete the queue's document once it
+    is empty, so the collection holds nothing at rest. A failure is logged, not raised: the place is
     dropped after ``RESERVATION_SECONDS``, and the write it guarded has been made or refused."""
     try:
         reservations_collection.update_one({"_id": key}, {"$pull": {"places": {"id": token}}})
         reservations_collection.delete_one({"_id": key, "places": {"$size": 0}})
     except PyMongoError as error:
-        logger.warning("Could not leave a place in the %s queue: %s", key.split(":")[0], type(error).__name__)
+        logger.warning(
+            "Could not leave a place in the %s queue: %s", key.split(":")[0], type(error).__name__)
 
 
 @contextmanager
@@ -215,7 +221,7 @@ def _megabytes(size: int) -> int:
 
 
 def markets_refusal(organization: str, held: Count) -> Optional[str]:
-    """The sentence refusing a market to ``organization`` when it holds its limit of them, else None.
+    """The sentence refusing a market to ``organization`` at its limit of them, else None.
 
     ``held`` is the live markets it holds, in any phase.
     """
@@ -226,15 +232,15 @@ def markets_refusal(organization: str, held: Count) -> Optional[str]:
 
 
 def organizations_refusal(owned: Count) -> Optional[str]:
-    """The sentence refusing a new organization to an account that owns its limit of them, else None."""
+    """The sentence refusing a new organization to an account that owns its limit, else None."""
     if not limits_on() or owned() < ORGANIZATIONS_OWNED_PER_ACCOUNT:
         return None
     return ORGANIZATIONS_SENTENCE.format(limit=f"{ORGANIZATIONS_OWNED_PER_ACCOUNT:,}")
 
 
 def floorplan_bytes_refusal(organization: str, used: Count, adding: int) -> Optional[str]:
-    """The sentence refusing ``adding`` bytes of floorplan to ``organization`` when they would take it
-    past its limit (to exactly the limit is let through), else None."""
+    """The sentence refusing ``adding`` bytes of floorplan to ``organization`` when they would take
+    it past its limit (to exactly the limit is let through), else None."""
     if not limits_on():
         return None
     stored = used()
@@ -246,15 +252,15 @@ def floorplan_bytes_refusal(organization: str, used: Count, adding: int) -> Opti
 
 
 def applications_refusal(held: Count) -> Optional[str]:
-    """The sentence refusing one more application to a market that holds its limit of them, else None."""
+    """The sentence refusing one more application to a market that holds its limit, else None."""
     if not limits_on() or held() < APPLICATIONS_PER_MARKET:
         return None
     return APPLICATIONS_SENTENCE.format(limit=f"{APPLICATIONS_PER_MARKET:,}")
 
 
 def import_refusal(held: Count, adding: int) -> Optional[str]:
-    """The sentence refusing an import of ``adding`` applications that would take the market past its
-    limit (to exactly the limit is let through), else None."""
+    """The sentence refusing an import of ``adding`` applications that would take the market past
+    its limit (to exactly the limit is let through), else None."""
     if not limits_on():
         return None
     total = held() + adding
@@ -267,7 +273,8 @@ def import_refusal(held: Count, adding: int) -> Optional[str]:
 def answer_refusal(label: str, text: str) -> Optional[str]:
     """The sentence refusing an answer to the question ``label`` longer than its limit, else None.
 
-    Not a quota: it holds with ``DISABLE_USAGE_LIMITS`` on, like every bound on what one request carries.
+    Not a quota: it holds with ``DISABLE_USAGE_LIMITS`` on, like every bound on what one request
+    carries.
     """
     if len(text) <= ANSWER_CHARACTERS:
         return None
@@ -275,7 +282,7 @@ def answer_refusal(label: str, text: str) -> Optional[str]:
 
 
 def note_refusal(text: str) -> Optional[str]:
-    """The sentence refusing a note longer than its limit, else None; held with the switch on too."""
+    """The sentence refusing a note longer than its limit, else None; held with the switch on."""
     if len(text) <= NOTE_CHARACTERS:
         return None
     return NOTE_SENTENCE.format(limit=f"{NOTE_CHARACTERS:,}")
@@ -284,7 +291,7 @@ def note_refusal(text: str) -> Optional[str]:
 def daily_cap_refusal(
     limit: SignInLimit, organization_id: str, now: Optional[datetime] = None,
 ) -> Optional[int]:
-    """The seconds to the end of the UTC day when ``organization_id`` is past ``limit`` today, else None.
+    """The seconds to the day's end when ``organization_id`` is past ``limit`` today, else None.
 
     Counts the request either way, so a run that is refused is still a run asked: nothing is taken
     back. Counts nothing, and refuses nothing, with the usage limits off.
@@ -302,8 +309,8 @@ def _escaped(text: str) -> str:
 def assignment_runs_refusal(
     organization_id: str, organization: str, now: Optional[datetime] = None,
 ) -> Optional[Tuple[Any, int]]:
-    """The 429 ``{"error": ...}`` for an organization that has run the assignment its day's limit, else
-    None; counts this run either way."""
+    """The 429 ``{"error": ...}`` for an organization that has run the assignment its day's limit,
+    else None; counts this run either way."""
     retry_after = daily_cap_refusal(ASSIGNMENT_RUNS, organization_id, now)
     sentence = ASSIGNMENT_RUNS_SENTENCE.format(
         organization=_escaped(organization), limit=ASSIGNMENT_RUNS_PER_ORGANIZATION_DAY)

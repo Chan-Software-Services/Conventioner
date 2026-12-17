@@ -589,7 +589,8 @@ def sign_in_for_usage(monkeypatch):
     account = SimpleNamespace(
         id="user-owner", email="owner@example.com", is_active=True, is_authenticated=True,
         is_anonymous=False, get_id=lambda: "owner@example.com")
-    monkeypatch.setattr(UsersApi, "get_user", lambda email: account if email == account.email else None)
+    monkeypatch.setattr(
+        UsersApi, "get_user", lambda email: account if email == account.email else None)
 
     def signed_in(email):
         client = app_module.app.test_client()
@@ -605,9 +606,10 @@ def sign_in_for_usage(monkeypatch):
 
 
 class TestAReservationQueuesTheWritesOfOneQuota:
-    """``reservation`` is a place in the queue of one quota subject, held for a check and its write."""
+    """``reservation`` is a place in one quota subject's queue, held for a check and its write."""
 
-    def test_the_first_place_has_nothing_ahead_and_leaves_the_collection_empty(self, quota_reservations):
+    def test_the_first_place_has_nothing_ahead_and_leaves_the_collection_empty(
+            self, quota_reservations):
         with usage_limits.reservation("markets:org") as ahead:
             assert ahead == 0
             assert len(quota_reservations.docs["markets:org"]["places"]) == 1
@@ -664,7 +666,8 @@ class TestTheSignUpDayCount:
         attempts = FakeAttemptsCollection()
         monkeypatch.setattr(sign_in_limits, "attempts_collection", attempts)
         bounds = sign_in_limits.MailBounds(
-            per_caller=sign_in_limits.SignInLimit("t:caller", 1000, sign_in_limits.timedelta(hours=1)),
+            per_caller=sign_in_limits.SignInLimit(
+                "t:caller", 1000, sign_in_limits.timedelta(hours=1)),
             per_caller_and_address=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS,
             per_caller_and_address_hour=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
             per_address=sign_in_limits.SIGN_UP_PER_ADDRESS_HOUR,
@@ -684,7 +687,8 @@ class TestTheSignUpDayCount:
         attempts = FakeAttemptsCollection()
         monkeypatch.setattr(sign_in_limits, "attempts_collection", attempts)
         bounds = sign_in_limits.MailBounds(
-            per_caller=sign_in_limits.SignInLimit("t:caller", 1000, sign_in_limits.timedelta(hours=1)),
+            per_caller=sign_in_limits.SignInLimit(
+                "t:caller", 1000, sign_in_limits.timedelta(hours=1)),
             per_caller_and_address=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS,
             per_caller_and_address_hour=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
             per_address=sign_in_limits.SIGN_UP_PER_ADDRESS_HOUR,

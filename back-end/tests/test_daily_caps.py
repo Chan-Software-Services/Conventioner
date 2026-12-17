@@ -1,9 +1,10 @@
 """What an organization may ask of the assignment solver and of TypeSafe in a day (T832).
 
 An organization runs the assignment at most 50 times a UTC day, through the POST that stores a run
-or the GET that only computes one when its asker may allocate tables; the 51st is refused 429 with the wait to the next 00:00 UTC. It
-asks TypeSafe through the Google Form proposal at most 20 times a day; the 21st is made by the
-rules alone. A run that fails still counts, and two organizations count apart.
+or the GET that only computes one when its asker may allocate tables; the 51st is refused 429 with
+the wait to the next 00:00 UTC. It asks TypeSafe through the Google Form proposal at most 20 times a
+day; the 21st is made by the rules alone. A run that fails still counts, and two organizations count
+apart.
 """
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -46,7 +47,10 @@ def limits_on(monkeypatch):
 
 
 def _organization(organization_id, name):
-    return {"_id": organization_id, "id": organization_id, "name": name, "people": {OWNER_ID: "owner"}, "markets": []}
+    return {
+        "_id": organization_id, "id": organization_id, "name": name,
+        "people": {OWNER_ID: "owner"}, "markets": [],
+    }
 
 
 @pytest.fixture
@@ -102,9 +106,10 @@ class TestTheAssignmentRuns:
         refused = run(client)
 
         assert refused.status_code == 429
+        wait = sign_in_limits.wait_in_words(int(refused.headers["Retry-After"]))
         assert refused.get_json() == {"error": (
             f"{ORGANIZATION} has run the assignment {RUNS} times today, the most a day allows. "
-            f"It can run again in {sign_in_limits.wait_in_words(int(refused.headers['Retry-After']))}.")}
+            f"It can run again in {wait}.")}
 
     def test_the_wait_runs_to_the_next_midnight_utc(self, client):
         for _ in range(RUNS):
@@ -158,12 +163,14 @@ class TestTheAssignmentRuns:
 
         assert sign_in_limits.attempts_collection.docs == {}
 
-    def test_a_viewers_computing_get_spends_none_of_the_organizations_runs(self, client, monkeypatch):
+    def test_a_viewers_computing_get_spends_none_of_the_organizations_runs(
+            self, client, monkeypatch):
         """Anyone with a role reads the GET; only an editor may run the assignment, so a viewer's
         fifty reads must not leave every editor of the organization refused until midnight."""
         monkeypatch.setattr(
             MarketsApi.markets_collection, "doc",
-            {**MarketsApi.markets_collection.doc, "roles": {OWNER_ID: "owner", "user-viewer": "viewer"}})
+            {**MarketsApi.markets_collection.doc,
+             "roles": {OWNER_ID: "owner", "user-viewer": "viewer"}})
         owner = UsersApi.get_user
         monkeypatch.setattr(UsersApi, "get_user", lambda email: SimpleNamespace(
             id="user-viewer", email=email, is_active=True, is_authenticated=True,

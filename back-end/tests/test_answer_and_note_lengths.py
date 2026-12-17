@@ -3,8 +3,8 @@
 The cap holds a custom text answer, an essential text answer (the names, the table-share words and
 the request), an organizer's update of either, an import row (skipped with its sentence) and an
 organizer's note on a vendor. It is a bound on the size of what is stored, not a quota, so it holds
-with ``DISABLE_USAGE_LIMITS`` set. Ten thousand characters is kept; one more is refused, in the form's
-own words, with the question's label.
+with ``DISABLE_USAGE_LIMITS`` set. Ten thousand characters is kept; one more is refused, in the
+form's own words, with the question's label.
 """
 import pytest
 
@@ -113,7 +113,10 @@ class TestAnOrganizersUpdateOfAnAnswer:
         current = {EssentialFields.FULL_NAME_KEY: "Ana Rivera"}
 
         error, stored = EssentialFields.validated_essential_update(
-            current, {EssentialFields.PREFERRED_NAME_KEY: _long()}, NO_OPTIONS, limit_required=False,
+            current,
+            {EssentialFields.PREFERRED_NAME_KEY: _long()},
+            NO_OPTIONS,
+            limit_required=False,
         )
         assert (error, stored) == (None, {EssentialFields.PREFERRED_NAME_KEY: _long()})
 
