@@ -278,7 +278,7 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
    - Vite dev server with proxy
 
 4. **Mongo Express** - MongoDB admin UI
-   - Port: 8081
+   - `mongo-express:1.0.2`, port 8081
    - Database management interface
 
 ### Continuous Integration
