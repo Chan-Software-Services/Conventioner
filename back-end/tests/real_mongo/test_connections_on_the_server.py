@@ -74,7 +74,33 @@ def test_two_refreshes_of_one_token_at_once_rotate_once_and_end_the_connection(c
     refused = next(a for a in answers if a.status_code == 400)
     assert refused.get_json()["error"] == "invalid_grant"
     assert connections.count_documents({}) == 0
-    assert tokens.count_documents({}) in {0, 2}
+    assert tokens.count_documents({}) == 0
     winner = next(a for a in answers if a.status_code == 200).get_json()
+    assert store.check(winner["access_token"]) is None
+    assert refresh(new_client(), winner["refresh_token"]).status_code == 400
+
+
+def test_a_replay_between_the_winners_two_tokens_leaves_neither(connector, monkeypatch):
+    browser, new_client, connections, tokens = connector
+    code = allowed_code(browser)
+    first = exchange(new_client(), code).get_json()
+    issued = store._issue
+    replays = []
+
+    def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
+        secret = issued(connection_id, kind, scopes, lifetime)
+        if kind == store.ACCESS:
+            replays.append(refresh(new_client(), first["refresh_token"]))
+        return secret
+
+    monkeypatch.setattr(store, "_issue", issue_then_replay_after_the_access_token)
+
+    won = refresh(new_client(), first["refresh_token"])
+
+    assert [a.status_code for a in replays] == [400]
+    assert won.status_code == 200
+    assert connections.count_documents({}) == 0
+    assert tokens.count_documents({}) == 0
+    winner = won.get_json()
     assert store.check(winner["access_token"]) is None
     assert refresh(new_client(), winner["refresh_token"]).status_code == 400

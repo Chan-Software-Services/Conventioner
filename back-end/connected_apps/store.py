@@ -210,9 +210,11 @@ def rotate(
         raise Refused("invalid_grant", INVALID_REFRESH)
     access = _issue(connection["_id"], ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)
     refresh = _issue(connection["_id"], REFRESH, token["scopes"], config.REFRESH_TOKEN_LIFETIME)
-    connections_collection.update_one(
+    extended = connections_collection.update_one(
         {"_id": connection["_id"]},
         {"$set": {"refresh_expires_at": now() + config.REFRESH_TOKEN_LIFETIME}})
+    if extended.matched_count == 0:
+        tokens_collection.delete_many({"_id": {"$in": [_hash(access), _hash(refresh)]}})
     return _answer(access, scopes, refresh)
 
 
