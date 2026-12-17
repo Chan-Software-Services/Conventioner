@@ -339,7 +339,7 @@ One block per action, in the order of [the actions table](../modules/market-acti
 
 **`apply`**
 
-- `submitted`, `edited`: an applicant's own application ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md))
+- `submitted`, `edited`: an applicant's own application, recorded after the automatic rules judged it, so the entry says what they did to it, since no rule records an entry of its own ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md))
   - Vendors: the applicant
   - Subject: `application_id`
   - Detail: the answers that changed, with their values; `rejected_by_rules` and `returned_by_rules`: whether the rules rejected it, or returned it to undecided, as it landed; `returned_to_review: true` on an edit whose changed answers sent a person's verdict back to open ([changed answers](application-document.md#changed-answers)), which the History reads as "<vendor> edited their application, which sent it back to Open" and leaves out of the entry's rows
