@@ -437,6 +437,10 @@ class FakeMarketsCollection:
         [self.doc] = docs
         return found
 
+    def count_documents(self, query):
+        """How many documents the filter matches, as the server counts them."""
+        return 0 if self.doc is None else int(mongo_matches(self.doc, query))
+
     def insert_one(self, document):
         self.inserted = document
         return SimpleNamespace(inserted_id="mongo-id")
@@ -475,6 +479,10 @@ class FakeSlugMarketsCollection:
         self.last_projection = projection
         matched = [copy.deepcopy(d) for d in self.docs if mongo_matches(d, query)]
         return iter([mongo_project(d, projection) for d in matched])
+
+    def count_documents(self, query):
+        """How many documents the filter matches, as the server counts them."""
+        return sum(1 for d in self.docs if mongo_matches(d, query))
 
     def update_one(self, query, update):
         self.last_update = update
@@ -1487,6 +1495,58 @@ def sign_in_attempts(monkeypatch):
     return fake
 
 
+class FakeReservationsCollection:
+    """The ``quota_reservations`` collection: a queue document by ``_id``, a ``$push`` upsert that
+    answers the document after it, a ``$pull`` of places by id or by expiry, and a delete of an
+    emptied queue."""
+
+    def __init__(self):
+        self.docs = {}
+
+    def find_one_and_update(self, query, update, upsert=False, return_document=None):
+        key = query["_id"]
+        doc = self.docs.get(key)
+        if doc is None:
+            if not upsert:
+                return None
+            doc = {"_id": key, "places": []}
+            self.docs[key] = doc
+        doc["places"].append(dict(update["$push"]["places"]))
+        return {"_id": key, "places": [dict(place) for place in doc["places"]]}
+
+    def update_one(self, query, update):
+        doc = self.docs.get(query["_id"])
+        if doc is None:
+            return SimpleNamespace(matched_count=0, modified_count=0)
+        pulled = update["$pull"]["places"]
+        before = len(doc["places"])
+        if "id" in pulled:
+            doc["places"] = [place for place in doc["places"] if place["id"] != pulled["id"]]
+        else:
+            cutoff = pulled["expires"]["$lte"]
+            doc["places"] = [place for place in doc["places"] if place["expires"] > cutoff]
+        return SimpleNamespace(matched_count=1, modified_count=int(len(doc["places"]) != before))
+
+    def delete_one(self, query):
+        doc = self.docs.get(query["_id"])
+        if doc is None or doc["places"]:
+            return SimpleNamespace(deleted_count=0)
+        del self.docs[query["_id"]]
+        return SimpleNamespace(deleted_count=1)
+
+
+@pytest.fixture(autouse=True)
+def quota_reservations(monkeypatch):
+    """The queues that hold a quota's burst, empty for every test (T832)."""
+    if STUBBED_MODULES:
+        return None
+    import usage_limits
+
+    fake = FakeReservationsCollection()
+    monkeypatch.setattr(usage_limits, "reservations_collection", fake)
+    return fake
+
+
 class HumanCheck:
     """The human check as the local stack runs it: any non-empty token passes, an absent one is
     refused. ``actions`` is every check asked, by its action, in order; ``refuse`` set True makes
@@ -1577,7 +1637,8 @@ class FakeGridFS:
         from bson import ObjectId
 
         file_id = ObjectId()
-        self.files[file_id] = {"data": data, "filename": filename, "metadata": metadata}
+        self.files[file_id] = {
+            "data": data, "filename": filename, "metadata": metadata, "length": len(data)}
         return file_id
 
     def find_one(self, file_filter):
@@ -1686,6 +1747,11 @@ class FakeOrganizations:
 
     def find_one(self, query, projection=None):
         return next(self.find(query, projection), None)
+
+    def count_documents(self, query):
+        """How many organizations the filter matches, as the server counts them."""
+        self.queries.append(query)
+        return sum(1 for doc in self.docs if mongo_matches(doc, query))
 
     def find(self, query, projection=None):
         self.queries.append(query)

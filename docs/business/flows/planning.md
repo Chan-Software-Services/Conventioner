@@ -127,6 +127,7 @@ Opening one saves the plan's pending edits first, then goes to `/markets/<id>/la
 
 1. **Upload:** "Drop the floorplan's image or PDF here, or choose a file", the app's one drop zone, with "Upload the venue's floorplan for Upper Hall to start." beside it.
    PNG, JPG, WebP or PDF up to 4 MB: a larger image is made smaller first, a larger PDF is refused ("This PDF is larger than 4 MB. Export the page with the plan on it as a PNG or a smaller PDF."), and so are a PDF of more than 20 pages and one that cannot be read ("Venue plan.pdf could not be read as a PDF."), each said as an alert; a PDF of several pages shows the page chosen with "Use page N".
+   An upload that would take the organization's floorplans past 200 MB over its markets is refused before anything is stored, with "<organization>'s floorplans take N MB of the 200 MB an organization may store. Remove a floorplan it no longer needs, or send a smaller file." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
    The image chosen starts the layout: the server records what Section Setup had for each of the location's sections, and a market with no table type gains "Standard 6 ft".
 2. **Set the scale:** "Drag across something whose length you know, like a wall or a door.", by pointer or with the arrow keys and Enter; type its length in m, cm, mm, ft or in, and "Set the scale".
    The head row then reads "30.0 m across" (before, "Not calibrated"), and "Recalibrate" draws the line again.

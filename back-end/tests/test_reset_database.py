@@ -8,11 +8,12 @@ from api.applicant_auth import APPLICANT_LOGIN_CHALLENGES_COLLECTION
 from lookup_indexes import LOOKUP_INDEXES
 from organizer_sessions import SESSIONS_COLLECTION
 from remembered_sign_ins import REMEMBERED_SIGN_INS_COLLECTION
-from reset_database import APP_COLLECTIONS, PRESERVED
+from reset_database import APP_COLLECTIONS, GRIDFS_BUCKETS, PRESERVED
 
 
 def test_every_collection_the_app_looks_documents_up_in_is_cleared():
-    assert set(LOOKUP_INDEXES) <= set(APP_COLLECTIONS)
+    cleared = set(APP_COLLECTIONS) | {f"{bucket}.files" for bucket in GRIDFS_BUCKETS}
+    assert set(LOOKUP_INDEXES) <= cleared
 
 
 def test_applicant_sign_in_codes_are_cleared():

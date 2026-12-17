@@ -48,6 +48,11 @@ LOOKUP_INDEXES: Dict[str, List[Tuple[str, ...]]] = {
         # `roles.$**` covers a market's.
         ("people.$**",),
     ],
+    # The images a market's floorplans hold, summed by the organization's byte quota
+    # (`usage_limits`, `gridfs_service.bytes_held_for_markets`) and deleted with the market.
+    "floorplan_images.files": [
+        ("metadata.marketId",),
+    ],
     USERS_COLLECTION: [
         ("id",),
         # The email is not here: `api.users.ensure_user_indexes` builds it UNIQUE (E32/F03/S04).
