@@ -29,9 +29,9 @@ from utils.session_storage import (
     ON_DISK,
     SESSION_FOLDER,
     SESSION_TYPE_VAR,
+    SWEEP_ABOVE_FILES,
     SessionStorageNotConfiguredError,
     install_session_storage,
-    keeps_sessions_on_disk,
     session_backend,
 )
 
@@ -114,8 +114,6 @@ class TestInstallingIt:
         assert type(app.session_interface).__name__ == "CacheLibSessionInterface"
         assert isinstance(app.config["SESSION_CACHELIB"], FileSystemCache)
         assert (tmp_path / SESSION_FOLDER).is_dir()
-        # What sweeps expired session files asks this, so it has to say yes here.
-        assert keeps_sessions_on_disk(app)
 
     def test_the_cookie_only_store_installs_nothing(self, tmp_path, monkeypatch):
         """flask-session has no `null` backend: handing it one raises `ValueError` at import, which
@@ -132,7 +130,7 @@ class TestInstallingIt:
         assert app.session_interface is default_interface
         assert app.config["SESSION_TYPE"] == IN_COOKIE
         assert "SESSION_FILE_DIR" not in app.config
-        assert not keeps_sessions_on_disk(app)
+        assert "SESSION_CACHELIB" not in app.config
 
     def test_the_cookie_only_store_touches_no_disk(self, tmp_path, monkeypatch):
         """The failure this closes: `os.makedirs` on a read-only serverless filesystem, at import,
@@ -194,3 +192,46 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
         folder = tmp_path / SESSION_FOLDER
         kept = [path for path in folder.iterdir() if not cache._is_mgmt(path.name)]
         assert len(kept) == 200
+
+    @staticmethod
+    def _on_disk_files(tmp_path, cache):
+        return [
+            path for path in (tmp_path / SESSION_FOLDER).iterdir() if not cache._is_mgmt(path.name)
+        ]
+
+    @staticmethod
+    def _expire_ten(cache):
+        for n in range(10):
+            cache.set(f"expired-{n}", {"login_id": "gone"}, timeout=-10)
+
+    def test_the_sweep_runs_at_most_once_a_minute(self, tmp_path, monkeypatch):
+        app = self._on_disk_app(tmp_path, monkeypatch)
+        cache = app.config["SESSION_CACHELIB"]
+        now = [1000.0]
+        monkeypatch.setattr("utils.session_storage.monotonic", lambda: now[0])
+        for n in range(SWEEP_ABOVE_FILES + 2):
+            app.test_client().post(f"/sign-in/live-{n}")
+        self._expire_ten(cache)
+        live = len(self._on_disk_files(tmp_path, cache)) - 10
+
+        now[0] += 30
+        app.test_client().post("/sign-in/after-thirty-seconds")
+        assert len(self._on_disk_files(tmp_path, cache)) == live + 10 + 1
+
+        now[0] += 31
+        app.test_client().post("/sign-in/after-a-minute")
+        assert len(self._on_disk_files(tmp_path, cache)) == live + 2
+
+    def test_the_sweep_waits_until_the_folder_holds_more_than_the_limit(
+        self, tmp_path, monkeypatch
+    ):
+        app = self._on_disk_app(tmp_path, monkeypatch)
+        cache = app.config["SESSION_CACHELIB"]
+        # A clock a minute on at every read, so the once-a-minute gate is open at every sweep.
+        ticks = itertools.count(1000, 61)
+        monkeypatch.setattr("utils.session_storage.monotonic", lambda: next(ticks))
+        self._expire_ten(cache)
+
+        app.test_client().post("/sign-in/the-only-live-one")
+
+        assert len(self._on_disk_files(tmp_path, cache)) == 11

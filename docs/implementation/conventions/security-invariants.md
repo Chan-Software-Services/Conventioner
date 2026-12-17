@@ -105,7 +105,8 @@ flask-session has no `null` backend and raises on one; Flask's own interface sig
 Do not "fix" a `null` deployment by handing it to `Session(app)`.
 `filesystem` is served through cachelib's file cache handed to flask-session directly, since flask-session's own `filesystem` interface is deprecated.
 It is that cache with its eviction taken out: cachelib deletes the files that expire soonest once the folder holds more than 500, live sign-ins among them, so a sign-in could end because others signed in ([`test_session_storage.py`](../../../back-end/tests/test_session_storage.py) holds a session through 650 later sign-ins).
-A session on disk ends when it expires or its owner signs out; what bounds the folder is a sweep of expired files: the store's own, at most once a minute and only above 500 files, and `cleanup_sessions` in `back-end/app.py` as the back end starts.
+A session on disk ends when it expires, or its browser signs out or signs in again, never because another browser signed in.
+What bounds the folder is one sweep of expired files, the store's own: at most once a minute, and only above 500 files.
 
 ## Secrets are read when they are asked for
 
