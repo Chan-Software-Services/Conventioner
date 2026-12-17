@@ -97,7 +97,7 @@ Each answer below is served, never stored.
 - `peopleWithAccess` is everyone with access, at the role that counts and where it comes from, which Manage market lists (E38/F12/S01): the organization's people are named only to a reader who belongs to it or may give and take roles here (the table's row), and anyone else reads the market's own roles.
 - `inOrganization` says whether this reader may open Manage organization, which the list points to.
 - `peopleOnMarket` is whom this reader may hand a follow-up to (T15), served only to someone who may give a verdict and so name one (the table's verdicts row, a chosen reviewer's too), the organization's people too if the reader is one.
-- `reviewTeam` says who reviews which application (E38/F07/S02): the chosen reviewers to every reader, never the turn, which the stored team is served over, and whom this reader may choose from, served only to someone who may choose them while the review is open, when the panel offers the choice: those they may hand a follow-up to whose role the table lets be chosen.
+- `reviewTeam` is the chosen reviewers (E38/F07/S02), served to every reader, each with whether they may still review here, and never the turn, which the stored team is served over; `reviewerCandidates` is whom this reader may choose from, served only to someone who may choose them while the review is open, when the panel offers the choice: those they may hand a follow-up to whose role the table lets be chosen.
 
 ## How it is enforced
 
