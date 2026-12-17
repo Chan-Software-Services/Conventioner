@@ -1,11 +1,13 @@
 import { test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
 import { annotateANetworkChange, attachWhatTheBrowserSaid, watchTheBrowser } from './browserSaid';
 import { hideDevToolsPanel } from './hideDevToolsPanel';
+import { signInFromSaved } from './savedSignIns';
 
 /**
  * Log a user in inside their own browser context, so no two users in a test ever share a
  * session cookie or the persisted `user` in localStorage. The context is closed afterwards.
+ * The page is signed in from the worker's saved sign-in of that account and browser string
+ * (`helpers/savedSignIns.ts`), and starts on `about:blank`, so `body` goes where it needs.
  * `options` are the context's own, a phone's emulation say. When the sign-in or `body` throws, the
  * test gains what this page's browser said, if it said anything, as the fixture's page does (T263),
  * and the note that the host's network changed when the browser saw it (T284).
@@ -23,7 +25,7 @@ export async function withUser<T>(
     const page = await context.newPage();
     const said = watchTheBrowser(page);
     try {
-      await new LoginPage(page).signInToMarkets(email, password);
+      await signInFromSaved(page, { email, password });
       return await body(page);
     } catch (error) {
       const lines = said();
