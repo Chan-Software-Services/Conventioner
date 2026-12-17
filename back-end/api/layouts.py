@@ -1,20 +1,3 @@
-"""The market's table types, their own write (T257): ``PUT /markets/:id/table-types``.
-
-A layout's tables are sized by the market's types (``setupObject.tableTypes``): a type is a name, a
-width and a depth, and a table names its type by id, so a type resized redraws every table of it.
-The layout page adds, edits and removes them, and "Use saved types" adds a template's; each is a
-write of the whole list here.
-
-The write asks what a layout's save asks, in its order: the body, the market, its data, the Market
-Setup row (``Actions.CHANGE_SETUP``), the archived rule, the settled setup (409: the types settle on
-leaving draft with the seats), then the types' parse and bounds (``floorplan_limits``), then that no
-type a table uses is taken away. The plan's own writer (``prepared_plan``) judges the plan it would
-make, and only ``setupObject.tableTypes`` is written, through ``write_market``, held at the plan's
-revision as read and counting it, as every write of the plan is (T274), so a layout, the plan or
-other types saved in between refuse it rather than being put back or left naming a type that is
-gone.
-"""
-
 import copy
 import logging
 import uuid
@@ -35,13 +18,11 @@ import history as History
 
 logger = logging.getLogger(__name__)
 
-#: The fields the write carries; anything else is refused by name, as the plan write refuses.
 TABLE_TYPES_WRITE_FIELDS = ("tableTypes",)
 
 NOT_A_LIST = "tableTypes must be a list of objects."
 NO_NAME = "Each table type needs a name."
 SAME_ID = "Each table type needs its own id."
-#: Why a type tables use is not taken away: "12 tables are Square 4 ft. Change them first."
 TYPE_IN_USE_TEMPLATE = "{count} {name}. Change {them} first."
 
 
@@ -56,14 +37,12 @@ def _type_in_use(count: int, name: str) -> str:
 
 
 def size_in_words(width_mm: float, depth_mm: float) -> str:
-    """A type's size as the layout page writes it: "183 x 76 cm", to a tenth of a centimetre."""
     def cm(mm: float) -> str:
         return f"{round(mm / 10, 1):g}"
     return f"{cm(width_mm)} x {cm(depth_mm)} cm"
 
 
 def _in_words(table_types: List[TableTypeObject]) -> List[Dict[str, str]]:
-    """The types as the history records them: each its id, its name and its size in words."""
     return [{"id": table_type.id, "name": table_type.name,
              "size": size_in_words(table_type.width_mm, table_type.depth_mm)}
             for table_type in table_types]
@@ -77,8 +56,6 @@ def _camel(part: Any) -> Any:
 
 
 def _parsed(market_id: str, sent: List[Dict[str, Any]]) -> List[TableTypeObject]:
-    """The types the body sends, parsed as the plan parses them, unknown keys dropped; a name kept
-    without the spaces round it, and a type sent with no id given one."""
     parsed: List[TableTypeObject] = []
     for index, raw in enumerate(sent):
         try:
@@ -101,7 +78,6 @@ def _parsed(market_id: str, sent: List[Dict[str, Any]]) -> List[TableTypeObject]
 
 
 def _rules_refusal(table_types: List[TableTypeObject]) -> Optional[str]:
-    """Why the types may not stand together, or None: a name each, no two alike, an id each."""
     if any(not table_type.name for table_type in table_types):
         return NO_NAME
     seen: Dict[str, str] = {}
@@ -116,9 +92,6 @@ def _rules_refusal(table_types: List[TableTypeObject]) -> Optional[str]:
 
 
 def _in_use_refusal(plan: Optional[SetupObject], table_types: List[TableTypeObject]) -> Optional[str]:
-    """Why a type would be taken from tables that use it, or None: the first type the market's
-    layouts use that the write leaves out, with how many of their tables are of it. A beta
-    floorplan, of no location, holds no tables of the market's types."""
     if plan is None:
         return None
     kept = {table_type.id for table_type in table_types}
@@ -134,7 +107,6 @@ def _in_use_refusal(plan: Optional[SetupObject], table_types: List[TableTypeObje
 
 
 def _empty_plan() -> SetupObject:
-    """The plan Market Setup starts from, for a market whose plan was never saved."""
     return SetupObject(
         priority=[], market_dates=[], tiers=[], locations=[], sections=[],
         assignment_options=AssignmentOptionObject(),
@@ -142,14 +114,6 @@ def _empty_plan() -> SetupObject:
 
 
 def save_table_types(market_id: str, body: Dict[str, Any], requesting_user: str) -> List[Dict[str, Any]]:
-    """Replace the market's table types, and answer them as stored, camelCase.
-
-    Refused 400 for a body that is not ``{tableTypes: [...]}``, for a type that does not parse,
-    has no name or shares one, for more types than a market keeps or a side out of range, and for
-    taking away a type tables use; 403 for someone who may not change the setup or an archived
-    market; 404 for no such market; 409 once the setup has settled, and when the plan, a layout or
-    the types were written between the read and the write (``MarketChanged``). Records ``table_types`` when the types changed.
-    """
     extra = sorted(set(body) - set(TABLE_TYPES_WRITE_FIELDS))
     if extra:
         raise BadRequestError(
@@ -160,7 +124,6 @@ def save_table_types(market_id: str, body: Dict[str, Any], requesting_user: str)
 
     change = MarketsApi._market_change(market_id, requesting_user, Actions.CHANGE_SETUP)
     market: Market = change.market
-    # The types size the seats, which settle on leaving draft (E31/F01/S02).
     settled = MarketsApi.setup_lock_reason(market)
     if settled:
         raise ConflictError(settled)
@@ -180,12 +143,8 @@ def save_table_types(market_id: str, body: Dict[str, Any], requesting_user: str)
         table_types=table_types)
     plan_key = market_doc_key("setup_object")
     written_plan = prepared.update[plan_key]
-    # A market whose plan was never saved gains the whole plan, which reads; else the types alone.
     update = ({plan_key: written_plan} if stored is None
               else {f"{plan_key}.tableTypes": written_plan["tableTypes"]})
-    # Built on the plan as read, so held at its revision as read and counted, as every write of the
-    # plan is (T274): a layout, a plan or other types saved in between refuse this write
-    # (``MarketChanged``) rather than being put back or left naming a type that is gone.
     write_market(market, {"$set": update},
                  revisions={MarketsApi.PLAN_REVISION_KEY: market.plan_revision})
 

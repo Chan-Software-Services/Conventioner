@@ -138,6 +138,12 @@ The three entry invariants on `market_days` about the assignment (`assignment_co
 
 **`take_move` records the move in [the market's history](../data/history.md)** once it is taken (`move-phase`, the phase before and after, by its recorder's actor); the phase history stays the state the guards read.
 
+## A move that is not taken
+
+`_what_changed_under_the_move` gives the blockers a move meets on the market as it now stands, its phase unmoved: what its guards say now or, when they pass, that the market changed under it, so the rail still says why the move was not taken and to reload.
+When a step after the move fails, the error is logged by its type and frames and never its message, since a database error's message can quote a document it touched.
+The move's own entry is recorded after the sweep, so it counts the offers it turned to refusals: no entry of their own says who refused those vendors.
+
 ## Why
 
 The guards are where the product's rules about moving a market are kept:

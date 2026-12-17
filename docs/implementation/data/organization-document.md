@@ -212,6 +212,23 @@ The entry's `actionRefusals` are asked of the same role, and of whether the read
 Its people see the market, its owner and admins run it, and deleting the organization deletes it, so a market belonging to nothing is a state the product never produces.
 `Market.organization_id` stays `Optional` in the model only so that a market stored before this rule still parses.
 
+## How the market read parses and names its organization and people
+
+A market's organization is resolved to its model and its raw document (`_load_organization_context`).
+Either is absent when the organization is, and the model alone is absent when the stored document fails validation: a market whose organization no longer parses is still served, and grants no organization-derived permission.
+`_organization_from_document` is that parse, logged when it fails, and the market read and the Markets list both go through it, so both grant the same.
+
+`_named_by_the_read` lists every user id the market read can name: the market's roles, and its organization's owner, admins and members when the organization is the market's.
+The lists of people only ever name ids from these, so the read needs no account beyond them.
+Reading an account there serves it to no one: each list keeps its own rule on whom a reader is served.
+`_Accounts` is the memo of those accounts by user id: the reader's, already read by address, and every other one read up front in one `get_users_by_ids`, however many lists name them (T204).
+An id with no account is remembered as none, so it is never read again alone, and an id the read did not name up front, which none of its lists makes, falls back to a read of its own.
+
+`_SummaryLookups` is the Markets list's memo of organization reads.
+A list repeats the same few organizations across every entry, so the organizations the caller already fetched seed the memo, and the common case, every market in an organization the user belongs to, costs no organization read at all.
+It parses an organization as the market read does, so it grants nothing when the document fails validation.
+The read-time fields every list entry carries are added in one place, so a market exposes the same derived state, phase included, whether the list or `get_market_for_user` served it.
+
 ## Migrations
 
 [`migrations/migrate_roles.py`](../../../back-end/migrations/migrate_roles.py) removed the old `owner`/`editors`/`viewers` fields from each market that holds a `roles` map and the old flat `users` list from each organization, and converted neither.

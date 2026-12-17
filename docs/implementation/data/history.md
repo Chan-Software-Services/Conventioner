@@ -481,6 +481,16 @@ An organization's own history is read the same way, a page at a time, newest fir
 A market's history is deleted with the market (`delete_for_market`, called by [`back-end/market_deletion.py`](../../../back-end/market_deletion.py)), and an organization's own with the organization (`delete_for_organization`, called by `delete_organization` after the deletion trail is written and the organization's markets are deleted).
 The organizer reads the placements as [the assignment history](../../business/flows/placing-by-hand.md#j13-assignment-history).
 
+## What the history read offers and refuses
+
+The kind filter offers the table's groups (`history_groups`), each with its actions' ids and labels, and an applicant's own change, which no row asks, is an application's.
+`_HISTORY_GROUPS_LEFT_OUT` names the group the filter leaves out, Reading.
+`_HISTORY_ROWS_LEFT_OUT` names the row no entry is recorded under, Be chosen as a reviewer: who may be chosen changes nothing itself, the choice is Choose reviewers' and a chosen reviewer's verdicts are Give verdicts' (E38/F07/S03).
+A filter's instant (`_history_instant`) is read into the format the history stores `at` in, and does not read when it lacks its offset, since it then names no instant.
+A filter's market day (`_history_day`) reads only as a calendar day as a placement stores it, `YYYY-MM-DD` and no other spelling, since any other would match nothing stored.
+A market's own history starts empty when it is created in an organization: its creation is the organization's change, recorded on the organization's history.
+`form_changes` is what a form write records: the questions it changed, by key, as they were and as they are, and the order and the unasked essentials when those changed, and nothing when the write changed nothing.
+
 ## The move from `placement_history`
 
 Until E40 the entries lived in the `placement_history` collection, without `action` or `subject`.

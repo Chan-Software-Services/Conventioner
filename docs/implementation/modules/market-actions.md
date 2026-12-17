@@ -71,6 +71,7 @@ Both ask the read row the same way, through `read_refused` in [`back-end/api/mar
 
 **A write asks its row with `ask`, and records its change through the answer** (T105-9): `ask(row, user_email, market, organization)` is an `Asked` holding the row, the market's id, the person as the actor, and `refused`, which is what `refusal` answers, since `ask` asks through it.
 `Asked.record(*, kind=None, vendors=(), subject=None, detail)` writes the change's entry into [the market's history](../data/history.md) under that row and as that person, through the history's private writer `History._record`, so it never raises for the entry and builds the subject and the detail under its guard.
+The history is imported inside `record`, not at the top of the module, since the history imports this module for its rows.
 **A change records under the row it asked** ([ADR 0038](../../adr/0038-a-change-records-under-the-row-it-asked.md)): `Asked.record`, and for the few records no request asks the history's `unasked` door, are the only ways a change a row asks is recorded on a market, beside an applicant's own `record_applicant`, so the history and the table cannot disagree on what a change was let through on.
 Called on an `Asked` that was refused it raises `RecordedARefusal`, an `AssertionError`: a refused write raises before it writes anything, so a record of one is a programming error, answered to no client.
 `_market_change(market_id, user, row)` in [`back-end/api/markets.py`](../../../back-end/api/markets.py) loads a market for a write and asks its row, and returns a `MarketChange` of the market, the organization it read, and the `Asked`; it is not found, refused as an unreadable market, refused in the row's words, then refused as archived whoever may, in that order.
@@ -170,6 +171,9 @@ Asked by:
 - `DELETE /floorplans/<id>`
 - `POST /floorplans/save-to-market`
 - `POST /floorplans/place-tables`
+
+A plan write is recorded as the actions it took (`_record_plan`): Market Setup's fields (`_SETUP_FIELDS`) and the intake mode as one entry, the prices as another, both through the asking of Market Setup's row, and the assignment rules as a third through the Assign row's, which was asked only when they changed.
+Each is recorded only when it changed, since the plan saves as the organizer types and restating it changes nothing; the layouts and table types, which the plan write keeps as stored, are recorded by their own writes (T257).
 
 ### Change the form, the automatic rejections and the review highlights (`change-form`)
 
@@ -400,6 +404,13 @@ Asked by:
 
 Default: Owner, fixed.
 
+It is the one way a market's Owner changes, making someone who has access the Owner and the Owner an Admin in one write (T283), so an Owner who steps away never strands the market.
+`ALREADY_HAS_AN_OWNER` is said of changing someone's role to Owner while the market has one: a market has one Owner, and it changes only when ownership is transferred.
+`THE_ONLY_OWNER_STAYS` is said of removing the market's one Owner for the same reason.
+`HAND_ON_ONLY_TO_SOMEONE_WITH_ACCESS` is said of a transfer to anyone the market read does not find with access, the Owner included.
+The row lets in only a market role of Owner, which only `roles` holds, so an organization's admins, who hold Admin on its markets, never reach it.
+A role a gone account left behind is no one to transfer it to, and the read lists no such row: its accounts are read as the read reads them (`_Accounts`).
+
 Asked by:
 
 - `POST /markets/:id/hand-on` (`hand_on_market`, T283): body `{"userId": "<id>"}`, a string, else "Choose who to transfer ownership to."; anyone the market read finds with access (`people_with_market_role`) but the owner, else "You can transfer ownership only to someone who has access to this market."; one [market write](market-write.md) setting `roles.<owner>` to `admin` and `roles.<new>` to `owner`, holding both keys as read, so a second transfer on the same read answers the one 409; recorded as `handed_on` ([the market's history](../data/history.md)); answers the market as the read serves it to the old owner.
@@ -448,6 +459,8 @@ Each of the four goes through [the market write](market-write.md), holding the p
 A copy of the organization's default is one entry of kind `permission_table_copied`, shaped as the reset's, holding every row it changed.
 `GET /markets/:id/permission-history` (`get_permission_history`, at the history's row, `read-history`) answers `{entries}`, the market's history narrowed to them, newest first.
 [`back-end/tests/test_the_market_keeps_its_own_rows.py`](../../../back-end/tests/test_the_market_keeps_its_own_rows.py) pins the read, the write, each refusal, the record, and a changed row reaching the checks, the read and the markets list.
+
+`_row_to_change` loads the market and asks the fixed row `change-the-table` first, which only the market's owner reaches (an organization's admins hold Admin on its markets, never Owner), and the archived rule with it, since an archived market's table is its record too; then the row, one the table has and not fixed.
 
 ## The organization's default
 

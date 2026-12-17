@@ -228,6 +228,8 @@ The token is read from `DISCORD_BOT_TOKEN`, never from an argument, so it stays 
 Listing members needs the Server Members Intent switched on in the Developer Portal, and giving the role needs Manage Roles and a role below the bot's own.
 It uses only the standard library, exits 0 when both calls worked, and exits 1 naming the step that did not.
 
+`leave_out_what_no_read_serves` drops a Discord check's stored inputs from a market list entry, which no list entry serves, as no market read does.
+
 ## Sharp edges
 
 **A failure is answered in Conventioner's words, never Discord's, and never with a value sent**: a 400 from the exchange asks to connect again, a 401 from the exchange or the bot says Discord refused this Conventioner's Discord settings and logs the 401 (the client secret or the bot token is wrong or revoked, which only whoever runs the deployment can fix), a 403 or 404 from the bot says it can no longer reach the server, a 429 asks to wait, and anything else is "could not reach Discord"; a log line names the status and what was asked, never a value.

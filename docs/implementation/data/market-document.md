@@ -208,6 +208,16 @@ Every writer of `applicationForm` passes it through `_normalized_application_for
 [`front-end/src/utils/applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts) (`applicationFormError`) mirrors these rules so the builder refuses a save before sending it; the back end is the authority.
 The `owner` entry of `roles` changes only by transferring the market's ownership: `hand_on_market` sets `roles.<owner>` to `admin` and `roles.<new>` to `owner` in one write holding both keys as read, while a role write refuses to change the owner's role, to take the only owner or to give a second ([the market's actions](../modules/market-actions.md#transfer-ownership-hand-on-market)).
 
+## The stored form
+
+Every writer of `Market.application_form` goes through `_normalized_application_form`, so no form reaches storage unvalidated, and validation and normalization are one step, so a stored value can never differ from the value that was checked.
+Field keys are the primary key of every applicant's answers: each must be present, unique and addressable as a Mongo document key.
+`order` is renormalized to the array position, which is the display order every writer already implies, so the builder and the applicant's form can never disagree about it.
+`_normalized_select_options` holds options to the same burden: they are the persisted answer values in an application's form data, so a duplicate is an ambiguous answer, a blank is an unselectable row in the applicant's form, and stray whitespace would ride along into every answer.
+`published_at`, which the lock reads (D9), is taken from the server's stored form and any value in a payload is discarded, so a client can never forge it; `essential_options`, the frozen offering of the essential questions, is server-owned for the same reason and stamped by the first recorded applicant answer.
+The unasked essentials are the organizer's to set, so they are validated rather than discarded: only a ranking may be declared unasked, because only a ranking is a preference the solver never filters on.
+`MarketContext` is a stored market with everything a permission check needs of it: its model, none when the stored document fails validation, and the raw document, still returned so callers can tell that case apart from a missing market.
+
 ## A new market
 
 **A new market takes from its create body only the fields a person chooses at creation**, `MARKET_CREATE_FIELDS` in [`back-end/api/markets.py`](../../../back-end/api/markets.py): `name`, `creationDate`, `organizationId`, `intakeMode`, `setupObject` and `applicationForm`.
@@ -227,6 +237,9 @@ The stored slug narrows the query but does not decide it: `market_by_slug` re-ch
 **One address, one market.**
 Creation and rename both ask `public_address_refusal()` (`api/markets.py`), so "Cafe Market" is refused beside "Café Market"; uniqueness on the exact name alone let two markets share a public URL.
 The unique index is the database's refusal of the same thing, for two creations that race past the check.
+A rename (`rename_market`) is allowed only while the market is a draft, since the name decides the slug and the slug is the public address: after draft a rename would move an address that has already been handed out.
+Decoupling the slug from the name was considered and held back (the market frame's ticket 04), since it would add a second stored identity to every public lookup for a need nobody has yet.
+The rename is its own write, carrying only the name, and holds the phase it was judged at (`MarketChanged` when a rename lands after the market left draft), and a rename that raced another write to the same address is refused by the unique index.
 The organizer meets it as the create-market dialog's refusal ([a name that is already someone's address](../../business/flows/creating-a-market.md#d5-a-name-that-is-already-someones-address)).
 
 ## Being deleted
