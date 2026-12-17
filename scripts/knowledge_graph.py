@@ -702,6 +702,10 @@ def changed_lines(repo, base, head, path):
 
 
 TRAILER = "Verified"
+REWORD = (
+    "reword the message of each commit named above before the push; "
+    "a later commit that names the node does not clear it"
+)
 
 
 def history(repo, head):
@@ -776,21 +780,25 @@ def describing(repo, path):
 def names_no_node(repo, path):
     """What a `Verified:` trailer that names no node is told, which `drift`, `trailers`, the commit-msg
     hook and the gate's lint step all print: the trailer names the doc node's own path, so it says which
-    node describes the file a trailer named by mistake."""
+    node describes the file a trailer named by mistake, to leave the trailer out of a tracked file no node
+    describes, and to correct the path of one that names no tracked file (a typo, or a node since moved)."""
     found = describing(repo, path)
     if not found:
-        answer = "no node describes it, so leave the trailer out"
+        if path in repo.paths:
+            answer = "no node describes it, so leave the trailer out"
+        else:
+            answer = "it names no tracked file either, so correct it to the node's path"
     else:
         listed = ", ".join(f"{node_path} (describes {', '.join(entries)})" for node_path, entries in found)
         answer = f"the node{'s' if len(found) > 1 else ''} that describe{'' if len(found) > 1 else 's'} it: {listed}"
     return f"{TRAILER}: {path} names no node; a trailer names the doc node's own path, never the code file's; {answer}"
 
 
-def drift(repo, base, head):
-    changed = set(repo.git("diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")) - {""}
-    spans_at_head, hunks, last_changed = {}, {}, {}
+def branch_trailers(repo, base, head, commits):
+    """The `Verified:` trailers of the commits of `base..head`, oldest first, as (the paths that name a
+    node, [(sha, path) of each that names none]): the one place `drift` and `trailers` both read which
+    trailers of the branch are refused."""
     nodes = repo.nodes
-    commits = history(repo, head)
     in_range = set(repo.git("rev-list", f"{base}..{head}").split())
     named, unnamed = set(), []
     for sha, _, paths in reversed(commits):
@@ -799,6 +807,15 @@ def drift(repo, base, head):
                 named.add(path)
             else:
                 unnamed.append((sha, path))
+    return named, unnamed
+
+
+def drift(repo, base, head):
+    changed = set(repo.git("diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")) - {""}
+    spans_at_head, hunks, last_changed = {}, {}, {}
+    nodes = repo.nodes
+    commits = history(repo, head)
+    named, unnamed = branch_trailers(repo, base, head, commits)
     days = None
 
     def touched(file):
@@ -892,21 +909,26 @@ def trailers(repo, message_file, base, head):
     """Refuses each `Verified:` trailer that names no node: those of one commit message (the commit-msg
     hook, which runs before the commit exists) or of each commit of `base..head` (the gate's lint step,
     before the push). It is `drift`'s own refusal, said before the branch is pushed, since a pushed
-    commit is cured only by rewriting history."""
-    nodes = repo.nodes
+    commit is cured only by rewriting history: the branch's refusal says so, since a new commit naming the
+    node leaves the named commit's own trailer as it was."""
     if message_file:
         parsed = repo.git("interpret-trailers", "--parse", "--no-divider", message_file)
-        named = [
-            ("", line.partition(":")[2].strip())
-            for line in parsed.splitlines()
-            if line.partition(":")[0].strip().lower() == TRAILER.lower()
+        refused = [
+            ("", path)
+            for path in (
+                line.partition(":")[2].strip()
+                for line in parsed.splitlines()
+                if line.partition(":")[0].strip().lower() == TRAILER.lower()
+            )
+            if path not in repo.nodes
         ]
     else:
-        in_range = set(repo.git("rev-list", f"{base}..{head}").split())
-        named = [(f"{sha}: ", path) for sha, _, paths in history(repo, head) if sha in in_range for path in paths]
-    refused = [(label, path) for label, path in named if path not in nodes]
+        _, unnamed = branch_trailers(repo, base, head, history(repo, head))
+        refused = [(f"{sha}: ", path) for sha, path in unnamed]
     for label, path in refused:
         print(f"{label}{names_no_node(repo, path)}")
+    if refused and not message_file:
+        print(REWORD)
     return 1 if refused else 0
 
 
