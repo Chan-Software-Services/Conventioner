@@ -185,11 +185,19 @@ def withdraw(requester_email: str, link_id: Any) -> None:
 def read(token: Any, caller_email: str) -> Dict[str, Any]:
     """The caller's organizations the link may approve, by name: live, not yet approved, held as
     owner or admin. Writes nothing and does not claim the link; ``ApprovalLinkEnded`` for a link
-    that cannot be used."""
+    that cannot be used.
+
+    A link the caller claimed and a cut left unfinished is theirs to finish, so it is read, not
+    ended (the page drops its token on an ended link, and a reload would never reach ``redeem``'s
+    retry): it answers ``resuming`` and offers only the claimed organization, or none while it is
+    still to be made, so the page asks for its name again.
+    """
     caller = _caller(caller_email)
     link = _link_of(token)
-    if link is None or "redeemed" in link:
+    if link is None:
         raise ApprovalLinkEnded()
+    if "redeemed" in link:
+        return _resumed(link, caller)
     approvable = [
         org for org in OrgsApi.organization_documents_of(caller.id)
         if _place_in(org, caller.id) in APPROVERS and not OrganizationApproval.is_approved(org)
@@ -197,6 +205,29 @@ def read(token: Any, caller_email: str) -> Dict[str, Any]:
     approvable.sort(key=lambda org: ((org.get("name") or "").casefold(), org["id"]))
     return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}
                               for org in approvable]}
+
+
+def _resumed(link: Dict[str, Any], caller) -> Dict[str, Any]:
+    """What the caller's own unfinished claim offers, as ``read`` answers it. A claimed
+    organization this link approved, when the write that marks the claim finished was lost, is
+    offered, for ``redeem`` to finish. Another account's claim, a finished one (``revoke`` finishes
+    the claim of the link that approved an organization, before it takes the approval), and a
+    claimed organization the caller no longer may approve (an existing one gone, one approved some
+    other way, or one no longer theirs) are each ``ApprovalLinkEnded``; a claimed new organization
+    that does not stand answers no organizations, to be named again."""
+    claim = link["redeemed"]
+    if claim.get("by_user_id") != caller.id or "approved_at" in claim:
+        raise ApprovalLinkEnded()
+    org = OrgsApi.get_organization(claim["organization_id"])
+    if org is None:
+        if not claim.get("new_organization"):
+            raise ApprovalLinkEnded()
+        return {"organizations": [], "resuming": True}
+    if _place_in(org, caller.id) not in APPROVERS or (
+            OrganizationApproval.is_approved(org) and not _approved_by(org, link)):
+        raise ApprovalLinkEnded()
+    return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}],
+            "resuming": True}
 
 
 def redeem(token: Any, caller_email: str, organization_id: Any = None,
@@ -325,11 +356,22 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
         raise NotFoundError(ORGANIZATION_NOT_FOUND)
     if not _approved_by(approved, link):
         raise ApprovalLinkEnded()
-    approval_links_collection.update_one(
-        {"id": link["id"], "redeemed.by_user_id": caller.id,
-         "redeemed.approved_at": {"$exists": False}},
-        {"$set": {"redeemed.approved_at": now()}})
+    finish_claim(link["id"], by_user_id=caller.id)
     return {"organization": {"id": org_id, "name": approved.get("name") or ""}}
+
+
+def finish_claim(link_id: Any, by_user_id: Optional[str] = None) -> None:
+    """Mark a link's claim finished (``approved_at``), once, the one write that does: nothing for
+    a link with no claim, a finished one, or one gone, and, with ``by_user_id``, nothing for
+    another account's claim. ``redeem`` marks it once the approval holds; the organization's
+    ``revoke`` marks it before it takes the approval, so a cut between the two leaves an approved
+    organization with a finished claim, never an unapproved one whose claim reads unfinished."""
+    query: Dict[str, Any] = {
+        "id": link_id, "redeemed": {"$exists": True},
+        "redeemed.approved_at": {"$exists": False}}
+    if by_user_id is not None:
+        query["redeemed.by_user_id"] = by_user_id
+    approval_links_collection.update_one(query, {"$set": {"redeemed.approved_at": now()}})
 
 
 def _approved_by(org: Optional[Dict[str, Any]], link: Dict[str, Any]) -> bool:

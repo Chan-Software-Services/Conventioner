@@ -189,6 +189,40 @@ describe('choosing', () => {
     expect(byId('approval-link-approve').hasAttribute('disabled')).toBe(true);
   });
 
+  it('finishes a claim a reload found unfinished: its one organization, chosen, with no "A new organization"', async () => {
+    const post = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/approval-links/read') {
+        return { data: { organizations: [organizations[0]], resuming: true } };
+      }
+      return { data: { organization: organizations[0] } };
+    });
+    await open();
+
+    expect(byId('approval-link-choice-org-1').parentElement!.textContent).toContain(
+      'Riverside Makers',
+    );
+    expect((byId('approval-link-choice-org-1') as HTMLInputElement).checked).toBe(true);
+    expect(byId('approval-link-choice-new')).toBeNull();
+    expect(byId('approval-link-approve').hasAttribute('disabled')).toBe(false);
+
+    (byId('approval-link-form') as HTMLFormElement).requestSubmit();
+    await flushPromises();
+
+    expect(post).toHaveBeenLastCalledWith('/approval-links/redeem', {
+      token: TOKEN,
+      organizationId: 'org-1',
+    });
+    expect(text('approval-link-done')).toBe('Riverside Makers can now create markets.');
+  });
+
+  it('finishes a claim whose new organization was not made: the name is asked for again', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue({ data: { organizations: [], resuming: true } });
+    await open();
+
+    expect((byId('approval-link-choice-new') as HTMLInputElement).checked).toBe(true);
+    expect(byId('approval-link-name')).not.toBeNull();
+  });
+
   it('approves the chosen organization, once for two presses, and says it can create markets', async () => {
     let release!: (value: unknown) => void;
     const post = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {

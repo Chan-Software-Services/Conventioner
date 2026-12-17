@@ -40,6 +40,15 @@ def test_the_invitations_are_cleared():
     assert INVITATIONS_COLLECTION in APP_COLLECTIONS
 
 
+def test_the_quota_reservations_are_cleared():
+    # A reservation names an account, an organization or a market the seed no longer has, and one
+    # kept across a reset would count against the quota of whatever the seed makes next under
+    # that key.
+    from usage_limits import QUOTA_RESERVATIONS_COLLECTION
+
+    assert QUOTA_RESERVATIONS_COLLECTION in APP_COLLECTIONS
+
+
 def test_the_migration_markers_the_back_end_needs_to_boot_are_kept():
     assert "schema_migrations" in PRESERVED
     assert "schema_migrations" not in APP_COLLECTIONS

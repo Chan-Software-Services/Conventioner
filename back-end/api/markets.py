@@ -1482,7 +1482,9 @@ def create_owned_market(owner: User, data: Dict[str, Any]) -> str:
     or by an id that is nobody, which then sat in the organization with no one able to manage it
     (bug 46). Anyone else is added afterwards, through the endpoints that manage a market's people.
 
-    Raises a ``BadRequestError``, in words for the organizer, when the market may not be made.
+    Raises a ``BadRequestError``, in words for the organizer, when the market may not be made, and
+    a 403 ``ForbiddenError`` when its organization is not approved
+    (``ONLY_APPROVED_CREATE_MARKETS``).
     """
     try:
         market = new_market(data, {owner.id: MarketRole.OWNER.value})

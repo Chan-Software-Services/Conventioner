@@ -386,7 +386,6 @@ class TestTheRoute:
 
 #: The organization's write routes that record nothing, and why.
 NOT_RECORDED = {
-    ("POST", "/organizations"): "creates the organization, whose history starts empty",
     ("DELETE", "/organizations/<org_id>"):
         "deletes the history with the organization; the deletion trail records it",
 }
@@ -394,6 +393,9 @@ NOT_RECORDED = {
 #: The organization's write routes that record, each the change ``TestWhatIsRecorded`` makes
 #: through the function the route calls.
 RECORDED = {
+    # A site admin's alone, made in ``test_organization_approval.py``; anyone else's creation
+    # starts the history empty.
+    ("POST", "/organizations"): "a site admin's organization approved as it is made",
     ("PUT", "/organizations/<org_id>"): "a rename",
     ("DELETE", "/organizations/<org_id>/users/<user_id>"): "a person removed",
     ("PUT", "/organizations/<org_id>/users/<user_id>"): "a person's place changed",
