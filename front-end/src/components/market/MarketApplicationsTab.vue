@@ -222,6 +222,14 @@ const condition = computed(() => {
   line-height: 1.4;
 }
 
+/* The end stands at the row's inline end, so what leads it grows leftward and what follows it
+   pushes it left. Refresh and then Export stand last, as the markup has them, and the time and a
+   failed refresh's line, which come and change, lead them, so neither button moves as they do. */
+.applications-freshness :deep(.freshness-time),
+.applications-freshness :deep(.freshness-error) {
+  order: -1;
+}
+
 /* The phone's gutter, as the other pages that fit a phone take it (T180). */
 @media (width <= 640px) {
   .applications-body {
@@ -229,8 +237,9 @@ const condition = computed(() => {
   }
 
   /* The end starts its own line at the start edge, so what leads it moves what follows. Refresh
-     and Export stand first, as the markup has them, and the time and a failed refresh's line, which
-     come and change, follow them and wrap under them, so neither button moves as they do. */
+     and Export lead the line, as the markup has them, and the time and a failed refresh's line
+     follow them, on their line where they fit and under them where they do not, so neither button
+     moves as they come and change. */
   .applications-freshness {
     display: contents;
   }
