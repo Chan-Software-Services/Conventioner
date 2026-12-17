@@ -151,7 +151,10 @@ class TestTheGate:
         client.put_market(MarketPhase.DRAFT)
         upload = client.post(
             "/floorplans/upload", content_type="multipart/form-data",
-            data={"market_id": "market-123", "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "hall.png")})
+            data={
+                "market_id": "market-123",
+                "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "hall.png"),
+            })
         client.put_market(MarketPhase.ASSIGNMENT)
         run = client.post("/markets/market-123/assignment")
         return [(response.status_code, response.get_json().get("error"))
