@@ -8,27 +8,35 @@ organization's approval is revoked. The site admin is a short list of addresses 
 ``SITE_ADMIN_EMAILS``, outside every permission table (ADR 0019).
 """
 import copy
+import io
 from types import SimpleNamespace
 
 import pytest
 from pymongo.errors import DuplicateKeyError
 
 from conftest import (
+    FakeGridFS,
+    FakeMarketsCollection,
     FakeOrganizations,
     accounts_by_id,
     install_organizations,
     sessions_load_through_get_user,
     skip_without_real_dependencies,
+    stored_market,
 )
+from test_the_placement_endpoint import SETUP_OBJECT
 from test_reading_the_history import PagedHistory
 
 import api.markets as MarketsApi
+import api.placements as PlacementsApi
 import api.organizations as OrgsApi
 import api.users as UsersApi
 import history as History
 import organization_approval as OrganizationApproval
+import services.gridfs_service as GridfsService
 import site_admin as SiteAdmin
 from client_errors import ForbiddenError
+from datatypes import MarketPhase
 from tombstone import DELETING
 
 ORG = "org-1"
@@ -107,10 +115,56 @@ class TestTheGate:
         with pytest.raises(ForbiddenError):
             self.create()
 
-    def test_revoking_writes_the_organizations_approval_and_nothing_else(self, world):
+    @pytest.fixture
+    def owner_client(self, monkeypatch):
+        """Signed in as the owner of a market of ``ORG``, which a test puts in the phase it needs
+        through ``put_market``; the market's stores are the suite's fakes."""
+        skip_without_real_dependencies()
+        import app as app_module
+
+        # The daily and storage quotas are not under test: only the gate on creation is.
+        monkeypatch.setenv("DISABLE_USAGE_LIMITS", "true")
+        monkeypatch.setattr(app_module.login_manager, "session_protection", None)
+        sessions_load_through_get_user(monkeypatch)
+        monkeypatch.setattr(UsersApi, "get_user", lambda email: SimpleNamespace(
+            id=OWNER.id, email=email, is_active=True, is_authenticated=True, is_anonymous=False,
+            get_id=lambda e=email: e) if email == OWNER.email else None)
+        monkeypatch.setattr(GridfsService, "_fs", FakeGridFS())
+        monkeypatch.setattr(PlacementsApi, "solver_vendors_for", lambda _market: [])
+        monkeypatch.setattr(MarketsApi, "solver_vendors_for", lambda _market: [])
+        client = app_module.app.test_client()
+        with client.session_transaction() as session:
+            session["_user_id"] = OWNER.email
+            session["_fresh"] = True
+
+        def put_market(phase):
+            monkeypatch.setattr(MarketsApi, "markets_collection", FakeMarketsCollection(
+                stored_market(phase, organizationId=ORG, roles={OWNER.id: "owner"},
+                              setupObject=SETUP_OBJECT)))
+
+        client.put_market = put_market
+        return client
+
+    @staticmethod
+    def answers_of(client):
+        """What a floorplan upload to a market in Draft, and a run of one in Assignment, answer."""
+        client.put_market(MarketPhase.DRAFT)
+        upload = client.post(
+            "/floorplans/upload", content_type="multipart/form-data",
+            data={"market_id": "market-123", "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "hall.png")})
+        client.put_market(MarketPhase.ASSIGNMENT)
+        run = client.post("/markets/market-123/assignment")
+        return [(response.status_code, response.get_json().get("error"))
+                for response in (upload, run)]
+
+    def test_revoking_writes_the_organizations_approval_and_nothing_else(
+            self, world, owner_client):
         """The gate is on creation alone: a market the organization holds keeps its upload and its
-        run, which no write of its approval touches."""
+        run, which no write of its approval touches, and which answer as they did when it was
+        approved."""
         OrganizationApproval.approve(ORG, OrganizationApproval.SITE_ADMIN, ADMIN.email)
+        approved_answers = self.answers_of(owner_client)
+        assert [status for status, _error in approved_answers] == [201, 400]
         world.organizations.writes.clear()
 
         OrganizationApproval.revoke(ORG)
@@ -119,6 +173,10 @@ class TestTheGate:
         assert update == {"$unset": {"approval": ""}}
         assert query["id"] == ORG
         assert world.markets.inserted == []
+        assert not OrganizationApproval.is_approved(world.organizations.doc)
+        revoked_answers = self.answers_of(owner_client)
+        assert revoked_answers == approved_answers
+        assert THE_SENTENCE not in [error for _status, error in revoked_answers]
 
 
 class TestTheWriter:
