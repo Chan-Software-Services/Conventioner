@@ -229,9 +229,9 @@ const condition = computed(() => {
   }
 
   /* The end starts its own line at the start edge, so what leads it moves what follows.
-     `ListFreshness` draws the time and a failed refresh's line before Refresh, so here they stand
-     after it and Export, on their line where they fit and under them where they do not, and
-     neither button moves as they come and change. */
+     `ListFreshness` draws the time and a failed refresh's line before Refresh, so here the rule
+     below puts them after it and Export, on their line where they fit and under them where they
+     do not, and neither button moves as they come and change. */
   .applications-freshness {
     display: contents;
   }
