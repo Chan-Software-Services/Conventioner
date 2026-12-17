@@ -156,7 +156,7 @@ They run in that order until the next would pass the cap, 30 CI minutes (`--minu
 A spec the change edits runs whatever the cap.
 A shard's seconds are summed over every attempt, as the shard dealer's `refresh` sums them (`front-end/scripts/e2e-shards.ts`), and the shard's other records beside its report, `e2e-deal.json` and `e2e-phases.json`, are no report.
 A map given by `--map` carries no date, so it is never too old.
-The results and the map of a run are downloaded whole or not at all: a partial download is in a directory of its own until it is complete.
+The map of a run is downloaded whole or not at all, with whatever of its shard reports downloaded beside it: a partial download is in a directory of its own until the map is in it.
 The Playwright filter of each spec is its path escaped as `front-end/scripts/e2e-shards.ts` escapes it, `/source/` and all.
 It prints what it runs and what it leaves to CI, each with its reasons, and with `--run` leaves out a spec the map names that the worktree does not have yet, saying so, and answers with Playwright's exit code.
 

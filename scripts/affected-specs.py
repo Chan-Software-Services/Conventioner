@@ -991,7 +991,7 @@ def audit(argv: Sequence[str]) -> int:
                 "",
                 "</details>",
             ]
-    except (SystemExit, Exception) as error:  # noqa: BLE001: the audit never fails its job
+    except (SystemExit, Exception) as error:  # noqa: BLE001
         reason = error.code if isinstance(error, SystemExit) else repr(error)
         print(f"affected-specs audit: could not audit: {reason}")
         summary.append(f"The audit could not run: `{reason}`.")

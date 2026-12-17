@@ -194,7 +194,7 @@ The exports are read into memory at each run: nothing derived from them is writt
 The gate and CI have no exports, so there this rule judges shapes only; the exact values are the hooks' work, on the machine that has them.
 
 The checker's constants carry the rules above.
-The fixture domains and top-level names are those RFC 2606 and RFC 6761 reserve for documentation and tests; the fictional numbers are 555-0100 to 555-0199, reserved for fiction in every area code, so the rest of the 555 exchange, which can be assigned, is judged like any other number.
+The reserved fixture domains (`example.com`, `example.org`, `example.net`) and top-level names are those RFC 2606 and RFC 6761 reserve for documentation and tests; the fictional numbers are 555-0100 to 555-0199, reserved for fiction in every area code, so the rest of the 555 exchange, which can be assigned, is judged like any other number.
 `NOT_A_DOMAIN` keeps asset and source names that read like an address (`logo@2x.png`) from being judged one, and every extension in it must not be a delegated top-level domain, so check IANA's root-zone list before one is added.
 `DIGIT_RUN` is any run that may spell a phone number however it is punctuated, and is only compared with the exports' numbers.
 `package-lock.json` is unread because it quotes package authors' addresses and hashes, never anyone's details.
