@@ -6,7 +6,7 @@
  * presses a table or finds a vendor by name, and reads the public name, website and Instagram the
  * organizer chose to publish, and nothing else of them (D26).
  *
- * It is one sheet filling the window under the app bar, on the paper of its backdrop, and the page
+ * It is one sheet filling the window under the app bar, on the app's white, and the page
  * never scrolls (T465): the map side holds the market's name, the day and hall selects at its top
  * right and the hall filling the rest, with the open hall's legend and the zoom at its bottom
  * corners; the vendor panel stands beside it at a desk and under it on a phone. The card of the
@@ -39,11 +39,9 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import DayMap from '@/components/daymap/DayMap.vue';
-import IconSparkle from '@/components/icons/IconSparkle.vue';
 import PageNotFound from '@/components/PageNotFound.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import ScrollBox from '@/components/ScrollBox.vue';
-import PublicMapBackdrop from '@/components/publicmap/PublicMapBackdrop.vue';
 import PublicMapBubble from '@/components/publicmap/PublicMapBubble.vue';
 import PublicMapLegend from '@/components/publicmap/PublicMapLegend.vue';
 import PublicMapTableCard from '@/components/publicmap/PublicMapTableCard.vue';
@@ -463,8 +461,6 @@ async function openVendor(vendor: ListedVendor) {
     </template>
 
     <template v-else-if="map">
-      <PublicMapBackdrop :locations="locations" />
-
       <div class="public-map__sheet">
         <div class="public-map__map" data-testid="public-map-map">
           <div class="public-map__bar">
@@ -474,10 +470,7 @@ async function openVendor(vendor: ListedVendor) {
               <h1 class="public-map__title" data-testid="public-map-heading">
                 {{ map.marketName }}
               </h1>
-              <p class="public-map__subtitle" data-testid="public-map-subtitle">
-                <IconSparkle class="public-map__sparkle" />
-                Vendor map
-              </p>
+              <p class="public-map__subtitle" data-testid="public-map-subtitle">Vendor map</p>
             </div>
             <div class="public-map__pickers">
               <!-- Each label stands beside its select, not round it, so the select's name is the
@@ -622,7 +615,7 @@ async function openVendor(vendor: ListedVendor) {
   color: var(--mm-text-muted);
 }
 
-/* The sheet, over the backdrop: the map left of a 21rem panel at a desk, over it three to two
+/* The sheet: the map left of a 21rem panel at a desk, over it three to two
    on anything narrower. */
 .public-map__sheet {
   position: relative;
@@ -694,16 +687,6 @@ async function openVendor(vendor: ListedVendor) {
   line-height: 1.3;
   text-transform: lowercase;
   color: var(--mm-text-muted-on-beige);
-}
-
-/* The words are lower case, so their middle is the x-height's, a little under the line's: the
-   star sits on that middle. */
-.public-map__sparkle {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
-  color: var(--layout-section-4-edge);
-  transform: translateY(0.06em);
 }
 
 .public-map__pickers {

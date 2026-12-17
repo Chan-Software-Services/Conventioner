@@ -168,9 +168,6 @@
   /* A finer edge, for what floats over a map (T465): the public map's sheet, its pills, its bubble
      and its vendor panel's rules, where `--mm-border` reads as a frame drawn round each. */
   --mm-border-soft: rgba(39, 35, 35, 0.16);
-  /* The near-white paper under the public map's backdrop (T465), which its blurred section colours
-     lie on. It carries no text, so it needs no contrast pair. */
-  --mm-paper: #fbfaf8;
   --hover-grey: rgba(192, 192, 192, 0.486);
 
   /* ============================================================================================

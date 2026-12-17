@@ -283,7 +283,7 @@ function onScroll(event: Event) {
   color: var(--mm-text-muted);
 }
 
-/* The rows blur and fade as they pass under the field, drawn only once the list has scrolled. */
+/* The rows fade as they pass under the field, drawn only once the list has scrolled. */
 .public-map-vendors__fade {
   position: absolute;
   inset-inline: 0;
@@ -292,7 +292,6 @@ function onScroll(event: Event) {
   height: var(--space-8);
   background: linear-gradient(to bottom, var(--mm-white), transparent);
   pointer-events: none;
-  backdrop-filter: blur(3px);
   mask-image: linear-gradient(to bottom, var(--mm-black), transparent);
 }
 </style>

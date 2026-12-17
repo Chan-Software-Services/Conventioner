@@ -371,7 +371,7 @@ A line saying why something was not done, a save the server refused or a check t
 The roles are told apart by name rather than by a sidecar map, which could disagree with the CSS, or a lint rule, which would have to infer which ground each usage sits on.
 So a colour used both ways is two tokens: the old `--mm-grey` (alpha 0.25) is `--mm-border` for lines and `--mm-text-muted` (alpha 0.63, 4.63:1 on white) for secondary text.
 The contract says which values are text and holds those to AA; it does not raise every value, and a border keeps its 0.25.
-Two more paint no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edge of what floats over the public map, its sheet, its pills, its bubble and its vendor panel's rules, a line as `--mm-border` is; and `--mm-paper` (`#fbfaf8`) is the near-white paper under the public map's backdrop, so it needs no contrast pair.
+One more paints no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edge of what floats over the public map, its sheet, its pills, its bubble and its vendor panel's rules, a line as `--mm-border` is.
 
 **Ink on light and ink on dark are separate families** (`--mm-text-muted` and `--mm-text-muted-on-dark`), because contrast belongs to a pair: one muted grey cannot serve white and the near-black bar both, and two families make white text on a white page unwritable.
 Where the beige card needs a darker ink than white does, that is a token of its own (`--mm-text-muted-on-beige`).

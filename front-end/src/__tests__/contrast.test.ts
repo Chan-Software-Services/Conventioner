@@ -369,8 +369,6 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_PAIRS.flat(),
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
-      // The paper under the public map's backdrop (T465), which carries no text.
-      '--mm-paper',
     ]);
     const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);

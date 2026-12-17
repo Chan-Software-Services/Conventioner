@@ -73,7 +73,6 @@ colors:
   mm-scrim: "rgba(0, 0, 0, 0.5)"
   mm-scrim-soft: "rgba(0, 0, 0, 0.4)"
   mm-border-soft: "rgba(39, 35, 35, 0.16)"
-  mm-paper: "#fbfaf8"
   hover-grey: "rgba(192, 192, 192, 0.486)"
   edge-shade: "rgba(39, 35, 35, 0.12)"
   edge-shade-on-dark: "rgba(255, 255, 255, 0.25)"
