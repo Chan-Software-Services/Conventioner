@@ -127,10 +127,10 @@ test.describe('The phase rail', () => {
 
     // The market page first, for the public, then the vendor page, for its vendors (T469).
     await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.url-chip')).toHaveCount(2);
+    await expect(page.getByTestId(/^phase-rail-(market|vendor)-page$/)).toHaveCount(2);
     expect(
       await page
-        .locator('.url-chip')
+        .getByTestId(/^phase-rail-(market|vendor)-page$/)
         .evaluateAll((chips) => chips.map((chip) => chip.getAttribute('data-testid'))),
     ).toEqual(['phase-rail-market-page', 'phase-rail-vendor-page']);
 
@@ -235,7 +235,7 @@ test.describe('The phase rail', () => {
     // words; `market-remembers-phases.spec.ts` covers a market that stopped short.
     await expect(frozen).toContainText('It was published and ran its market days.');
     await expect(page.locator('[data-phase="market_days"]')).toHaveAttribute('data-state', 'done');
-    await expect(page.locator('.rail-button--forward')).toHaveCount(0);
+    await expect(page.locator('[data-forward]')).toHaveCount(0);
   });
 });
 

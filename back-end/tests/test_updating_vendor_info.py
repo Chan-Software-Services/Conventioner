@@ -213,7 +213,7 @@ class TestTheUpdateReadsInItsPlace:
     def test_the_export_reads_the_update(self, market):
         import api.vendor_export as VendorExport
 
-        applications = market()
+        market()
         _update({"shop": "Ember Ceramics"})
         market_model = MarketsApi.market_from_document(MarketsApi.markets_collection.doc)
 

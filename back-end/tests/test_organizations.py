@@ -46,7 +46,6 @@ class TestOrganizationStructure:
         with pytest.raises(ValueError):
             Organization(id=_new_id(), name="Test Org", markets=[], people=["owner-id"])
 
-
     def test_organization_role_structure(self):
         """Test organization role structure."""
         org = Organization(

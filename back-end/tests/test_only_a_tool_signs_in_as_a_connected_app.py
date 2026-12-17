@@ -18,7 +18,6 @@ skip_without_real_dependencies()
 
 import app as app_module
 import api.markets as MarketsApi
-from connected_apps import in_process
 from connected_apps.in_process import CONNECTED_APP_KEY, Asker
 from connection_helpers import EMAIL, account, organizer_fixture
 

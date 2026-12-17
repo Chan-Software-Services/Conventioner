@@ -26,6 +26,7 @@ REQUIRED_BUT_NOT_SET = "REAL_MONGODB_REQUIRED is set but REAL_MONGODB_URI is not
 #: is ever written or dropped.
 DATABASE_PREFIX = "real_mongo_"
 
+
 class Server(NamedTuple):
     """What the environment asks of the suite: ``uri`` to run on, else why it skips or fails."""
 

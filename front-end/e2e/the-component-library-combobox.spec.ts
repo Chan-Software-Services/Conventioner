@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { sweep } from './helpers/contrastSweep';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
+import { activeOption, groupLabels, optionLabel } from './helpers/pickerParts';
 
 /**
  * The component library's `combobox` entry (T200): `SearchPicker` grown with a cap, on the
@@ -59,7 +60,7 @@ eachWindow('the combobox entry', (size) => {
     await c7.field.click();
 
     const box = async (locator: Locator) => (await locator.boundingBox())!;
-    const active = c7.list.locator('.search-picker-option--active');
+    const active = activeOption(c7.list);
     const list = await box(c7.list);
     const line = await box(c7.more);
     expect(line.y + line.height).toBeLessThanOrEqual(list.y + list.height + 1);
@@ -109,7 +110,7 @@ eachWindow('the combobox entry', (size) => {
     await c7.field.click();
 
     const rows = page.getByTestId('library-c7-list-rows');
-    const words = c7.list.locator('.search-picker-option--active .search-picker-option-label');
+    const words = optionLabel(activeOption(c7.list));
     const box = async (locator: Locator) => (await locator.boundingBox())!;
     const list = await box(rows);
     const DEPTH = 12;
@@ -150,7 +151,7 @@ eachWindow('the combobox entry', (size) => {
     const before = await scrolled();
     // Moved a pixel at a time along the list's foot, under its shade.
     for (const x of [20, 21, 22, 23]) await page.mouse.move(list.x + x, list.y + list.height - 4);
-    await expect(c7.list.locator('.search-picker-option--active')).toBeVisible();
+    await expect(activeOption(c7.list)).toBeVisible();
     expect(await scrolled()).toBe(before);
   });
 
@@ -177,7 +178,7 @@ eachWindow('the combobox entry', (size) => {
     await expect(grouped.options).toHaveCount(20);
     await expect(grouped.more).toHaveText('23 more, type to narrow');
     // Vendor's 4, Answers' 15, and one of Assignment's; Payment and Discord wait for the words.
-    const headings = grouped.list.locator('.search-picker-group-label');
+    const headings = groupLabels(grouped.list);
     await expect(headings).toHaveText(['Vendor', 'Answers', 'Assignment']);
     await expectLaidOut(page, size, 'the grouped list open');
   });
@@ -557,7 +558,7 @@ eachWindow('the combobox entry', (size) => {
     await expect(long.chips).toHaveCount(3);
     const [longest] = (await long.chips.allInnerTexts()).sort((a, b) => b.length - a.length);
     await long.field.fill(longest!.trim().slice(0, 20));
-    const rows = long.options.filter({ has: page.locator('.search-picker-option-tick') });
+    const rows = long.options.filter({ has: page.getByTestId(/-option-tick$/) });
     await expect(rows.first()).toBeVisible();
     // No answer in the fixture is long enough to wrap by itself, so the list is narrowed to make it.
     await long.list.evaluate((list) => {

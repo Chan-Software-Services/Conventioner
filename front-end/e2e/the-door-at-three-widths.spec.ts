@@ -223,7 +223,7 @@ for (const size of THREE_WINDOWS) {
       await press(door.action(COMES, 'check-out'));
       await expect(door.out(COMES)).toHaveText(/^Checked out \d{1,2}:\d{2}\s[AP]M$/);
       await expect(door.outBy(COMES)).toHaveText('by you');
-      await expect(door.row(COMES).locator('.btn')).toHaveCount(0);
+      await expect(door.row(COMES).getByTestId(/^attendance-check-(in|out)$/)).toHaveCount(0);
       await expect(door.action(COMES, 'undo')).toHaveCount(0);
       await expectInside(door.row(COMES), 'the row checked out');
       await expectFits(page, 'the door, a vendor checked out');

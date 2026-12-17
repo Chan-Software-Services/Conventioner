@@ -147,10 +147,10 @@ class TestInstallingIt:
 
 
 class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
-    """cachelib's file cache deletes the soonest-to-expire file once it holds more than its threshold,
-    live or not. A page that had signed in a moment ago answered 401 as soon as enough other sign-ins
-    had been written after it: the lost session under load in the people-at-scale spec, where one
-    test signs in about 150 accounts and three workers run at once."""
+    """cachelib's file cache deletes the soonest-to-expire file once it holds more than its
+    threshold, live or not. A page that had signed in a moment ago answered 401 as soon as enough
+    other sign-ins had been written after it: the lost session under load in the people-at-scale
+    spec, where one test signs in about 150 accounts and three workers run at once."""
 
     @staticmethod
     def _on_disk_app(tmp_path, monkeypatch):
@@ -173,9 +173,10 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
 
     @staticmethod
     def _a_clock_that_never_repeats(monkeypatch):
-        """File expiries have a second's resolution, so sign-ins written in the same second tie and the
-        cache picks among them by directory order. A clock that moves on at every read makes the first
-        sign-in the soonest to expire, which is the one the old threshold deleted."""
+        """File expiries have a second's resolution, so sign-ins written in the same second tie
+        and the cache picks among them by directory order. A clock that moves on at every read
+        makes the first sign-in the soonest to expire, which is the one the old threshold
+        deleted."""
         ticks = itertools.count(int(real_time()))
         monkeypatch.setattr("cachelib.file.time", lambda: next(ticks))
 
@@ -199,5 +200,6 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
         for n in range(200):
             app.test_client().post(f"/sign-in/live-{n}")
 
-        kept = [path for path in (tmp_path / SESSION_FOLDER).iterdir() if not cache._is_mgmt(path.name)]
+        folder = tmp_path / SESSION_FOLDER
+        kept = [path for path in folder.iterdir() if not cache._is_mgmt(path.name)]
         assert len(kept) == 200

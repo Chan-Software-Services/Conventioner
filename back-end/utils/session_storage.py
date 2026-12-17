@@ -51,8 +51,8 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
     a minute and a page lost its session. A session ends when it expires or its owner signs out,
     never because others signed in.
 
-    What bounds the folder instead is the sign-in lifetime: files past their expiry are swept, at most
-    once a minute and only while the folder holds more than ``SWEEP_ABOVE_FILES`` of them.
+    What bounds the folder instead is the sign-in lifetime: files past their expiry are swept,
+    at most once a minute and only while the folder holds more than ``SWEEP_ABOVE_FILES`` of them.
     """
 
     _last_sweep = 0.0
@@ -64,6 +64,7 @@ class FileCacheThatNeverEvictsALiveSession(FileSystemCache):
             return
         self._last_sweep = monotonic()
         self._remove_expired(time())
+
 
 SESSION_TYPE_VAR = "SESSION_TYPE"
 
@@ -145,7 +146,9 @@ def install_session_storage(app: Flask, backend: str) -> None:
     # one. `SESSION_TYPE` here is flask-session's name for the backend, not this variable's.
     os.makedirs(SESSION_FOLDER, exist_ok=True)
     app.config[SESSION_TYPE_VAR] = "cachelib"
-    app.config["SESSION_CACHELIB"] = FileCacheThatNeverEvictsALiveSession(SESSION_FOLDER, threshold=SWEEP_ABOVE_FILES, mode=0o600)
+    app.config["SESSION_CACHELIB"] = FileCacheThatNeverEvictsALiveSession(
+        SESSION_FOLDER, threshold=SWEEP_ABOVE_FILES, mode=0o600
+    )
     Session(app)
 
 

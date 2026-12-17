@@ -8,7 +8,6 @@ time the import read, so a verdict given between the read and the write is never
 """
 import pytest
 
-import api.applications as ApplicationsApi
 import csv_import as CsvImport
 from datatypes import ApplicationStatus
 from test_csv_import import GOOD_ROW, MAPPING, _csv, markets  # noqa: F401 (the fixture)

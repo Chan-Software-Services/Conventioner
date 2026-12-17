@@ -501,7 +501,7 @@ test.describe('Vendors', () => {
         await expect(page.getByTestId('vendors-detail-email')).toHaveText(far.email);
         await expect(vendors.vendorListItems).toHaveCount(50);
         await expect(vendors.listCount).toHaveText(`Showing 50 of ${seed.counts.applications}`);
-        await expect(page.locator('.vendor-row--open')).toHaveCount(0);
+        await expect(page.locator('[data-open]')).toHaveCount(0);
         await holdsItsLayout(page, width, 'the drawer over a capped list');
 
         await vendors.closeDetail();
@@ -569,7 +569,7 @@ test.describe("The role report's dialog", () => {
         const more = page.getByTestId('vendors-role-report-list-more');
         const rows = page.getByTestId('vendors-role-report-vendor');
         const groups = page.getByTestId('vendors-role-report-group');
-        const heads = groups.locator('.role-report-group-head');
+        const heads = groups.getByTestId('vendors-role-report-group-head');
         const title = vendors.roleReportWho.getByRole('heading');
         const close = page.getByTestId('vendors-role-report-who-close-button');
 
@@ -926,7 +926,9 @@ test.describe('The Assignments page', () => {
         await expect(gold.fold).toHaveText(`Show all ${gold.count} in ${gold.name}`);
         await expect(silver.fold).toHaveText(`Show all ${silver.count} in ${silver.name}`);
         // The page's count is of its tables, not of what is unfolded.
-        await expect(page.locator('.counts-primary')).toHaveText(`${whole} of ${whole} tables`);
+        await expect(page.getByTestId('tables-counts-primary')).toHaveText(
+          `${whole} of ${whole} tables`,
+        );
         await holdsItsLayout(page, width, 'the sections folded');
         await expectAccessible('the sections folded');
         await readsAtAA(page, 'the sections folded');
@@ -1055,9 +1057,11 @@ test.describe('The Assignments page', () => {
 
         // One family of the seed's ten, so a few tables of each section at most.
         await tables.search('Ashgrove');
-        await expect(page.locator('.counts-primary')).not.toHaveText(`${whole} of ${whole} tables`);
+        await expect(page.getByTestId('tables-counts-primary')).not.toHaveText(
+          `${whole} of ${whole} tables`,
+        );
         const matches = Number(
-          /^\d+/.exec((await page.locator('.counts-primary').textContent())!.trim())![0],
+          /^\d+/.exec((await page.getByTestId('tables-counts-primary').textContent())!.trim())![0],
         );
         expect(matches).toBeGreaterThan(0);
         expect(matches).toBeLessThanOrEqual(20);

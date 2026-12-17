@@ -722,7 +722,9 @@ async function closeAddUser() {
             <template #row="{ item: row }">
               <div class="user-entry" data-testid="manage-market-person">
                 <div class="user-card">
-                  <span class="user-email"><EmailAddress :words="row.email" /></span>
+                  <span class="user-email" data-testid="manage-market-person-email"
+                    ><EmailAddress :words="row.email"
+                  /></span>
                   <!--
                   A role with nowhere to go is stated, not offered (E20/F01/S03). The owner's own row
                   rendered a select whose only option was "Owner" - a control that looks like a

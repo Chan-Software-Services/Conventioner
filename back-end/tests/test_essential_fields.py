@@ -23,7 +23,7 @@ from api.applicants import (
     save_applicant_application,
 )
 from client_errors import BadRequestError
-from datatypes import Application, ApplicationForm, ApplicationStatus, EssentialFormOptions
+from datatypes import Application, ApplicationStatus, EssentialFormOptions
 
 
 DATES = ["2026-08-01", "2026-08-08", "2026-08-15"]
@@ -52,6 +52,7 @@ SETUP_SNAKE = {
         {"table_types": [{"name": name} for name in TABLE_TYPES]},
     ],
 }
+
 
 # The same plan as Mongo stores it: camelCase throughout, complete enough for ``Market`` to
 # parse (the organizer endpoint loads the market through ``market_from_document``).

@@ -156,7 +156,6 @@ class Rulebook:
             return rule.key, f"Answered “{labels.get(met[0], met[0])}” to “{question['label']}”"
         return None
 
-
     def met(self, condition: AnswerCondition, form_data: Dict[str, Any]) -> List[str]:
         """The answers in ``form_data`` that meet ``condition``, in the order given; none for a
         condition with no answer ticked yet, on a question the form does not ask as a choice, or

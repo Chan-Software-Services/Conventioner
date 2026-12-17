@@ -506,7 +506,6 @@ class TestEveryWriteForgetsTheStaleFreedRecordsOfItsDays:
         [entry] = taken_back(stores)
         assert entry["detail"] == {"before": {"owed_cents": 0}, "after": {"owed_cents": 3000}}
 
-
     def test_a_dropped_day_forgets_the_amount_it_held(self, admin, stores, market):  # noqa: F811
         """A day the write held and no longer seats takes ``dropped_by_run``; its record is read
         though it holds no freed line."""

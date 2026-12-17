@@ -11,7 +11,7 @@ name, and no request body can name it.
 """
 import pytest
 
-from conftest import FakeMarketsCollection, client_market, stored_market
+from conftest import FakeMarketsCollection, stored_market
 
 import api.markets as MarketsApi
 import market_write as MarketWrite
