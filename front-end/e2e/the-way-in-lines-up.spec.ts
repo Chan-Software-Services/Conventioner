@@ -27,6 +27,9 @@ const openTheSheet = async (page: Page) => {
   await page.getByRole('button', { name: 'Open menu' }).click();
   const sheet = page.getByTestId('app-bar-sheet');
   await expect(sheet.getByRole('button', { name: 'Sign out everywhere' })).toBeVisible();
+  // The bar stands before the session probe answers, and Approvals joins the sheet only when it
+  // says the site admin is here, so the rows are read once that row is drawn.
+  await expect(sheet.getByRole('link', { name: 'Approvals' })).toBeVisible();
   return sheet.locator('a, button');
 };
 
