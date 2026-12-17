@@ -266,7 +266,7 @@ const previewRefusal = ref<HTMLElement | null>(null);
 watch(error, async (words) => {
   if (!words || !onPreview.value) return;
   await nextTick();
-  previewRefusal.value?.scrollIntoView({ block: 'nearest' });
+  previewRefusal.value?.scrollIntoView({ block: 'nearest', inline: 'start' });
 });
 /** The file's name under the heading: while it is read, and on every step that holds it. */
 const fileName = computed(() => {
