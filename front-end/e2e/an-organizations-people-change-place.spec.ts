@@ -115,8 +115,9 @@ for (const size of PHONE_AND_DESK) {
       await expect(orgs.historySentences.first()).toHaveText(
         `${me} changed ${ADMIN} from Member to Admin`,
       );
-      // Each place given by an invitation is two entries, the invitation and its acceptance.
-      await expect(orgs.historySentences).toHaveCount(6);
+      // Each place given by an invitation is two entries, the invitation and its acceptance, and the
+      // organization's approval as it was made is one more.
+      await expect(orgs.historySentences).toHaveCount(7);
 
       // The server holds it: a fresh read lists them where the screen does.
       await page.reload();
