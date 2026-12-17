@@ -44,7 +44,7 @@ A second click, a second tab or a replay matches nothing and is told the request
 The address it builds sends the browser to the app's own redirect, keeping the redirect's query and adding `code`, `state` (when sent) and `iss`; `deny` builds one with `error=access_denied`.
 The app's token request **redeems** the code in one more conditional write: the code's hash, `status` `allowed`, `code_expires_at` after now and the app's `client_id`, `redirect_uri`, `resource` and the S256 challenge of its `code_verifier` are all the filter, and it sets `used`.
 A caller who cannot use a code matches nothing and spends nothing, and of two redemptions of one good code one wins.
-The winner then stores the `connection_id` it made on the request, which is how a code presented again is told from a code never given, and ends that connection.
+The winner then stores the `connection_id` it made on the request, which is how a code presented again is told from a code never given, and ends that connection, while the request is kept: `REQUEST_LIFETIME` (ten minutes) after the allow, until the TTL index removes it.
 A redirect is trusted only once `redirect_matches` has matched it: exactly, but for a registered `http` loopback address, which matches any port.
 
 ## `connected_apps`
@@ -66,13 +66,14 @@ One document is one token: `{_id, connection_id, kind, scopes, expires_at, rotat
 - `kind` is `access` (an hour) or `refresh` (30 days).
   An access token's `scopes` may be narrower than the connection's; a refresh token keeps the connection's.
 - `rotated_at` is null until the refresh token is exchanged.
-  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then; a pair the winner issues after that speaks for no connection, and the TTL index removes it.
+  The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then.
+  The winner issues its pair after that may have run, so once it has issued both it extends the connection's `refresh_expires_at`, and when that matches no connection it deletes its own pair: the pair is whole or gone, never one token left, which the ending's delete between the two inserts would leave.
 
 **Two indexes** are built at boot: `connected_app_token_expires_at`, a TTL index on `expires_at`, and `connected_app_token_connection` on `connection_id`, which ending a connection reads by.
 A process that cannot build any of the four logs the error's class and code and refuses to start, as for the request's.
 The token check and the refresh exchange refuse a token past `expires_at` whether or not the index has removed it yet, though presenting an expired, rotated refresh token or revoking an expired token still ends its connection.
 
-**What ends a connection** is `store.end` (Disconnect, for one's own only), `store.end_all(user_id)` (Sign out everywhere, a password reset and deleting the account, beside `organizer_sessions.end_all`), a refresh token revoked or replayed, a code presented twice, and the TTL.
+**What ends a connection** is `store.end` (Disconnect, for one's own only), `store.end_all(user_id)` (Sign out everywhere, a password reset and deleting the account, beside `organizer_sessions.end_all`), a refresh token revoked or replayed, a code presented twice while its request is kept (`REQUEST_LIFETIME`, ten minutes, after the allow, until the TTL index removes it), and the TTL.
 A login id replaced by any means ends every connection of the account at the next token check, even where `end_all` was not called.
 
 ## `client_documents`

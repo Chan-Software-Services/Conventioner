@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { computed, inject, ref, onMounted, type Ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
@@ -53,7 +53,7 @@ const submitReset = async () => {
   isLoading.value = true;
 
   try {
-    const response = await axios.post(
+    const response = await plainAxios.post(
       `${hostname}/reset-password`,
       {
         token: token.value,
@@ -103,7 +103,9 @@ const submitReset = async () => {
 <template>
   <AuthCard>
     <h1>Reset your password</h1>
-    <p class="description">Choose a new password for your account.</p>
+    <p class="description" data-testid="auth-description">
+      Choose a new password for your account.
+    </p>
 
     <form @submit.prevent="submitReset" class="reset-form" data-testid="password-reset-form">
       <label class="field-label" for="reset-new-password">New password</label>
@@ -228,7 +230,7 @@ h1 {
   /* Stretched, so the input and its Show button fill the box drawn around them: centred, they were
      20px and 15px tall, under the 24px a phone's tap needs (WCAG 2.5.8, T79). */
   align-items: stretch;
-  background-color: white;
+  background-color: var(--mm-white);
 }
 
 .password-field:has(input:disabled) {

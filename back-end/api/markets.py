@@ -116,7 +116,6 @@ markets_collection = db["markets"]
 VALID_FORM_FIELD_TYPES = {"text", "number", "select", "multi_select", "checkbox", "date", "email"}
 
 
-
 class ApplicationFormLockedError(ConflictError):
     """The application form may no longer be edited: a 409.
 
@@ -631,13 +630,14 @@ def _normalized_application_form(
     for the same reason: it is stamped by the first recorded applicant answer
     (``essential_fields.freeze_essential_options``) and any value in a payload is discarded.
     """
-    # A form with no custom fields is a form. AGENTS.md states the rule this used to contradict:
-    # "a form is its custom fields PLUS the essential questions the plan asks, and either half
-    # alone is a form". Refusing to persist a zero-field form meant a market whose intake is the
-    # essential questions - the common case - could not record anything ABOUT its form, including
-    # which questions it does not ask (E01/F06). Whether a form asks enough to open applications is
-    # FormHasFieldsGuard's decision, and it counts both halves; this is not the place for a third
-    # copy of that rule.
+    # A form with no custom fields is a form. The essential-fields node states the rule this used to
+    # contradict (docs/implementation/modules/essential-fields.md, "A form is custom fields plus
+    # asked essentials"): a form is its custom fields PLUS the essential questions the plan asks,
+    # and either half alone is a form. Refusing to persist a zero-field form meant a market whose
+    # intake is the essential questions - the common case - could not record anything ABOUT its
+    # form, including which questions it does not ask (E01/F06). Whether a form asks enough to open
+    # applications is FormHasFieldsGuard's decision, and it counts both halves; this is not the
+    # place for a third copy of that rule.
 
     # Which essential questions this market declares it does not ask (E01/F06). Unlike
     # ``essential_options`` this IS the organizer's to set, so it is validated rather than
@@ -844,6 +844,7 @@ def derive_unassigned_tables_from_rows(rows: List[MarketTableRow]) -> Dict[str, 
         ))
 
     return unassigned_tables
+
 
 def get_market(market_id: str) -> Optional[Dict[str, Any]]:
     """Get a market by id. (Deprecated - use get_market_for_user instead)"""
@@ -1116,6 +1117,7 @@ def get_market_for_user(user_email: str, market_id: str) -> Optional[Dict[str, A
     market_dict['reviewerCandidates'] = sorted(candidates)
     return market_dict
 
+
 def get_markets_by_owner_email(owner_email: str) -> List[Dict[str, Any]]:
     """Get all markets by owner. (Deprecated - use get_markets_for_user instead)"""
     # Find markets where owner_email has OWNER role
@@ -1292,6 +1294,7 @@ def get_markets_for_user(user_email: str) -> List[Dict[str, Any]]:
 
     return result
 
+
 def _convert_roles_keys_to_user_ids(roles: Dict[str, str]) -> Dict[str, str]:
     """Convert roles dict keys from email to user_id where needed."""
     result = {}
@@ -1362,26 +1365,26 @@ def create_market(market: Market, owner_email: str) -> tuple:
     roles = market_dict.get('roles', {})
     roles = _convert_roles_keys_to_user_ids(roles)
     market_dict["roles"] = roles
-    
+
     owner_count = sum(1 for role in roles.values() if role == MarketRole.OWNER.value)
     if owner_count != 1:
         # A builtin: ``create_owned_market`` sets the one owner, so this escaping is a bug, a 500.
         raise ValueError("Market must have exactly one owner in roles dict")
-    
+
     market_id = market.id
     market_dict = convert_keys_to_camel_case(market_dict)
-    
+
     refusal = market_name_refusal(market.name) or public_address_refusal(market.name)
     if refusal:
         raise BadRequestError(refusal)
-    
+
     try:
         result = markets_collection.insert_one(market_dict)
     except DuplicateKeyError as e:
         # Two creations passed the check above and raced; the unique `market_slug` index refused
         # the second. It is the same clash, so it reads the same (code review of E21).
         raise BadRequestError(_address_taken(market.name)) from e
-    
+
     if market.organization_id:
         try:
             added = OrgsApi.organizations_collection.update_one(
@@ -1397,8 +1400,9 @@ def create_market(market: Market, owner_email: str) -> tuple:
                 # than left belonging to nothing (``tombstone``).
                 markets_collection.delete_one({"id": market_id})
                 raise NotFoundError("Organization not found")
-    
+
     return result, market_id
+
 
 def _organization_default_rows(organization_id: Optional[str]) -> Dict[str, Dict[str, str]]:
     """The organization's default rows as a market of it holds them, copied (E39/F02/S01)."""

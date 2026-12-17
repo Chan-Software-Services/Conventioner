@@ -251,9 +251,10 @@ for (const size of SIZES) {
         [HERE, ['Check out']],
         [OUT, []],
       ] as const) {
-        await expect(door.row(vendor).locator('.btn'), `${vendor}'s buttons`).toHaveText([
-          ...buttons,
-        ]);
+        await expect(
+          door.row(vendor).getByTestId(/^attendance-check-(in|out)$/),
+          `${vendor}'s buttons`,
+        ).toHaveText([...buttons]);
       }
       await expect(door.action(OUT, 'undo')).toHaveCount(0);
 

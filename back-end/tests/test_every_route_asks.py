@@ -39,7 +39,6 @@ skip_without_real_dependencies()
 import app as app_module
 import api.floorplans_templates as TemplatesApi
 import api.markets as MarketsApi
-import api.organizations as OrgsApi
 import api.permissions as PermissionsApi
 import api.users as UsersApi
 import services.gridfs_service as GridfsService
@@ -55,6 +54,11 @@ ACCOUNTS = {OWNER: "user-owner", STRANGER: "user-stranger"}
 APPLICANT_SURFACE = "the applicant's own surface, whose tests hold its token checks"
 PUBLIC_MAP = "the public map"
 
+MCP_ENDPOINT = (
+    "the MCP endpoint: its bearer token is checked by the SDK's verifier, and a call without a good "
+    "one is answered 401"
+)
+
 PUBLIC = {
     ("GET", "/healthz"): "the deployment's health check",
     ("GET", "/.well-known/oauth-authorization-server"): (
@@ -68,6 +72,12 @@ PUBLIC = {
         "counted per caller"
     ),
     ("POST", "/oauth/revoke"): "an app gives a token back: it is known by the secret it holds",
+    ("GET", "/mcp"): MCP_ENDPOINT,
+    ("POST", "/mcp"): MCP_ENDPOINT,
+    ("DELETE", "/mcp"): MCP_ENDPOINT,
+    ("GET", "/.well-known/oauth-protected-resource/mcp"): (
+        "the connector's resource metadata, which a client reads to find the authorization server"
+    ),
     ("POST", "/login"): "the password sign-in",
     ("POST", "/login-otp"): "the code sign-in",
     ("POST", "/register"): "the sign-up",

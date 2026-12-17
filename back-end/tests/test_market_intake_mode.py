@@ -3,7 +3,6 @@
 Intake mode gates the public applicant surface (E03/F02). This suite covers the field itself:
 its default, its single writer, and the freeze. The gate it feeds is E03/F02/S02.
 """
-import pytest
 
 from conftest import FakeMarketsCollection, client_market, stored_market
 

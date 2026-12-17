@@ -20,14 +20,17 @@ test('a locked intake choice still says which it is', async ({
   await page.goto(marketSetupPath(seed.marketId, 'setup'));
   await expect(page.getByTestId('setup-intake-mode-frozen')).toBeVisible({ timeout: 10000 });
 
-  const cards = await page.locator('.choice-card').evaluateAll((labels) =>
-    labels.map((label) => ({
-      chosen: label.classList.contains('chosen'),
-      background: getComputedStyle(label).backgroundColor,
-      outline: getComputedStyle(label).outlineStyle,
-      weight: getComputedStyle(label.querySelector('.choice-card-label')!).fontWeight,
-    })),
-  );
+  const cards = await page
+    .getByTestId('setup-intake-mode')
+    .locator('label')
+    .evaluateAll((labels) =>
+      labels.map((label) => ({
+        chosen: label.classList.contains('chosen'),
+        background: getComputedStyle(label).backgroundColor,
+        outline: getComputedStyle(label).outlineStyle,
+        weight: getComputedStyle(label.querySelector('.choice-card-label')!).fontWeight,
+      })),
+    );
   const chosen = cards.filter((card) => card.chosen);
   const other = cards.filter((card) => !card.chosen);
   expect(chosen).toHaveLength(1);

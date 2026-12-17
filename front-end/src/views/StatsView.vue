@@ -435,7 +435,7 @@ const NOBODY: Record<string, string> = {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
 }
 
@@ -533,7 +533,7 @@ const NOBODY: Record<string, string> = {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .stats-card h3 {

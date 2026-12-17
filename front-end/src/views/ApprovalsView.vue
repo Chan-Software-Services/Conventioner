@@ -254,7 +254,7 @@ async function withdraw() {
           <p class="empty-state">No organizations yet.</p>
         </template>
         <template #row="{ item: org }">
-          <div class="org-row">
+          <div class="org-row" data-testid="approval-row">
             <div class="org-facts">
               <span class="org-name" :title="org.name" data-testid="approval-name">{{
                 org.name

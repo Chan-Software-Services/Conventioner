@@ -2,6 +2,7 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { expectWholeAddress } from './helpers/addressBreaks';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { mongoEval } from './helpers/mongo';
+import { chipLabel, optionLabel } from './helpers/pickerParts';
 import { seedApprovedVendor } from './helpers/seedApplication';
 import { SEED_MARKET_DATE } from './helpers/seeds';
 import { seedTheScreens } from './helpers/seedTheScreens';
@@ -174,8 +175,8 @@ test('a chooser of a market\'s team, its rows and chips, breaks an address only 
   await reviewers.dialog.waitFor();
   await reviewers.chooser.field.click();
 
-  const row = reviewers.chooser.option(reviewer).locator('.search-picker-option-label');
-  const chip = reviewers.chooser.chip(reviewer).locator('.search-picker-chip-label');
+  const row = optionLabel(reviewers.chooser.option(reviewer));
+  const chip = chipLabel(reviewers.chooser.chip(reviewer));
   // As the phone draws them, then in a line narrower than the address, where it must break.
   for (const words of [row, chip]) {
     await expectWholeAddress(words, reviewer);
@@ -202,9 +203,7 @@ test('"Assigned to", which offers reviewers of its own, breaks an address only b
   await all.goto(dealtMarketId, 'anyone');
   await all.assignedTo.field.click();
 
-  const row = all.assignedTo.options
-    .filter({ hasText: reviewer })
-    .locator('.search-picker-option-label');
+  const row = optionLabel(all.assignedTo.options.filter({ hasText: reviewer }));
   await expectWholeAddress(row, reviewer);
   await expectWholeAddress(row, reviewer, true);
 });
@@ -240,7 +239,7 @@ test('"Who sits here" and "Swap them with" break an address only before its "@" 
   const tables = new TablesPage(page);
   await tables.goto(marketId);
   const words = (email: string, which: 'vendor' | 'swap-target') =>
-    tables.pickerOption(which, email).locator('.search-picker-option-label');
+    optionLabel(tables.pickerOption(which, email));
 
   await page.getByTestId('tables-seat-empty').first().click();
   await tables.openPicker('vendor');

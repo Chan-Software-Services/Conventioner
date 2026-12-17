@@ -25,7 +25,6 @@ skip_without_real_dependencies()
 
 import app as app_module
 import api.markets as MarketsApi
-import api.organizations as OrgsApi
 import api.floorplans_templates as TemplatesApi
 import api.users as UsersApi
 from datatypes import MarketPhase

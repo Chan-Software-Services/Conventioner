@@ -517,8 +517,6 @@ def test_a_write_on_a_folded_organization_holds_both_places_and_moves_one_key(
     assert_one_map(stored.doc)
 
 
-
-
 # ── The history ──────────────────────────────────────────────────────────────────────────────
 
 
@@ -672,8 +670,6 @@ def test_a_place_change_by_an_owner_who_handed_the_organization_on_meanwhile_is_
 
     assert places(stored.doc)[MEMBER.id] == "member"
     assert_one_map(stored.doc)
-
-
 
 
 def test_two_transfers_judged_on_one_read_land_once(stored, recorded):

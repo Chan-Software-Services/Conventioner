@@ -54,7 +54,7 @@ onBeforeUnmount(() => observer?.disconnect());
     position: sticky;
     top: calc(var(--banner-h) + var(--market-frame-h));
     z-index: 10;
-    background: white;
+    background: var(--mm-white);
   }
 }
 </style>

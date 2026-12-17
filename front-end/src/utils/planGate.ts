@@ -8,8 +8,9 @@
  * It must NOT count custom form fields, and it must not count the applicant's name. A form is its
  * custom fields PLUS the essential questions the plan asks, and the name is asked unconditionally -
  * so counting either would make this unable to say no, silently, while still claiming otherwise.
- * That disagreement is the bug CLAUDE.md records: a market could open applications and then refuse
- * every application it received.
+ * That disagreement is the bug docs/implementation/modules/essential-fields.md records ("A form is
+ * custom fields plus asked essentials"): a market could open applications and then refuse every
+ * application it received.
  */
 import type { EssentialFormOptions } from '@/assets/types/datatypes';
 

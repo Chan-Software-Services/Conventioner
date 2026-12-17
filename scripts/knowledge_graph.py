@@ -4,11 +4,12 @@
     python scripts/knowledge_graph.py check
     python scripts/knowledge_graph.py drift --base REF [--head REF]
     python scripts/knowledge_graph.py records [PATH...] [--base REF]
+    python scripts/knowledge_graph.py trailers (--message-file FILE | --base REF [--head REF])
     python scripts/knowledge_graph.py stale [--days N]
     python scripts/knowledge_graph.py ids
 
 `docs/README.md` states the graph's contract; this script is its enforcement. One parser reads the
-tracked files, their frontmatter, links, headings and the symbols nodes describe, and the five
+tracked files, their frontmatter, links, headings and the symbols nodes describe, and the
 commands read what it built. Standard library only, Python 3.11+.
 """
 
@@ -758,6 +759,33 @@ def describes_match(value, path, spans=None, touched=None):
     return any(a <= last and b >= first for a, b in touched(file))
 
 
+def describing(repo, path):
+    """[(node path, the `describes` entries that cover `path`)], by `describes_match`: the one lookup
+    `records` and a refused trailer's advice share."""
+    found = []
+    for node_path, doc in sorted(repo.nodes.items()):
+        describes = doc.meta.get("describes", (None,))[0]
+        if not isinstance(describes, list):
+            continue
+        entries = [value for value, _ in describes if describes_match(value, path)]
+        if entries:
+            found.append((node_path, entries))
+    return found
+
+
+def names_no_node(repo, path):
+    """What a `Verified:` trailer that names no node is told, which `drift`, `trailers`, the commit-msg
+    hook and the gate's lint step all print: the trailer names the doc node's own path, so it says which
+    node describes the file a trailer named by mistake."""
+    found = describing(repo, path)
+    if not found:
+        answer = "no node describes it, so leave the trailer out"
+    else:
+        listed = ", ".join(f"{node_path} (describes {', '.join(entries)})" for node_path, entries in found)
+        answer = f"the node{'s' if len(found) > 1 else ''} that describe{'' if len(found) > 1 else 's'} it: {listed}"
+    return f"{TRAILER}: {path} names no node; a trailer names the doc node's own path, never the code file's; {answer}"
+
+
 def drift(repo, base, head):
     changed = set(repo.git("diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")) - {""}
     spans_at_head, hunks, last_changed = {}, {}, {}
@@ -810,10 +838,11 @@ def drift(repo, base, head):
     for path, line, value, hit in warnings:
         print(
             f"{path}:{line}: {hit} changed, and this node describes {value}; "
-            f're-read it, then change the node or add the trailer "Verified: {path}" to a commit'
+            f're-read it, then change the node or add the trailer "Verified: {path}" '
+            "(the node's own path, never the code file's) to a commit"
         )
     for sha, path in unnamed:
-        print(f"{sha}: {TRAILER}: {path} names no node")
+        print(f"{sha}: {names_no_node(repo, path)}")
     count = len(warnings) + len(unnamed)
     print(f"knowledge graph drift against {base}: {count} warning{'s' if count != 1 else ''}")
     return 1 if count else 0
@@ -848,18 +877,37 @@ def records(repo, paths, base):
         if path == "." or path in repo.dirs:
             print("  a directory: give a file in it")
             continue
-        found = False
-        for node_path, doc in sorted(repo.nodes.items()):
-            describes = doc.meta.get("describes", (None,))[0]
-            if not isinstance(describes, list):
-                continue
-            entries = [value for value, _ in describes if describes_match(value, path)]
-            if entries:
-                found = True
-                print(f"  {node_path}  (describes {', '.join(entries)})")
+        found = describing(repo, path)
+        for node_path, entries in found:
+            print(f"  {node_path}  (describes {', '.join(entries)})")
         if not found:
             print("  no record describes it")
     return 0
+
+
+# ── trailers ─────────────────────────────────────────────────────────────────
+
+
+def trailers(repo, message_file, base, head):
+    """Refuses each `Verified:` trailer that names no node: those of one commit message (the commit-msg
+    hook, which runs before the commit exists) or of each commit of `base..head` (the gate's lint step,
+    before the push). It is `drift`'s own refusal, said before the branch is pushed, since a pushed
+    commit is cured only by rewriting history."""
+    nodes = repo.nodes
+    if message_file:
+        parsed = repo.git("interpret-trailers", "--parse", "--no-divider", message_file)
+        named = [
+            ("", line.partition(":")[2].strip())
+            for line in parsed.splitlines()
+            if line.partition(":")[0].strip().lower() == TRAILER.lower()
+        ]
+    else:
+        in_range = set(repo.git("rev-list", f"{base}..{head}").split())
+        named = [(f"{sha}: ", path) for sha, _, paths in history(repo, head) if sha in in_range for path in paths]
+    refused = [(label, path) for label, path in named if path not in nodes]
+    for label, path in refused:
+        print(f"{label}{names_no_node(repo, path)}")
+    return 1 if refused else 0
 
 
 # ── stale ────────────────────────────────────────────────────────────────────
@@ -938,6 +986,13 @@ def main(argv=None):
     )
     records_parser.add_argument("paths", nargs="*")
     records_parser.add_argument("--base", default="origin/dev")
+    trailers_parser = commands.add_parser(
+        "trailers", help="a Verified: trailer that names no node, in a message or in the branch's commits"
+    )
+    source = trailers_parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--message-file", help="one commit message, as a commit-msg hook is given it")
+    source.add_argument("--base", help="each commit of BASE..HEAD")
+    trailers_parser.add_argument("--head", default="HEAD")
     stale_parser = commands.add_parser("stale", help="nodes last verified long ago whose code has moved since")
     stale_parser.add_argument("--days", type=int, default=60)
     commands.add_parser("ids", help="work-item ids in the code that no node's sources cover")
@@ -950,6 +1005,8 @@ def main(argv=None):
         return drift(repo, args.base, args.head)
     if args.command == "records":
         return records(repo, args.paths, args.base)
+    if args.command == "trailers":
+        return trailers(repo, args.message_file, args.base, args.head)
     if args.command == "stale":
         return stale(repo, args.days)
     return ids(repo)

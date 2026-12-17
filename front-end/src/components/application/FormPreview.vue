@@ -69,7 +69,12 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
           :aria-hidden="isLongQuestion(field) ? 'true' : undefined"
         >
           {{ field.label }}
-          <span v-if="field.required" class="preview-required">*</span>
+          <span
+            v-if="field.required"
+            class="preview-required"
+            :data-testid="`preview-${field.key}-required`"
+            >*</span
+          >
         </component>
 
         <p v-if="field.helpText" class="preview-help">{{ field.helpText }}</p>
@@ -167,7 +172,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border-radius: var(--radius-control);
   font-size: var(--text-xs);
   color: var(--mm-text-yellow-on-tint);
@@ -175,7 +180,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
 
 .preview-badge {
   background: var(--mm-yellow);
-  color: black;
+  color: var(--mm-black);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
   font-weight: 600;

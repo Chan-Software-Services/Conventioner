@@ -27,11 +27,10 @@
  * union, so the store can never read failed and old at once, as it could with a `stale` flag beside
  * the status after a failed re-read of one market and a failed arrival of the next.
  */
-import axios from 'axios';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import type { Market } from '@/assets/types/datatypes';
-import { api, onMarketChanged } from '@/utils/api';
+import { api, getApiErrorStatus, onMarketChanged } from '@/utils/api';
 import { parseMarketFromApi } from '@/utils/market';
 import { forgetLastMarket, lastMarketId, rememberLastMarket } from '@/utils/lastMarket';
 import { useServerRead, type ReadPhase } from '@/utils/useServerRead';
@@ -41,7 +40,7 @@ export type MarketStatus = ReadPhase;
 
 /** Gone, or no longer this organizer's to see: the two read identically. */
 function isMissing(err: unknown): boolean {
-  const code = axios.isAxiosError(err) ? err.response?.status : undefined;
+  const code = getApiErrorStatus(err);
   return code === 404 || code === 403;
 }
 

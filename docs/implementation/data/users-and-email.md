@@ -106,6 +106,7 @@ A read-back that finds none is the server's fault, logged and answered 500, neve
 
 Both read the body's `remember` with `flag_field`, so only JSON `true` is "Remember me" ([a request value is a string](../conventions/a-request-value-is-a-string.md#the-one-spelling)).
 The tests are [`back-end/tests/test_the_remember_cookie.py`](../../../back-end/tests/test_the_remember_cookie.py), with the boot's indexes in [`test_the_organizer_sessions_are_indexed.py`](../../../back-end/tests/test_the_organizer_sessions_are_indexed.py) and the sign-ins on a real server in [`real_mongo/test_organizer_sessions_on_the_server.py`](../../../back-end/tests/real_mongo/test_organizer_sessions_on_the_server.py).
+A connected app's tool is signed in by neither: a request loader (`a_request_loader`) signs the connection's account in for one in-process request, and only for a route the tool table lists ([the connector](../modules/the-connector.md#a-tool-is-the-apps-own-request-made-in-process)); the user loader that reads a session is `a_legacy_remembered_account`.
 A route test that signs in by writing the session with an address points the user loader at its own fake account with conftest's `sessions_load_through_get_user`.
 
 **A refused sign-in says what to do next, in three named sentences in `users.py`** (E38/F14/S02, [the sign-in's messages](../../business/flows/accounts.md#a2-sign-in-and-sign-out)).
@@ -180,6 +181,7 @@ The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the
 | `INVITATION_PER_ADDRESS`                             | `invitation:address`                         | 5 invitations to one address in 15 minutes                                                         |
 | `CONNECT_AUTHORIZE_PER_CALLER`                       | `connect:authorize:caller`                   | 60 `/oauth/authorize` from one caller in 15 minutes                                                |
 | `CONNECT_TOKEN_PER_CALLER`                           | `connect:token:caller`                       | 120 `/oauth/token` from one caller in 15 minutes                                                   |
+| `CONNECT_CALLS_PER_CONNECTION`                       | `connect:calls:connection`                   | 600 `tools/call` of one connected app's connection in 10 minutes                                   |
 
 Each of the organizer's sign-ins has its own three counts and each of its requests its own four, so one's use holds back no other.
 A connected app's request for consent has the one count, per caller, taken before its client document is fetched ([connected apps](../modules/connected-apps.md#the-authorization-request-and-its-consent)), and its exchange of a code or a refresh token has one per caller, taken before anything is read ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).

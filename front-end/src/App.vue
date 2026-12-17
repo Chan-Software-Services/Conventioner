@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import axios from 'axios';
 import { RouterView } from 'vue-router';
 import AppBar from './components/AppBar.vue';
 
@@ -8,7 +7,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { routerSettled } from '@/utils/routerReady';
 import { fitsAPhone as routeFitsAPhone } from '@/utils/fitsAPhone';
 import { endSession, keepsTheSession } from '@/utils/sessionEnded';
-import { signedInEmail } from '@/utils/signedIn';
+import { plainAxios } from '@/utils/api';
+import { rememberSignedIn, signedInEmail } from '@/utils/signedIn';
 import { siteAdmin } from '@/utils/siteAdmin';
 import ReadFailed from '@/components/ReadFailed.vue';
 import UnsavedWorkDialog from '@/components/UnsavedWorkDialog.vue';
@@ -67,7 +67,7 @@ onMounted(async () => {
   const sameSession = () => signedInEmail() === asked;
 
   try {
-    const response = await axios.get(`${hostname}/check-session`, {
+    const response = await plainAxios.get(`${hostname}/check-session`, {
       withCredentials: true,
     });
 
@@ -77,7 +77,7 @@ onMounted(async () => {
       const user_email = response.data.email;
       // Only a correction is written. This tab may not yet have heard another tab's sign-out, so an
       // answer repeating what it reads here would put back the user that sign-out took away.
-      if (user_email !== asked) localStorage.setItem('user', JSON.stringify(user_email));
+      if (user_email !== asked) rememberSignedIn(user_email);
       user.value = user_email;
       siteAdmin.value = response.data.siteAdmin === true;
     } else {
@@ -93,7 +93,7 @@ onMounted(async () => {
 
 <template>
   <div class="app-container" :class="{ 'app-public': fitsAPhone }">
-    <header>
+    <header data-testid="app-header">
       <AppBar />
     </header>
 
@@ -131,7 +131,7 @@ onMounted(async () => {
 .app-container {
   min-height: 100vh;
   min-width: 1000px;
-  background-color: white;
+  background-color: var(--mm-white);
   padding: 0;
   margin: 0;
 

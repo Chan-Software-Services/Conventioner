@@ -136,6 +136,8 @@ class RolesGivenOnAChangedMarket(MarketChanged):
 
     def body(self) -> Dict[str, Any]:
         return {**super().body(), "error": CHANGED_WHILE_GIVING}
+
+
 NO_ROLE = "Choose the role to give on the Discord card first, on the market's Tools tab."
 
 #: How long a run may ask Discord, from the route's start. The back end runs as a Vercel function

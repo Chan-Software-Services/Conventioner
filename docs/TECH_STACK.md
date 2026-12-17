@@ -87,6 +87,13 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **sentry-sdk 3.0** - Sends the back end's errors to Sentry, only when `SENTRY_DSN` is set; unset, it is never imported ([error tracking](implementation/modules/error-tracking.md))
   - Every event is built from [ADR 0049](adr/0049-what-may-be-sent-to-the-error-tracker.md)'s allowlist, with the Flask integration and the logging integration's breadcrumbs, and no integration that switches itself on
 
+### The connector
+
+- **mcp 2.3** - The official MCP Python SDK, which serves `/mcp` for an organizer's AI app ([the connector](implementation/modules/the-connector.md))
+  - Run stateless and answering JSON, with its session manager held open on a loop thread the connector starts on its first request
+  - Imported by nothing until the first request to `/mcp`, so `import app` and every other route pay nothing for it
+- **a2wsgi 1.10** - The bridge that serves the SDK's ASGI application on a Flask route, so the back end stays one WSGI app ([ADR 0054](adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md))
+
 ### Utilities
 
 - **Python's `secrets`** - Email verification and password reset links, and sign-in codes, each stored only as its hash (`back-end/account_secrets.py`)
@@ -118,6 +125,8 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Configured via `back-end/pytest.ini`
   - `tests/conftest.py` points PyMongo at a port nothing listens on, whatever database the shell's `MONGODB_*` variables name, and the tests use in-memory fakes, so no database connection is required
   - The exception is [the real-MongoDB suite](implementation/testing/real-mongo-suite.md), `tests/real_mongo/`, which runs on a MongoDB server in CI's `backend` job and skips where `REAL_MONGODB_URI` is unset
+- **ruff 0.17.7** - the back end's check-only lint, from `back-end/requirements-dev.txt`
+  - Run by `scripts/ruff_gate.py` with `back-end/ruff.toml`: [the rules and the long-line baseline](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate); it never formats or rewrites a Python file
 
 ## Frontend
 
@@ -207,6 +216,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **ESLint 10.15.0** - JavaScript/TypeScript linter
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
+  - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
   - Vue-specific linting rules from `eslint-plugin-vue` 10 (its `flat/essential` set, plus `vue/no-v-html` as an error, so no template renders raw HTML)
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.8`, the line that has upstream's hardening
@@ -214,9 +224,10 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **Prettier 3.10.1** - Code formatter, configured in `front-end/.prettierrc.json` (semicolons, single quotes, a 100-character line, trailing commas everywhere)
   - `npm run format` fixes and `npm run format:check` verifies; both cover `front-end/`, `docs/` and the Markdown files at the repository's root (`"../*.md"`) with that config, leaving out the generated `docs/schema.d.ts`, which its test compares byte for byte, the root `DESIGN.md`, which its generator writes and its check compares byte for byte, and `CHANGELOG.md`, which release-please writes (`front-end/.prettierignore`); the root glob is quoted so Prettier expands it, passing over the `CLAUDE.md` link to `AGENTS.md`, which it refuses when the shell names it; CI runs the check in `frontend-lint-and-types`, so unformatted front-end code or docs fail the build: run `npm run format` before committing
   - The one-time reformat commits, of the front end, of `docs/` and of the root Markdown, are listed in `.git-blame-ignore-revs`, which `git blame` skips once `git config blame.ignoreRevsFile .git-blame-ignore-revs` is set
-- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`
+- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`: it holds colour, radius, shadow, font size and spacing to the tokens, and with `stylelint-value-no-unknown-custom-properties` (pinned exactly, as its 7.x needs a Stylelint newer than 18) refuses a `var(--x)` that names no property
 - **@google/design.md 0.4.0** (pinned exactly; the format is alpha) - The DESIGN.md linter, whose `lint()` checks the [design contract](design-system.md#the-contract-agents-read-designmd) at the repository's root
   - `npm run design-md` writes `DESIGN.md` from `base.css` and `primitives.css`; `npm run design-md:check` fails when the committed file is not what it writes, or lints with an error or any warning but `orphaned-tokens`, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
+- **Impeccable 4.13.16** (pinned exactly, with its engine's digest, in `scripts/impeccable-detect.sh`; installed by that script, never a dependency of the app) - A deterministic detector of slop and quality rules, run report-only against the dev server by CI's `impeccable-detect` job and by hand: [Impeccable's detector](implementation/testing/impeccable-detect.md)
 - **Vue TSC 3.3.14** - TypeScript type checker for Vue
   - Type checking for Vue components
 
@@ -267,7 +278,7 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
    - Vite dev server with proxy
 
 4. **Mongo Express** - MongoDB admin UI
-   - Port: 8081
+   - `mongo-express:1.0.2`, port 8081
    - Database management interface
 
 ### Continuous Integration

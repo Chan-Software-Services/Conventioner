@@ -239,7 +239,9 @@ eachWindow('the summaries entry', (size) => {
     const find = page.getByTestId('vendors-role-report-list-find');
     const count = page.getByTestId('vendors-role-report-list-count');
     const rows = page.getByTestId('vendors-role-report-vendor');
-    const heads = page.getByTestId('vendors-role-report-group').locator('.role-report-group-head');
+    const heads = page
+      .getByTestId('vendors-role-report-group')
+      .getByTestId('vendors-role-report-group-head');
     const head = (outcome: string, whole: number) => new RegExp(`^${outcome}\\s*${whole}$`);
     const close = page.getByTestId('vendors-role-report-who-close-button');
 

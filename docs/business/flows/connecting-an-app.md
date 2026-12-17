@@ -2,6 +2,7 @@
 layer: business
 kind: flow
 describes:
+  - back-end/tests/real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py
   - back-end/tests/test_a_connection_is_made_once.py
   - back-end/tests/test_an_authorization_request.py
   - back-end/tests/test_the_connected_apps_list.py
@@ -28,12 +29,13 @@ Conventioner reads the document, checks that the address the app wants the answe
 The organizer signs in as themselves, as for every page of the app, and answers once; the app gets a code and no password.
 Nothing starts without `API_URL` set: a Conventioner without it answers the app that connected apps are not set up.
 With the answer the app trades its code, once, for an access token, and for a refresh token too when it asked for the `offline_access` scope, and is connected: it acts as the organizer, and only while the organizer's account exists and holds the login id the connection was made under.
-The organizer ends a connection by disconnecting it on [the Connected apps page](#q6-the-connected-apps-page), and every connection ends when they use Sign out everywhere, reset their password or delete their account ([accounts](accounts.md)).
+The organizer ends a connection by disconnecting it on [the Connected apps page](#q6-the-connected-apps-page), and every connection ends when they use Sign out everywhere, reset their password or delete their account ([accounts](accounts.md)); [the rule](../rules/a-connected-app-acts-as-its-organizer.md#what-ends-it) lists the other ways, such as a refresh token that is revoked or used again.
 The back end's side of it is [the connected apps module](../../implementation/modules/connected-apps.md)'s, and what it keeps is [the stored shapes](../../implementation/data/connected-apps.md)'.
 
 Covered by:
 
 - [`an-organizer-connects-an-app.spec.ts`](../../../front-end/e2e/an-organizer-connects-an-app.spec.ts), the whole of it end to end: the request, sign-in, consent reading only, the code's exchange, and the disconnect, with the app a fake one written by [`fakeClientDocument.ts`](../../../front-end/e2e/helpers/fakeClientDocument.ts) ([a fake connected app's document](../../TESTING.md#a-fake-connected-apps-document))
+- [`test_a_connected_app_sets_up_a_market_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py), an app's whole sign-in through the SDK's own client against a real server, then a market set up to Applications as the organizer, a second organizer's connection reaching nothing of the first's, and a read-only connection refused on every write tool ([how to add it in Claude and ChatGPT, and check it by hand](../../OPERATIONS.md#the-connector))
 - [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py), the code exchanged once for a connection and a refresh token used once
 - [`test_an_authorization_request.py`](../../../back-end/tests/test_an_authorization_request.py), the request as the app sends it and each way it is refused
 - [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py), the screen's reads and the one answer each request takes

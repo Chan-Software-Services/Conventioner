@@ -317,7 +317,7 @@ def test_the_primary_stack_names_its_own_images():
         "mongo:7",
         "conventioner-backend",
         "conventioner-frontend",
-        "mongo-express:latest",
+        "mongo-express:1.0.2",
     }
 
 

@@ -104,7 +104,7 @@ defineProps<{
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .fill-grid-title {
@@ -147,12 +147,12 @@ defineProps<{
   min-width: 7rem;
   text-align: left;
   padding: var(--space-1) var(--space-3) var(--space-1) 0;
-  background: white;
-  /* stylelint-disable declaration-property-value-disallowed-list -- a ground over the border spacing at each side, not elevation: the cells scroll under it unseen; a block, as the rule reports on the value's own lines, which Prettier puts one shadow to a line */
+  background: var(--mm-white);
+  /* stylelint-disable declaration-property-value-allowed-list -- a ground over the border spacing at each side, not elevation: the cells scroll under it unseen; a block, as the rule reports on the value's own lines, which Prettier puts one shadow to a line */
   box-shadow:
-    calc(-1 * var(--space-hairline)) 0 0 white,
-    var(--space-hairline) 0 0 white;
-  /* stylelint-enable declaration-property-value-disallowed-list */
+    calc(-1 * var(--space-hairline)) 0 0 var(--mm-white),
+    var(--space-hairline) 0 0 var(--mm-white);
+  /* stylelint-enable declaration-property-value-allowed-list */
 }
 
 thead .fill-grid-section {

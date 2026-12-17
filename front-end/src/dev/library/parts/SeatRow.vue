@@ -45,7 +45,7 @@ const who = () => vendorHeadline(props.email, props.names);
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background-color: white;
+  background-color: var(--mm-white);
   border-radius: var(--radius-card);
   border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);

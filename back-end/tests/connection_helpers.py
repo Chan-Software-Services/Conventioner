@@ -4,7 +4,6 @@ from datetime import timedelta
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlsplit
 
-import pytest
 
 from conftest import FakeApplicationsCollection, sessions_load_through_get_user
 
@@ -49,7 +48,7 @@ def organizer_fixture(monkeypatch, accounts):
     for held in accounts.values():
         users.documents.append({
             "id": held.id, "email": held.email, "login_id": held.login_id,
-            "email_verified": True})
+            "password": "fixture-password-hash", "email_verified": True})
     monkeypatch.setattr(UsersApi, "users_collection", users)
 
     def signed_in_as(email):

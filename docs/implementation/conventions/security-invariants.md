@@ -104,6 +104,8 @@ The image used to export `development`, so anything keyed on it read the same on
 flask-session has no `null` backend and raises on one; Flask's own interface signs the session into the cookie, the only store a serverless function has.
 Do not "fix" a `null` deployment by handing it to `Session(app)`.
 `filesystem` is served through cachelib's file cache handed to flask-session directly, since flask-session's own `filesystem` interface is deprecated.
+It is that cache with its eviction taken out: cachelib deletes the files that expire soonest once the folder holds more than 500, live sign-ins among them, so a sign-in could end because others signed in ([`test_session_storage.py`](../../../back-end/tests/test_session_storage.py) holds a session through 650 later sign-ins).
+A session on disk ends when it expires or its owner signs out; what bounds the folder is a sweep of expired files: the store's own, at most once a minute and only above 500 files, and `cleanup_sessions` in `back-end/app.py` as the back end starts.
 
 ## Secrets are read when they are asked for
 
@@ -138,6 +140,18 @@ A connected app names itself by the address of its own document, and the request
 - **The document is validated down to what a consent screen shows**: its `client_id` is the address it was fetched from, a name of 1 to 100 characters with the control and format characters dropped, 1 to 20 redirect addresses that are `https://` or loopback `http://`, no client secret method but `none`, and `authorization_code` among its grant types.
   A refusal names the rule's kind, never the document's words, and is not cached.
 - **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).
+
+## A connected app's tool signs in only in process
+
+The connector's tools act as an organizer, with the organizer's own rights, and no request from the network can sign anyone in as one ([the connector](../modules/the-connector.md), [ADR 0054](../../adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md)).
+
+- **The bearer is the app's, and a tool call is its only use.**
+  `/mcp` reads it with `store.check`, which refuses a token that is unknown, expired, revoked or held by an account whose login id has changed, then refuses one made for another resource, and a bearer is no sign-in on any other route.
+- **The sign-in is a WSGI environ key, `conventioner.connected_app`**, which a header cannot set (a header arrives as `HTTP_*`), put there only by `in_process.Asker` in the same process.
+  `a_request_loader` honours it only for a `(method, rule)` pair of a row of the tool table, so a route no tool asks answers 401 whatever the environ holds.
+- **The request carries no cookie and no `Origin`, and the answer's cookies are dropped**, so a tool's request makes no browser sign-in and the request-origin check is never asked to pass one.
+- **A write tool needs `markets:write`**, challenged with a 403 `insufficient_scope` before the SDK is reached and refused again inside the tool before its request is made, and each call is counted against its connection's limit.
+- A request is bounded by the account's own rights, since it is the app's own route that answers it; a tool never calls a service.
 
 ## The front end's half
 
@@ -206,6 +220,7 @@ When `.scratch/examples/` holds a file it read nothing from, it says so on stder
 **The hooks are installed by `core.hooksPath`**, which [`scripts/treehouse-setup.sh`](../../../scripts/treehouse-setup.sh) sets for every treehouse worktree as its first step, before any that can fail (`th-lease.sh` hands out a slot whose pre-warm failed), and a clone sets once with `git config core.hooksPath .githooks` ([STARTUP.md](../../STARTUP.md#the-git-hooks)).
 The setting is the repository's, shared by all its worktrees: a worktree on a branch older than the hooks has no [`.githooks/`](../../../.githooks/) and runs no hook at all.
 Each committed hook also runs the hook of its name in the git directory's `hooks/`, so a hook installed there is not skipped.
+[`.githooks/commit-msg`](../../../.githooks/commit-msg) is not a real-data check: it refuses a commit message whose `Verified:` trailer names no knowledge-graph node, by `scripts/knowledge_graph.py trailers`, which the gate's lint step runs too; CI's drift step refuses the same trailers ([the trailer](../../README.md#the-checks)).
 **Never skip the hooks to get past a finding** (`--no-verify`): replace the value with a fixture one, from the vocabulary in [test data](../testing/test-data.md).
 A test that needs a real-looking value composes it (`"user@" + "gmail.com"`) instead of writing it out, or the hooks refuse the test file itself.
 

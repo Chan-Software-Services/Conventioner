@@ -266,7 +266,7 @@ const menuId = `${props.testid}-${useId()}-menu`;
   flex-direction: column;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -274,7 +274,7 @@ const menuId = `${props.testid}-${useId()}-menu`;
 .row-menu-item {
   min-height: var(--target-min);
   border: none;
-  background: white;
+  background: var(--mm-white);
   padding: var(--space-2) var(--space-3);
   text-align: left;
   font-size: var(--text-sm);
@@ -323,7 +323,7 @@ const menuId = `${props.testid}-${useId()}-menu`;
 }
 
 .row-menu-item[aria-disabled='true']:hover {
-  background: white;
+  background: var(--mm-white);
 }
 
 .row-menu-tick {
@@ -335,8 +335,8 @@ const menuId = `${props.testid}-${useId()}-menu`;
   height: 13px;
   border: 1px solid var(--mm-text-muted);
   border-radius: calc(var(--radius-control) / 3);
-  background: white;
-  color: white;
+  background: var(--mm-white);
+  color: var(--mm-white);
   font-size: var(--text-xs);
 }
 

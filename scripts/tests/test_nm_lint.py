@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 BASH = shutil.which("bash")
 PINNED = "24.22.1"
 TOOLS = ("prettier", "eslint", "stylelint")
+RUFF_CALL = "uv run --no-project --quiet --with ruff==0.17.7 python {script} (in {root})"
 
 
 def git(root, *args):
@@ -49,6 +50,7 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "nm-lint.sh", root / "scripts")
+    shutil.copy(REPO / "scripts" / "knowledge_graph.py", root / "scripts")
     (root / ".nvmrc").write_text(PINNED + "\n")
     (root / "front-end" / "src").mkdir(parents=True)
     (root / "front-end" / "src" / "old.ts").write_text("export const a = 1;\n")
@@ -58,6 +60,7 @@ def repo(tmp_path):
     (root / "docs" / "old.md").write_text("# Old\n")
     (root / "back-end").mkdir()
     (root / "back-end" / "app.py").write_text("print(1)\n")
+    (root / "back-end" / "requirements-dev.in").write_text("pytest==9.0.0\nruff==0.17.7\n")
     git(root, "init", "-q", "-b", "dev")
     git(root, "add", ".")
     git(root, "commit", "-q", "--no-verify", "-m", "chore: start")
@@ -83,6 +86,13 @@ def run(tmp_path):
         fake_node(bin_dir, node_version)
         log = tmp_path / "tools.log"
         log.write_text("")
+        # The ruff gate runs through uv, which here only records how it was called.
+        executable(
+            bin_dir / "uv",
+            'echo "uv $* (in $PWD)" >>"$NM_LINT_LOG"\n'
+            '[[ -n "${FAIL_UV:-}" ]] && exit 1\n'
+            "exit 0\n",
+        )
         full_env = {
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "HOME": str(tmp_path / "home"),
@@ -112,14 +122,117 @@ def change(root, files, commit=True):
         git(root, "commit", "-q", "--no-verify", "-m", "feat: change")
 
 
-def test_a_branch_changing_no_front_end_docs_or_root_markdown_file_lints_nothing(repo, run):
-    change(repo, {"back-end/app.py": "print(2)\n", "back-end/README.md": "# Back end\n"})
+NODE = "docs/implementation/modules/app.md"
+NODE_TEXT = "---\nlayer: implementation\nkind: module\ndescribes:\n  - back-end/app.py\n---\n\n# App\n"
+
+
+def commit_with_trailer(root, path):
+    git(root, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"docs: read it\n\nVerified: {path}")
+
+
+def test_a_trailer_naming_a_code_file_fails_the_run_and_names_the_node_to_name(repo, run):
+    change(repo, {NODE: NODE_TEXT})
+    commit_with_trailer(repo, "back-end/app.py")
+
+    result, _ = run(repo)
+
+    assert result.returncode == 1
+    assert f"the node that describes it: {NODE} (describes back-end/app.py)" in result.stdout
+    assert "nm-lint: FAILED: trailers" in result.stderr
+
+
+def test_a_trailer_naming_a_node_leaves_the_run_as_it_was(repo, run):
+    change(repo, {NODE: NODE_TEXT})
+    commit_with_trailer(repo, NODE)
 
     result, log = run(repo)
 
     assert result.returncode == 0, result.stderr
-    assert "nm-lint: no changed front-end, docs or root Markdown file to lint" in result.stdout
+    assert "no changed front-end, docs, root Markdown or back-end Python file to lint" not in result.stdout
+    assert len(log) == 1  # the docs file: prettier
+
+
+def test_a_bad_trailer_fails_the_run_after_the_tools_have_run(repo, run):
+    change(repo, {"front-end/src/new.ts": "export const b = 2;\n"})
+    commit_with_trailer(repo, "front-end/src/new.ts")
+
+    result, log = run(repo)
+
+    assert result.returncode == 1
+    assert any(line.startswith("prettier ") for line in log)
+    assert "nm-lint: FAILED: trailers" in result.stderr
+
+
+def test_a_branch_changing_nothing_it_lints_lints_nothing(repo, run):
+    change(repo, {"back-end/README.md": "# Back end\n", "back-end/data.json": "{}\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        "nm-lint: no changed front-end, docs, root Markdown or back-end Python file to lint"
+        in result.stdout
+    )
     assert log == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "back-end/app.py",
+        "back-end/api/markets.py",
+        "back-end/ruff.toml",
+        "back-end/ruff-e501-baseline.json",
+        "scripts/ruff_gate.py",
+    ],
+)
+def test_a_changed_back_end_python_file_or_ruff_file_runs_the_ruff_gate_on_the_pinned_ruff(
+    repo, run, path
+):
+    change(repo, {path: "x = 2\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert log == [RUFF_CALL.format(script=repo / "scripts" / "ruff_gate.py", root=repo)]
+    assert "nm-lint: OK" in result.stdout
+
+
+def test_a_branch_changing_only_the_ruff_pin_runs_the_ruff_gate(repo, run):
+    change(repo, {"back-end/requirements-dev.in": "pytest==9.0.0\nruff==0.17.7\nhypothesis==6.0.0\n"})
+
+    result, log = run(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert log == [RUFF_CALL.format(script=repo / "scripts" / "ruff_gate.py", root=repo)]
+
+
+def test_the_ruff_gate_runs_beside_the_front_end_tools_and_each_failure_fails_the_run(repo, run):
+    change(repo, {"back-end/app.py": "x = 2\n", "docs/old.md": "# Changed\n"})
+
+    result, log = run(repo, env={"FAIL_UV": "1"})
+
+    assert result.returncode == 1
+    assert "nm-lint: FAILED: ruff" in result.stderr
+    assert [line.split()[0] for line in log] == ["uv", "prettier"]
+
+
+def test_a_branch_changing_only_front_end_files_does_not_run_the_ruff_gate(repo, run):
+    change(repo, {"front-end/src/a.ts": "export const b = 2;\n"})
+
+    _, log = run(repo)
+
+    assert not any(line.startswith("uv ") for line in log)
+
+
+def test_a_dev_requirements_file_that_pins_no_ruff_fails_the_ruff_gate_loud(repo, run):
+    (repo / "back-end" / "requirements-dev.in").write_text("pytest==9.0.0\n")
+    change(repo, {"back-end/app.py": "x = 2\n"})
+
+    result, _ = run(repo)
+
+    assert result.returncode == 1
+    assert "back-end/requirements-dev.in pins no ruff" in result.stderr
 
 
 def test_each_tool_checks_only_the_changed_files_it_reads(repo, run):
@@ -142,6 +255,7 @@ def test_each_tool_checks_only_the_changed_files_it_reads(repo, run):
     assert result.returncode == 0, result.stderr
     front_end = repo / "front-end"
     assert log == [
+        RUFF_CALL.format(script=repo / "scripts" / "ruff_gate.py", root=repo),
         "prettier --config .prettierrc.json --check --ignore-unknown "
         f"../docs/old.md e2e/d.spec.ts public/e.png src/a.ts src/b.vue src/c.css (in {front_end})",
         f"eslint --max-warnings 0 --no-warn-ignored e2e/d.spec.ts src/a.ts src/b.vue (in {front_end})",
@@ -215,7 +329,8 @@ def test_prepare_installs_the_locked_dependencies_from_the_cache(repo, run):
     assert result.returncode == 0, result.stderr
     assert log == [
         "npm ci --engine-strict --prefer-offline --no-audit --no-fund "
-        f"(in {repo / 'front-end'})"
+        f"(in {repo / 'front-end'})",
+        f"uv run --no-project --quiet --with ruff==0.17.7 python -m ruff --version (in {repo / 'front-end'})",
     ]
 
 
@@ -228,7 +343,8 @@ def test_a_node_off_the_pin_is_replaced_by_nvms_pinned_one(repo, run, tmp_path):
     assert f"nm-lint: Node on PATH is v22.1.0; using nvm's v{PINNED}" in result.stdout
     assert log == [
         "nvm-npm ci --engine-strict --prefer-offline --no-audit --no-fund "
-        f"(in {repo / 'front-end'})"
+        f"(in {repo / 'front-end'})",
+        f"uv run --no-project --quiet --with ruff==0.17.7 python -m ruff --version (in {repo / 'front-end'})",
     ]
 
 

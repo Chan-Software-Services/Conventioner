@@ -195,7 +195,8 @@ def check(access_token: Any) -> Optional[Dict[str, Any]]:
     """The connection an access token speaks for, or None: unknown, expired, not an access token, or
     its connection is not live.
 
-    ``{"connection_id", "user_id", "client_id", "scopes"}``, the scopes being the token's own.
+    ``{"connection_id", "user_id", "client_id", "client_name", "resource", "scopes"}``, the scopes
+    being the token's own.
     Writes ``last_used_at`` at most once an hour.
     """
     if not isinstance(access_token, str) or not access_token:
@@ -214,7 +215,8 @@ def check(access_token: Any) -> Optional[Dict[str, Any]]:
         {"$set": {"last_used_at": at}})
     return {
         "connection_id": connection["_id"], "user_id": connection["user_id"],
-        "client_id": connection["client_id"], "scopes": list(token["scopes"]),
+        "client_id": connection["client_id"], "client_name": connection["client_name"],
+        "resource": connection["resource"], "scopes": list(token["scopes"]),
     }
 
 
@@ -271,9 +273,16 @@ def rotate(
         raise Refused("invalid_grant", INVALID_REFRESH)
     access = _issue(connection["_id"], ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)
     refresh = _issue(connection["_id"], REFRESH, token["scopes"], config.REFRESH_TOKEN_LIFETIME)
-    connections_collection.update_one(
+    extended = connections_collection.update_one(
         {"_id": connection["_id"]},
         {"$set": {"refresh_expires_at": now() + config.REFRESH_TOKEN_LIFETIME}})
+    if extended.matched_count == 0:
+        # The connection ended while the pair was issued (the replay of this very token, a
+        # disconnect), and the delete of its tokens may have run between the two inserts, leaving
+        # one of them. Delete this pair too, so it is whole or gone, never half: had the connection
+        # still been there after both inserts, whatever ends it ends it before it deletes tokens,
+        # so that delete would come after both.
+        tokens_collection.delete_many({"_id": {"$in": [_hash(access), _hash(refresh)]}})
     return _answer(access, scopes, refresh)
 
 

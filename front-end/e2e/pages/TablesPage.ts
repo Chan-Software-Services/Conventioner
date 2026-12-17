@@ -58,7 +58,7 @@ export class TablesPage {
     this.sectionFilterChip = page.getByTestId('tables-filter-chip-section');
     this.choiceFilterChip = page.getByTestId('tables-filter-chip-choice');
     this.clearAllFilterButton = page.getByTestId('tables-filter-chip-clear-all');
-    this.tableRows = page.locator('.table-row');
+    this.tableRows = page.getByTestId('tables-table-row');
     this.dialog = page.getByTestId('placement-dialog-window');
     this.dialogWarning = page.getByTestId('placement-dialog-warning');
     this.dialogError = page.getByTestId('placement-dialog-error');

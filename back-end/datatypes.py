@@ -4,7 +4,7 @@ import re
 import unicodedata
 import uuid
 from enum import Enum
-from typing import List, Literal, Optional, Union, Dict, Any, Tuple
+from typing import List, Literal, Optional, Dict, Any, Tuple
 from pydantic import (
     BaseModel, ConfigDict, Field, PrivateAttr, computed_field, field_validator, model_validator,
 )
@@ -211,6 +211,7 @@ class ThemeObject(BaseModel):
     secondary_color: str
     logo_url: Optional[str] = None
 
+
 # The three seats a row may be assigned as, in one spelling for the solver, its check and the
 # placement routes. A table holds two seats, and a placement therefore always names a side:
 # "the vendor at Front Row 1" is not an address anyone can stand at.
@@ -218,6 +219,7 @@ FULL_TABLE = "Full Table"
 HALF_TABLE_LEFT = "Half Table (Left)"
 HALF_TABLE_RIGHT = "Half Table (Right)"
 TABLE_CHOICES = (FULL_TABLE, HALF_TABLE_LEFT, HALF_TABLE_RIGHT)
+
 
 class VendorAssignmentResult(BaseModel):
     """One vendor in one seat on one date - the whole of what a placement is.
@@ -258,6 +260,7 @@ class MarketTableRow(BaseModel):
     table_choice: str
     table_code: str
     tier: str
+
 
 # An organizer need not enumerate every answer: whatever they leave out sorts where this token
 # sits, and last when they did not place it at all.

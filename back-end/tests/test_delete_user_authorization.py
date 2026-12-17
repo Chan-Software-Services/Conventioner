@@ -32,7 +32,6 @@ skip_without_real_dependencies()
 import app as app_module
 import api.users as UsersApi
 import api.markets as MarketsApi
-import api.organizations as OrgsApi
 
 
 VICTIM = "victim@example.com"

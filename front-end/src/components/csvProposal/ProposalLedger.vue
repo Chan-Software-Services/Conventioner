@@ -439,7 +439,7 @@ function onSettle(kind: string, value: string, choice: string) {
                       />
                       <!-- One run of text, so the count follows the option's last word (bug 43): as
                            two flex items, a long option took the line and pushed it to the far edge. -->
-                      <span class="option-text"
+                      <span class="option-text" data-testid="proposal-option-text"
                         >{{ option.value }}
                         <span class="muted">{{ optionNote(option) }}</span></span
                       >
@@ -693,7 +693,7 @@ function onSettle(kind: string, value: string, choice: string) {
   padding: var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 .rail h2 {

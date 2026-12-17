@@ -643,7 +643,7 @@ function onFocus(): void {
         class="chip chip--neutral search-picker-chip"
         :data-testid="`${testid}-chip`"
       >
-        <span class="search-picker-chip-label"
+        <span class="search-picker-chip-label" :data-testid="`${testid}-chip-label`"
           ><EmailAddress v-if="chip.address" :words="chip.words" /><template v-else>{{
             chip.words
           }}</template></span
@@ -712,7 +712,12 @@ function onFocus(): void {
             class="search-picker-group"
             :data-testid="group.testid"
           >
-            <div v-if="group.label" :id="`${id}-group-${g}`" class="search-picker-group-label">
+            <div
+              v-if="group.label"
+              :id="`${id}-group-${g}`"
+              class="search-picker-group-label"
+              :data-testid="`${testid}-group-label`"
+            >
               {{ group.label }}
             </div>
             <div
@@ -729,6 +734,7 @@ function onFocus(): void {
               :aria-selected="isChosen(option) ? 'true' : 'false'"
               :aria-disabled="option.disabled ? 'true' : undefined"
               :data-value="option.value"
+              :data-active="active === groupStarts[g]! + o ? 'true' : undefined"
               :data-testid="`${testid}-option`"
               @click="choose(option)"
               @mousemove="option.disabled || pointAt(groupStarts[g]! + o)"
@@ -738,7 +744,7 @@ function onFocus(): void {
                 class="search-picker-option-tick"
                 :data-testid="`${testid}-option-tick`"
               />
-              <span class="search-picker-option-label"
+              <span class="search-picker-option-label" :data-testid="`${testid}-option-label`"
                 ><EmailAddress v-if="option.address" :words="option.label" /><template v-else>{{
                   option.label
                 }}</template></span
@@ -845,7 +851,7 @@ function onFocus(): void {
   overflow: hidden;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .search-picker--list-over {

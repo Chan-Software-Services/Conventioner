@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 floorplans_save_bp = Blueprint("floorplans_save", __name__)
 
+
 def _empty_plan() -> SetupObject:
     """The plan Market Setup starts from (``MarketSetupView.vue``), and so the one a floorplan
     saved to a market whose plan was never saved starts from too."""

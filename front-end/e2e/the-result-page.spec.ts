@@ -48,7 +48,6 @@ test.describe('The Assignments page', () => {
     await expect(page.getByTestId('market-history')).toHaveCount(0);
     await expect(page.getByTestId('result-history-button')).toBeVisible();
     // Retired with the old results page.
-    await expect(page.locator('.assignment-results')).toHaveCount(0);
     await expect(page.getByTestId('assignment-results-view-tables-button')).toHaveCount(0);
 
     const before = await assigned.textContent();

@@ -4,7 +4,6 @@ The finding this answers: a walk produced five approved applications, three plac
 twenty-four table-slots free and two vendors unplaced, with no explanation of the contradiction
 anywhere on screen. Both had asked for a tier the market has no sections at.
 """
-import pytest
 
 from assignment.vendor_input import SolverVendor
 from datatypes import (

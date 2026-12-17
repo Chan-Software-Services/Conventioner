@@ -518,7 +518,7 @@ const nobodyShown = computed(() => {
 }
 
 .payments-toolbar {
-  background-color: white;
+  background-color: var(--mm-white);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -624,7 +624,7 @@ const nobodyShown = computed(() => {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -737,7 +737,7 @@ const nobodyShown = computed(() => {
 }
 
 .payments-row--open .chip {
-  background: white;
+  background: var(--mm-white);
 }
 
 .payments-row--open :deep(.vendor-identity-email) {

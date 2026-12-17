@@ -1023,7 +1023,7 @@ watch(marketId, () => {
           <p class="import-help">
             Every column, in file order. Leave a column unmapped to ignore it.
           </p>
-          <table class="ledger-table">
+          <table class="ledger-table" data-testid="import-ledger-table">
             <thead>
               <tr>
                 <th>CSV column</th>
@@ -1040,9 +1040,12 @@ watch(marketId, () => {
                 <template v-if="row.kind === 'group'">
                   <tr class="ledger-group-row" data-testid="import-group-row">
                     <td class="ledger-header">
-                      <span class="ledger-header-text" :title="oneLine(row.group.stem)">{{
-                        oneLine(row.group.stem)
-                      }}</span>
+                      <span
+                        class="ledger-header-text"
+                        data-testid="import-ledger-header-text"
+                        :title="oneLine(row.group.stem)"
+                        >{{ oneLine(row.group.stem) }}</span
+                      >
                       <span
                         v-if="isRestored(groupTarget[row.group.stem])"
                         class="ledger-badge"
@@ -1122,9 +1125,12 @@ watch(marketId, () => {
                   <td class="ledger-header">
                     <!-- Two lines at most, as the proposal shows the same headings (bug 43): one
                          export's terms-and-conditions question ran to twenty. -->
-                    <span class="ledger-header-text" :title="oneLine(headers[row.index] ?? '')">{{
-                      oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})`
-                    }}</span>
+                    <span
+                      class="ledger-header-text"
+                      data-testid="import-ledger-header-text"
+                      :title="oneLine(headers[row.index] ?? '')"
+                      >{{ oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})` }}</span
+                    >
                     <span
                       v-if="isRestored(columnTarget[row.index])"
                       class="ledger-badge"
@@ -1741,7 +1747,7 @@ watch(marketId, () => {
 }
 
 .ledger-group-row {
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 .ledger-shape {
@@ -1773,9 +1779,9 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-control);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1792,7 +1798,7 @@ watch(marketId, () => {
 
 /* On a grid row's own tint the chip's ground would vanish. */
 .ledger-group-row .ledger-badge {
-  background: white;
+  background: var(--mm-white);
 }
 
 .ledger-badge.new {
@@ -1820,7 +1826,7 @@ watch(marketId, () => {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   font-size: var(--text-xs);
   max-width: 42ch;
 }
@@ -1886,7 +1892,7 @@ watch(marketId, () => {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--mm-green);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1903,7 +1909,7 @@ watch(marketId, () => {
 }
 
 .rail-unasked-how {
-  color: rgba(39, 35, 35, 0.66);
+  color: color-mix(in srgb, var(--mm-black) 66%, transparent);
 }
 
 .rail-warning {
@@ -1968,7 +1974,7 @@ watch(marketId, () => {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .preview-mapping span {
@@ -1977,7 +1983,7 @@ watch(marketId, () => {
 
 .import-note.warn {
   border-color: var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   color: var(--mm-text-yellow);
 }
 
@@ -2035,14 +2041,14 @@ watch(marketId, () => {
   font-size: var(--text-sm);
   cursor: pointer;
   border: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 .button-primary {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 .button-primary:disabled,

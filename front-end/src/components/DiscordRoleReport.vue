@@ -113,7 +113,7 @@ const finds = computed(() => (rows.value.length > LIST_FIND_FROM ? findsRow : un
               class="role-report-group"
               data-testid="vendors-role-report-group"
             >
-              <p class="role-report-group-head">
+              <p class="role-report-group-head" data-testid="vendors-role-report-group-head">
                 <span :class="roleOutcomeChip(group.outcome)">{{
                   roleOutcomeLabel(group.outcome)
                 }}</span>
@@ -158,7 +158,7 @@ const finds = computed(() => (rows.value.length > LIST_FIND_FROM ? findsRow : un
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
 }
 
 /* The title, the counts and the button: one line that wraps on a phone. */

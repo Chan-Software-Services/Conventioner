@@ -228,7 +228,7 @@ const fieldCount = computed(() => fields.value.length);
       data-testid="form-builder-field-list"
     >
       <template #item="{ element, index }">
-        <div class="field-item">
+        <div class="field-item" data-testid="form-builder-field-item">
           <div v-if="!readonly" class="drag-handle" data-testid="form-builder-drag-handle">
             <IconClickDrag class="drag-handle__icon" />
           </div>
@@ -317,7 +317,7 @@ const fieldCount = computed(() => fields.value.length);
   min-height: var(--control-height);
   gap: var(--space-1);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border: none;
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-4);
@@ -367,7 +367,7 @@ const fieldCount = computed(() => fields.value.length);
   padding: var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .field-card-header {
@@ -404,7 +404,7 @@ const fieldCount = computed(() => fields.value.length);
 .required-badge {
   font-size: var(--text-xs);
   background: var(--mm-red);
-  color: white;
+  color: var(--mm-white);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
 }
@@ -421,7 +421,7 @@ const fieldCount = computed(() => fields.value.length);
 
 .remove-btn:hover {
   background: var(--mm-red);
-  color: white;
+  color: var(--mm-white);
 }
 
 .drag-ghost {

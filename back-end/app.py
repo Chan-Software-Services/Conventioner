@@ -12,6 +12,8 @@ import connected_apps.client_documents as ClientDocuments
 import connected_apps.config as ConnectedAppsConfig
 import connected_apps.store as ConnectedAppStore
 import connected_apps.consent as ConnectedAppConsent
+import connected_apps.in_process as ConnectedAppsInProcess
+import connected_apps.tools as ConnectedAppTools
 from connected_apps.routes import connected_apps_bp
 import api.organizations as OrgsApi
 import api.site_admin_organizations as SiteAdminOrganizations
@@ -65,7 +67,7 @@ from flask_login import (
 )
 from flask_login.utils import _create_identifier as flask_logins_identifier
 from flask_bcrypt import Bcrypt
-from datatypes import ApplicationStatus, Market, MarketPerson, MarketPhase, MarketRole, Organization, VerdictGiver
+from datatypes import ApplicationStatus, MarketPerson, MarketPhase, MarketRole, Organization
 from assignment.utils import convert_keys_to_camel_case, convert_keys_to_snake_case
 from market_documents import (
     MarketKeyMigrationError,
@@ -77,7 +79,6 @@ from lookup_indexes import ensure_lookup_indexes
 import market_deletion as MarketDeletion
 from tombstone import live
 from unique_indexes import UniqueIndexError
-import json
 import os
 import glob
 import time
@@ -686,6 +687,7 @@ app.register_blueprint(floorplans_placement_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_templates_bp, url_prefix="/floorplans")
 app.register_blueprint(floorplans_save_bp, url_prefix="/floorplans")
 app.register_blueprint(connected_apps_bp)
+ConnectedAppsInProcess.bind(app)
 
 
 # The health check's own bound on its ping, the same as every client's server selection.
@@ -727,57 +729,86 @@ def healthz() -> Response:
 # users
 
 @login_manager.user_loader
-def get_user(sign_in: str) -> Any:
+def a_legacy_remembered_account(sign_in: str) -> Any:
     return UsersApi.signed_in_account(sign_in)
 
+
+@login_manager.request_loader
+def a_request_loader(flask_request) -> Any:
+    """The account a connected app's tool acts as, for an in-process request alone.
+
+    Flask-Login asks it only when a request has no session and no remember cookie, which is what an
+    in-process request is. The connection is in a WSGI environ key only this process can set
+    (``connected_apps.in_process``), and is honoured only for a ``(method, rule)`` some row of the tool
+    table lists, so a route outside the table answers 401 whatever is in the environ.
+    """
+    connection = flask_request.environ.get(ConnectedAppsInProcess.CONNECTED_APP_KEY)
+    if connection is None or flask_request.url_rule is None:
+        return None
+    if (flask_request.method, flask_request.url_rule.rule) not in ConnectedAppTools.the_routes_a_tool_may_ask():
+        return None
+    History.connected_app.set({
+        "app": connection["client_name"], "connection": connection["connection_id"]})
+    return UsersApi.get_user_by_id(connection["user_id"])
 
 
 @app.route('/login', methods=['POST'])
 def login() -> Response:
     return UsersApi.login(bcrypt, login_user)
 
+
 @app.route('/logout', methods=['POST'])
 @login_required
 def logout() -> Response:
     return UsersApi.logout(logout_user)
+
 
 @app.route('/logout-everywhere', methods=['POST'])
 @login_required
 def logout_everywhere() -> Response:
     return UsersApi.logout_everywhere(current_user, logout_user)
 
+
 @app.route('/check-session', methods=['GET'])
 @login_required
 def check_session() -> Response:
     return UsersApi.check_session(current_user)
 
+
 @app.route('/register', methods=['POST'])
 def register() -> Response:
     return UsersApi.register_user_with_captcha(bcrypt)
+
 
 @app.route('/verify-email', methods=['POST'])
 def verify_email() -> Response:
     return UsersApi.verify_email()
 
+
 @app.route('/resend-verification', methods=['POST'])
 def resend_verification() -> Response:
     return UsersApi.resend_verification_email()
+
 
 @app.route('/request-password-reset', methods=['POST'])
 def request_password_reset() -> Response:
     return UsersApi.request_password_reset()
 
+
 @app.route('/reset-password', methods=['POST'])
 def reset_password() -> Response:
     return UsersApi.reset_password(bcrypt)
+
 
 @app.route('/request-otp', methods=['POST'])
 def request_otp() -> Response:
     return UsersApi.request_otp()
 
+
 @app.route('/login-otp', methods=['POST'])
 def login_otp() -> Response:
     return UsersApi.login_with_otp(login_user)
+
 
 @app.route('/delete-user', methods=['POST'])
 @login_required
@@ -796,12 +827,14 @@ def delete_user() -> Response:
 
 # organizations
 
+
 @app.route('/organizations', methods=['GET'])
 @login_required
 def get_organizations() -> Response:
     """Get all organizations for the current user."""
     organizations = OrgsApi.get_organizations_for_user(authenticated_email())
     return jsonify({"organizations": organizations}), 200
+
 
 @app.route('/site-admin/organizations', methods=['GET'])
 @login_required
@@ -810,11 +843,13 @@ def site_admin_organizations() -> Response:
     return jsonify({
         "organizations": SiteAdminOrganizations.list_organizations(authenticated_email())}), 200
 
+
 @app.route('/site-admin/organizations/<org_id>/approval', methods=['PUT'])
 @login_required
 def approve_organization(org_id: str) -> Response:
     """Approve an organization to create markets; its row, a repeat answering alike."""
     return jsonify(SiteAdminOrganizations.approve(authenticated_email(), org_id)), 200
+
 
 @app.route('/site-admin/organizations/<org_id>/approval', methods=['DELETE'])
 @login_required
@@ -822,17 +857,20 @@ def revoke_organization_approval(org_id: str) -> Response:
     """Take an organization's approval: it creates no more markets, and keeps those it has."""
     return jsonify(SiteAdminOrganizations.revoke(authenticated_email(), org_id)), 200
 
+
 @app.route('/site-admin/approval-links', methods=['POST'])
 @login_required
 def make_approval_link() -> Response:
     """Make a one-time link that approves an organization; its address is served this once."""
     return jsonify({"link": ApprovalLinks.make(authenticated_email())}), 201
 
+
 @app.route('/site-admin/approval-links', methods=['GET'])
 @login_required
 def list_approval_links() -> Response:
     """The links waiting to be used, newest first, with no token."""
     return jsonify({"links": ApprovalLinks.list_waiting(authenticated_email())}), 200
+
 
 @app.route('/site-admin/approval-links/<link_id>', methods=['DELETE'])
 @login_required
@@ -841,12 +879,14 @@ def withdraw_approval_link(link_id: str) -> Response:
     ApprovalLinks.withdraw(authenticated_email(), link_id)
     return jsonify({"message": "Approval link withdrawn"}), 200
 
+
 @app.route('/approval-links/read', methods=['POST'])
 @login_required
 def read_approval_link() -> Response:
     """The caller's organizations an approval link may approve; the link is not used."""
     data = json_object(required=True)
     return jsonify(ApprovalLinks.read(string_field(data, 'token'), authenticated_email())), 200
+
 
 @app.route('/approval-links/redeem', methods=['POST'])
 @login_required
@@ -857,6 +897,7 @@ def redeem_approval_link() -> Response:
         string_field(data, 'token'), authenticated_email(),
         organization_id=string_field(data, 'organizationId'),
         organization_name=string_field(data, 'organizationName'))), 200
+
 
 @app.route('/organizations', methods=['POST'])
 @login_required
@@ -874,11 +915,13 @@ def create_organization() -> Response:
         "organization_id": org_id
     }), 201
 
+
 @app.route('/organizations/<org_id>', methods=['GET'])
 @login_required
 def get_organization(org_id: str) -> Response:
     """Get an organization by id, for its owner, admins and members only."""
     return jsonify({"organization": OrgsApi.read_organization(org_id, authenticated_email())}), 200
+
 
 @app.route('/organizations/<org_id>', methods=['PUT'])
 @login_required
@@ -896,6 +939,7 @@ def update_organization(org_id: str) -> Response:
         "modified_count": result.modified_count
     }), 200
 
+
 @app.route('/organizations/<org_id>/history', methods=['GET'])
 @login_required
 def get_organization_history(org_id: str) -> Response:
@@ -904,6 +948,7 @@ def get_organization_history(org_id: str) -> Response:
     Its owner, admins and members read it. ``?before=`` is the cursor the last page answered with.
     """
     return jsonify(OrgsApi.get_history(org_id, authenticated_email(), request.args.get("before"))), 200
+
 
 @app.route('/organizations/<org_id>/default-permissions/<action_id>', methods=['PUT'])
 @login_required
@@ -917,6 +962,7 @@ def set_organization_default_permission(org_id: str, action_id: str) -> Response
     table = OrgsApi.set_default_permission(org_id, action_id, data.get("role"), authenticated_email())
     return jsonify({"permissionTable": table}), 200
 
+
 @app.route('/organizations/<org_id>/default-permissions/<action_id>', methods=['DELETE'])
 @login_required
 def reset_organization_default_permission(org_id: str, action_id: str) -> Response:
@@ -924,6 +970,7 @@ def reset_organization_default_permission(org_id: str, action_id: str) -> Respon
     admin (E39/F02/S01). Recorded in the organization's history. Answers the default table."""
     table = OrgsApi.reset_default_permission(org_id, action_id, authenticated_email())
     return jsonify({"permissionTable": table}), 200
+
 
 @app.route('/organizations/<org_id>/default-permissions', methods=['DELETE'])
 @login_required
@@ -933,6 +980,7 @@ def reset_organization_default_permissions(org_id: str) -> Response:
     table = OrgsApi.reset_default_permissions(org_id, authenticated_email())
     return jsonify({"permissionTable": table}), 200
 
+
 @app.route('/organizations/<org_id>/default-permission-history', methods=['GET'])
 @login_required
 def get_organization_default_permission_history(org_id: str) -> Response:
@@ -940,6 +988,7 @@ def get_organization_default_permission_history(org_id: str) -> Response:
     and members read it."""
     entries = OrgsApi.get_default_permission_history(org_id, authenticated_email())
     return jsonify({"entries": entries}), 200
+
 
 @app.route('/organizations/<org_id>/deletion-preview', methods=['GET'])
 @login_required
@@ -968,12 +1017,14 @@ def delete_organization(org_id: str) -> Response:
         return jsonify({"error": "Organization not found"}), 404
     return jsonify({"message": "Organization deleted successfully"}), 200
 
+
 @app.route('/organizations/<org_id>/users/<user_id>', methods=['DELETE'])
 @login_required
 def remove_org_user(org_id: str, user_id: str) -> Response:
     """Remove a user from an organization."""
     OrgsApi.remove_org_user(org_id, user_id, authenticated_email())
     return jsonify({"message": "User removed successfully"}), 200
+
 
 @app.route('/organizations/<org_id>/users/<user_id>', methods=['PUT'])
 @login_required
@@ -983,6 +1034,7 @@ def change_org_place(org_id: str, user_id: str) -> Response:
     data = json_object(required=True)
     OrgsApi.change_org_place(org_id, user_id, string_field(data, 'place'), authenticated_email())
     return jsonify({"message": "Place changed"}), 200
+
 
 @app.route('/organizations/<org_id>/transfer', methods=['POST'])
 @login_required
@@ -1000,9 +1052,11 @@ def transfer_org_ownership(org_id: str) -> Response:
 
 # Market role management
 
+
 def _named_market_role(name: str) -> Optional[MarketRole]:
     """The market role a request names, in any case, or None when it names none."""
     return next((role for role in MarketRole if role.value == name.lower()), None)
+
 
 #: Said of an invitation that names no address or no role, or names either as anything but text.
 EMAIL_AND_ROLE_REQUIRED = "email and role required"
@@ -1047,6 +1101,7 @@ def invite_to_market(market_id: str) -> Response:
         return sign_in_limits.too_many(refused.retry_after, Invitations.TOO_MANY, key="error")
     return jsonify({"invitation": invitation, "emailed": emailed}), 200
 
+
 @app.route('/markets/<market_id>/invitations', methods=['GET'])
 @login_required
 def get_market_invitations(market_id: str) -> Response:
@@ -1055,12 +1110,14 @@ def get_market_invitations(market_id: str) -> Response:
         "invitations": MarketsApi.market_invitations(market_id, authenticated_email()),
     }), 200
 
+
 @app.route('/markets/<market_id>/invitations/<invitation_id>', methods=['DELETE'])
 @login_required
 def withdraw_market_invitation(market_id: str, invitation_id: str) -> Response:
     """Withdraw a waiting invitation, as whoever may give its role."""
     MarketsApi.withdraw_market_invitation(market_id, invitation_id, authenticated_email())
     return jsonify({"message": "Invitation withdrawn"}), 200
+
 
 #: Said of an invitation to an organization that names no address or no place, or names either as
 #: anything but text.
@@ -1092,6 +1149,7 @@ def invite_to_organization(org_id: str) -> Response:
         return sign_in_limits.too_many(refused.retry_after, Invitations.TOO_MANY, key="error")
     return jsonify({"invitation": invitation, "emailed": emailed}), 200
 
+
 @app.route('/organizations/<org_id>/invitations', methods=['GET'])
 @login_required
 def get_organization_invitations(org_id: str) -> Response:
@@ -1099,6 +1157,7 @@ def get_organization_invitations(org_id: str) -> Response:
     return jsonify({
         "invitations": OrgsApi.organization_invitations(org_id, authenticated_email()),
     }), 200
+
 
 @app.route('/organizations/<org_id>/invitations/<invitation_id>', methods=['DELETE'])
 @login_required
@@ -1109,17 +1168,20 @@ def withdraw_organization_invitation(org_id: str, invitation_id: str) -> Respons
 
 # The invitee's side (T538): the invitations waiting for the signed-in address, and their answers.
 
+
 @app.route('/invitations', methods=['GET'])
 @login_required
 def get_my_invitations() -> Response:
     """Every invitation waiting for the signed-in address, newest first."""
     return jsonify({"invitations": InviteesApi.waiting(authenticated_email())}), 200
 
+
 @app.route('/invitations/<invitation_id>/accept', methods=['POST'])
 @login_required
 def accept_invitation(invitation_id: str) -> Response:
     """Accept an invitation sent to the signed-in address, judged again as its inviter's act."""
     return jsonify({"accepted": InviteesApi.accept(invitation_id, authenticated_email())}), 200
+
 
 @app.route('/invitations/<invitation_id>/decline', methods=['POST'])
 @login_required
@@ -1128,12 +1190,14 @@ def decline_invitation(invitation_id: str) -> Response:
     InviteesApi.decline(invitation_id, authenticated_email())
     return jsonify({"message": "Invitation declined"}), 200
 
+
 @app.route('/markets/<market_id>/roles/<user_id>', methods=['DELETE'])
 @login_required
 def remove_market_role(market_id: str, user_id: str) -> Response:
     """Remove a user role from a market."""
     MarketsApi.remove_market_role(market_id, user_id, authenticated_email())
     return jsonify({"message": "Role removed successfully"}), 200
+
 
 @app.route('/markets/<market_id>/roles/<user_id>', methods=['PUT'])
 @login_required
@@ -1153,8 +1217,10 @@ def update_market_role(market_id: str, user_id: str) -> Response:
         return jsonify({"error": "Failed to update role"}), 400
     return jsonify({"message": "Role updated successfully"}), 200
 
+
 #: Said of a transfer of ownership that names no one to transfer it to.
 CHOOSE_WHO_TO_TRANSFER_TO = "Choose who to transfer ownership to."
+
 
 @app.route('/markets/<market_id>/hand-on', methods=['POST'])
 @login_required
@@ -1170,6 +1236,7 @@ def hand_on_market(market_id: str) -> Response:
     return jsonify({"market": MarketsApi.get_market_for_user(requester, market_id)}), 200
 
 # source data
+
 
 @app.route('/markets/<market_id>', methods=['GET'])
 @login_required
@@ -1187,6 +1254,7 @@ def get_market(market_id: str) -> Response:
         return jsonify({"market": market}), 200
     return jsonify({"error": "Market not found or access denied"}), 404
 
+
 @app.route('/markets', methods=['GET'])
 @login_required
 def get_markets_by_owner_email() -> Response:
@@ -1199,6 +1267,7 @@ def get_markets_by_owner_email() -> Response:
 
     markets = MarketsApi.get_markets_for_user(user_email)
     return jsonify({"markets": markets}), 200
+
 
 @app.route('/markets', methods=['POST'])
 @login_required
@@ -1224,6 +1293,7 @@ def create_market() -> Response:
         "message": "Market created successfully",
         "market_id": market_id
     }), 201
+
 
 @app.route('/markets/<market_id>/name', methods=['PUT'])
 @login_required
@@ -2714,6 +2784,7 @@ def cleanup_sessions() -> None:
         for session_file in glob.glob(os.path.join(SESSION_FOLDER, "*")):
             if os.stat(session_file).st_mtime < now - UsersApi.SIGN_IN_LIFETIME.total_seconds():
                 os.remove(session_file)
+
 
 cleanup_sessions()
 

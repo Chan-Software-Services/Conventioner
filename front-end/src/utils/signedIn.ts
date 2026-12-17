@@ -17,3 +17,11 @@ export function signedInEmail(): string | null {
     return null;
   }
 }
+
+/**
+ * Keep the address the server says is signed in, for `signedInEmail` to read: written on signing
+ * in, and by the shell when its probe finds the session is another's than this tab remembers.
+ */
+export function rememberSignedIn(email: string): void {
+  localStorage.setItem('user', JSON.stringify(email));
+}

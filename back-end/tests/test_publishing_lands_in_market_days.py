@@ -19,7 +19,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import api.applications as ApplicationsApi  # noqa: E402
 import assignment.made_from as MadeFrom  # noqa: E402
 import guards  # noqa: E402
 from conftest import FakeSlugMarketsCollection, assignment_object, stored_market  # noqa: E402

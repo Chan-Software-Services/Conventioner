@@ -42,6 +42,7 @@ A market's history is deleted with the market, and an organization's with the or
 """
 import logging
 import uuid
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
@@ -58,6 +59,11 @@ ORGANIZATION_ID_FIELD = "organization_id"
 # The placement history's old collection, read beside ``history`` until every database has run
 # ``migrations/migrate_placement_history.py``; a later release removes it (ADR 0017).
 LEGACY_PLACEMENT_COLLECTION = "placement_history"
+
+#: The connected app a request runs for, as ``{"app", "connection"}``: set by ``app.a_request_loader``
+#: while a tool's in-process request signs its account in, cleared by ``connected_apps.in_process``
+#: when that request ends. Every entry written while it is set says so in ``via`` (T847).
+connected_app: ContextVar[Optional[Dict[str, str]]] = ContextVar("history_connected_app", default=None)
 
 db = get_database()
 history_collection = db[HISTORY_COLLECTION]
@@ -308,6 +314,9 @@ def _write(
             "subject": _built(subject) or {},
             "detail": built,
         }
+        via = connected_app.get()
+        if via:
+            entry["via"] = dict(via)
         if entry_id is None:
             history_collection.insert_one(entry)
         else:

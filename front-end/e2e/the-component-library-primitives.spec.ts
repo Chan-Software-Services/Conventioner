@@ -29,7 +29,7 @@ eachWindow('the primitives entry', (size) => {
     for (const label of ['Primary', 'Secondary', 'Destructive', 'Compact', 'Select: disabled']) {
       await expect(entry.getByRole('region', { name: label, exact: true })).toBeVisible();
     }
-    await expect(entry.locator('.chip')).toHaveCount(5);
+    await expect(entry.getByTestId('primitives-chip')).toHaveCount(5);
     await expect(page.getByTestId('choices-for-you')).toBeVisible();
     await expectLaidOut(page, size, 'the primitives entry');
   });
@@ -68,7 +68,10 @@ test('every live button keeps AA when hovered and held down', async ({ page }) =
   const entry = page.getByTestId('library-entry-primitives');
   // The entry's body is loaded on its own, after the frame the entry's test id is on.
   await expect(entry.getByRole('heading', { level: 2, name: 'Buttons' })).toBeVisible();
-  const buttons = entry.locator('.btn:not(:disabled):not([tabindex="-1"])');
+  const buttons = entry
+    .getByRole('region', { name: 'Buttons', exact: true })
+    .getByRole('button', { disabled: false })
+    .and(page.locator(':not([tabindex="-1"])'));
   const count = await buttons.count();
   expect(count, 'the Buttons section draws its live buttons').toBeGreaterThan(8);
 

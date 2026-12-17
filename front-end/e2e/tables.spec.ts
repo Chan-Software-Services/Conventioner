@@ -134,7 +134,9 @@ test.describe('Table browsing and filtering', () => {
     await expect(tablesPage.countEmpty).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('tables-filter-chip-status')).toBeVisible();
     await expect(tablesPage.tableRows).toHaveCount(emptyCount);
-    await expect(page.locator('.table-row--empty')).toHaveCount(emptyCount);
+    await expect(page.locator('[data-testid="tables-table-row"][data-status="empty"]')).toHaveCount(
+      emptyCount,
+    );
     await expect(tablesPage.countAssigned, 'the other counts are not narrowed').toHaveText(
       '2 assigned',
     );

@@ -10,7 +10,6 @@ from dataclasses import asdict
 import pytest
 
 import api.markets as MarketsApi
-import guards
 import test_the_lock_rides_on_the_market as Read  # noqa: F401 - the `serve` fixture's market shape
 from conftest import COMPLETE_PLAN, FakeMarketsCollection
 from datatypes import MarketPhase
