@@ -155,7 +155,7 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     expect(asked).toEqual(['beforeunload']);
   });
 
-  test('Sign out never stops on the question', async ({ authenticatedPage: page, request }) => {
+  test('Sign out never stops on the question', async ({ pageSignedInByTheForm: page, request }) => {
     const marketId = await seedReadyDraft(request);
     await page.goto(marketSetupPath(marketId, 'form'));
     await addAQuestion(page);

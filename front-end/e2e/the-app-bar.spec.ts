@@ -44,7 +44,7 @@ test.describe('the bar on a desk', () => {
     marketId = seeded.marketId;
   });
 
-  test.beforeEach(async ({ authenticatedPage: page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESK);
   });
 
@@ -223,7 +223,7 @@ test.describe('the bar on a desk', () => {
   });
 
   test('signing out ends the session, forgets the organizer and the market, and lands on sign-in', async ({
-    authenticatedPage: page,
+    pageSignedInByTheForm: page,
   }) => {
     await page.goto(marketScreenPath(marketId, 'stats'));
     await expect(page.getByTestId('market-frame').first()).toBeVisible();
@@ -251,7 +251,7 @@ test.describe('the bar on a desk', () => {
     { failure: 'gets no answer', fail: null },
   ]) {
     test(`signing out still signs this browser out when the server ${failure}`, async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       await page.route(/\/logout$/, (route) =>
         fail === null ? route.abort('internetdisconnected') : route.fulfill({ status: fail }),
@@ -569,7 +569,7 @@ test.describe('the bar on a phone', () => {
   });
 
   test('its Sign out ends the session and lands on sign-in', async ({
-    authenticatedPage: page,
+    pageSignedInByTheForm: page,
   }) => {
     await page.goto(marketScreenPath(marketId, 'attendance'));
     await menuButton(page).tap();
@@ -966,7 +966,7 @@ for (const size of SIZES) {
     });
 
     test('Sign out from Page not found leaves sign-in with the logo alone, with no reload', async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       await page.goto('/no/such/page');
       await expectFullBar(page);
@@ -980,7 +980,7 @@ for (const size of SIZES) {
     });
 
     test('a 401 mid-work leaves sign-in with the logo alone, with no reload', async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       await page.goto('/markets');
       await expectFullBar(page);
@@ -1000,7 +1000,7 @@ for (const size of SIZES) {
 
     for (const status of [401, 403]) {
       test(`a probe answering ${status} leaves sign-in with the logo alone, with no reload`, async ({
-        authenticatedPage: page,
+        pageSignedInByTheForm: page,
       }) => {
         const answer = await holdTheProbe(page);
         await page.goto('/markets');
@@ -1017,7 +1017,7 @@ for (const size of SIZES) {
       // The bar stands before the probe has answered, so a person can sign out under it. That answer
       // is about a session already over: it brings back neither the bar nor a note of a session ended.
       test(`signing out with the probe in flight, its later ${status} changes nothing`, async ({
-        authenticatedPage: page,
+        pageSignedInByTheForm: page,
       }) => {
         const answer = await holdTheProbe(page);
         await page.goto('/markets');
@@ -1035,7 +1035,7 @@ for (const size of SIZES) {
     }
 
     test('signing out with the probe in flight, its later 200 brings nothing back', async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       const answer = await holdTheProbe(page);
       await page.goto('/markets');
@@ -1064,7 +1064,7 @@ for (const size of SIZES) {
     });
 
     test('a stale stored user on Page not found shows the full bar, and its links lead to sign-in', async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       // A read still in flight when the cookies go answers 401, which ends the session in the
       // browser too, and then the stored user this test is about is gone.
@@ -1079,7 +1079,7 @@ for (const size of SIZES) {
       await expectLogoAlone(page);
     });
 
-    test("a Viewer's bar is the same as an Owner's", async ({ authenticatedPage: page }) => {
+    test("a Viewer's bar is the same as an Owner's", async ({ pageSignedInByTheForm: page }) => {
       // The probe is held 1.5 s, so a read that does not wait for the site admin's Approvals link
       // misses it every time, not once in a run.
       await page.route('**/check-session', async (route) => {
@@ -1129,7 +1129,7 @@ for (const size of SIZES) {
     });
 
     test('a session that ends in another tab ends the bar here, and the next account names itself', async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       await page.goto('/markets');
       await expectFullBar(page);
@@ -1295,7 +1295,9 @@ test.describe('where signing in lands', () => {
     });
   }
 
-  test('a signed-in visit to sign-in forwards to Markets', async ({ authenticatedPage: page }) => {
+  test('a signed-in visit to sign-in forwards to Markets', async ({
+    pageSignedInByTheForm: page,
+  }) => {
     await page.goto('/login');
 
     await expectAtMarkets(page);
