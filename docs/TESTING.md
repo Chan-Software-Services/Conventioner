@@ -378,6 +378,7 @@ The suite is built on a Page Object Model plus a fixture layer under `front-end/
 objects, fixtures, opening a market by URL, `mongoEval`, market dates and plans), and [E2E
 seeds](implementation/testing/e2e-seeds.md) is every helper that puts users and markets in the state
 a spec starts from.
+`authenticatedPage` and `withUser()` sign their account in from the worker's saved sign-in, and `pageSignedInByTheForm` walks the login form ([Fixtures](implementation/testing/e2e-patterns.md#fixtures)).
 The page objects in `front-end/e2e/pages/` are these, one a line, sorted by class name, so a new one is one line in its place ([two features never share a line](implementation/conventions/two-features-never-share-a-line.md)):
 
 - `ApplicationFormPage`
