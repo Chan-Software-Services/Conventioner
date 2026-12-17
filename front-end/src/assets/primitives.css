@@ -631,7 +631,7 @@ summary:focus-visible,
  * - Below `--card-grid-one-track` of room it is one track, in the cards' own order.
  *
  * The screen of cards declared nothing before this, which is why every plan card had a row to itself
- * and Tier Setup stretched one short name across 1,330px. The one-track break is written into the
+ * and Tier setup stretched one short name across 1,330px. The one-track break is written into the
  * track size rather than a media query, so it follows the room the grid has, not the window: each
  * track is at least half of `--card-grid-one-track`, so two only fit where that much room exists.
  */

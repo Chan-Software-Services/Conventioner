@@ -119,7 +119,7 @@ const dragOptions = computed(() => ({
   <div class="container" ref="container">
     <div class="column-titles row-container" ref="columnTitles">
       <h3>Priority</h3>
-      <h3>Tier Name</h3>
+      <h3>Tier name</h3>
       <h3></h3>
     </div>
     <div class="rows" ref="rows">
@@ -334,7 +334,7 @@ h3 {
 }
 
 /* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
+   the same icon that came out 24x24 in Section setup, side by side on one screen. */
 /* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
    accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {

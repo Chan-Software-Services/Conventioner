@@ -13,7 +13,7 @@ import {
  * A layout's numbers follow the rules (T257 ticket 05), on Upper Hall, 30 m by 22.5 m: each
  * section's tables are numbered 1 to N, so tables that change section are numbered after their
  * new section's own and the one they left closes its gaps; Renumber by position numbers a section
- * by where its tables stand; a section removed on Section Setup leaves its tables in no section,
+ * by where its tables stand; a section removed on Section setup leaves its tables in no section,
  * which keeps the market a draft until they are placed or removed; and a location with a layout
  * is not removed without a question. What each did is read from the map's names, the cards and
  * the layout the server stored.
@@ -67,8 +67,8 @@ test.describe('Numbers follow the rules', () => {
       ...seedRow('sec-silver', [3000, 12_000], 9),
     ]);
     const layout = await open(page, market, 27);
-    // Section Setup had Gold row at 13 when the layout began, and 9 are placed.
-    await expect(layout.startingCounts).toHaveText('Section Setup had Gold row at 13: 9 placed.');
+    // Section setup had Gold row at 13 when the layout began, and 9 are placed.
+    await expect(layout.startingCounts).toHaveText('Section setup had Gold row at 13: 9 placed.');
 
     // Gold row 2, 4 and 7, selected one by one.
     const goldAt = (number: number): [number, number] => [3000 + (number - 1) * 1830, 3000];
@@ -107,9 +107,9 @@ test.describe('Numbers follow the rules', () => {
     await expect(layout.table(`Gold row 7, ${SIX_FOOT}`)).toHaveCount(0);
     await expect(layout.sectionRow('Gold row')).toContainText('6 tables');
     await expect(layout.sectionRow('Silver aisle')).toContainText('21 tables');
-    await expect(layout.startingCounts).toHaveText('Section Setup had Gold row at 13: 6 placed.');
+    await expect(layout.startingCounts).toHaveText('Section setup had Gold row at 13: 6 placed.');
 
-    // Section Setup reads 6 and 21.
+    // Section setup reads 6 and 21.
     await layout.backToSetup.click();
     await expect(page.getByTestId('setup-section-count-0')).toHaveText('6');
     await expect(page.getByTestId('setup-section-count-1')).toHaveText('21');
@@ -158,7 +158,7 @@ test.describe('Numbers follow the rules', () => {
     await expect(layout.undo).toBeDisabled();
   });
 
-  test('a section removed on Section Setup leaves its tables in no section, and the market a draft until they are placed', async ({
+  test('a section removed on Section setup leaves its tables in no section, and the market a draft until they are placed', async ({
     authenticatedPage: page,
     request,
   }) => {

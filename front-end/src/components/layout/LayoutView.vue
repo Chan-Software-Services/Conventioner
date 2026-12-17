@@ -860,7 +860,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
       </p>
 
       <p v-if="!locations.length" class="layout-empty" data-testid="layout-no-locations">
-        Name a location on Market Setup's Location Setup to lay it out.
+        Name a location on Market Setup's Location setup card to lay it out.
       </p>
       <p v-else-if="locationId && !location" class="layout-empty" data-testid="layout-no-location">
         This location is not one of the market's.

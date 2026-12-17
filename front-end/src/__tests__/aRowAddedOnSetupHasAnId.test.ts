@@ -7,7 +7,7 @@ import ElementLocationSetup from '@/components/elements/ElementLocationSetup.vue
 import type { SetupObject } from '@/assets/types/datatypes';
 
 /**
- * A row added on Section Setup or Location Setup carries its own id from the moment it is added
+ * A row added on Section setup or Location setup carries its own id from the moment it is added
  * (T257): a layout's table names its section, and a layout its location, by id, since names change.
  */
 
@@ -25,7 +25,7 @@ function plan(): SetupObject {
   });
 }
 
-describe('a row added on Section Setup', () => {
+describe('a row added on Section setup', () => {
   it('has an id of its own, a new one for each row', async () => {
     const setupObject = plan();
     const wrapper = mount(ElementSectionSetup, { props: { setupObject } });
@@ -51,7 +51,7 @@ describe('a row added on Section Setup', () => {
   });
 });
 
-describe('a row added on Location Setup', () => {
+describe('a row added on Location setup', () => {
   it('has an id of its own, a new one for each row', async () => {
     const setupObject = plan();
     const wrapper = mount(ElementLocationSetup, { props: { setupObject } });

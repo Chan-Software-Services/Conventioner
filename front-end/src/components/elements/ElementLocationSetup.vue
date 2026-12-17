@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Market Setup's Location Setup: the market's locations, each a name.
+ * Market Setup's Location setup: the market's locations, each a name.
  *
  * A location that has a layout takes it with it when it is removed (the plan write drops a layout
  * whose location is gone, T257), so its Remove asks first, naming the tables that would go, and
@@ -88,7 +88,7 @@ async function removeAsked() {
 <template>
   <div class="container" ref="container">
     <div class="column-titles row-container" ref="columnTitles">
-      <h3>Location Name</h3>
+      <h3>Location name</h3>
       <h3></h3>
     </div>
     <div class="rows" ref="rows">
@@ -217,7 +217,7 @@ input[type='number'] {
 }
 
 /* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
+   the same icon that came out 24x24 in Section setup, side by side on one screen. */
 /* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
    accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {

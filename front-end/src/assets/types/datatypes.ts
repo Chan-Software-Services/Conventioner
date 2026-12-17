@@ -100,14 +100,14 @@ export interface LocationObject {
 
 export interface SectionObject {
   /** Stable across renames, since a layout's table names its section by it (T257); minted by
-   *  Section Setup as it adds the row, and absent only as `LocationObject.id` can be. Every other
+   *  Section setup as it adds the row, and absent only as `LocationObject.id` can be. Every other
    *  reader still matches a section by its name. */
   id?: string;
   name: string;
   location: LocationObject | null;
   tier: TierObject | null;
   /** On a laid-out location, the number of its layout's tables in the section, which the server
-   *  derives on every write; elsewhere the count typed on Section Setup. */
+   *  derives on every write; elsewhere the count typed on Section setup. */
   count: number;
 }
 
@@ -879,7 +879,7 @@ export interface SectionStyle {
   labelAt: { xMm: number; yMm: number } | null;
 }
 
-/** What Section Setup had typed for a section when its location's layout began. */
+/** What Section setup had typed for a section when its location's layout began. */
 export interface StartingCount {
   sectionId: string;
   count: number;

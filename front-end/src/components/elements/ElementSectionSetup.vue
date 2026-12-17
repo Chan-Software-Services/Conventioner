@@ -85,7 +85,7 @@ const countTables = () => {
 <template>
   <div class="container" :class="{ 'container--from-a-layout': anyFromALayout }" ref="container">
     <div class="column-titles row-container" ref="columnTitles">
-      <h3>Section Name</h3>
+      <h3>Section name</h3>
       <h3>Location</h3>
       <h3>Tier</h3>
       <h3>Count</h3>
@@ -309,7 +309,7 @@ input[type='number'] {
 }
 
 /* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
+   the same icon that came out 24x24 in Section setup, side by side on one screen. */
 /* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
    accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {

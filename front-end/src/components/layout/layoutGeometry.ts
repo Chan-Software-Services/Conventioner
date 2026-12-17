@@ -1113,7 +1113,7 @@ export function readingOrder<T extends PointMm>(
 
 /**
  * The tables with each one whose section is not among `sectionIds` put in no section, numberless:
- * a section removed on Section Setup, or moved to another location, leaves its tables on the
+ * a section removed on Section setup, or moved to another location, leaves its tables on the
  * layout. The same array when every table's section stands.
  */
 export function inNoSection<T extends Numbered>(

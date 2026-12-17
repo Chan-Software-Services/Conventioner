@@ -1407,7 +1407,7 @@ class TestEveryTierHasTablesGuard:
         assert result.passed is False
         assert result.message == (
             "This market's tables are in no section yet. Add sections on Market Setup's Section "
-            "Setup, then put the tables in them on the layout.")
+            "setup card, then put the tables in them on the layout.")
         assert result.resolution_link == "setup"
         assert result.resolution_label == "Add sections"
         assert result.resolution_action == "change-setup"
@@ -1436,7 +1436,7 @@ class TestEveryTierHasTablesGuard:
         assert self._evaluate(market).resolution_link == "setup"
 
     def test_a_bare_tier_on_a_layout_that_follows_the_plan_is_sent_to_section_setup(self):
-        """A layout that follows the plan takes its sections' counts from Section Setup (D46): a
+        """A layout that follows the plan takes its sections' counts from Section setup (D46): a
         market back in Draft holding one types the bare tier's count there, never on the layout."""
         market = self._market(tiers=(self.GOLD, self.SILVER), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
@@ -1470,7 +1470,7 @@ class TestEveryTierHasTablesGuard:
 
     def test_no_tables_on_a_layout_that_follows_the_plan_are_sent_to_market_setup(self):
         """With every count 0 the plan has no table to place, so even tables of no section on a
-        layout that follows the plan wait on Section Setup's counts first (D46)."""
+        layout that follows the plan wait on Section setup's counts first (D46)."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
         ), tables={"loc-upper": 3}, follows=("loc-upper",))

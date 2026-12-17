@@ -154,10 +154,10 @@ def _stored_layout(
 
 
 def _started(plan: SetupObject, floorplan: FloorplanObject, settled: bool) -> FloorplanObject:
-    """A location's first layout, holding what Section Setup had for each of its sections.
+    """A location's first layout, holding what Section setup had for each of its sections.
 
     Started in Draft, its tables are the seats; started past it (``settled``), it follows the plan
-    (T422, D21, ADR 0034): it draws the seats Section Setup settled and never counts them. The
+    (T422, D21, ADR 0034): it draws the seats Section setup settled and never counts them. The
     server's word, whatever the body says, kept on every later save.
     """
     counts = [
@@ -200,7 +200,7 @@ def save_floorplan_to_market() -> Tuple[Any, int]:
          are the plan's, so its tables are added, removed, renumbered and moved between its
          location's sections in any phase but archived. A layout keeps its location, its starting
          counts and whether it follows the plan (``followsPlan``, whatever the body sends), and
-         moves its revision by one; a new one records Section Setup's counts for its location's
+         moves its revision by one; a new one records Section setup's counts for its location's
          sections, starts at revision 1, follows the plan when it starts past draft, and gives a
          market with no table type "Standard 6 ft".
       5. Write it through ``MarketsApi.prepared_plan`` with those floorplans, the plan write's own

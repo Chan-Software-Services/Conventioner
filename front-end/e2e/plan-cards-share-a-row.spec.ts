@@ -15,8 +15,8 @@ import type { Page } from '@playwright/test';
  *
  * A screen of cards is a two-track grid: a card is half width unless it declares itself wide, a
  * card ends at its own content, below 900px of room it is one track, and every card has the same
- * inner gutter. On the plan, Market Dates, Section Setup and Pricing are wide; Tier Setup sits
- * beside Location Setup, and How vendors apply beside Application form.
+ * inner gutter. On the plan, Market dates, Section setup and Pricing are wide; Tier setup sits
+ * beside Location setup, and How vendors apply beside Application form.
  */
 
 const CARDS = ['dates', 'tiers', 'locations', 'sections', 'pricing', 'intake', 'form'] as const;
@@ -77,7 +77,7 @@ async function boxes(page: Page) {
   ) as Promise<Record<Card, { x: number; y: number; w: number; h: number; inset: number | null }>>;
 }
 
-/** Whether any select in Section Setup shows less than the whole of its chosen value. */
+/** Whether any select in Section setup shows less than the whole of its chosen value. */
 async function truncatedSelects(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const canvas = document.createElement('canvas').getContext('2d')!;
@@ -169,7 +169,7 @@ test.describe('Plan cards share a row', () => {
  * A laid-out location's counts are read from its layout (T257): "13" with "from the layout" under
  * it where the typed field stood, at each width the plan's cards are held at.
  */
-test.describe("Section Setup reads a laid-out location's counts", () => {
+test.describe("Section setup reads a laid-out location's counts", () => {
   let marketId: string;
 
   test.beforeAll(async ({ request }) => {

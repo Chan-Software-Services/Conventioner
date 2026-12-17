@@ -277,9 +277,9 @@ It is one written rule rather than a rearrangement per screen: the design langua
 - **Below `--card-grid-one-track` (900px) of room it is one track**, in the cards' own order. The break follows the room the grid has, not the window.
   The plan never reaches it on an organizer's screen: at the app's 1000px floor it has 920px of room and keeps two tracks.
 - **Cards are `--card-grid-gap` apart, and every card has the same inner gutter**, set by the card, never by what it holds.
-- **A column divider inside a card is one 1px `--mm-border` line**, on the plan's Tier, Location and Section Setup and its Pricing card, and on the Assignment tab's options and rules alike, so the two screens draw their tables the same way.
+- **A column divider inside a card is one 1px `--mm-border` line**, on the plan's Tier, Location and Section setup and its Pricing card, and on the Assignment tab's options and rules alike, so the two screens draw their tables the same way.
 
-On the plan, Market Dates, Section Setup and Pricing are wide (Section Setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier Setup sits beside Location Setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
+On the plan, Market dates, Section setup and Pricing are wide (Section setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier setup sits beside Location setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
 Two other rules were prototyped and rejected: two columns by purpose truncated the tier select at 1280, and packing cards by content width changed the screen's shape with the window.
 
 **A market screen's frame stays put** (E21/F04, from the-market-frame ticket 01).
@@ -309,7 +309,7 @@ On a rail narrower than both addresses at that floor beside More… (under 45rem
 On a phone nothing gives way: the spine scrolls sideways, the addresses are not on the rail but rows of More…, each its page as a link beside Copy, each action wraps onto the next row only where it does not fit, and the next step's link is a 44px line of its own ([the phase rail](implementation/modules/phase-rail.md#sharp-edges), T142).
 
 **Columns are sized by need, not by count.**
-Three equal tracks (`repeat(3, minmax(0, 1fr))`) made the Tier select 65px wide and unable to display any of the three values it offers, while giving Location Setup 1.7x what it needs.
+Three equal tracks (`repeat(3, minmax(0, 1fr))`) made the Tier select 65px wide and unable to display any of the three values it offers, while giving Location setup 1.7x what it needs.
 The assignment tab's `.plan-row--asymmetric` is `3fr 2fr` for the same reason.
 
 **A section that lists what happened unfolds in place; a section that changes something opens a dialog** (T263).

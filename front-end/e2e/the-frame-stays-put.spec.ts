@@ -227,7 +227,7 @@ test.describe('The frame stays put', () => {
   /**
    * Nothing inside a market screen scrolls or clips on its own (E22/F01/S01).
    *
-   * The Assignment Options card cut its second option off by 30px inside a scroller nobody could
+   * The Assignment options card cut its second option off by 30px inside a scroller nobody could
    * see, under the 24px allowance the check above keeps for Tables, Attendance and Vendors. A box
    * whose content is taller than it, with any overflow but `visible`, is either a nested scroller
    * or a clip - and on a frame screen both are wrong, because the page is the scroller.
