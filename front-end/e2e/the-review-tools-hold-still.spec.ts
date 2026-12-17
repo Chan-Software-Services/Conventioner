@@ -148,7 +148,8 @@ for (const { view, query, shown, withFilters } of VIEWS) {
       await expect(page.getByTestId('applications-refresh')).toBeVisible();
       await expectHeldStill(page, at, withFilters);
 
-      // A refresh that cannot reach the server says so under Refresh, which makes the block taller.
+      // A refresh that cannot reach the server says so before Refresh, which makes the end wider, so
+      // it grows leftward and the toolbar keeps its height.
       await page.route(THE_LIST, (route) =>
         route.request().method() === 'GET' ? route.abort() : route.continue(),
       );
@@ -215,8 +216,9 @@ test('on a phone the toolbar scrolls with the page, on both views', async ({
 
 /**
  * The toolbar's Refresh and Export stand where they did before the list's first read, as it lands
- * and as its "Updated ..." words age: on a phone the end starts its own line at the start edge, so
- * a time drawn before the buttons would push them along it.
+ * and as its "Updated ..." words age and a failed refresh's line comes: on a phone the end starts
+ * its own line at the start edge, so a time drawn before the buttons would push them along it, and
+ * at a desk the end is right-anchored, so a line drawn after Refresh would push it left.
  */
 for (const size of [
   { name: 'on a phone', width: 390, height: 844 },
@@ -254,6 +256,8 @@ for (const size of [
           }),
         ),
       );
+    // Outfit loads with `font-display: swap`: a swap after the measure would resize the buttons.
+    await page.evaluate(() => document.fonts.ready);
     const before = await boxes();
 
     landRead();
@@ -264,8 +268,6 @@ for (const size of [
     await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
     expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
 
-    // At a desk the end sits at the row's end, and the line grows it leftward, as it always has.
-    if (size.width > 640) return;
     await page.route(THE_LIST, (route) =>
       route.request().method() === 'GET' && route.request().resourceType() !== 'document'
         ? route.abort()
