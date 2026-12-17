@@ -12,7 +12,7 @@
   "api/organizations.py": [101],
   "api/permissions.py": [137],
   "api/users.py": [101, 101],
-  "app.py": [112, 107, 104, 104, 103, 103, 102, 101],
+  "app.py": [112, 104, 103, 102],
   "assignment/assignment.py": [138, 120, 106, 105, 102, 101, 101, 101],
   "assignment/csv_output.py": [102],
   "assignment/lifecycle.py": [103],

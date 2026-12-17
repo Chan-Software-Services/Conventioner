@@ -25,7 +25,7 @@ With no DSN, nothing here changes how the app runs.
 - `start()` reads `SENTRY_DSN` through `configured_secret`, so a blank or published placeholder is no DSN and it returns having imported nothing.
   A DSN the SDK cannot read logs one warning naming `SENTRY_DSN` and the exception's type, and tracking stays off: the DSN is optional, so it never stops a boot.
   A second call does nothing.
-  `app.py` calls it right after `logging.basicConfig`, before the first boot check.
+  `app.py` calls it right after `logging.basicConfig`, before the first boot check, so a refusal of a boot check reaches Sentry before the import that raised it fails.
 - `install(app)` adds the `after_request` flush, whether or not tracking is on; `app.py` calls it beside `install_error_answers`.
 - `report(error)` sends one exception; `client_errors.answer_unexpected` calls it for every 500, before it logs.
 - `NAMED_VIEW_ARGS` (`market_id`, `market_slug`, `org_id`) is the one list of URL variables an event or a log line may name; `client_errors` logs a 500 by it too, so the two never differ.

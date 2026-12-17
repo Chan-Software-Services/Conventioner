@@ -1,8 +1,5 @@
 {
   "files": {
-    "back-end/app.py": 652,
-    "back-end/application_status.py": 269,
-    "back-end/application_write.py": 106,
     "back-end/assignment/assignment.py": 298,
     "back-end/assignment/csv_output.py": 36,
     "back-end/assignment/invariants.py": 57,
