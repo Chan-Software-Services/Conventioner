@@ -202,6 +202,25 @@ class TestExchangingACode:
         assert _connections(connected_apps_held) == []
         assert _tokens(connected_apps_held) == []
 
+    def test_a_disconnect_between_the_two_tokens_leaves_neither(
+            self, organizer, app_client, connected_apps_held, monkeypatch):
+        issued = Store._issue
+
+        def issue_then_disconnect_after_the_access_token(connection_id, kind, scopes, lifetime):
+            secret = issued(connection_id, kind, scopes, lifetime)
+            if kind == Store.ACCESS:
+                assert organizer.delete(f"/connected-apps/{connection_id}").status_code == 200
+            return secret
+
+        monkeypatch.setattr(Store, "_issue", issue_then_disconnect_after_the_access_token)
+
+        answer = exchange(app_client, allowed_code(organizer))
+
+        assert answer.status_code == 400
+        assert answer.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
+        assert _tokens(connected_apps_held) == []
+
     def test_a_missing_parameter_is_invalid_request(self, organizer, app_client):
         code = allowed_code(organizer)
         for name in ("code", "redirect_uri", "client_id", "code_verifier", "resource"):
@@ -310,6 +329,28 @@ class TestRefreshing:
         assert refresh(app_client, second["refresh_token"]).get_json()["error"] == "invalid_grant"
         assert Store.check(second["access_token"]) is None
         assert _connections(connected_apps_held) == []
+
+    def test_a_replay_between_the_winners_two_tokens_leaves_neither(
+            self, organizer, app_client, connected_apps_held, monkeypatch):
+        first = connect(organizer, app_client)
+        issued = Store._issue
+        replays = []
+
+        def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
+            secret = issued(connection_id, kind, scopes, lifetime)
+            if kind == Store.ACCESS:
+                replays.append(refresh(app_client, first["refresh_token"]))
+            return secret
+
+        monkeypatch.setattr(Store, "_issue", issue_then_replay_after_the_access_token)
+
+        won = refresh(app_client, first["refresh_token"])
+
+        assert [(a.status_code, a.get_json()["error"]) for a in replays] == [(400, "invalid_grant")]
+        assert won.status_code == 400
+        assert won.get_json()["error"] == "invalid_grant"
+        assert _connections(connected_apps_held) == []
+        assert _tokens(connected_apps_held) == []
 
     def test_another_clients_refresh_token_is_invalid_grant(self, organizer, app_client):
         first = connect(organizer, app_client)

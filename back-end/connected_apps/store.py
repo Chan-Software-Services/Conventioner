@@ -75,6 +75,21 @@ def _answer(access: str, scopes: List[str], refresh: Optional[str]) -> Dict[str,
     return answer
 
 
+def _issue_pair(
+        connection_id: str, scopes: List[str], refresh_scopes: Optional[List[str]],
+        lives_until: datetime) -> Optional[Dict[str, Any]]:
+    access = _issue(connection_id, ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)
+    refresh = None if refresh_scopes is None else _issue(
+        connection_id, REFRESH, refresh_scopes, config.REFRESH_TOKEN_LIFETIME)
+    confirmed = connections_collection.update_one(
+        {"_id": connection_id}, {"$set": {"refresh_expires_at": lives_until}})
+    if confirmed.matched_count == 0:
+        issued = [_hash(secret) for secret in (access, refresh) if secret is not None]
+        tokens_collection.delete_many({"_id": {"$in": issued}})
+        return None
+    return _answer(access, scopes, refresh)
+
+
 def connect(request: Dict[str, Any]) -> Optional[tuple]:
     login_id = _account_login_id(request["user_id"])
     if not login_id or login_id != request["login_id"]:
@@ -83,6 +98,8 @@ def connect(request: Dict[str, Any]) -> Optional[tuple]:
     scopes = list(request["granted_scopes"])
     refreshable = config.REFRESH_SCOPE in scopes
     connection_id = str(uuid.uuid4())
+    lives_until = at + (
+        config.REFRESH_TOKEN_LIFETIME if refreshable else config.ACCESS_TOKEN_LIFETIME)
     connections_collection.insert_one({
         "_id": connection_id,
         "user_id": request["user_id"],
@@ -93,13 +110,12 @@ def connect(request: Dict[str, Any]) -> Optional[tuple]:
         "resource": request["resource"],
         "created_at": at,
         "last_used_at": None,
-        "refresh_expires_at": at + (
-            config.REFRESH_TOKEN_LIFETIME if refreshable else config.ACCESS_TOKEN_LIFETIME),
+        "refresh_expires_at": lives_until,
     })
-    access = _issue(connection_id, ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)
-    refresh = _issue(connection_id, REFRESH, scopes, config.REFRESH_TOKEN_LIFETIME) \
-        if refreshable else None
-    return connection_id, _answer(access, scopes, refresh)
+    answer = _issue_pair(connection_id, scopes, scopes if refreshable else None, lives_until)
+    if answer is None:
+        return None
+    return connection_id, answer
 
 
 def _end_connection(connection_id: str) -> None:
@@ -208,14 +224,11 @@ def rotate(
     if rotated is None:
         _end_connection(connection["_id"])
         raise Refused("invalid_grant", INVALID_REFRESH)
-    access = _issue(connection["_id"], ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)
-    refresh = _issue(connection["_id"], REFRESH, token["scopes"], config.REFRESH_TOKEN_LIFETIME)
-    extended = connections_collection.update_one(
-        {"_id": connection["_id"]},
-        {"$set": {"refresh_expires_at": now() + config.REFRESH_TOKEN_LIFETIME}})
-    if extended.matched_count == 0:
-        tokens_collection.delete_many({"_id": {"$in": [_hash(access), _hash(refresh)]}})
-    return _answer(access, scopes, refresh)
+    answer = _issue_pair(
+        connection["_id"], scopes, token["scopes"], now() + config.REFRESH_TOKEN_LIFETIME)
+    if answer is None:
+        raise Refused("invalid_grant", INVALID_REFRESH)
+    return answer
 
 
 def revoke(token: Any, client_id: Any = None) -> None:

@@ -197,7 +197,7 @@ function shown(url: string): string {
   return url.replace(/^https?:\/\//, '');
 }
 
-/** Which chip last confirmed a copy, so two chips do not share one "Copied". */
+/** Which address last confirmed a copy, so two addresses do not share one "Copied". */
 const { copied: copiedUrl, copy: copyUrl } = useCopyAddress();
 
 // ── The actions ───────────────────────────────────────────────────────────────
@@ -571,9 +571,9 @@ function cancelPending() {
         </ol>
       </ScrollBox>
 
-      <!-- The rail's end: the public addresses and the actions travel together, so a row that cannot
-           hold them all gives them a second row of their own rather than leaving a lone button
-           beside an empty band (bug 11, claims-and-room 07). -->
+      <!-- The rail's end: at a desk the addresses and the actions travel together, so a row that
+           cannot hold them gives them a second row of their own rather than leaving a lone button
+           beside an empty band (bug 11, claims-and-room 07); on a phone it holds the actions. -->
       <div
         class="phase-rail-end"
         :class="{
