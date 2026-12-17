@@ -1,27 +1,4 @@
 #!/usr/bin/env python3
-"""Whether a commit may be promoted to `main` (T317): the Promote workflow's checks.
-
-    promote_check.py --commit <sha>
-
-It reads GitHub and writes nothing, so it can be run anywhere without promoting. The checks, in
-order, each refusal one `::error::` line:
-
-1. A green Test run on the commit, from `dev`'s merge queue or a push to `dev` (T510): the newest
-   of those runs by `run_number` decides, whatever its event, read by scripts/github_runs.py's
-   `dev_runs`. A merged commit's push run is always newer than its queue run, so it decides; a
-   commit the queue merged inside a batch has only its queue run. No run, a run still going or any
-   conclusion but `success` refuses; a nightly, a hand-started or a pull request's run never counts.
-2. The commit is on `dev`: GitHub's compare of `dev...<sha>` says `behind` or `identical`.
-3. `main` is its ancestor: the compare of `main...<sha>` says `ahead`, so moving `main` to it is a
-   fast-forward. `identical` (already there), `behind` (older than `main`) and `diverged` (most
-   often the release commit, not yet merged back into `dev`) each refuse with their own line.
-
-The commit must be a full 40-character sha (upper case is read as lower), so a short or ambiguous
-one never resolves to the wrong commit. Any error reading GitHub refuses at once, with no retry.
-Needs GITHUB_REPOSITORY and GITHUB_TOKEN; GITHUB_API_URL defaults to https://api.github.com.
-
-Exit codes: 0 may be promoted, 1 refused, 2 a usage error. Nothing printed holds the token.
-"""
 import argparse
 import os
 import re
@@ -53,7 +30,6 @@ def unreadable(what: str, reason: str) -> int:
 
 
 def comparison(data) -> dict:
-    """What a compare answer says of the head against the base; raises on an answer unlike GitHub's."""
     status = data["status"]
     if status not in COMPARED:
         raise ValueError(status)

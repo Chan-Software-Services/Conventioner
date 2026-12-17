@@ -1,12 +1,3 @@
-"""The report of the e2e tests that passed only on a retry over dev's last Test runs (T606).
-
-The script's command line runs as the nightly `e2e-retries` job runs it, against a stub GitHub API,
-and the tests read what a person reads: the report on stdout and in the summary file, the reason on
-stderr, and the exit code. The stub answers each path with a scripted answer and records every
-request, in the pattern of test_ci_suite.py's, which this file does not import. An artifact's zip
-answers, as GitHub's does, with a redirect to storage on another origin (the same host, another
-port): a second stub.
-"""
 import io
 import json
 import subprocess
@@ -28,8 +19,6 @@ SHA = "3c1d7e1423b61cc0c4383aeba4ade1e8ddf84d61"
 
 
 class Stub:
-    """An HTTP server whose answer per path is scripted: `(status, body bytes, headers)`."""
-
     def __init__(self):
         self.routes = {}
         self.requests = []
@@ -57,7 +46,6 @@ class Stub:
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
 
     def serve(self, path, status, body, headers=None, page=None):
-        """Answers `path`, or with `page` only that page of it (`?page=<n>`)."""
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.routes[(path, str(page)) if page else path] = (status, data, headers or {"Content-Type": "application/json"})
 
@@ -85,7 +73,6 @@ def stub():
 
 @pytest.fixture
 def storage():
-    """Where an artifact's zip redirects to: another port, so another origin."""
     server = started()
     yield server
     stopped(server)
@@ -106,7 +93,6 @@ def env(tmp_path, stub):
 
 
 def run(env, *args):
-    """The script's exit code, stdout, stderr and summary file; the token is in none of them."""
     result = subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         env=env,
@@ -119,8 +105,6 @@ def run(env, *args):
         assert GITHUB_TOKEN not in text
     return result.returncode, result.stdout, result.stderr, summary
 
-
-# GitHub's answers.
 
 def run_id(number):
     return 45500000000 + number
@@ -145,7 +129,6 @@ def a_run(number, event="push", branch="dev", status="completed", conclusion="fa
 
 
 def queued(number, pr=435, **fields):
-    """A trial commit of dev's merge queue, as GitHub lists run 45546349014."""
     return a_run(number, event="merge_group", branch=f"gh-readonly-queue/dev/pr-{pr}-{SHA}", **fields)
 
 
@@ -182,7 +165,6 @@ def zipped(files):
 
 
 def attempts_of(status):
-    """A test of a Playwright JSON report, its attempts as its outcome has them."""
     attempts = {
         "expected": ["passed"],
         "flaky": ["failed", "passed"],
@@ -197,7 +179,6 @@ def spec(title, status="expected", file=None):
 
 
 def file_suite(file, specs=(), suites=()):
-    """A spec file's suite, the top level of a report, as Playwright writes it."""
     return {"title": file, "file": file, "specs": [{**s, "file": s["file"] or file} for s in specs], "suites": list(suites)}
 
 
@@ -210,14 +191,12 @@ def report(*suites):
 
 
 def shard_of(stub, storage, number, shard, results):
-    """One shard's artifact, its zip a redirect to storage, which serves `results.json` and the deal."""
     blob = f"/blob/{artifact_id(number, shard)}.zip"
     stub.serve(zip_path(number, shard), 302, b"", {"Location": f"{storage.origin}{blob}"})
     storage.serve(blob, 200, zipped({"results.json": json.dumps(results), "e2e-deal.json": "{}"}), {"Content-Type": "application/zip"})
 
 
 def shards(stub, storage, number, *reports, extra=()):
-    """A run that ran the shards: an `e2e-results-shard-<n>` artifact for each report."""
     stub.serve(
         artifacts_path(number),
         200,
@@ -241,8 +220,6 @@ def header(runs, oldest="2026-11-25", newest="2026-11-25"):
     noun = "run" if runs == 1 else "runs"
     return f"The last {runs} Test {noun} on `dev` and its merge queue that ran the e2e shards, {oldest} to {newest}"
 
-
-# The report
 
 def test_a_test_that_passed_only_on_a_retry_is_reported_with_its_file_title_and_run(stub, storage, env):
     stub.serve(RUNS, 200, runs_page(queued(7, pr=435)))
@@ -311,8 +288,6 @@ def test_a_test_in_several_runs_is_one_row_counting_each_run_most_first(stub, st
 
 
 def test_a_test_is_named_by_the_spec_file_that_loaded_it(stub, storage, env):
-    # A helper registers the sweep's tests, so the test's own `file` is the helper's; the report
-    # names the spec file Playwright loaded, as the selection audit does.
     swept = report(file_suite("layout.spec.ts", [spec("sweeps Markets", "flaky", file="helpers/screenSweeps.ts")]))
     stub.serve(RUNS, 200, runs_page(a_run(7)))
     shards(stub, storage, 7, swept)
@@ -331,8 +306,6 @@ def test_a_pipe_in_a_title_does_not_break_the_table(stub, storage, env):
 
     assert "| reads a \\| b |" in stdout
 
-
-# Which runs count
 
 @pytest.mark.parametrize(
     "other",
@@ -359,7 +332,6 @@ def test_only_a_completed_run_on_dev_or_its_queue_is_read(stub, storage, env, ot
 
 
 def test_a_run_that_ran_no_shard_is_passed_over_and_not_counted(stub, storage, env):
-    # A warm push, a night whose commit has a map, or a run cancelled before its shards.
     stub.serve(RUNS, 200, runs_page(a_run(9), a_run(8), a_run(7)))
     stub.serve(artifacts_path(9), 200, {"total_count": 0, "artifacts": []})
     shards(stub, storage, 8, CLEAN, extra=[artifact(8, 11, name="playwright-artifacts-shard-1")])
@@ -412,8 +384,6 @@ def test_it_asks_for_completed_runs_a_page_at_a_time_with_the_token(stub, storag
 
 
 def test_it_reads_the_next_page_until_a_page_is_short(stub, storage, env):
-    # A full page is 100 runs: page 1 holds 100 pull request runs, so page 2 is read, and ends the
-    # list by being shorter.
     stub.serve(RUNS, 200, runs_page(*[a_run(1000 + n, event="pull_request") for n in range(100)]), page=1)
     stub.serve(RUNS, 200, runs_page(a_run(7)), page=2)
     shards(stub, storage, 7, FLAKY)
@@ -426,8 +396,6 @@ def test_it_reads_the_next_page_until_a_page_is_short(stub, storage, env):
 
 
 def test_a_run_that_shifts_from_one_page_to_the_next_is_read_and_counted_once(stub, storage, env):
-    # A run completing while page 1 is read shifts the list by one, so the last run of page 1 comes
-    # back first on page 2.
     page_1 = [a_run(1000 + n, event="pull_request") for n in range(99)] + [a_run(7)]
     stub.serve(RUNS, 200, runs_page(*page_1), page=1)
     stub.serve(RUNS, 200, runs_page(a_run(7), a_run(6)), page=2)
@@ -453,8 +421,6 @@ def test_it_reads_no_more_than_ten_pages(stub, storage, env):
     assert "No Test run on `dev` or its merge queue that GitHub still lists ran the e2e shards.\n" in stdout
 
 
-# The token stays on GitHub's API
-
 def test_the_token_is_never_sent_to_the_storage_an_artifact_redirects_to(stub, storage, env):
     stub.serve(RUNS, 200, runs_page(a_run(7)))
     shards(stub, storage, 7, FLAKY)
@@ -465,8 +431,6 @@ def test_the_token_is_never_sent_to_the_storage_an_artifact_redirects_to(stub, s
     assert storage.requests, "the zip was never fetched from the storage"
     assert all("authorization" not in headers for _, _, headers in storage.requests)
 
-
-# What it could not read
 
 def test_a_report_it_could_not_read_names_its_run_and_why_and_the_rest_still_counts(stub, storage, env):
     stub.serve(RUNS, 200, runs_page(a_run(8), a_run(7)))
@@ -544,8 +508,6 @@ def test_runs_it_could_not_list_fail_with_the_reason_and_no_report(stub, storage
     assert summary == f"GitHub's list of the Test runs could not be read ({reason}).\n"
 
 
-# GitHub's rate limit
-
 RATE_LIMITED = {"Content-Type": "application/json", "x-ratelimit-remaining": "0"}
 STOP_403 = "GitHub answered 403, its rate limit or a token that may not read Actions"
 STOP_429 = "GitHub answered 429, its rate limit"
@@ -620,8 +582,6 @@ def test_a_rate_limit_on_a_later_page_of_runs_reports_what_the_pages_before_gave
     assert "Only 1 of the 5" not in stdout
     assert stdout.endswith(f"\nStopped at page 2 of GitHub's list of runs: {STOP_403}, so the report holds only the runs before it.\n")
 
-
-# The command line
 
 @pytest.mark.parametrize("given", [["--runs", "0"], ["--runs", "many"], ["--runs", "-3"]])
 def test_runs_must_be_a_whole_number_of_at_least_one(stub, env, given):

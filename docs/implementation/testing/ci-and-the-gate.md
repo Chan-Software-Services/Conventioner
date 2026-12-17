@@ -29,6 +29,7 @@ describes:
   - scripts/nm-test.sh
   - scripts/pull-registry-images.sh
   - scripts/ruff_gate.py
+  - scripts/tests/test_ci_suite.py
   - scripts/th-compose.sh
   - scripts/use-docker-hub-mirror.sh
 ---
@@ -172,6 +173,8 @@ Under `CI`, Playwright retries twice and sets `failOnFlakyTests` ([`front-end/pl
 Every failed attempt and every retry keeps its trace, so the shard's `playwright-artifacts-shard-<n>` artifact, uploaded on that failure, holds every failed attempt's trace beside its passing retry's ([when a test fails](../../TESTING.md#when-a-test-fails)).
 Such a run is red, so a trial commit is queued again or a shard run again, and the test is easily forgotten: the nightly [`e2e-retries`](#ci) job's summary lists each test that passed only on a retry over `dev`'s last 20 runs that ran the shards, the merge queue's among them.
 Anyone with a token that may read the repository's Actions makes the same report for more runs, up to those among the newest 1,000 Test runs GitHub lists, a personal token from its own budget of 5,000 requests an hour, with `GITHUB_REPOSITORY=Chan-Software-Services/Conventioner GITHUB_TOKEN=<token> python3 scripts/e2e_retries.py --runs <n>`.
+The report is Markdown on stdout and, when `GITHUB_STEP_SUMMARY` is set, in the run's summary, over the newest 20 runs unless `--runs` says otherwise; every read goes through `github_runs.read`, which fails closed with its reason and is never retried.
+The script exits 0 when it reported, 1 when a page of runs could not be read (past the first page a 403 or a 429 stops the walk instead), and 2 on a usage error, with nothing on stdout; nothing it prints holds the token.
 Within a shard the tests share one database; never across shards.
 Each shard runs its hand in two passes ([`front-end/scripts/e2e-shards.ts`](../../../front-end/scripts/e2e-shards.ts)): first the spec files of the `chromium-serial` project, the serial list's ([`front-end/e2e/serialSpecs.ts`](../../../front-end/e2e/serialSpecs.ts)), which share state a second worker would change under them, at one worker, then the rest at two (`E2E_WORKERS`, which only the shards set; the config's one when unset), and merges the two passes' reports into the one the `e2e` job reads.
 Both passes run whatever the first's result, so one failed serial spec never hides the rest of the hand, and the shard fails with the first pass that failed.
@@ -188,6 +191,11 @@ The queue merges a pull request by the very trial commit it tested, so the push 
 - `full`: no such run, one that ended otherwise, one with a job not passed yet, GitHub unread or answering unlike GitHub, and every event but a push, a `schedule` and a `workflow_dispatch`
 - `map`, on a `schedule` or `workflow_dispatch` run: no unexpired `test-map` artifact was made by a run at the commit, or the artifacts could not be read ([the nightly test map](#the-nightly-test-map))
 - `none`, on the same runs: such a map exists, so the run makes none
+
+`ci_suite.py` takes a full 40-character sha, upper case read as lower, and needs `GITHUB_REPOSITORY` and `GITHUB_TOKEN`; `GITHUB_API_URL` defaults to `https://api.github.com` and `GITHUB_SERVER_URL`, for a map's link, to `https://github.com`.
+Every read goes through `github_runs.read`, fails closed with its reason and is never retried.
+It exits 0 when it decided and 2 on a usage error, with nothing on stdout, and nothing it prints holds the token.
+A map made on another branch does not count, since [`affected-specs.py`](../../../scripts/affected-specs.py) reads only `dev`'s.
 
 The step's shell turns anything but one of the script's words into `full` (a crash, a usage error, nothing printed, a stray word), and the jobs read an empty `run`, `suite` skipped or failed, as `full` too, so no doubt ever skips a test.
 Each word runs these jobs:
@@ -347,6 +355,31 @@ That is why the six short checks (drift, the comment check, the real-data scan w
 `impeccable-detect` waits for it too, and runs on pull requests alone: the two jobs together would have made the first minute of a pull request's run into `dev` ask for 12 jobs, not 10, and that run asks for 18 in all, under the account's 20, with or without the wait.
 With another run going, shards still wait: on one run at ten shards four shards queued 9 to 12 minutes, and the run ended at 23 minutes while each shard's own time was 10.5 to 12.5.
 The matrix lists the shards, and each shard's `total` is `strategy.job-total`, the count of shards the matrix expanded, so the two move together.
+
+## How the workflow is tested
+
+[`scripts/tests/test_ci_suite.py`](../../../scripts/tests/test_ci_suite.py) holds `suite`'s script, the workflow's conditions and the two actions' conditions to what they decide.
+It reads `.github/workflows/test.yml` and the actions under `.github/actions/` (`e2e-stack`, `front-end-deps`) as text, since the job that runs it has no YAML library.
+It evaluates the workflow's job conditions, some of its step conditions and the actions' conditions over every case they decide, as the runner would, so a test says what a job or step does, not how its condition is written, and it runs steps' shells as the runner runs them (`bash -e`), with a stand-in for the program a step runs where the test scripts its answer.
+
+The cases a job's condition is judged over are each trigger (an event, a ref and a base ref, which only a pull request's run has; a push to another branch starts no run, and `suite` would refuse it all the same), the run cancelled or not, and each end of each job it needs.
+`suite` and `e2e-select` set their outputs in their last step, so one that did not succeed set none, and each reads as empty; a `suite` that succeeded printed a word, and a whole decision of `e2e-select` wrote its scope alone.
+Some cases cannot happen: a cancelled run takes every end on every trigger, and `e2e-shard` and `real-data-and-workflows` take each of their ends beside every end of another needed job, though their own `if:` decides when they are skipped.
+They are judged anyway, since the condition must hold over them.
+An empty list of shards skips the job before its matrix expands, since an empty matrix is an error; a skipped or failed `e2e-select` left no list, so the job runs.
+Only a pull request's run with a named list may deal a subset: the queue's run, a push and a whole pull request run demand every spec file, whatever `e2e-select` printed.
+
+The evaluator reads references, string literals, brackets, calls of `fromJSON` and the status functions, and the operators `!`, `==`, `!=`, `&&` and `||`, and raises on any other form, on a reference the context lacks and on `success()`, `failure()` or `cancelled()` where it lacks that one.
+It reads both sides of `&&` and `||` with no short circuit, so a misspelt reference raises on whichever side it is, and so does a guarded `fromJSON`: `e && fromJSON(e)` raises with `e` empty.
+Two rules GitHub's documentation leaves unsaid are assumed: that the order of its table of operators is the precedence, so `!` binds before `==` and `!=`, those before `&&`, and `&&` before `||`, and that `&&` and `||` result in one of their operands.
+Truthiness is GitHub's, not Python's, an empty array being truthy, and the runner compares strings without case (it also coerces two values of different types to numbers, which the evaluator does not read); a function's name is read without case and a reference only as written.
+
+`actions/download-artifact` makes a folder for each artifact its pattern matches, except that it unpacks a lone match straight into the path (`artifacts.length === 1`, in its source at the pinned commit), and a run keeps the artifacts of its earlier attempts, the newest of each name; the tests of the `e2e` job run its own steps from the download to the deal's check with the real dealer, so both hold.
+The queue audit's step continues on error, so what it needs would be missed in silence: it runs the script from the repository's root, reads `dev`'s newest map with `actions: read`, and diffs the trial commit from its first parent, so its checkout takes both.
+`e2e-select`'s `decide` step reads what `affected-specs.py ci` prints with the runner's own `jq`.
+`actions/cache/restore` leaves its `cache-hit` output unset, so empty, on a miss.
+The `e2e-stack` action is evaluated over each input, each cache's hit or miss, whether the runner lacks packages and whether their install marks the files cacheable; not starting, the packages install only on a miss, which is how their files are made and marked cacheable for the save, and a hit, only looked up, has no files to install.
+The `front-end-deps` action has one `npm ci` step, so it runs at most once, and it runs on either cache's miss, so that npm's cache is full for `setup-node`'s post step to save and `node_modules` is whole without it otherwise.
 
 ## The e2e stack and its caches
 

@@ -1,5 +1,3 @@
-"""Vercel's Git integration deploys no branch: production moves only when the Deploy workflow is started by hand."""
-
 import json
 from pathlib import Path
 

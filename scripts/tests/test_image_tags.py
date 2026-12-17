@@ -1,5 +1,3 @@
-"""image-tags.sh run for real on fixture copies of the images' build inputs."""
-
 import os
 import re
 import shutil
@@ -68,7 +66,6 @@ def test_changing_the_lockfile_changes_only_the_frontend_tag(worktree):
 
 
 def test_source_code_is_not_an_input(worktree):
-    # The code reaches a container through its bind mount, so a change to it needs no new image.
     before = tags(worktree)
     (worktree / "back-end" / "app.py").write_text("print('changed')\n")
     (worktree / "front-end" / "src").mkdir()
@@ -89,8 +86,6 @@ def test_a_missing_input_is_refused_by_name(worktree):
 
 @pytest.mark.skipif(shutil.which("shasum") is None, reason="shasum is not installed")
 def test_shasum_gives_the_same_tags_where_there_is_no_sha256sum(worktree, tmp_path):
-    # macOS has shasum and no sha256sum. Its /usr/bin/shasum and perl pick a version by the name
-    # they are run as and refuse to run through a symlink, so each tool is a script that execs it.
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     for tool in ("bash", "shasum", "perl"):

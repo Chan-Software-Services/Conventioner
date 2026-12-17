@@ -5,7 +5,8 @@ A file is a **node** when it carries a small YAML frontmatter saying its layer, 
 Nodes link each other with plain relative Markdown links, so GitHub, an agent reading the file and Obsidian all follow the same edges.
 The **business** layer says what the product does and why; the **implementation** layer says how the code does it; every link across the two layers is answered by a link back, so from a line of code you can climb to the rule it keeps, and from a rule you can reach the code that keeps it.
 A **hub** is a file with no frontmatter that lists nodes: this file, [`CONTEXT.md`](../CONTEXT.md), [`USER_FLOWS.md`](USER_FLOWS.md) and the `README.md` of each graph folder.
-[`scripts/knowledge_graph.py`](../scripts/knowledge_graph.py) checks the graph in CI.
+[`scripts/knowledge_graph.py`](../scripts/knowledge_graph.py) checks the graph in CI: this file states its contract and the script enforces it.
+One parser reads the tracked files, their frontmatter, links, headings and the symbols nodes describe, and each command reads what it built; the script uses the standard library only, on Python 3.11 or later.
 
 ## Layers and kinds
 
@@ -112,12 +113,15 @@ The root `DESIGN.md` is neither a node nor a hub: its front matter is the design
 | `python3 scripts/knowledge_graph.py stale`                                        | Nodes whose day is over 60 days ago and whose described files have changed since, with the day and the count of commits.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `python3 scripts/knowledge_graph.py ids`                                          | Work-item ids cited in the repo that no node's `sources` covers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+A heading's anchor is GitHub's: its rendered text, lowercased, punctuation dropped, spaces to `-`, with a link or an image taken to its text, inline HTML dropped and emphasis underscores dropped while a snake_case one stays; a heading inside a fenced code block is none, but code inside a real heading counts toward its anchor.
+
 **A node's day** is the committer's own calendar day of the newest commit in the checkout's history that changes the node, or that names it in a `Verified:` trailer; a merge commit changes nothing, but its trailer counts.
 It is git's, not a line of the file, so no task writes it and no two tasks collide on it.
 
 **A drift warning** means a pull request changed code a node describes, and neither changed the node nor named it in a `Verified:` trailer on a commit of the branch, and the node's day is before the day of the pull request's newest commit to that file.
 That day is the commit's committer date in the committer's own time zone, the same calendar day a node's day is read in, so a node changed today is not flagged for code changed today.
 A rebased, cherry-picked or amended commit counts from the day it was rebased, picked or amended, not the day it was first written.
+The day of a change to a file is the newest committer day among the branch's own commits that touch it, not a merge carrying them, and the committer date rather than the author's, because a rebase, cherry-pick or amend moves it to the day the change reached this code.
 A merge commit never counts as a change to the code, so a branch merged without a rebase is dated by its own commits, not by the merge.
 
 Answer a warning one of two ways: edit the node so it says what the code now does, or read the node against the change, find it still true, and name it in a trailer.

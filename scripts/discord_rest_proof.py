@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""Prove Conventioner's Discord bot works over REST alone, with no gateway connection (E46/F01/S02).
-
-The back end is serverless: it cannot hold Discord's gateway open, so the Discord stories rest on
-two REST calls working from a plain HTTPS client. Discord's docs say they do (the "REST only" section
-of docs/implementation/modules/discord.md cites each); this script is the proof against a real
-server. It lists every member of the server (List Guild Members, which needs the Server Members
-Intent switched on in the Developer Portal) and gives one member a role (Add Guild Member Role,
-which needs Manage Roles and a role below the bot's own), then reads the member back.
-
-It opens no gateway connection and uses only the standard library. The token is read from the
-environment and never from an argument, so it stays out of the shell's history; read it in without
-echoing it:
-
-    read -rs DISCORD_BOT_TOKEN && export DISCORD_BOT_TOKEN
-    python3 scripts/discord_rest_proof.py --server <server id> --role "Vendor Test" --member <username>
-
-It exits 0 when both calls worked, and 1 naming the step that did not.
-"""
 import argparse
 import json
 import os
@@ -26,12 +8,12 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+DESCRIPTION = "Prove Conventioner's Discord bot works over REST alone, with no gateway connection (E46/F01/S02)."
+
 API = "https://discord.com/api/v10"
-# Discord asks every HTTP client to name itself in this shape.
 USER_AGENT = "DiscordBot (https://conventioner.io, 1.0)"
 PAGE = 1000
 
-#: method, path, body -> status, parsed body. Replaced by the tests.
 Sender = Callable[[str, str, Optional[Dict[str, Any]]], Tuple[int, Any]]
 
 
@@ -60,7 +42,7 @@ def sender(token: str) -> Sender:
 
 
 class Failed(Exception):
-    """A step that did not work, said in a line."""
+    pass
 
 
 def _expect(step: str, status: int, body: Any, *wanted: int) -> Any:
@@ -71,7 +53,6 @@ def _expect(step: str, status: int, body: Any, *wanted: int) -> Any:
 
 
 def all_members(send: Sender, server: str) -> List[Dict[str, Any]]:
-    """Every member, a page of up to 1000 at a time, each page after the highest id so far."""
     members: List[Dict[str, Any]] = []
     after = "0"
     while True:
@@ -115,7 +96,7 @@ def prove(send: Sender, server: str, role_name: str, username: str, out=print) -
 
 
 def main(argv: Optional[List[str]] = None, send: Optional[Sender] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--server", required=True, help="the test server's id")
     parser.add_argument("--role", required=True, help='the role to give, by name: "Vendor Test"')
     parser.add_argument("--member", required=True, help="the username of a test account")
@@ -124,7 +105,7 @@ def main(argv: Optional[List[str]] = None, send: Optional[Sender] = None) -> int
     if send is None:
         token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
         if not token:
-            print("Set DISCORD_BOT_TOKEN in the environment first (see this script's header).",
+            print("Set DISCORD_BOT_TOKEN in the environment first (see docs/implementation/modules/discord.md, REST only).",
                   file=sys.stderr)
             return 1
         send = sender(token)

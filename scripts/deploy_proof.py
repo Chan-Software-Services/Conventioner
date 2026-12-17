@@ -1,49 +1,4 @@
 #!/usr/bin/env python3
-"""Every check the Deploy workflow makes before and after it gives a build the production domain (T254).
-
-The workflow cannot be run off production, so its decisions live here, where
-scripts/tests/test_deploy_proof.py runs them against stubs as its dry run. Two commands:
-
-    green --commit <sha>
-        Whether the Test workflow passed on a push to `main` at that commit. Every check `main`'s
-        rulesets require is a job of the Test workflow, so a Test run that concluded `success` has
-        passed them all and is the proof. The rulesets' list is open to read access
-        (`GET /repos/{owner}/{repo}/rules/branches/main`), but checking each check it names would
-        mean finding that check's newest run at the commit, told apart from the same-named checks
-        a commit promoted from `dev` keeps from its `dev` run, and would catch only a required
-        check from outside the Test workflow, which `main` has none of. A ruleset that adds one
-        must be read here too. The newest run by `run_number` decides; a re-run of failed jobs is
-        the same run (read by scripts/github_runs.py, as Promote reads `dev`'s). It fails closed:
-        an error from GitHub refuses, with no retry.
-        Needs GITHUB_REPOSITORY and GITHUB_TOKEN;
-        GITHUB_API_URL defaults to https://api.github.com.
-
-    prove --project backend|frontend --url <address> --commit <sha> (--own | --domain)
-        Whether one address serves this commit, read from `/healthz` (whose `status` must also be
-        `ok`) or `/version.json`, then the project's checks, once: the back end's `localDev`
-        (exactly `false`) and `deployed` (exactly `true`) and its security headers on that same
-        answer, the front end's deep link `/markets` and the headers it sends. These lists are the
-        only copy the workflow has.
-
-        --own is a staged deployment's generated `https://<name>.vercel.app` address, which never
-        changes what it serves, so another commit, no commit or a 4xx is refused at once, and only
-        no answer, a 5xx or a back end still `unavailable` is retried (default 120s, every 10s).
-        It reads through the pinned Vercel CLI's `vercel curl` (VERCEL_CLI, and VERCEL_TOKEN,
-        which the CLI reads from its environment), which adds the project's Protection Bypass for
-        Automation header, so it works whether Deployment Protection is on or off.
-
-        --domain is a production domain, which serves the old build until the edge moves, so any
-        answer that is not this commit is waited for (default 300s, every 5s), with one line per
-        wait. It runs the system curl, and holds no token.
-
-Exit codes: 0 proven, 1 refused or timed out, 2 a usage error. Each refusal is one `::error::`
-line. Nothing printed holds a token, a command line or more than 200 characters of a response
-body. A CLI that fails has its last lines of stderr printed as its reason, without the token, any
-line that names the bypass or a header, or any long unbroken value (the bypass secret is one, and
-GitHub would not mask it); a bypass secret given in VERCEL_AUTOMATION_BYPASS_SECRET, which the CLI
-uses in place of the project's when it is set, is taken out too. curl never runs with -v or -L,
-which would print or follow the bypass header.
-"""
 import argparse
 import json
 import os
@@ -62,12 +17,11 @@ import github_runs
 OWN_ADDRESS = re.compile(r"^https://[a-z0-9-]+\.vercel\.app$")
 EXCERPT = 200
 CURL_FLAGS = ["-sS", "--max-time", "20"]
-# Long enough for npx to fetch the pinned CLI on a fresh runner before curl's own 20 seconds.
 CLI_TIMEOUT = 180
 
 
 class NoCommit:
-    """An answer that reports no commit at all, as distinct from one reporting `null`."""
+    pass
 
 
 NO_COMMIT = NoCommit()
@@ -88,7 +42,6 @@ class Answer:
         return text[:EXCERPT]
 
     def described(self) -> str:
-        """`<status>: <excerpt>`, or `no answer`."""
         return "no answer" if self.status is None else f"{self.status}: {self.excerpt()}"
 
     def json(self) -> Optional[dict]:
@@ -105,24 +58,17 @@ class Answer:
 class Project:
     name: str
     path: str
-    # Whether an answer reporting the commit says the build is up (the back end's `status`).
     serving: Callable[[dict], bool]
-    # The headers the page's answer must carry, by their lower-case names.
     headers: Tuple[str, ...]
-    # The path whose answer must hold the app, and whose headers are checked; None checks the commit's answer.
     page: Optional[str] = None
-    # What the commit's answer must say of itself: each failure as a sentence after the host.
     says: Callable[[dict], List[str]] = lambda data: []
 
 
 def said(data: dict, key: str) -> str:
-    """A reported value as a refusal shows it: JSON, cut to the excerpt's length, or `absent`."""
     return " ".join(json.dumps(data[key]).split())[:EXCERPT] if key in data else "absent"
 
 
 def deployed_with_the_hatch_off(data: dict) -> List[str]:
-    """The back end's boot refuses local switches only where it sees a platform variable
-    (back-end/utils/deployment.py), so both what it sees and its hatch are read."""
     failures = []
     if data.get("localDev", None) is not False:
         failures.append(f"runs with ALLOW_INSECURE_LOCAL_DEV on (/healthz says localDev is {said(data, 'localDev')}).")
@@ -136,7 +82,6 @@ def deployed_with_the_hatch_off(data: dict) -> List[str]:
 
 
 PROJECTS = {
-    # The headers back-end/utils/security_headers.py adds to every answer.
     "backend": Project(
         name="back end",
         path="/healthz",
@@ -144,7 +89,6 @@ PROJECTS = {
         headers=("x-content-type-options", "referrer-policy", "strict-transport-security"),
         says=deployed_with_the_hatch_off,
     ),
-    # The headers front-end/vercel.json declares.
     "frontend": Project(
         name="front end",
         path="/version.json",
@@ -175,7 +119,6 @@ def short(sha: str) -> str:
 
 
 def shown(commit) -> str:
-    """A reported commit as a line shows it: `null` for none, and never more than the excerpt's length."""
     if commit is None:
         return "null"
     text = commit if isinstance(commit, str) else json.dumps(commit)
@@ -183,7 +126,6 @@ def shown(commit) -> str:
 
 
 def read_answer(headers_file: Path, body_file: Path) -> Answer:
-    """The last response curl wrote: it writes one header block per response, interim ones included."""
     try:
         text = headers_file.read_text("latin-1")
     except OSError:
@@ -204,7 +146,6 @@ def read_answer(headers_file: Path, body_file: Path) -> Answer:
 
 
 def fetch_plain(url: str) -> Answer:
-    """GET through the system curl, for a production domain."""
     with tempfile.TemporaryDirectory() as scratch:
         headers_file, body_file = Path(scratch, "headers"), Path(scratch, "body")
         subprocess.run(
@@ -216,21 +157,13 @@ def fetch_plain(url: str) -> Answer:
         return read_answer(headers_file, body_file)
 
 
-# A line of the CLI's output that may hold the bypass secret it adds, which is left out whole.
 UNSAFE_LINE = re.compile(r"bypass|header|authorization|executing", re.IGNORECASE)
-# A long unbroken value, which may be a secret nothing names.
 OPAQUE = re.compile(r"[A-Za-z0-9_]{20,}")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 REASON_LINES = 5
 
 
 def cli_reason(stderr_file: Path, secrets: List[str]) -> List[str]:
-    """The last lines a failed CLI wrote to stderr, as they may be printed.
-
-    A line that names the bypass, a header or the command the CLI runs is left out; in the rest,
-    each known secret and each long unbroken value reads `***`, and a line is cut to the excerpt's
-    length. Each is printed after `vercel curl: `, so none can start a workflow command.
-    """
     try:
         text = stderr_file.read_text("utf-8", errors="replace")
     except OSError:
@@ -247,14 +180,6 @@ def cli_reason(stderr_file: Path, secrets: List[str]) -> List[str]:
 
 
 def vercel_fetch(cli: str, token: str) -> Callable[[str], Answer]:
-    """GET through `vercel curl`, which adds the deployment's Protection Bypass for Automation header.
-
-    The CLI reads the token from VERCEL_TOKEN in its environment, never from the command line:
-    `curl` keeps only its own options (`--yes` among them) and hands every other argument to
-    curl, a `--token` after it included. Every curl flag goes after `--`, since `-S` and `-d` are
-    also short forms of the CLI's own options. The command is never printed, and of the CLI's
-    output only a failure's reason, as cli_reason leaves it.
-    """
     secrets = [value for value in (token, os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET")) if value]
 
     def fetch(url: str) -> Answer:
@@ -262,7 +187,6 @@ def vercel_fetch(cli: str, token: str) -> Callable[[str], Answer]:
             headers_file, body_file, stderr_file = Path(scratch, "headers"), Path(scratch, "body"), Path(scratch, "stderr")
             command = ["npx", "--yes", cli, "curl", url, "--yes",
                        "--", *CURL_FLAGS, "-D", str(headers_file), "-o", str(body_file)]
-            # To a file, not a pipe, which a child of a CLI killed at the timeout could hold open.
             with open(stderr_file, "wb") as stderr:
                 try:
                     code = subprocess.run(
@@ -286,7 +210,6 @@ def vercel_fetch(cli: str, token: str) -> Callable[[str], Answer]:
 
 
 def wait(deadline: float, interval: float) -> bool:
-    """Sleep one interval, cut short by the deadline; False once the deadline has passed."""
     left = deadline - time.monotonic()
     if left <= 0:
         return False
@@ -299,7 +222,6 @@ def seconds(value: float) -> str:
 
 
 def prove_own(project: Project, address: str, sha: str, fetch, timeout: float, interval: float):
-    """The staged deployment's answer of this commit, or the exit code of its refusal."""
     staged = f"The staged {project.name} at {address}"
     deadline = time.monotonic() + timeout
     while True:
@@ -320,7 +242,6 @@ def prove_own(project: Project, address: str, sha: str, fetch, timeout: float, i
 
 
 def prove_domain(project: Project, address: str, host: str, sha: str, fetch, timeout: float, interval: float):
-    """The domain's answer once it reports this commit, or the exit code of its refusal."""
     deadline = time.monotonic() + timeout
     seen = NO_COMMIT
     while True:
@@ -340,7 +261,6 @@ def prove_domain(project: Project, address: str, host: str, sha: str, fetch, tim
 
 
 def check(project: Project, address: str, host: str, answer: Answer, fetch) -> List[str]:
-    """What the build that reports the commit fails of its project's checks, each run once."""
     failures = [f"{host} {sentence}" for sentence in project.says(answer.json())]
     if project.page is not None:
         answer = fetch(address + project.page)

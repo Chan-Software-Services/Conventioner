@@ -1,13 +1,3 @@
-"""The Deploy workflow's proof (T254), against a stub server, the real curl and a fake npx.
-
-The workflow cannot run off production, so these are its dry run: each test runs the script's
-command line as the workflow does and reads what the workflow reads, its exit code and its lines.
-The fake npx stands where the pinned Vercel CLI's `vercel curl` stands, and splits its arguments
-as that CLI does (docs/RELEASING.md says how that was read): it takes its token from `--token`
-before the command or from VERCEL_TOKEN, keeps the options `curl` has of its own, and hands every
-other argument to the real curl, `curl --url <address> --header <bypass> <the rest>`. It records
-what it was given, where its token came from and what curl got.
-"""
 import json
 import os
 import re
@@ -50,9 +40,7 @@ FRONTEND_HEADERS = {
 }
 APP = '<!doctype html><html><body><div id="app"></div></body></html>'
 
-# A value with no word beside it to say what it is, as a secret in the CLI's output may be.
 OPAQUE = "Ab1" * 11
-# A bypass secret given in the environment: short and broken, so only its exact match hides it.
 GIVEN_BYPASS = "given-by.env"
 
 FAKE_NPX = """#!{python}
@@ -108,8 +96,6 @@ sys.exit(subprocess.call(
 
 
 class Stub:
-    """An HTTP server whose answers per path are a scripted sequence; the last answer repeats."""
-
     def __init__(self):
         self.routes = {}
         self.requests = []
@@ -167,7 +153,6 @@ def npx_log(tmp_path):
 
 @pytest.fixture
 def env(tmp_path, stub, npx_log):
-    """The workflow's environment for the script, with the fake npx first on PATH."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     npx = bin_dir / "npx"
@@ -206,7 +191,6 @@ def never_leaks(output):
         assert secret not in output
 
 
-#: What a deployed back end with its hatch off says of itself on /healthz.
 DEPLOYED = {"deployed": True, "localDev": False}
 
 
@@ -221,9 +205,6 @@ def version(commit=SHA):
 
 def markets(headers=FRONTEND_HEADERS, body=APP):
     return (200, {"Content-Type": "text/html", **headers}, body)
-
-
-# green
 
 
 def run_of(number, status="completed", conclusion="success", head_sha=SHA):
@@ -365,9 +346,6 @@ def test_green_needs_its_environment(stub, env, missing):
     assert stub.requests == []
 
 
-# prove --own, the back end
-
-
 def prove_own(env, project="backend", *extra):
     return run(env, "prove", "--project", project, "--own", "--url", STAGED, "--commit", SHA, *FAST, *extra)
 
@@ -503,8 +481,6 @@ NOT_DEPLOYED = (
     ({"deployed": False, "localDev": True}, [HATCH_ON.format(value="true"), NOT_DEPLOYED.format(value="false")]),
 ])
 def test_a_staged_back_end_not_deployed_with_its_hatch_off_is_refused(stub, env, seen, said):
-    """The boot refuses local switches only where it sees a platform variable, so the proof reads
-    both: the hatch must be off, and the back end must see that it is deployed."""
     stub.serve("/healthz", healthz(seen=seen))
 
     code, output = prove_own(env)
@@ -525,9 +501,6 @@ def test_own_takes_only_a_deployments_own_address(stub, env, npx_log, address):
     assert code == 2
     assert "--own" in output
     assert not npx_log.exists()
-
-
-# prove --own, the front end
 
 
 def test_a_staged_front_end_of_this_commit_passes(stub, env):
@@ -589,9 +562,6 @@ def test_a_staged_front_end_without_the_deep_link_is_refused(stub, env, answer, 
     assert errors(output) == [f"::error::{STAGED_HOST} serves no app at /markets ({status})"]
 
 
-# prove --own, through the CLI
-
-
 def test_own_reads_through_vercel_curl_with_the_token_for_the_cli_and_every_curl_flag_for_curl(stub, env, npx_log):
     stub.serve("/healthz", healthz())
 
@@ -641,9 +611,6 @@ def test_own_needs_the_cli_and_its_token(stub, env, npx_log, missing):
     assert code == 2
     assert missing in output
     assert not npx_log.exists()
-
-
-# prove --domain
 
 
 def prove_domain(stub, env, project="backend", *extra):
@@ -762,8 +729,6 @@ def test_the_whole_dry_run_takes_fractions_of_a_second_per_wait(stub, env):
     assert time.monotonic() - started < 5
 
 
-# The Deploy workflow, read as text: the job that runs this file has no YAML library.
-
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deploy.yml"
 
 ORDER = [
@@ -790,7 +755,6 @@ DOMAINS = {"backend": "https://api.conventioner.io", "frontend": "https://conven
 
 
 def mapping(lines, indent):
-    """The `key: value` pairs written at exactly `indent` spaces."""
     pairs = {}
     for line in lines:
         if line.startswith(" " * indent) and not line[indent:].startswith((" ", "#")) and ":" in line:
@@ -800,7 +764,6 @@ def mapping(lines, indent):
 
 
 def block(lines, start, indent):
-    """The lines after `start` indented deeper than `indent`, up to the first one that is not."""
     out = []
     for line in lines[start + 1:]:
         if line.strip() and len(line) - len(line.lstrip()) <= indent:
@@ -894,18 +857,12 @@ def test_the_test_run_is_checked_before_anything_is_built():
     assert steps.index(step) < min(where(is_stage))
 
 
-# A step runs the Vercel CLI when a command word of its `run:` is `npx` or `vercel`. Which of its
-# calls deploy is read from what the fake CLI received, never from the step's text.
 RUNS_THE_CLI = re.compile(r"(?:^|[\s;&|(])(?:npx|vercel)\s", re.MULTILINE)
-# The Vercel CLI's global options that take a value, so the value is not read as its command.
 VALUE_OPTIONS = {"--token", "-t", "--scope", "-S", "--team", "-T", "--cwd", "--local-config", "-A", "--global-config", "-Q"}
-# The commands the workflow runs that do not deploy. Any other command, or none (the CLI's default
-# command deploys), counts as a deploy, so a spelling nobody foresaw is held to the rule.
 NOT_A_DEPLOY = {"promote", "curl", "inspect"}
 
 
 def cli_calls(log):
-    """Each call the fake CLI received, as the Vercel CLI's own arguments."""
     calls = []
     for line in (log.read_text() if log.exists() else "").splitlines():
         program, *args = line.split("\x1f")[:-1]
@@ -916,7 +873,6 @@ def cli_calls(log):
 
 
 def command_of(args):
-    """The Vercel CLI command a call runs, or None for its default command."""
     rest = iter(args)
     for arg in rest:
         if arg == "--":
@@ -929,11 +885,6 @@ def command_of(args):
 
 
 def deploy_problems(tmp_path, steps):
-    """Run every step that runs the Vercel CLI under the fakes, and say what breaks the rule.
-
-    Returns the names of the steps that deploy, and each problem: a step whose call never reached
-    a fake, or a deploy without `--prod` and `--skip-domain`.
-    """
     deploying, problems = [], []
     for n, step in enumerate(steps):
         if not RUNS_THE_CLI.search(step["run"]):
@@ -966,7 +917,6 @@ def test_every_deploy_is_a_production_deployment_that_takes_no_domain(tmp_path):
 @pytest.mark.parametrize(
     "run",
     [
-        # The CLI's default command deploys with no `deploy` word.
         'npx --yes "$VERCEL_CLI" --yes --token "$VERCEL_TOKEN"',
         'npx --yes "${VERCEL_CLI}" deploy --yes',
         'npx --yes $VERCEL_CLI deploy --yes',
@@ -1048,8 +998,6 @@ def test_no_run_script_holds_an_expression():
     for step in workflow()["steps"]:
         assert "${{" not in step["run"], step["title"]
 
-
-# The workflow's own shell, run as the runner runs it (`bash -e`), with a fake npx and a fake vercel.
 
 FAKE_DEPLOY = """#!/bin/sh
 printf '%s\\n' "$@" > "$FAKE_NPX_LOG"
@@ -1143,7 +1091,6 @@ def test_a_failed_deploy_fails_its_stage_step(tmp_path):
     assert outputs == ""
 
 
-# Every summary ends with the two commands that say what each domain serves, then the runbook.
 ENDING = [
     "Look at what each domain serves: `curl https://api.conventioner.io/healthz` and "
     "`curl https://conventioner.io/version.json`.",
@@ -1199,10 +1146,7 @@ def test_the_summary_runs_only_on_failure_and_reads_both_promotions():
     "backend,frontend,text",
     [
         ("skipped", "skipped", NOTHING),
-        # A promote step that failed may have moved its domain: Vercel can take the promotion and
-        # the CLI still exit non-zero, its wait timed out.
         ("failure", "skipped", BACKEND_PROMOTION_FAILED),
-        # The back end's domain proof failed after a good promote, so the front end was never tried.
         ("success", "skipped", HALFWAY),
         ("success", "failure", FRONTEND_PROMOTION_FAILED),
         ("success", "success", BOTH),

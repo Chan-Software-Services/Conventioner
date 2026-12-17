@@ -1,5 +1,3 @@
-"""The knowledge-graph checker, driven the way CI drives it: a small git repository, the CLI, its output."""
-
 import os
 import subprocess
 import sys
@@ -95,7 +93,6 @@ class Guard:
 
 
 def graph():
-    """A whole, passing graph: two hubs, a business rule and the module that keeps it."""
     return {
         "README.md": "# Project\n\nStart with [the docs](docs/README.md).\n",
         "AGENTS.md": "# Agents\n\nRead [the docs](docs/README.md).\n",
@@ -122,9 +119,6 @@ def graph():
             describes=["back-end/guards.py#judge"],
         ),
     }
-
-
-# check: the whole graph
 
 
 def test_a_whole_graph_passes(repo, capsys):
@@ -155,9 +149,6 @@ def test_it_runs_from_a_subdirectory(repo, capsys, monkeypatch):
     commit(repo, graph())
     monkeypatch.chdir(repo / "docs")
     assert run(capsys, "check")[0] == 0
-
-
-# check: the frontmatter schema
 
 
 def rule_with(**overrides):
@@ -372,9 +363,6 @@ def test_a_hub_must_not_carry_frontmatter(repo, capsys):
     assert lines == ["docs/README.md:1: a hub must not carry frontmatter"]
 
 
-# check: links and fragments
-
-
 def test_fragments_follow_github_slugs_duplicates_and_explicit_anchors(repo, capsys):
     files = graph()
     files["docs/OPS.md"] = (
@@ -497,9 +485,6 @@ def test_design_mds_body_links_are_checked(repo, capsys):
     ]
 
 
-# check: folders, reachability, back-links
-
-
 def test_a_node_sits_in_the_folder_of_its_kind_under_a_kebab_name(repo, capsys):
     files = graph()
     files["docs/business/rules/README.md"] += "- [Flow](a-flow.md)\n- [Odd](Odd_Name.md)\n"
@@ -569,14 +554,11 @@ def test_a_link_within_a_layer_may_be_one_way(repo, capsys):
     assert run(capsys, "check")[0] == 0
 
 
-# check: a flow's "Covered by"
-
 COVERED_BY = "a Covered by is a list, one test a line, sorted by file name"
 INLINE_COVERED_BY = "Covered by: `the-judge.spec.ts`, `a-move-is-judged.spec.ts`.\n"
 
 
 def with_a_node(kind, body):
-    """The whole graph, with one more node of `kind` in its folder holding `body` under its title."""
     folder = {"flow": "flows", "rule": "rules"}[kind]
     files = graph()
     if kind == "flow":
@@ -610,7 +592,6 @@ def test_a_covered_by_listed_one_test_a_line_in_order_passes(repo, capsys):
 
 
 def test_a_covered_by_with_prettiers_blank_line_before_its_list_passes(repo, capsys):
-    """Prettier writes one blank line between a paragraph's last line and the list after it."""
     commit(repo, with_a_node("flow", SORTED_COVERED_BY.replace("Covered by:\n", "Covered by:\n\n")))
     code, lines = errors(capsys, "check")
     assert (code, lines) == (0, [])
@@ -649,9 +630,6 @@ def test_a_covered_by_written_another_way_is_refused(repo, capsys, body, line):
 def test_a_covered_by_outside_a_flow_or_in_a_code_block_is_left_alone(repo, capsys, kind, body):
     commit(repo, with_a_node(kind, body))
     assert errors(capsys, "check") == (0, [])
-
-
-# drift
 
 
 def drift_graph(describes):
@@ -983,11 +961,9 @@ def at_noon(file, day):
         ("2026-10-05", [at_noon("back-end/guards.py", "2026-10-06")], True),
         ("2026-10-06", [at_noon("back-end/guards.py", "2026-10-06")], False),
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-06")], False),
-        # the newest commit to the file counts, by date rather than by order
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("back-end/guards.py", "2026-10-08")], True),
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-08"), at_noon("back-end/guards.py", "2026-10-06")], True),
         ("2026-10-08", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("back-end/guards.py", "2026-10-08")], False),
-        # a later commit that leaves the described file alone does not count
         ("2026-10-06", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("README.md", "2026-10-08")], False),
         ("2026-10-06", [("back-end/guards.py", "2026-10-06T07:00:00+08:00")], False),
         ("2026-10-05", [("back-end/guards.py", "2026-10-05T20:00:00-07:00")], False),
@@ -1020,7 +996,6 @@ def test_drift_reads_a_trailer_in_the_bases_history_as_the_nodes_day(repo, capsy
 
 
 def test_drift_dates_a_change_by_its_own_commit_not_the_merge_that_carries_it(repo, capsys):
-    # CI checks out the pull request merged into its base, a merge commit made the day CI runs
     files = drift_graph(["back-end/guards.py"])
     commit(repo, files, "base", date="2026-10-01T12:00:00+08:00")
     commit(repo, {}, "read it\n" + trailer(GUARDS_NODE), date="2026-10-06T12:00:00+08:00")
@@ -1035,8 +1010,6 @@ def test_drift_dates_a_change_by_its_own_commit_not_the_merge_that_carries_it(re
 
 
 def test_drift_dates_a_rebased_change_by_the_day_it_reached_the_base(repo, capsys):
-    # a rebase keeps the author date, so a change written before the node was re-read on dev must
-    # still warn once it lands on top of that re-read
     files = drift_graph(["back-end/guards.py"])
     commit(repo, files, "base", date="2026-10-01T12:00:00+08:00")
     git(repo, "checkout", "-q", "-b", "feature")
@@ -1085,14 +1058,11 @@ def test_drift_replays_a_merge_from_history(repo, capsys):
     merge = git(repo, "rev-parse", "HEAD")
     commit(repo, {"docs/implementation/modules/guards.md": None, "back-end/guards.py": None})
     code, lines = errors(capsys, "drift", "--base", f"{merge}^1", "--head", merge)
-    assert code == 0  # the node is read from the working tree, where it is gone
+    assert code == 0
     commit(repo, drift_graph(["back-end/guards.py#judge"]), date="2026-10-20T12:00:00+08:00")
     code, lines = errors(capsys, "drift", "--base", f"{merge}^1", "--head", merge)
     assert code == 1
     assert len(lines) == 1 and "back-end/guards.py changed" in lines[0]
-
-
-# stale and ids
 
 
 def test_stale_lists_old_nodes_whose_code_moved(repo, capsys):
@@ -1101,7 +1071,7 @@ def test_stale_lists_old_nodes_whose_code_moved(repo, capsys):
     code, out = run(capsys, "stale")
     assert code == 0
     assert "docs/implementation/modules/guards.md: last verified 2020-01-01, 1 commit to its described files since" in out
-    assert "moves-are-judged" not in out  # describes nothing
+    assert "moves-are-judged" not in out
     assert "1 stale node " in out
     code, out = run(capsys, "stale", "--days", "100000")
     assert "0 stale nodes" in out

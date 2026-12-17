@@ -1,6 +1,3 @@
-"""nm-lint.sh, run from a copy of the script in a repository whose front end's tools are fakes that
-record how they were called, on a Node of the pinned version or not."""
-
 import os
 import shutil
 import subprocess
@@ -33,8 +30,6 @@ def executable(path, body):
 
 
 def fake_node(directory, version, npm_name="npm"):
-    """A `node` that prints its version, and an `npm` beside it that records how it was called,
-    under `npm_name`, and fails when FAIL_NPM is set."""
     executable(directory / "node", f'[[ "$1" == --version ]] && echo v{version}\n')
     executable(
         directory / "npm",
@@ -46,8 +41,6 @@ def fake_node(directory, version, npm_name="npm"):
 
 @pytest.fixture
 def repo(tmp_path):
-    """A repository holding the script and a front end, whose dev is recorded as origin/dev, with
-    fake tools in front-end/node_modules/.bin that log their arguments and directory."""
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
     shutil.copy(REPO / "scripts" / "nm-lint.sh", root / "scripts")
@@ -94,9 +87,6 @@ def fake_comment_check(directory):
 
 @pytest.fixture
 def run(tmp_path):
-    """Runs the script in `root` on a PATH whose `node` is `node_version`, with an nvm directory
-    that holds no Node unless a test puts one there; returns the result and the tools' log."""
-
     comment_check_log = tmp_path / "comment-check.log"
 
     def run_script(root, *args, node_version=PINNED, env=None, comment_check=True):

@@ -144,6 +144,8 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   than re-creating the worktree's folders as root, and `th-compose.sh` makes the
   mountpoints of the volumes nested in them (`back-end/flask_session`,
   `front-end/node_modules`) as you, since Docker would make them as root.
+  Compose 2.38 and older, CI's among them, drops a false boolean from the JSON of `docker compose config`, so the test of `create_host_path` reads the overlay's own keys, never a comment that quotes them.
+  The back end's `flask run --reload` (`docker-compose.yml`) is what keeps a stack left up current: `back-end/` is mounted over the image's copy, so without the reloader an E2E run after a back-end change passes or fails against the old routes.
 - **Every stack carries the team's labels.** The overlay labels each container, named
   volume and network with `io.github.chanjdaniel.team.owner`, `.task`, `.kind`,
   `.worktree` and `.expires`, taken from `TEAM_OWNER`, `TEAM_TASK`, `TEAM_KIND`,
@@ -161,6 +163,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   and `conventioner/frontend:<tag>`, tagged by `scripts/image-tags.sh` with a hash of
   the files each is built from, so every slot stack and `nm-test.sh` stack with the
   same dependencies uses one image, and the source comes from the bind mounts.
+  `image-tags.sh` hashes with `sha256sum`, or `shasum -a 256` where there is none (macOS); its test runs each as a script that execs the tool, since `/usr/bin/shasum` and its perl pick a version by the name they are run as and refuse to run through a symlink.
   `th-compose.sh` builds an image only when none has its tag yet (`th-compose.sh
 ensure-images` does just that, starting nothing); `th-compose.sh build` always
   builds. The overlay never pulls them (`pull_policy: never`): `conventioner/*` on
@@ -208,6 +211,7 @@ down -v`, which removes the worktree's isolated mongodb and backend sessions
   slot is clean whichever npm the machine has; a `package-lock.json` out of step with
   `package.json` fails the pre-warm (`ERROR: npm ci failed`) instead of being rewritten.
   `th-lease.sh` still hands out the slot, with its hooks set and no `front-end/node_modules`.
+  It runs `npm ci` inside `front-end/`, not with `--prefix`: through a symlinked path (macOS's `/tmp` is one), npm 11's `ci --prefix` names the root package after its folder and refuses a lockfile that names it after `package.json`.
   Fix the lockfile on its branch and commit it.
 - If you `treehouse destroy` or `treehouse prune` a worktree without returning it
   first, its docker stack lingers (only `th-return.sh` and `team-stack down` tear stacks down) - run
