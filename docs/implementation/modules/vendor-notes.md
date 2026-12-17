@@ -30,6 +30,8 @@ The vendor's request itself is not here: it is their answer on the application, 
 | `notes_for_market(market_id)`                                | every vendor's entry on one market, by lowercased address, camelCased for the wire                                              |
 | `delete_for_market(market_id)`                               | the market's notes, taken with the market ([market deletion](market-deletion.md))                                               |
 
+`write_note` refuses a note past 10,000 characters, 400, before it writes.
+
 Three routes in [`back-end/app.py`](../../../back-end/app.py) serve it: `GET /markets/:id/vendor-notes` (VIEWER), `PUT /markets/:id/vendor-notes/:email` with `{note}` and `PUT .../request-handled` with `{handled}` (both EDITOR, through the change loader, so an archived market refuses them).
 The read joins each vendor's request in from their application, so the screens get both kinds by address, each under its own key.
 

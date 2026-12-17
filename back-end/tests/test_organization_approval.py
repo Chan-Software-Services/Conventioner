@@ -65,6 +65,7 @@ class TestTheGate:
             return None, "market-1"
 
         monkeypatch.setattr(MarketsApi, "create_market", create_market)
+        monkeypatch.setattr(MarketsApi, "organization_market_count", lambda _organization_id: 0)
         return SimpleNamespace(organizations=organizations, markets=markets)
 
     def create(self):

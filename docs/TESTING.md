@@ -164,7 +164,7 @@ Most shared fakes in `back-end/tests/conftest.py` read a filter with `mongo_matc
 So a read that fetches too little, or a write the server would apply otherwise, fails here rather than in production.
 Shared module stubs live in `back-end/tests/conftest.py`, which also points the `.env` loader at a path that does not exist.
 The suite reads no `.env`, so a stale one on your machine cannot change its result.
-It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
+It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` and `DISABLE_USAGE_LIMITS` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
 It also clears `SENTRY_DSN` at import, so a shell's DSN can never send a test's error to Sentry ([error tracking](implementation/modules/error-tracking.md)).
 It clears `MONGODB_URI`, `MONGODB_HOST` and the other `MONGODB_*` variables the back end connects by, and names a port nothing listens on in their place, so a test that reaches a collection no fake stands in for fails at server selection instead of reaching the database a shell exported; a test that needs one sets it itself, and `test_the_suite_reads_no_database_from_its_shell.py` keeps that true.
 The real-MongoDB suite below reads `REAL_MONGODB_URI` instead, which this leaves alone.
@@ -462,6 +462,13 @@ Like the two above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and for
 The primary checkout's plain `docker compose up` does not, so export it there too, or those specs find no "Check Discord" or "Give roles" and say so.
 Connecting through the card skips Discord's approval screen under it, and connects the first fake server.
 "Give roles" gives a role there too: the grant lands on the member in that collection, refused as Discord refuses one (a member not in the server, a role it lacks, or one at or above the bot's own).
+
+### The usage limits
+
+The quotas and daily caps of [usage limits](implementation/modules/usage-limits.md) are off on a local, worktree and CI stack, so the E2E suite's many markets, uploads and runs are not counted: `docker-compose.yml` sets `DISABLE_USAGE_LIMITS` to `true` unless the shell says otherwise.
+To see a refusal in a browser, start the stack with them on, as a variable before the command (`DISABLE_USAGE_LIMITS=false ~/agent-team/bin/team-stack up`; a person's worktree: `DISABLE_USAGE_LIMITS=false scripts/th-compose.sh up -d`), and lower the quota's constant in `back-end/usage_limits.py` in the working tree for the check only, never committed.
+The back-end unit suite runs with the limits on, since the conftest clears the switch, and stores bytes directly to reach the 200 MB limit, since one upload is capped at 4 MB.
+Unlike the three above, `DISABLE_USAGE_LIMITS` is not gated by `ALLOW_INSECURE_LOCAL_DEV`; a deployed host refuses it.
 
 ### A fake connected app's document
 

@@ -37,6 +37,7 @@ The dialog sends these three answers and the day, and nothing else: everything e
 4. Expect `/markets/<id>/setup` in Draft, with the market bar (Market Setup, Application Form, Applications, Assignment, Attendance, Tools, Stats) and the phase rail.
 
 An empty name, or no answer to how vendors apply, keeps "Create market" disabled.
+An organization holds at most 50 markets, so the 51st is refused under the name, "<organization> holds 50 markets, the most an organization may hold. Delete a market it no longer needs to make room." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 While the market is being created nothing closes the dialog and "Create market" is disabled, so a second press makes no second market; a refusal stands under the name until a field changes, and the next opening starts without it (T411).
 On the Google Form path the same dialog ends on the upload step instead; "Cancel" there leaves a Google Form draft on Market Setup to plan by hand, and its form tab reads "Questions" ([P1](the-google-form-path.md#p1-csv-intake-form-built-by-hand)).
 Covered by:

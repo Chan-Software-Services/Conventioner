@@ -89,6 +89,9 @@ The column mapped to `APPLICANT_EMAIL_TARGET` is lowercased and trimmed, and `_E
 
 **It refuses at the mapping and tolerates at the row.**
 An unmapped required target imports nothing, and neither does an unsettled value; one malformed row does not stop the others, and every skipped row is named in the result, since an import that looks complete with a vendor silently missing is the worst outcome.
+A file that would bring the market past 2,000 applications is refused whole, 400, before the mapping is saved or any row written: the addresses it would add are the new distinct ones among its rows that are not refused, and a re-import's applicants already held do not count.
+A market that fills while the rows are written skips each later new row with the market's own sentence, and the rows already written stay.
+A text answer past 10,000 characters is a row's reason, so the row is skipped with its sentence like any other ([usage limits](usage-limits.md)).
 Every refusal is decided before anything is written: creating first and validating after left an empty application behind for every row the preview had promised to skip (bug 5).
 
 **One row per applicant.**

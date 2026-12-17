@@ -102,7 +102,15 @@ export interface Proposal {
     check: string[];
   };
   notAsked: Array<{ key: string; label: string; why: string }>;
-  typesafe: { asked: boolean };
+  typesafe: { asked: boolean; dailyUsed?: boolean; retryAfter?: number };
+}
+
+export function waitInWords(seconds: number): string {
+  if (seconds > 2 * 3600) {
+    return `${Math.ceil(seconds / 3600)} hours`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
 /* ── The working copy ─────────────────────────────────────────────────────────────────────── */

@@ -48,6 +48,9 @@ LOOKUP_INDEXES: Dict[str, List[Tuple[str, ...]]] = {
         # `roles.$**` covers a market's.
         ("people.$**",),
     ],
+    "floorplan_images.files": [
+        ("metadata.marketId",),
+    ],
     USERS_COLLECTION: [
         ("id",),
         # The email is not here: `api.users.ensure_user_indexes` builds it UNIQUE (E32/F03/S04).

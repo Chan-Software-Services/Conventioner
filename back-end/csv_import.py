@@ -49,6 +49,7 @@ from datatypes import (
 )
 from market_documents import market_doc_field, market_doc_key, market_from_document
 from market_write import write_market
+import usage_limits as UsageLimits
 import vendor_notes as VendorNotes
 
 logger = logging.getLogger(__name__)
@@ -1771,9 +1772,12 @@ def _write_row(
         if existing and _unchanged(market_doc, existing, form_data):
             # Nothing to write, and nothing to call an update.
             return _RowOutcome(unchanged=True)
-        app_doc = existing or ReviewState.arrive(
-            market_id, email, ApplicationOrigin.IMPORTED, submitted_at or None, arrival,
-        ).model_dump()
+        try:
+            app_doc = existing or ReviewState.arrive(
+                market_id, email, ApplicationOrigin.IMPORTED, submitted_at or None, arrival,
+            ).model_dump()
+        except ReviewState.MarketFull as full:
+            return _RowOutcome(error=str(full))
         created_now = existing is None
         created_here = created_here or created_now
 
@@ -1893,10 +1897,20 @@ def import_applications(
     # The import is how each row it creates or sends back to review arrives, for the deal.
     arrival = ReviewState.Arrival(by, Actions.IMPORT_APPLICATIONS.id)
 
+    existing_by_email = _existing_by_email(market_id)
+    arriving = len({
+        email for row_number, email, *_rest in applicants
+        if row_number not in refused and email not in existing_by_email
+    })
+    over_the_limit = UsageLimits.import_refusal(
+        lambda: ApplicationsApi.count_applications_for_market(market_id), arriving)
+    if over_the_limit:
+        return {"error": over_the_limit}, 400
+
     # Counted before the writes, so it means "already here and not in this file" rather than
     # being confused by the rows this run is about to add.
     absent_before = _merge_shape(
-        market_id, applicants, failures, _existing_by_email(market_id), market_doc,
+        market_id, applicants, failures, existing_by_email, market_doc,
     )["absentApplications"]
 
     # Remember how this file was read, so the next import opens ready to confirm rather than

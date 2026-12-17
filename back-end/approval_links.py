@@ -11,8 +11,9 @@ import api.organizations as OrgsApi
 import api.users as UsersApi
 import organization_approval as OrganizationApproval
 import site_admin as SiteAdmin
+import usage_limits as UsageLimits
 import utils.email as Email
-from client_errors import ConflictError, ForbiddenError, NotFoundError
+from client_errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from datatypes import OrganizationRole, organization_people_of
 from db_config import get_database
 from unique_indexes import ensure_unique_index
@@ -179,6 +180,10 @@ def _judged_target(caller, organization_id: Any, organization_name: Any) -> Tupl
             raise ConflictError(f"{org.get('name')} can already create markets.")
         return org["id"], False
     OrgsApi.judged_new_name(caller.id, organization_name)
+    refusal = UsageLimits.organizations_refusal(
+        lambda: OrgsApi._organizations_owned_by(caller.id, None))
+    if refusal:
+        raise BadRequestError(refusal)
     return str(uuid.uuid4()), True
 
 

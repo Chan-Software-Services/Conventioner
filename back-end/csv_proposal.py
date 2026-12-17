@@ -26,10 +26,11 @@ file, which never leaves the server.
 import re
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import essential_fields as EssentialFields
 import typesafe_client as TypeSafe
+import usage_limits as UsageLimits
 from csv_import import (
     GRID_HEADER, NONE_WORDS, RESERVED_TARGETS, collapse_header, column_groups,
     UNTICKED, normalized_submitted_at, parse_csv, parse_date, resolve_value, split_options,
@@ -853,19 +854,22 @@ def _ceiling_candidate(columns: List[_Column]) -> Optional[Tuple[int, str]]:
 
 
 def _ask_typesafe(asker: TypeSafe.Asker, columns: List[_Column], proposed: List[Dict[str, Any]],
-                  plan: Dict[str, Any]) -> bool:
-    """Ask what the rules left, all at once, and wait at most the deadline for the answers.
-
-    An answer is taken at CONFIDENT or above; below it, or on any failure, the rules' answer stands
-    and the row says why it is worth a look. Returns whether anything was asked.
-    """
+                  plan: Dict[str, Any],
+                  daily_cap: Optional[Callable[[], Optional[int]]] = None) -> Dict[str, Any]:
     questions = {(TypeSafe.TEAM_COLUMN, index): _team_column_state(columns[index])
                  for index in _team_candidates(columns, proposed)}
     ceiling = None if plan["ceiling"] else _ceiling_candidate(columns)
     if ceiling:
         questions[(TypeSafe.CEILING, ceiling[0])] = _ceiling_state(columns[ceiling[0]])
     if not questions:
-        return False
+        return {"asked": False}
+
+    retry_after = daily_cap() if daily_cap else None
+    if retry_after is not None:
+        for (question, index) in questions:
+            target = proposed[index]["check"] if question is TypeSafe.TEAM_COLUMN else plan["check"]
+            target.append(UsageLimits.TYPESAFE_USED_CHECK)
+        return {"asked": False, "dailyUsed": True, "retryAfter": retry_after}
 
     pool = ThreadPoolExecutor(max_workers=len(questions))
     futures = {(question, index): pool.submit(asker, state, question.instructions,
@@ -899,7 +903,7 @@ def _ask_typesafe(asker: TypeSafe.Asker, columns: List[_Column], proposed: List[
             elif choice != TypeSafe.NO_CEILING:
                 plan["ceiling"] = {"days": int(choice), "sentence": ceiling[1], "column": index,
                                    "from": "typesafe"}
-    return True
+    return {"asked": True}
 
 
 # --- The whole file -----------------------------------------------------------------------------
@@ -907,13 +911,8 @@ def _ask_typesafe(asker: TypeSafe.Asker, columns: List[_Column], proposed: List[
 
 def proposal(headers: Sequence[str], rows: Sequence[Sequence[str]],
              market_doc: Optional[Dict[str, Any]] = None,
-             asker: Optional[TypeSafe.Asker] = None) -> Dict[str, Any]:
-    """What every column of this file becomes, in the file's order, and what it says about the
-    plan, matched against ``market_doc``'s when one is given. Reads; writes nothing.
-
-    With an ``asker``, hosted TypeSafe settles the two questions the rules leave, sent only what
-    ticket 01 allows; without one, this is the rules alone.
-    """
+             asker: Optional[TypeSafe.Asker] = None,
+             daily_cap: Optional[Callable[[], Optional[int]]] = None) -> Dict[str, Any]:
     width = len(headers)
     body = [(list(row) + [""] * width)[:width] for row in rows]
     applicant = _applicant_column(body, width)
@@ -974,7 +973,8 @@ def proposal(headers: Sequence[str], rows: Sequence[Sequence[str]],
         })
 
     plan = _plan(columns, decisions, market_doc)
-    asked = _ask_typesafe(asker, columns, proposed, plan) if asker else False
+    typesafe = (
+        _ask_typesafe(asker, columns, proposed, plan, daily_cap) if asker else {"asked": False})
 
     answered = {column["essential"] for column in proposed if column["essential"]}
     tier_columns = [c for c in proposed if c["essential"] == EssentialFields.TIER_PREFERENCE_KEY]
@@ -985,7 +985,7 @@ def proposal(headers: Sequence[str], rows: Sequence[Sequence[str]],
         "responses": responses,
         "columns": proposed,
         "plan": plan,
-        "typesafe": {"asked": asked},
+        "typesafe": typesafe,
         "notAsked": [
             {"key": key, "label": label, **_unanswered(key)}
             for key, label in EssentialFields.ESSENTIAL_QUESTIONS if key not in answered
@@ -1029,4 +1029,8 @@ def propose(market_doc: Dict[str, Any], csv_content: str) -> Tuple[Dict[str, Any
     error, headers, rows = parse_csv(csv_content)
     if error:
         return {"error": error}, 400
-    return proposal(headers, rows, market_doc, asker=TypeSafe.asker()), 200
+    organization_id = market_doc.get("organizationId") or ""
+    return proposal(
+        headers, rows, market_doc, asker=TypeSafe.asker(),
+        daily_cap=lambda: UsageLimits.daily_cap_refusal(
+            UsageLimits.TYPESAFE_PROPOSALS, organization_id)), 200

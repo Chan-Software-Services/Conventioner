@@ -105,6 +105,7 @@ class Network:
         self.names = {}
         self.answers = {}
         self.lookups = []
+        self.test_thread = threading.current_thread()
         self.connections = []
         self.handshakes = []
         self.contexts = []
@@ -121,7 +122,9 @@ class Network:
             self.answers[address] = answer
 
     def _getaddrinfo(self, host, port, *args, **_kwargs):
-        self.lookups.append((host, port))
+        thread = threading.current_thread()
+        if thread is self.test_thread or thread.name == "client-document-resolve":
+            self.lookups.append((host, port))
         if host not in self.names:
             raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
         return [(socket.AF_INET6 if ":" in address else socket.AF_INET, socket.SOCK_STREAM, 6, "",
@@ -834,6 +837,21 @@ class TestTheCache:
                                 "fetched_at": NOW, "expires_at": NOW + timedelta(hours=1)})
         with pytest.raises(ClientDocuments.ClientDocumentRefused):
             ClientDocuments.read("http://client.example.test/client.json")
+
+
+class TestTheNetworkRecordsTheReadersLookups:
+    def test_a_lookup_from_another_thread_is_not_the_readers(self, network):
+        other = threading.Thread(target=lambda: _quietly_look_up("127.0.0.1", 1), name="monitor")
+        other.start()
+        other.join()
+        assert network.lookups == []
+
+
+def _quietly_look_up(host, port):
+    try:
+        socket.getaddrinfo(host, port)
+    except socket.gaierror:
+        pass
 
 
 class TestTheFake:

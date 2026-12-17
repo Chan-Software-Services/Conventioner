@@ -307,6 +307,10 @@ def run_assignment(market_id: str, requesting_user: str) -> Tuple[Dict[str, Any]
     if refusal is not None:
         raise AssignPhaseError(refusal)
 
+    too_many_runs = MarketsApi.assignment_run_refusal(market, change.organization)
+    if too_many_runs:
+        return too_many_runs
+
     if market.setup_object is None:
         return {"error": "Market has no setup configured"}, 400
 

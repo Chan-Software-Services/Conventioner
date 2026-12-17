@@ -1,18 +1,3 @@
-"""The real-MongoDB tests' fixtures: a server, a database of each test's own with every back-end
-handle bound to it, the boot's indexes, a signed-in organizer, a market, and requests that meet.
-
-The server is ``REAL_MONGODB_URI``. Unset, every test here skips, so the gate's run stays
-hermetic; unset while ``REAL_MONGODB_REQUIRED`` is true, as CI's backend job sets it, every test
-fails, so CI can never skip the suite in silence. A server that is not a loopback test server is
-refused before any connection (``harness.server_refusal``).
-
-The four suite-wide fakes of ``tests/conftest.py`` are named again here, so inside this package
-pytest resolves ``applications``, ``market_records``, ``sign_in_attempts`` and
-``organizer_sessions`` to the real collections and installs no fake; and since those four are used
-by every test, every test here runs on its own bound database. Its suite-wide stand-in for the
-human check, ``human_check``, is named again too, so no test's object is left in a back-end
-module here: no test in this package reaches the human check.
-"""
 import copy
 import uuid
 from types import SimpleNamespace
@@ -94,6 +79,13 @@ def sign_in_attempts(real_db):
     import sign_in_limits
 
     return sign_in_limits.attempts_collection
+
+
+@pytest.fixture
+def quota_reservations(real_db):
+    import usage_limits
+
+    return usage_limits.reservations_collection
 
 
 @pytest.fixture

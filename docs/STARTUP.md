@@ -419,6 +419,9 @@ DISABLE_CAPTCHA=true
 In `back-end/.env` add `ALLOW_INSECURE_LOCAL_DEV=true` as well, which is what lets a process start with those blanks.
 Under `docker compose` you do not need it: `docker-compose.yml` sets it for the container.
 
+The usage limits (how many markets, organizations and bytes of floorplan one organization or account may hold) are off under `docker compose`, which sets `DISABLE_USAGE_LIMITS=true`.
+To run a local stack with them on, start it with `DISABLE_USAGE_LIMITS=false` as a variable before the command ([the usage limits in testing](TESTING.md#the-usage-limits)); a deployed host refuses the switch.
+
 Both templates now ship exactly that shape, so `cp .env.example .env` - at the root, in `back-end/`, or both - is the other way out.
 A blank secret plus the escape hatch is what boots; a placeholder where a secret goes is what passes a check that asks only whether the variable is set, and then fails later, naming none of it.
 

@@ -5,7 +5,7 @@ Provides upload, retrieval, and deletion of images using MongoDB GridFS
 with the same MongoDB connection used by the rest of the application.
 """
 
-from typing import Optional
+from typing import List, Optional
 
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -95,6 +95,13 @@ def delete_image(gridfs_id: str) -> bool:
         return True
     except NoFile:
         return False
+
+
+def bytes_held_for_markets(market_ids: List[str]) -> int:
+    if not market_ids:
+        return 0
+    return sum(
+        grid_out.length for grid_out in _fs.find({"metadata.marketId": {"$in": list(market_ids)}}))
 
 
 def delete_images_for_market(market_id: str) -> int:

@@ -89,6 +89,9 @@ class FakeMarkets:
         self.update_one(query, update)
         return mongo_project(copy.deepcopy(found if return_document else before), projection)
 
+    def count_documents(self, query):
+        return sum(1 for doc in self.docs if mongo_matches(doc, query))
+
     def doc(self, market_id="market-123"):
         return next(doc for doc in self.docs if doc["id"] == market_id)
 
