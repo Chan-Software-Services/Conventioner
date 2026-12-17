@@ -38,6 +38,7 @@ a question that moved. There is deliberately no way to refresh it afterwards.
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import usage_limits as UsageLimits
 from assignment.utils import (
     convert_keys_to_camel_case,
     convert_keys_to_snake_case,
@@ -695,15 +696,14 @@ def _essential_steps(
     asked = asked_essential_keys(options)
 
     def share_email() -> Optional[str]:
-        _store_table_share_email(incoming, options, stored)
-        return None
+        return _store_table_share_email(incoming, options, stored)
 
     def request() -> Optional[str]:
         # Optional free text, stored stripped, and empty when unasked or unanswered: one shape for
         # every reader, as the preferred name has (the business name alone is absent when empty).
         given = incoming.get(REQUEST_KEY) if REQUEST_KEY in asked else None
         stored[REQUEST_KEY] = str(given).strip() if given is not None else ""
-        return None
+        return UsageLimits.answer_refusal(REQUEST_LABEL, stored[REQUEST_KEY])
 
     return [
         (FULL_NAME_KEY, lambda: _validate_full_name(incoming, stored)),
@@ -748,22 +748,23 @@ def _validate_full_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Opt
     if not value:
         return f"'{FULL_NAME_LABEL}' is required."
     stored[FULL_NAME_KEY] = value
-    return None
+    return UsageLimits.answer_refusal(FULL_NAME_LABEL, value)
 
 
-def _store_preferred_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> None:
-    """The name a vendor is called, optional and never refused.
+def _store_preferred_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Optional[str]:
+    """The name a vendor is called, optional and refused only for its length.
 
     Stored as the empty string rather than left absent, so every reader compares one shape - the
     same way an unasked ranking stores its empty value.
     """
     preferred = incoming.get(PREFERRED_NAME_KEY)
     stored[PREFERRED_NAME_KEY] = str(preferred).strip() if preferred is not None else ""
+    return UsageLimits.answer_refusal(PREFERRED_NAME_LABEL, stored[PREFERRED_NAME_KEY])
 
 
-def _store_business_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> None:
-    """The name a vendor trades under, optional and never refused: stored stripped when one was
-    given, and NO KEY AT ALL when it is blank, missing or exactly a none word
+def _store_business_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Optional[str]:
+    """The name a vendor trades under, optional and refused only for its length: stored stripped
+    when one was given, and NO KEY AT ALL when it is blank, missing or exactly a none word
     (``given_business_name``).
 
     Every other optional answer stores its empty value, and this one must not. An applicant's save
@@ -776,6 +777,7 @@ def _store_business_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> No
     given = given_business_name(incoming.get(BUSINESS_NAME_KEY))
     if given:
         stored[BUSINESS_NAME_KEY] = given
+    return UsageLimits.answer_refusal(BUSINESS_NAME_LABEL, given)
 
 
 def given_business_name(answer: Any) -> str:
@@ -970,15 +972,17 @@ def _validate_table_choice(
 
 def _store_table_share_email(
     incoming: Dict[str, Any], options: EssentialFormOptions, stored: Dict[str, Any],
-) -> None:
+) -> Optional[str]:
     """Who the applicant would like to share a table with. Optional, and usually empty.
 
-    Never a validation failure: most applicants have nobody in mind, and one who names nobody is
+    Refused only for the length of the words (``usage_limits.answer_refusal``), never for what they
+    say: most applicants have nobody in mind, and one who names nobody is
     paired with whoever else wants a half table - possibly a stranger. An answer the product cannot
     read an address out of falls back to that same behaviour, so a typo costs the pairing, not the
     application; the organizer is told (E27/F01/S03).
     """
     stored.update(table_share_answers(incoming.get(TABLE_SHARE_EMAIL_KEY) if options.dates else None))
+    return UsageLimits.answer_refusal(TABLE_SHARE_EMAIL_LABEL, stored[TABLE_SHARE_ANSWER_KEY])
 
 
 def table_share_answers(raw: Any) -> Dict[str, Any]:

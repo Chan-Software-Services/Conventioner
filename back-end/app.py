@@ -48,13 +48,14 @@ import invitations as Invitations
 import organization_people as OrganizationPeople
 import review_team as ReviewTeam
 import sign_in_limits
+import usage_limits
 from api.floorplans import floorplans_bp
 from api.floorplans_placement import floorplans_placement_bp
 from api.floorplans_templates import floorplans_templates_bp
 from api.floorplans_save import floorplans_save_bp
 
 from hashlib import sha512
-from typing import Any, Dict, List, NamedTuple, Optional
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 from flask import Flask, request, jsonify, make_response, Response, session
 from flask_login import (
     LoginManager,
@@ -80,8 +81,6 @@ import market_deletion as MarketDeletion
 from tombstone import live
 from unique_indexes import UniqueIndexError
 import os
-import glob
-import time
 import logging
 
 from utils.captcha import (
@@ -129,10 +128,8 @@ from utils.request_body import json_object, string_field
 from utils.email_address import normalized_email
 from utils.session_storage import (
     ON_DISK,
-    SESSION_FOLDER,
     SessionStorageNotConfiguredError,
     install_session_storage,
-    keeps_sessions_on_disk,
     session_backend,
     start_a_fresh_session,
 )
@@ -501,6 +498,7 @@ def check_public_endpoint_defenses() -> PublicEndpointDefenses:
         logger.critical("%s", message)
         raise PublicEndpointDefenseError(message)
 
+    usage_limits.warn_when_off()
     return PublicEndpointDefenses(
         signing_secret=secret,
         origins=origins,
@@ -1792,12 +1790,18 @@ def pending_offers_count(market_id: str) -> Response:
     return jsonify({"count": count}), 200
 
 
+def answered(result: Any, status_code: int) -> Tuple[Response, int]:
+    """A route's answer for what an API function returned: a body to jsonify, or the response a
+    daily cap already built, with its ``Retry-After`` (``usage_limits.assignment_runs_refusal``)."""
+    return (result if isinstance(result, Response) else jsonify(result)), status_code
+
+
 @app.route('/markets/<market_id>/assignment', methods=['GET'])
 @login_required
 def get_assigned_market(market_id: str) -> Response:
     """Get an assigned market. Asks ``Actions.READ``."""
     result, status_code = MarketsApi.get_assigned_market(market_id, authenticated_email())
-    return jsonify(result), status_code
+    return answered(result, status_code)
 
 
 @app.route('/markets/<market_id>/assignment', methods=['POST'])
@@ -1810,7 +1814,7 @@ def run_assignment(market_id: str) -> Response:
     so a PUT stores nothing and this is the only way a solver run is kept.
     """
     result, status_code = PlacementsApi.run_assignment(market_id, authenticated_email())
-    return jsonify(result), status_code
+    return answered(result, status_code)
 
 
 @app.route('/markets/<market_id>/vendors', methods=['POST'])
@@ -2774,19 +2778,6 @@ def set_self_check_in(market_id: str) -> Response:
         market_id, json_object(required=False), authenticated_email())
     return jsonify(result), status_code
 
-
-# misc
-
-def cleanup_sessions() -> None:
-    """Clean up expired session files. Only runs for filesystem sessions."""
-    if keeps_sessions_on_disk(app):
-        now = time.time()
-        for session_file in glob.glob(os.path.join(SESSION_FOLDER, "*")):
-            if os.stat(session_file).st_mtime < now - UsersApi.SIGN_IN_LIFETIME.total_seconds():
-                os.remove(session_file)
-
-
-cleanup_sessions()
 
 # No `__main__` block: the back end starts with `flask run` (the Dockerfile, docs/STARTUP.md) or is
 # imported by Vercel's Python runtime, so the Werkzeug debugger runs only when asked for by name

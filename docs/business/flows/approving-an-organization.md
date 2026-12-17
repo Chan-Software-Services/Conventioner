@@ -34,6 +34,7 @@ The site admin's page is [`ApprovalsView`](../../../front-end/src/views/Approval
 3. "Approve" on an unapproved row approves it at once and asks nothing, since an approval hurts nothing and is undone by Revoke.
 4. "Revoke" on an approved row asks first, in a destructive dialog opening on Cancel: "Revoke <name>'s approval?", "It can no longer create markets. Its markets go on as they are."
    Revoking stops new markets and nothing else.
+   An approved organization still holds at most 50 markets ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 5. Each write holds its button while it sends, so two presses make one request, and the list is read again after it.
    A refusal is said in the row, or in the dialog for a revoke, and changes nothing.
 

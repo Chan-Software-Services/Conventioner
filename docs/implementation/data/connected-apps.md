@@ -67,7 +67,9 @@ One document is one token: `{_id, connection_id, kind, scopes, expires_at, rotat
   An access token's `scopes` may be narrower than the connection's; a refresh token keeps the connection's.
 - `rotated_at` is null until the refresh token is exchanged.
   The exchange is one conditional write on `rotated_at` null and `expires_at` after now, so of two refreshes of one token one rotates; the other, and any later presentation of the rotated token, ends the connection and the tokens it holds then.
-  The winner issues its pair after that may have run, so once it has issued both it extends the connection's `refresh_expires_at`, and when that matches no connection it deletes its own pair: the pair is whole or gone, never one token left, which the ending's delete between the two inserts would leave.
+  The winner may issue its pair after that ending has run.
+  A connection's first pair can meet an ending the same way, so every pair is issued by one step that inserts both tokens and then sets the connection's `refresh_expires_at`.
+  When that matches no connection, the step deletes its own pair and the grant answers `invalid_grant`: the pair is whole or gone, never the one token an ending's delete between the two inserts would leave ([how the tokens are issued](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).
 
 **Two indexes** are built at boot: `connected_app_token_expires_at`, a TTL index on `expires_at`, and `connected_app_token_connection` on `connection_id`, which ending a connection reads by.
 A process that cannot build any of the four logs the error's class and code and refuses to start, as for the request's.
@@ -84,7 +86,7 @@ Its TTL index is built at boot with the request's, and its fetch rules are [a cl
 ## How it is tested
 
 - [`test_consent_is_given_once.py`](../../../back-end/tests/test_consent_is_given_once.py): the one conditional write, a double answer, an expired request, the scopes granted, the hashes kept, and the redirects built.
-- [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py): redeeming a code, each mismatch, a replayed code, a refresh and its narrowing, a replayed refresh token, expiry, revocation and the token limit.
+- [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py): redeeming a code, each mismatch, a replayed code, a refresh and its narrowing, a replayed refresh token, a Disconnect or a replay between the two inserts of a pair leaving neither token, expiry, revocation and the token limit.
 - [`test_what_ends_a_connection.py`](../../../back-end/tests/test_what_ends_a_connection.py): Sign out everywhere, a password reset and deleting the account end that account's connections and no other's; Sign out does not; a replaced login id fails the next check.
 - [`test_the_connected_apps_list.py`](../../../back-end/tests/test_the_connected_apps_list.py): the list's shape and order, Disconnect and its 404.
 - [`test_connections_on_the_server.py`](../../../back-end/tests/real_mongo/test_connections_on_the_server.py): the indexes and TTLs a real server stores, and two exchanges of one code, and two refreshes of one token, at once.

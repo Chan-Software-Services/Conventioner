@@ -230,6 +230,7 @@ _SIGN_UP = sign_in_limits.MailBounds(
     per_caller_and_address=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS,
     per_caller_and_address_hour=sign_in_limits.SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR,
     per_address=sign_in_limits.SIGN_UP_PER_ADDRESS_HOUR,
+    per_caller_day=sign_in_limits.SIGN_UP_PER_CALLER_DAY,
 )
 
 

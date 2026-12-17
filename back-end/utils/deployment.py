@@ -26,7 +26,7 @@ all, which is the only way an unconfigured deployment can be made impossible rat
 discouraged. ``docs/RELEASING.md`` holds the one list of them; keep it in step with the check,
 because a deploy checklist that is wrong is worse than one that is absent - it will be trusted.
 
-The hatch itself is refused on a deployed host, with the three test switches it unlocks
+The hatch itself is refused on a deployed host, with the five test switches beside it
 (``LOCAL_SWITCHES``): a variable set while debugging, or a ``back-end/.env`` that reached a
 deployment, would otherwise turn every defense off where nothing says so. Whether the host is
 deployed is read from variables only the platform sets (``PLATFORM_SIGNALS``), and only ever to
@@ -53,6 +53,7 @@ INSECURE_LOCAL_DEV_VAR = "ALLOW_INSECURE_LOCAL_DEV"
 #: test fails when the source reads a ``DISABLE_*`` or ``*_FAKE`` variable not listed here.
 LOCAL_SWITCHES = (
     INSECURE_LOCAL_DEV_VAR, "DISABLE_CAPTCHA", "DISABLE_EMAIL", "DISCORD_FAKE", "CLIENT_DOCUMENT_FAKE",
+    "DISABLE_USAGE_LIMITS",
 )
 
 #: Variables the platform sets on a deployed host and an operator never does. Vercel exposes
@@ -116,8 +117,9 @@ def assert_no_local_switch_on_deployed_host() -> None:
         f"and {_listed(on)} {'is' if len(on) == 1 else 'are'} on. Each is a local-development or "
         f"test switch: {INSECURE_LOCAL_DEV_VAR} turns off the defenses this check requires, "
         f"DISABLE_CAPTCHA lets every caller sign up, DISABLE_EMAIL sends no mail and reports it "
-        f"sent, DISCORD_FAKE answers for Discord from the database, and "
-        f"CLIENT_DOCUMENT_FAKE answers for a connected app's client document from the database. "
+        f"sent, DISCORD_FAKE answers for Discord from the database, "
+        f"CLIENT_DOCUMENT_FAKE answers for a connected app's client document from the database, "
+        f"and DISABLE_USAGE_LIMITS turns off the usage limits. "
         f"Remove them from the deployment's environment "
         f"(Vercel, the back-end project, Settings, Environment Variables), "
         f"and make sure no back-end/.env file is deployed, then deploy again."

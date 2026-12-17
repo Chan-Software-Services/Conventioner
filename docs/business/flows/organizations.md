@@ -48,6 +48,7 @@ Covered by:
 
 A name another of your organizations has, in any capitals and with any spaces around it, is refused in the dialog: "You already belong to an organization named "Harbour Makers"." (T352).
 Only your own organizations are compared, so another organizer may have one of the same name, and nothing says whether anyone does ([an organization's name](../../implementation/data/organization-document.md#an-organizations-name)); [`organization-names.spec.ts`](../../../front-end/e2e/organization-names.spec.ts) walks it.
+An account owns at most 10 organizations, so the 11th is refused in the dialog: "You own 10 organizations, the most one account may own. Delete one you no longer need to make room." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 While the organization is being made nothing closes the dialog and "Create" is disabled, so a second press makes no second organization; a refusal stands until the name changes, and the next opening starts without it (T411).
 
 Each organization's card says its name, your role in it, how many markets it holds and its owner.

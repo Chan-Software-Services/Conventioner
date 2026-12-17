@@ -82,11 +82,12 @@ The converse holds too: a value that turns on a feature and defends nothing is o
 **`ALLOW_INSECURE_LOCAL_DEV` is the only escape hatch for the boot requirements** ([`back-end/utils/deployment.py`](../../../back-end/utils/deployment.py)), and it defaults to off.
 Under it a missing value boots: a random signing key for the process's lifetime, loopback origins, sessions on disk, zero hops, no Turnstile secret, no mail key, and links to `http://127.0.0.1:5173` from `onboarding@resend.dev`; each is logged as a defense turned off.
 `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)) or a fake connected app's document ([connected apps](../modules/connected-apps.md)).
+`DISABLE_USAGE_LIMITS` is the one local switch the hatch does not gate: it opens no way into an account, only lifts the quotas and daily caps of [usage limits](../modules/usage-limits.md) for the local stack and the E2E suite, so it is refused on a deployed host and warned of at every boot, and nothing more.
 The hatch never excuses a published secret ([ADR 0010](../../adr/0010-no-secret-has-a-fallback.md)).
 `docker-compose.yml` and `back-end/.env.example` set it; it must never be set on a deployed environment.
 
 **A deployed host refuses every local switch.**
-A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` or `AWS_LAMBDA_FUNCTION_NAME`, by `deployed_host()`) refuses to boot with any of `LOCAL_SWITCHES` on: the hatch, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE`, each read by the one `switch_on()`.
+A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` or `AWS_LAMBDA_FUNCTION_NAME`, by `deployed_host()`) refuses to boot with any of `LOCAL_SWITCHES` on: the hatch, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` and `DISABLE_USAGE_LIMITS`, each read by the one `switch_on()`.
 The refusal is listed with every other problem the boot check finds, and is usually the only one a deployment carrying the hatch meets, since the hatch passes every check but the refusal of a published secret.
 A platform variable is used only to refuse, never to permit, so its absence turns nothing off; whether it is present is what `/healthz` reports as `deployed`, beside the hatch as `localDev`, and the Deploy workflow refuses a back end that does not answer `true` and `false` ([RELEASING.md](../../RELEASING.md#a-deployed-host-refuses-local-switches)).
 A test fails when the back end's source names a `DISABLE_*` or `*_FAKE` switch that is not in `LOCAL_SWITCHES`, so a new test switch cannot skip the refusal.
@@ -104,6 +105,9 @@ The image used to export `development`, so anything keyed on it read the same on
 flask-session has no `null` backend and raises on one; Flask's own interface signs the session into the cookie, the only store a serverless function has.
 Do not "fix" a `null` deployment by handing it to `Session(app)`.
 `filesystem` is served through cachelib's file cache handed to flask-session directly, since flask-session's own `filesystem` interface is deprecated.
+It is that cache with its eviction taken out: cachelib deletes the files that expire soonest once the folder holds more than 500, live sign-ins among them, so a sign-in could end because others signed in ([`test_session_storage.py`](../../../back-end/tests/test_session_storage.py) holds a session through 650 later sign-ins).
+A session on disk ends when it expires, or its browser signs out or signs in again, never because another browser signed in.
+What bounds the folder is one sweep of expired files, the store's own: at most once a minute, and only above 500 files.
 
 ## Secrets are read when they are asked for
 

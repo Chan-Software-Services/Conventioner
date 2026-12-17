@@ -177,11 +177,14 @@ The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the
 | `SIGN_UP_PER_CALLER_AND_ADDRESS`                     | `sign-up:caller-address`                     | 5 `/register` from one caller for one address in 15 minutes                                        |
 | `SIGN_UP_PER_CALLER_AND_ADDRESS_HOUR`                | `sign-up:caller-address-hour`                | 10 `/register` from one caller for one address in an hour                                          |
 | `SIGN_UP_PER_ADDRESS_HOUR`                           | `sign-up:address-hour`                       | 20 `/register` for one address in an hour                                                          |
+| `SIGN_UP_PER_CALLER_DAY`                             | `sign-up:caller-day`                         | 100 `/register` from one caller in a UTC day                                                       |
 | `INVITATION_PER_INVITER`                             | `invitation:inviter`                         | 100 invitations by one inviter's account in 15 minutes                                             |
 | `INVITATION_PER_ADDRESS`                             | `invitation:address`                         | 5 invitations to one address in 15 minutes                                                         |
 | `CONNECT_AUTHORIZE_PER_CALLER`                       | `connect:authorize:caller`                   | 60 `/oauth/authorize` from one caller in 15 minutes                                                |
 | `CONNECT_TOKEN_PER_CALLER`                           | `connect:token:caller`                       | 120 `/oauth/token` from one caller in 15 minutes                                                   |
 | `CONNECT_CALLS_PER_CONNECTION`                       | `connect:calls:connection`                   | 600 `tools/call` of one connected app's connection in 10 minutes                                   |
+
+`SIGN_UP_PER_CALLER_DAY` is counted after the quarter's own limit ([usage limits](../modules/usage-limits.md)).
 
 Each of the organizer's sign-ins has its own three counts and each of its requests its own four, so one's use holds back no other.
 A connected app's request for consent has the one count, per caller, taken before its client document is fetched ([connected apps](../modules/connected-apps.md#the-authorization-request-and-its-consent)), and its exchange of a code or a refresh token has one per caller, taken before anything is read ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).

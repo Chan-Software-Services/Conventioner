@@ -29,6 +29,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 import api.applications as ApplicationsApi
 import application_status as ReviewState
 import essential_fields as EssentialFields
+import usage_limits as UsageLimits
 from datatypes import Application
 from market_documents import market_doc_field
 
@@ -283,7 +284,7 @@ def _field_answer(
     if not isinstance(raw, str):
         return f"'{label}' must be text."
     stored[key] = raw.strip()
-    return None
+    return UsageLimits.answer_refusal(label, stored[key])
 
 
 def _is_answered(value: Any, field_type: str) -> bool:

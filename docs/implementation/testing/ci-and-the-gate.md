@@ -68,7 +68,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 - any known advisory fails the job, and its summary names, for each lock, each advisory, its version and the version that fixes it; move the package with `scripts/lock-backend-requirements.sh --upgrade-package <name>` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked))
 - on every pull request, every push to `dev` and `main` and every [nightly or hand-started run](#the-nightly-test-map), but not on a [trial commit](#a-merge-queues-trial-commit)
 - it reads no [`suite` word](#which-suite-a-run-runs), so a warm push and a nightly run whose commit has a map run it too
-- it starts once `real-data-and-workflows` has ended, whatever its result, so a run never asks for more than [the account's 20 jobs](#the-e2e-shards) at once
+- it starts once `real-data-and-workflows` has ended, whatever its result, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
 - not a required check, so an advisory published overnight never holds an unrelated pull request: the red job on a push to `dev`, or on the nightly run on `dev`'s tip, is the alert, so an advisory published on a day with no merge is seen that night
 
 **`impeccable-detect`**
@@ -76,7 +76,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 - [Impeccable's `detect` CLI](impeccable-detect.md) against the Vite dev server, through [`scripts/impeccable-detect.sh`](../../../scripts/impeccable-detect.sh), at the version and engine digest that script pins, on the front end the `front-end-deps` action installs
 - report only: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON the artifact `impeccable-detect`, kept 14 days; the job fails only on an install that is not the pinned build or a dev server that does not start
 - on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
-- it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, so a run never asks for more than [the account's 20 jobs](#the-e2e-shards) at once
+- it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
 - not a required check
 
 **`frontend-unit`**

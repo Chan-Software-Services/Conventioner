@@ -107,6 +107,9 @@ The same person creating two of one name at the same instant can race past the c
 
 ## One map of people
 
+An account owns at most 10 live organizations, the ones whose `people` holds it as `owner`; `create_organization` counts them and refuses the 11th with 400, leaving out the organization a retried claim is making ([usage limits](../modules/usage-limits.md)).
+An organization holds at most 50 live markets in any phase, counted by `organization_id` on the markets, not by the `markets` list here.
+
 **An organization's people are one map, `people`, from user id to place** (T283, [ADR 0025](../../adr/0025-an-organizations-people-are-one-map.md)), the shape a market's `roles` has, so a person stands in one place by construction.
 `Organization` holds it, and nothing else of its people (T583); it refuses a document with no map, a map with no owner or two, "An organization has exactly one owner", and one whose places are not the three.
 A stored document that still carries `owner`, `admins` and `members` parses to its map's people, since the model ignores every field it does not name.

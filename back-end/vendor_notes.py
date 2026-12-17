@@ -23,6 +23,8 @@ module, and a market's notes are deleted with the market (``market_deletion``).
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 
+import usage_limits as UsageLimits
+from client_errors import BadRequestError
 from db_config import get_database
 from utils.email_address import normalized_email
 
@@ -53,6 +55,9 @@ def write_note(market_id: str, vendor_email: str, text: str, by: str) -> Tuple[s
     """Replace the organizer's note on one vendor. Blank is no note. Returns the note as it was
     and as it is, for the market's history."""
     note = str(text or "").strip()
+    too_long = UsageLimits.note_refusal(note)
+    if too_long:
+        raise BadRequestError(too_long)
     was = _set(market_id, vendor_email, {
         "note": note, "note_edited_by": by, "note_edited_at": _now(),
     })
