@@ -146,7 +146,7 @@ for (const { view, query, shown, withFilters } of VIEWS) {
       await expect(page.getByTestId('applications-refresh')).toBeVisible();
       await expectHeldStill(page, at, withFilters);
 
-      // A refresh that cannot reach the server says so under Refresh, which makes the block taller.
+      // A refresh that cannot reach the server says so before Refresh, so the end grows leftward.
       await page.route(THE_LIST, (route) =>
         route.request().method() === 'GET' ? route.abort() : route.continue(),
       );
@@ -245,6 +245,7 @@ for (const size of [
           }),
         ),
       );
+    await page.evaluate(() => document.fonts.ready);
     const before = await boxes();
 
     landRead();
@@ -255,7 +256,6 @@ for (const size of [
     await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
     expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
 
-    if (size.width > 640) return;
     await page.route(THE_LIST, (route) =>
       route.request().method() === 'GET' && route.request().resourceType() !== 'document'
         ? route.abort()
