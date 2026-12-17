@@ -124,7 +124,7 @@ Anyone else's retry, a retry that finds the organization approved some other way
 A target deleted since the claim is 404 and leaves the link claimed.
 **Reading a link the caller has claimed and not finished answers `{organizations, resuming: true}`, so a reload after a cut can finish it.**
 `read` offers the claim's one organization, by its name, when it stands live, held by the caller as owner or admin and not approved by another way (one this link approved, whose `approved_at` write was lost, is offered, and the retry finishes it); a claim for a new organization not yet made answers `organizations: []`, and the page asks its name again.
-The claim of another account, a finished one, a target approved another way and a target the caller no longer holds are each `LINK_ENDED`.
+The claim of another account, a finished one, a target approved another way, a target deleted (when it was an existing organization) and a target the caller no longer holds are each `LINK_ENDED`.
 An organization made with a fixed id is stored with it as `_id` too, so the same account's two attempts at once meet at the server's unique `_id` index and the second finds it made, where `organizations.id` alone is not unique and would store it twice.
 
 ## History
