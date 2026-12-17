@@ -698,7 +698,7 @@ async function closeAddUser() {
   >
     <p v-if="shownName" class="market-name">{{ shownName }}</p>
 
-    <p v-if="loading" class="empty-state">Loading...</p>
+    <p v-if="loading" class="empty-state">Loading…</p>
     <div v-else-if="marketData" class="content">
       <section class="section">
         <h3 id="manage-market-people-heading">Users with access</h3>

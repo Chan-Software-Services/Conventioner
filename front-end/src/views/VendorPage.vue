@@ -163,7 +163,7 @@ onMounted(() => {
   </div>
   <div v-else class="vendor-page" data-testid="vendor-page">
     <div v-if="state === 'loading'" class="vendor-page-loading" data-testid="vendor-page-loading">
-      Loading...
+      Loading…
     </div>
 
     <div
@@ -278,7 +278,7 @@ onMounted(() => {
 
 .vendor-page-header h1,
 .vendor-page-failed h1 {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   color: var(--mm-black);
   margin: 0;

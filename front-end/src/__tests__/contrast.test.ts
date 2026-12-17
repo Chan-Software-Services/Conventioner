@@ -288,6 +288,96 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
+  const TINTS = ['--mm-tint-attention', '--mm-tint-attention-light'];
+  const INKS_ON_TINTS = [
+    '--mm-black',
+    '--mm-text-muted-on-beige',
+    '--mm-text-link',
+    '--mm-text-yellow-on-tint',
+    '--mm-text-green',
+  ];
+  const INKS_REFUSED_ON_TINTS: Array<[string, string, string]> = [
+    ['--mm-text-muted', '--mm-tint-attention', '--mm-text-muted-on-beige'],
+    ['--mm-text-yellow', '--mm-tint-attention', '--mm-text-yellow-on-tint'],
+    ['--mm-text-yellow', '--mm-tint-attention-light', '--mm-text-yellow-on-tint'],
+    ['--mm-green', '--mm-tint-attention', '--mm-text-green'],
+    ['--mm-green', '--mm-tint-attention-light', '--mm-text-green'],
+  ];
+
+  for (const tint of TINTS) {
+    for (const ink of INKS_ON_TINTS) {
+      it(`${ink} is legible on the ${tint} ground`, () => {
+        expect(alphaOf(tokens[tint])).toBe(1);
+        expect(contrast(inkOn(ink, resolve(tint)), resolve(tint))).toBeGreaterThanOrEqual(
+          AA_NORMAL,
+        );
+      });
+    }
+  }
+
+  it('--mm-text-muted is legible on the light attention tint', () => {
+    const tint = resolve('--mm-tint-attention-light');
+    expect(contrast(inkOn('--mm-text-muted', tint), tint)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  for (const [ink, tint, instead] of INKS_REFUSED_ON_TINTS) {
+    it(`${ink} is below AA on ${tint}, so ${instead} takes its place there`, () => {
+      expect(contrast(inkOn(ink, resolve(tint)), resolve(tint))).toBeLessThan(AA_NORMAL);
+      expect(contrast(inkOn(instead, resolve(tint)), resolve(tint))).toBeGreaterThanOrEqual(
+        AA_NORMAL,
+      );
+    });
+  }
+
+  const NOTE_GROUND = '--mm-tint-note';
+  const INKS_ON_NOTE = ['--mm-black', '--mm-text-link', '--mm-text-muted-on-beige'];
+
+  for (const ink of INKS_ON_NOTE) {
+    it(`${ink} is legible on the ${NOTE_GROUND} ground`, () => {
+      expect(alphaOf(tokens[NOTE_GROUND])).toBe(1);
+      expect(
+        contrast(inkOn(ink, resolve(NOTE_GROUND)), resolve(NOTE_GROUND)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
+    });
+  }
+
+  it(`--mm-text-muted is below AA on ${NOTE_GROUND}, so --mm-text-muted-on-beige takes its place there`, () => {
+    const ground = resolve(NOTE_GROUND);
+    expect(contrast(inkOn('--mm-text-muted', ground), ground)).toBeLessThan(AA_NORMAL);
+  });
+
+  const labOf = (rgb: Rgb): [number, number, number] => {
+    const [r, g, b] = rgb.map((c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    const xyz = [
+      (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+      0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+      (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+    ].map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
+    return [116 * xyz[1]! - 16, 500 * (xyz[0]! - xyz[1]!), 200 * (xyz[1]! - xyz[2]!)];
+  };
+  const deltaE = (a: Rgb, b: Rgb): number => {
+    const [l1, a1, b1] = labOf(a);
+    const [l2, a2, b2] = labOf(b);
+    return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+  };
+
+  const GROUNDS_TOLD_APART: Array<[string, string]> = [
+    ['white', '--mm-tint-attention-light'],
+    ['--mm-tint-attention-light', '--mm-tint-attention'],
+    ['white', '--mm-tint-attention'],
+  ];
+
+  for (const [one, other] of GROUNDS_TOLD_APART) {
+    it(`${one} and ${other} stand at a CIE76 distance of 5 or more`, () => {
+      expect(
+        deltaE(one === 'white' ? WHITE : resolve(one), other === 'white' ? WHITE : resolve(other)),
+      ).toBeGreaterThanOrEqual(5);
+    });
+  }
+
   /*
    * A button under the pointer and pressed (T229): a fill a step darker than its rest, then another,
    * each opaque and each held to every ink the button sets on it. `opacity` 0.9 and 0.8 faded the
@@ -353,6 +443,8 @@ describe('the palette carries a contrast contract', () => {
       '--color-background',
       ...FILLS.map(([f]) => f),
       ...CHIPS.map(([ground]) => ground),
+      ...TINTS,
+      NOTE_GROUND,
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...CHART_MARKS,
       // Lines, hover states and a scroller's edge shades. These never sit under text.
@@ -369,8 +461,6 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_PAIRS.flat(),
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
-      // The paper under the public map's backdrop (T465), which carries no text.
-      '--mm-paper',
     ]);
     const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);

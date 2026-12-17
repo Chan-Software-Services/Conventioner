@@ -39,6 +39,9 @@ colors:
   mm-chip-attention: "#faefd8" # rgba(228, 166, 41, 0.18) over white
   mm-chip-informational: "#dfebef" # rgba(26, 111, 139, 0.14) over white
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
+  mm-tint-attention: "#faefd8"
+  mm-tint-attention-light: "#fdf8ee"
+  mm-tint-note: "#eff5f3"
   layout-floor: "#f4f2ee"
   layout-section-1-fill: "#f8e7c2" # gold; --mm-black on it: 12.73
   layout-section-1-edge: "#a97a1b" # on the floor: 3.42; on white: 3.83
@@ -73,7 +76,6 @@ colors:
   mm-scrim: "rgba(0, 0, 0, 0.5)"
   mm-scrim-soft: "rgba(0, 0, 0, 0.4)"
   mm-border-soft: "rgba(39, 35, 35, 0.16)"
-  mm-paper: "#fbfaf8"
   hover-grey: "rgba(192, 192, 192, 0.486)"
   edge-shade: "rgba(39, 35, 35, 0.12)"
   edge-shade-on-dark: "rgba(255, 255, 255, 0.25)"
@@ -459,6 +461,7 @@ components:
     textColor: "{colors.mm-text-link}"
     typography: "{typography.text-sm}"
   note:
+    backgroundColor: "{colors.mm-tint-note}"
     textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     padding: "var(--space-2) var(--space-3)"
@@ -531,7 +534,7 @@ A layout names its sections' colours by number (`--layout-section-1-fill` to `--
 
 ## Typography
 
-Two families: Outfit for everything, and Merge One for headings, which a heading's own rule names.
+Two families, each a token: `--font-ui` is Outfit, for everything, and `--font-display` is Merge One, for headings, which a heading's own rule names; `--font-code` is the browser's monospace, for a key or a code.
 Six sizes, `--text-xs` to `--text-2xl`, and nothing smaller than `--text-xs`: adjacent pixel sizes carry no meaning.
 Two weights, 400 and 600; 500 reads as 400 at these sizes, and 700 is heavier than this type wants.
 Running text's line height is `--leading`, a factor of the size; never give Merge One's deep descenders a tight line box.
@@ -658,11 +661,11 @@ There is one disabled look for every intent.
 ### Links and notes
 
 `.link-alone` is a link on a line of its own, at least `--target-min` tall; a link inside a sentence is not one.
-`.note` is a fact the page states about itself, quietly, with a rule down its edge.
+`.note` is a fact the page states about itself, quietly, on a faint green ground.
 
 - **`link-alone`** (`.link-alone`): `display: inline-flex`, `align-items: center`, `min-height: var(--target-min)`, `text-decoration: none`.
 - **`link-alone-hover`** (`.link-alone`, `.link-alone:hover`): `text-decoration: underline`.
-- **`note`** (`.note`): `margin: 0`, `border-left: var(--space-hairline) solid var(--mm-green)`.
+- **`note`** (`.note`): `margin: 0`.
 - **`note-link`** (`.note`, `.note a`): `text-decoration: underline`.
 
 ### Card grid
@@ -703,6 +706,9 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 
 | Token | Value |
 | --- | --- |
+| `--font-ui` | `Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif` |
+| `--font-display` | `'Merge One', sans-serif` |
+| `--font-code` | `monospace` |
 | `--scroll-box-overflow` | `auto hidden` |
 | `--focus-border-offset` | `calc(-1 * var(--focus-border-width))` |
 | `--focus-halo` | `0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35)` |
@@ -737,7 +743,7 @@ Under `@media print`:
 - Do run `npm run design-md` in `front-end/` after changing `base.css` or `primitives.css`, and commit this file with them.
 - Don't set text in `--mm-yellow`, or white on it: yellow is a fill under `--mm-black`, and `--mm-text-yellow` is its ink.
 - Don't dim a control with `opacity` for its hover, pressed or disabled state.
-- Don't use a font size off the six steps, a weight but 400 or 600, or a family but Outfit and Merge One.
+- Don't name a font family but through `--font-ui`, `--font-display` or `--font-code`, use a font size off the six steps, or use a weight but 400 or 600.
 - Don't put a focus ring on a field.
 - Don't draw a scroll bar inside the app, or cap a screen's height: the page scrolls, and a box that scrolls shades its edges.
 - Don't edit this file by hand: CI fails a file the generator would not write.

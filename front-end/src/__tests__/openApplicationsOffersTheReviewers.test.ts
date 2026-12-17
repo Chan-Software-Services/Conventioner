@@ -102,7 +102,7 @@ describe('who meets the dialog', () => {
   // organizer had worked through it and confirmed (T271 review).
   it("a screen's refusal stops the move before the dialog opens", async () => {
     const UNSAVED =
-      'The market did not move: the form has changes that are not saved. Save Form first.';
+      'The market did not move: the form has changes that are not saved. Save form first.';
     // Nothing of the plan is sent for a move that will not happen.
     const beforeTransition = vi.fn(() => null);
     const wrapper = await pressOpen(draft(), { refuseMove: () => UNSAVED, beforeTransition });

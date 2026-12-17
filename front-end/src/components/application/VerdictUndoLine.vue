@@ -61,7 +61,7 @@ defineEmits<{ undo: [] }>();
 }
 
 kbd {
-  font-family: monospace;
+  font-family: var(--font-code);
   font-size: var(--text-xs);
   border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
   border-radius: var(--radius-control);

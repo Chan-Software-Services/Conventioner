@@ -47,7 +47,6 @@ const who = () => vendorHeadline(props.email, props.names);
   padding: var(--space-3) var(--space-4);
   background-color: var(--mm-white);
   border-radius: var(--radius-card);
-  border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);
 }
 
@@ -59,7 +58,7 @@ const who = () => vendorHeadline(props.email, props.names);
 }
 
 .seat-row__code {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   letter-spacing: 0.5px;

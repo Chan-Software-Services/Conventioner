@@ -1187,7 +1187,7 @@ test.describe('an applicant on a question of many options', () => {
     await page.goto(`${marketSetupPath(market.marketId, 'form')}?step=preview`);
     const form = new ApplicationFormPage(page);
     await expect(form.preview).toBeVisible({ timeout: 15000 });
-    await expect(form.loading).toHaveText('Loading the application form...');
+    await expect(form.loading).toHaveText('Loading the application form…');
     expect((await sweep(page)).failures, 'the loading line is below AA').toEqual([]);
 
     // Answered: the line goes, and what follows measures the page a person reads.

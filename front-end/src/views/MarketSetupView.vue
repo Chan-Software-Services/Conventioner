@@ -124,7 +124,7 @@ function parseFiniteNumber(v: unknown): number | null {
 }
 
 /**
- * True when the required Assignment Options are set, which is what enables Assign.
+ * True when the required Assignment options are set, which is what enables Assign.
  *
  * It used to also require four spreadsheet columns to be mapped - which vendor answer lived
  * where. The application form supplies all four now, so what is left is what the organizer
@@ -363,7 +363,7 @@ const formUnsaved = ref(false);
  */
 function refuseMove(): string | null {
   return formUnsaved.value
-    ? 'The market did not move: the form has changes that are not saved. Save Form first.'
+    ? 'The market did not move: the form has changes that are not saved. Save form first.'
     : null;
 }
 
@@ -471,7 +471,7 @@ const handleAssign = async () => {
   }
 };
 
-/** A location's layout, opened from Section Setup (T257): the plan's pending edits land first, so a
+/** A location's layout, opened from Section setup (T257): the plan's pending edits land first, so a
  * location just added or renamed is the server's when its layout starts. One that did not land
  * keeps the organizer here, where the status line says why. */
 async function openLayout(locationId: string): Promise<void> {

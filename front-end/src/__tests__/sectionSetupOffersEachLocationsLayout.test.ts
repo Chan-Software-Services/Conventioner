@@ -11,7 +11,7 @@ vi.mock('vue-router', () => ({
 }));
 
 /**
- * Section Setup offers each named location's layout under its rows (T257 ticket 02): "Lay out
+ * Section setup offers each named location's layout under its rows (T257 ticket 02): "Lay out
  * Upper Hall" before it has one, "Open Upper Hall's layout · N tables" once it has, and nothing for
  * a location with no name. The way in from the floorplan beta ("Set up sections from a floorplan
  * instead") is gone.
@@ -70,7 +70,7 @@ function mountPlan(
   });
 }
 
-describe("Section Setup's layouts", () => {
+describe("Section setup's layouts", () => {
   it('offers to lay out each named location, and opens the one laid out with its count', () => {
     const wrapper = mountPlan(plan({ floorplans: [LAID_OUT] as never }));
 

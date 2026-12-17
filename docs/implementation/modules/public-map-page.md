@@ -3,7 +3,6 @@ layer: implementation
 kind: module
 describes:
   - front-end/e2e/pages/PublicMapPage.ts
-  - front-end/e2e/the-public-map-backdrop.spec.ts
   - front-end/e2e/the-public-map-bubble.spec.ts
   - front-end/e2e/the-public-map-draws-its-floorplan-in-step.spec.ts
   - front-end/e2e/the-public-map-half.spec.ts
@@ -11,7 +10,6 @@ describes:
   - front-end/e2e/the-public-map-vendors.spec.ts
   - front-end/e2e/the-public-map.spec.ts
   - front-end/src/__tests__/bubblePlacement.test.ts
-  - front-end/src/__tests__/publicMapBackdrop.test.ts
   - front-end/src/__tests__/publicMapPaint.test.ts
   - front-end/src/__tests__/publicMapSearch.test.ts
   - front-end/src/__tests__/support/publicMapAnswer.ts
@@ -20,7 +18,6 @@ describes:
   - front-end/src/__tests__/thePublicMapTableCard.test.ts
   - front-end/src/__tests__/thePublicMapVendors.test.ts
   - front-end/src/__tests__/useFillsTheWindow.test.ts
-  - front-end/src/components/icons/IconSparkle.vue
   - front-end/src/components/publicmap/
   - front-end/src/utils/publicMap.ts
   - front-end/src/utils/useFillsTheWindow.ts
@@ -55,14 +52,12 @@ A change of day keeps the location, the table and the half, so a table's card th
 **One sheet fills the window under the app bar, and the page never scrolls.**
 The page's column is `calc(100dvh - var(--banner-h))` tall, `overflow: hidden`, no wider than `--workspace-max`, while it loads, after a failed read and once the map is drawn.
 While it is mounted `useFillsTheWindow` ([`useFillsTheWindow.ts`](../../../front-end/src/utils/useFillsTheWindow.ts)) puts `fills-the-window` on `<html>`, counting the pages that hold it, and `base.css` then gives the window no scroll bar gutter and `body` a `min-height` of `100dvh` in place of every other page's `100vh`, which a phone's browser measures with its bars hidden, so the document would scroll by the bars' height; `App.vue` gives its `.app-container` the same, in its own rule, since a global rule never outranks a component's.
+The page stands on the app's white, with no ground of its own.
 The sheet is a grid on a white ground with `--radius-sheet` corners and `--shadow-float`: at 1,000px and wider the map side left of a 21rem vendor panel, narrower the map over the panel, three to two.
-
-**The backdrop is the market's own section colours** ([`PublicMapBackdrop.vue`](../../../front-end/src/components/publicmap/PublicMapBackdrop.vue), [`publicMapBackdrop.ts`](../../../front-end/src/components/publicmap/publicMapBackdrop.ts)): a fixed `svg` larger than the window on every side, blurred 80px and taking no press, paints the `--mm-paper` paper, then four wavy ribbons.
-`sectionColours` gives each section with a table drawn, hall by hall, `color-mix(in oklch, <edge> 12%, <fill>)`, each distinct value once, and `dealtShapes` deals them: one to four colours each take a run of the ribbons (one washes all four, two split them top and bottom), and each colour past four gets a lump of its own, so every colour is drawn at least once; none leaves the paper alone.
 
 **The map side holds a title bar over the hall.**
 The bar is a grid, the market's name and "vendor map" in the start column and the selects in the end one, so a long name wraps short of them; at 640px and under the selects take a row over the title, which stays first in the markup so a screen reader meets the heading first.
-The name is an `h1` in Outfit at 600, `--text-2xl` (`--text-xl` at 640px and under), over a honey marker stroke drawn as a thick underline so it follows each line; "Vendor map" is in Merge One, lower case, led by the green sparkle of [`IconSparkle.vue`](../../../front-end/src/components/icons/IconSparkle.vue).
+The name is an `h1` in Outfit at 600, `--text-2xl` (`--text-xl` at 640px and under), over a honey marker stroke drawn as a thick underline so it follows each line; "Vendor map" is in Merge One, lower case, with no icon.
 The day is a native select named "Market day", each option `shortDay` ("Nov 18"), and the hall a select named "Location", drawn only for two locations or more; each is a white pill `--control-height` tall with `--shadow-float`, 12px from the side's top and end edges.
 The hall takes the rest: `DayMap` with `fills` ([the day map](floorplan-placement.md#the-day-map)), so it draws no switch and no legend of its own, its zoom a pill, and the page's legend in its `legend` slot.
 Its pick writes the table, and the half pressed when a seated half was ([below](#a-half-picked-alone)).
@@ -120,7 +115,7 @@ This supersedes D35's "A half table's card lists both vendors, left then right" 
 Each row is a button: the table's code in a pill of its section's colours, hidden from a reader, then the name over the hall, "Table <code>, " before the hall for a reader alone; the picked vendor's row is ringed in mustard (`aria-current`), the row whose seat is picked, or every row at the picked table when no seat is.
 A press opens the vendor's location and picks their table, or their half; the page never scrolls, so the map is always in view, and when their table is zoomed out of view the map is fitted first.
 At rest the first row stands 12px into the list, the room scrolling away with the rows.
-Once the list has scrolled, a band under the field blurs and fades the rows passing under it; at the top it is not drawn, so nothing covers the first vendor.
+Once the list has scrolled, a band under the field fades the rows passing under it; at the top it is not drawn, so nothing covers the first vendor.
 
 **Every row is drawn, with no paging and no count line**, the one list that does not use [the list frame](component-library.md)'s pages: a market's day is a few hundred rows at most, already in memory, and the design scrolls them under the field; a reader hears the dropdown's matches through its listbox instead.
 
@@ -143,12 +138,11 @@ The unit tests share the answer they mount on, [`support/publicMapAnswer.ts`](..
 - [`thePublicMapTableCard.test.ts`](../../../front-end/src/__tests__/thePublicMapTableCard.test.ts): each kind of card, the heading, the code pill's paint, the hidden link labels and Close.
 - [`thePublicMapBubble.test.ts`](../../../front-end/src/__tests__/thePublicMapBubble.test.ts) and [`bubblePlacement.test.ts`](../../../front-end/src/__tests__/bubblePlacement.test.ts): where the bubble opens at each edge and corner, its tail's clamp, a bubble larger than the hall, hidden out of view, sliding clear of the zoom and the legend or standing put where nothing clears them, and when it places itself again.
 - [`thePublicMapVendors.test.ts`](../../../front-end/src/__tests__/thePublicMapVendors.test.ts) and [`publicMapSearch.test.ts`](../../../front-end/src/__tests__/publicMapSearch.test.ts): every row, the pill, the ring, no count, the fade's rule, a pick and a row press; the entries' nine keys, no private key copied or found, and each public field finding its vendor.
-- [`publicMapPaint.test.ts`](../../../front-end/src/__tests__/publicMapPaint.test.ts), [`publicMapBackdrop.test.ts`](../../../front-end/src/__tests__/publicMapBackdrop.test.ts) and [`useFillsTheWindow.test.ts`](../../../front-end/src/__tests__/useFillsTheWindow.test.ts): the legend's items and labels, the colours dealt for none to eight, and the window's class counted.
+- [`publicMapPaint.test.ts`](../../../front-end/src/__tests__/publicMapPaint.test.ts) and [`useFillsTheWindow.test.ts`](../../../front-end/src/__tests__/useFillsTheWindow.test.ts): the legend's items and labels, and the window's class counted.
 
 The E2E specs open the page signed out on [the seeded market day](../testing/e2e-seeds.md), on a phone and at a desk:
 
 - [`the-public-map.spec.ts`](../../../front-end/e2e/the-public-map.spec.ts): the allowlist on the page (every table and half of both halls on both days pressed, and the page's text and every link's address holding no email address and none of the seed's personal markers, every request to the market page's read, the map's two public routes or the app's own files), a press on a table, the selects, the phone's legend on one line for two short names and wrapped whole for a long one, a market with its map off reading the market page's notice and an unknown slug "Page not found", an organizer's bar, the sheet filling the window with the document never scrolling, and a pinch on a phone that zooms the map and never the page.
-- [`the-public-map-backdrop.spec.ts`](../../../front-end/e2e/the-public-map-backdrop.spec.ts): the backdrop past every edge, painted in the sections' mixes, taking no press.
 - [`the-public-map-bubble.spec.ts`](../../../front-end/e2e/the-public-map-bubble.spec.ts), at a desk: the bubble up and right, under a table near the top, to the left near the right edge, following a zoom, hidden when panned away, Close and Escape giving the focus back, a table under it closing it when the arrow keys reach it, a vendor out of view fitting the map, in a short window, the bubble clear of the zoom, which a press and Tab from its table pass without closing it, and on a touch screen at a desk width a tap on a zoom button the bubble partly covers leaving it open.
 - [`the-public-map-phone-card.spec.ts`](../../../front-end/e2e/the-public-map-phone-card.spec.ts): the phone's card over the panel's top, the hall wholly in view, a row below it pressable, the focus never under it (Tab out of it to the field, Enter on each row, Shift+Tab after), a tall card scrolling in its own box, Close and Escape, every target 44px tall, `100dvh` under the window's class, the bubble at a desk, and the card and the focus in sight as the window narrows past 1,000px and widens again.
 - [`the-public-map-half.spec.ts`](../../../front-end/e2e/the-public-map-half.spec.ts): a half pressed, outlined and kept through a reload and a fresh link.

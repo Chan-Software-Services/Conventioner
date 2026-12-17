@@ -139,8 +139,8 @@ Covered by:
 
 Each of these writes belongs to the dialog it was sent from (T411): while "Send invitation" and the invitations' re-read are out nothing closes Manage market, and while a withdrawal, a removal or a role change and its re-read are out nothing closes its confirmation, Cancel and the close drawn disabled; a second press sends nothing.
 An answer that lands after Manage market was closed, or opened on another market, writes nothing into the one open, its re-read of the market or of the invitations included.
-Opened on one market, Manage market shows that market's name with "Loading..." until its read lands, never the last market's people, and every write goes to the market it shows; a re-read asked before a write that answers after the write's own re-read changes nothing, so a rename, a role or a change to who may do what is never put back on screen (T421).
-When its first read failed, Manage market works on the opener's copy of the market, with the failure said: a change to who may do what is taken into that copy, and it stays drawn while a write's re-read is out, never "Loading..." in its place, until a read lands.
+Opened on one market, Manage market shows that market's name with "Loading…" until its read lands, never the last market's people, and every write goes to the market it shows; a re-read asked before a write that answers after the write's own re-read changes nothing, so a rename, a role or a change to who may do what is never put back on screen (T421).
+When its first read failed, Manage market works on the opener's copy of the market, with the failure said: a change to who may do what is taken into that copy, and it stays drawn while a write's re-read is out, never "Loading…" in its place, until a read lands.
 The rename field takes a read's name only when it differs from the last one read, so a re-read after a role change or a refused rename leaves a name being typed alone.
 
 The organization line says "Belongs to <organization>. Its admins run it; its members can view it."

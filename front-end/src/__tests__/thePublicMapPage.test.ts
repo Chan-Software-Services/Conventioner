@@ -12,7 +12,6 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { PublicMapAnswer } from '@/components/daymap/dayMap';
 import { publicDayLocations } from '@/components/daymap/dayMap';
 import DayMap from '@/components/daymap/DayMap.vue';
-import PublicMapBackdrop from '@/components/publicmap/PublicMapBackdrop.vue';
 import PublicMapBubble from '@/components/publicmap/PublicMapBubble.vue';
 import PublicMapTableCard from '@/components/publicmap/PublicMapTableCard.vue';
 import PublicMapVendors from '@/components/publicmap/PublicMapVendors.vue';
@@ -419,9 +418,14 @@ describe('the page', () => {
     expect(hall.get('[data-testid="day-map"]').classes()).toContain('day-map--fills');
     expect(page.find('[data-testid="day-map-locations"]').exists()).toBe(false);
     expect(page.find('[data-testid="day-map-legend"]').exists()).toBe(false);
-    expect(page.getComponent(PublicMapBackdrop).props('locations')).toEqual(
-      publicDayLocations(ANSWER, () => 'blob:map-image'),
-    );
+  });
+
+  it("stands on the app's white, with no backdrop and no icon by the subtitle", async () => {
+    const page = await open();
+    expect(page.find('[data-testid="public-map-backdrop"]').exists()).toBe(false);
+    const subtitle = page.get('[data-testid="public-map-subtitle"]');
+    expect(subtitle.find('svg').exists()).toBe(false);
+    expect(subtitle.text()).toBe('Vendor map');
   });
 
   it("names the open hall's sections in the legend, and a free table on a day it has one", async () => {

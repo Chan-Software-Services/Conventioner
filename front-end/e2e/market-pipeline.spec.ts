@@ -125,7 +125,7 @@ test.describe('Market pipeline E2E', () => {
     // vendors won a single seat, rather than testing the pipeline.
     await setupPage.addSection('Gold Tables', 'Main Hall', 'Gold', 5, 0);
 
-    // --- Assignment Priority + Assignment Options, further down the same page ---
+    // --- Assignment priority + Assignment options, further down the same page ---
     // No column mapping to choose: the application form supplies the vendor's address, their
     // table choice and their sharing partner.
     await setupPage.setMaxAssignmentsPerVendor(1);

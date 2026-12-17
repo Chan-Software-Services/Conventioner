@@ -315,7 +315,7 @@ class TestDescribeChange:
         assert change["added"] == {"Gold row": 2}
 
     def test_tables_of_a_section_that_is_gone_were_in_no_section_already(self):
-        """A section removed on Section Setup leaves its tables naming it; the editor's next save
+        """A section removed on Section setup leaves its tables naming it; the editor's next save
         stores them in no section, which moved them nowhere."""
         before = _floorplan([*_gold(2), _table("x-1", "sec-removed", 1),
                              _table("x-2", "sec-removed", 2)])
@@ -470,12 +470,12 @@ class TestDescribeChange:
 # ── A layout that follows the plan (T422 ticket 03, D21, D22) ─────────────────
 
 def _following(tables=(), location=UPPER, **overrides):
-    """A layout started after Draft: it draws the seats Section Setup settled."""
+    """A layout started after Draft: it draws the seats Section setup settled."""
     return _floorplan(tables, location, follows_plan=True, **overrides)
 
 
 class TestALayoutThatFollowsThePlan:
-    """Its sections keep the counts typed on Section Setup, whatever tables it holds; its tables
+    """Its sections keep the counts typed on Section setup, whatever tables it holds; its tables
     are numbered once each from 1 to their section's count, fewer than the count saving."""
 
     def test_its_sections_keep_their_typed_counts(self):

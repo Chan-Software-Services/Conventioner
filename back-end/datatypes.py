@@ -1503,7 +1503,7 @@ class SectionStyle(BaseModel):
 
 
 class StartingCount(BaseModel):
-    """What Section Setup had typed for a section when its location's layout began."""
+    """What Section setup had typed for a section when its location's layout began."""
 
     section_id: str
     count: int
@@ -1537,7 +1537,7 @@ class FloorplanObject(BaseModel):
     section_styles: List[SectionStyle] = []
     starting_counts: List[StartingCount] = []
     #: Whether this layout was started after Draft, and so follows the plan: it draws the seats
-    #: Section Setup settled and never counts them (T422, D21). Server-owned: set as the layout
+    #: Section setup settled and never counts them (T422, D21). Server-owned: set as the layout
     #: starts (``api.floorplans_save``) and kept on every later save whatever a body sends.
     follows_plan: bool = False
 

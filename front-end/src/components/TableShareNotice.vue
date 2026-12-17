@@ -49,6 +49,6 @@ const text = computed(() =>
 
 <style scoped>
 .table-share-notice {
-  border-left-color: var(--mm-yellow);
+  background-color: var(--mm-tint-attention-light);
 }
 </style>

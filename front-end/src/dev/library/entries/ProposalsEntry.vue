@@ -444,8 +444,8 @@ const panelReadOut = computed(
     </li>
     <li>
       <strong>The side panel's head:</strong> white, with the dialog's title and close, here. The
-      vendor drawer's is dark, with an eyebrow and the address under the name: keep that, for every
-      panel or as a slot?
+      vendor drawer's is dark, with the address under the name: keep that, for every panel or as a
+      slot?
     </li>
   </ChoicesForYou>
 </template>

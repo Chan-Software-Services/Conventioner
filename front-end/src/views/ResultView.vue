@@ -895,7 +895,7 @@ function swapSeats(withEmail: string): void {
      widths, so a right-aligned group shifts by a pixel or two per row and the column reads ragged
      down the list. */
   font-variant-numeric: tabular-nums;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
@@ -1008,7 +1008,7 @@ function swapSeats(withEmail: string): void {
   margin: 0;
   padding-bottom: var(--space-2);
   border-bottom: 2px solid var(--mm-black);
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   display: flex;
@@ -1046,7 +1046,7 @@ function swapSeats(withEmail: string): void {
 .section-heading-meta {
   /* Not redundant, unlike the 273 declarations E15/F01/S01 removed: a `RowGroup` sets Merge One on
      its heading, and this chip is a <span> inside it, so it opts back out. */
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-ui);
   font-size: var(--text-xs);
   padding: var(--space-hairline) var(--space-2);
   background-color: var(--mm-beige);
@@ -1061,17 +1061,15 @@ function swapSeats(withEmail: string): void {
   padding: var(--space-3) var(--space-4);
   background-color: var(--mm-white);
   border-radius: var(--radius-card);
-  border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);
 }
 
 .table-row--partial {
-  border-left-color: var(--mm-yellow);
+  background-color: var(--mm-tint-attention-light);
 }
 
 .table-row--empty {
-  border-left-color: var(--mm-yellow);
-  background-color: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
+  background-color: var(--mm-tint-attention);
 }
 
 .table-row-head {
@@ -1082,7 +1080,7 @@ function swapSeats(withEmail: string): void {
 }
 
 .table-code {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   letter-spacing: 0.5px;
@@ -1111,11 +1109,9 @@ function swapSeats(withEmail: string): void {
 }
 
 .half-slot-label {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xs);
-  text-transform: uppercase;
   color: var(--mm-text-muted-on-beige);
-  letter-spacing: 0.6px;
 }
 
 /*

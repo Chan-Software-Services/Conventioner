@@ -135,7 +135,7 @@ async function confirm() {
     @submit="confirm"
   >
     <p v-if="loading" class="delete-org-loading" data-testid="delete-org-loading">
-      Working out what this would destroy...
+      Working out what this would destroy…
     </p>
 
     <template v-else>

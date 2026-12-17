@@ -8,11 +8,11 @@
  * colours in a bubble under the swatch, over the card, so the card keeps its size (the QC walk of
  * 2026-11-16); a press outside it closes it, and its row's menu renumbers its tables by where they stand. Tables in
  * no section are counted under the list, with "Select them" for the editor, and while a section
- * has fewer tables than Section Setup had typed for it when the layout began, a note says how many
+ * has fewer tables than Section setup had typed for it when the layout began, a note says how many
  * are placed. Past Draft (`settled`) a section's numbers are settled, so its row's menu is disabled.
  *
  * On a layout that follows the plan (`followsPlan`, T422) each section counts "<placed> of <count>",
- * its count the plan's, which says what is left to place, so Section Setup's start goes unsaid.
+ * its count the plan's, which says what is left to place, so Section setup's start goes unsaid.
  */
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import type { StartingCount } from '@/assets/types/datatypes';
@@ -27,7 +27,7 @@ const props = withDefaults(
     sections: readonly LayoutSection[];
     /** How many of the layout's tables are in no section. */
     unsectioned?: number;
-    /** What Section Setup had for each section when the layout began. */
+    /** What Section setup had for each section when the layout began. */
     startingCounts?: readonly StartingCount[];
     /** Whether the reader may change the layout here: colours, numbers, the selection. */
     editable?: boolean;
@@ -145,7 +145,7 @@ const nameOf = (section: { name: string }) => section.name.trim() || 'Unnamed se
 
 const MENU = [{ id: 'renumber', label: 'Renumber by position (rows across the page)' }];
 
-/** "Section Setup had Gold row at 13: 9 placed.", for each section still short of its start. */
+/** "Section setup had Gold row at 13: 9 placed.", for each section still short of its start. */
 const short = computed(() =>
   props.sections.flatMap(({ section, tables }) => {
     if (props.followsPlan) return [];
@@ -154,7 +154,7 @@ const short = computed(() =>
       ? [
           {
             id: section.id,
-            text: `Section Setup had ${nameOf(section)} at ${started}: ${tables.length} placed.`,
+            text: `Section setup had ${nameOf(section)} at ${started}: ${tables.length} placed.`,
           },
         ]
       : [];
@@ -166,7 +166,7 @@ const short = computed(() =>
   <section :aria-labelledby="titleId" data-testid="layout-panel-sections">
     <h2 :id="titleId" class="sections-title">Sections in {{ locationName }}</h2>
     <p v-if="!sections.length" class="sections-none" data-testid="layout-panel-no-sections">
-      {{ locationName }} has no sections yet. Name them on Market Setup's Section Setup.
+      {{ locationName }} has no sections yet. Name them on Market Setup's Section setup card.
     </p>
     <ul v-else ref="list" class="sections-list">
       <li

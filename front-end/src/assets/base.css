@@ -116,6 +116,9 @@
   --mm-chip-attention: #faefd8; /* rgba(228, 166, 41, 0.18) over white */
   --mm-chip-informational: #dfebef; /* rgba(26, 111, 139, 0.14) over white */
   --mm-chip-destructive: #f6e3e1; /* rgba(192, 57, 43, 0.14) over white */
+  --mm-tint-attention: #faefd8;
+  --mm-tint-attention-light: #fdf8ee;
+  --mm-tint-note: #eff5f3;
 
   /* The floor a layout's floorplan is drawn on (T257): the hall's ground behind the image and the
      tables. --mm-black on it: 13.90. */
@@ -168,9 +171,6 @@
   /* A finer edge, for what floats over a map (T465): the public map's sheet, its pills, its bubble
      and its vendor panel's rules, where `--mm-border` reads as a frame drawn round each. */
   --mm-border-soft: rgba(39, 35, 35, 0.16);
-  /* The near-white paper under the public map's backdrop (T465), which its blurred section colours
-     lie on. It carries no text, so it needs no contrast pair. */
-  --mm-paper: #fbfaf8;
   --hover-grey: rgba(192, 192, 192, 0.486);
 
   /* ============================================================================================
@@ -197,6 +197,11 @@
      inherits. A box placed on a line's middle (a dialog's close on its title's first line) is
      offset by half of `size * --leading`, so it follows the line if the leading changes (T422). */
   --leading: 1.6;
+  --font-ui:
+    Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-display: 'Merge One', sans-serif;
+  --font-code: monospace;
 
   /* A 4px grid. The largest migration cost is here: 10px was the second most-used spacing value in
      the product (87 uses) and is on no grid, so each one goes to 8 or 12 by judgement. */
@@ -426,19 +431,7 @@ body {
    *
    * Headings are Merge One and say so themselves; nothing else needs to.
    */
-  font-family:
-    Outfit,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
+  font-family: var(--font-ui);
   font-size: 14px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

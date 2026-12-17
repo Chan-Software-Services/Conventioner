@@ -113,37 +113,34 @@ const canPlace = computed(() => placed.value || reasonIsActionable(props.reason)
 </template>
 
 <style scoped>
-/* On the detail panel's white body, matching the cards this replaces. The left border is the
-   state, read before any of the text is: a placed date and an unplaced one used to carry the same
-   green border, and the unplaced one's content was an em dash. */
+/* On the detail panel's white body, matching the cards this replaces. An overridden date is the
+   one tinted, read before any of the text is; a placed date and an unplaced one are both white,
+   and the unplaced one's content was an em dash. */
 .vendor-date-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   border: 1px solid var(--mm-border);
-  border-left: 4px solid var(--mm-border);
   border-radius: var(--radius-card);
   padding: var(--space-3) var(--space-4);
   background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
-.vendor-date-card--placed {
-  border-left-color: var(--mm-green);
-}
-
 .vendor-date-card--overridden {
-  border-left-color: var(--mm-yellow);
+  background: var(--mm-tint-attention-light);
 }
 
-/* Not green, and not red either: an unplaced date is a fact to act on, not a failure. */
-.vendor-date-card--unplaced {
-  border-left-color: var(--mm-text-muted);
-  background: var(--mm-white);
+.vendor-date-card--overridden .vendor-date-card-date {
+  color: var(--mm-text-green);
+}
+
+.vendor-date-card--overridden .vendor-date-card-flag {
+  color: var(--mm-text-yellow-on-tint);
 }
 
 .vendor-date-card-date {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
 }

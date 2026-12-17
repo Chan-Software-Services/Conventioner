@@ -355,7 +355,7 @@ function recordOf(seat: ApplicantSeat): string {
 }
 
 .check-in-title {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   margin: 0;

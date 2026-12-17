@@ -135,7 +135,7 @@ const WINDOWS = [
   { name: 'at 390', desk: false, use: PHONE_AND_DESK[0].use },
 ] as const;
 
-/** A Section Setup row, its location's name as long as an organizer's own is likely to be. */
+/** A Section setup row, its location's name as long as an organizer's own is likely to be. */
 const LOCATION = 'Example Hall East';
 const TIER = 'Gold';
 const PLAN_WITH_A_SECTION = {
@@ -230,7 +230,7 @@ for (const size of WINDOWS) {
   test.describe(`the selects that moved onto the primitive, ${size.name}`, () => {
     test.use(size.use);
 
-    test("Section Setup's Location and Tier", async ({ authenticatedPage: page, request }) => {
+    test("Section setup's Location and Tier", async ({ authenticatedPage: page, request }) => {
       const { marketId } = await seedDraftMarket(
         request,
         BACKEND_URL,

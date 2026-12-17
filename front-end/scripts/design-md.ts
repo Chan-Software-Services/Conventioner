@@ -171,12 +171,17 @@ function groupTokens(tokens: Token[]): Map<string, Group> {
   return groups;
 }
 
+function familyList(value: string, values: Map<string, string>): string {
+  const ref = LONE_VAR.exec(collapse(value))?.[1];
+  return ref?.startsWith('--font-') && values.has(ref) ? values.get(ref)! : value;
+}
+
 /** The first family of `body`'s `font-family` in base.css. */
-function bodyFamily(base: Root): string {
+function bodyFamily(base: Root, values: Map<string, string>): string {
   for (const rule of topLevelRules(base, 'body')) {
     let family: string | undefined;
     rule.walkDecls('font-family', (decl) => {
-      family = unquote(decl.value.split(',')[0]!);
+      family = unquote(familyList(decl.value, values).split(',')[0]!);
     });
     if (family) return family;
   }
@@ -342,7 +347,7 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
   const values = new Map(tokens.map((token) => [token.name, token.value]));
 
   const faces = loadedFaces(main);
-  const families = [bodyFamily(base), content.headingFamily];
+  const families = [bodyFamily(base, values), content.headingFamily];
   for (const family of families) {
     if (!faces.has(family)) throw new Refusal(`${family} is not a face main.css loads`);
   }
@@ -416,7 +421,9 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
         throw new Refusal(`${component.key}'s font-size is not a --text-* token`);
       }
       const family = merged.get('font-family');
-      const heading = family?.split(',').some((name) => unquote(name) === headingFamily);
+      const heading = (family === undefined ? undefined : familyList(family, values))
+        ?.split(',')
+        .some((name) => unquote(name) === headingFamily);
       const weight = merged.get('font-weight');
       const level = heading
         ? `heading-${step}`

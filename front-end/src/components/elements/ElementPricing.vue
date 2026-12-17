@@ -264,7 +264,7 @@ function onCurrency(code: string) {
 }
 
 /**
- * A tier renamed in Tier Setup keeps its price and the text being typed in its cell, and a removed
+ * A tier renamed in Tier setup keeps its price and the text being typed in its cell, and a removed
  * one's go with it, as the share's text goes with the last tier: otherwise text that is no value
  * would hold the plan with no field left to fix it.
  */
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="pricing" data-testid="pricing">
     <p v-if="tiers.length === 0" class="pricing-note" data-testid="pricing-no-tiers">
-      Prices are set by tier. Add a tier in Tier Setup to price its tables.
+      Prices are set by tier. Add a tier on the Tier setup card to price its tables.
     </p>
     <template v-else>
       <!-- Grouped, the table takes the card's width: each group's conditions sit beside its

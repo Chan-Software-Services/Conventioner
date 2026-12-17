@@ -180,7 +180,7 @@ def test_its_fix_leads_to_that_locations_layout_under_the_market_setup_action():
 
 
 def test_a_table_of_a_section_that_is_gone_is_in_no_section():
-    """Removing a section on Section Setup leaves its tables on the layout, still naming it."""
+    """Removing a section on Section setup leaves its tables on the layout, still naming it."""
     market = _market_with(
         _laid_out(_table("sec-gold", 1), _table("sec-removed", 1), _table("sec-removed", 2)))
     assert "2 tables in no section" in _blockers(market)[0].message

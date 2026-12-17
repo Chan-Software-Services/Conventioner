@@ -274,12 +274,10 @@ describe('"Send the link again"', () => {
 describe('a link that worked', () => {
   it('says so, then "Redirecting to sign in…", and goes to /login after its pause', async () => {
     vi.useFakeTimers();
-    post.mockResolvedValueOnce({ status: 200, data: { msg: 'Email verified successfully' } });
+    post.mockResolvedValueOnce({ status: 200, data: { msg: 'Email verified.' } });
     const { wrapper, router } = await atVerify();
 
-    expect(byTestId(wrapper, 'email-verification-success-message').text()).toBe(
-      'Email verified successfully',
-    );
+    expect(byTestId(wrapper, 'email-verification-success-message').text()).toBe('Email verified.');
     expect(byTestId(wrapper, 'email-verification-redirecting').text()).toBe(
       'Redirecting to sign in…',
     );
@@ -290,9 +288,17 @@ describe('a link that worked', () => {
     expect(router.currentRoute.value.path).toBe('/login');
   });
 
+  it('says "Email verified." when the answer carries no message', async () => {
+    vi.useFakeTimers();
+    post.mockResolvedValueOnce({ status: 200, data: {} });
+    const { wrapper } = await atVerify();
+
+    expect(byTestId(wrapper, 'email-verification-success-message').text()).toBe('Email verified.');
+  });
+
   it('does not take someone who left the page to sign in after the pause', async () => {
     vi.useFakeTimers();
-    post.mockResolvedValueOnce({ status: 200, data: { msg: 'Email verified successfully' } });
+    post.mockResolvedValueOnce({ status: 200, data: { msg: 'Email verified.' } });
     const { wrapper, router } = await atVerify();
 
     // Unmounting resets the router's current route, so the test watches for a push instead.

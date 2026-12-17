@@ -259,7 +259,7 @@ input[type='number'] {
 }
 
 /* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
+   the same icon that came out 24x24 in Section setup, side by side on one screen. */
 .icon-close-round {
   width: 20px;
   height: 20px;

@@ -64,7 +64,7 @@ How the solver assigns vendors is [the assignment solver](../../implementation/m
 ## J1. Priority rules
 
 **Status:** Works (walked live; a multi-select and a blank answer read from the code as of E34/F05/S01).
-Under "Assignment Priority", "Add a rule", choose a question (form questions with a fixed set of answers, "When the application arrived", "Application type"), then add answers best first; unlisted answers sort last, or where "<All others>" is placed.
+Under "Assignment priority", "Add a rule", choose a question (form questions with a fixed set of answers, "When the application arrived", "Application type"), then add answers best first; unlisted answers sort last, or where "<All others>" is placed.
 A question that measures (a date, a number) asks which end comes first instead of a list of answers.
 An applicant who chose several answers is placed by their best; one who answered nothing sorts behind everyone who did.
 Rules apply in order; "×" (a button named "Remove rule N") removes one.
@@ -78,7 +78,7 @@ Covered by:
 ## J2. Assignment options
 
 **Status:** Works (walked live; the blank share read from the code as of E27, `assignment-options.spec.ts`).
-Under "Assignment Options", "Max assignments per vendor" ("The most dates any one vendor can be given. Leave blank for no ceiling.", at most the number of market dates) and "Max half table proportion per section (%)" (0 to 100; "Leave blank for 30%, the default.").
+Under "Assignment options", "Max assignments per vendor" ("The most dates any one vendor can be given. Leave blank for no ceiling.", at most the number of market dates) and "Max half table proportion per section (%)" (0 to 100; "Leave blank for 30%, the default.").
 "Allocate tables" stays disabled only while a value is out of range: "Correct the assignment rules above to allocate tables."
 Covered by:
 

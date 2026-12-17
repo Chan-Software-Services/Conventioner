@@ -7,7 +7,7 @@ its number. The word "layout" is what an organizer reads; the code and the route
 - ``derive_counts``: a laid-out location's sections count its tables, so the solver and every
   reader read true counts; ``prepared_plan`` runs it on every write of the plan. A layout that
   follows the plan (``follows_plan``, one started after Draft: T422, ADR 0034) is never counted:
-  its sections keep the counts typed on Section Setup.
+  its sections keep the counts typed on Section setup.
 - ``tables_in_no_section``: the tables of a layout no section counts, which keep a market in draft
   (``guards.LayoutTablesHaveSectionsGuard``).
 - ``in_its_sections``: a layout whose tables of a section not its location's are in none, as a
@@ -89,7 +89,7 @@ def derive_counts(plan: SetupObject) -> SetupObject:
     """The plan with every section of a laid-out location counting that layout's tables in it.
 
     A section of a location with no layout, or whose layout follows the plan, keeps the count typed
-    on Section Setup. A table naming a section of another location, or none, counts for no section.
+    on Section setup. A table naming a section of another location, or none, counts for no section.
     """
     counts: Dict[str, int] = {}
     for floorplan in laid_out(plan):
@@ -121,7 +121,7 @@ def tables_in_no_section(floorplan: FloorplanObject, plan: SetupObject) -> List[
 
 def in_its_sections(floorplan: FloorplanObject, plan: SetupObject) -> FloorplanObject:
     """The layout with every table naming a section that is not one of its location's (one removed
-    on Section Setup, or another location's) in no section and of no number, as a save stores it,
+    on Section setup, or another location's) in no section and of no number, as a save stores it,
     so a number is never kept by a table no section counts."""
     own = {section.id for section in _sections_of(plan, floorplan.location_id)}
     if all(table.section_id is None or table.section_id in own for table in floorplan.tables):
@@ -349,7 +349,7 @@ def describe_change(
 
     def section_of(table: FloorplanTable) -> Optional[str]:
         """A table's section, None when it names none or one the plan no longer has: a table of
-        a section removed on Section Setup was in no section already, so the save that stores it
+        a section removed on Section setup was in no section already, so the save that stores it
         so moved it nowhere."""
         return table.section_id if table.section_id in known else None
 

@@ -556,7 +556,7 @@ const nobodyShown = computed(() => {
 }
 
 .payments-summary-strong {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   color: var(--mm-green);
   margin: 0 var(--space-hairline);
 }
@@ -577,7 +577,7 @@ const nobodyShown = computed(() => {
 
 .payments-title {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 400;
 }
@@ -635,7 +635,7 @@ const nobodyShown = computed(() => {
 
 .payments-figure dd {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }

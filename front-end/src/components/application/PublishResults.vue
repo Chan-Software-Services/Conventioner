@@ -209,7 +209,7 @@ async function publish() {
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- a border's width, not spacing: no token says 1px, and --space-hairline is 2px */
   padding: calc(var(--space-2) - 1px) var(--space-4);
   cursor: pointer;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-sm);
 }
 

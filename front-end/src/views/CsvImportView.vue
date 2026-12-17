@@ -1722,8 +1722,6 @@ watch(marketId, () => {
 .ledger-table th {
   text-align: left;
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--mm-text-muted);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--mm-border);
@@ -1843,7 +1841,6 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-yellow);
   background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   font-size: var(--text-xs);
   max-width: 42ch;
@@ -1909,7 +1906,6 @@ watch(marketId, () => {
 .rail-unasked {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-green);
   background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
@@ -1943,7 +1939,7 @@ watch(marketId, () => {
 
 .preview-rows h3,
 .preview-mapping-heading {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   margin: 0 0 var(--space-2);
 }
@@ -1970,7 +1966,7 @@ watch(marketId, () => {
 }
 
 .preview-reviewers :deep(legend) {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }

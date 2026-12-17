@@ -33,7 +33,7 @@ sources:
 **Where they start:** Market Setup, the page a draft opens on ([`MarketPlanTab.vue`](../../../front-end/src/components/market/MarketPlanTab.vue)).
 **Serves:** [The market's phase says what to do next](../intents/the-markets-phase-says-what-to-do-next.md).
 
-Market Setup is one scrolling page of cards that saves itself: Market Dates, Tier Setup, Location Setup, Section Setup, Pricing, How vendors apply, and Application form.
+Market Setup is one scrolling page of cards that saves itself: Market dates, Tier setup, Location setup, Section setup, Pricing, How vendors apply, and Application form.
 The cards run in the order the work depends on, the plan before the form built from it, and the page says that order by position rather than enforcing it: every card is reachable at once, so the page can be left and resumed, and changing one value never means walking through the rest.
 It is deliberately not a wizard; a location's layout has a page of its own ([E6](#e6-a-locations-layout)).
 A draft opens on Market Setup, and an address naming a tab opens that tab, so a shared link keeps working.
@@ -44,7 +44,7 @@ The saves go one at a time, so a slow save never stores an older plan over a lat
 Two tabs, or two people, on one plan never erase each other's edits: a save from a copy older than the plan stored is refused with [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers), the edit is dropped, and the page shows the plan as it now stands ([the plan's revision](../../implementation/modules/market-write.md#the-plans-revision), T274).
 So is an edit made in Draft whose save lands after another tab opened applications.
 Any pending edit is saved before a phase move, so the guards judge what the organizer sees; a plan that did not save stops the move, Allocate tables and the start from a CSV, each saying why.
-The cards share rows by the design language's one rule ([a screen of cards is a two-track grid](../../design-system.md#layout)): Market Dates, Section Setup and Pricing are wide, Tier Setup sits beside Location Setup, and How vendors apply beside Application form, at every width with room for two.
+The cards share rows by the design language's one rule ([a screen of cards is a two-track grid](../../design-system.md#layout)): Market dates, Section setup and Pricing are wide, Tier setup sits beside Location setup, and How vendors apply beside Application form, at every width with room for two.
 The plan is the market's setup, and it settles when the market leaves Draft ([E7](#e7-edit-the-plan-after-draft)); leaving Draft asks for dates none of which has passed, a location, tables at every tier, and Review setup's two decisions ([the lifecycle](lifecycle.md#what-refuses-a-move), [review waits on the review setup](../rules/review-waits-on-the-review-setup.md)).
 Covered by:
 
@@ -57,7 +57,7 @@ Covered by:
 
 **Status:** Works (walked live; the list beside the calendar read from the code as of E28/F01/S01).
 
-1. In "Market Dates", step months with the arrows and click days to toggle them.
+1. In "Market dates", step months with the arrows and click days to toggle them.
 2. Expect the chosen days listed one to a row under their month, flowing in columns beside the calendar ("Sat 3 ×"), with a count ("2 market days", or "No market days yet").
 3. Remove a day with its "×" or by clicking it again; a month's name in the list shows that month on the calendar, and the month on show is marked in the list.
 
@@ -122,13 +122,13 @@ Covered by:
 
 **Status:** Works (T257): a location's floorplan, its scale, its table types and no-table zones, and tables placed one at a time, as rows along a drawn line, or filling an area, then moved, turned, duplicated, lined up, renumbered and removed, one or several at a time, by pointer or by keyboard, moved and turned after Draft, read on a phone and exported as a PNG; walked whole, from a new market's two halls to the Assignments page naming a moved table's vendor, by `a-layout-is-the-plans-tables.spec.ts`.
 It replaced the floorplan beta, a wizard whose save nothing read again.
-Under Section Setup's rows, each named location offers "Lay out Upper Hall", or "Open Upper Hall's layout · 49 tables" once it has one; a location with no name offers nothing until it has one, and a person who may not change the setup is offered only the layouts it has, to read; past Draft a person who may is offered "Lay out Upper Hall" too, since a layout started then follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
+Under Section setup's rows, each named location offers "Lay out Upper Hall", or "Open Upper Hall's layout · 49 tables" once it has one; a location with no name offers nothing until it has one, and a person who may not change the setup is offered only the layouts it has, to read; past Draft a person who may is offered "Lay out Upper Hall" too, since a layout started then follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
 Opening one saves the plan's pending edits first, then goes to `/markets/<id>/layout/<location>`, under the Market Setup tab; `/markets/<id>/layout` opens the first location's, and the floorplan beta's old address, `/markets/<id>/floorplan`, lands there too.
 
 1. **Upload:** "Drop the floorplan's image or PDF here, or choose a file", the app's one drop zone, with "Upload the venue's floorplan for Upper Hall to start." beside it.
    PNG, JPG, WebP or PDF up to 4 MB: a larger image is made smaller first, a larger PDF is refused ("This PDF is larger than 4 MB. Export the page with the plan on it as a PNG or a smaller PDF."), and so are a PDF of more than 20 pages and one that cannot be read ("Venue plan.pdf could not be read as a PDF."), each said as an alert; a PDF of several pages shows the page chosen with "Use page N".
    An upload that would take the organization's floorplans past 200 MB over its markets is refused before anything is stored, with "<organization>'s floorplans take N MB of the 200 MB an organization may store. Remove a floorplan it no longer needs, or send a smaller file." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
-   The image chosen starts the layout: the server records what Section Setup had for each of the location's sections, and a market with no table type gains "Standard 6 ft".
+   The image chosen starts the layout: the server records what Section setup had for each of the location's sections, and a market with no table type gains "Standard 6 ft".
 2. **Set the scale:** "Drag across something whose length you know, like a wall or a door.", by pointer or with the arrow keys and Enter; type its length in m, cm, mm, ft or in, and "Set the scale".
    The head row then reads "30.0 m across" (before, "Not calibrated"), and "Recalibrate" draws the line again.
 
@@ -155,9 +155,9 @@ Opening one saves the plan's pending edits first, then goes to `/markets/<id>/la
 4. **Sections on the layout:** the panel lists "Sections in Upper Hall", each with its colour, tier and count.
    - A section's swatch opens eight colours to choose from, and its name on the map is dragged to where it should stand.
    - Its row's menu has "Renumber by position (rows across the page)", which numbers its tables in rows from the top, each from the left.
-   - A section removed on Section Setup leaves its tables on the layout, grey and numberless: "3 tables are in no section", with "Select them", to put them in a section from the card or remove them.
+   - A section removed on Section setup leaves its tables on the layout, grey and numberless: "3 tables are in no section", with "Select them", to put them in a section from the card or remove them.
      Until then the market stays a draft: "Upper Hall's layout has 3 tables in no section. Put them in a section or remove them.", with "Open the layout" on the rail.
-   - While a section has fewer tables than Section Setup had typed for it when the layout began, the panel says so: "Section Setup had Gold row at 13: 9 placed."
+   - While a section has fewer tables than Section setup had typed for it when the layout began, the panel says so: "Section setup had Gold row at 13: 9 placed."
 5. **Table types, zones and the floorplan:** Layout settings, opened from the head, lists the market's types, each its size and how many tables are of it, with "Add a type", Edit, Remove (refused while tables are of it, with how many), "Use saved types" and "Save these types", and holds "Replace the image" and "Recalibrate", the tables keeping their places in metres; "No-table zones" names each zone; and the map's Floorplan menu shows or hides the image under the tables, with a tick each for drawing it in greyscale and faded.
 
 The layout is edited at a desk: at a phone's width it is read.
@@ -167,8 +167,8 @@ The layout makes no AI calls ([a location's layout](../../implementation/modules
 Only one table type is used by assignment in this release ([F6](form-tab.md#f6-table-type-preference)).
 Past Draft, until the market is archived, the editor of a layout started in Draft stays under the setup-settled sentence: tables are still moved and turned, and the zones, the image, the scale and the sections' colours and labels still change, while Add table, Row of tables, Fill an area, Duplicate, "Row of N…", Remove, the Section and Table type fields, Renumber and the table types' changes are disabled ([E7](#e7-edit-the-plan-after-draft)).
 A location with no layout past Draft can still be laid out: its layout follows the plan, under "This layout follows the plan: place each section's tables, up to its count. The seats themselves are settled."
-Each section holds at most the tables Section Setup settled, each numbered once up to that count; the Sections card says "4 of 13"; a tool that would pass the count places what fits and says "Gold row has 13 tables in the plan; 4 were placed."; a removal leaves the other numbers alone and a new table takes the lowest free number; and the selection's card gains a Number field for one table, which swaps numbers with the table that holds the one typed.
-Only the table types stay settled, and Section Setup keeps that location's counts as typed ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
+Each section holds at most the tables Section setup settled, each numbered once up to that count; the Sections card says "4 of 13"; a tool that would pass the count places what fits and says "Gold row has 13 tables in the plan; 4 were placed."; a removal leaves the other numbers alone and a new table takes the lowest free number; and the selection's card gains a Number field for one table, which swaps numbers with the table that holds the one typed.
+Only the table types stay settled, and Section setup keeps that location's counts as typed ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
 No vendor's table changes: a table keeps its section and number wherever it stands.
 An archived market's layout, and a Viewer's in any phase, is read: the map and the sections with no toolbar, and the frame saying why.
 Anyone on the market exports a location's layout as a PNG to print or send, in any phase: "Export PNG" in the head row, with or without the venue's floorplan under the tables and with or without the tables' numbers, saves the market's name, the location and the market's dates over the map and a legend of its sections under it, 3200 px wide, named for the market and the location.
@@ -237,9 +237,9 @@ Optional: a market with no prices shows no price anywhere ([a price follows the 
 5. A cell that is not an amount turns its border red, and the card says "Enter a price like 35 or 35.50, or leave it blank for no price."; a share that is not a whole number from 0 to 100 says "The half table's share is a whole number from 0 to 100."
    Either keeps the value it had before the typing - a blank cell keeps no price, never the prefix before the error ("3" then "3x" keeps nothing) - and the plan waits to save until it is fixed, so "Plan saved" never stands beside text that was not kept.
 
-A tier renamed in Tier Setup keeps its price, and a removed tier's price goes with it; a plan with no tiers says "Prices are set by tier. Add a tier in Tier Setup to price its tables." and offers neither the share nor the currency until it has one.
+A tier renamed in Tier setup keeps its price, and a removed tier's price goes with it; a plan with no tiers says "Prices are set by tier. Add a tier on the Tier setup card to price its tables." and offers neither the share nor the currency until it has one.
 Each assignment then shows its price on its date card in the vendor drawer ("Gold, full table, $35.00", naming the vendor's group where the card has groups; [the vendor drawer](vendor-drawer.md)).
-The card sits after Section Setup because its columns are the tiers the sections give tables, and it settles with the rest of the setup (E7).
+The card sits after Section setup because its columns are the tiers the sections give tables, and it settles with the rest of the setup (E7).
 
 ## Superseded
 

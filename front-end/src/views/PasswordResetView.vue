@@ -68,7 +68,7 @@ const submitReset = async () => {
     );
 
     if (response.status === 200) {
-      successMessage.value = response.data.msg || 'Password reset successfully!';
+      successMessage.value = response.data.msg || 'Password changed.';
       // The answer does not say whose link this was, and a link for another account leaves this
       // browser's own session good, so the server ends that too: every tab here is about to read as
       // signed out, and none may go on saving as whoever it was.

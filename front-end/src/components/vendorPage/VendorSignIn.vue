@@ -323,7 +323,7 @@ function goBack() {
 }
 
 .sign-in-title {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   text-align: center;

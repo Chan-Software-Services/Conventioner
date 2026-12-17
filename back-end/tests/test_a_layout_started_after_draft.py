@@ -1,7 +1,7 @@
 """A layout started after Draft follows the plan (T422 ticket 03, D21 to D23, ADR 0034).
 
 On a market past Draft a location with no layout can now be given one. Its tables draw the seats
-Section Setup already settled and never change them: each section's tables are numbered once each
+Section setup already settled and never change them: each section's tables are numbered once each
 from 1 to the section's count, fewer than the count saving, and the section's count stays as typed
 on every write of the plan. Past Draft its tables may still be added, removed, renumbered and put
 in another section of its location; the market's table types and the layouts started in Draft

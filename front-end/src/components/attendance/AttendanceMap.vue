@@ -18,7 +18,7 @@
  *
  * A location's tables and its floorplan appear together (T501): the open location's image is read
  * first and the others' behind it (`useFloorplanImages`), the tables wait for it for at most two
- * seconds, then stand on the floor with "Loading the floorplan..." under the map until it lands, and
+ * seconds, then stand on the floor with "Loading the floorplan…" under the map until it lands, and
  * an image that cannot be loaded leaves them there with a line saying so. Under the legend, where
  * the open location has an image, the Layout page's three ticks, Show the floorplan, Greyscale and
  * Faded, are the same choices kept under the same names, so one made on either page holds on the
@@ -265,7 +265,7 @@ const mayChangeSetup = computed(() => mayTake(props.market, MarketAction.ChangeS
         aria-live="polite"
         data-testid="attendance-map-image-loading"
       >
-        Loading the floorplan...
+        Loading the floorplan…
       </p>
       <p
         v-else-if="showImage && image.failed"

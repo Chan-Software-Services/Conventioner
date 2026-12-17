@@ -31,7 +31,7 @@ import { seedApprovedVendor } from './helpers/seedApplication';
 const MARKET_DATE = upcomingSaturday(0);
 const UPPER = 'Upper Hall';
 const LOWER = 'Lower Hall';
-/** Each section's count as typed on Section Setup, before its hall is laid out. */
+/** Each section's count as typed on Section setup, before its hall is laid out. */
 const TYPED = 2;
 /** Six vendors, each asking for a Gold table on the market's one day: one for each Gold table.
  *  A market of several sections asks each to rank them. */
@@ -70,7 +70,7 @@ test.describe('A layout is the plan’s tables', () => {
     await ensureTestOrg(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   });
 
-  test('an organizer lays out two halls by every tool, Section Setup counts their tables, a reload keeps them, and the Assignments page seats a vendor at the table the layout calls Gold row 5', async ({
+  test('an organizer lays out two halls by every tool, Section setup counts their tables, a reload keeps them, and the Assignments page seats a vendor at the table the layout calls Gold row 5', async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -176,7 +176,7 @@ test.describe('A layout is the plan’s tables', () => {
     await expect(layout.tables).toHaveCount(7);
     await expect(layout.table('Bronze corner 7, Standard 6 ft')).toBeVisible();
 
-    // --- 4. Section Setup reads each laid-out section's count from its layout --------------------
+    // --- 4. Section setup reads each laid-out section's count from its layout --------------------
     const countsFromTheLayouts = async () => {
       await expect(page.getByTestId('setup-section-count-0')).toHaveText('6');
       await expect(page.getByTestId('setup-section-count-1')).toHaveText('4');

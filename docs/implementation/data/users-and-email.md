@@ -123,7 +123,7 @@ A password longer than bcrypt reads answers it too, checked against nothing ([th
 Its checks run in one order, all before any account is looked up: the caller's bound, an address and a password, the human check, the bound per caller and address and then the address's hour ([the sign-in is bounded](#the-sign-in-is-bounded)), the address's format, then the password's rules (at least 8 characters, at most 72 bytes).
 So a taken address with a password too short is refused as a new one is, in the same words.
 The password is hashed next, whether or not the address is taken, so both take about the same time; a taken address's hash is dropped.
-Both then answer 201 "User registered successfully. Please check your email to verify your account." (`SIGNED_UP`).
+Both then answer 201 "Account created. Check your email to verify your account." (`SIGNED_UP`).
 
 - A new address is stored holding its verification link already `sending` (`account_secrets.issue_with_a_new_account`), then sent it; the provider's acceptance makes the link live, and a failed send takes the account back out and answers 500 with `SIGN_UP_SEND_FAILED` and `"error": "email_send_failed"`.
 - An address with an account is sent one email in its place, and nothing on the account changes (`send_account_exists_email` in [`back-end/utils/email.py`](../../../back-end/utils/email.py)).

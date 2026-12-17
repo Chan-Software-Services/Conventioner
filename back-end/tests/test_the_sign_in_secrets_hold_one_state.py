@@ -188,7 +188,7 @@ def test_one_reset_link_used_twice_at_once_resets_once(monkeypatch, client, user
     assert second, "the second request never ran inside the first's window"
     answers = {NEW_PASSWORD: first, OTHER_NEW_PASSWORD: second[0]}
     assert sorted((answer.status_code, answer.get_json()) for answer in answers.values()) == [
-        (200, {"msg": "Password reset successfully"}), (400, INVALID_RESET)]
+        (200, {"msg": "Password changed."}), (400, INVALID_RESET)]
     # The password stored is the one whose reset was answered 200: it signs in, and the other not.
     reset_to = next(password for password, answer in answers.items() if answer.status_code == 200)
     refused = next(password for password in answers if password != reset_to)

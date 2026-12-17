@@ -261,8 +261,7 @@ onUpdated(measureFields);
 }
 
 .history-entry {
-  border-left: 3px solid var(--mm-border);
-  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .history-day {

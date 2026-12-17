@@ -93,7 +93,7 @@ const noVendor = computed(() =>
 
 .status-label {
   font-size: var(--text-lg);
-  font-family: 'Merge One';
+  font-family: var(--font-display);
 }
 
 /* In the card's own ink, which is measured on its ground: dimmed by opacity it read 3.3:1. */

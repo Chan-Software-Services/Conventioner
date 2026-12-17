@@ -35,7 +35,7 @@
  * component that draws the bar behind it, not to whichever parent happens to pass the slot.
  */
 ::v-deep(.setting-header h2) {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   text-align: left;
   font-size: var(--text-lg);
   color: var(--mm-white);
@@ -90,7 +90,7 @@
 /*
  * A column heading is a label, not a field (E16/F03/S03).
  *
- * `.row-container` is shared by the data rows AND the heading row above them, so "Section Name",
+ * `.row-container` is shared by the data rows AND the heading row above them, so "Section name",
  * "Location", "Tier" and "Count" wore the same border, radius and inset-looking shadow as the
  * editable pills beneath them. A control's appearance is a promise about what it does, and these
  * had nothing behind them: a query for `button, input, select, textarea, [role]` inside that row

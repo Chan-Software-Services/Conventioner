@@ -1005,7 +1005,7 @@ function submittedOn(app: Application): string {
     </p>
 
     <div v-if="loading" class="loading-state" data-testid="app-monitor-loading">
-      Loading applications...
+      Loading applications…
     </div>
 
     <!-- Said of a list that was read: under a failed load there is nothing to say it of. -->
@@ -1469,7 +1469,7 @@ function submittedOn(app: Application): string {
 }
 
 .progress {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
 }
@@ -1710,7 +1710,7 @@ function submittedOn(app: Application): string {
 
 /* The verdicts are the primitives' (`.btn`): one height, one focus border, one disabled state. */
 .card-actions kbd {
-  font-family: monospace;
+  font-family: var(--font-code);
   font-size: var(--text-xs);
   border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
   border-radius: var(--radius-control);

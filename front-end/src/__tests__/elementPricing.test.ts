@@ -156,7 +156,7 @@ describe('the rest of the card', () => {
   });
 });
 
-describe('a tier changing in Tier Setup', () => {
+describe('a tier changing in Tier setup', () => {
   it('a renamed tier keeps its price', async () => {
     const setupObject = plan({
       currency: 'CAD',
@@ -190,7 +190,7 @@ function heldCard(setupObject: SetupObject) {
     },
   });
   const wrapper = mount(host, { attachTo: document.body });
-  /** What Tier Setup does: the same plan with these tier names, in this order. */
+  /** What Tier setup does: the same plan with these tier names, in this order. */
   const renameTiers = async (names: string[]) => {
     kept.value = { ...kept.value, tiers: names.map((name, id) => ({ id, name })) };
     await nextTick();
@@ -368,7 +368,7 @@ describe('text that ends as no value keeps the value from before (review note 2)
   });
 });
 
-describe('text that is no value, when Tier Setup changes the tiers (rereview finding 9)', () => {
+describe('text that is no value, when Tier setup changes the tiers (rereview finding 9)', () => {
   const priced: PricingObject = {
     currency: 'CAD',
     halfTablePercent: 50,

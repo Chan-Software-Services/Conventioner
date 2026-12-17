@@ -13,7 +13,7 @@ import { ensureTestOrg, seedPublishedMarketWithAssignments } from './helpers/see
  *   - Two footer actions sat 21px apart on a row meant to be one line, because an explanation was
  *     stacked ABOVE its button inside a centred
  *     column.
- *   - Section Setup's "Total tables" started 3px left of the section rows above it (T73).
+ *   - Section setup's "Total tables" started 3px left of the section rows above it (T73).
  *
  * Measured rather than asserted against fixed numbers: the point is that peers agree with each
  * other, not that they sit at any particular coordinate.
@@ -65,7 +65,7 @@ test.describe('Things meant to line up do', () => {
     }
   });
 
-  test("Section Setup's total starts on its rows' left edge", async ({
+  test("Section setup's total starts on its rows' left edge", async ({
     authenticatedPage: page,
   }) => {
     await page.goto(marketSetupPath(marketId, 'setup'));

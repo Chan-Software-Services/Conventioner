@@ -34,7 +34,7 @@ export class MarketSetupPage {
   // Page 1: Sections
   readonly sectionAddButton: Locator;
 
-  // Page 2: Assignment Options
+  // Page 2: Assignment options
   readonly optionsMaxAssignmentsInput: Locator;
   readonly optionsMaxProportionInput: Locator;
 
@@ -270,7 +270,7 @@ export class MarketSetupPage {
     return await this.assignButton.isEnabled();
   }
 
-  // --- Page 0: Market Dates ---
+  // --- Page 0: Market dates ---
 
   /**
    * Choose a market day on the calendar.
@@ -397,12 +397,12 @@ export class MarketSetupPage {
     return this.page.getByTestId(`setup-section-count-input-${index}`);
   }
 
-  // --- Page 2: Assignment Options ---
+  // --- Page 2: Assignment options ---
 
   /**
    * Set the max assignments per vendor.
    *
-   * Assignment Options moved to the assignment surface with Assign (E18/F02/S04), so this goes
+   * Assignment options moved to the assignment surface with Assign (E18/F02/S04), so this goes
    * there if it is not already looking at it - a priority rule names a form field, and neither
    * card can be filled in meaningfully while a market is still being planned.
    */

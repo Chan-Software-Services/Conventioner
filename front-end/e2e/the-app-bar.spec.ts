@@ -434,7 +434,7 @@ test.describe('the bar on a phone', () => {
     expect((await heading.boundingBox())?.x).toBe(logo!.x);
   });
 
-  test('marks the place it is in, green with a bar at its left, its words on the logo', async ({
+  test('marks the place it is in, green and semibold, its words on the logo', async ({
     authenticatedPage: page,
   }) => {
     const look = (name: string) =>
@@ -447,7 +447,6 @@ test.describe('the bar on a phone', () => {
           color: style.color,
           weight: style.fontWeight,
           bar: mark.content === 'none' ? null : mark.width,
-          barColor: mark.backgroundColor,
           words: words.getBoundingClientRect().left,
         };
       });
@@ -459,7 +458,7 @@ test.describe('the bar on a phone', () => {
     await expect(sheetLink(page, 'Organizations')).not.toHaveAttribute('aria-current');
 
     const current = await look('Markets');
-    expect(current).toMatchObject({ color: GREEN, weight: '600', bar: '3px', barColor: GREEN });
+    expect(current).toMatchObject({ color: GREEN, weight: '600', bar: null });
     const other = await look('Organizations');
     expect(other).toMatchObject({ weight: '400', bar: null });
     expect(other.color).not.toBe(GREEN);

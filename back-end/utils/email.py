@@ -330,7 +330,7 @@ def send_verification_email(email: str, token: str) -> bool:
     </head>
     <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
         <h1 style="color: #36826f;">Verify your email address</h1>
-        <p>Thank you for registering! Please verify your email address by clicking the link below:</p>
+        <p>Thank you for registering. Please verify your email address by clicking the link below:</p>
         <p style="text-align: center; margin: 30px 0;">
             <a href="{verification_url}" style="background-color: #36826f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Verify email address</a>
         </p>
@@ -345,7 +345,7 @@ def send_verification_email(email: str, token: str) -> bool:
     text_content = f"""
     Verify your email address
 
-    Thank you for registering! Please verify your email address by visiting the following link:
+    Thank you for registering. Please verify your email address by visiting the following link:
 
     {verification_url}
 
