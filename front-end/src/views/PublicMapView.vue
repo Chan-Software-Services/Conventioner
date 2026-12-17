@@ -678,9 +678,6 @@ async function openVendor(vendor: ListedVendor) {
 }
 
 .public-map__subtitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-lg);

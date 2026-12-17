@@ -444,7 +444,6 @@ onUnmounted(stopWatchingTheWindow);
 
 /* A row's words stand on the logo's left edge, at the phone's gutter. */
 .app-bar-sheet-row {
-  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;

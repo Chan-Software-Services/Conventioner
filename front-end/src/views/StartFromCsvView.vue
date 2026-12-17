@@ -275,8 +275,8 @@ function leave() {
 
       <template v-else-if="proposal && (step === 'review' || step === 'confirming')">
         <p class="help">
-          Here is what each column of your form's responses would become. Rows with a yellow edge
-          are the ones worth a second look.
+          Here is what each column of your form's responses would become. Rows tinted yellow are the
+          ones worth a second look.
         </p>
         <p
           v-if="proposal.typesafe.dailyUsed"

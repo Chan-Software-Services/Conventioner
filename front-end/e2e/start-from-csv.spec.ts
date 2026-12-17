@@ -396,6 +396,9 @@ test.describe('Draft this market from a Google Form', () => {
     const portfolio = flow.row('Please share a link to your portfolio');
     // The yellow tint is a painted ground, so only a browser can say it shows.
     const tinted = portfolio.locator('td').first();
+    await expect(page.locator('p.help').filter({ hasText: 'second look' })).toHaveText(
+      "Here is what each column of your form's responses would become. Rows tinted yellow are the ones worth a second look.",
+    );
     const NO_TINT = 'rgba(0, 0, 0, 0)';
     const TINTED = 'rgb(253, 248, 238)';
     await expect(portfolio.getByTestId('proposal-check')).toHaveCount(0);
