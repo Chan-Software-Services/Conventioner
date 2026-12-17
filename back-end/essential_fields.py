@@ -752,28 +752,12 @@ def _validate_full_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Opt
 
 
 def _store_preferred_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Optional[str]:
-    """The name a vendor is called, optional and refused only for its length.
-
-    Stored as the empty string rather than left absent, so every reader compares one shape - the
-    same way an unasked ranking stores its empty value.
-    """
     preferred = incoming.get(PREFERRED_NAME_KEY)
     stored[PREFERRED_NAME_KEY] = str(preferred).strip() if preferred is not None else ""
     return UsageLimits.answer_refusal(PREFERRED_NAME_LABEL, stored[PREFERRED_NAME_KEY])
 
 
 def _store_business_name(incoming: Dict[str, Any], stored: Dict[str, Any]) -> Optional[str]:
-    """The name a vendor trades under, optional and refused only for its length: stored stripped
-    when one was given, and NO KEY AT ALL when it is blank, missing or exactly a none word
-    (``given_business_name``).
-
-    Every other optional answer stores its empty value, and this one must not. An applicant's save
-    and an import compare the whole stored ``form_data`` (``application_status._answers_move``,
-    ``csv_import._unchanged``), so a key written as ``""`` on every save would make every
-    application stored before the question existed read as changed, and send each person's approval
-    or rejection back to open on an unchanged file. Absent when empty, an application that never
-    gave one is stored exactly as it was before (ADR 0042).
-    """
     given = given_business_name(incoming.get(BUSINESS_NAME_KEY))
     if given:
         stored[BUSINESS_NAME_KEY] = given
@@ -973,14 +957,6 @@ def _validate_table_choice(
 def _store_table_share_email(
     incoming: Dict[str, Any], options: EssentialFormOptions, stored: Dict[str, Any],
 ) -> Optional[str]:
-    """Who the applicant would like to share a table with. Optional, and usually empty.
-
-    Refused only for the length of the words (``usage_limits.answer_refusal``), never for what they
-    say: most applicants have nobody in mind, and one who names nobody is
-    paired with whoever else wants a half table - possibly a stranger. An answer the product cannot
-    read an address out of falls back to that same behaviour, so a typo costs the pairing, not the
-    application; the organizer is told (E27/F01/S03).
-    """
     stored.update(table_share_answers(incoming.get(TABLE_SHARE_EMAIL_KEY) if options.dates else None))
     return UsageLimits.answer_refusal(TABLE_SHARE_EMAIL_LABEL, stored[TABLE_SHARE_ANSWER_KEY])
 

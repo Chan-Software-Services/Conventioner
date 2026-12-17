@@ -1,8 +1,3 @@
-"""The migration that approves the organizations that exist before the gate (T832, ADR 0052)
-approves each live, unapproved organization as ``existing`` with nobody as ``by``, once, with one
-history entry each; leaves an approved one and one being deleted alone; says what it would do under
-``--dry-run`` by id and never by name, writing nothing; and a second run changes nothing."""
-
 import pytest
 
 import migrate_approve_existing_organizations as Migration
@@ -27,7 +22,6 @@ def organizations(monkeypatch):
 
 
 class FakeSchema:
-    """The ``schema_migrations`` collection: markers by ``_id``, written as an upsert."""
 
     def __init__(self):
         self.markers = {}
@@ -95,7 +89,6 @@ def test_a_second_run_changes_nothing(organizations, history, database):
 
 def test_an_organization_approved_between_the_read_and_the_write_is_left_as_it_is(
         organizations, history, database, monkeypatch):
-    """Another run, or the site admin, got there first: the conditional write changes nothing."""
     real_find = organizations.find
 
     def find_then_approve(query, projection=None):

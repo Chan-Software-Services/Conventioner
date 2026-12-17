@@ -1,6 +1,3 @@
-"""``migrations/migrate_drop_account_organizations.py`` on the server, run as an operator runs it:
-its ``$exists`` filter and ``$unset``, which the hermetic fake only models, on accounts holding the
-field as a list, empty or full, as a null, and not at all."""
 from migrate_drop_account_organizations import migrate
 
 

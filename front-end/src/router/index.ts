@@ -73,18 +73,12 @@ const router = createRouter({
       // The bar's other place, on the way to the door from a phone (T148), so it fits one.
       meta: { fitsAPhone: true },
     },
-    // The site admin's page of every organization's approval and the approval links (T832). A static
-    // path under `/organizations/`, which no market's public address can be, so no `/:marketSlug`
-    // route shadows it. Answered on a phone too.
     {
       path: '/organizations/approvals',
       name: 'approvals',
       component: () => import('@/views/ApprovalsView.vue'),
       meta: { fitsAPhone: true },
     },
-    // Where an approval link opens (T832): public, since a link's holder may have no account yet, and
-    // the page says to sign in. The link's token is in the address's fragment, which the page moves
-    // out of the address as it loads.
     {
       path: '/organizations/approval',
       name: 'approval-link',
@@ -99,8 +93,6 @@ const router = createRouter({
       component: () => import('@/views/InvitationsView.vue'),
       meta: { fitsAPhone: true },
     },
-    // The apps connected to the signed-in account (T847), reached from the account menu: two
-    // segments with a fixed first one, so a market's public address never takes it.
     {
       path: '/account/connected-apps',
       name: 'connected-apps',
@@ -200,11 +192,6 @@ const router = createRouter({
       // An AuthCard page, as the account pages are, so it fits a phone as they do.
       meta: { fitsAPhone: true },
     },
-    // An AI app asked to act as the organizer (T847): the consent screen, signed in, which the
-    // authorization request's redirect names; signed out, it goes to sign in and comes back. Two
-    // segments with a fixed first, so a market's public address (`/:marketSlug`) never takes
-    // them, and `refused` is listed first so it is never read as a request's id. Both are
-    // AuthCard pages, which fit a phone as the account pages do.
     {
       path: '/connect/refused',
       name: 'connect-refused',

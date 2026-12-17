@@ -224,6 +224,9 @@ The calls the Discord stories need, each from [Discord's guild resource](https:/
 The intent is a switch in the Developer Portal, not something a connection asks for: "privileged intents also affect the HTTP API endpoints your app is permitted to call", and "HTTP API restrictions are independent of Gateway restrictions", "unaffected by which intents your app passes in the `intents` parameter" ([Gateway, privileged intents](https://docs.discord.com/developers/events/gateway)).
 None of these endpoints says a gateway connection is required.
 [`scripts/discord_rest_proof.py`](../../../scripts/discord_rest_proof.py) proves it against a real server: run by hand with the bot's token read from the environment, it lists every member a page of 1000 at a time and gives one member a role, then reads the member back; its tests run it against a fake.
+The token is read from `DISCORD_BOT_TOKEN`, never from an argument, so it stays out of the shell's history; read it in without echoing it: `read -rs DISCORD_BOT_TOKEN && export DISCORD_BOT_TOKEN`, then `python3 scripts/discord_rest_proof.py --server <server id> --role "Vendor Test" --member <username>`.
+Listing members needs the Server Members Intent switched on in the Developer Portal, and giving the role needs Manage Roles and a role below the bot's own.
+It uses only the standard library, exits 0 when both calls worked, and exits 1 naming the step that did not.
 
 ## Sharp edges
 

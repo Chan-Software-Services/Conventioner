@@ -503,7 +503,6 @@ test.describe('the bar on a phone', () => {
           ![
             'Markets',
             'Organizations',
-            // TEST_USER is the site admin on every local stack, so its sheet holds this link too.
             'Approvals',
             'Connected apps',
             'Change password',
@@ -1080,8 +1079,6 @@ for (const size of SIZES) {
     });
 
     test("a Viewer's bar is the same as an Owner's", async ({ pageSignedInByTheForm: page }) => {
-      // The probe is held 1.5 s, so a read that does not wait for the site admin's Approvals link
-      // misses it every time, not once in a run.
       await page.route('**/check-session', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 1500));
         await route.continue();
@@ -1092,8 +1089,6 @@ for (const size of SIZES) {
         await page.goto(marketScreenPath(marketId, 'stats'));
         await expect(logoLink(page)).toBeVisible();
         if (size.phone) await press(menuButton(page));
-        // The session probe answers after the page loads, and the site admin's bar gains Approvals
-        // only then; the read waits for it, as a person looking at the bar would.
         if (siteAdmin)
           await expect(bar(page).getByRole('link', { name: 'Approvals' })).toBeVisible();
         const read = (await bar(page).ariaSnapshot()).split(email).join('<address>');
@@ -1101,8 +1096,6 @@ for (const size of SIZES) {
         return read;
       };
 
-      // TEST_USER is also the site admin, whose bar holds the one link more, Approvals; the
-      // comparison is of the rest, and the link is asserted on each side.
       const approvals = /\n\s*- link "Approvals":\n\s*- \/url: \/organizations\/approvals/;
       const ownersWhole = await readTheBar(TEST_USER.email, true);
       expect(ownersWhole).toContain('<address>');

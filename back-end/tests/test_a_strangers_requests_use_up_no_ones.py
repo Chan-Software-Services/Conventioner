@@ -152,8 +152,6 @@ class TestOneCallersRequestsLeaveAnothersAsTheyWere:
         assert not any(asked.limited(answer) for answer in answers)
 
 
-# Twenty requests in an hour: six in each of its first three quarters, from two callers of three
-# each, and two at the start of the last, so no quarter holds more than any count per quarter allows.
 TWENTY_IN_AN_HOUR = [(0, 3), (0, 3), (15, 3), (15, 3), (30, 3), (30, 3), (45, 2)]
 
 
@@ -187,8 +185,6 @@ class TestOneInboxIsMailedAtMostTwentyTimesAnHour:
 
 
 def _one_caller_asks_all_hour(client, world, asked):
-    """CALLER_A asks five times at the start of each quarter, the provider refusing each mail, so a
-    mail asked of the address is left to be asked again; the answers past A's tenth are not read."""
     world.outbox.failing = True
     for minute in (0, 15, 30, 45):
         world.clock["at"] = HOUR_STARTS + timedelta(minutes=minute)

@@ -307,7 +307,6 @@ def run_assignment(market_id: str, requesting_user: str) -> Tuple[Dict[str, Any]
     if refusal is not None:
         raise AssignPhaseError(refusal)
 
-    # Counted before anything below can fail, so a run that fails still counts (T832).
     too_many_runs = MarketsApi.assignment_run_refusal(market, change.organization)
     if too_many_runs:
         return too_many_runs

@@ -1,6 +1,3 @@
-"""The migration that removes an account's ``organizations`` list removes it from every account
-holding it, whatever it holds; a dry run counts and writes nothing; and a second run changes
-nothing."""
 import copy
 
 import pytest
@@ -17,8 +14,6 @@ class FakeDb:
 
 
 def _users():
-    """Three accounts holding the field (an empty list, ids and a stale null), and one made after
-    Register stopped writing it."""
     return FakeOrganizations(
         {"id": "u-1", "email": "one@example.com", "organizations": []},
         {"id": "u-2", "email": "two@example.com", "organizations": ["org-1", "org-2"]},

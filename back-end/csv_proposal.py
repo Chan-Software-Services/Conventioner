@@ -856,17 +856,6 @@ def _ceiling_candidate(columns: List[_Column]) -> Optional[Tuple[int, str]]:
 def _ask_typesafe(asker: TypeSafe.Asker, columns: List[_Column], proposed: List[Dict[str, Any]],
                   plan: Dict[str, Any],
                   daily_cap: Optional[Callable[[], Optional[int]]] = None) -> Dict[str, Any]:
-    """Ask what the rules left, all at once, and wait at most the deadline for the answers.
-
-    An answer is taken at CONFIDENT or above; below it, or on any failure, the rules' answer stands
-    and the row says why it is worth a look. Returns what the proposal says of TypeSafe: whether
-    anything was asked, and, when the organization's checks of the day were used, that and the
-    seconds until they come back.
-
-    ``daily_cap`` counts this proposal against the organization's day and answers the seconds to
-    its end when it is past, or None. It is asked only once there is a question to ask, and
-    before asking (T832); past it the questions' rows and plan say so and nothing is asked.
-    """
     questions = {(TypeSafe.TEAM_COLUMN, index): _team_column_state(columns[index])
                  for index in _team_candidates(columns, proposed)}
     ceiling = None if plan["ceiling"] else _ceiling_candidate(columns)
@@ -924,13 +913,6 @@ def proposal(headers: Sequence[str], rows: Sequence[Sequence[str]],
              market_doc: Optional[Dict[str, Any]] = None,
              asker: Optional[TypeSafe.Asker] = None,
              daily_cap: Optional[Callable[[], Optional[int]]] = None) -> Dict[str, Any]:
-    """What every column of this file becomes, in the file's order, and what it says about the
-    plan, matched against ``market_doc``'s when one is given. Reads; writes nothing.
-
-    With an ``asker``, hosted TypeSafe settles the two questions the rules leave, sent only what
-    ticket 01 allows; without one, this is the rules alone. ``daily_cap`` is the organization's
-    count of the day (``_ask_typesafe``).
-    """
     width = len(headers)
     body = [(list(row) + [""] * width)[:width] for row in rows]
     applicant = _applicant_column(body, width)

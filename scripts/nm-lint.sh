@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# The no-mistakes gate's lint step: Prettier, ESLint and Stylelint, as the front end pins them, on
-# the files the branch changes since origin/dev, the back end's ruff gate when the branch changes
-# a back-end Python file or the gate's own files (docs/implementation/testing/ci-and-the-gate.md),
-# and the check that no commit's Verified: trailer names a file that is no knowledge-graph node.
+# The no-mistakes gate's lint step: comment-check against origin/dev, then Prettier, ESLint and
+# Stylelint, as the front end pins them, on the files the branch changes since origin/dev, the back
+# end's ruff gate when the branch changes a back-end Python file or the gate's own files
+# (docs/implementation/testing/ci-and-the-gate.md), and the check that no commit's Verified: trailer
+# names a file that is no knowledge-graph node.
 #
 # Usage:
 #     ./scripts/nm-lint.sh --prepare   # npm ci in front-end/, from the machine's npm cache, and the pinned ruff
@@ -12,7 +13,12 @@
 # The gate's run worktree holds tracked files only, so .no-mistakes.yaml's `prepare` runs this with
 # --prepare once a run, before its first configured command, and its `lint` runs it without.
 #
-# Without a switch it takes every file changed since the merge base with origin/dev that is still
+# Without a switch it first runs, from the repository root and on every branch, whatever it
+# changes, `comment-check check --base origin/dev`, as CI's knowledge-graph job does: a new comment,
+# or a file below its baseline line that the baseline does not record, fails it. A comment-check
+# missing from PATH fails the run; one whose version is not COMMENT_CHECK_VERSION in
+# .github/workflows/test.yml warns and runs on, since CI's pin is the authority.
+# It then takes every file changed since the merge base with origin/dev that is still
 # there (committed, staged, edited or new and not ignored) and is not a symlink, and runs from
 # front-end/:
 #   - Prettier's check, as format:check, on those under front-end/ and docs/ and the Markdown files
@@ -29,13 +35,15 @@
 #     check as the commit-msg hook (.githooks/commit-msg), which the gate's own push does not run.
 # A tool whose config, or the front end's package.json or lockfile, the branch changes runs its
 # whole npm script instead, as CI's frontend-lint-and-types does, since the change may reach any
-# file. Each tool with files to check runs even after another fails, and the run fails after the
-# last when any of them failed.
+# file. Each tool with files to check runs even after another fails (comment-check among them), and
+# the run fails after the last when any of them failed.
 # This script runs no type-check; CI runs it, and every one of these checks again, on the whole
 # front end.
 #
-# Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails; and, for the back
-# end's ruff gate, uv or a python3 that has the pinned ruff.
+# Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails; and, without
+# --prepare, comment-check at the version .github/workflows/test.yml pins (agent-team's release;
+# bin/lib/tools.lock on a team machine); and, for the back end's ruff gate, uv or a python3 that has
+# the pinned ruff.
 #
 set -euo pipefail
 
@@ -96,12 +104,26 @@ if [[ "$PREPARE" == true ]]; then
 fi
 
 cd "$REPO_ROOT"
+
+FAILED=()
+
+command -v comment-check >/dev/null 2>&1 ||
+  fail "comment-check is missing; install the version agent-team's bin/lib/tools.lock pins (team-doctor names it)"
+PINNED_COMMENT_CHECK="$(sed -n 's/^[[:space:]]*COMMENT_CHECK_VERSION:[[:space:]]*\([^[:space:]#]*\).*/\1/p' \
+  "$REPO_ROOT/.github/workflows/test.yml" | head -n 1)"
+[[ -n "$PINNED_COMMENT_CHECK" ]] || fail "COMMENT_CHECK_VERSION is not in .github/workflows/test.yml"
+FOUND_COMMENT_CHECK="$({ comment-check --version 2>/dev/null || true; } | sed -n '1s/^comment-check //p')"
+if [[ "$FOUND_COMMENT_CHECK" != "$PINNED_COMMENT_CHECK" ]]; then
+  echo "nm-lint: warning: comment-check is ${FOUND_COMMENT_CHECK:-of unknown version}, CI runs $PINNED_COMMENT_CHECK" >&2
+fi
+echo "nm-lint: comment-check check --base origin/dev"
+comment-check check --base origin/dev || FAILED+=("comment-check")
+
 BASE="$(git merge-base origin/dev HEAD)"
 
 # A branch's commit whose Verified: trailer names no knowledge-graph node is refused here, as the
 # commit-msg hook refuses it, by the one check (scripts/knowledge_graph.py trailers): once pushed,
 # only a force-push cures it. It prints the node to name, and the run fails after the last tool.
-FAILED=()
 python3 "$REPO_ROOT/scripts/knowledge_graph.py" trailers --base "$BASE" || FAILED+=("trailers")
 
 # The changed files that are still there, each once, in path order.

@@ -12,7 +12,6 @@ const props = defineProps<{
 const model = defineModel<string>({ required: true });
 
 const organizations = ref<Organization[]>([]);
-/** Whether they have organizations that are not approved, which are not offered. */
 const hasUnapproved = ref(false);
 const loading = ref(true);
 const errorMessage = ref('');
@@ -37,7 +36,6 @@ async function loadOrganizations() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    // Only an approved organization creates markets (T832): the others are not offered.
     const all = await fetchOrganizations();
     organizations.value = all.filter((org) => org.approved);
     hasUnapproved.value = all.length > organizations.value.length;

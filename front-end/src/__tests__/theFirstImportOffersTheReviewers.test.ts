@@ -404,8 +404,6 @@ describe('confirming', () => {
     expect(wrapper.get('[data-testid="import-error"]').text()).toBe(
       'Something went wrong on our side. Try again in a moment.',
     );
-    // A refused Confirm is said where Confirm is, not in the line at the top of a long preview
-    // right above the buttons, and brought into view.
     const refusal = wrapper.get('[data-testid="import-error"]').element;
     expect(refusal.nextElementSibling).toBe(wrapper.get('.import-actions').element);
     expect(scrolledIntoView).toContain(refusal);

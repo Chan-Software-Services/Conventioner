@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * An organization that has used the day's TypeSafe checks (T832) gets a proposal made by the rules
- * alone, and the review step says so, with how long until the checks come back. A proposal TypeSafe
- * read, or one that asked nothing, says nothing of it.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';

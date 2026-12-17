@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""The back end's check-only ruff gate: CI's backend job, scripts/nm-test.sh and the gate's lint.
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+BACK_END = Path(__file__).resolve().parents[1] / "back-end"
+BASELINE = "ruff-e501-baseline.json"
+LENGTH = re.compile(r"\((\d+) > \d+\)")
+HELP_TEXT = """The back end's check-only ruff gate: CI's backend job, scripts/nm-test.sh and the \
+gate's lint.
 
     ruff_gate.py [--root DIR] [--update]
 
@@ -25,20 +36,9 @@ versions, when the python's own `ruff --version` is not that.
 
 Exit status: 0 when both checks pass, 1 when either fails, 2 when ruff is missing or not the pin, or ruff itself errors.
 """
-import argparse
-import json
-import re
-import subprocess
-import sys
-from pathlib import Path
-
-BACK_END = Path(__file__).resolve().parents[1] / "back-end"
-BASELINE = "ruff-e501-baseline.json"
-LENGTH = re.compile(r"\((\d+) > \d+\)")
 
 
 def ruff(root, *args):
-    """ruff run in root as `python -m ruff`, the interpreter's own install."""
     try:
         return subprocess.run(
             [sys.executable, "-m", "ruff", "check", "--no-cache", *args],
@@ -49,7 +49,6 @@ def ruff(root, *args):
 
 
 def check_the_pin():
-    """The message that stops the gate when this python's ruff is not the one back-end/requirements-dev.in pins."""
     pins = re.findall(r"^ruff==([0-9][0-9.]*)$", (BACK_END / "requirements-dev.in").read_text(), re.MULTILINE)
     if not pins:
         return "ruff_gate: back-end/requirements-dev.in pins no ruff"
@@ -62,7 +61,6 @@ def check_the_pin():
 
 
 def long_lines(root):
-    """{path relative to root: [(length, row), ...]}, longest first, from E501 as the config sets it."""
     run = ruff(root, "--select", "E501", "--output-format", "json")
     if run.returncode not in (0, 1):
         print(run.stdout + run.stderr, file=sys.stderr)
@@ -83,13 +81,11 @@ def read_baseline(root):
 
 
 def write_baseline(root, found):
-    """One file to a line, so two branches that move different files merge without a conflict."""
     rows = [f"  {json.dumps(path)}: {json.dumps([length for length, _ in found[path]])}" for path in sorted(found)]
     (root / BASELINE).write_text("{\n" + ",\n".join(rows) + "\n}\n" if rows else "{}\n")
 
 
 def judge(found, baseline):
-    """The lines past what the baseline lists, and the baseline entries with no line left."""
     over, stale = [], []
     for path in sorted(set(found) | set(baseline)):
         lines, listed = found.get(path, []), baseline.get(path, [])
@@ -103,7 +99,6 @@ def judge(found, baseline):
 
 
 def new_lines(found, baseline):
-    """The long lines whose length the baseline does not list for their file, or lists fewer times."""
     added = []
     for path in sorted(found):
         left = list(baseline.get(path, []))
@@ -116,7 +111,7 @@ def new_lines(found, baseline):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=HELP_TEXT, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=BACK_END)
     parser.add_argument("--update", action="store_true", help="rewrite the E501 baseline from the files")
     args = parser.parse_args()

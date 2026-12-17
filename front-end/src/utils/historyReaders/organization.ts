@@ -1,36 +1,3 @@
-/**
- * The organization's own words (E40/F02/S01): its name, its people, its markets coming and going,
- * its floorplan templates, and its default permission table, which Manage organization reads.
- *
- * Reads:
- * - `change-organization/renamed`
- * - `manage-organization-admins/role_given`, said as accepted when given by an invitation
- * - `manage-organization-admins/role_changed`, the same: a member who accepts an admin invitation
- * - `manage-organization-admins/role_taken`
- * - `manage-organization-admins/invited`
- * - `manage-organization-admins/invitation_withdrawn`
- * - `manage-organization-admins/invitation_declined`
- * - `manage-organization-members/role_given`, said as accepted when given by an invitation
- * - `manage-organization-members/role_taken`
- * - `manage-organization-members/invited`
- * - `manage-organization-members/invitation_withdrawn`
- * - `manage-organization-members/invitation_declined`
- * - `transfer-organization/`
- * - `create-market/`
- * - `delete-market/`
- * - `manage-floorplan-templates/template_added`
- * - `manage-floorplan-templates/template_changed`
- * - `manage-floorplan-templates/template_removed`
- * - `manage-floorplan-templates/template_moved_out`
- * - `manage-floorplan-templates/template_moved_in`
- * - `change-the-default/permission_set`
- * - `change-the-default/permission_reset`
- * - `change-the-default/permission_table_reset`, its sentence and its rows
- * - `approve-organization/approved`, by how it was approved (T832)
- * - `approve-organization/revoked`
- *
- * Words the stored values `table_types` and `aisles` for `fieldValue`.
- */
 import { getRoleDisplayName } from '@/utils/permissions';
 import {
   asDetail,
@@ -56,11 +23,6 @@ const AISLES: Array<[string, string]> = [
   ['walkwayWidthMm', 'walkway'],
 ];
 
-/**
- * What an approval says, by how it was given (T832). Only a link's is a person's act, a club
- * member's: the others are Conventioner's, and the site admin's own address is never worded, so a
- * club reading its History sees "Conventioner" whatever an entry holds.
- */
 const APPROVED_WITHOUT_ACTOR: Record<string, string> = {
   site_admin: 'Conventioner approved the organization to create markets',
   created_by_site_admin: 'Conventioner approved the organization as it was made',

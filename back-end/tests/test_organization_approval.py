@@ -1,12 +1,3 @@
-"""Only an approved organization creates markets (T832, ADR 0052).
-
-An organization carries ``approval`` once the site admin, an approval link or the operator has
-approved it. ``organization_approval`` writes the field, beside ``create_organization``'s insert
-for a site admin; the gate is
-``create_owned_market``'s, so a market already made keeps its upload and its run when its
-organization's approval is revoked. The site admin is a short list of addresses in
-``SITE_ADMIN_EMAILS``, outside every permission table (ADR 0019).
-"""
 import copy
 import io
 from types import SimpleNamespace
@@ -117,12 +108,9 @@ class TestTheGate:
 
     @pytest.fixture
     def owner_client(self, monkeypatch):
-        """Signed in as the owner of a market of ``ORG``, which a test puts in the phase it needs
-        through ``put_market``; the market's stores are the suite's fakes."""
         skip_without_real_dependencies()
         import app as app_module
 
-        # The daily and storage quotas are not under test: only the gate on creation is.
         monkeypatch.setenv("DISABLE_USAGE_LIMITS", "true")
         monkeypatch.setattr(app_module.login_manager, "session_protection", None)
         sessions_load_through_get_user(monkeypatch)
@@ -147,7 +135,6 @@ class TestTheGate:
 
     @staticmethod
     def answers_of(client):
-        """What a floorplan upload to a market in Draft, and a run of one in Assignment, answer."""
         client.put_market(MarketPhase.DRAFT)
         upload = client.post(
             "/floorplans/upload", content_type="multipart/form-data",
@@ -162,9 +149,6 @@ class TestTheGate:
 
     def test_revoking_writes_the_organizations_approval_and_nothing_else(
             self, world, owner_client):
-        """The gate is on creation alone: a market the organization holds keeps its upload and its
-        run, which no write of its approval touches, and which answer as they did when it was
-        approved."""
         OrganizationApproval.approve(ORG, OrganizationApproval.SITE_ADMIN, ADMIN.email)
         approved_answers = self.answers_of(owner_client)
         assert [status for status, _error in approved_answers] == [201, 400]
@@ -428,7 +412,6 @@ class TestReadingOneOrganization:
 
 
 class TestTheRoutes:
-    """The site admin's routes, and ``/check-session``'s answer."""
 
     @pytest.fixture
     def world(self, monkeypatch, history, site_admins):

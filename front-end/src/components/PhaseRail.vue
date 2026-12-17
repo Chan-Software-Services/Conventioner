@@ -182,16 +182,10 @@ const addresses = computed(() => {
   ];
 });
 
-/**
- * The app's phone break (`base.css`), where the addresses leave the rail for its More… menu: two
- * chips took a row of their own under the spine, and Attendance's vendors started a row lower.
- */
 const onAPhone = useMediaQuery('(width <= 640px)');
 
-/** The addresses drawn as chips on the rail: a desk's. */
 const chips = computed(() => (onAPhone.value ? [] : addresses.value));
 
-/** The addresses drawn in More… instead: a phone's, whose rail has no room for a chip. */
 const menuAddresses = computed(() => (onAPhone.value ? addresses.value : []));
 
 /**
@@ -203,10 +197,7 @@ function shown(url: string): string {
   return url.replace(/^https?:\/\//, '');
 }
 
-/**
- * Which address last confirmed a copy, shared by the rail's chips at a desk and the rows of More…
- * on a phone, so two addresses do not share one "Copied".
- */
+/** Which address last confirmed a copy, so two addresses do not share one "Copied". */
 const { copied: copiedUrl, copy: copyUrl } = useCopyAddress();
 
 // ── The actions ───────────────────────────────────────────────────────────────
@@ -305,7 +296,6 @@ const otherTransitions = computed(() =>
 /** What the stage offers beside its moves (E38/F04), first in the menu: none is a move. */
 const actions = computed(() => stageActions(props.market));
 
-/** Whether there is a menu to open: a phone's addresses are in it, so it opens with no move. */
 const hasMenu = computed(
   () => !!(otherTransitions.value.length || actions.value.length || menuAddresses.value.length),
 );
@@ -581,10 +571,9 @@ function cancelPending() {
         </ol>
       </ScrollBox>
 
-      <!-- The rail's end: at a desk the public addresses and the actions travel together, so a row
-           that cannot hold them all gives them a second row of their own rather than leaving a lone
-           button beside an empty band (bug 11, claims-and-room 07). On a phone the addresses are
-           rows of More…, so the end holds the actions alone. -->
+      <!-- The rail's end: at a desk the addresses and the actions travel together, so a row that
+           cannot hold them gives them a second row of their own rather than leaving a lone button
+           beside an empty band (bug 11, claims-and-room 07); on a phone it holds the actions. -->
       <div
         class="phase-rail-end"
         :class="{
@@ -684,8 +673,6 @@ function cancelPending() {
                 >
                   {{ action.label }}
                 </button>
-                <!-- A phone's rail has no room for the addresses as chips, so each is a row of
-                     the menu: its page as a link, then Copy, both stops of the arrow keys. -->
                 <div
                   v-for="address in menuAddresses"
                   :key="address.id"
@@ -1225,8 +1212,6 @@ function cancelPending() {
   background: var(--mm-beige);
 }
 
-/* A phone's address (`menuAddresses`): its page as a link, which opens it, and Copy at the row's
-   end, each a row of the menu as tall as the others. */
 .rail-menu-address {
   display: flex;
   align-items: stretch;
@@ -1240,8 +1225,6 @@ function cancelPending() {
   color: var(--mm-text-link);
 }
 
-/* The list clips what is drawn past its edge, which would cut off a halo drawn outside the link's
-   row, so the link wears it inside. */
 a.rail-menu-address-link:focus-visible {
   box-shadow: var(--focus-halo-inset);
 }

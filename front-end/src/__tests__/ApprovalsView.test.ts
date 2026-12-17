@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The Approvals page (T832): the site admin's list of every organization, each approved or revoked
- * in its own row, and the approval links that let a club approve its own organization.
- * Approve asks nothing; Revoke and Withdraw ask first; every write is held while it sends and sent
- * once for two presses; a link's address is shown once, when it is made.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
@@ -53,7 +47,6 @@ let organizations: ReturnType<typeof org>[];
 let links: (typeof LINK)[];
 let get: ReturnType<typeof vi.spyOn>;
 
-/** The page, mounted with the server answering the two reads. */
 async function open() {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -328,7 +321,6 @@ describe('Make an approval link', () => {
     await press('approval-link-made-done');
     expect(byId('approval-link-url')).toBeNull();
     expect(document.body.textContent).not.toContain('abc123');
-    // The waiting link is listed, without its address.
     expect(all('approval-link-row')).toHaveLength(1);
   });
 

@@ -163,8 +163,6 @@ def test_a_test_organization_another_account_owns_is_refused(monkeypatch):
 
 
 def test_a_test_organization_the_seeding_account_owns_is_reused_and_approved(monkeypatch):
-    """The organization is approved by the operator (T832, ADR 0052), so its test markets may be
-    created; one an earlier run left unapproved is made right, and a repeat writes nothing."""
     from conftest import FakeOrganizations, install_organizations
 
     organizations = install_organizations(monkeypatch, FakeOrganizations({

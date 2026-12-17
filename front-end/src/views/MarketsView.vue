@@ -33,11 +33,6 @@ const organizations = ref<Organization[]>([]);
 /** False while they are loading, or when they failed to: an organization filter cannot then be
  * told from a stale one, so the address's is kept rather than dropped (see `queryFromAddress`). */
 const organizationsLoaded = ref(false);
-/**
- * Whether the reader may make a market: an organization of theirs is approved (T832). Said only
- * once the organizations are read, so while the read is out or has failed "New market" is drawn
- * as it was, since the server's refusal says the same sentence.
- */
 const mayCreateMarkets = computed(
   () => !organizationsLoaded.value || organizations.value.some((org) => org.approved),
 );

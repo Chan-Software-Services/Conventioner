@@ -291,12 +291,10 @@ class Arrival:
 # --- An application arrives, or is added ----------------------------------------------------------
 
 class MarketFull(ConflictError):
-    """The market holds the most applications it may (``usage_limits.APPLICATIONS_PER_MARKET``)."""
+    pass
 
 
 def _refuse_past_the_limit(market_id: str, ahead: int) -> None:
-    """Refuse an application the market has no room for, counting the ``ahead`` applications that
-    hold a place in the market's queue before this one (``usage_limits.reservation``)."""
     refusal = UsageLimits.applications_refusal(
         lambda: ApplicationsApi.count_applications_for_market(market_id) + ahead)
     if refusal:
@@ -304,9 +302,6 @@ def _refuse_past_the_limit(market_id: str, ahead: int) -> None:
 
 
 def _holding_a_place_for(market_id: str, identity: Dict[str, Any]):
-    """The reservation a new application is made inside, so a burst at the market's limit is let
-    through only up to it. An application the market already holds takes none, so an applicant's
-    later save never meets the limit."""
     if not UsageLimits.limits_on() or (
             ApplicationsApi.applications_collection.find_one(identity, {"_id": 1}) is not None):
         return nullcontext(None)

@@ -1,11 +1,3 @@
-"""A text answer and a vendor note are each at most 10,000 characters (T832).
-
-The cap holds a custom text answer, an essential text answer (the names, the table-share words and
-the request), an organizer's update of either, an import row (skipped with its sentence) and an
-organizer's note on a vendor. It is a bound on the size of what is stored, not a quota, so it holds
-with ``DISABLE_USAGE_LIMITS`` set. Ten thousand characters is kept; one more is refused, in the
-form's own words, with the question's label.
-"""
 import pytest
 
 import csv_import as CsvImport
@@ -33,7 +25,6 @@ def _long(extra: int = 0) -> str:
 
 @pytest.fixture(autouse=True)
 def the_limit_holds_with_the_quota_off(monkeypatch):
-    """The length is a bound on what is stored, so the switch that turns quotas off leaves it."""
     monkeypatch.setenv("DISABLE_USAGE_LIMITS", "true")
 
 
@@ -127,8 +118,6 @@ class TestAnOrganizersUpdateOfAnAnswer:
         assert (error, stored) == (_sentence(EssentialFields.PREFERRED_NAME_LABEL), {})
 
     def test_an_answer_the_update_leaves_is_not_judged(self):
-        """What the vendor wrote and the update does not touch is not the organizer's to be refused
-        for (an application stored before the cap may hold more)."""
         current = {EssentialFields.FULL_NAME_KEY: "Ana Rivera",
                    EssentialFields.REQUEST_KEY: _long(5)}
 

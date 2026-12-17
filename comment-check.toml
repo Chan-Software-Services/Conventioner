@@ -1,0 +1,2 @@
+include = ["back-end/", "front-end/", "scripts/", "docs/", ".github/", ".githooks/"]
+adr_dir = "docs/adr/"

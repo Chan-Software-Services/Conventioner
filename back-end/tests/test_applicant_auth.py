@@ -993,6 +993,15 @@ class TestSignInIsBounded:
 
     CALLER = "203.0.113.7"
 
+    @pytest.fixture(autouse=True)
+    def _clock_in_the_middle_of_a_window(self, monkeypatch):
+        import api.applicant_auth as mod
+
+        now = datetime.now(timezone.utc)
+        next_hour = (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1))
+        middle = next_hour + timedelta(minutes=7, seconds=30)
+        monkeypatch.setattr(mod, "_limit_clock", lambda: middle)
+
     def _post(self, handler, path, payload, caller=CALLER):
         from flask import Flask
 

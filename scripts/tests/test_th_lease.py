@@ -1,6 +1,3 @@
-"""th-lease.sh run for real from a stand-in for the primary checkout, with a stub `treehouse` first on PATH that
-leases a slot cut from a newer commit, and stub pre-warms in both that log which one ran."""
-
 import os
 import shutil
 import subprocess
@@ -12,15 +9,12 @@ from stacks import slot_path
 REPO = Path(__file__).resolve().parents[2]
 LEASE = REPO / "scripts" / "th-lease.sh"
 
-# A stub treehouse that logs its arguments and the directory it ran in, and leases $SLOT.
 TREEHOUSE_STUB = """#!/usr/bin/env bash
 printf '%s | cwd=%s\\n' "$*" "$PWD" >> "$TREEHOUSE_LOG"
 echo "Leased worktree at $SLOT." >&2
 echo "$SLOT"
 """
 
-# A stub pre-warm that logs whose it is ($1, baked in) and the worktree it was asked to warm, then exits
-# $SETUP_STATUS (0 by default).
 SETUP_STUB = """#!/usr/bin/env bash
 printf '%s | %s\\n' "{owner}" "$TREEHOUSE_DIR" >> "$SETUP_LOG"
 echo "[treehouse] ready: $TREEHOUSE_DIR"
@@ -46,7 +40,6 @@ def bin_dir(tmp_path):
 
 @pytest.fixture
 def primary(tmp_path):
-    """The checkout the lease runs from, as the team does: this branch's th-lease.sh beside an older pre-warm."""
     checkout = tmp_path / "Conventioner"
     (checkout / "scripts").mkdir(parents=True)
     shutil.copy(LEASE, checkout / "scripts" / "th-lease.sh")
@@ -56,7 +49,6 @@ def primary(tmp_path):
 
 @pytest.fixture
 def slot(tmp_path):
-    """The leased slot, cut from the latest base branch, whose pre-warm differs from the primary's."""
     worktree = slot_path(tmp_path, 2)
     worktree.mkdir(parents=True)
     write_setup(worktree, "slot")

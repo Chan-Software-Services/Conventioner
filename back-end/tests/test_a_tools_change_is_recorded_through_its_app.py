@@ -1,11 +1,3 @@
-"""A tool's change is the organizer's in the market's history, and says which app made it (T847, ticket 09).
-
-Each write tool asks the app's own route as the organizer, so the entry it leaves is the one the route
-leaves, under the organizer: the route's row, its kind and its detail.
-What the entry adds is ``via``, the app's name and the connection, written by the history while a
-connected app's request runs.
-A change made in the app has none, and the organization's entry of a market a tool created has one.
-"""
 from connected_apps import store as Store
 from connection_helpers import EMAIL
 from tool_write_world import (  # noqa: F401 - fixtures

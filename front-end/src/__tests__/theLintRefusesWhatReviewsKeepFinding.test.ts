@@ -1,11 +1,4 @@
 // @vitest-environment node
-/**
- * The lint refuses, by rule, the constructs a review kept finding: axios taken outside the api
- * utilities, `localStorage` and `isAxiosError` used outside the utilities that own them, and a
- * class selector in an e2e spec. Each rule is driven through the project's own ESLint config, on
- * a violation linted as the file it would be in, and each is shown to leave alone what it must
- * (a type import, the utility itself, a test's seed, an object key that only reads like the call).
- */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve } from 'node:path';
 import { ESLint } from 'eslint';
@@ -13,7 +6,6 @@ import { ESLint } from 'eslint';
 const ROOT = process.cwd();
 const eslint = new ESLint({ cwd: ROOT });
 
-/** The rules that fired for `code` linted as the file at `path`, each with its message. */
 async function refusals(path: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath: resolve(ROOT, path) });
   return result!.messages
@@ -25,8 +17,6 @@ async function refusals(path: string, code: string): Promise<string[]> {
     .map((message) => message.message);
 }
 
-// The first lint loads the project's configuration and its plugins, which can take longer than one
-// test's 5 seconds; loaded here, each case below only lints.
 beforeAll(async () => {
   await refusals('src/components/Fine.ts', 'export {};\n');
 }, 60_000);

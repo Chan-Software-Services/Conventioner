@@ -6,26 +6,8 @@ import { withUser } from './helpers/withUser';
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 import { type Page } from '@playwright/test';
 
-/**
- * A club gets the right to create markets from the site admin's one-time link (T832, ADR 0052):
- * the whole way, in the two windows an organizer works in.
- *
- * The site admin makes a link on Approvals, and its address is read from the dialog that shows it
- * once, as a person would copy it, never from the database. A club whose organization is not
- * approved is told so where "New market" would be. It opens the link signed out, signs in and is
- * brought back to it, approves its organization with it, creates a market, and when the site admin
- * revokes the approval the sentence is back and the market it made is still listed.
- *
- * What the link, the choice and each refusal do on the server is `test_approval_links.py`'s; this
- * is the screens in order, over the real server.
- */
-
 const PASSWORD = 'ApprovalLinkE2E123!';
 
-/**
- * The organization's row on Approvals: the list holds every organization on the stack, so it is
- * found by the list's own find field when that is shown.
- */
 async function approvalRowOf(page: Page, name: string) {
   const row = page.getByTestId('approval-row').filter({ hasText: name });
   await page.goto('/organizations/approvals');
@@ -46,14 +28,12 @@ for (const size of PHONE_AND_DESK) {
       browser,
     }) => {
       test.setTimeout(180_000);
-      // Short, since the names are drawn in a card and a row, even on a phone.
       const run = `${Date.now().toString(36)}${(runs += 1)}${size.phone ? 'p' : 'd'}`;
       const email = `e2e-approval-link-${run}@example.com`;
       const organizationName = `Club ${run}`;
       const marketName = `Club Fair ${run}`;
       ensureVerifiedUser(email, PASSWORD);
 
-      // The club's account has an organization, which no one has approved.
       let organizationId = '';
       const setup = await browser.newContext();
       try {
@@ -82,7 +62,6 @@ for (const size of PHONE_AND_DESK) {
               (await approvalRowOf(page, organizationName)).getByTestId('approval-state'),
             ).toHaveText('Not approved');
             await page.getByTestId('approval-link-make').click();
-            // The link is served once, here: it is read as it is shown.
             const url = page.getByTestId('approval-link-url');
             await expect(url).toBeVisible({ timeout: 15000 });
             link = await url.inputValue();
@@ -117,7 +96,6 @@ for (const size of PHONE_AND_DESK) {
         );
       });
 
-      // The link, opened by a person who is not signed in, in a window of its own.
       const club = await browser.newContext(size.use);
       await hideDevToolsPanel(club);
       try {
@@ -127,7 +105,6 @@ for (const size of PHONE_AND_DESK) {
           await page.goto(`/organizations/approval${fragment}`);
           await expect(page.getByTestId('approval-link-heading')).toBeVisible({ timeout: 15000 });
           await expect(page.getByTestId('approval-link-signed-out')).toBeVisible();
-          // The token left the address as the page opened.
           await expect(page).toHaveURL((url) => url.hash === '');
           expect(await widths(page)).toEqual({
             layout: size.use.viewport.width,

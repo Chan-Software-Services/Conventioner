@@ -189,11 +189,6 @@ async function expectShownInTheBody(body: Locator, inside: Locator) {
   expect(within, 'it scrolled into view in the body').toBe(true);
 }
 
-/**
- * The invitations read, held until the test lets it answer, with one invitation waiting. Manage
- * market draws its "Invited" list from this read once it is open, above its invite row, so a row
- * opened before the answer meets a list that arrives over its field. Returns what lets the answer go.
- */
 async function holdInvitations(page: Page, url: string): Promise<() => void> {
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));

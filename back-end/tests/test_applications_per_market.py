@@ -1,12 +1,3 @@
-"""A market holds at most 2,000 applications (T832).
-
-``application_status._upsert`` is the one door of every new application, so the vendor's first
-save, an import row and a vendor added by hand all meet the limit there (a 409 for the save and
-the added vendor, a skipped row for the import), and an application already stored when the write
-begins never does. An import that would take the market past it is refused whole, before a row or
-the saved mapping is written (a 400). The limit is a quota: ``DISABLE_USAGE_LIMITS`` turns it off.
-The tests lower it to a handful of applications.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, stored_market
@@ -33,7 +24,6 @@ ADDER = MarketPerson(user_id="user-editor", email="editor@market.test")
 
 @pytest.fixture(autouse=True)
 def a_small_market(monkeypatch):
-    """Limits on, and a market that holds ``LIMIT`` applications."""
     monkeypatch.delenv("DISABLE_USAGE_LIMITS", raising=False)
     monkeypatch.setattr(usage_limits, "APPLICATIONS_PER_MARKET", LIMIT)
 
@@ -220,9 +210,6 @@ class TestAnImport:
 
     def test_a_vendors_save_landing_mid_import_leaves_the_rows_written_and_names_the_refusal(
             self, monkeypatch, markets, applications):
-        """The race (spec, "Failure modes"): the whole-file check passed, then a vendor's first
-        save took the last place, so the import's second new row meets the limit in ``_upsert``.
-        The first row stays, the second is skipped with the sentence, and the import answers."""
         _hold(applications, 1)
         written = CsvImport._write_row
 

@@ -1,13 +1,3 @@
-"""Approval links: the site admin makes one, a club redeems it once (T832, ADR 0052).
-
-The site admin makes a link and is shown its address once; the token is kept only as its hash. A
-signed-in owner or admin of an organization (or of none yet, naming a new one) redeems it to
-approve one organization to create markets. Whoever claims the link first wins, a cut after the
-claim is finished by the same account's retry, and every link that is used, ended, withdrawn or
-unknown is answered with one sentence.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -40,7 +30,6 @@ SITE_ADMIN = SimpleNamespace(id="user-site-admin", email="site-admin@example.com
 OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 MEMBER = SimpleNamespace(id="user-member", email="member@example.com")
-#: An account with no place in the organization.
 STRANGER = SimpleNamespace(id="user-stranger", email="stranger@example.com")
 PEOPLE = (SITE_ADMIN, OWNER, ADMIN, MEMBER, STRANGER)
 PLACES = {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"}
@@ -77,7 +66,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The links' clock, held at ``MADE_AT`` until a test moves it."""
     held = SimpleNamespace(now=MADE_AT)
     monkeypatch.setattr(ApprovalLinks, "now", lambda: held.now)
     return held
@@ -116,7 +104,6 @@ def signed_in_as(person):
 
 
 def make_a_link():
-    """The site admin makes a link through the route: its token and its id."""
     answer = signed_in_as(SITE_ADMIN).post("/site-admin/approval-links")
     assert answer.status_code == 201, answer.get_json()
     link = answer.get_json()["link"]
@@ -136,8 +123,6 @@ def approval_of(organizations, org_id=ORG_ID):
 
 
 def lose_the_claims_finishing_write(monkeypatch, links):
-    """The connection is lost once, on the write that marks a claim finished: the approval before
-    it landed, and the claim stays unfinished."""
     held = {"lost": False}
 
     class Losing:
@@ -498,7 +483,6 @@ class TestRedeemingForANewOrganization:
 class TestACutAfterTheClaim:
     @pytest.fixture
     def cut(self, organizations):
-        """The connection is lost at the approval, the write after the new organization's insert."""
         organizations.cut_at = 2
 
     def test_the_same_accounts_retry_makes_what_is_missing_and_approves(
@@ -649,7 +633,6 @@ class TestACutAfterTheClaim:
 
 
 class TestReadingAClaimTheCutLeftUnfinished:
-    """A reload after a cut reads the link again, and must reach the retry."""
 
     @pytest.fixture
     def cut(self, organizations):
@@ -777,8 +760,6 @@ def an_approval(link_id=LINK_ID):
 
 STATES = ApprovalLinks.ClaimState
 
-#: Each state a link's claim can be in to the account that asks: the claim, the organization as
-#: read, the one who asks, and what ``_claim_of`` says.
 CLAIM_STATES = {
     "no claim": (None, an_organization(), OWNER, STATES.ANOTHER_ACCOUNTS),
     "another account's claim": (a_claim(by=ADMIN), an_organization(), OWNER,
@@ -819,9 +800,6 @@ CLAIM_STATES = {
 
 
 class TestWhatAClaimIs:
-    """``_claim_of`` is the one place a link's existing claim is judged; ``read`` and ``redeem``
-    each act on its answer."""
-
     @pytest.mark.parametrize(
         "claim, org, asker, state", CLAIM_STATES.values(), ids=CLAIM_STATES.keys())
     def test_it_names_each_state_of_a_claim(self, monkeypatch, people, claim, org, asker, state):

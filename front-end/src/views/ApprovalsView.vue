@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The Approvals page, `/organizations/approvals` (T832): every organization in Conventioner, for
- * its site admin alone, each approved or revoked in its own row, and the approval links that let a
- * club approve its own organization.
- *
- * An organization may create markets only once it is approved. The site admin approves by hand
- * here, or makes a link and sends it to the club (`ApprovalLinkView`, `approving-an-organization`).
- * Approve asks nothing, since it only lets an organization start; Revoke asks first, and says that
- * its markets go on as they are. A link's address is shown once, when it is made: only its hash is
- * kept, so a page read later cannot show it again.
- *
- * Every write is held while it sends and sent once for two presses, and the list it changed is read
- * again after it. Someone who is not the site admin is refused by the server, and its sentence is
- * said in the failed-read state, with no row in reach.
- */
 import { computed, onMounted, ref } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import EmailAddress from '@/components/EmailAddress.vue';
@@ -44,7 +29,6 @@ interface WaitingLink {
   endsAt: string;
 }
 
-/** What a made link shows, once: the address is never kept, so it is never read again. */
 interface MadeLink {
   url: string;
   endsAt: string;
@@ -57,7 +41,6 @@ const errorMessage = ref('');
 const links = ref<WaitingLink[]>([]);
 const linksFailed = ref('');
 
-/** The newest read of each list wins: a write's re-read can overtake a slower earlier one. */
 let organizationsRead = 0;
 let linksRead = 0;
 
@@ -101,10 +84,6 @@ onMounted(() => {
   void readAll();
 });
 
-/**
- * The rows are a `ListFrame`: "Find an organization" past 12, finding a name or an owner's address,
- * and 50 at a time.
- */
 const ORGANIZATION = { one: 'organization', many: 'organizations' };
 const findsOrganization = (org: SiteOrganization, words: string) =>
   nameHolds(org.name, words) || nameHolds(org.ownerEmail ?? '', words);
@@ -112,10 +91,6 @@ const listState = computed(() =>
   loading.value ? 'loading' : errorMessage.value ? 'failed' : 'ready',
 );
 
-/**
- * How an organization came to be approved, as a row says it. A site admin's approval says "by you"
- * to the admin who gave it, and names that admin to any other.
- */
 const HOW: Record<string, string> = {
   link: 'by link',
   created_by_site_admin: 'as made',
@@ -137,10 +112,6 @@ function byAdmin(by: string | null): string {
 
 const marketsWords = (count: number) => `${count} ${count === 1 ? 'market' : 'markets'}`;
 
-/**
- * Approve, which asks nothing: one write at a time across the rows, so a second press anywhere
- * sends nothing while one is out. A refusal is said in the row it was about.
- */
 const approving = useSubmit({ failure: 'Could not approve this organization.' });
 const approvalOf = ref('');
 
@@ -150,13 +121,11 @@ async function approve(org: SiteOrganization) {
   await approving.submit(() => api.put(`/site-admin/organizations/${org.id}/approval`), {
     done: readOrganizations,
     refused: () => {
-      // Gone, or changed under this page: the list as it is now.
       void readOrganizations();
     },
   });
 }
 
-/** Revoke asks first: the organization it is asked about, and the one write behind its Revoke. */
 const revoking = ref<SiteOrganization | null>(null);
 const revocation = useDialogSubmit({
   opening: () => revoking.value?.id ?? null,
@@ -180,7 +149,6 @@ async function revoke() {
   });
 }
 
-/** Make an approval link: the write, then a dialog that shows the address this once. */
 const making = useSubmit({ failure: 'Could not make an approval link.' });
 const made = ref<MadeLink | null>(null);
 const { copied, copy } = useCopyAddress();
@@ -200,12 +168,10 @@ async function makeLink() {
   );
 }
 
-/** Closing drops the address: it was shown once, and is kept nowhere on this page. */
 function closeMade() {
   made.value = null;
 }
 
-/** Withdraw asks first, as Revoke does. */
 const withdrawing = ref<WaitingLink | null>(null);
 const withdrawal = useDialogSubmit({
   opening: () => withdrawing.value?.id ?? null,
@@ -221,7 +187,6 @@ async function withdraw() {
       await readLinks();
     },
     refused: () => {
-      // Used or ended meanwhile: the list says so by not holding it any more.
       void readLinks();
     },
     late: () => {
@@ -432,8 +397,6 @@ async function withdraw() {
 </template>
 
 <style scoped>
-/* The list column Markets and Organizations stand in, its gutter narrowing on a phone as theirs
-   does. */
 .approvals-view {
   display: flex;
   flex-direction: column;

@@ -1,11 +1,3 @@
-"""Only a tool of the table signs in as a connected app's organizer (T847, ticket 07).
-
-The connection is put on an in-process request as the WSGI environ key ``CONNECTED_APP_KEY``, which a
-client's headers cannot set, and ``app.a_request_loader`` honours it for a ``(method, rule)`` some row of
-the tool table lists and for nothing else.
-The in-process request carries no cookie and its answer's cookies are dropped, and a browser's sign-in
-by the session or the legacy remember cookie is read as before.
-"""
 import pytest
 from flask import jsonify, request
 from flask_login import login_required
@@ -75,7 +67,6 @@ class TestTheEnvironKeyIsOnlyThisProcesss:
 class TestTheAnswersCookiesAreNotKept:
     @pytest.fixture
     def cookie_setting_view(self, monkeypatch):
-        """``GET /markets`` swapped for a view that sets a cookie and says what cookies it was sent."""
         sent = []
 
         @login_required

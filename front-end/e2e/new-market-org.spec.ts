@@ -124,7 +124,6 @@ test.describe('New market - organization is required', () => {
     await loginPage.login(NO_ORG_USER.email, NO_ORG_USER.password);
     await loginPage.waitForMarkets();
 
-    // There is no New market to open, so there is no dialog to point at organization creation.
     await expect(page.getByTestId('markets-only-approved')).toHaveText(
       'Only approved organizations create markets.',
     );

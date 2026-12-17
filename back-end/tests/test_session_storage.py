@@ -145,11 +145,6 @@ class TestInstallingIt:
 
 
 class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
-    """cachelib's file cache deletes the soonest-to-expire file once it holds more than its
-    threshold, live or not. A page that had signed in a moment ago answered 401 as soon as enough
-    other sign-ins had been written after it: the lost session under load in the people-at-scale
-    spec, where one test signs in about 150 accounts and three workers run at once."""
-
     @staticmethod
     def _on_disk_app(tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)
@@ -171,10 +166,6 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
 
     @staticmethod
     def _a_clock_that_never_repeats(monkeypatch):
-        """File expiries have a second's resolution, so sign-ins written in the same second tie
-        and the cache picks among them by directory order. A clock that moves on at every read
-        makes the first sign-in the soonest to expire, which is the one the old threshold
-        deleted."""
         ticks = itertools.count(int(real_time()))
         monkeypatch.setattr("cachelib.file.time", lambda: next(ticks))
 
@@ -232,11 +223,8 @@ class TestTheOnDiskStoreKeepsEverySessionThatIsLive:
         assert len(self._on_disk_files(tmp_path, cache)) == live + 2
 
     def test_the_sweep_runs_only_above_500_files_not_at_500(self, tmp_path, monkeypatch):
-        """The limit is written out here, not read from ``SWEEP_ABOVE_FILES``, so a limit moved in
-        the store fails this test rather than moving with it."""
         app = self._on_disk_app(tmp_path, monkeypatch)
         cache = app.config["SESSION_CACHELIB"]
-        # A clock a minute on at every read, so the once-a-minute gate is open at every sweep.
         ticks = itertools.count(1000, 61)
         monkeypatch.setattr("utils.session_storage.monotonic", lambda: next(ticks))
         self._expire_ten(cache)

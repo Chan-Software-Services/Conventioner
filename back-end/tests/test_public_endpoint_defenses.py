@@ -340,13 +340,6 @@ def _deployed_host_sentence(signal: str, switches: str, verb: str) -> str:
     ],
 )
 def test_a_deployed_host_refuses_each_local_switch(configured, monkeypatch, signal, switch):
-    """A variable set while debugging, or a `back-end/.env` that reached a deployment, is refused.
-
-    The first five are honoured only under the hatch, and the hatch turns every defense off; the
-    sixth, `DISABLE_USAGE_LIMITS`, is honoured without it. A deployment carrying any of them passes
-    `/healthz` and then takes sign-ups with no captcha, sends no mail while reporting it sent, or
-    holds no quota. The platform's own variables say the host is deployed.
-    """
     monkeypatch.setenv(signal, "production" if signal == "VERCEL_ENV" else "1")
     monkeypatch.setenv(switch, "true")
 
@@ -599,8 +592,6 @@ def test_under_the_hatch_a_set_mail_variable_is_used_as_given(local_machine, mon
 def test_a_site_admin_entry_that_is_not_an_address_does_not_serve_and_is_named_by_position(
     configured, monkeypatch,
 ):
-    """A typo in the list would leave the one person who approves organizations without the power
-    to, and nothing would say why. The refusal names the entry's place, never its text."""
     monkeypatch.setenv("SITE_ADMIN_EMAILS", "admin@example.com, not-an-address-xyz")
 
     with pytest.raises(app_module.PublicEndpointDefenseError) as exc:

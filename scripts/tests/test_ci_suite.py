@@ -1,16 +1,3 @@
-"""Which suite the Test workflow runs, and the workflow's jobs that read it (T510), with what a
-pull request's E2E run runs (T612).
-
-The script's tests run its command line as the `suite` job's `decide` step does, against a stub
-GitHub API, and read what the step reads: the one word on stdout, the sentence on stderr and in the
-summary file, and the exit code. The stub answers each API path with a scripted sequence and records
-every request, in the pattern of test_promote_check.py's, which this file does not import.
-
-The workflow's tests read .github/workflows/test.yml and the two actions under .github/actions/ as
-text, evaluate the workflow's job conditions, some of its step conditions and the actions'
-conditions over the cases they decide, and run steps' shells as the runner runs them (`bash -e`),
-with a stand-in for the program a step runs where the test scripts its answer.
-"""
 import json
 import os
 import re
@@ -40,8 +27,6 @@ DROP = "drop"
 
 
 class Stub:
-    """An HTTP server whose answers per path are a scripted sequence; the last answer repeats."""
-
     def __init__(self):
         self.routes = {}
         self.requests = []
@@ -105,7 +90,6 @@ def env(tmp_path, stub):
 
 
 def run(env, *args):
-    """The script's exit code, stdout, stderr and summary file; the token is in none of them."""
     result = subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         env=env,
@@ -137,7 +121,6 @@ def run_of(number, status="completed", conclusion="success", head_sha=SHA, branc
 
 
 def queued(number, **fields):
-    """A run of dev's merge queue on the commit, as GitHub lists run 44308245312."""
     return run_of(number, event="merge_group", branch=QUEUE_BRANCH, **fields)
 
 
@@ -173,13 +156,9 @@ NO_QUEUE_RUN = f"No merge queue Test run on {SHORT}, so this push runs the whole
 
 
 def said(stdout, stderr, summary, word, sentence):
-    """The step reads one word; a person reads the sentence in the log and in the summary."""
     assert stdout == f"{word}\n"
     assert stderr == f"{sentence}\n"
     assert summary == f"{sentence}\n"
-
-
-# A push to dev
 
 
 def test_a_commit_the_queue_passed_only_warms_the_caches(stub, env):
@@ -276,9 +255,6 @@ def test_it_asks_for_the_commit_s_runs_by_its_sha_alone_with_the_token(stub, env
     assert headers["authorization"] == f"Bearer {GITHUB_TOKEN}"
 
 
-# The queue's run still going: GitHub can mark it completed seconds after its last job ended.
-
-
 def in_progress(stub, *listed, total=None):
     stub.serve(RUNS, runs(queued(1345, status="in_progress", conclusion=None)))
     stub.serve(jobs_path(1345), jobs(*listed, total=total))
@@ -331,9 +307,6 @@ def test_a_queue_run_with_more_jobs_than_were_listed_runs_the_whole_suite(stub, 
 
     assert code == 0
     said(*out, "full", not_yet(1345))
-
-
-# GitHub could not be read, or answered unlike GitHub: the whole suite, and no retry.
 
 
 def unreadable(reason):
@@ -416,8 +389,6 @@ def test_an_answer_unlike_github_s_runs_the_whole_suite(stub, env, path, answer)
     assert stderr.endswith("), so this push runs the whole suite.\n")
 
 
-# A nightly run, or one started by hand: the test map, unless the commit has one.
-
 ARTIFACTS = "/repos/owner/repo/actions/artifacts"
 MAPPERS = ["schedule", "workflow_dispatch"]
 SERVER = "https://github.example"
@@ -425,7 +396,6 @@ NO_MAP = f"No test map has been made at {SHORT}, so this run records one."
 
 
 def artifact(run_id, head_sha=SHA, name="test-map", expired=False, branch="dev"):
-    """An artifact as GitHub lists it, with the run that made it."""
     return {
         "id": run_id + 7,
         "name": name,
@@ -462,8 +432,6 @@ def test_a_commit_that_has_a_map_makes_none(stub, mapper_env, event):
 
 
 def test_a_map_a_push_run_made_before_the_nightly_run_counts(stub, mapper_env):
-    # Any map at the commit counts, whichever run made it, so the first night after this change
-    # makes nothing when the last push already made one.
     stub.serve(ARTIFACTS, artifacts(artifact(44324061105)))
 
     code, *out = decide(mapper_env, "schedule")
@@ -576,9 +544,6 @@ def test_an_answer_unlike_github_s_at_the_maps_records_one(stub, mapper_env, ans
     assert stderr.endswith("), so this run records one.\n")
 
 
-# Any other event
-
-
 @pytest.mark.parametrize("event", ["pull_request", "merge_group", "release"])
 def test_any_other_event_runs_the_whole_suite_and_reads_nothing(stub, env, event):
     code, *out = decide(env, event)
@@ -586,9 +551,6 @@ def test_any_other_event_runs_the_whole_suite_and_reads_nothing(stub, env, event
     assert code == 0
     said(*out, "full", f"A {event} run runs the whole suite.")
     assert stub.requests == []
-
-
-# The summary
 
 
 def test_the_sentence_is_added_to_the_summary_as_a_line_of_its_own(stub, env):
@@ -609,9 +571,6 @@ def test_with_no_summary_file_it_still_decides(stub, env):
     assert code == 0
     assert stdout == "warm\n"
     assert stderr == f"{passed(1345)}\n"
-
-
-# Usage: exit 2, nothing on stdout, before any request.
 
 
 @pytest.mark.parametrize(
@@ -668,8 +627,6 @@ def test_it_needs_an_event_and_a_commit(stub, env, given, needed):
     assert stub.requests == []
 
 
-# The Test workflow and the e2e-stack action, read as text: the job that runs this file has no YAML library.
-
 WORKFLOW = ROOT / ".github" / "workflows" / "test.yml"
 E2E_STACK = ROOT / ".github" / "actions" / "e2e-stack" / "action.yml"
 FRONT_END_DEPS = ROOT / ".github" / "actions" / "front-end-deps" / "action.yml"
@@ -700,7 +657,6 @@ DECIDE = (
 
 
 def mapping(lines, indent):
-    """The `key: value` pairs written at exactly `indent` spaces."""
     pairs = {}
     for line in lines:
         if line.startswith(" " * indent) and not line[indent:].startswith((" ", "#", "- ")) and ":" in line:
@@ -710,7 +666,6 @@ def mapping(lines, indent):
 
 
 def block(lines, start, indent):
-    """The lines after `start` indented deeper than `indent`, up to the first one that is not."""
     out = []
     for line in lines[start + 1:]:
         if line.strip() and len(line) - len(line.lstrip()) <= indent:
@@ -720,7 +675,6 @@ def block(lines, start, indent):
 
 
 def steps_of(lines, indent):
-    """Each `- ` item written at `indent` spaces, with its keys, `env:`, `with:` and `run:`."""
     starts = [i for i, line in enumerate(lines) if line.startswith(" " * indent + "- ")]
     deeper = indent + 2
     steps = []
@@ -777,11 +731,6 @@ def workflow_env():
     return mapping(block(lines, lines.index("env:"), 0), 2)
 
 
-# The run cases a job's or a step's condition decides.
-
-# The runs the workflow starts on, as (github.event_name, github.ref, github.base_ref), and a push
-# to another branch, which `on` starts none for and `suite` refuses all the same. Only a pull
-# request's run has a base_ref; on any other it reads as empty.
 TRIGGERS = [
     ("push", "refs/heads/dev", ""),
     ("push", "refs/heads/main", ""),
@@ -797,16 +746,10 @@ NAMED_SPECS = '["a.spec.ts","market/b+c.spec.ts"]'
 
 
 class End(NamedTuple):
-    """How a needed job ended, as a job that needs it reads it."""
-
     result: str
     outputs: dict
 
 
-# The ends a needed job can reach on some trigger, one list of shards and its specs standing for any
-# the selection names. `suite` and `e2e-select` set their outputs in their last step, so one that did
-# not succeed set none, and each reads as empty. A `suite` that succeeded printed a word, and a whole
-# decision of `e2e-select` wrote its scope alone.
 NOT_SUCCEEDED = ["failure", "cancelled", "skipped"]
 ENDS = {
     "suite": [
@@ -826,7 +769,6 @@ ENDS = {
 
 @cache
 def needed_jobs(name):
-    """Each job that job `name` needs, with the names of the outputs it declares."""
     jobs_found = workflow_jobs()
     needs = jobs_found[name].get("needs", "").strip("[]")
     names = [part.strip() for part in needs.split(",") if part.strip()]
@@ -834,17 +776,12 @@ def needed_jobs(name):
 
 
 def suite_words(event, ref):
-    """The words `suite` can print in a run of one trigger (`scripts/ci_suite.py`), none where its
-    `if:` skips it."""
     if event == "push" and ref == "refs/heads/dev":
         return ["warm", "full"]
     return ["map", "none", "full"] if event in MAPPERS else []
 
 
 def can_end(needed, end, event, ref, base_ref):
-    """Whether job `needed` can reach `end` in a run of one trigger that is not cancelled, as far as
-    the trigger decides it: `suite` and `e2e-select` run on their own triggers and are skipped on
-    every other."""
     if needed == "suite":
         words = suite_words(event, ref)
         if end.result == "success":
@@ -856,11 +793,6 @@ def can_end(needed, end, event, ref, base_ref):
 
 
 def job_cases(name):
-    """The runs job `name`'s condition is judged over: each trigger, the run cancelled or not, and
-    each end of each job it needs, in a run not cancelled only those `can_end` allows on the trigger.
-    Some of these cannot happen: a cancelled run takes every end on every trigger, and `e2e-shard`
-    and `real-data-and-workflows` take each of their ends on every trigger and beside every end of
-    another needed job, though their own `if:` decides when they are skipped."""
     needed = needed_jobs(name)
     return [
         {"event": event, "ref": ref, "base_ref": base_ref, "cancelled": cancelled, "needs": dict(zip(needed, ends))}
@@ -872,13 +804,10 @@ def job_cases(name):
 
 
 def github_context(event, ref, base_ref):
-    """The `github.*` a tested expression reads, in a run of one trigger."""
     return {"github.event_name": event, "github.ref": ref, "github.base_ref": base_ref}
 
 
 def job_context(name, case):
-    """What job `name`'s condition reads in one case: of the other jobs, only the results and declared
-    outputs of those it needs."""
     context = {
         **github_context(case["event"], case["ref"], case["base_ref"]),
         "cancelled()": case["cancelled"],
@@ -892,18 +821,12 @@ def job_context(name, case):
 
 
 def assert_the_job_runs_exactly(name, expected, condition=None):
-    """Job `name`'s `if:`, or `condition` in its place, runs it in each of its cases that `expected`
-    says, and in no other."""
     condition = condition or workflow_jobs()[name]["if"]
     for case in job_cases(name):
-        # As a string, which pytest prints whole: it cuts a dict short.
         assert evaluate(condition, job_context(name, case)) == expected(case), str(case)
 
 
 def step_cases(job_name, job_runs):
-    """The runs a step's condition in job `job_name` is judged over: each job case in which `job_runs`
-    says the job starts, then the run cancelled since or not, and the step's earlier steps all passed
-    or not."""
     started = [case for case in job_cases(job_name) if job_runs(case)]
     return [
         {**case, "cancelled": cancelled, "earlier_passed": passed}
@@ -912,14 +835,10 @@ def step_cases(job_name, job_runs):
 
 
 def step_context(job_name, case, earlier_passed):
-    """What a step's condition in job `job_name` reads in one case: the job's context, with a step's
-    `success()`, which reads the earlier steps and no needed job's result."""
     return {**job_context(job_name, case), "success()": not case["cancelled"] and earlier_passed}
 
 
 def assert_the_step_runs_exactly(job_name, job_runs, step, expected):
-    """The `if:` of this step of job `job_name` runs it in each step case that `expected` says, and in
-    no other."""
     for case in step_cases(job_name, job_runs):
         context = step_context(job_name, case, case["earlier_passed"])
         assert evaluate(step["if"], context) == expected(case), str(case)
@@ -928,8 +847,6 @@ def assert_the_step_runs_exactly(job_name, job_runs, step, expected):
 def test_the_workflow_has_exactly_these_jobs_suite_first():
     jobs_found = workflow_jobs()
 
-    # An allowed set, so a job of any other name, the removed per-PR repeat of the changed specs
-    # included, fails here without its name being written in the repository.
     assert sorted(jobs_found) == sorted(JOBS)
     assert jobs_found["suite"]["order"] == 0
 
@@ -947,7 +864,6 @@ def test_the_workflow_runs_nightly_and_by_hand_as_well():
     }
     schedule = block(on, on.index("  schedule:"), 2)
     assert [line.strip() for line in schedule if not line.strip().startswith("#")] == ['- cron: "17 19 * * *"']
-    # By hand with no inputs: `gh workflow run test.yml --ref dev`.
     by_hand = block(on, on.index("  workflow_dispatch:"), 2)
     assert all(not line.strip() or line.strip().startswith("#") for line in by_hand)
 
@@ -981,8 +897,6 @@ def test_suite_checks_out_with_no_credentials_and_decides_with_the_runner_s_pyth
 
 
 def on_the_whole_suite(case):
-    """When each short job and `e2e` run: a run not cancelled whose `suite` printed `full` or left no
-    word."""
     return not case["cancelled"] and case["needs"]["suite"].outputs["run"] in ("", "full")
 
 
@@ -1025,8 +939,6 @@ def test_the_shards_run_on_the_whole_suite_or_the_map_unless_the_selection_named
     shard = workflow_jobs()["e2e-shard"]
 
     assert shard["needs"] == "[suite, e2e-select]"
-    # An empty list of shards skips the job before its matrix expands: an empty matrix is an error.
-    # A skipped or failed `e2e-select` left no list, so the job runs.
     assert_the_job_runs_exactly(
         "e2e-shard",
         lambda case: not case["cancelled"]
@@ -1041,7 +953,6 @@ def test_the_shard_matrix_is_the_selection_s_shards_or_else_every_shard_of_a_who
     assert list(shard["matrix"]) == ["shard"]
     for case in job_cases("e2e-shard"):
         context = job_context("e2e-shard", case)
-        # The matrix expands only in a run whose job `if:` holds.
         if not evaluate(shard["if"], context):
             continue
         selected = case["needs"]["e2e-select"].outputs["shards"]
@@ -1137,8 +1048,6 @@ def test_the_deal_is_checked_once_every_shard_passed():
     assert step["working-directory"] == "front-end"
 
 
-# Only a pull request's run with a named list may deal a subset: the queue, a push and a whole pull
-# request's run demand every spec file, whatever `e2e-select` printed.
 @pytest.mark.parametrize(
     ("event", "scope", "publishes", "flag"),
     [
@@ -1198,15 +1107,7 @@ def test_a_check_that_fails_fails_its_step(tmp_path, event):
     assert result.returncode == 1
 
 
-# The shards' results as `e2e` finds them. `actions/download-artifact` makes a folder for each
-# artifact its pattern matches, except that it unpacks a lone match straight into the path
-# (`artifacts.length === 1`, in its source at the pinned commit), and a run keeps the artifacts of
-# its earlier attempts, the newest of each name. These tests run the job's own steps from the
-# download to the deal's check, with the real dealer.
-
-
 def upload(folder, shard, total, scope, files, hand):
-    """The three files a shard's artifact holds, in `folder`."""
     folder.mkdir(parents=True, exist_ok=True)
     deal = {
         "shard": shard, "total": total, "source": "the test timings", "timings": {},
@@ -1226,7 +1127,6 @@ def whole_run_upload(results):
 
 
 def check_the_downloaded_results(tmp_path, temp, scope, shards, specs):
-    """The first of the steps after the download that fails, else the deal's check."""
     steps = workflow_jobs()["e2e"]["steps"]
     [download] = [n for n, step in enumerate(steps) if step.get("uses", "").startswith("actions/download-artifact@")]
     [check] = [n for n, step in enumerate(steps) if step.get("name") == "Every spec file ran on one shard"]
@@ -1258,7 +1158,6 @@ def test_the_results_are_put_in_order_between_the_download_and_the_check():
     assert steps[names.index(RESULTS_STEP) - 1]["uses"].startswith("actions/download-artifact@")
     assert names.index(RESULTS_STEP) < names.index("Every spec file ran on one shard")
     assert step["env"] == {"SELECTED_SHARDS": "${{ needs.e2e-select.outputs.shards }}"}
-    # Whatever the shards' result: the audit reads the reports of a run whose shards failed.
     assert "if" not in step
 
 
@@ -1269,7 +1168,6 @@ def test_a_one_shard_run_s_lone_artifact_is_checked_as_shard_1_s(tmp_path):
     done = check_the_downloaded_results(tmp_path, tmp_path / "temp", "named", "[1]", '["a.spec.ts","b.spec.ts"]')
 
     assert done.returncode == 0, done.stdout + done.stderr
-    # Where the audit looks for reports, and the check for each shard's records.
     for file in ("results.json", "e2e-deal.json", "e2e-phases.json"):
         assert (results / "e2e-results-shard-1" / file).exists(), file
         assert not (results / file).exists(), file
@@ -1289,7 +1187,6 @@ def test_a_lone_artifact_of_a_run_with_more_shards_still_fails_the_check(tmp_pat
 @pytest.mark.parametrize("asked", [1, 2])
 def test_a_re_run_that_asks_for_fewer_shards_checks_its_own_alone(tmp_path, asked):
     results = tmp_path / "temp" / "e2e-results"
-    # The first attempt ran the whole suite; this one's shards replaced the first of its folders.
     whole_run_upload(results)
     named = ["a.spec.ts", "b.spec.ts"][:asked]
     for shard, file in enumerate(named, start=1):
@@ -1305,7 +1202,6 @@ def test_a_re_run_that_asks_for_fewer_shards_checks_its_own_alone(tmp_path, aske
     ]
 
 
-# `e2e-select` skipped, failed or answered whole: no list of shards, and a whole run's count holds.
 @pytest.mark.parametrize("scope", ["", "whole"])
 def test_a_whole_run_keeps_every_shard_s_results(tmp_path, scope):
     results = tmp_path / "temp" / "e2e-results"
@@ -1335,8 +1231,6 @@ QUEUE_AUDIT_ARGS = ["audit", "--queue", "--github", "--base", "HEAD^1", "--head"
 
 
 def run_queue_audit(tmp_path, shards):
-    """The queue audit's step over the reports of `shards` shards, with a stand-in `python3`; the
-    finished process and the reports."""
     temp = tmp_path / "runner temp"
     reports = []
     for shard in range(1, shards + 1):
@@ -1366,9 +1260,6 @@ def test_a_trial_commit_s_run_audits_the_pull_request_s_selection_beside_the_pul
     assert queue["continue-on-error"] == "true"
     assert queue["timeout-minutes"] == "10"
     assert queue["env"] == {"GH_TOKEN": "${{ github.token }}", "GH_REPO": "${{ github.repository }}"}
-    # The step continues on error, so what it needs would be missed in silence. It runs the script
-    # from the repository's root, reads dev's newest map with `actions: read`, and diffs the trial
-    # commit from its first parent, so the checkout takes both.
     assert "working-directory" not in queue
     assert e2e["permissions"] == {"contents": "read", "actions": "read"}
     assert checkout["uses"].startswith("actions/checkout@")
@@ -1389,7 +1280,6 @@ def test_the_queue_s_audit_with_no_report_downloaded_passes_the_script_none(tmp_
     done, _ = run_queue_audit(tmp_path, 0)
 
     assert done.returncode == 0, done.stderr
-    # Not the pattern that matched nothing, which the script would name as a report it could not read.
     assert calls(tmp_path) == [["scripts/affected-specs.py", *QUEUE_AUDIT_ARGS]]
 
 
@@ -1493,7 +1383,6 @@ def test_the_test_map_expects_every_shard_of_a_whole_run():
 def test_the_retry_report_runs_only_nightly_or_by_hand_reading_actions_and_never_fails_the_run():
     retries = workflow_jobs()["e2e-retries"]
 
-    # It reads GitHub's API alone, so it waits on no job and reads no `suite` word.
     assert retries["name"] == "e2e-retries"
     assert_the_job_runs_exactly("e2e-retries", lambda case: not case["cancelled"] and case["event"] in MAPPERS)
     assert "needs" not in retries
@@ -1526,7 +1415,6 @@ def test_warm_caches_runs_only_on_warm_and_never_fails_the_run():
         return not case["cancelled"] and suite.result == "success" and suite.outputs["run"] == "warm"
 
     assert_the_job_runs_exactly("warm-caches", on_a_warm_word)
-    # Only a push's `suite` prints `warm`, so a condition that asks for a push too means the same.
     assert_the_job_runs_exactly(
         "warm-caches", on_a_warm_word, "github.event_name == 'push' && needs.suite.outputs.run == 'warm'"
     )
@@ -1536,11 +1424,7 @@ def test_warm_caches_runs_only_on_warm_and_never_fails_the_run():
 def test_the_advisory_scan_reads_no_word_so_a_warm_push_and_every_nightly_run_scan_too():
     advisories = workflow_jobs()["python-advisories"]
 
-    # Daniel's choice: a daily scan of dev's tip, a nightly run whose commit has a map included,
-    # and every push; only a trial commit skips it. gitleaks, in real-data-and-workflows, stays
-    # skipped on a warm push, as each of the six above is.
     assert advisories["needs"] == "real-data-and-workflows"
-    # Its context holds nothing of a job it does not need, so a condition reading `suite`'s word raises.
     assert_the_job_runs_exactly(
         "python-advisories",
         lambda case: not case["cancelled"] and case["event"] != "merge_group",
@@ -1550,8 +1434,6 @@ def test_the_advisory_scan_reads_no_word_so_a_warm_push_and_every_nightly_run_sc
 def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisory_scan_does_and_fails_only_by_its_script():
     detect = workflow_jobs()["impeccable-detect"]
 
-    # A pull request's check, never a push's, a trial commit's or a nightly run's, and no required
-    # check: it takes the runner real-data-and-workflows leaves, as python-advisories does.
     assert detect["name"] == "impeccable-detect"
     assert detect["needs"] == "real-data-and-workflows"
     assert_the_job_runs_exactly(
@@ -1562,7 +1444,6 @@ def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisor
     assert checkout["uses"].startswith("actions/checkout@")
     assert checkout["with"] == {"persist-credentials": "false"}
     assert deps["uses"] == "./.github/actions/front-end-deps"
-    # Its findings are annotations and an artifact; the script, not a flag here, says what fails it.
     assert scan["run"].strip() == 'scripts/impeccable-detect.sh --github --out "$RUNNER_TEMP/impeccable"'
     assert "continue-on-error" not in scan
     assert upload["uses"].startswith("actions/upload-artifact@")
@@ -1583,7 +1464,6 @@ def test_warm_caches_fills_npm_s_cache_node_modules_and_the_stack_s_caches_and_r
         "cache": "npm",
         "cache-dependency-path": "front-end/package-lock.json",
     }
-    # How it installs the front end once at most is the front-end-deps tests' below.
     assert deps["uses"] == "./.github/actions/front-end-deps"
     assert sorted(deps["with"]) == ["fill-npm-cache", "save-cache"]
     assert value(deps["with"]["save-cache"], {}) == "true"
@@ -1601,8 +1481,6 @@ def test_a_warm_push_s_jobs_pin_the_same_actions_as_the_rest_of_the_workflow():
                 assert step["uses"] in pinned, step["uses"]
 
 
-# Steps' own shells, each with a stand-in for the program it runs, which answers as told.
-
 FAKE_PROGRAM = """#!/bin/sh
 printf '%s\\037' "$@" >> "$FAKE_CALLS_LOG"
 printf '\\n' >> "$FAKE_CALLS_LOG"
@@ -1612,8 +1490,6 @@ exit "${FAKE_EXIT:-0}"
 
 
 def run_step(tmp_path, script_text, fake=None, cwd=None, **env):
-    """A step's shell as the runner runs it (`bash -e`), with `fake` on its PATH answering as the
-    FAKE_* variables say. Returns the finished process and the step's outputs."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     if fake:
@@ -1642,7 +1518,6 @@ def run_step(tmp_path, script_text, fake=None, cwd=None, **env):
 
 
 def calls(tmp_path):
-    """The arguments of each call the fake program got."""
     log = tmp_path / "calls.log"
     return [line.split("\x1f")[:-1] for line in log.read_text().splitlines()] if log.exists() else []
 
@@ -1687,7 +1562,6 @@ def test_anything_but_a_word_from_a_script_that_passed_is_the_whole_suite(tmp_pa
 
 
 def test_a_missing_script_is_the_whole_suite(tmp_path):
-    # The real python3, in a folder that holds no scripts/ci_suite.py.
     result, outputs = run_step(
         tmp_path, step_of("suite", "id", "decide")["run"], EVENT="push", COMMIT=SHA
     )
@@ -1695,9 +1569,6 @@ def test_a_missing_script_is_the_whole_suite(tmp_path):
     assert result.returncode == 0
     assert outputs == "run=full\n"
 
-
-# `e2e-select`'s `decide` step: what a pull request's E2E run runs, from what `affected-specs.py ci`
-# prints. The runner's own jq reads it.
 
 COULD_NOT_DECIDE = "The selection could not decide, so the whole suite runs."
 
@@ -1707,7 +1578,6 @@ def whole_run_shards():
 
 
 def decision(**fields):
-    """What `affected-specs.py ci` prints for a named decision, with `fields` in place of its own."""
     printed = {
         "scope": "named",
         "why": "the test map names 2 spec files for this change",
@@ -1818,19 +1688,13 @@ def test_a_missing_selection_script_runs_the_whole_suite(tmp_path):
     assert result.stdout == f"{COULD_NOT_DECIDE}\n"
 
 
-# The workflow's job conditions, some of its step conditions and the actions' conditions are
-# evaluated, as the runner would, so their tests say what a job or step does, not how its condition
-# is written.
-
 TOKEN = re.compile(r"\s*('[^']*'|==|!=|&&|\|\||[!()]|[\w.-]+)")
-# A reference or a function's name starts with a letter or `_`, so no number is read as one.
 NAME = re.compile(r"[A-Za-z_][\w.-]*")
 LITERALS = {"true", "false", "null"}
 STATUS_FUNCTIONS = {"success", "failure", "cancelled", "always"}
 
 
 def truthy(result):
-    """GitHub's truthiness, which is not Python's: an empty array is truthy."""
     return result not in (None, False, 0, "")
 
 
@@ -1848,13 +1712,6 @@ def tokens_of(expression):
 
 
 def result_of(expression, context):
-    """The result of an expression of references, 'string literals', brackets, calls of fromJSON and
-    the status functions, and the operators !, == and !=, && and ||. A reference the context lacks,
-    success(), failure() or cancelled() where it lacks that one, or any other form, raises.
-
-    Two rules GitHub's docs leave unsaid are assumed here: that the order of their table of operators
-    is the precedence, so `!` binds before `==` and `!=`, those before `&&`, and `&&` before `||`;
-    and that `&&` and `||` result in one of their operands."""
     tokens = tokens_of(expression)
 
     def taken(token):
@@ -1863,9 +1720,6 @@ def result_of(expression, context):
         del tokens[0]
         return True
 
-    # && and || result in one of their operands. Both are always read, with no short circuit, so a
-    # misspelt reference raises on whichever side it is, and so does a guarded fromJSON:
-    # `e && fromJSON(e)` raises with `e` ''.
     def either():
         result = both()
         while taken("||"):
@@ -1892,8 +1746,6 @@ def result_of(expression, context):
             return not truthy(negation())
         return operand()
 
-    # The runner ignores case when it compares strings. It coerces two values of different types to
-    # numbers, which is not read here.
     def equal(left, right):
         assert type(left) is type(right), f"cannot compare {left!r} with {right!r} in {expression!r}"
         return left.casefold() == right.casefold() if isinstance(left, str) else left == right
@@ -1911,7 +1763,6 @@ def result_of(expression, context):
         )
         return call(token) if taken("(") else context[token]
 
-    # A function's name is read without case; a reference only as it is written.
     def call(name):
         arguments = []
         if not taken(")"):
@@ -1938,8 +1789,6 @@ def result_of(expression, context):
 
 
 def evaluate(expression, context):
-    """Whether an `if:` with this expression runs: GitHub puts `success() &&` in front of one that
-    calls no status function."""
     holds = truthy(result_of(expression, context))
     calls = {name.casefold() for name, after in pairwise(tokens_of(expression)) if after == "("}
     if calls & STATUS_FUNCTIONS:
@@ -1948,8 +1797,6 @@ def evaluate(expression, context):
 
 
 def value(written, context):
-    """What a `with:`, `env:` or `matrix` value passes: an expression's result, a boolean as a
-    string, else the literal."""
     if written.startswith("${{"):
         result = result_of(written, context)
         return str(result).lower() if isinstance(result, bool) else result
@@ -1957,16 +1804,12 @@ def value(written, context):
 
 
 def cache_hit(hit):
-    """A restore's `cache-hit` output on a hit of its key or a miss: actions/cache/restore leaves it
-    unset, so empty, on a miss."""
     return "true" if hit else ""
 
 
 RULES = {"a": "x", "b": "z", "e": "", "success()": True, "cancelled()": False}
 
 
-# Each result is the runner's, by GitHub's documented rules; the docs leave unsaid that && binds
-# before ||, and that each results in an operand.
 @pytest.mark.parametrize(
     ("expression", "passed_on"),
     [
@@ -2018,7 +1861,6 @@ def test_an_if_runs_as_the_runner_would_decide_it(expression, status, runs):
     assert evaluate(expression, {**RULES, **status}) is runs
 
 
-# An AssertionError is a form the evaluator does not read; a KeyError, a name its context lacks.
 @pytest.mark.parametrize(
     ("expression", "raised"),
     [
@@ -2056,8 +1898,6 @@ def test_an_if_over_a_context_with_no_status_raises():
         evaluate("a == 'x'", {"a": "x"})
 
 
-# The e2e-stack action's `start`: by default every step runs as before.
-
 NOT_STARTING = [
     "Load the images",
     "Pull the stack's registry images",
@@ -2083,16 +1923,11 @@ def test_start_is_an_input_that_defaults_to_true():
     assert start["default"] == '"true"'
 
 
-# Every case the e2e-stack action's conditions can turn on: each input, each cache's hit or miss,
-# whether the runner lacks packages, and whether their install marks the files cacheable.
 FACTS = ("start", "save_caches", "browsers_hit", "lacks_packages", "packages_hit", "cacheable", "images_hit")
 CASES = [dict(zip(FACTS, values)) for values in product([True, False], repeat=len(FACTS))]
 
 
 def e2e_stack(case):
-    """What the action does in one case: whether each step runs, and whether each restore only looks
-    its key up. A skipped step's outputs are empty."""
-
     def text(fact):
         return "true" if case[fact] else "false"
 
@@ -2103,7 +1938,6 @@ def e2e_stack(case):
         "Install Chromium's system packages": ("cacheable", text("cacheable")),
         "Restore the images": ("cache-hit", cache_hit(case["images_hit"])),
     }
-    # Every case is a run whose earlier steps all passed, which the implicit success() reads.
     context = {"success()": True, "inputs.start": text("start"), "inputs.save-caches": text("save_caches")}
     runs, looks_only = {}, {}
     for name, step in action()["steps"].items():
@@ -2119,7 +1953,6 @@ def e2e_stack(case):
 @pytest.mark.parametrize("name", NOT_STARTING)
 def test_a_step_that_starts_the_stack_runs_only_when_starting(name):
     for case in CASES:
-        # Only a restored archive can be loaded.
         expected = case["start"] and (case["images_hit"] or name != "Load the images")
         assert e2e_stack(case)["runs"][name] == expected, case
 
@@ -2147,15 +1980,12 @@ def test_chromium_s_system_packages_are_restored_only_when_the_runner_lacks_some
         assert e2e_stack(case)["runs"]["Restore Chromium's system packages"] == case["lacks_packages"], case
 
 
-# Not starting, the packages install only on a miss, which is how their files are made and marked
-# cacheable for the save; a hit, only looked up, has no files to install.
 def test_chromium_s_system_packages_install_when_starting_or_on_a_miss():
     for case in CASES:
         expected = case["lacks_packages"] and (case["start"] or not case["packages_hit"])
         assert e2e_stack(case)["runs"]["Install Chromium's system packages"] == expected, case
 
 
-# What each of these runs on: never `start`.
 BUILDS_AND_SAVES = {
     "Build the images": lambda case: not case["images_hit"],
     "Write the images for the cache": lambda case: case["save_caches"] and not case["images_hit"],
@@ -2174,18 +2004,12 @@ def test_the_builds_and_saves_ignore_start(name):
         assert e2e_stack(case)["runs"][name] == BUILDS_AND_SAVES[name](case), case
 
 
-# The front-end-deps action's `fill-npm-cache`: by default it installs only on its own cache's miss.
-# Its conditions are evaluated over each cache's hit or miss.
-
-
 def front_end_deps(given, modules_hit):
-    """What the action does with these inputs, when front-end/node_modules' cache hits or misses."""
     found = action(FRONT_END_DEPS)
     steps = found["steps"]
     restore = steps["Restore front-end/node_modules"]
     inputs = {name: spec["default"].strip('"') for name, spec in found["inputs"].items()}
     inputs.update(given)
-    # Every case is a run whose earlier steps all passed, which the implicit success() reads.
     context = {"success()": True, **{f"inputs.{name}": v for name, v in inputs.items()}}
     looks_only = value(restore["with"]["lookup-only"], context) == "true"
     context[f"steps.{restore['id']}.outputs.cache-hit"] = cache_hit(modules_hit)
@@ -2214,8 +2038,6 @@ def test_warm_caches_installs_once_at_most_filling_npm_s_cache_on_its_miss(npm_h
 
     did = front_end_deps(given, modules_hit)
 
-    # One `npm ci` step, so it runs at most once; it runs on either cache's miss, so npm's cache
-    # is full for setup-node's post step to save, and node_modules is whole without it otherwise.
     assert did["installs"] == (not npm_hit or not modules_hit)
     assert did["downloads"] == (not did["installs"])
     assert not did["looks only"] or did["installs"]

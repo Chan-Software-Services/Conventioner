@@ -90,7 +90,6 @@ class FakeMarkets:
         return mongo_project(copy.deepcopy(found if return_document else before), projection)
 
     def count_documents(self, query):
-        """How many documents the filter matches, as the server counts them."""
         return sum(1 for doc in self.docs if mongo_matches(doc, query))
 
     def doc(self, market_id="market-123"):

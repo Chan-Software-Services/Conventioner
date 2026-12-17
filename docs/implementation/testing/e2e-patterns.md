@@ -63,7 +63,6 @@ A test must be E2E when what it proves needs one of these:
 
 A rule the page computes (which words, which items, which order, which keys do what) is a unit test, and the E2E test, when one is needed at all, proves only the wiring, once.
 
-Every spec file a change adds starts its header comment with a line `Why E2E: <the reasons above it needs, in a few words>`.
 Every test a change adds, to a new file or an existing one, is listed in the pull request's body under **New E2E tests**, one line each, `<file>:<line> <title> - <the reason it needs>`; a test that runs once per window size says what it measures at each size, or runs at one size.
 A test a change adds that a unit or component test could prove is written as that test instead.
 

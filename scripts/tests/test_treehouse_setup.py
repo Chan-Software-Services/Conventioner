@@ -1,6 +1,3 @@
-"""treehouse-setup.sh run for real on a cold slot, with a stub `npm` first on PATH that acts as an npm whose
-`install` rewrites the lockfile (as one older than the lockfile's writer does)."""
-
 import os
 import shutil
 import subprocess
@@ -12,14 +9,10 @@ REPO = Path(__file__).resolve().parents[2]
 SETUP = REPO / "scripts" / "treehouse-setup.sh"
 PIN = (REPO / ".nvmrc").read_text().strip()
 
-# A stub node that reports $NODE_VERSION, the pinned one unless a test says otherwise.
 NODE_STUB = """#!/usr/bin/env bash
 echo "${NODE_VERSION}"
 """
 
-# A stub npm that logs its arguments, rewrites the lockfile on `install`, fills node_modules on `ci`,
-# and, when $CI_FAILS is set, fails part-way through `npm ci` as it does on a lockfile out of step with
-# package.json, printing its error unless its loglevel is silent.
 NPM_STUB = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$NPM_LOG"
 prefix=. command= loglevel=notice
@@ -57,7 +50,6 @@ def bin_dir(tmp_path):
 
 @pytest.fixture
 def slot(tmp_path):
-    """A cold slot: a fresh checkout of the front end's package files, with nothing ignored in it yet."""
     worktree = tmp_path / "Conventioner"
     (worktree / "front-end").mkdir(parents=True)
     for name in ("package.json", "package-lock.json"):
@@ -113,7 +105,6 @@ def test_a_lockfile_out_of_step_fails_the_pre_warm_loudly(bin_dir, slot):
 
 
 def test_a_failed_install_still_leaves_the_real_data_hooks_on(bin_dir, slot):
-    # th-lease.sh hands out the slot even when the pre-warm fails, so the hooks come first.
     result = warm(bin_dir, slot, CI_FAILS="1")
 
     assert result.returncode != 0
@@ -158,9 +149,6 @@ def test_a_slot_without_a_pinned_node_still_warms(bin_dir, slot):
 
 @pytest.mark.skipif(shutil.which("npm") is None, reason="npm is not installed")
 def test_the_machine_s_own_npm_warms_a_cold_slot(tmp_path):
-    # The real npm, on a front end whose one dependency is a local folder so it installs offline, in
-    # a slot reached through a symlink (macOS's /tmp is one): there npm 11's `ci --prefix` names the
-    # root package after its folder and refuses a lockfile that names it after package.json.
     worktree = tmp_path / "Conventioner"
     front_end = worktree / "front-end"
     (front_end / "local").mkdir(parents=True)

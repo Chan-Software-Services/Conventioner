@@ -1,10 +1,3 @@
-"""The E2E specs a builder runs (T349): `scripts/affected-specs.py` reads the test map and a diff,
-and chooses the spec files the change reaches, in order, up to a cap of CI minutes.
-
-Each test makes a small repository with a spec or three, a helper, front-end modules and a back
-end, commits a base with an `origin/dev` ref at it, changes it, and reads what the selector
-chooses from a fixture map, by its command line as a builder runs it.
-"""
 import importlib.util
 import json
 import os
@@ -55,8 +48,6 @@ MARKETS_PY = textwrap.dedent(
     '''
 )
 
-# a.spec reaches the door; b.spec checks in; c.spec reads the stats. All three load the app shell
-# and list the markets, as every real spec does.
 MAP = {
     "commit": "f00dfeed",
     "specs": {
@@ -86,7 +77,6 @@ BASE_FILES = {
     "front-end/e2e/b.spec.ts": "import { test } from './fixtures';\n",
     "front-end/e2e/c.spec.ts": "import { test } from './fixtures';\n",
     "front-end/e2e/fixtures.ts": "export const test = 1;\n",
-    # a.spec imports seat, which imports the market seed: a helper two levels deep.
     "front-end/e2e/helpers/seat.ts": "import { seedMarket } from './seeds';\nexport const seat = 1;\n",
     "front-end/e2e/helpers/seeds.ts": "export const seedMarket = 1;\n",
     "front-end/playwright.config.ts": "export default {};\n",
@@ -96,7 +86,6 @@ BASE_FILES = {
     "back-end/api/door.py": DOOR_PY,
     "back-end/api/markets.py": MARKETS_PY,
     "back-end/api/stats.py": "def stats():\n    return 1\n",
-    # Files no rule places: no spec imports them, no page loaded them, no endpoint ran them.
     "front-end/src/assets/old.css": "p { margin: 0; }\n",
     "front-end/tools/old-tool.ts": "export const tool = 1;\n",
     "back-end/utils/old_module.py": "def old():\n    return 1\n",
@@ -121,7 +110,6 @@ def write(repo, files):
 
 @pytest.fixture
 def repo(tmp_path):
-    """A repository at its base, `origin/dev` there, with the fixture map beside it."""
     root = tmp_path / "repo"
     root.mkdir()
     git(root, "init", "-q", "-b", "dev")
@@ -138,8 +126,6 @@ def repo(tmp_path):
 
 
 def seconds_file(tmp_path, seconds):
-    """A shard-results directory, laid out as `gh run download` lays out the e2e-results artifacts,
-    one report a shard, each spec's tests summed across them."""
     results = tmp_path / "results"
     for n, (spec_file, total) in enumerate(seconds.items(), start=1):
         shard = results / f"e2e-results-shard-{n}"
@@ -157,8 +143,6 @@ def seconds_file(tmp_path, seconds):
 
 
 def listing(repo, *args, env=None, fixture_map=True):
-    """What the selector's --list prints, run from the repository, with the fixture map unless told
-    not to, when it finds the map itself."""
     command = [sys.executable, str(SCRIPT), "--list", *args]
     if fixture_map:
         command += ["--map", str(repo.parent / "test-map.json")]
@@ -170,7 +154,6 @@ def listing(repo, *args, env=None, fixture_map=True):
 
 
 def choose(repo, *args, **options):
-    """The selector's --list --json, as `listing` runs it."""
     return json.loads(listing(repo, "--json", *args, **options))
 
 
@@ -205,8 +188,6 @@ class TestRuleOneChangedSpecsAndHelpers:
         assert set(chosen(choose(repo))) == {"b.spec.ts", "d.spec.ts"}
 
     def test_at_a_commit_an_import_names_the_file_beside_a_directory_of_its_name(self, repo):
-        # `e2e/fixtures/` holds data files beside `e2e/fixtures.ts`; read from a commit, as CI's
-        # audit reads with `--head`, `./fixtures` is the file, never the directory.
         write(repo, {"front-end/e2e/fixtures/data.json": "{}\n"})
         git(repo, "add", "-A")
         git(repo, "commit", "-qm", "a directory named as the fixtures")
@@ -220,7 +201,6 @@ class TestRuleOneChangedSpecsAndHelpers:
     def test_committed_changes_count_from_the_merge_base(self, repo):
         write(repo, {"front-end/e2e/b.spec.ts": "// edit\n"})
         git(repo, "commit", "-qam", "edit b")
-        # dev moves on after the branch forked: its own change is not the branch's.
         git(repo, "switch", "-q", "dev")
         write(repo, {"front-end/e2e/c.spec.ts": "// dev's edit\n"})
         git(repo, "commit", "-qam", "edit c on dev")
@@ -263,7 +243,6 @@ class TestRuleThreeBackEndFunctions:
         assert rows["a.spec.ts"]["why"] == ["back-end/api/door.py:door.inner via GET /door (1/1)"]
 
     def test_a_changed_line_that_reads_as_a_diff_header_keeps_the_later_hunks(self, repo):
-        # Added, `++ one more` reads `+++ one more` in the diff, as a file's header does.
         noted = DOOR_PY.replace(
             "    return [inner(r)", '    note = """\n++ one more\n"""\n    return [inner(r)'
         )
@@ -329,7 +308,6 @@ DOCUMENTED_PY = '"""The door.\n\nIt lets vendors in.\n"""\n' + DOOR_PY.replace(
 
 
 def base(repo, files):
-    """Move the base, and `origin/dev` with it, to the fixture's files with these."""
     write(repo, files)
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "a new base")
@@ -337,9 +315,6 @@ def base(repo, files):
 
 
 class TestWordsOnly:
-    """A change to words alone, a docstring's or a comment's, changes nothing that runs, so it
-    chooses no spec; a change beside it to what runs still chooses as before."""
-
     @pytest.fixture
     def documented(self, repo):
         base(repo, {"back-end/api/door.py": DOCUMENTED_PY})
@@ -383,7 +358,6 @@ class TestWordsOnly:
         assert set(chosen(choose(repo))) == {"a.spec.ts", "b.spec.ts"}
 
     def test_a_docstring_that_swallows_code_is_code(self, repo):
-        # The docstring's quotes move so that it holds `LIMIT = 3`, a line the change leaves.
         base(repo, {"back-end/api/door.py": '"""The door."""\n' + DOOR_PY.replace("LIMIT = 3\n", "LIMIT = 3\n# the end\n")})
         write(repo, {"back-end/api/door.py": '"""The door.\n' + DOOR_PY.replace("LIMIT = 3\n", 'LIMIT = 3\n# the end"""\n')})
         assert set(chosen(choose(repo))) == {"a.spec.ts", "b.spec.ts"}
@@ -395,7 +369,6 @@ class TestWordsOnly:
         assert set(chosen(choose(repo))) == {"a.spec.ts", "b.spec.ts"}
 
     def test_a_docstring_removed_from_a_file_it_breaks_is_code(self, repo):
-        # The class's only body is its docstring, so the head left without it does not parse.
         gone = DOOR_PY + '\n\nclass Gone(Exception):\n    """Gone."""\n'
         base(repo, {"back-end/api/door.py": gone})
         write(repo, {"back-end/api/door.py": gone.replace('    """Gone."""\n', "")})
@@ -452,11 +425,9 @@ class TestWordsOnly:
         "old, new",
         [
             ("r.trim()", "r.trimEnd()"),
-            # Words in a string, a template or a regex that look like a comment are code.
             ("'// not a comment'", "'// not a comment, still'"),
             ("/* nor ${'this'} */", "/* nor ${'that'} */"),
             ("\\/door\\/*/g", "\\/door\\/*/gi"),
-            # A comment that opens over code takes the code out.
             ("/* Each row", "/* Each row */ export const x = 1 /*"),
             ("export const path", "// export const path"),
         ],
@@ -467,8 +438,6 @@ class TestWordsOnly:
         assert set(chosen(choose(scripted))) == {"a.spec.ts"}
 
     def test_a_comment_that_opens_over_unchanged_code_is_code(self, scripted):
-        # `/*` and `*/` added on lines of their own take out the line between, which the change
-        # leaves alone.
         text = self.SCRIPT_TS.replace("export const door", "/*\nexport const door").replace(
             "export const path", "*/\nexport const path"
         )
@@ -519,8 +488,6 @@ class TestWordsOnly:
         ["<b>x</b> <!-- c --> <i>y</i>", "<b>x</b> <!-- c --><i>y</i>", "<b>x</b><!-- c --> <i>y</i>"],
     )
     def test_a_template_comment_inline_between_elements_is_code(self, scripted, between):
-        # Vue's dev build keeps the comment, and drops the white space between it and an element,
-        # so `x y` without it renders `xy` with it.
         inline = self.DOOR_VUE.replace("<p title", between + "<p title")
         base(scripted, {"front-end/src/views/Door.vue": inline})
         write(scripted, {"front-end/src/views/Door.vue": inline.replace(between, "<b>x</b> <i>y</i>")})
@@ -563,7 +530,6 @@ class TestRuleFourEverySpec:
     )
     def test_a_file_the_suite_stands_on_chooses_every_spec(self, repo, path):
         write(repo, {path: "changed\n"})
-        # e.spec.ts is newer than the map: the tree's specs are chosen too.
         write(repo, {"front-end/e2e/e.spec.ts": "import { test } from './fixtures';\n"})
         git(repo, "add", "-A")
         git(repo, "commit", "-qm", "e.spec.ts and the change")
@@ -601,9 +567,6 @@ class TestRuleFourEverySpec:
 
 
 class TestAFileNoRulePlaces:
-    """A changed file the map and the imports cannot place may drive any spec: a stylesheet Vite
-    inlines, a back-end module no endpoint ran, a file no rule reads."""
-
     @pytest.mark.parametrize(
         "path",
         [
@@ -611,7 +574,6 @@ class TestAFileNoRulePlaces:
             "back-end/utils/new_module.py",
             "back-end/docker-entrypoint.sh",
             "front-end/tsconfig.app.json",
-            # `vite.config.ts` reads its headers, at every config load, the dev server's included.
             "front-end/vercel.json",
         ],
     )
@@ -622,7 +584,6 @@ class TestAFileNoRulePlaces:
         assert {row["score"] for row in rows.values()} == {0}
         assert rows["a.spec.ts"]["why"] == [f"{path} is not in the map"]
 
-    # Git quotes a name holding a quote even where it leaves other names alone.
     @pytest.mark.parametrize("committed", [False, True])
     def test_a_name_git_quotes_is_read_as_it_is(self, repo, committed):
         path = 'front-end/src/assets/a"quote.css'
@@ -646,33 +607,25 @@ class TestAFileNoRulePlaces:
             "front-end/src/__tests__/Door.test.ts",
             "front-end/src/utils/door.test.ts",
             "scripts/tests/test_x.py",
-            # The unit suite's own files and config, which Vitest alone reads.
             "front-end/src/utils/door.spec.ts",
             "front-end/src/components/Door.test.tsx",
             "front-end/vitest.config.ts",
             "front-end/tsconfig.vitest.json",
-            # The lint and format configs, the back end's pytest config.
             "front-end/eslint.config.ts",
             "front-end/stylelint.config.js",
             "front-end/.prettierrc.json",
             "front-end/.prettierignore",
             "front-end/.editorconfig",
             "back-end/pytest.ini",
-            # The front end's scripts that check the build or write DESIGN.md, or that nothing in
-            # CI runs.
             "front-end/scripts/bundle-budget.ts",
             "front-end/scripts/no-eval.ts",
             "front-end/scripts/brand-icons.ts",
             "front-end/scripts/design-md.ts",
             "front-end/scripts/design-md-content.ts",
-            # It decides a push's and the nightly run's suite, never a pull request's E2E.
             "scripts/ci_suite.py",
-            # The back end's deploy config, which the stack does not read.
             "back-end/vercel.json",
-            # The advisory scan's lock, which only CI's python-advisories job installs.
             "back-end/requirements-audit.in",
             "back-end/requirements-audit.txt",
-            # The migrations, which an operator runs by hand and nothing the stack loads imports.
             "back-end/migrations/migrate_door.py",
         ],
     )
@@ -681,7 +634,6 @@ class TestAFileNoRulePlaces:
         assert chosen(choose(repo)) == {}
 
     def test_a_file_the_map_places_chooses_only_its_specs(self, repo):
-        # door.py is in the map, so a comment in it chooses nothing, never every spec.
         write(repo, {"back-end/api/door.py": DOOR_PY.replace("\n\ndef check_in", "\n# the door\n\n\ndef check_in")})
         write(repo, {"front-end/src/views/Door.vue": "<p />\n"})
         assert set(chosen(choose(repo))) == {"a.spec.ts"}
@@ -700,9 +652,6 @@ class TestAFileNoRulePlaces:
 
 
 class TestAFileTheChangeDeletes:
-    """A deleted file is placed by its deletion: what read it changes with it, and is placed on its
-    own, so a deleted file no spec reached drives none, and one a spec reached drives that spec."""
-
     UNPLACED = ["front-end/src/assets/old.css", "front-end/tools/old-tool.ts", "back-end/utils/old_module.py"]
 
     @pytest.mark.parametrize("path", UNPLACED)
@@ -723,7 +672,6 @@ class TestAFileTheChangeDeletes:
         assert rows["a.spec.ts"]["why"] == ["front-end/src/assets/base.css is not in the map"]
 
     def test_a_deleted_helper_a_spec_imported_still_chooses_that_spec(self, repo):
-        # seat.ts still imports the deleted seeds: the spec that imported it at the base breaks.
         write(repo, {"front-end/e2e/helpers/seeds.ts": None})
         rows = chosen(choose(repo))
         assert set(rows) == {"a.spec.ts"}
@@ -737,7 +685,6 @@ class TestAFileTheChangeDeletes:
 
 class TestTheOrderAndTheCap:
     def test_specs_run_by_score_then_the_shorter_first(self, repo, tmp_path):
-        # App.vue gives each spec 1/3; Door.vue gives a.spec 1 more. b and c tie: c is shorter.
         write(repo, {"front-end/src/App.vue": "<p />\n", "front-end/src/views/Door.vue": "<p />\n"})
         results = seconds_file(tmp_path, {"a.spec.ts": 300, "b.spec.ts": 120, "c.spec.ts": 60})
         result = choose(repo, "--results", str(results))
@@ -745,20 +692,16 @@ class TestTheOrderAndTheCap:
         assert [row["minutes"] for row in result["run"]] == [5, 1, 2]
 
     def test_the_cap_leaves_the_rest_to_ci_but_never_a_changed_spec(self, repo, tmp_path):
-        write(repo, {"front-end/src/views/Door.vue": "<p />\n"})  # a.spec: 1
-        write(repo, {"front-end/src/App.vue": "<p />\n"})  # each: 1/3
-        write(repo, {"front-end/e2e/c.spec.ts": "// edit\n"})  # c.spec: 1 more, changed
+        write(repo, {"front-end/src/views/Door.vue": "<p />\n"})
+        write(repo, {"front-end/src/App.vue": "<p />\n"})
+        write(repo, {"front-end/e2e/c.spec.ts": "// edit\n"})
         results = seconds_file(tmp_path, {"a.spec.ts": 20 * 60, "b.spec.ts": 5 * 60, "c.spec.ts": 40 * 60})
         result = choose(repo, "--results", str(results), "--minutes", "30")
-        # a.spec (4/3, 20 minutes), then c.spec (4/3, 40 minutes, changed: past the cap, it runs
-        # anyway); b.spec (1/3, 5 minutes) would have fitted after a.spec alone, but not after both.
         assert [row["spec"] for row in result["run"]] == ["a.spec.ts", "c.spec.ts"]
         assert [row["spec"] for row in result["left"]] == ["b.spec.ts"]
         assert result["minutes_run"] == 60
 
     def test_the_cap_stops_at_the_first_spec_past_it(self, repo, tmp_path):
-        # a.spec scores most and is past the cap alone; b and c would fit after it, but the run
-        # is the order's head, not the cheapest specs.
         write(repo, {"front-end/src/App.vue": "<p />\n", "front-end/src/views/Door.vue": "<p />\n"})
         results = seconds_file(tmp_path, {"a.spec.ts": 300, "b.spec.ts": 60, "c.spec.ts": 60})
         result = choose(repo, "--results", str(results), "--minutes", "3")
@@ -783,7 +726,6 @@ class TestTheOrderAndTheCap:
             },
         )
         rows = chosen(choose(repo))
-        # c.spec.ts has no timing: the median of the timed files, 3 minutes.
         assert {s: r["minutes"] for s, r in rows.items()} == {
             "a.spec.ts": 1,
             "b.spec.ts": 3,
@@ -866,7 +808,7 @@ class TestWhereTheMapComesFrom:
         second = choose(repo, env=env, fixture_map=False)
         assert second["map"] == first["map"]
         downloads = [line for line in log.read_text().splitlines() if line.startswith("run download")]
-        assert len(downloads) == 2  # the map and the shard results, once
+        assert len(downloads) == 2
         assert (repo / ".stack-logs" / "test-map" / "77" / "test-map.json").is_file()
         assert not older.exists()
 
@@ -907,7 +849,6 @@ class TestTheRun:
 
     def test_it_runs_the_chosen_files_alone_and_answers_with_playwrights_status(self, repo, tmp_path):
         env, args = self.fake_npx(tmp_path)
-        # `a.spec.ts` as a bare filter would also run `ba.spec.ts`, which the change does not reach.
         write(repo, {"front-end/e2e/ba.spec.ts": "import { test } from './fixtures';\n"})
         git(repo, "add", "-A")
         git(repo, "commit", "-qm", "ba.spec.ts")
@@ -952,8 +893,6 @@ class TestTheRun:
 
 
 def pr_report(tmp_path, shard, outcomes):
-    """One shard's Playwright JSON report on the pull request, as the e2e job downloads it:
-    `outcomes` maps a spec file to its tests' statuses, the first test inside a describe block."""
     tests = []
     for spec_file, statuses in outcomes.items():
         specs = [
@@ -975,9 +914,6 @@ def pr_report(tmp_path, shard, outcomes):
 
 
 class TestTheAudit:
-    """CI's e2e job on a pull request: each spec that failed in the shards, against what the
-    selection would have chosen for the pull request's diff."""
-
     def audit(self, repo, *args, env=None):
         done = subprocess.run(
             [sys.executable, str(SCRIPT), "audit", "--base", "origin/dev", "--head", "HEAD",
@@ -991,8 +927,6 @@ class TestTheAudit:
         return done.stdout
 
     def three_failures(self, repo, tmp_path):
-        """a.spec ran (Door.vue, 10 minutes); b.spec was chosen but left to CI past the cap
-        (check_in, 25 minutes after a.spec's 10); c.spec was not chosen at all."""
         write(repo, {"front-end/src/views/Door.vue": "<p />\n"})
         write(repo, {"back-end/api/door.py": DOOR_PY.replace('vendor["here"] = True', 'vendor["here"] = 1')})
         git(repo, "commit", "-qam", "the change")
@@ -1027,7 +961,6 @@ class TestTheAudit:
         assert "b.spec.ts" not in out and "c.spec.ts" not in out
 
     def test_a_flaky_test_fails_its_shard_so_it_is_audited(self, repo, tmp_path):
-        # Under CI, failOnFlakyTests fails a shard whose test passed only on a retry.
         write(repo, {"front-end/src/views/Door.vue": "<p />\n"})
         git(repo, "commit", "-qam", "the change")
         report = pr_report(tmp_path, 1, {"a.spec.ts": ["expected", "flaky"], "c.spec.ts": ["expected"]})
@@ -1061,8 +994,6 @@ class TestTheAudit:
 
     @pytest.mark.parametrize("reports", [[], ["no-such.json", "broken.json"]])
     def test_with_no_report_read_it_says_there_was_nothing_to_audit(self, repo, tmp_path, reports):
-        # The results' download failed, or every shard died before writing its report: that is
-        # no sign that nothing failed.
         (tmp_path / "broken.json").write_text("{ not json")
         summary = tmp_path / "summary.md"
         out = self.audit(
@@ -1074,9 +1005,6 @@ class TestTheAudit:
         assert "No shard report was read: nothing to audit." in summary.read_text()
 
     def test_a_test_a_helper_registers_fails_under_the_spec_file_that_calls_it(self, repo, tmp_path):
-        # Playwright's report gives a test the file its `test()` call is in, so the screen sweeps'
-        # tests, registered by `helpers/screenSweeps.ts`, carry the helper's name; the spec file is
-        # the top-level suite's, as `e2e-shards.ts` times it.
         write(repo, {"front-end/src/views/Door.vue": "<p />\n"})
         git(repo, "commit", "-qam", "the change")
         helper = "helpers/screenSweeps.ts"
@@ -1114,8 +1042,6 @@ class TestTheAudit:
         assert "no-such-commit" in summary.read_text()
 
     def test_with_no_map_a_spec_outside_rule_one_is_missed_but_not_annotated(self, repo, tmp_path):
-        # Before any run on dev has made a map, the selection is rule 1 alone, so a spec outside
-        # it is listed, but is no sign of a drifted map or of a rule that cannot see a dependency.
         env = TestWhereTheMapComesFrom().fake_gh(tmp_path, "import sys\nsys.exit(1)\n")
         write(repo, {"front-end/e2e/c.spec.ts": "// edit\n", "front-end/src/views/Door.vue": "<p />\n"})
         git(repo, "commit", "-qam", "the change")
@@ -1134,8 +1060,6 @@ class TestTheAudit:
         assert "| `a.spec.ts` | **missed** |" in summary.read_text()
 
     def test_a_spec_only_the_map_names_takes_no_minutes_from_the_run(self, repo, tmp_path):
-        # As `--run` ranks: new-on-dev.spec (5 minutes) would rank before a.spec (28) and push it
-        # past the cap of 30, but the head does not have it, so a builder's run never spent them.
         test_map = dict(MAP, specs=dict(MAP["specs"]))
         test_map["specs"]["new-on-dev.spec.ts"] = {"modules": ["front-end/src/views/Door.vue"], "endpoints": []}
         (repo.parent / "test-map.json").write_text(json.dumps(test_map))
@@ -1147,8 +1071,6 @@ class TestTheAudit:
         assert "ran: a.spec.ts: rank 1" in out
 
     def queue_audit(self, repo, tmp_path, *args, env=None, fixture_map=True):
-        """The merge queue's audit, with `--github`, of the trial commit at HEAD against the commit
-        it was built on, its first parent: its log, and the job summary it wrote."""
         summary = tmp_path / "summary.md"
         command = [sys.executable, str(SCRIPT), "audit", "--queue", "--github",
                    "--base", "HEAD^1", "--head", "HEAD", *args]  # fmt: skip
@@ -1168,8 +1090,6 @@ class TestTheAudit:
         return [line for line in out.splitlines() if line.startswith("::warning")]
 
     def test_on_the_queue_a_spec_the_pull_requests_run_named_ran_there(self, repo, tmp_path):
-        # a.spec (10 minutes) and b.spec (25) together pass a builder's cap of 30, which a pull
-        # request's run does not have, so both ran there. c.spec's report is left out.
         *args, _ = self.three_failures(repo, tmp_path)
         out, written = self.queue_audit(repo, tmp_path, *args)
         door = "back-end/api/door.py:check_in via POST /checkin (1/1)"
@@ -1217,7 +1137,6 @@ class TestTheAudit:
         assert f"{verdict}: c.spec.ts: there is no test map" in out
         assert f"| `c.spec.ts` | {verdict} | there is no test map |" in written
         assert self.warnings(out) == []
-        # The choice a builder's run falls back to with no map is not CI's.
         assert "only-changed" not in out + written
         assert "1 file changed from " in out
         assert "1 file changed from " in written
@@ -1253,9 +1172,6 @@ class TestTheAudit:
 
 
 class TestTheCiDecision:
-    """CI's pull request run: whether it runs the whole suite or the specs the map names, which
-    ones and on how many shards, as one JSON object on stdout."""
-
     def command(self, repo, *args, fixture_map=True, max_shards=10):
         command = [sys.executable, str(SCRIPT), "ci", "--base", "origin/dev", "--head", "HEAD",
                    "--max-shards", str(max_shards), *args]  # fmt: skip
@@ -1264,7 +1180,6 @@ class TestTheCiDecision:
         return command
 
     def decide(self, repo, *args, env=None, **options):
-        """The decision for the branch's commits: exit 0, and stdout holds that one object."""
         done = subprocess.run(
             self.command(repo, *args, **options),
             cwd=repo,
@@ -1295,7 +1210,6 @@ class TestTheCiDecision:
         assert decision["map"] is None
 
     def gh_lists_a_map(self, repo, tmp_path, age):
-        """A fake `gh` that lists one test map on dev, made `age` ago, and downloads it."""
         made = (datetime.now(timezone.utc) - age).strftime("%Y-%m-%dT%H:%M:%SZ")
         return TestWhereTheMapComesFrom().fake_gh(
             tmp_path,
@@ -1385,26 +1299,20 @@ class TestTheCiDecision:
     @pytest.mark.parametrize(
         "seconds, max_shards, shards",
         [
-            # The three named specs hold 12 of the suite's 60 seconds, two shards' share of ten.
             ({"a.spec.ts": 6, "b.spec.ts": 5, "c.spec.ts": 1, "d.spec.ts": 48}, 10, 2),
-            # They hold 9 shards' share and part of another, but there are three specs.
             ({"a.spec.ts": 30, "b.spec.ts": 30, "c.spec.ts": 30, "d.spec.ts": 1}, 10, 3),
-            # A whole run of two shards, or of one, is the most a named run takes.
             ({"a.spec.ts": 30, "b.spec.ts": 30, "c.spec.ts": 30, "d.spec.ts": 1}, 2, 2),
             ({"a.spec.ts": 30, "b.spec.ts": 30, "c.spec.ts": 30, "d.spec.ts": 1}, 1, 1),
-            # Next to no minutes still takes a shard.
             ({"a.spec.ts": 0, "b.spec.ts": 0, "c.spec.ts": 0, "d.spec.ts": 60}, 10, 1),
         ],
     )
     def test_the_shards_scale_with_the_named_specs_minutes(
         self, repo, tmp_path, seconds, max_shards, shards
     ):
-        # d.spec.ts loads nothing the change touches: it counts in the suite's minutes alone.
         base(repo, {"front-end/e2e/d.spec.ts": "import { test } from './fixtures';\n"})
         self.commit(repo, {"front-end/src/App.vue": "<p />\n"})
         results = seconds_file(tmp_path, seconds)
         decision = self.decide(repo, "--results", str(results), max_shards=max_shards)
-        # Sorted by name, whatever the selection ranks first.
         assert decision["specs"] == ["a.spec.ts", "b.spec.ts", "c.spec.ts"]
         assert decision["shards"] == shards
 
@@ -1435,7 +1343,6 @@ class TestTheCiDecision:
         [
             ([], "--max-shards"),
             (["--max-shards", "0"], "--max-shards"),
-            # A pull request's run has no cap of minutes, so it takes none.
             (["--max-shards", "10", "--minutes", "5"], "--minutes"),
         ],
     )
@@ -1448,7 +1355,6 @@ class TestTheCiDecision:
         assert done.stdout == ""
 
     def summarize(self, repo, tmp_path, *args, **options):
-        """The decision with `--github`: the job summary it appended, and the log on stderr."""
         summary = tmp_path / "summary.md"
         summary.write_text("an earlier step\n")
         done = subprocess.run(
@@ -1509,7 +1415,6 @@ class TestTheCiDecision:
         assert "<details>" not in written
 
     def test_the_summary_with_no_map_claims_no_choice_by_rule_one(self, repo, tmp_path):
-        # `--run` and the audit fall back to rule 1 with no map; CI's run does not.
         self.commit(repo, {"front-end/e2e/c.spec.ts": "// edit\n"})
         summary = tmp_path / "summary.md"
         done = subprocess.run(

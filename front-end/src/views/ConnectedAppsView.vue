@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * The Connected apps page, `/account/connected-apps` (T847): every AI app, such as Claude or
- * ChatGPT, connected to the signed-in organizer's account, with what it may do and when it was
- * connected and last used. The account menu leads here.
- *
- * Disconnect asks first, then ends the connection at once and reads the list again, so the row
- * goes with the server's word and not the page's. An app already gone (the server's 404) reads as
- * disconnected. With no app, or with the connector off, the page says so.
- */
 import { onMounted, ref } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
@@ -41,7 +32,6 @@ async function read() {
     apps.value = await fetchConnectedApps();
   } catch (error) {
     apps.value = [];
-    // The connector answers 404 on every route when it is not set up, and on no other occasion.
     if (getApiErrorStatus(error) === 404) off.value = true;
     else errorMessage.value = getApiErrorMessage(error, NOT_READ_APPS);
   } finally {
@@ -53,7 +43,6 @@ onMounted(() => {
   void read();
 });
 
-/** The app Disconnect is asking about, or none while the dialog is closed. */
 const asking = ref<ConnectedApp | null>(null);
 const submission = useDialogSubmit({ opening: () => asking.value, failure: DISCONNECT_FAILED });
 
@@ -65,7 +54,6 @@ async function confirm() {
       try {
         await disconnectApp(app.id);
       } catch (error) {
-        // Already gone, as when it was disconnected in another tab: the read says what stands.
         if (getApiErrorStatus(error) !== 404) throw error;
       }
     },
@@ -141,8 +129,6 @@ async function confirm() {
 </template>
 
 <style scoped>
-/* The list column Markets and Organizations stand in, its gutter narrowing on a phone as theirs
-   does. */
 .connected-apps-view {
   display: flex;
   flex-direction: column;

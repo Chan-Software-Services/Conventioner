@@ -2,8 +2,7 @@
 /**
  * Sign out everywhere (T311), opened from the account menu and the phone's sheet: it asks first,
  * since one stray press would sign out the laptop at the door mid-market, then ends every sign-in
- * of the account on the server, this browser's with it, and every app connected to the account
- * with them (`signOutEverywhere`).
+ * of the account on the server, this browser's with it (`signOutEverywhere`).
  *
  * Destructive, so it opens on Cancel. Nothing closes it while the request is in flight, so a failure
  * is read here: the person is still signed in, and so is every other device. Done, or answered 401

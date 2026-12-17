@@ -1,15 +1,3 @@
-"""An app's code becomes a connection once, and its refresh token is rotated (T847, ticket 04).
-
-``POST /oauth/token`` takes only a form. A code exchanged with the verifier, client, redirect and
-resource it was given for answers the OAuth 2.1 token response; a refresh token only when
-``offline_access`` was granted. Each mismatch, an expired code and a used one answer
-``invalid_grant`` without spending the code, and a code presented again ends the connection it made.
-A refresh rotates: the new access token may narrow the scope, a rotated token presented again ends
-the connection, and one past thirty days is refused. An access token lives an hour. A connection
-ended between the two inserts of the pair an exchange or a refresh issues, by a Disconnect or a
-replay, leaves neither token, and the exchange or refresh answers ``invalid_grant``. Revocation
-(RFC 7009) answers 200 for every token, an unknown one included.
-"""
 from datetime import timedelta
 
 import pytest
@@ -35,7 +23,6 @@ def organizer(monkeypatch):
 
 @pytest.fixture
 def app_client(organizer):
-    """The app: no cookie, no session, on a Conventioner whose connector is on."""
     return app_module.app.test_client()
 
 
@@ -222,9 +209,6 @@ class TestExchangingACode:
         def issue_then_disconnect_after_the_access_token(connection_id, kind, scopes, lifetime):
             secret = issued(connection_id, kind, scopes, lifetime)
             if kind == Store.ACCESS:
-                # The organizer's Disconnect lands between the exchange's two inserts: its delete
-                # of the connection's tokens sees only the access token, and the refresh token is
-                # issued after it.
                 assert organizer.delete(f"/connected-apps/{connection_id}").status_code == 200
             return secret
 
@@ -355,9 +339,6 @@ class TestRefreshing:
         def issue_then_replay_after_the_access_token(connection_id, kind, scopes, lifetime):
             secret = issued(connection_id, kind, scopes, lifetime)
             if kind == Store.ACCESS:
-                # The replay lands between the winner's two inserts: of the winner's pair, its
-                # delete of the connection's tokens sees only the access token, and the refresh
-                # token is issued after it.
                 replays.append(refresh(app_client, first["refresh_token"]))
             return secret
 
