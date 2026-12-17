@@ -762,6 +762,84 @@ class TestReadingAClaimTheCutLeftUnfinished:
         assert (answer.status_code, answer.get_json()["error"]) == (404, LINK_ENDED)
 
 
+LINK_ID = "link-1"
+CLAIMED_AT = MADE_AT + timedelta(minutes=1)
+
+
+def a_claim(by=OWNER, **fields):
+    return {"at": CLAIMED_AT, "by_user_id": by.id, "by_email": by.email,
+            "organization_id": ORG_ID, **fields}
+
+
+def an_approval(link_id=LINK_ID):
+    return {"via": "link", "link_id": link_id}
+
+
+STATES = ApprovalLinks.ClaimState
+
+#: Each state a link's claim can be in to the account that asks: the claim, the organization as
+#: read, the one who asks, and what ``_claim_of`` says.
+CLAIM_STATES = {
+    "no claim": (None, an_organization(), OWNER, STATES.ANOTHER_ACCOUNTS),
+    "another account's claim": (a_claim(by=ADMIN), an_organization(), OWNER,
+                                STATES.ANOTHER_ACCOUNTS),
+    "finished, still approved by the link": (
+        a_claim(approved_at=CLAIMED_AT), an_organization(approval=an_approval()), OWNER,
+        STATES.FINISHED_APPROVED),
+    "finished, approved some other way since": (
+        a_claim(approved_at=CLAIMED_AT),
+        an_organization(approval={"via": "site_admin"}), OWNER, STATES.FINISHED_ENDED),
+    "finished, revoked": (
+        a_claim(approved_at=CLAIMED_AT), an_organization(), OWNER, STATES.FINISHED_ENDED),
+    "finished, its organization gone": (
+        a_claim(approved_at=CLAIMED_AT), None, OWNER, STATES.FINISHED_ENDED),
+    "new organization, not made yet": (
+        a_claim(new_organization=True), None, OWNER, STATES.TO_BE_MADE),
+    "existing organization, gone": (a_claim(), None, OWNER, STATES.GONE),
+    "unapproved, held by an owner": (a_claim(), an_organization(), OWNER, STATES.TO_APPROVE),
+    "unapproved, held by an admin": (a_claim(by=ADMIN), an_organization(), ADMIN,
+                                     STATES.TO_APPROVE),
+    "unapproved, the caller is now a member": (
+        a_claim(by=MEMBER), an_organization(), MEMBER, STATES.NOT_APPROVABLE),
+    "unapproved, the caller has no place": (
+        a_claim(by=STRANGER), an_organization(), STRANGER, STATES.NOT_APPROVABLE),
+    "approved by the link, not marked finished": (
+        a_claim(), an_organization(approval=an_approval()), OWNER,
+        STATES.TO_BE_MARKED_FINISHED),
+    "approved by the link, the caller no longer holds a place": (
+        a_claim(by=STRANGER), an_organization(approval=an_approval()), STRANGER,
+        STATES.TO_BE_MARKED_FINISHED_UNHELD),
+    "approved by another link": (
+        a_claim(), an_organization(approval=an_approval("link-2")), OWNER,
+        STATES.APPROVED_OTHERWISE),
+    "approved by the site admin": (
+        a_claim(), an_organization(approval={"via": "site_admin"}), OWNER,
+        STATES.APPROVED_OTHERWISE),
+}
+
+
+class TestWhatAClaimIs:
+    """``_claim_of`` is the one place a link's existing claim is judged; ``read`` and ``redeem``
+    each act on its answer."""
+
+    @pytest.mark.parametrize(
+        "claim, org, asker, state", CLAIM_STATES.values(), ids=CLAIM_STATES.keys())
+    def test_it_names_each_state_of_a_claim(self, monkeypatch, people, claim, org, asker, state):
+        link = {"id": LINK_ID, **({"redeemed": claim} if claim else {})}
+        monkeypatch.setattr(ApprovalLinks.OrgsApi, "get_organization", lambda org_id: org)
+        caller = SimpleNamespace(id=asker.id)
+
+        held = ApprovalLinks._claim_of(link, caller)
+
+        assert held.state is state
+        unread = (STATES.ANOTHER_ACCOUNTS, STATES.TO_BE_MADE, STATES.GONE)
+        assert held.org == (None if state in unread else org)
+
+    def test_a_link_that_is_gone_has_no_claim(self, people):
+        assert ApprovalLinks._claim_of(None, SimpleNamespace(id=OWNER.id)).state \
+            is STATES.ANOTHER_ACCOUNTS
+
+
 class TestTheBootsIndexes:
     class Collection:
         name = "approval_links"

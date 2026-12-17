@@ -24,7 +24,8 @@ not: the organization's own history keeps the approval.
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from enum import Enum
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -208,25 +209,18 @@ def read(token: Any, caller_email: str) -> Dict[str, Any]:
 
 
 def _resumed(link: Dict[str, Any], caller) -> Dict[str, Any]:
-    """What the caller's own unfinished claim offers, as ``read`` answers it. A claimed
-    organization this link approved, when the write that marks the claim finished was lost, is
-    offered, for ``redeem`` to finish. Another account's claim, a finished one (``revoke`` finishes
-    the claim of the link that approved an organization, before it takes the approval), and a
-    claimed organization the caller no longer may approve (an existing one gone, one approved some
-    other way, or one no longer theirs) are each ``ApprovalLinkEnded``; a claimed new organization
-    that does not stand answers no organizations, to be named again."""
-    claim = link["redeemed"]
-    if claim.get("by_user_id") != caller.id or "approved_at" in claim:
-        raise ApprovalLinkEnded()
-    org = OrgsApi.get_organization(claim["organization_id"])
-    if org is None:
-        if not claim.get("new_organization"):
-            raise ApprovalLinkEnded()
+    """What the caller's own unfinished claim offers, as ``read`` answers it, by what
+    ``_claim_of`` says it is. A claimed organization this link approved, when the write that marks
+    the claim finished was lost, is offered while the caller may still approve it, for ``redeem``
+    to finish, as is one still to be approved that the caller may approve; a claimed new
+    organization not yet made answers no organizations, to be named again. Every other state is
+    ``ApprovalLinkEnded``."""
+    held = _claim_of(link, caller)
+    if held.state is ClaimState.TO_BE_MADE:
         return {"organizations": [], "resuming": True}
-    if _place_in(org, caller.id) not in APPROVERS or (
-            OrganizationApproval.is_approved(org) and not _approved_by(org, link)):
+    if held.state not in _OFFERED:
         raise ApprovalLinkEnded()
-    return {"organizations": [{"id": org["id"], "name": org.get("name") or ""}],
+    return {"organizations": [{"id": held.org["id"], "name": held.org.get("name") or ""}],
             "resuming": True}
 
 
@@ -268,6 +262,69 @@ def _link_of(token: Any) -> Optional[Dict[str, Any]]:
 def _place_in(org: Dict[str, Any], user_id: str) -> Optional[str]:
     place = organization_people_of(org).get(user_id)
     return place.value if isinstance(place, OrganizationRole) else place
+
+
+class ClaimState(Enum):
+    """What a link's existing claim is, to the account that asks (``_claim_of``)."""
+    #: There is no claim, or it is another account's.
+    ANOTHER_ACCOUNTS = "another_accounts"
+    #: Finished, and the organization stands approved by this link.
+    FINISHED_APPROVED = "finished_approved"
+    #: Finished, and the organization is gone or no longer approved by this link (revoked).
+    FINISHED_ENDED = "finished_ended"
+    #: A new organization, not made yet.
+    TO_BE_MADE = "to_be_made"
+    #: An existing organization that is gone.
+    GONE = "gone"
+    #: The organization is not approved, and the caller may approve it.
+    TO_APPROVE = "to_approve"
+    #: The organization is not approved, and the caller has no place to approve it.
+    NOT_APPROVABLE = "not_approvable"
+    #: The organization is approved by this link, the claim not finished, the caller may approve.
+    TO_BE_MARKED_FINISHED = "to_be_marked_finished"
+    #: The same, though the caller no longer holds a place to approve it.
+    TO_BE_MARKED_FINISHED_UNHELD = "to_be_marked_finished_unheld"
+    #: The organization was approved some other way.
+    APPROVED_OTHERWISE = "approved_otherwise"
+
+
+class HeldClaim(NamedTuple):
+    """A claim's state, with the claimed organization as read (None when it does not stand, or
+    when the claim is not the caller's and it is not read)."""
+    state: ClaimState
+    org: Optional[Dict[str, Any]]
+
+
+#: The states in which ``read`` offers the claimed organization.
+_OFFERED = (ClaimState.TO_APPROVE, ClaimState.TO_BE_MARKED_FINISHED)
+
+#: The states in which the claim's organization is approved by this link, its claim unfinished.
+_APPROVED_BY_THE_LINK = (
+    ClaimState.TO_BE_MARKED_FINISHED, ClaimState.TO_BE_MARKED_FINISHED_UNHELD)
+
+
+def _claim_of(link: Optional[Dict[str, Any]], caller) -> HeldClaim:
+    """What the link's existing claim is to the caller: the one place that judges it, which
+    ``read`` (``_resumed``) and ``redeem`` (``_finish``) each act on, so the page's offer and the
+    retry's answer cannot drift apart. Reads the claimed organization, writes nothing."""
+    claim = (link or {}).get("redeemed")
+    if not claim or claim.get("by_user_id") != caller.id:
+        return HeldClaim(ClaimState.ANOTHER_ACCOUNTS, None)
+    org = OrgsApi.get_organization(claim["organization_id"])
+    if "approved_at" in claim:
+        stands = _approved_by(org, link)
+        return HeldClaim(
+            ClaimState.FINISHED_APPROVED if stands else ClaimState.FINISHED_ENDED, org)
+    if org is None:
+        return HeldClaim(
+            ClaimState.TO_BE_MADE if claim.get("new_organization") else ClaimState.GONE, None)
+    held = _place_in(org, caller.id) in APPROVERS
+    if not OrganizationApproval.is_approved(org):
+        return HeldClaim(ClaimState.TO_APPROVE if held else ClaimState.NOT_APPROVABLE, org)
+    if not _approved_by(org, link):
+        return HeldClaim(ClaimState.APPROVED_OTHERWISE, org)
+    return HeldClaim(
+        ClaimState.TO_BE_MARKED_FINISHED if held else ClaimState.TO_BE_MARKED_FINISHED_UNHELD, org)
 
 
 def _judged_target(caller, organization_id: Any, organization_name: Any) -> Tuple[str, bool]:
@@ -320,7 +377,8 @@ def _claim(link: Dict[str, Any], caller, caller_email: str,
 
 def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
             organization_name: Any) -> Dict[str, Any]:
-    """Make the claimed organization when it does not exist yet, and approve it.
+    """Make the claimed organization when it does not exist yet, and approve it, as ``_claim_of``
+    says the claim stands.
 
     The claim names the target and its redeemer, and whether the target was still to be made; once
     the approval holds, the claim is marked finished (``approved_at``). The redeemer's retry of a
@@ -331,33 +389,30 @@ def _finish(link: Optional[Dict[str, Any]], caller, caller_email: str,
     existing target deleted before the claim was finished is 404, leaves the link claimed and
     makes nothing, whatever name the retry carries.
     """
-    claim = (link or {}).get("redeemed")
-    if not claim or claim.get("by_user_id") != caller.id:
+    held = _claim_of(link, caller)
+    if held.state in (ClaimState.ANOTHER_ACCOUNTS, ClaimState.FINISHED_ENDED):
         raise ApprovalLinkEnded()
-    org_id = claim["organization_id"]
-    org = OrgsApi.get_organization(org_id)
-    if "approved_at" in claim:
-        if not _approved_by(org, link):
-            raise ApprovalLinkEnded()
-        return {"organization": {"id": org_id, "name": org.get("name") or ""}}
-    if org is None:
-        if not claim.get("new_organization"):
-            raise NotFoundError(ORGANIZATION_NOT_FOUND)
+    if held.state is ClaimState.FINISHED_APPROVED:
+        return {"organization": {"id": held.org["id"], "name": held.org.get("name") or ""}}
+    org_id = link["redeemed"]["organization_id"]
+    if held.state is ClaimState.GONE:
+        raise NotFoundError(ORGANIZATION_NOT_FOUND)
+    if held.state is ClaimState.TO_BE_MADE:
         if not isinstance(organization_name, str) or not organization_name.strip():
             raise NotFoundError(ORGANIZATION_NOT_FOUND)
         name = OrgsApi.judged_new_name(caller.id, organization_name)
         OrgsApi.create_organization(caller_email, name, org_id=org_id)
-    elif not OrganizationApproval.is_approved(org):
+    elif held.state in (ClaimState.TO_APPROVE, ClaimState.NOT_APPROVABLE):
         _held(caller, org_id)
     OrganizationApproval.approve(
         org_id, OrganizationApproval.LINK, by=caller_email, link_id=link["id"])
-    approved = OrgsApi.get_organization(org_id)
-    if approved is None:
+    approved = _claim_of(link, caller)
+    if approved.state in (ClaimState.TO_BE_MADE, ClaimState.GONE):
         raise NotFoundError(ORGANIZATION_NOT_FOUND)
-    if not _approved_by(approved, link):
+    if approved.state not in _APPROVED_BY_THE_LINK:
         raise ApprovalLinkEnded()
     finish_claim(link["id"], by_user_id=caller.id)
-    return {"organization": {"id": org_id, "name": approved.get("name") or ""}}
+    return {"organization": {"id": org_id, "name": approved.org.get("name") or ""}}
 
 
 def finish_claim(link_id: Any, by_user_id: Optional[str] = None) -> None:
