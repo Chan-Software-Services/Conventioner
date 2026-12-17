@@ -48,7 +48,7 @@ It is the one door every market passes (`POST /markets` and `seed_test_markets.p
 Nothing else reads `approval`, so revoking leaves a market's uploads, imports and runs alone.
 Right after it, in the same function, the organization's market quota is asked ([usage limits](usage-limits.md), [what an organization may hold](../../business/rules/what-an-organization-may-hold.md)): an approved organization at its 50 markets is refused 400.
 
-`create_organization` in [`api/organizations.py`](../../../back-end/api/organizations.py) approves the organization in the same insert when its creator is a site admin (`created_by_site_admin`).
+`create_organization` in [`api/organizations.py`](../../../back-end/api/organizations.py) approves the organization in the same insert when its creator is a site admin (`created_by_site_admin`), and records that approval in its history.
 [`seed_test_markets.py`](../../../back-end/seed_test_markets.py)'s `_test_organization` approves the organization it makes or finds (`operator`, `by` the operator's account), since an operator runs it on purpose.
 `GET /organizations` (`get_organizations_for_user`) serves each organization with `approved: bool` and never the rest of `approval`.
 
@@ -122,7 +122,8 @@ An organization made with a fixed id is stored with it as `_id` too, so the same
 
 ## History
 
-Each approve and revoke is one entry in the organization's [history](../data/history.md), action `approve-organization`, kind `approved` or `revoked`, detail `{"via": ...}`; an approval given at creation records none.
+Each approve and revoke is one entry in the organization's [history](../data/history.md), action `approve-organization`, kind `approved` or `revoked`, detail `{"via": ...}`.
+So is a site admin's new organization's approval (`via` `created_by_site_admin`, no actor), which `create_organization` records once the organization is stored.
 Its actor is the redeemer's address for `via: link` and `null` for every other way, so the site admin's address is never served to a club.
 
 ## The organizations that existed

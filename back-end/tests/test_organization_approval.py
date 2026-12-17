@@ -11,6 +11,7 @@ import copy
 from types import SimpleNamespace
 
 import pytest
+from pymongo.errors import DuplicateKeyError
 
 from conftest import (
     FakeOrganizations,
@@ -284,10 +285,35 @@ class TestCreatingAnOrganization:
         assert inserted["approval"]["by"] == ADMIN.email
         assert [document["name"] for document in organizations.docs] == ["Ember Markets"]
 
-    def test_anyone_else_creates_it_unapproved(self, organizations, site_admins):
+    def test_a_site_admins_organization_records_its_approval_in_its_history(
+            self, organizations, history, site_admins):
+        org_id = OrgsApi.create_organization(ADMIN.email, "Ember Markets")
+
+        [entry] = [doc for doc in history.docs if doc.get("organization_id") == org_id]
+        assert entry["action"] == History.APPROVE_ORGANIZATION
+        assert entry["kind"] == History.APPROVED
+        assert entry["detail"] == {"via": "created_by_site_admin"}
+        assert entry.get("actor") is None
+
+    def test_a_retried_claim_that_finds_it_made_records_nothing_again(
+            self, organizations, history, site_admins, monkeypatch):
+        OrgsApi.create_organization(ADMIN.email, "Ember Markets", org_id="org-fixed")
+
+        def already_made(_document):
+            raise DuplicateKeyError("E11000 duplicate key error")
+
+        monkeypatch.setattr(organizations, "insert_one", already_made)
+
+        OrgsApi.create_organization(ADMIN.email, "Ember Markets", org_id="org-fixed")
+
+        assert len(history.docs) == 1
+
+    def test_anyone_else_creates_it_unapproved_and_records_nothing(
+            self, organizations, history, site_admins):
         OrgsApi.create_organization(OWNER.email, "Ember Markets")
 
         assert "approval" not in organizations.docs[0]
+        assert history.docs == []
 
     def test_with_no_site_admin_named_it_is_unapproved(self, organizations, monkeypatch):
         monkeypatch.delenv(SiteAdmin.SITE_ADMIN_EMAILS_VAR, raising=False)

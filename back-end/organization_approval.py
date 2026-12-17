@@ -5,7 +5,7 @@ organization is approved when it carries ``approval``, ``{at, by, via, link_id?}
 instant, ``by`` the approving person's address or None, ``via`` the way it was approved (``VIAS``),
 ``link_id`` the approval link redeemed, for ``via`` ``link``. No other module writes the field,
 except ``create_organization``'s insert for a site admin, which gives the new organization its
-approval and records no history.
+approval and then records it here (``record_created_approved``).
 
 ``approve`` and ``revoke`` are each one conditional write, so a repeat, or two requests landing
 together, change nothing the second time: ``approve`` matches an organization that is live and has
@@ -83,8 +83,17 @@ def revoke(org_id: str) -> bool:
     return changed
 
 
-def _record(org_id: str, by: Optional[str], via: str, kind: str) -> None:
+def record_created_approved(org_id: str) -> None:
+    """Record, in the organization's history, that a site admin's new organization was approved as
+    it was made. The entry is written once under an id of the organization's, so a claim retried
+    after a cut finds it there and adds none, or adds the one the cut lost."""
+    _record(org_id, None, CREATED_BY_SITE_ADMIN, History.APPROVED,
+            entry_id=f"{CREATED_BY_SITE_ADMIN}:{org_id}")
+
+
+def _record(org_id: str, by: Optional[str], via: str, kind: str,
+            entry_id: Optional[str] = None) -> None:
     History.record_for_organization(
         org_id, by if via == LINK else None, History.APPROVE_ORGANIZATION, kind=kind,
-        detail={"via": via},
+        detail={"via": via}, entry_id=entry_id,
     )
