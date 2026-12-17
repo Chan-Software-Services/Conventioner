@@ -132,12 +132,15 @@ for (const size of PHONE_AND_DESK) {
       const attendance = new AttendanceStatusPage(page);
       await page.waitForURL(/\/attendance$/);
       await expect(attendance.row(VENDOR)).toBeVisible({ timeout: 15000 });
-      await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible();
+      // On a desk the rail carries the addresses as chips; on a phone they are in More….
+      await expect(
+        page.getByTestId(size.phone ? 'phase-rail-menu-button' : 'phase-rail-vendor-page'),
+      ).toBeVisible();
       await expectFits(page, 'the door');
       if (size.phone) {
-        // The door has the screen, on first paint: the list starts within the top 340px of 844.
+        // The door has the screen, on first paint: the list starts within the top 290px of 844.
         const door = page.locator('[data-testid="market-frame"] + *');
-        expect((await edgesOf(door)).top, 'the door starts within 340px').toBeLessThanOrEqual(340);
+        expect((await edgesOf(door)).top, 'the door starts within 290px').toBeLessThanOrEqual(290);
       }
 
       // Scrolled, the market bar stays under the app bar: alone on a phone, with the whole rail at a desk.
