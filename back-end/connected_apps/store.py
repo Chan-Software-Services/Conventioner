@@ -121,7 +121,8 @@ def _issue_pair(
     ``refresh_expires_at`` set to ``lives_until``. Whatever ends a connection deletes it before its
     tokens, and its delete of the tokens may run between the two inserts, leaving one of them. So
     the confirm runs after both: when it matches the connection, an ending's delete of its tokens
-    comes after both inserts and takes the pair; when it matches nothing, this deletes the pair.
+    comes after both inserts, so it leaves no half pair; when it matches nothing, this deletes the
+    pair.
     The pair is whole or gone, never half.
     """
     access = _issue(connection_id, ACCESS, scopes, config.ACCESS_TOKEN_LIFETIME)

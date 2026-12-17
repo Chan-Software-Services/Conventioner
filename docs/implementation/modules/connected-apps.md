@@ -104,7 +104,7 @@ Its two grants answer the RFC 6749 errors as JSON `{error, error_description}` a
 It inserts the access token, then the refresh token when there is one, then sets the connection's `refresh_expires_at`.
 Whatever ends a connection deletes it before its tokens, and that delete may run between the two inserts and take only the access token.
 So when the confirm matches no connection, the step deletes the pair it inserted, and the grant answers `invalid_grant`.
-When the confirm matches, any ending's delete of the tokens comes after both inserts and takes the pair.
+When the confirm matches, any ending's delete of the tokens comes after both inserts, so it cannot leave one token of the pair.
 The pair is whole or gone, never one token left over.
 
 A connection made without `offline_access` has no refresh token to live by, so it ends an hour after it was made (`refresh_expires_at`), with its one access token.
