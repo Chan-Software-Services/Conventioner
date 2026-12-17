@@ -45,7 +45,7 @@ export const COLORS = [
 ];
 
 export const TYPOGRAPHY = [
-  "Two families: Outfit for everything, and Merge One for headings, which a heading's own rule names.",
+  "Two families, each a token: `--font-ui` is Outfit, for everything, and `--font-display` is Merge One, for headings, which a heading's own rule names; `--font-code` is the browser's monospace, for a key or a code.",
   'Six sizes, `--text-xs` to `--text-2xl`, and nothing smaller than `--text-xs`: adjacent pixel sizes carry no meaning.',
   'Two weights, 400 and 600; 500 reads as 400 at these sizes, and 700 is heavier than this type wants.',
   "Running text's line height is `--leading`, a factor of the size; never give Merge One's deep descenders a tight line box.",
@@ -340,7 +340,7 @@ export const DOS_AND_DONTS = [
   '- Do run `npm run design-md` in `front-end/` after changing `base.css` or `primitives.css`, and commit this file with them.',
   "- Don't set text in `--mm-yellow`, or white on it: yellow is a fill under `--mm-black`, and `--mm-text-yellow` is its ink.",
   "- Don't dim a control with `opacity` for its hover, pressed or disabled state.",
-  "- Don't use a font size off the six steps, a weight but 400 or 600, or a family but Outfit and Merge One.",
+  "- Don't name a font family but through `--font-ui`, `--font-display` or `--font-code`, use a font size off the six steps, or use a weight but 400 or 600.",
   "- Don't put a focus ring on a field.",
   "- Don't draw a scroll bar inside the app, or cap a screen's height: the page scrolls, and a box that scrolls shades its edges.",
   "- Don't edit this file by hand: CI fails a file the generator would not write.",

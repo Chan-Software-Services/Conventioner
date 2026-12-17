@@ -59,7 +59,7 @@ const who = () => vendorHeadline(props.email, props.names);
 }
 
 .seat-row__code {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   letter-spacing: 0.5px;

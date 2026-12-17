@@ -322,7 +322,7 @@ const fieldCount = computed(() => fields.value.length);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-4);
   cursor: pointer;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-sm);
 }
 

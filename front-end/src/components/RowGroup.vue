@@ -84,7 +84,7 @@ const { button, list, rest, rowTabindex, shown, toggle } = useFold(
 
 .row-group__heading {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--mm-black);
   overflow-wrap: anywhere;

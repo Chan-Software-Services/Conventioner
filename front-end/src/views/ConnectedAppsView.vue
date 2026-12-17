@@ -214,7 +214,7 @@ async function confirm() {
 }
 
 .connected-app-host {
-  font-family: monospace;
+  font-family: var(--font-code);
   font-size: var(--text-sm);
   color: var(--mm-text-muted);
   overflow-wrap: anywhere;

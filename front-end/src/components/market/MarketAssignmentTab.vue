@@ -187,7 +187,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
 
 .settings-heading {
   margin: 0;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: 1.3;
   color: var(--mm-black);

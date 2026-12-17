@@ -197,6 +197,11 @@
      inherits. A box placed on a line's middle (a dialog's close on its title's first line) is
      offset by half of `size * --leading`, so it follows the line if the leading changes (T422). */
   --leading: 1.6;
+  --font-ui:
+    Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-display: 'Merge One', sans-serif;
+  --font-code: monospace;
 
   /* A 4px grid. The largest migration cost is here: 10px was the second most-used spacing value in
      the product (87 uses) and is on no grid, so each one goes to 8 or 12 by judgement. */
@@ -426,19 +431,7 @@ body {
    *
    * Headings are Merge One and say so themselves; nothing else needs to.
    */
-  font-family:
-    Outfit,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
+  font-family: var(--font-ui);
   font-size: 14px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

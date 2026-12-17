@@ -223,7 +223,7 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
 
 .public-map-card__name {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   line-height: 1.2;
 }

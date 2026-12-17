@@ -200,7 +200,7 @@ onUnmounted(() => {
 }
 
 .market-page__name {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   color: var(--mm-black);
   margin: 0;

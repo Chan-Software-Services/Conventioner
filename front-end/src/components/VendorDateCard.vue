@@ -143,7 +143,7 @@ const canPlace = computed(() => placed.value || reasonIsActionable(props.reason)
 }
 
 .vendor-date-card-date {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
 }

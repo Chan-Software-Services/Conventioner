@@ -517,7 +517,7 @@ watch(
 
 .export-legend {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
@@ -706,7 +706,7 @@ watch(
 
 .export-cart__summary {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
 }

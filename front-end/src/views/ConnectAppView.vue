@@ -181,7 +181,7 @@ const busy = computed(() => answer.sending.value || leaving.value);
 }
 
 .connect-host {
-  font-family: monospace;
+  font-family: var(--font-code);
   overflow-wrap: anywhere;
 }
 

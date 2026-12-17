@@ -1943,7 +1943,7 @@ watch(marketId, () => {
 
 .preview-rows h3,
 .preview-mapping-heading {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   margin: 0 0 var(--space-2);
 }
@@ -1970,7 +1970,7 @@ watch(marketId, () => {
 }
 
 .preview-reviewers :deep(legend) {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }

@@ -546,7 +546,7 @@ watch(
 
 .detail-title {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   line-height: var(--leading);
   color: var(--mm-white);
@@ -658,7 +658,7 @@ watch(
 
 .detail-section-title {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--mm-black);
   padding-bottom: var(--space-2);
@@ -675,7 +675,7 @@ watch(
 }
 
 .detail-grid dt {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xs);
   color: var(--mm-black);
   opacity: 0.75;

@@ -35,7 +35,7 @@
  * component that draws the bar behind it, not to whichever parent happens to pass the slot.
  */
 ::v-deep(.setting-header h2) {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   text-align: left;
   font-size: var(--text-lg);
   color: var(--mm-white);

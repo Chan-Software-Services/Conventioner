@@ -167,7 +167,7 @@ function onScroll(event: Event) {
 }
 
 .public-map-vendors__search :deep(.field-label) {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--mm-black);
 }

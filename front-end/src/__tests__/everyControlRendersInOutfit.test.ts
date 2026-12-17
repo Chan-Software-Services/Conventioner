@@ -79,7 +79,11 @@ describe('the product has one UI typeface', () => {
     const declared = body.match(/font-family:([^;]+);/);
     expect(declared, 'body should declare a font-family').not.toBeNull();
 
-    const firstFamily = declared![1]
+    expect(declared![1].trim()).toBe('var(--font-ui)');
+    const token = BASE_CSS.match(/--font-ui:([^;]+);/);
+    expect(token, 'base.css should declare --font-ui').not.toBeNull();
+
+    const firstFamily = token![1]
       .split(',')[0]
       .trim()
       .replace(/^['"]|['"]$/g, '');

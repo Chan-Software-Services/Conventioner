@@ -1258,7 +1258,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 
 .layout-title {
   margin: 0;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 400;
 }

@@ -113,12 +113,14 @@ None is left.
 
 ## Type
 
-Two families, and only two.
+Two families, and only two, and the browser's own monospace for a key or a code.
+Each is a token in `base.css`, and a rule names a family only through its token, never the face.
 
-| Role            | Family      | Notes                                            |
-| --------------- | ----------- | ------------------------------------------------ |
-| Headings        | `Merge One` | Deep descenders; never give it a tight line box. |
-| Everything else | `Outfit`    | The product's real UI face.                      |
+| Role            | Family      | Token            | Notes                                            |
+| --------------- | ----------- | ---------------- | ------------------------------------------------ |
+| Headings        | `Merge One` | `--font-display` | Deep descenders; never give it a tight line box. |
+| Everything else | `Outfit`    | `--font-ui`      | The product's real UI face.                      |
+| A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
 
@@ -808,6 +810,7 @@ It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` 
 
 **It is generated, and never edited by hand.**
 [`front-end/scripts/design-md.ts`](../front-end/scripts/design-md.ts) writes it from `base.css` and `primitives.css`, and reads `main.css` only to check that each family it names is a face the app loads.
+A family a rule asks for through `var(--font-ui)`, `var(--font-display)` or `var(--font-code)` is read as the first family its token holds, so the typography levels still say "Outfit" and "Merge One".
 Its words, the sections' lines, the Do's and Don'ts, the component groups and their entries' selectors, live in [`front-end/scripts/design-md-content.ts`](../front-end/scripts/design-md-content.ts), and the generator writes only the headings, the table heads, the line that opens each query's rows and the two comments that are its own; the test holds the counts and ranges they state of the radii, shadows, type sizes, section colours, spacing scale and phone tokens to `base.css`.
 `npm run design-md` in `front-end/` rewrites the file; run it after changing either sheet or the words, and commit the file with them.
 `npm run design-md:check` renders it again and fails when the committed file differs by a byte, naming the first line that differs and the command to run, and lints the committed file with the linter of `@google/design.md`, pinned exactly in `front-end/package.json`, since the format is alpha and its rules change between versions.

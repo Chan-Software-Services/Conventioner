@@ -105,7 +105,7 @@ function move(index: number, delta: number) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xs);
 }
 

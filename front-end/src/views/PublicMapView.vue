@@ -671,7 +671,7 @@ async function openVendor(vendor: ListedVendor) {
    line's words. */
 .public-map__title {
   margin: 0;
-  font-family: Outfit, sans-serif;
+  font-family: var(--font-ui);
   font-size: var(--text-2xl);
   font-weight: 600;
   line-height: 1.15;
@@ -689,7 +689,7 @@ async function openVendor(vendor: ListedVendor) {
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   line-height: 1.3;
   text-transform: lowercase;
