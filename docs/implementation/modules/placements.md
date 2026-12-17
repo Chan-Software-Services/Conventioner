@@ -176,6 +176,18 @@ Do not conflate them; see `MarketTableRow` in [`back-end/datatypes.py`](../../..
 **Statistics are never stored.**
 A write sets `vendorAssignments`, `assignmentDate`, `state` and, for a run alone, `madeFrom`, counts `assignmentObject.revision` one up, and clears `assignmentStatistics`, so a stale copy is never resurrected.
 
+## What a read sends beside the rows
+
+A market as the create dialog leaves it has no plan, so no table to place anyone at: the read answers an empty assignment, not an error, which Result and Vendors answered 500 for (E30/F01/S01).
+Everyone outside the run is read once (`outside_the_run`), the one read of them that the statistics, the not-approved marks and the place dialog share, so the three cannot drift, and it is called through this module's own name for `outside_solver_vendors`, which the tests patch.
+`not_approved_vendors` are the applicants outside the run whom the review did not approve (E36/F02/S03): a seat given to one by hand is marked "not approved" wherever the other overrides show.
+Unassigned vendors are a list of bare addresses, so the payload carries `vendorNames` for the payoff screen to name them, and a vendor with no stored name has no entry.
+The same `vendorNames` ride with the rows rather than being fetched separately, so the grid and its occupants' names can never be a request apart.
+`vendorSearch` is what the page's search finds each vendor by beyond their address (E35/F02/S01): every vendor at a table, and every one the place dialog offers, whose picker searches by the same terms (E38/F08/S03).
+`placeable` is who may be put in a seat and what they asked for, sent with the grid because the view has to warn, before the change and not after, when a placement would alter a vendor's table choice away from their own answer (E11/F03/S01): every applicant, those outside the run with why (E36/F02/S02), since an organizer may seat anyone by hand, warned, and the run's own come first.
+`_placeable` gives one such vendor: what they answered, whether the run reads them, and for an applicant outside it their status, who gave it and whether the review left them `undecided`, which the dialog's "Not approved" warning reads and never the status; or that they were added by hand with nothing answered to check a seat against.
+Each carries `acceptedTiersByDate` (empty when never asked, which accepts any) and how many dates they want (none for no personal limit), the two answers a hand change could override without a word (bugs 18 and 32).
+
 ## The trail
 
 Every change here is recorded in [the market's history](../data/history.md), under the `assign` action: a placement, a freed seat, a swap, and a solver run as one entry, with how many placements it wrote and how many pins it kept.

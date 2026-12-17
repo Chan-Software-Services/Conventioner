@@ -1,11 +1,3 @@
-"""
-Floorplan Template CRUD endpoints.
-
-Uses MongoDB collection ``floorplan_templates`` with camelCase keys.
-Templates store table-type presets and aisle configuration that can be
-reused across floorplan layouts.
-"""
-
 import uuid
 import logging
 from datetime import datetime
@@ -30,30 +22,17 @@ organizations_collection = db["organizations"]
 
 floorplans_templates_bp = Blueprint("floorplans_templates", __name__)
 
-# ── Helpers ──────────────────────────────────────────────────────────────────
-
 
 def _get_request_user():
-    """Resolve the signed-in user from the session.
-
-    Returns their user document, or None when no such user exists. Every route that calls this
-    carries ``@login_required``, so the session is always present by the time it runs.
-    """
     return UsersApi.get_user_raw(authenticated_email())
 
 
 def _doc_to_response(doc: dict) -> dict:
-    """Convert a MongoDB document to an API-safe response dict."""
     doc["_id"] = str(doc["_id"])
     return doc
 
 
 def _organization_refusal(org_id: str, user: dict):
-    """None when *user* is the organization's owner, one of its admins or one of its members.
-
-    Otherwise the JSON body and status to answer: 404 for an organization nobody has, 403 for one
-    the user is not in.
-    """
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         return {"error": "Organization not found"}, 404
@@ -63,10 +42,6 @@ def _organization_refusal(org_id: str, user: dict):
 
 
 def _requested_organization_refusal(data: dict, user: dict):
-    """None when the body names no organization, or one *user* is in; else the refusal to answer.
-
-    ``organizationId`` is a string or null; any other type answers 400 before anything is looked up.
-    """
     if data.get("organizationId") is None:
         return None
     org_id = string_field(data, "organizationId")
@@ -76,11 +51,6 @@ def _requested_organization_refusal(data: dict, user: dict):
 
 
 def _template_field_refusal(data: dict):
-    """None when each template field the body holds has its type; else the 400 to answer.
-
-    ``name`` is a string that is not blank, ``tableTypes`` a list of objects and ``aisles`` an
-    object; ``organizationId`` is checked by `_requested_organization_refusal`.
-    """
     if "name" in data:
         name = string_field(data, "name")
         if not name or not name.strip():
@@ -94,23 +64,15 @@ def _template_field_refusal(data: dict):
     return None
 
 
-# The fields a template's change records, before and after, by the names the history words them
-# with: what it is, never its bookkeeping. Where it is filed is said by the entry's kind.
 _RECORDED_FIELDS = {"name": "name", "tableTypes": "table_types", "aisles": "aisles"}
 
 
 def _organization_of(template_doc: dict):
-    """The organization a template is filed under, or None; a stored id that is not a non-empty
-    string reads as none, as ``_check_ownership`` reads it."""
     org_id = template_doc.get("organizationId")
     return org_id if isinstance(org_id, str) and org_id else None
 
 
 def _record(org_id, template_doc: dict, kind: str, before: dict, after: dict) -> None:
-    """A template's change, in the history of the organization ``org_id`` (E40/F02/S01); a
-    template of no organization is its creator's alone and records nothing. Its subject names it
-    as it is after the change, as it was for one removed, so a change that kept its name still
-    reads by it. A move records even when nothing else changed: where it is filed is its kind."""
     if not org_id:
         return
     moved = kind in (History.TEMPLATE_MOVED_OUT, History.TEMPLATE_MOVED_IN)
@@ -122,8 +84,6 @@ def _record(org_id, template_doc: dict, kind: str, before: dict, after: dict) ->
 
 
 def _record_update(stored: dict, updates: dict) -> None:
-    """An update, in the organization it is filed under; or, when it moved the template, as
-    leaving the one and arriving in the other."""
     changed = {key: name for key, name in _RECORDED_FIELDS.items() if key in updates}
     before = {name: stored.get(key) for key, name in changed.items()}
     after = {name: updates[key] for key, name in changed.items()}
@@ -137,14 +97,6 @@ def _record_update(stored: dict, updates: dict) -> None:
 
 
 def _check_ownership(template_doc: dict, requesting_user) -> bool:
-    """Return True if *requesting_user* is allowed to modify the template.
-
-    Allowed if:
-    - user is the template's ``ownerUserId``, OR
-    - the template has an ``organizationId`` and the user is the org owner.
-
-    A stored ``organizationId`` that is not a non-empty string reads as no organization.
-    """
     if not requesting_user:
         return False
 
@@ -161,21 +113,9 @@ def _check_ownership(template_doc: dict, requesting_user) -> bool:
     return False
 
 
-# ── POST /templates ─────────────────────────────────────────────────────────
-
 @floorplans_templates_bp.route("/templates", methods=["POST"])
 @login_required
 def create_template():
-    """Create a new floorplan template.
-
-    Expects JSON body with:
-    - **name** (required, str)
-    - **tableTypes** (list of dicts, default [])
-    - **aisles** (dict, default {})
-    - **organizationId** (optional, str): an organization the user is in
-
-    The ``ownerUserId`` is set from the current authenticated user.
-    """
     data = json_object(required=True)
     try:
         if "name" not in data:
@@ -225,16 +165,9 @@ def create_template():
         return jsonify({"error": "Internal server error"}), 500
 
 
-# ── GET /templates ──────────────────────────────────────────────────────────
-
 @floorplans_templates_bp.route("/templates", methods=["GET"])
 @login_required
 def list_templates():
-    """List templates accessible to the current user.
-
-    Query params:
-    - **organizationId** - filter by organization ID (requires org membership)
-    """
     try:
         user = _get_request_user()
         if not user:
@@ -259,12 +192,9 @@ def list_templates():
         return jsonify({"error": "Internal server error"}), 500
 
 
-# ── GET /templates/<template_id> ────────────────────────────────────────────
-
 @floorplans_templates_bp.route("/templates/<template_id>", methods=["GET"])
 @login_required
 def get_template(template_id: str):
-    """Get a single template by its id. Requires its creator or the organization's owner."""
     try:
         doc = templates_collection.find_one({"id": template_id})
         if not doc:
@@ -281,16 +211,9 @@ def get_template(template_id: str):
         return jsonify({"error": "Internal server error"}), 500
 
 
-# ── PUT /templates/<template_id> ────────────────────────────────────────────
-
 @floorplans_templates_bp.route("/templates/<template_id>", methods=["PUT"])
 @login_required
 def update_template(template_id: str):
-    """Update an existing template.  Requires ownership.
-
-    Accepts JSON body with any updatable fields:
-    - **name**, **tableTypes**, **aisles**, **organizationId** (an organization the user is in)
-    """
     data = json_object(required=True)
     try:
         doc = templates_collection.find_one({"id": template_id})
@@ -305,7 +228,6 @@ def update_template(template_id: str):
         if refusal:
             return refusal
 
-        # Build the $set payload from allowed fields only
         allowed_fields = {"name", "tableTypes", "aisles", "organizationId"}
         updates = {k: v for k, v in data.items() if k in allowed_fields}
         if not updates:
@@ -328,12 +250,9 @@ def update_template(template_id: str):
         return jsonify({"error": "Internal server error"}), 500
 
 
-# ── DELETE /templates/<template_id> ─────────────────────────────────────────
-
 @floorplans_templates_bp.route("/templates/<template_id>", methods=["DELETE"])
 @login_required
 def delete_template(template_id: str):
-    """Delete a template.  Requires ownership."""
     try:
         doc = templates_collection.find_one({"id": template_id})
         if not doc:

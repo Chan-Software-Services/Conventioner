@@ -52,6 +52,7 @@ The assignment rules are not setup: they keep [their own lock](the-assignment-ru
 Nor is the Discord card, on the market's Tools tab rather than Market Setup: it is a manual tool the organizer runs whenever they choose (T92 Q10, Q19), so it stays editable until the market is archived ([the Discord connection](../../implementation/modules/discord.md)).
 
 **Leaving draft is finalizing.**
+A Google Form market's setup settles on its own path's words: it imports its Google Form's responses rather than opening applications (E31/F03/S03, E32/F02/S01), so `_since_leaving_draft` says when it left draft as that path does.
 There is no separate act for the organizer to find: the move out of draft is it, and it already judges the plan and the form together, since a plan that offers nothing gives a form that asks nothing ([the guards](../../implementation/modules/guards.md)).
 The move stamps the form's `publishedAt` and a return to draft clears it, so the stamp says whether the form is open to applicants now.
 It is not the phase restated, because `draft -> archived`, abandoning a draft, does not stamp: a market archived straight from draft never opened its form.

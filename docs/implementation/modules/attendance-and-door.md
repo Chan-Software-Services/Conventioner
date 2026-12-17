@@ -178,7 +178,7 @@ It writes the attendance collection itself, since `record_check_out` stamps now 
 
 **A check-in, a check-out or the undo of either holds the market's phase** (T318, T496).
 The record lives in `attendance` and the phase on the market, so no one write holds both, the race [ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence leaves to compensation.
-`record_attendance`, `undo_attendance`, `record_check_out` and `undo_check_out` read the market themselves (`live`) and refuse outside `market_days`, archived with "This market has ended, so check-in is closed." (409) and otherwise "Vendors are checked in once the market is published." (409); then they write, and read the phase again (`_closed_since`).
+`record_attendance`, `undo_attendance`, `record_check_out` and `undo_check_out` read the market themselves (`live`) and refuse outside `market_days`, archived with "This market has ended, so check-in is closed." (409) and otherwise "Vendors are checked in once the market is published." (409); then they write, and read the phase again (`_closed_since`): a check-in writes the attendance collection and the phase lives on the market, so no one write can hold both ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence), and a phase that no longer reads as in its days is answered as archived, since only the archive can follow market days.
 A market no longer in its days by then gets the write taken back, with no history entry and the archived refusal (or "Market not found", 404, for one gone since): an inserted record deleted (held to the time this call wrote, so another call's is left to it), an updated one put back to the fields it had, a deleted one inserted again; a check-in of that day which landed in between keeps the day's one record.
 A check-out taken back has its three fields unset again, held to the time this call wrote, and an undone one has them put back where the day is still not checked out.
 The two refusals keep their wording for a check-out: "check-in is closed" names the door.
@@ -354,6 +354,7 @@ Every target the door's organizer and its vendors tap there is 44px, through the
 A roster that could not be read says which kind of failure it was, with a Try again, 44px on a phone, that reads it once more, apart from a check-in or undo the server did not record ([what the organizer reads](../conventions/an-exception-never-reaches-a-client.md#what-the-organizer-reads)).
 
 **The door code is the market's, one at a time, and no market read serves it** ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
+The code is six characters drawn by `secrets` from `DOOR_CODE_ALPHABET`, which has no 0, O, 1 or I, since a vendor typing the code from a poster would mistake them for each other.
 It is stored on the market document as `doorCode`, `{code, madeAt, madeBy}`, and `api/door.py` serves it on its own endpoints, to whoever may check vendors in: a Viewer who read it could check vendors in by proxy.
 So `leave_out_what_no_read_serves` in [`back-end/market_documents.py`](../../../back-end/market_documents.py) takes it off the market read and every Markets list entry.
 A code is 6 characters of `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0, O, 1 or I), each drawn by `secrets`.

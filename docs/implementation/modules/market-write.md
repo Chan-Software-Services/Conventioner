@@ -89,6 +89,8 @@ An update that counts one of those keys itself is refused with `RuntimeError`.
 
 **One round trip**: the write is one `find_one_and_update` answering the document after it, projected to the counted keys, so no other request lands between a check and a write.
 
+`_write_role` writes one person's role holding what the decision read (ADR 0024): that person's role and the requester's, each as read (absent when the requester's right comes through the organization), and the whole map when the decision counted the market's owners, so two role changes at once land on the people they name and never undo each other.
+
 ## What it answers
 
 - A write that matched answers `Written`.
@@ -157,6 +159,9 @@ The market document keeps `formRevision`, a count of the writes of the form's qu
 A form save's body (`PUT /markets/<id>/application-form`) carries `formRevision`, the revision its copy of the form was read at, and the answer carries the revision now stored, for the next save.
 A body naming none, the page from before the revision existed still open after a deploy, is answered `MarketChanged`, so it reloads; one naming anything but a whole number from 0 (`true` included) is answered 400 "formRevision must be a whole number.".
 The lock and the form's own refusals are judged first, so a locked form still says why it is locked.
+`FORM_REVISION_KEY` is the stored count of the form's question writes, which a form save holds at the revision its copy was read at and counts up; `FORM_REVISION_NOT_A_COUNT` is what a body that names a revision that is not a count is told.
+`_revision_in` reads the revision a save's body says its copy was read at: none when it names none (the page from before the revision existed), or a 400 for one that is not a count, `true` refused though Python counts it as 1.
+The form read serves `formRevision`, the revision a save of this copy carries, so one from an older copy is refused.
 A vendor's save holds no `formRevision`: it holds the form version, a fingerprint of the form as the vendor's page drew it, plan's options included ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md)).
 
 The write sets `applicationForm.fields` and `applicationForm.unaskedEssentials` only, never `publishedAt`, which Open applications stamps, or `essentialOptions`, which the first application freezes, and holds the phase, `applicationForm.essentialOptions` as read and the revision.
@@ -171,6 +176,7 @@ The market document keeps `planRevision`, a count of the plan's writes (absent r
 A plan save's body (`PUT /markets/<id>/plan`) carries `planRevision`, the revision its copy of the plan was read at, beside `setupObject` and `intakeMode`, and the answer is `{"message": "Plan saved", "planRevision": <new>}`, for the next save.
 A body naming none, the page from before the revision existed still open after a deploy, is answered `MarketChanged`, so it reloads; one naming anything but a whole number from 0 (`true` included) is answered 400 "planRevision must be a whole number.".
 The plan's own refusals are judged first, so a settled setup still says why it is settled.
+`PLAN_REVISION_KEY` is the stored count of the plan's writes, which a plan save holds at the revision its copy was read at and counts up, and every other writer of the plan counts; `PLAN_REVISION_NOT_A_COUNT` is what a save whose body names a revision that is not a count is told.
 
 The plan is sent whole, so the write holds the revision: a save from an older copy is refused rather than putting back what another person saved since.
 It holds the phase, so an edit judged in draft that lands after Open applications is refused and [the setup settles on leaving draft](../../business/rules/the-setup-settles-on-leaving-draft.md) holds against a move in flight, and `resultsPublished`, which the assignment rules' lock reads, so a rules change crossing Publish results is refused.

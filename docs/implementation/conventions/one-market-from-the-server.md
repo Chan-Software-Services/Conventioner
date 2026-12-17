@@ -66,6 +66,39 @@ The plan write now keeps the stored layouts and table types whatever its body ca
 Each field the server added and the old list missed (`intakeMode`, `transitionBlockers`, `setupLockReason`) was silently dropped until a screen behaved as though the server had never said it.
 A field added to the read now reaches every screen without touching the parser.
 
+## What the market read stamps
+
+`get_market_for_user` resolves the reader's role once, since every answer below is asked of it (E39/F01/S02) and of whether they are a chosen reviewer, which lets them give verdicts (E38/F07/S03).
+It reads the reader's account once, and every other account the read names through `_Accounts`, all in one database read however many people the lists name (E38/F12/S01, T204), and only once the reader is let in: a refused read reads no one else.
+Each answer below is served, never stored.
+
+- `applicationFormLockReason` rides on the market every screen reads (E21/F02/S03): it depends on whether an application exists, which only the server knows, and the store re-reads the market after every write, so a transition reaches the form builder the moment it lands.
+- `assignmentRulesLockReason` is the assignment rules' (E22/F02/S02): the rules page mirrors the plan write's refusal from the market it holds, rather than deciding the phases for itself.
+- `assignRefusalReason` says whether the assignment may run (E36/F04/S02): not once results are published.
+- `rejection_facts` serve what an automatic rejection may name and whether it may change (E33/F03/S01).
+- `nothingLeadsTheCard` and `noAutomaticRejections` say whether the review setup's two "none"s were chosen (T206), false when the document has neither, as the model reads them.
+- `priceReads`, from `price_facts`, are what the price groups read, which adding a vendor asks and updating guards (E43/F01/S03).
+- `setupLockReason` is the setup's (E31/F01/S02), for Market Setup to read as settled rather than as editable.
+- `planRevision` is the plan's revision, which Market Setup sends back with every save (T274): a market that never stored one reads as 0, as the model does.
+- `csvStartRefusal` says why this market cannot be started from a Google Form's CSV (E24/F03): the flow and the Market Setup action mirror the proposal's own refusal rather than deciding it for themselves.
+- `assignmentOutOfDate` lists which of the rules, the plan and the approved applications changed since the stored assignment ran (E22/F03/S01): empty when nothing has, or when the assignment predates the fingerprints and so is not known to be out of date.
+  It is computed in `assignment` alone, the one phase that can act on it by running again, so every other read, a running market's above all, is spared reading the approved applications to compute it.
+- `allocation` says where the table allocation stands (T316), from the one owner of the assignment's state, handed the groups just read so the approved applications are read once.
+- `orphanedPins` lists hand placements at a seat the plan no longer has, for Assignments and the vendor's panel to mark (bug 31): the guard refuses Publish on the same list, and reading it here keeps the pages from deciding for themselves which seats exist.
+- `phasesReached` and `phaseRecordComplete` say where this market has been (E26/F06/S03), for the archived rail to say how far it got: `phaseRecordComplete` false means a phase missing from the list is unknown, not never.
+- `actionRefusals` and `readOnlyReason` say what this person is told of every action here, by row (E39/F01/S02), and why they may change nothing at all (E26/F06/S01, T15), asked of the role resolved above by the ranking every write asks, so each screen offers no control the server would refuse.
+- `permissionTable` is the table itself, for Manage market to show every row's role and where it came from (E39/F01/S03): the rows this market holds, the built-in default for the rest.
+- `verdictsSettledReason`, `addingVendorsReason`, `publishWaitsReason` and `publishOutcomes` are the rules of the market's life the table never overrides, each on its own: the verdicts settle on entering assignment, served as why the review is closed (E36/F01/S01, T207), a vendor is added from the assignment on (E36/F03/S01), and results wait for the allocation (E36/F04/S01), with how many will read each outcome for the confirmation of someone who may publish now.
+- `applicationsStopped` and `applicationsStopReason` are whether the form is stopped now (E38/F04/S02) and the rule of the stage that says when it may be, beside the table's Stop taking applications answer, so the rail offers the action exactly when the endpoint would take it.
+- `vendorSelfCheckIn` says whether vendors check themselves in and out (T496), false when the document has none, as the model reads it.
+- `transitionBlockers` says what would refuse each move open from this phase (E31/F02/S01), judged as the transition endpoint judges it, so the rail can disable a move and name why before anyone clicks it.
+- `discordSetUp` says whether this deployment has Discord's values (E46/F01/S02): the Discord card offers nothing without them, and says so.
+- `discordVendors` is each vendor as the last "Check Discord" found them (E46/F01/S05): "Possible match" and "Check again" are worked out once, against the applications as the organizer reads them now, so the Vendors page, the drawer and the export agree, and only once a check has run.
+- `peopleWithAccess` is everyone with access, at the role that counts and where it comes from, which Manage market lists (E38/F12/S01): the organization's people are named only to a reader who belongs to it or may give and take roles here (the table's row), and anyone else reads the market's own roles.
+- `inOrganization` says whether this reader may open Manage organization, which the list points to.
+- `peopleOnMarket` is whom this reader may hand a follow-up to (T15), served only to someone who may give a verdict and so name one (the table's verdicts row, a chosen reviewer's too), the organization's people too if the reader is one.
+- `reviewTeam` is the chosen reviewers (E38/F07/S02), served to every reader, each with whether they may still review here, and never the turn, which the stored team is served over; `reviewerCandidates` is whom this reader may choose from, served only to someone who may choose them while the review is open, when the panel offers the choice: those they may hand a follow-up to whose role the table lets be chosen.
+
 ## How it is enforced
 
 - `noMarketInTheBrowser.test.ts` reads the source for the stored market key.

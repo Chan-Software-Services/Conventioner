@@ -223,6 +223,7 @@ The sign-in page and the verification page say the 429's sentence after "Send th
 **`/login-otp` counts a try on the code in the same write that finds it** (`account_secrets.try_code`): one `find_one_and_update` on `{email, secrets.code.state: "live", secrets.code.tries: {$lt: 5}}` adding one to `secrets.code.tries`, with no plain read of the account before it.
 So no more than five tries ever reach one code, even when they arrive at once; a try that finds nothing to match (no account, no live code, or its five tries counted) answers `SIGN_IN_WRONG_CODE`.
 The try is checked against the stored hash in constant time (`code_matches`).
+A try with no live code and a try with the wrong code are answered alike (`Tried.WRONG`), so the answer never tells which.
 
 - The fifth wrong code discards the code (`state: "discarded"`), by a write conditional on its hash and `live`, and keeps its `next_allowed_at`, so `/request-otp` keeps its wait; it answers 401 `SIGN_IN_WRONG_CODE`, as every wrong code does.
 - A right code that has expired answers 400 "That code has expired. You can ask for a new code in {wait}.", and is left live, its try counted.
@@ -272,6 +273,9 @@ The kinds, `KINDS` in the module:
 | `verify` | `token_urlsafe(24)` (`generate_verification_token`) | 1 hour    | the moment it was mailed: no wait    | not counted      |
 
 Every change is one write conditional on the state it moves from, and nothing else writes the field; each function takes the users collection from `api/users.py`, and reads the time from the module's `now()`.
+`now()` is a function so a test can move the clock.
+The server hands a stored datetime back naive, so `_utc` reads each as UTC.
+Each kind's `make` calls its generator at each call, never holds it by reference, so a test that replaces `generate_otp`, `generate_reset_token` or `generate_verification_token` is heard.
 
 | From \ event       | issue                                                                    | provider accepted           | provider refused | right try (code) / link used                   | wrong try (code)                             | password reset |
 | ------------------ | ------------------------------------------------------------------------ | --------------------------- | ---------------- | ---------------------------------------------- | -------------------------------------------- | -------------- |
@@ -289,7 +293,9 @@ A verification link has no wait, so its `next_allowed_at` is never ahead: a new 
 - **Issue** (`issue`) is one `update_one` whose filter is the account by `id`, `email_verified: true` for a code and not true for a verification link, `next_allowed_at` null or not after now, and no unexpired `sending` record; it sets the record `sending`, with no wait.
   The secret is made before that write, so of two requests at once one mails it and the other matches nothing and is answered the wait, read once more from the account: what is left of `next_allowed_at`, or, for a secret being mailed, of its expiry and the kind's wait.
   A reset link is issued to an address never verified too, since following it proves the mailbox.
+  `issue` answers None when the account is gone, or no longer holds what the kind is issued to.
   `/resend-verification` refused because another request's link is being mailed mails none and answers 200 "Verification email sent", since one link is on its way.
+- **A right code used** (`use_code`) is one write conditional on the code's hash and `live`, that sets it `used` and clears its wait: True for the one try that used it, so of two right tries at once one signs in.
 - **Provider accepted** (`accepted`) and **refused** (`refused`) are conditional on the issued hash, `sending` and its expiry not passed, so a later change is left alone.
 - An expiry writes nothing: a `sending` record past its life is read as none, a `live` one as expired.
 - **The reset link used** (`/reset-password`): `find_link` reads the account by the link's hash and `live` only to tell "Reset token has expired" from "Invalid reset token"; then `use_reset_link` is one `find_one_and_update` whose filter is the hash, `live` and `expires_at` after now: the filter that found it, with the expiry added.
@@ -313,7 +319,7 @@ An account stored before T855 may still hold the fields, and loads: `User` ignor
 It never touches `secrets` or any other field.
 `--dry-run` counts and writes nothing, a second run finds nothing to do, and [the release docs](../../RELEASING.md#migrate_retire_old_sign_in_fieldspy) say when to run it.
 [`back-end/tests/test_migrate_retire_old_sign_in_fields.py`](../../../back-end/tests/test_migrate_retire_old_sign_in_fields.py) holds its choices of index and its failures, and [`back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs it on a real server: the dry run, a real run, a second run, and a run after a rollback put a field and an index back.
-Outside the tests and that script, the back-end files naming the fields are the docstrings of the migration that first added them, `migrations/add_email_verification.py`, which now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back, and of `account_secrets.py`, which says nothing reads them.
+Outside the tests and that script, the back-end files naming the fields are the docstrings of the migration that first added them, `migrations/add_email_verification.py`, which now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back, and nothing in `account_secrets.py`, which no longer names them.
 
 ## Lookups
 

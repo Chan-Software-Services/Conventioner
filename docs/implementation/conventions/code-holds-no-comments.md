@@ -53,7 +53,7 @@ It only goes down, and only `comment-check baseline` writes it, never a hand edi
 | Any other decision record                                                                                                      | A section of the knowledge-graph node whose `describes` names the file or symbol; where none does, the closest owner's node gains the `describes` entry, and a new node only where none owns the area. |
 | A comment a program reads                                                                                                      | Left, unless it can become a named constant with the same output.                                                                                                                                      |
 
-A docstring a script prints as its help becomes a module constant holding exactly the text the program reads, passed where `__doc__` was.
+A docstring a script prints as its help becomes a literal of the help text, passed where `__doc__` was.
 A Python function, method or class whose body was only its docstring keeps a valid body: `...` for a protocol, an abstract method or a stub, `pass` otherwise.
 
 ## What runs the check
