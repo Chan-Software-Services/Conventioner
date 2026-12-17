@@ -1061,17 +1061,15 @@ function swapSeats(withEmail: string): void {
   padding: var(--space-3) var(--space-4);
   background-color: var(--mm-white);
   border-radius: var(--radius-card);
-  border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);
 }
 
 .table-row--partial {
-  border-left-color: var(--mm-yellow);
+  background-color: var(--mm-tint-attention-light);
 }
 
 .table-row--empty {
-  border-left-color: var(--mm-yellow);
-  background-color: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
+  background-color: var(--mm-tint-attention);
 }
 
 .table-row-head {

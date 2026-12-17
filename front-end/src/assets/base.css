@@ -116,6 +116,8 @@
   --mm-chip-attention: #faefd8; /* rgba(228, 166, 41, 0.18) over white */
   --mm-chip-informational: #dfebef; /* rgba(26, 111, 139, 0.14) over white */
   --mm-chip-destructive: #f6e3e1; /* rgba(192, 57, 43, 0.14) over white */
+  --mm-tint-attention: #faefd8;
+  --mm-tint-attention-light: #fdf8ee;
 
   /* The floor a layout's floorplan is drawn on (T257): the hall's ground behind the image and the
      tables. --mm-black on it: 13.90. */

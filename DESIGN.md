@@ -39,6 +39,8 @@ colors:
   mm-chip-attention: "#faefd8" # rgba(228, 166, 41, 0.18) over white
   mm-chip-informational: "#dfebef" # rgba(26, 111, 139, 0.14) over white
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
+  mm-tint-attention: "#faefd8"
+  mm-tint-attention-light: "#fdf8ee"
   layout-floor: "#f4f2ee"
   layout-section-1-fill: "#f8e7c2" # gold; --mm-black on it: 12.73
   layout-section-1-edge: "#a97a1b" # on the floor: 3.42; on white: 3.83

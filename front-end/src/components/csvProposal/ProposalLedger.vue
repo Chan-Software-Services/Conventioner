@@ -5,7 +5,7 @@
  * The import's own ledger, in the file's order, so the organizer learns one screen: a row per
  * column - a grid's columns are one - saying what it becomes, under a band of what the file says
  * about the plan, and over a band of the essential questions no column answers. A row worth a
- * second look carries a yellow edge and the reason. Beside it, a rail sticks under the market's
+ * second look is tinted yellow and gives the reason. Beside it, a rail sticks under the market's
  * frame with the counts, the promise that nothing is written yet, and the way out.
  *
  * Every row can be corrected where it stands (S02): what the column becomes, and for a question of
@@ -663,15 +663,12 @@ function onSettle(kind: string, value: string, choice: string) {
   margin-top: var(--space-1);
 }
 
-/* Every first cell carries the edge, transparent unless the row is worth a check, so marking one
-   never shifts its text. */
-.ledger tbody td:first-child {
-  border-left: 3px solid transparent;
+.ledger tbody .checking td {
+  background-color: var(--mm-tint-attention-light);
 }
 
-/* More specific than the rule above, or the edge stays transparent. */
-.ledger tbody .checking td:first-child {
-  border-left-color: var(--mm-yellow);
+.ledger tbody .checking .dropped {
+  color: var(--mm-text-yellow-on-tint);
 }
 
 .out .header-text {

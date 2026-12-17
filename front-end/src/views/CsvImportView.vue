@@ -1841,7 +1841,6 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-yellow);
   background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   font-size: var(--text-xs);
   max-width: 42ch;
@@ -1907,7 +1906,6 @@ watch(marketId, () => {
 .rail-unasked {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-green);
   background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }

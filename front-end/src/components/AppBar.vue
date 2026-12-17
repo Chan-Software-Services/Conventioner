@@ -478,17 +478,6 @@ a.app-bar-sheet-row:focus-visible {
   font-weight: 600;
 }
 
-/* Over the row, not beside its words, so the mark moves nothing as the place changes. */
-.app-bar-sheet-row[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 3px;
-  background: var(--mm-green);
-}
-
 /* Not a control. A `title` is no use to a thumb, so a long address wraps, whole, and never cuts. */
 .app-bar-sheet-address:hover {
   background: var(--mm-white);
