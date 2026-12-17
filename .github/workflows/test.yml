@@ -138,10 +138,10 @@ jobs:
   # red job on a push to dev, or on the nightly run on dev's tip, is the alert, so an advisory
   # published on a day with no merge is seen that night. It reads no `suite` word, so a warm push
   # and a nightly run whose commit has a map run it too. It waits for real-data-and-workflows, which
-  # ends in under a minute, so a pull request's run into dev asks for 10 jobs in its first minute,
-  # not 12 (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards); that run asks for 18 in
-  # all, under the account's 20, with or without the wait. A trial commit skips it, as it skips
-  # test-map.
+  # ends in under a minute, so a pull request's run into dev keeps its first minute within the
+  # account's 20 jobs, with or without the wait
+  # (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards). A trial commit skips it, as it
+  # skips test-map.
   python-advisories:
     name: python-advisories
     needs: real-data-and-workflows
