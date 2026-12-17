@@ -130,7 +130,7 @@ def test_five_uses_of_one_reset_link_at_once_reset_once(account, mailed_links, r
         "/reset-password", json={"token": link, "new_password": passwords[i]}))
 
     assert sorted((answer.status_code, answer.get_json()["msg"]) for answer in answered) == [
-        (200, "Password reset successfully"), *[(400, "Invalid reset token")] * 4]
+        (200, "Password changed."), *[(400, "Invalid reset token")] * 4]
     [reset_to] = [password for password, answer in zip(passwords, answered)
                   if answer.status_code == 200]
     stored = UsersApi.users_collection.find_one({"email": ORGANIZER})
@@ -164,7 +164,7 @@ def test_five_uses_of_one_verification_link_at_once_verify_once(
     answered = race(5, lambda i: clients[i].post("/verify-email", json={"token": link}))
 
     assert sorted((answer.status_code, answer.get_json()["msg"]) for answer in answered) == [
-        (200, "Email verified successfully"), *[(400, "Invalid verification token")] * 4]
+        (200, "Email verified."), *[(400, "Invalid verification token")] * 4]
     stored = UsersApi.users_collection.find_one({"email": ORGANIZER})
     assert (stored["secrets"]["verify"]["state"], stored["email_verified"]) == (
         account_secrets.USED, True)
