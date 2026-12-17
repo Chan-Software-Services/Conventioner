@@ -216,8 +216,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--mm-text-muted);
 }
 

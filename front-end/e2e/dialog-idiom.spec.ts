@@ -962,7 +962,7 @@ test.describe("Every dialog's close stands on its title's line", () => {
 
   /*
    * The vendor drawer is not on `AppDialog`, and holds the same rule: its close on the name's first
-   * line, under the "Vendor details" eyebrow, and its glyph as far in as the name, at a desk.
+   * line, and its glyph as far in as the name, at a desk.
    */
   for (const size of [
     { width: 1440, height: 900 },

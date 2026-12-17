@@ -26,7 +26,7 @@ test('the drawer opens on the application, each tab a click away, the notes on e
   await vendors.clickVendor(0);
 
   // What a sighted reader reads and what a screen reader hears say the same words (T211).
-  await expect(page.getByTestId('vendors-detail-eyebrow')).toHaveText('Vendor details');
+  await expect(page.getByTestId('vendors-detail-eyebrow')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Close vendor details', exact: true }),
   ).toBeVisible();
@@ -86,7 +86,7 @@ test('the drawer reads the same from the review', async ({ authenticatedPage: pa
   await expect(all.rows).toHaveCount(1, { timeout: 15000 });
   await all.open('nadia@ember.test');
 
-  await expect(page.getByTestId('vendors-detail-eyebrow')).toHaveText('Vendor details');
+  await expect(page.getByTestId('vendors-detail-eyebrow')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Close vendor details', exact: true }),
   ).toBeVisible();

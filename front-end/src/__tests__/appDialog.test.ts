@@ -968,12 +968,9 @@ describe("the close's place is the title's line, in tokens (T422)", () => {
 
   it("the vendor drawer's close is placed on its name's line by the same tokens", () => {
     const drawer = read('components/VendorDrawer.vue');
-    expect(rule(drawer, '.detail-eyebrow')['line-height']).toBe('var(--leading)');
     expect(rule(drawer, '.detail-title')['line-height']).toBe('var(--leading)');
     const close = rule(drawer, '.detail-close');
-    expect(close.top).toBe(
-      'calc(var(--text-xs) * var(--leading) + var(--space-1) + var(--text-lg) * var(--leading) / 2)',
-    );
+    expect(close.top).toBe('calc(var(--text-lg) * var(--leading) / 2)');
     expect(close.transform).toBe('translateY(-50%)');
   });
 });

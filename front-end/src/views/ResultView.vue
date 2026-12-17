@@ -1113,9 +1113,7 @@ function swapSeats(withEmail: string): void {
 .half-slot-label {
   font-family: var(--font-display);
   font-size: var(--text-xs);
-  text-transform: uppercase;
   color: var(--mm-text-muted-on-beige);
-  letter-spacing: 0.6px;
 }
 
 /*

@@ -369,11 +369,11 @@ describe("the vendor drawer's head", () => {
       updatedAt: '2026-09-15T14:20:18+00:00',
     }) as unknown as Application;
 
-  /** The head's lines under the eyebrow, by test id: each vendor is approved, which its last says. */
+  /** The head's lines, by test id: each vendor is approved, which its last says. */
   const head = () =>
-    [...document.querySelectorAll('[data-testid="vendors-detail-head"] .detail-title-wrap > *')]
-      .slice(1)
-      .map((line) => [line.getAttribute('data-testid'), line.textContent?.trim()]);
+    [
+      ...document.querySelectorAll('[data-testid="vendors-detail-head"] .detail-title-wrap > *'),
+    ].map((line) => [line.getAttribute('data-testid'), line.textContent?.trim()]);
 
   async function openOn(email: string): Promise<VueWrapper> {
     const details = useVendorDetails(ref('market-1'), ref(MARKET));

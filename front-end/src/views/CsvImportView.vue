@@ -1722,8 +1722,6 @@ watch(marketId, () => {
 .ledger-table th {
   text-align: left;
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--mm-text-muted);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--mm-border);
