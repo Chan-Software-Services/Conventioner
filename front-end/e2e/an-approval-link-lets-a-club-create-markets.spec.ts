@@ -107,6 +107,7 @@ for (const size of PHONE_AND_DESK) {
           email,
           PASSWORD,
           async (page) => {
+            await page.goto('/markets');
             await expect(page.getByTestId('markets-only-approved')).toHaveText(
               'Only approved organizations create markets.',
             );

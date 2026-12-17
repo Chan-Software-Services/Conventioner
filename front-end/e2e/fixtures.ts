@@ -5,6 +5,7 @@ import { settle } from './helpers/settle';
 import { stack } from './helpers/stack';
 import { startMongoSession } from './helpers/mongo';
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
+import { signInFromSaved } from './helpers/savedSignIns';
 import { withTheTestMap } from './helpers/testMap';
 import {
   annotateANetworkChange,
@@ -82,6 +83,7 @@ async function expectAccessible(page: Page, state: string, { soft = false } = {}
 export const test = base.extend<
   {
     authenticatedPage: Page;
+    pageSignedInByTheForm: Page;
     expectAccessible: (state: string, options?: { soft?: boolean }) => Promise<void>;
   },
   { mongoSession: void }
@@ -107,7 +109,19 @@ export const test = base.extend<
       annotateANetworkChange(testInfo, lines);
     }
   },
+  /**
+   * The test's page, signed in as `TEST_USER` from the worker's saved sign-in (`helpers/savedSignIns.ts`),
+   * on `about:blank`: the test goes where it needs, Markets included.
+   */
   authenticatedPage: async ({ page }, use) => {
+    await signInFromSaved(page, TEST_USER);
+    await use(page);
+  },
+  /**
+   * The test's page signed in as `TEST_USER` through the form, landing on Markets with its three
+   * reads answered. For a test whose subject is signing in, signing out or a sign-in ending.
+   */
+  pageSignedInByTheForm: async ({ page }, use) => {
     await login(page, TEST_USER.email, TEST_USER.password);
     await use(page);
   },

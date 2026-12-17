@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { MarketsPage } from './pages/MarketsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import {
   expectLaidOut,
@@ -38,9 +39,9 @@ test.describe('Manage organization at 150 people', () => {
     authenticatedPage: page,
   }) => {
     const seededIds = new Set(seed.people.map((person) => person.id));
-    // Signing in lands on Markets, which makes the same organizations read; its list shows once that
-    // read has answered, so the profiler, started after it, counts the opening's reads alone.
-    await expect(page.getByTestId('markets-result-count')).toBeVisible();
+    // Markets makes the same organizations read; the profiler starts once its reads have answered
+    // and the API is quiet, so it counts the opening's reads alone.
+    await requestsWhile(page, {}, () => new MarketsPage(page).goto());
 
     let requests: string[] = [];
     const reads = await usersReadsWhile(async () => {
