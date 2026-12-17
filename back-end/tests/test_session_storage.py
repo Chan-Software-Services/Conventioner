@@ -32,7 +32,6 @@ from utils.session_storage import (
     SWEEP_ABOVE_FILES,
     SessionStorageNotConfiguredError,
     install_session_storage,
-    keeps_sessions_on_disk,
     session_backend,
 )
 
@@ -115,8 +114,6 @@ class TestInstallingIt:
         assert type(app.session_interface).__name__ == "CacheLibSessionInterface"
         assert isinstance(app.config["SESSION_CACHELIB"], FileSystemCache)
         assert (tmp_path / SESSION_FOLDER).is_dir()
-        # What sweeps expired session files asks this, so it has to say yes here.
-        assert keeps_sessions_on_disk(app)
 
     def test_the_cookie_only_store_installs_nothing(self, tmp_path, monkeypatch):
         """flask-session has no `null` backend: handing it one raises `ValueError` at import, which
@@ -133,7 +130,7 @@ class TestInstallingIt:
         assert app.session_interface is default_interface
         assert app.config["SESSION_TYPE"] == IN_COOKIE
         assert "SESSION_FILE_DIR" not in app.config
-        assert not keeps_sessions_on_disk(app)
+        assert "SESSION_CACHELIB" not in app.config
 
     def test_the_cookie_only_store_touches_no_disk(self, tmp_path, monkeypatch):
         """The failure this closes: `os.makedirs` on a read-only serverless filesystem, at import,

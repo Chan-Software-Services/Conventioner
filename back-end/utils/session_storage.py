@@ -151,15 +151,6 @@ def install_session_storage(app: Flask, backend: str) -> None:
     Session(app)
 
 
-def keeps_sessions_on_disk(app: Flask) -> bool:
-    """Whether this app's sessions are files in ``SESSION_FOLDER``: the one store that needs sweeping.
-
-    Asked of what was installed rather than of ``SESSION_TYPE``, which holds flask-session's name
-    for the backend (``cachelib``) and not this app's (``filesystem``).
-    """
-    return isinstance(app.config.get("SESSION_CACHELIB"), FileSystemCache)
-
-
 def start_a_fresh_session() -> None:
     """Empty this request's session and, on a store that keeps it, give it a new id: every sign-in
     starts here, so no session cookie issued before a sign-in by password or code carries the new

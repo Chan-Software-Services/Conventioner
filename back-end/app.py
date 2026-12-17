@@ -80,8 +80,6 @@ import market_deletion as MarketDeletion
 from tombstone import live
 from unique_indexes import UniqueIndexError
 import os
-import glob
-import time
 import logging
 
 from utils.captcha import (
@@ -129,10 +127,8 @@ from utils.request_body import json_object, string_field
 from utils.email_address import normalized_email
 from utils.session_storage import (
     ON_DISK,
-    SESSION_FOLDER,
     SessionStorageNotConfiguredError,
     install_session_storage,
-    keeps_sessions_on_disk,
     session_backend,
     start_a_fresh_session,
 )
@@ -2774,19 +2770,6 @@ def set_self_check_in(market_id: str) -> Response:
         market_id, json_object(required=False), authenticated_email())
     return jsonify(result), status_code
 
-
-# misc
-
-def cleanup_sessions() -> None:
-    """Clean up expired session files. Only runs for filesystem sessions."""
-    if keeps_sessions_on_disk(app):
-        now = time.time()
-        for session_file in glob.glob(os.path.join(SESSION_FOLDER, "*")):
-            if os.stat(session_file).st_mtime < now - UsersApi.SIGN_IN_LIFETIME.total_seconds():
-                os.remove(session_file)
-
-
-cleanup_sessions()
 
 # No `__main__` block: the back end starts with `flask run` (the Dockerfile, docs/STARTUP.md) or is
 # imported by Vercel's Python runtime, so the Werkzeug debugger runs only when asked for by name
