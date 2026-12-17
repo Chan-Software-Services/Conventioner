@@ -5,11 +5,13 @@ import { withUser } from './helpers/withUser';
 import { devices, type Page } from '@playwright/test';
 
 /**
+ * Why E2E: the session - a real cookie the server signs in, signs out and renews across a worker's tests.
+ *
  * The worker signs each account in through the form once per browser string and hands every later
  * test that saved sign-in, renewing it when a test ended it (T905, `helpers/savedSignIns.ts`).
  * What a spec can see of that is the session cookie a context holds, so these tests read it.
  *
- * The tests of the first two cases run in order by one worker and read each other's cookie, so a
+ * The tests of a case run in order by one worker and read each other's cookie, so a
  * run of this file is `npx playwright test <this file>`, never `--repeat-each`. It is not in
  * `SERIAL_SPECS`: it touches only its own account and the worker's own saved sign-in.
  */
@@ -58,19 +60,42 @@ test.describe('a sign-out in one test leaves the next signed in', () => {
   });
 });
 
-test("a phone's browser string gets a sign-in of its own", async ({
-  authenticatedPage: desk,
-  browser,
-}) => {
-  const deskCookie = await signedInOnMarkets(desk);
-  const phoneCookie = await withUser(
+test.describe("a phone's browser string gets a sign-in of its own", () => {
+  let deskCookie = '';
+  let phoneCookie = '';
+
+  test('the desk and the phone hold different sessions', async ({
+    authenticatedPage: desk,
     browser,
-    TEST_USER.email,
-    TEST_USER.password,
-    signedInOnMarkets,
-    devices['Pixel 7'],
-  );
-  expect(phoneCookie).not.toBe(deskCookie);
+  }) => {
+    deskCookie = await signedInOnMarkets(desk);
+    phoneCookie = await withUser(
+      browser,
+      TEST_USER.email,
+      TEST_USER.password,
+      signedInOnMarkets,
+      devices['Pixel 7'],
+    );
+    expect(phoneCookie).not.toBe(deskCookie);
+  });
+
+  // A key without the browser string still gives the two different cookies above, since the phone's
+  // form sign-in overwrites the desk's saved one; only a second round shows the saving was lost.
+  test('each keeps its own session when they alternate', async ({
+    authenticatedPage: desk,
+    browser,
+  }) => {
+    expect(deskCookie, 'the case before ran in this worker').not.toBe('');
+    expect(await signedInOnMarkets(desk)).toBe(deskCookie);
+    const phone = await withUser(
+      browser,
+      TEST_USER.email,
+      TEST_USER.password,
+      signedInOnMarkets,
+      devices['Pixel 7'],
+    );
+    expect(phone).toBe(phoneCookie);
+  });
 });
 
 test.describe('two people of one account at once share one sign-in', () => {

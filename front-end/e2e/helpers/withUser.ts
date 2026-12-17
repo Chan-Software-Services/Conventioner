@@ -10,7 +10,10 @@ import { signInFromSaved } from './savedSignIns';
  * (`helpers/savedSignIns.ts`), and starts on `about:blank`, so `body` goes where it needs.
  * `options` are the context's own, a phone's emulation say. When the sign-in or `body` throws, the
  * test gains what this page's browser said, if it said anything, as the fixture's page does (T263),
- * and the note that the host's network changed when the browser saw it (T284).
+ * and the note that the host's network changed when the browser saw it (T284). When the form
+ * sign-in behind a saved sign-in fails, the context it ran in attaches what its browser said,
+ * headed "the saved sign-in of <email>" (`helpers/savedSignIns.ts`), as it does for the fixture's
+ * `authenticatedPage`.
  */
 export async function withUser<T>(
   browser: Browser,
