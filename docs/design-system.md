@@ -132,7 +132,7 @@ Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Goo
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and the three font tokens of `base.css`.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
 The layout map's SVG text and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS.
 
 ### The scale
