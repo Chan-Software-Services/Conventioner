@@ -931,7 +931,7 @@
     "front-end/src/__tests__/choosingWhatLeadsTheCard.test.ts": 13,
     "front-end/src/__tests__/codeInput.test.ts": 6,
     "front-end/src/__tests__/columnChart.test.ts": 5,
-    "front-end/src/__tests__/contrast.test.ts": 135,
+    "front-end/src/__tests__/contrast.test.ts": 124,
     "front-end/src/__tests__/csvProposal.test.ts": 14,
     "front-end/src/__tests__/datesAndTiersShape.test.ts": 6,
     "front-end/src/__tests__/datesWithinReach.test.ts": 9,

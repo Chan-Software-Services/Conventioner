@@ -58,6 +58,8 @@
      2.15, so never put white on this. */
   --mm-yellow: #e4a629; /* --mm-black on it: 7.24 */
   --mm-beige: #e9e6e1; /* --mm-black on it: 12.49 */
+  --mm-gold-tint: #f7e4bf;
+  --mm-green-tint: #dfebe8;
 
   /* Destructive, and informational. Both desaturated, which is what lets them sit beside
      --mm-green; every saturated candidate (the Material reds, the two badge blues) looked
@@ -112,8 +114,8 @@
      ground wherever the chip sits (bug 43). The tints were translucent, so a chip measured on
      white took on the beige of the review card beneath it and fell below AA there. Each is
      asserted with its ink in `contrast.test.ts`. ---- */
-  --mm-chip-positive: #dfebe8; /* rgba(54, 130, 111, 0.16) over white */
-  --mm-chip-attention: #f7e4bf; /* rgba(228, 166, 41, 0.30) over white */
+  --mm-chip-positive: var(--mm-green-tint); /* rgba(54, 130, 111, 0.16) over white */
+  --mm-chip-attention: var(--mm-gold-tint); /* rgba(228, 166, 41, 0.30) over white */
   --mm-chip-informational: #dfebef; /* rgba(26, 111, 139, 0.14) over white */
   --mm-chip-destructive: #f6e3e1; /* rgba(192, 57, 43, 0.14) over white */
   --mm-tint-attention: #faefd8;
@@ -132,7 +134,7 @@
      hue until --mm-black reads past 7.5:1 on it, standing 1.5:1 or more from the tint;
      `contrast.test.ts` holds every pair to those floors. A section's style names its colour by
      its number here, so the order is stored data: add a ninth after these, never between. ---- */
-  --layout-section-1-fill: var(--mm-chip-attention); /* gold; --mm-black on it: 12.44 */
+  --layout-section-1-fill: var(--mm-gold-tint); /* gold; --mm-black on it: 12.44 */
   --layout-section-1-edge: #a97a1b; /* on the floor: 3.42; on white: 3.83 */
   --layout-section-1-out: #d1b270; /* --mm-black on it: 7.63; from the tint: 1.63 */
   --layout-section-2-fill: #dce9ee; /* blue; --mm-black on it: 12.53 */
@@ -141,7 +143,7 @@
   --layout-section-3-fill: #f3ddd8; /* terracotta; --mm-black on it: 11.95 */
   --layout-section-3-edge: #b0503f; /* on the floor: 4.62; on white: 5.17 */
   --layout-section-3-out: #daa99f; /* --mm-black on it: 7.52; from the tint: 1.59 */
-  --layout-section-4-fill: var(--mm-chip-positive); /* green; --mm-black on it: 12.72 */
+  --layout-section-4-fill: var(--mm-green-tint); /* green; --mm-black on it: 12.72 */
   --layout-section-4-edge: var(--mm-green); /* on the floor: 4.10; on white: 4.59 */
   --layout-section-4-out: #95bdb3; /* --mm-black on it: 7.56; from the tint: 1.68 */
   --layout-section-5-fill: #e6e0f3; /* violet; --mm-black on it: 12.08 */
