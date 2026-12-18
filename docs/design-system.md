@@ -113,12 +113,14 @@ None is left.
 
 ## Type
 
-Two families, and only two.
+Two families, and only two, and the browser's own monospace for a key or a code.
+Each is a token in `base.css`, and a rule names a family only through its token, never the face.
 
-| Role            | Family      | Notes                                            |
-| --------------- | ----------- | ------------------------------------------------ |
-| Headings        | `Merge One` | Deep descenders; never give it a tight line box. |
-| Everything else | `Outfit`    | The product's real UI face.                      |
+| Role            | Family      | Token            | Notes                                            |
+| --------------- | ----------- | ---------------- | ------------------------------------------------ |
+| Headings        | `Merge One` | `--font-display` | Deep descenders; never give it a tight line box. |
+| Everything else | `Outfit`    | `--font-ui`      | The product's real UI face.                      |
+| A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
 
@@ -130,7 +132,7 @@ Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Goo
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face only in the two `@font-face` rules of `main.css`.
 
 ### The scale
 
@@ -275,9 +277,9 @@ It is one written rule rather than a rearrangement per screen: the design langua
 - **Below `--card-grid-one-track` (900px) of room it is one track**, in the cards' own order. The break follows the room the grid has, not the window.
   The plan never reaches it on an organizer's screen: at the app's 1000px floor it has 920px of room and keeps two tracks.
 - **Cards are `--card-grid-gap` apart, and every card has the same inner gutter**, set by the card, never by what it holds.
-- **A column divider inside a card is one 1px `--mm-border` line**, on the plan's Tier, Location and Section Setup and its Pricing card, and on the Assignment tab's options and rules alike, so the two screens draw their tables the same way.
+- **A column divider inside a card is one 1px `--mm-border` line**, on the plan's Tier, Location and Section setup and its Pricing card, and on the Assignment tab's options and rules alike, so the two screens draw their tables the same way.
 
-On the plan, Market Dates, Section Setup and Pricing are wide (Section Setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier Setup sits beside Location Setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
+On the plan, Market dates, Section setup and Pricing are wide (Section setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier setup sits beside Location setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
 Two other rules were prototyped and rejected: two columns by purpose truncated the tier select at 1280, and packing cards by content width changed the screen's shape with the window.
 
 **A market screen's frame stays put** (E21/F04, from the-market-frame ticket 01).
@@ -307,7 +309,7 @@ On a rail narrower than both addresses at that floor beside More… (under 45rem
 On a phone nothing gives way: the spine scrolls sideways, the addresses are not on the rail but rows of More…, each its page as a link beside Copy, each action wraps onto the next row only where it does not fit, and the next step's link is a 44px line of its own ([the phase rail](implementation/modules/phase-rail.md#sharp-edges), T142).
 
 **Columns are sized by need, not by count.**
-Three equal tracks (`repeat(3, minmax(0, 1fr))`) made the Tier select 65px wide and unable to display any of the three values it offers, while giving Location Setup 1.7x what it needs.
+Three equal tracks (`repeat(3, minmax(0, 1fr))`) made the Tier select 65px wide and unable to display any of the three values it offers, while giving Location setup 1.7x what it needs.
 The assignment tab's `.plan-row--asymmetric` is `3fr 2fr` for the same reason.
 
 **A section that lists what happened unfolds in place; a section that changes something opens a dialog** (T263).
@@ -369,11 +371,23 @@ A line saying why something was not done, a save the server refused or a check t
 The roles are told apart by name rather than by a sidecar map, which could disagree with the CSS, or a lint rule, which would have to infer which ground each usage sits on.
 So a colour used both ways is two tokens: the old `--mm-grey` (alpha 0.25) is `--mm-border` for lines and `--mm-text-muted` (alpha 0.63, 4.63:1 on white) for secondary text.
 The contract says which values are text and holds those to AA; it does not raise every value, and a border keeps its 0.25.
-Two more paint no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edge of what floats over the public map, its sheet, its pills, its bubble and its vendor panel's rules, a line as `--mm-border` is; and `--mm-paper` (`#fbfaf8`) is the near-white paper under the public map's backdrop, so it needs no contrast pair.
+One more paints no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edge of what floats over the public map, its sheet, its pills, its bubble and its vendor panel's rules, a line as `--mm-border` is.
 
 **Ink on light and ink on dark are separate families** (`--mm-text-muted` and `--mm-text-muted-on-dark`), because contrast belongs to a pair: one muted grey cannot serve white and the near-black bar both, and two families make white text on a white page unwritable.
 Where the beige card needs a darker ink than white does, that is a token of its own (`--mm-text-muted-on-beige`).
-It also serves the Assignments page's muted text inside a table row, which can sit on an empty table's yellow ground (`--mm-yellow` at 0.18 over white, `.table-row--empty`) or a hovered seat's beige: there `--mm-text-muted` reads 4.38 and 4.23, and `--mm-text-muted-on-beige` 5.42 and 5.19, and the import's value fixes' row counts on their red ground, `--mm-chip-destructive`, 4.24 and 5.21, so a change to the yellow, the beige, that ground or the token is measured on those grounds too.
+It also serves the Assignments page's muted text inside a table row, which can sit on an empty table's yellow ground (`--mm-tint-attention`, `.table-row--empty`) or a hovered seat's beige: there `--mm-text-muted` reads 4.38 and 4.23, and `--mm-text-muted-on-beige` 5.42 and 5.19, and the import's value fixes' row counts on their red ground, `--mm-chip-destructive`, 4.24 and 5.21, so a change to the yellow, the beige, that ground or the token is measured on those grounds too.
+
+**A row or card that needs attention is tinted yellow, never edged** (T936).
+Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
+The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
+Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
+`contrast.test.ts` holds each of these.
+
+**A note stands on a faint green ground, never beside a rule** (T936).
+`.note` takes `--mm-tint-note` (`#eff5f3`, `--mm-green` at 8% over white), opaque so it reads the same on a white page and on a beige card, with no radius, as the import's tinted callouts take none.
+A table-share notice stands on `--mm-tint-attention-light` instead, over the note's green.
+The inks on it are `--mm-black` (14.08), `--mm-text-link` (5.16) and `--mm-text-muted-on-beige` (5.51); `--mm-text-muted` is 4.43 there, so the approval link's two muted notes take `--mm-text-muted-on-beige`.
+`contrast.test.ts` holds each of these.
 
 **Fills carry the reciprocal check**: each fill declares the ink it is legible under, white on `--mm-green`, `--mm-red` and `--mm-blue`, `--mm-black` on `--mm-yellow` and `--mm-beige`.
 That check is what made the brand green darker rather than leaving each button to a judgement call.
@@ -478,7 +492,7 @@ A free table's dashed edge is the grey of a table in no section, 4.03 on the flo
 - the legend under the map is one line of swatches, each 24 by 14px drawn in its tone in the open location's first section's colours, with the page's word for it at `--text-sm`; on Attendance, "Checked in", "Checked out" and "Not checked in" in that order at every time of day, whether or not the day has a vendor in each, and "No vendor" only on a day the open location's map draws a free table or half, and a no-table zone has no item; a day map that fills its box draws none, and its caller's legend stands in its slot: the public map's is a pill naming each section of the open hall in its colours and "Free table" on a day the hall has one, each with a 14px swatch at `--text-xs` (T465);
 - the zoom stands on the map's bottom-right corner, as the editor's does: Zoom out, Zoom in and Fit as compact secondary buttons on a white card with the card's shadow; each press zooms by half again or a third less about the map's middle, Ctrl and the wheel zoom about the pointer at a desk, a mouse drag pans once zoomed, a plain wheel scrolls the page, and a phone pinches and drags; in a box narrower than 30rem the zoom stands under the map at the legend's end instead, with no card, so it covers none of a phone's small map, and the phone keeps the buttons as the one-finger way to zoom a pinch needs beside it (WCAG 2.5.1); a day map that fills its box, the public map's (T465), draws the zoom as a floating white pill with `--shadow-float` and borderless buttons over the map's bottom-right corner, its caller's legend pill over the bottom-left, and in a box narrower than 30rem both pills in one row under the map;
 - two locations or more are switched by a row of filter toggles above the map, the open one pressed, unless its caller draws the choice: the public map's hall select, for a map that fills its box, and Attendance's location select in its toolbar (T466);
-- a location's tables and its floorplan appear together (T501): while the floorplan loads the map draws the floor alone at its own size, so nothing moves when they come, for at most two seconds, then the tables on the floor until the image joins them, and with "Show the floorplan" unticked the tables at once, with nothing said; on Attendance a line under the map says "Loading the floorplan..." then, or "The floorplan could not be loaded. The tables are drawn without it.", at `--text-sm` in `--mm-black`, and the public map says nothing;
+- a location's tables and its floorplan appear together (T501): while the floorplan loads the map draws the floor alone at its own size, so nothing moves when they come, for at most two seconds, then the tables on the floor until the image joins them, and with "Show the floorplan" unticked the tables at once, with nothing said; on Attendance a line under the map says "Loading the floorplan…" then, or "The floorplan could not be loaded. The tables are drawn without it.", at `--text-sm` in `--mm-black`, and the public map says nothing;
 - on Attendance the floorplan is drawn as on the layout page, in grey and at half strength unless the person unticks them, and under the legend stand the layout page's three ticks, "Show the floorplan", "Greyscale" and "Faded", one wrapping line of the app's checkbox and its words at `--text-sm`, `--space-4` apart and drawn `--space-2` up toward the legend, each label a `--target-min` target (44px on a phone), Greyscale and Faded disabled while the floorplan is hidden, shown only where the open location has a floorplan;
 - on the public map the floorplan is the original, in its own colours and at full strength, with no control over it: a visitor sees the venue as the organizer drew it.
 
@@ -716,7 +730,6 @@ A pill made for one line ran its words into its rounded ends when an address wra
 
 **A button or a menu item names its action in sentence case**, as a chip names its status (T181): the phase rail's moves ("Open applications", "Begin assignment", "Publish market"), its More… menu ("Reopen for editing", "Archive market"), "Publish results", and the titles and buttons of the confirmations they open.
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
-A few older buttons still read in Title Case, to be changed rather than copied: the Form tab's "Save Form".
 
 **A row's destructive action is quiet; the confirmation's is filled** (E38/F15/S01).
 `.btn--secondary.btn--destructive` is the destructive intent at the secondary weight: red ink (`--mm-red`, 5.44:1 on white) on the secondary button's white and border, at 400, not a fourth intent.
@@ -746,7 +759,7 @@ A button the green would not show on, on a fill it is under 3:1 with or over a g
 On a dark ground, the vendor drawer's and the save dialog's close, it is the plain green, 3.39:1 on `--mm-black`.
 A text button, with no fill, no border and no padding, would have it lie over its words, so it sets `--focus-border-offset` to the border's width in its own rule, and the border runs 2px clear around its words: a vendor's name, a seat's Change, a history entry's toggle, Payments' sorts, the first of a form's steps, which starts at its header's edge.
 A text button whose border would cross what lies around it takes room inside its edge instead, given back so the words stay put: Show on sign-in and the password reset, inside its field, by that much of the field's own padding, so its box stays inside the field's padding and the input keeps its width.
-A market card draws it for its name, whose own box is only the name, and lifts under the pointer alone, since focus moves nothing.
+A market card draws it for its name, whose own box is only the name.
 A button that is a shape of an SVG drawing, as a table of [a layout's map](#the-section-palette) is, draws the border itself (T257): a browser reads an outline's width there in the drawing's own units, a fraction of a pixel on a map in millimetres, so the table draws a shape over its own edge, turned with it, 2px on the screen at any zoom and never past the edge, in the deep green, since the edge it lies over is a section's colour, which the plain green shows on only by chance.
 
 **A soft halo on every other control**, Daniel's choice on the same walk (E38/F01/S01): `--focus-halo`, a white 2px gap then a translucent green glow, in `base.css`.
@@ -808,6 +821,7 @@ It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` 
 
 **It is generated, and never edited by hand.**
 [`front-end/scripts/design-md.ts`](../front-end/scripts/design-md.ts) writes it from `base.css` and `primitives.css`, and reads `main.css` only to check that each family it names is a face the app loads.
+A family a rule asks for through `var(--font-ui)`, `var(--font-display)` or `var(--font-code)` is read as the first family its token holds, so the typography levels still say "Outfit" and "Merge One".
 Its words, the sections' lines, the Do's and Don'ts, the component groups and their entries' selectors, live in [`front-end/scripts/design-md-content.ts`](../front-end/scripts/design-md-content.ts), and the generator writes only the headings, the table heads, the line that opens each query's rows and the two comments that are its own; the test holds the counts and ranges they state of the radii, shadows, type sizes, section colours, spacing scale and phone tokens to `base.css`.
 `npm run design-md` in `front-end/` rewrites the file; run it after changing either sheet or the words, and commit the file with them.
 `npm run design-md:check` renders it again and fails when the committed file differs by a byte, naming the first line that differs and the command to run, and lints the committed file with the linter of `@google/design.md`, pinned exactly in `front-end/package.json`, since the format is alpha and its rules change between versions.
@@ -851,7 +865,7 @@ A convention nothing enforces is how the product got here. Six checks, the first
    On each screen it also fails a disabled control drawn as a box that draws no line ([one disabled state](#the-primitive-layer)).
    The measures are in [`e2e/helpers/contrastSweep.ts`](../front-end/e2e/helpers/contrastSweep.ts), and [`e2e/contrast-measure.spec.ts`](../front-end/e2e/contrast-measure.spec.ts) shows them fixture pages, each defect they are meant to catch and its quiet twin.
    `contrast.test.ts` asserts tokens, not usages, and that gap has been occupied: a token exempt from the contract because it never carries text (`--mm-border`) was used as a button fill under white text at 1.74:1.
-   The form tab's "Loading the application form...", whose `--mm-text-muted` was 4.23:1 on its beige and shows only while the form's read is in flight, has its ink held by the sweep in [`e2e/choices-at-scale.spec.ts`](../front-end/e2e/choices-at-scale.spec.ts), which holds the form's read open, not by `contrast.test.ts`, which asserts tokens, not usages (T315).
+   The form tab's "Loading the application form…", whose `--mm-text-muted` was 4.23:1 on its beige and shows only while the form's read is in flight, has its ink held by the sweep in [`e2e/choices-at-scale.spec.ts`](../front-end/e2e/choices-at-scale.spec.ts), which holds the form's read open, not by `contrast.test.ts`, which asserts tokens, not usages (T315).
 4. **An accessibility sweep**, the screen sweeps' accessibility check, runs axe (`@axe-core/playwright`) over the same states and fails on any WCAG 2.0, 2.1 or 2.2 A or AA violation it can see, naming each one's rule, impact and target.
    Its configuration is the `expectAccessible` fixture in `e2e/fixtures.ts`, which also holds the app to exactly one `main` landmark; axe's `color-contrast` rule is off there, since the contrast sweep owns contrast and one defect should fail one check.
    It landed with what it found fixed (T75): an empty `<html lang>`, no `main` landmark, a market row that was a `role="button"` around its own Manage button, a calendar marked as an ARIA grid with no rows, an unnamed close button on the navigation drawer, and buttons whose `aria-label` replaced the words on them ([every control is named](implementation/conventions/every-control-is-named.md#the-rules)).

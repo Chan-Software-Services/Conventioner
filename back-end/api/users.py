@@ -275,7 +275,7 @@ def get_user(email):
     return None
 
 
-SIGNED_UP = "User registered successfully. Please check your email to verify your account."
+SIGNED_UP = "Account created. Check your email to verify your account."
 SIGN_UP_SEND_FAILED = ("Registration failed: Unable to send verification email. Please check your "
                        "email configuration or contact support.")
 
@@ -428,7 +428,7 @@ def verify_email():
     if already:
         return jsonify({"msg": ALREADY_VERIFIED}), 400
 
-    return jsonify({"msg": "Email verified successfully"}), 200
+    return jsonify({"msg": "Email verified."}), 200
 
 
 def resend_verification_email():
@@ -531,7 +531,7 @@ def reset_password(bcrypt):
     organizer_sessions.end_all(account_id)
     ConnectedApps.end_all(account_id)
 
-    return jsonify({"msg": "Password reset successfully"}), 200
+    return jsonify({"msg": "Password changed."}), 200
 
 
 def request_otp():

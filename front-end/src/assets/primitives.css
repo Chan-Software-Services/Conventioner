@@ -631,7 +631,7 @@ summary:focus-visible,
  * - Below `--card-grid-one-track` of room it is one track, in the cards' own order.
  *
  * The screen of cards declared nothing before this, which is why every plan card had a row to itself
- * and Tier Setup stretched one short name across 1,330px. The one-track break is written into the
+ * and Tier setup stretched one short name across 1,330px. The one-track break is written into the
  * track size rather than a media query, so it follows the room the grid has, not the window: each
  * track is at least half of `--card-grid-one-track`, so two only fit where that much room exists.
  */
@@ -664,13 +664,13 @@ summary:focus-visible,
 
 /*
  * A fact the page states about itself, quietly (E22): the rules are settled, the assignment is out
- * of date, there is no assignment yet. Not an error and not a control - a rule down its edge and
+ * of date, there is no assignment yet. Not an error and not a control - a faint green ground and
  * body type - so it reads the same wherever the product says such a thing.
  */
 .note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-left: var(--space-hairline) solid var(--mm-green);
+  background: var(--mm-tint-note);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }

@@ -22,7 +22,7 @@ const OUTSIDER = {
  *
  * `.markets-view` is on the page from first render, and the card list only exists once the
  * fetch resolves, so waiting on the view alone would let a `not.toBeVisible()` pass against a
- * DOM that is still showing "Loading markets...". Waiting for the loading state to clear -
+ * DOM that is still showing "Loading markets…". Waiting for the loading state to clear -
  * and asserting the fetch did not error - is what makes the negative assertions mean anything.
  */
 async function gotoMarketsLoaded(page: Page): Promise<void> {

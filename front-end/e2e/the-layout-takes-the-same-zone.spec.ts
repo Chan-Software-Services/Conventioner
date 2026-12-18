@@ -6,7 +6,7 @@ import { LayoutPage } from './pages/LayoutPage';
 import { LAYOUT_FLOORPLAN_PATH, seedLayout, type SeededLayout } from './helpers/seeds';
 
 /**
- * A location's layout begins with its floorplan (T257 ticket 02): opened from Section Setup, the
+ * A location's layout begins with its floorplan (T257 ticket 02): opened from Section setup, the
  * venue's plan is taken on the app's one drop zone (T205, F11 of the 2026-11-02 walk), as the
  * import and the start from a Google Form do, held to the upload's limits, and its scale set by a
  * line drawn over it. Every step here is a person's: a click, a file chosen or dropped, a drag.
@@ -73,7 +73,7 @@ test.describe("A location's floorplan", () => {
     seeded = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   });
 
-  test('Section Setup lays out each named location, and the layout opens on its drop zone', async ({
+  test('Section setup lays out each named location, and the layout opens on its drop zone', async ({
     authenticatedPage: page,
   }) => {
     await page.goto(`/markets/${seeded.marketId}/setup`);

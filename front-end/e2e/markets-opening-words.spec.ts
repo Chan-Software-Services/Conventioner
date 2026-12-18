@@ -273,7 +273,7 @@ for (const size of WINDOWS) {
       });
       await page.goto('/markets');
 
-      await expect(page.getByText('Loading markets...')).toBeVisible();
+      await expect(page.getByText('Loading markets…')).toBeVisible();
       await expect(line(page), 'it waits for the held answer').toHaveCount(0);
       await expect(note(page)).toHaveCount(0);
       const headerBefore = await page.getByTestId('markets-create-button').boundingBox();

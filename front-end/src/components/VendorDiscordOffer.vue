@@ -297,7 +297,7 @@ async function decline(match: DiscordPossibleMatch): Promise<void> {
 }
 
 .discord-confirm-grid dt {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xs);
   opacity: 0.75;
   padding-top: var(--space-hairline);

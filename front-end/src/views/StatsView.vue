@@ -440,7 +440,7 @@ const NOBODY: Record<string, string> = {
 }
 
 .stats-tile-figure {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 400;
   line-height: 1.1;
@@ -476,7 +476,7 @@ const NOBODY: Record<string, string> = {
 
 .stats-title {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 400;
 }
@@ -582,7 +582,7 @@ const NOBODY: Record<string, string> = {
 
 .stats-money-figure dd {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }

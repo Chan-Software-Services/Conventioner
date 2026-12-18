@@ -32,7 +32,7 @@ PASSWORD = "fixture-password-1"
 LINK = "fixture-planted-verification-link"
 
 SIGNED_UP = (201, {
-    "msg": "User registered successfully. Please check your email to verify your account."})
+    "msg": "Account created. Check your email to verify your account."})
 SEND_FAILED = (500, {
     "msg": "Registration failed: Unable to send verification email. Please check your email "
            "configuration or contact support.",
@@ -108,7 +108,7 @@ class TestSigningUp:
         assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
         assert _answer(_post(client, "/verify-email", {"token": link})) == (
-            200, {"msg": "Email verified successfully"})
+            200, {"msg": "Email verified."})
         assert _account(users, NEW_EMAIL)["email_verified"] is True
 
     def test_a_failed_send_leaves_no_account(self, client, users, outbox, clock):
@@ -199,7 +199,7 @@ class TestFollowingTheLink:
         first = _post(client, "/verify-email", {"token": LINK})
         again = _post(client, "/verify-email", {"token": LINK})
 
-        assert _answer(first) == (200, {"msg": "Email verified successfully"})
+        assert _answer(first) == (200, {"msg": "Email verified."})
         assert _answer(again) == INVALID
         account = _account(planted, UNVERIFIED_EMAIL)
         assert account["email_verified"] is True

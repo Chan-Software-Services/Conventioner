@@ -303,8 +303,7 @@ const submitRegister = () => {
       done: (response) => {
         if (response.status !== 201) return;
         registerSuccessMessage.value =
-          response.data.msg ||
-          'Registration successful! Please check your email to verify your account.';
+          response.data.msg || 'Account created. Check your email to verify your account.';
         // Clear form
         registerEmail.value = '';
         registerPassword.value = '';

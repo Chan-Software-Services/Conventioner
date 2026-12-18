@@ -7,7 +7,7 @@
  * data, which the drawing follows. Undo holds the last 200 steps, crosses saves, and is itself a
  * change that saves.
  *
- * A table whose section is no longer one of the location's (removed on Section Setup, or moved to
+ * A table whose section is no longer one of the location's (removed on Section setup, or moved to
  * another location) is read as in no section, and the next change stores it so: without its
  * section and its number.
  *

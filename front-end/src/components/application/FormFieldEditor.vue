@@ -194,7 +194,7 @@ function updateOption(idx: number, value: string) {
         :value="local.label"
         @input="updateLabel(($event.target as HTMLInputElement).value)"
         :disabled="readonly"
-        placeholder="e.g. Business Name"
+        placeholder="e.g. Business name"
         data-testid="form-field-label-input"
       />
     </div>

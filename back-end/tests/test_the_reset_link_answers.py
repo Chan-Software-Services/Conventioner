@@ -94,6 +94,6 @@ class TestResetting:
         first = _post(client, "/reset-password", {"token": LINK, "new_password": NEW_PASSWORD})
         again = _post(client, "/reset-password", {"token": LINK, "new_password": NEW_PASSWORD})
 
-        assert _answer(first) == (200, {"msg": "Password reset successfully"})
+        assert _answer(first) == (200, {"msg": "Password changed."})
         assert _answer(again) == (400, {"msg": "Invalid reset token"})
         assert stored_link(_account(planted))["state"] == "used"

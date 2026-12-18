@@ -394,7 +394,7 @@ async function save(): Promise<void> {
 
 .update-info-heading {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--mm-black);
 }

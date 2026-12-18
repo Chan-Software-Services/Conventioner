@@ -11,7 +11,7 @@
  * questions offer. What it cannot own arrives as props - the market it belongs to, and the PLAN,
  * because while the form is editable the essential offering follows the organizer's local plan.
  * One thing Market Setup needs back is emitted rather than reached for: whether the questions hold
- * changes not yet saved, which stops a phase move until Save Form (T271).
+ * changes not yet saved, which stops a phase move until Save form (T271).
  *
  * Unsaved questions ask before they are dropped: a tab, a link or Back opens "Leave without
  * saving?", and a reload or closing the tab is asked by the browser (`utils/useUnsavedWork.ts`).
@@ -66,7 +66,7 @@ const applicationForm = ref<ApplicationForm | null>(null);
 /**
  * The form as the server last handed it, apart from the working copy (T271). Its fields are what
  * "unsaved" is measured against, and it is what "Ask this" sends, so a question still being written
- * never rides along on a toggle, past Save Form's checks.
+ * never rides along on a toggle, past Save form's checks.
  */
 const storedForm = ref<ApplicationForm | null>(null);
 const storedFields = ref('[]');
@@ -214,10 +214,10 @@ const formIncompleteHint = computed(() => applicationFormHint(applicationForm.va
 const formValidationError = computed(() => applicationFormError(applicationForm.value));
 
 /**
- * Every write of the form, the essentials' "Ask this" and Save Form alike, goes through one autosave
+ * Every write of the form, the essentials' "Ask this" and Save form alike, goes through one autosave
  * with no pause (T420): one whole-form `PUT` out at a time, each carrying the revision the last one
- * answered. They used to be two writes of their own, and only Save Form was refused while a save was
- * out, so two quick ticks, or a tick while Save Form was out, put two `PUT`s out at the same
+ * answered. They used to be two writes of their own, and only Save form was refused while a save was
+ * out, so two quick ticks, or a tick while Save form was out, put two `PUT`s out at the same
  * revision; the server refused the second as "the market changed", and the tab read the form again
  * over the questions not yet saved. A tick made while a save is out shows at once and is sent when
  * that save answers. The tab has no Retry, so a save that does not land, refused or failed on the
@@ -251,7 +251,7 @@ const canSaveForm = computed(
     formSaveStatus.value !== 'saving',
 );
 
-/** Save Form was pressed since the last save went, so the next one carries the questions. */
+/** Save form was pressed since the last save went, so the next one carries the questions. */
 let questionsWanted = false;
 /** Every tick of "Ask this", so an answer knows whether one came after its save went. */
 let ticks = 0;
@@ -264,9 +264,9 @@ function savedForm(form: ApplicationForm) {
 }
 
 /**
- * Send the form as it stands: the working copy when Save Form was pressed since the last save
+ * Send the form as it stands: the working copy when Save form was pressed since the last save
  * went, else the form as stored with the working copy's "Ask this" choices, so a question still
- * being written never rides along on a tick, past Save Form's checks (T271). Its answer becomes the
+ * being written never rides along on a tick, past Save form's checks (T271). Its answer becomes the
  * stored form, and its revision the next save's, before the next save goes.
  */
 async function sendForm() {
@@ -292,7 +292,7 @@ async function sendForm() {
   formRevision.value = response.data?.formRevision ?? formRevision.value;
   const now = applicationForm.value;
   adoptApplicationForm(stored);
-  // Save Form's answer is the working copy whole; a tick's is only its choices, so unsaved
+  // Save form's answer is the working copy whole; a tick's is only its choices, so unsaved
   // questions stay unsaved and unsent. A tick made after this save went keeps its own choice,
   // while the form may still change, for the save behind it.
   const kept = ticks !== ticksAtSend && formEditable.value ? now?.unaskedEssentials : undefined;
@@ -398,7 +398,7 @@ const waitsOnThis = computed(() =>
 );
 /**
  * Judged against the form and plan as the market read serves them, as the guard judges them, never
- * the tab's working copy: a mark on a question not yet saved decides nothing until Save Form.
+ * the tab's working copy: a mark on a question not yet saved decides nothing until Save form.
  */
 const highlightsUndecided = computed(
   () =>
@@ -434,7 +434,7 @@ const noRejectionsChosen = computed(
 /**
  * The tab is a sequence of steps, each with the whole width (E33/F01/S01). The builder and the
  * preview sat side by side and crowded each other. The form is this tab's working copy, so moving
- * between steps never loses an unsaved edit; only Save Form writes it.
+ * between steps never loses an unsaved edit; only Save form writes it.
  */
 /**
  * On a Google Form market nobody fills the form in: it has no preview step, and nothing on its tab
@@ -496,7 +496,7 @@ function moveTo(id: FormStepId) {
 const lockHere = computed(() =>
   step.value === 'review' ? null : (market.value?.applicationFormLockReason ?? null),
 );
-/** Save Form belongs to the organizer's questions, and to the preview they check them in. */
+/** Save form belongs to the organizer's questions, and to the preview they check them in. */
 const savesHere = computed(() => step.value === 'questions' || step.value === 'preview');
 
 onMounted(() => {
@@ -555,7 +555,7 @@ watch(formLocked, (locked, wasLocked) => {
             class="form-loading-banner"
             data-testid="form-builder-loading"
           >
-            Loading the application form...
+            Loading the application form…
           </div>
 
           <template v-if="step === 'essentials'">
@@ -685,7 +685,7 @@ watch(formLocked, (locked, wasLocked) => {
               @click="saveApplicationForm()"
               data-testid="form-builder-save-button"
             >
-              {{ formSaveStatus === 'saving' ? 'Saving...' : 'Save Form' }}
+              {{ formSaveStatus === 'saving' ? 'Saving…' : 'Save form' }}
             </button>
             <span
               v-if="formSaveStatus === 'saved'"
@@ -701,14 +701,14 @@ watch(formLocked, (locked, wasLocked) => {
             >
               {{ formErrorMessage }}
             </span>
-            <!-- Save Form says it on its own steps; a tick's save out says it here, or the row
+            <!-- Save form says it on its own steps; a tick's save out says it here, or the row
                  stood empty under its rule. -->
             <span
               v-else-if="formSaveStatus === 'saving' && !savesHere"
               class="save-status hint"
               data-testid="form-builder-saving"
             >
-              Saving...
+              Saving…
             </span>
             <span
               v-else-if="savesHere && formValidationError"

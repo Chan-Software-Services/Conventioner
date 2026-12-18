@@ -87,7 +87,7 @@ test.describe('Every organizer screen sizes itself the same way', () => {
 
     /*
      * Both workspace surfaces, because the invariant is about every screen and because the plan
-     * alone stopped being a sufficient sample: it lost Assignment Priority and Assignment Options
+     * alone stopped being a sufficient sample: it lost Assignment priority and Assignment options
      * to the assignment surface (E18/F02/S04), so on a small market it now fits the window.
      *
      * `boxed` is the invariant - no screen may hide its content in a nested scroller.
@@ -165,8 +165,8 @@ test.describe('Every organizer screen sizes itself the same way', () => {
   test('no control on the plan is narrower than its own longest value', async ({
     authenticatedPage: page,
   }) => {
-    // Equal thirds gave Section Setup - four columns and a delete control - the same width as
-    // Location Setup, which needs one. That is the sole cause of the Tier select rendering 65px
+    // Equal thirds gave Section setup - four columns and a delete control - the same width as
+    // Location setup, which needs one. That is the sole cause of the Tier select rendering 65px
     // wide with 34px of text room, so every tier read "Pr...", "St...", "Co...".
     await page.setViewportSize({ width: 1920, height: 1080 });
     await openTheSeededMarket(page);

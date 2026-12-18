@@ -107,7 +107,7 @@ Its words stand at the bar's own 16px inset, on the logo's left edge, at a desk 
 
 **The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `--mm-scrim` (`rgba(0, 0, 0, 0.5)`) scrim that fills the window below the bar.
 It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
-The current row is `--mm-green`, semibold, with a 3px bar at its left edge, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+The current row is `--mm-green`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
 Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../../design-system.md#the-primitive-layer) that shades the edge with more beyond it.
 

@@ -235,11 +235,11 @@ class EveryTierHasTablesGuard:
 
     A market with no section of tables whose layouts hold tables is told its tables need a section
     (T422): the fix is the layout of the plan's first section on a layout holding tables, else
-    Section Setup, where their location's sections are added; only a market with no table on a
+    Section setup, where their location's sections are added; only a market with no table on a
     layout started in Draft is told it has none.
 
     A layout that follows the plan is no laid-out location here: it takes its sections'
-    counts from Section Setup, so on a market back in Draft its tiers are sent there (T422, D46).
+    counts from Section setup, so on a market back in Draft its tiers are sent there (T422, D46).
     """
 
     id: str = "every_tier_has_tables"
@@ -259,7 +259,7 @@ class EveryTierHasTablesGuard:
         sections = [s for s in planned if s.count > 0]
         if not sections:
             # Tables laid out with none in a section are not "no tables" (T422): what they lack is
-            # a section, on the layout that holds them when it has one, else on Section Setup.
+            # a section, on the layout that holds them when it has one, else on Section setup.
             holding = {floorplan.location_id for floorplan in floorplans if floorplan.tables}
             if holding:
                 beside = [s for s in on_a_layout if s.location.id in holding]
@@ -275,7 +275,7 @@ class EveryTierHasTablesGuard:
                     resolution_action="change-setup",
                     message=(
                         "This market's tables are in no section yet. Add sections on Market "
-                        "Setup's Section Setup, then put the tables in them on the layout."
+                        "Setup's Section setup card, then put the tables in them on the layout."
                     ),
                 )
             if on_a_layout:
@@ -343,7 +343,7 @@ class LayoutTablesHaveSectionsGuard:
     """Every table of a layout is in a section.
 
     A laid-out location's sections count the layout's tables in them, so a table in no section (of
-    none, or of a section removed on Section Setup) is a table of the hall no vendor can be given.
+    none, or of a section removed on Section setup) is a table of the hall no vendor can be given.
     A table's section settles on leaving draft with the rest of the setup, so this is the last
     moment it can be put in one or removed (T257). One line names the first layout that has any,
     and its fix leads to that location's layout.

@@ -127,7 +127,7 @@ afterEach(() => {
 });
 
 describe('the rows', () => {
-  it('do not wear the global note primitive on their captions, a rule down each line', async () => {
+  it('do not wear the global note primitive on their captions, a ground behind each line', async () => {
     const page = await openDialog(HELD);
 
     expect(page.findAll('.note')).toHaveLength(0);

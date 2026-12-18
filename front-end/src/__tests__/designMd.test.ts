@@ -1173,3 +1173,40 @@ describe('the check', () => {
     });
   });
 });
+
+describe('a family named through a font token', () => {
+  const TOKENS_BASE = BASE.replace(
+    '  --text-xs: 12px; /* captions */',
+    "  --font-ui: Outfit, -apple-system, sans-serif;\n  --font-display: 'Merge One', sans-serif;\n  --font-code: monospace;\n  --text-xs: 12px; /* captions */",
+  ).replace(
+    /body \{\n {2}font-family:\n(?: {4}.*\n)+ {2}.*;\n\}/,
+    'body {\n  font-family: var(--font-ui);\n}',
+  );
+  const TOKENS_PRIMITIVES = COMPONENT_PRIMITIVES.replace(
+    "font-family: 'Merge One', serif;",
+    'font-family: var(--font-display);',
+  );
+  const { text } = render(
+    { ...COMPONENT_FIXTURE, base: TOKENS_BASE, primitives: TOKENS_PRIMITIVES },
+    COMPONENTS,
+  );
+  const yaml = frontMatter(text);
+
+  it("reads body's first family through var(--font-ui)", () => {
+    expect(TOKENS_BASE).toContain('font-family: var(--font-ui);');
+    expect(yaml).toContain('  text-xs:\n    fontFamily: "Outfit"\n');
+  });
+
+  it('detects a heading rule that asks var(--font-display)', () => {
+    expect(TOKENS_PRIMITIVES).toContain('font-family: var(--font-display);');
+    expect(yaml).toContain(
+      '  title:\n    typography: "{typography.heading-xs}"\n    width: "100%"\n---\n',
+    );
+  });
+
+  it('lists the three tokens among the tokens the format has no group for', () => {
+    expect(text).toContain('| `--font-code` | `monospace` |');
+    expect(text).toContain("| `--font-display` | `'Merge One', sans-serif` |");
+    expect(text).toContain('| `--font-ui` | `Outfit, -apple-system, sans-serif` |');
+  });
+});

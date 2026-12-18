@@ -60,7 +60,7 @@ onMounted(async () => {
     );
 
     if (response.status === 200) {
-      verified.value = response.data.msg || 'Email verified successfully!';
+      verified.value = response.data.msg || 'Email verified.';
       redirect = setTimeout(() => {
         router.push('/login');
       }, REDIRECT_PAUSE_MS);

@@ -70,7 +70,7 @@ onMounted(() => {
         {{ org.name }}
       </option>
     </select>
-    <p v-if="loading" class="org-select-hint">Loading organizations...</p>
+    <p v-if="loading" class="org-select-hint">Loading organizations…</p>
     <p v-else-if="errorMessage" class="org-select-error">{{ errorMessage }}</p>
     <p
       v-else-if="organizations.length === 0 && hasUnapproved"

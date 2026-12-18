@@ -966,7 +966,7 @@ function cancelPending() {
 
 .phase-step--current {
   color: var(--mm-green);
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
 }
 
 /*

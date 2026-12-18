@@ -100,7 +100,7 @@ class TestAnAddressIsStoredOneWay:
 
 #: What every sign-up the checks pass answers, whether or not the address has an account.
 SIGNED_UP = (201, {
-    "msg": "User registered successfully. Please check your email to verify your account."
+    "msg": "Account created. Check your email to verify your account."
 })
 
 

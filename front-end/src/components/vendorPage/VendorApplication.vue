@@ -160,7 +160,6 @@ const answerRows = computed<AnswerRow[]>(() => {
 .answer-row dt {
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
   color: var(--mm-text-muted);
   margin-bottom: var(--space-hairline);
 }

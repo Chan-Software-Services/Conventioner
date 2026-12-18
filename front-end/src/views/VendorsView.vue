@@ -686,7 +686,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 }
 
 .summary-strong {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
   margin: 0 var(--space-hairline);
@@ -884,7 +884,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   align-items: center;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xs);
   letter-spacing: 0.02em;
   white-space: nowrap;

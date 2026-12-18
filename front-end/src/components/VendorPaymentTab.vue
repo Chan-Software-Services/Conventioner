@@ -567,7 +567,7 @@ function struckPrice(line: PaymentLine): boolean {
 
 .payment-figure dd {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
 }
@@ -591,7 +591,7 @@ function struckPrice(line: PaymentLine): boolean {
 
 .payment-heading {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
 }

@@ -25,7 +25,7 @@ test.describe('Authentication journeys', () => {
           status: 201,
           contentType: 'application/json',
           body: JSON.stringify({
-            msg: 'User registered successfully. Please check your email to verify your account.',
+            msg: 'Account created. Check your email to verify your account.',
           }),
         });
       });
@@ -43,7 +43,7 @@ test.describe('Authentication journeys', () => {
       await expect(loginPage.registerSuccessMessage).toBeVisible({
         timeout: 10000,
       });
-      await expect(loginPage.registerSuccessMessage).toContainText('registered successfully');
+      await expect(loginPage.registerSuccessMessage).toContainText('Account created.');
     });
 
     test('shows error when passwords do not match', async ({ page }) => {
@@ -134,7 +134,7 @@ test.describe('Authentication journeys', () => {
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify({ msg: 'Password reset successfully!' }),
+            body: JSON.stringify({ msg: 'Password changed.' }),
           });
         });
 
@@ -147,7 +147,7 @@ test.describe('Authentication journeys', () => {
         await expect(resetPage.resetSuccessMessage).toBeVisible({
           timeout: 10000,
         });
-        await expect(resetPage.resetSuccessMessage).toContainText('successfully');
+        await expect(resetPage.resetSuccessMessage).toContainText('Password changed.');
 
         expect(resetPayload).toBeDefined();
         expect(resetPayload!.token).toBe(token);

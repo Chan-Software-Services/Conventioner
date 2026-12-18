@@ -2,7 +2,7 @@
  * The layout page's "Sections in <location>" card (T257 tickets 03 and 05) lists what the map
  * draws: each section of the location with its colour, its tier and its count of tables; and for
  * someone editing, each section's colour choice and Renumber, the tables in no section, and what
- * Section Setup had when the layout began.
+ * Section setup had when the layout began.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
@@ -100,7 +100,7 @@ describe('the Sections card', () => {
   it('says so when the location has no section', () => {
     const wrapper = card([]);
     expect(wrapper.get('[data-testid="layout-panel-no-sections"]').text()).toBe(
-      "Upper Hall has no sections yet. Name them on Market Setup's Section Setup.",
+      "Upper Hall has no sections yet. Name them on Market Setup's Section setup card.",
     );
     expect(wrapper.find('ul').exists()).toBe(false);
   });
@@ -201,7 +201,7 @@ describe('the Sections card', () => {
       none.unmount();
     });
 
-    it('says what Section Setup had for each section still short of it', () => {
+    it('says what Section setup had for each section still short of it', () => {
       const wrapper = editing({
         startingCounts: [
           { sectionId: 'sec-gold', count: 13 },
@@ -210,7 +210,7 @@ describe('the Sections card', () => {
         ],
       });
       expect(wrapper.get('[data-testid="layout-panel-starting"]').text()).toBe(
-        'Section Setup had Gold row at 13: 2 placed.',
+        'Section setup had Gold row at 13: 2 placed.',
       );
       wrapper.unmount();
       const met = editing({ startingCounts: [{ sectionId: 'sec-gold', count: 2 }] });
@@ -257,7 +257,7 @@ describe('the Sections card of a layout that follows the plan (T422)', () => {
     expect(
       wrapper.findAll('[data-testid="layout-panel-section-count"]').map((count) => count.text()),
     ).toEqual(['2 of 13', '1 of 4']);
-    // The count says what is left; Section Setup's start says nothing more.
+    // The count says what is left; Section setup's start says nothing more.
     expect(wrapper.find('[data-testid="layout-panel-starting"]').exists()).toBe(false);
   });
 

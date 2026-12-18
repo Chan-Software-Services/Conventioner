@@ -237,7 +237,7 @@ async function expectLaidOut(
  * A screen with no more visible text nodes than this has not rendered, whatever it reports.
  *
  * One, not more: the sparsest state walked is a market's public page, which measures two - the
- * market's name and its address - and a page still loading measures one, "Loading...". The floor
+ * market's name and its address - and a page still loading measures one, "Loading…". The floor
  * is here to catch a blank render, not to pin a design decision about how much copy a screen
  * carries.
  */

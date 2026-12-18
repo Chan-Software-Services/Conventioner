@@ -547,7 +547,7 @@ STANDARD = {"name": "Standard 6 ft", "width_mm": 1830, "depth_mm": 760}
 
 class TestALayoutsStart:
     """The first save of a location's layout gives a market with no table type "Standard 6 ft", and
-    records what Section Setup had for each of the location's sections (T257)."""
+    records what Section setup had for each of the location's sections (T257)."""
 
     def test_a_market_with_no_type_gains_the_standard_one(self, client, market):
         _with_plan(market, tableTypes=[])

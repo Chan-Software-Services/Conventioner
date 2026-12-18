@@ -301,7 +301,7 @@ function handleNewClose() {
 
       <!-- Only before the first answer: a re-read after a dialog closes keeps the list and the finder
            on screen, rather than unmounting the control the organizer was using. -->
-      <p v-if="loading && markets.length === 0" class="empty-state">Loading markets...</p>
+      <p v-if="loading && markets.length === 0" class="empty-state">Loading markets…</p>
       <ReadFailed
         v-else-if="errorMessage"
         name="markets"

@@ -152,7 +152,7 @@ function onDropped(event: DragEvent) {
 }
 
 .file-drop-zone-main {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--mm-black);
 }

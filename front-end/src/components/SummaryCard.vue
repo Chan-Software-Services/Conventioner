@@ -103,14 +103,12 @@ defineEmits<{ select: [] }>();
   cursor: pointer;
   transition:
     border-color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out,
-    transform 0.15s ease-in-out;
+    box-shadow 0.15s ease-in-out;
 }
 
 .summary-card--selectable:hover {
   border-color: var(--mm-green);
   box-shadow: var(--shadow-card);
-  transform: translateY(-2px);
 }
 
 /* The card is what the keyboard opens, so the card draws the focused button's border, not the
