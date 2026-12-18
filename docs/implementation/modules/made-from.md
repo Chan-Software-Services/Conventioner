@@ -24,7 +24,7 @@ Since T207 a run also records the review it stands on, so Back to review makes t
 ## Its interface
 
 - `fingerprint(plan, vendors, phase_history)`: one fingerprint per group the run stands on, `("rules", "plan", "applications", "review")` (`GROUPS`).
-  The rules are the priority and the assignment options; the plan is the dates (as a sorted set, so the order they were clicked is no change), tiers, locations and sections, without floorplans (the solver reads table types from them, which are stubbed to one type); the applications are the approved applications as `SolverVendor`s, sorted by application.
+  The rules are the priority and the assignment options; the plan is the dates (as a sorted set, so the order they were clicked is no change), tiers, locations and sections, without floorplans (the solver reads nothing from them, and table types are stubbed to one type, `STUB_TABLE_TYPE`); the applications are the approved applications as `SolverVendor`s, sorted by application.
   Each of those three is a SHA-256 digest.
   The review is the count itself, as a string, so a stored run says plainly what it stood on: how many times the market's [phase record](phase-record.md) has entered the review stage.
 - `changed_since_run(market)`: the groups that differ now from `assignmentObject.madeFrom`, in `GROUPS` order.
