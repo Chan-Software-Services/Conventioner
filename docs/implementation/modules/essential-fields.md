@@ -90,6 +90,7 @@ The search on the results finds a vendor by it (`vendor_search_terms_for_market`
 The first applicant save or imported row writes the offering it was validated against onto `applicationForm.essentialOptions` (camelCase, server-owned like `publishedAt`; no client payload can write it), before the answer itself is stored, so no answer ever lands against an unfrozen offering.
 Every later read serves that snapshot (`effective_essential_options`), so no plan edit reaches the form afterwards, and there is deliberately no refresh path.
 The freeze is one conditional update, first writer wins (`freeze_and_effective_essential_options`); a save that loses the race re-validates against the snapshot that won.
+A stored application's `form_data` takes the custom answers first and the essential answers last, so no custom answer can shadow an essential one.
 The form save never writes the snapshot: it sets the questions and the unasked essentials alone and holds `essentialOptions` as it read it, so a save crossing the first answer is refused rather than erasing the offering ([the form's revision](market-write.md#the-forms-revision)); a first save on a market with no form writes it with `essentialOptions: null`, so the freeze filter matches null-or-missing (`None` in a Mongo filter), never `$exists`.
 The plan itself settles earlier still, on leaving draft.
 
@@ -100,6 +101,8 @@ Every layer that asks "does this market have a form?" counts the essential quest
 When `_asks_nothing` counted custom fields alone, a market could open applications and then refuse every application it received, by import and by applicant alike.
 Both read `plan_derived_asked_keys`, the asked questions less the name, preferred name, business name and request: those are asked unconditionally, so counting them would leave both unable to say no, and a market whose plan offers nothing to apply for is still refused.
 The applicant's form reads its front-end mirror, `planDerivedAskedKeys`, so a market asking the essential questions alone offers its form and its Save; it once told vendors it had no form.
+A custom question counts as answered by its own type's test (`_is_answered`), never by being present in the body: an unticked mandatory consent checkbox arrives as `False` and an untouched mandatory multi-select as `[]`, both non-null, non-blank values that a null-or-blank test would wave through.
+An empty list of custom fields is no error in `validate_application_answers`, since a market whose form is exactly the essential questions asks no custom question; whether the market asks anything at all is `_asks_nothing`'s question, since only it sees both halves.
 `_normalized_application_form` stores a form with no custom fields ([the market document](../data/market-document.md#the-fields-that-matter)).
 
 ## The reserved prefix
