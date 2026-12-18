@@ -224,7 +224,7 @@ The stored `status` stays served beside it, for the labels; `review.state` is wh
 
 ```ts
 interface ApplicationReview {
-  state: "open" | "follow_up" | "approved" | "rejected"; // State.served
+  state: 'open' | 'follow_up' | 'approved' | 'rejected'; // State.served
   undecided: boolean; // open or follow_up: no verdict yet
   share: string[]; // whose share it is in, reviewer first; [] with no reviewers chosen
   waiting: boolean; // what a deal reaching it would move
