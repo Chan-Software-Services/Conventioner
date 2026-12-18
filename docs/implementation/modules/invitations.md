@@ -66,6 +66,8 @@ One document per waiting invitation:
 - `invitation_email` on `email`, the invitee's own list.
 - The TTL index `invitation_ttl` on `expires_at`, with `expireAfterSeconds=0`.
 
+A failure building either of those two raises `InvitationIndexError`, and `app.py`'s boot refuses to start on it as on the unique index's `UniqueIndexError`; the driver's message is neither repeated nor kept as the cause, as the other boot checks do, and the error says what is lost without them: an ended invitation is never removed and an invitee's list scans every invitation.
+
 **One invitation per address and target.**
 `invite` writes by one `find_one_and_update` upsert on the target and the address, `$set` of every field but `id` and `$setOnInsert` of `id`, so inviting the address again replaces its role, its inviter, its times and its count instant, keeps its `id`, and starts a new 14 days.
 Two upserts that both match nothing race on the unique index; the refused one is sent once more and finds the other's document.
@@ -201,6 +203,7 @@ A send that fails keeps the invitation and answers `"emailed": false`.
 
 `INVITATION_PER_INVITER` (by the inviter's user id) and `INVITATION_PER_ADDRESS` (by the address), in [`back-end/sign_in_limits.py`](../../../back-end/sign_in_limits.py) and its `LIMITS`, with their numbers in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded), are counted together at step 5 by `count`, before the account is looked up, so a refusal is the same for every address.
 `counted_at` keeps the instant they were counted at.
+Both are counted whichever refuses, as `count_attempt` counts a refused try, and a refusal (`TooManyInvitations`) carries the longer wait.
 
 ## How it is tested
 

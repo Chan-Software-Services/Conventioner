@@ -59,7 +59,8 @@ It is not the phase restated, because `draft -> archived`, abandoning a draft, d
 If that edge is ever retired, `publishedAt` becomes derivable from the phase and should be deleted rather than kept; whether the edge stays is not decided.
 
 **A date has passed only once it has passed everywhere.**
-A market's date is a day where the market is, and the server does not know where that is, so it refuses a date only once that day is over even at UTC-12 (`_earliest_calendar_day`).
+A market's date is a day where the market is, and the server does not know where that is, so it refuses a date only once that day is over even at UTC-12 (`_earliest_calendar_day`), where Baker Island keeps the clock furthest west and a day there ends last.
+A date that has passed cannot be applied for, and a CSV start reads its year from a past file, so a walk once opened, ran and published a market dated a year back without a word.
 The screens read the viewer's own calendar (`calendarToday` in [`front-end/src/utils/marketGuide.ts`](../../../front-end/src/utils/marketGuide.ts)), so a refusal is one that calendar agrees with.
 
 **The way back is `applications -> draft`, while nobody has applied** (`NoApplicationsYetGuard`); the lock's words name the move while the way is still open.
