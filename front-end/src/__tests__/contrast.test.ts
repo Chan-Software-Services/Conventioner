@@ -427,7 +427,7 @@ describe('the palette carries a contrast contract', () => {
     [
       '--mm-fill-third',
       '--mm-green-tint',
-      'a cell of the How full table is a square in a grid of white gaps; a positive chip is a pill round its words, in green ink',
+      'a cell of the How full table is a square in a grid of white gaps; a positive chip is a pill round its words, in green ink; a table of section 4 is drawn on the map, edged in green, with its number in black',
     ],
     [
       '--mm-chip-informational',
@@ -542,6 +542,7 @@ describe('the palette carries a contrast contract', () => {
       ...TINTS,
       NOTE_GROUND,
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
+      ...Object.keys(SHARED_COLOURS),
       ...CHART_MARKS,
       // Lines, hover states and a scroller's edge shades. These never sit under text.
       '--focus-border',
@@ -551,8 +552,6 @@ describe('the palette carries a contrast contract', () => {
       '--mm-scrim',
       '--mm-scrim-soft',
       '--mm-white',
-      '--mm-gold-tint',
-      '--mm-green-tint',
       '--hover-grey',
       '--edge-shade',
       '--edge-shade-on-dark',
