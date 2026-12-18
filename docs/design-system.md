@@ -381,7 +381,7 @@ It also serves the Assignments page's muted text inside a table row, which can s
 **A row or card that needs attention is tinted yellow, never edged** (T936).
 Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
 The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
-An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on a partly filled row), so its ground, `--mm-chip-attention` (`#f7e4bf`, `--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
+An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on a partly filled row), so its ground, `--mm-chip-attention` (`--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
 `--mm-text-yellow-on-tint` reads 5.20 on that ground.
 Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
 `contrast.test.ts` holds each of these.
@@ -412,13 +412,16 @@ What its caller puts beside a row's figures, Check-in's "6 not checked in" link,
 The How full table (`FillGrid`, the Stats tab's sections against days) shades each cell by how full it is in four fills that carry its figures, `--mm-fill-third`, `--mm-fill-two-thirds`, `--mm-fill-nearly` and `--mm-fill-full`, `--mm-green` laid over white at 14%, 32%, 52% and 75% (`--mm-black` on them 13.10, 10.26, 7.64 and 5.26:1), an empty cell keeping the card's white with its edge drawn; the cells are set apart by 2px white gaps, and each cell's step is also said in words, so a shade carries nothing alone.
 `contrast.test.ts` lists them as fills under `--mm-black` and holds each a step darker than the one before, from white.
 
-[`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
+[`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token, a `var()` alias as much as a literal, as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
 
 **A colour is one literal, and every other name for it is a `var()` alias.**
 The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
 Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, a button's hover from its rest, at 2.33.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
-Five groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge and `--focus-border` are `--mm-green`, the gold fill is `--mm-chip-attention`, the green fill is `--mm-chip-positive`, and `--color-background` is `--mm-white`.
+Five groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge and `--focus-border` are `--mm-green`, the attention chip's ground and the gold fill are `--mm-gold-tint`, the positive chip's ground and the green fill are `--mm-green-tint`, and `--color-background` is `--mm-white`.
+**A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
+`--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
+`contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
 
 ### Added
 
@@ -448,7 +451,7 @@ Three of the reds being retired cannot carry white text at all: `#e74c3c` (3.82)
 | 7      | rose       | `#f5dde8` | 12.13:1            | `#b0457a` | 4.72:1       | 5.28:1   |
 | 8      | olive      | `#e8ebd0` | 12.75:1            | `#6f7a25` | 4.19:1       | 4.68:1   |
 
-Each fill carries `--mm-black` past 7:1, since a number on a table drawn small is small type, and each edge stands past 3:1 against the floor (`--layout-floor`) and against white, the ground of a section's name pill; `contrast.test.ts` holds every pair to those floors and the palette to eight colours.
+Each fill carries `--mm-black` past 7:1, since a number on a table drawn small is small type, and each edge stands past 3:1 against the floor (`--layout-floor`) and against white, the ground of a section's name pill; `contrast.test.ts` holds every pair to those floors and the palette to eight colours, and reads each figure of the tables below and of the comments in `base.css` back from the tokens, so a figure that no longer holds fails it.
 A section's style stores its colour as the number here, so the order is stored data: a ninth colour goes after these, never between.
 A section with no style takes the next colour unused in its layout, in the plan's order, and once all eight are used the palette starts again, so a ninth section takes the first (`sectionColors` in [`layoutGeometry.ts`](../front-end/src/components/layout/layoutGeometry.ts)).
 **Each colour has an out shade**, `--layout-section-1-out` to `-8-out` (T501): the fill of a vendor's seat on Attendance's map once they have checked out, the colour's tint mixed toward its hue until `--mm-black` reads at least 7.5:1 on it.

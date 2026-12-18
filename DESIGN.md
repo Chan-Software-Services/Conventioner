@@ -18,6 +18,8 @@ colors:
   mm-green: "#36826f" # white text on it: 4.59
   mm-yellow: "#e4a629" # --mm-black on it: 7.24
   mm-beige: "#e9e6e1" # --mm-black on it: 12.49
+  mm-gold-tint: "#f7e4bf"
+  mm-green-tint: "#dfebe8"
   mm-red: "#c0392b" # white text on it: 5.44
   mm-blue: "#1a6f8b" # white text on it: 5.69
   mm-chart-yellow: "#bd8619" # on white: 3.19
@@ -35,15 +37,15 @@ colors:
   mm-chip-positive-pressed: "#cee1dc" # 10%
   mm-yellow-hover: "#d29926" # --mm-yellow and 8% black; --mm-black on it: 6.16
   mm-beige-hover: "#d6d4cf" # --mm-beige and 8% black; --mm-black on it: 10.49
-  mm-chip-positive: "#dfebe8" # rgba(54, 130, 111, 0.16) over white
-  mm-chip-attention: "#f7e4bf" # rgba(228, 166, 41, 0.30) over white
+  mm-chip-positive: "{colors.mm-green-tint}" # rgba(54, 130, 111, 0.16) over white
+  mm-chip-attention: "{colors.mm-gold-tint}" # rgba(228, 166, 41, 0.30) over white
   mm-chip-informational: "#dfebef" # rgba(26, 111, 139, 0.14) over white
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
   mm-tint-attention: "#faefd8"
   mm-tint-attention-light: "#fdf8ee"
   mm-tint-note: "#eff5f3"
   layout-floor: "#f4f2ee"
-  layout-section-1-fill: "{colors.mm-chip-attention}" # gold; --mm-black on it: 12.44
+  layout-section-1-fill: "{colors.mm-gold-tint}" # gold; --mm-black on it: 12.44
   layout-section-1-edge: "#a97a1b" # on the floor: 3.42; on white: 3.83
   layout-section-1-out: "#d1b270" # --mm-black on it: 7.63; from the tint: 1.63
   layout-section-2-fill: "#dce9ee" # blue; --mm-black on it: 12.53
@@ -52,7 +54,7 @@ colors:
   layout-section-3-fill: "#f3ddd8" # terracotta; --mm-black on it: 11.95
   layout-section-3-edge: "#b0503f" # on the floor: 4.62; on white: 5.17
   layout-section-3-out: "#daa99f" # --mm-black on it: 7.52; from the tint: 1.59
-  layout-section-4-fill: "{colors.mm-chip-positive}" # green; --mm-black on it: 12.72
+  layout-section-4-fill: "{colors.mm-green-tint}" # green; --mm-black on it: 12.72
   layout-section-4-edge: "{colors.mm-green}" # on the floor: 4.10; on white: 4.59
   layout-section-4-out: "#95bdb3" # --mm-black on it: 7.56; from the tint: 1.68
   layout-section-5-fill: "#e6e0f3" # violet; --mm-black on it: 12.08

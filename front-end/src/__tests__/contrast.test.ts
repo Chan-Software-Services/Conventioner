@@ -18,57 +18,19 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
+import { BASE_CSS, BASE_TOKENS, parseTokens } from './helpers/baseTokens';
 import { SEAT_TONES, sectionPaint, seatPaint } from '@/components/layout/layoutDrawing';
 
 const AA_NORMAL = 4.5;
 
+const DESIGN_SYSTEM = readFileSync(resolvePath(process.cwd(), '../docs/design-system.md'), 'utf8');
+
+const tokenHex = (name: string): string =>
+  `#${resolve(name)
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`;
+
 type Rgb = [number, number, number];
-
-// Resolved from the project root rather than `import.meta.url`: vitest transforms this module,
-// so its `import.meta.url` is not a file: URL and `fileURLToPath` refuses it.
-const BASE_CSS = readFileSync(resolvePath(process.cwd(), 'src/assets/base.css'), 'utf8');
-
-/**
- * Whether a token's value is a colour at all.
- *
- * `base.css` also holds the type, spacing, radius and elevation scale (E16/F02), and a contrast
- * contract has nothing to say about `12px`. Filtering on the VALUE rather than keeping a list of
- * non-colour names means a token added to the scale later needs no edit here, while a colour added
- * later still has to declare itself as ink or paint below - which is the whole point of that rule.
- */
-function isColour(value: string): boolean {
-  return /^(#|rgb|hsl)/i.test(value.trim());
-}
-
-const ALIAS_OF = /^var\(\s*(--[\w-]+)\s*\)$/;
-
-function parseTokens(css: string): {
-  tokens: Record<string, string>;
-  aliases: Record<string, string>;
-} {
-  const declared: Record<string, string> = {};
-  // Strip comments first: they quote old values ("was 2.65"), which would otherwise parse.
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const [, name, value] of withoutComments.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    declared[name] = value.trim();
-  }
-  const settle = (name: string, seen: string[] = []): string | undefined => {
-    const value = declared[name];
-    if (value === undefined || seen.includes(name)) return undefined;
-    const target = value.match(ALIAS_OF)?.[1];
-    return target ? settle(target, [...seen, name]) : value;
-  };
-  const tokens: Record<string, string> = {};
-  const aliases: Record<string, string> = {};
-  for (const name of Object.keys(declared)) {
-    const value = settle(name);
-    if (value === undefined || !isColour(value)) continue;
-    tokens[name] = value;
-    const target = declared[name]!.match(ALIAS_OF)?.[1];
-    if (target) aliases[name] = target;
-  }
-  return { tokens, aliases };
-}
 
 function toRgb(value: string): Rgb | null {
   const hex = value.match(/^#([0-9a-f]{6})$/i);
@@ -117,7 +79,7 @@ function colourGroups(names: string[], from: Record<string, string>): string[][]
   return [...named.values()];
 }
 
-const { tokens, aliases } = parseTokens(BASE_CSS);
+const { tokens, aliases } = BASE_TOKENS;
 const literals = Object.keys(tokens).filter((name) => !(name in aliases));
 
 function resolve(name: string): Rgb {
@@ -414,6 +376,41 @@ describe('the palette carries a contrast contract', () => {
     expect(colourGroups(literals, tokens).filter((names) => names.length > 1)).toEqual([]);
   });
 
+  const SHARED_COLOURS: Record<string, string[]> = {
+    '--mm-gold-tint': ['--mm-chip-attention', '--layout-section-1-fill'],
+    '--mm-green-tint': ['--mm-chip-positive', '--layout-section-4-fill'],
+  };
+
+  for (const [primitive, users] of Object.entries(SHARED_COLOURS)) {
+    it(`${users.join(' and ')} are each ${primitive}, a literal named for the colour`, () => {
+      expect(literals).toContain(primitive);
+      expect(users.map((user) => aliases[user])).toEqual(users.map(() => primitive));
+    });
+  }
+
+  it('no section fill aliases a token named for a use: each is a literal or a shared primitive', () => {
+    const fills = LAYOUT_PAIRS.map(([fill]) => fill);
+    expect(fills.filter((fill) => fill in aliases && !(aliases[fill]! in SHARED_COLOURS))).toEqual(
+      [],
+    );
+  });
+
+  it('every colour a section fill shares with another token is that token an alias of the one primitive', () => {
+    const sharedBySection = LAYOUT_PAIRS.flatMap(([fill]) =>
+      colourGroups(Object.keys(tokens), tokens).filter(
+        (names) => names.includes(fill) && names.length > 1,
+      ),
+    );
+    for (const names of sharedBySection) {
+      const primitive = names.find((name) => name in SHARED_COLOURS);
+      expect(primitive, names.join(' ')).toBeDefined();
+      expect(
+        names.filter((name) => name !== primitive).map((name) => aliases[name]),
+        names.join(' '),
+      ).toEqual(names.filter((name) => name !== primitive).map(() => primitive));
+    }
+  });
+
   it('two spellings of one translucent colour are one literal value', () => {
     const spelled = parseTokens(':root { --x: rgba(0, 0, 0, 0.5); --y: rgba(0,0,0,.5); }').tokens;
     expect(colourGroups(Object.keys(spelled), spelled)).toEqual([['--x', '--y']]);
@@ -425,32 +422,32 @@ describe('the palette carries a contrast contract', () => {
     [
       '--mm-fill-nearly',
       '--layout-section-4-out',
-      'one shades a cell of the How full table, the other a checked-out seat on the map',
+      'a cell of the How full table is a square in a grid of white gaps, its step said in words; a checked-out seat is a table drawn on the map, edged in its section green',
     ],
     [
       '--mm-fill-third',
-      '--mm-chip-positive',
-      'one shades a cell of the How full table, the other is a positive chip ground',
+      '--mm-green-tint',
+      'a cell of the How full table is a square in a grid of white gaps; a positive chip is a pill round its words, in green ink',
     ],
     [
       '--mm-chip-informational',
       '--layout-section-2-fill',
-      'one is an informational chip ground, the other fills a table of section 2 on the map',
+      'an informational chip is a pill round its words, in blue ink; a table of section 2 is drawn on the map, edged in blue, with its number in black',
     ],
     [
       '--mm-beige',
       '--layout-no-section-fill',
-      'one is a card fill, the other fills a table in no section on the map',
+      'a card fill is a block of the page, with no edge of its own; a table in no section is drawn on the map, edged in grey, with its number in black',
     ],
     [
       '--mm-white-pressed',
       '--layout-zone-fill',
-      'one is a pressed button, the other fills a no-table zone, which the map also hatches and edges',
+      'a pressed button is a flat block with its label in black; a no-table zone is hatched with diagonal lines inside a dashed edge',
     ],
     [
       '--layout-floor',
       '--layout-zone-fill',
-      'one is the floor under the map, the other fills a no-table zone on it, which the map also hatches and edges',
+      'the floor is the plain ground of the whole map; a no-table zone on it is hatched with diagonal lines inside a dashed edge',
     ],
   ];
 
@@ -547,12 +544,15 @@ describe('the palette carries a contrast contract', () => {
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...CHART_MARKS,
       // Lines, hover states and a scroller's edge shades. These never sit under text.
+      '--focus-border',
       '--focus-border-on-fill',
       '--mm-border',
       '--mm-border-soft',
       '--mm-scrim',
       '--mm-scrim-soft',
       '--mm-white',
+      '--mm-gold-tint',
+      '--mm-green-tint',
       '--hover-grey',
       '--edge-shade',
       '--edge-shade-on-dark',
@@ -561,7 +561,7 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
     ]);
-    const unaccounted = literals.filter((t) => !known.has(t));
+    const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);
   });
 });
@@ -590,6 +590,60 @@ describe('the section palette carries its own contract', () => {
       ]).flat(),
     );
   });
+
+  const SECTION_NAMES = ['gold', 'blue', 'terracotta', 'green', 'violet', 'teal', 'rose', 'olive'];
+  const ratio = (a: string, b: Rgb): string => contrast(resolve(a), b).toFixed(2);
+  const sectionLines = new Map(
+    [...BASE_CSS.matchAll(/^\s*(--layout-[\w-]+):[^;]+;\s*\/\*([^*]*)\*\/$/gm)].map(
+      ([, name, said]) => [name!, said!.trim()],
+    ),
+  );
+
+  for (let i = 1; i <= 8; i++) {
+    const fill = `--layout-section-${i}-fill`;
+    const edge = `--layout-section-${i}-edge`;
+    const out = `--layout-section-${i}-out`;
+
+    it(`base.css states section ${i}'s figures as the tokens measure them`, () => {
+      const floor = resolve('--layout-floor');
+      expect(sectionLines.get(fill)).toBe(
+        `${SECTION_NAMES[i - 1]}; --mm-black on it: ${ratio('--mm-black', resolve(fill))}`,
+      );
+      expect(sectionLines.get(edge)).toBe(
+        `on the floor: ${ratio(edge, floor)}; on white: ${ratio(edge, WHITE)}`,
+      );
+      expect(sectionLines.get(out)).toBe(
+        `--mm-black on it: ${ratio('--mm-black', resolve(out))}; from the tint: ${ratio(out, resolve(fill))}`,
+      );
+    });
+
+    it(`design-system.md's table gives section ${i}'s colours and figures as the tokens measure them`, () => {
+      const row = DESIGN_SYSTEM.split('\n').find((line) => line.startsWith(`| ${i} `));
+      const cells = row?.split('|').map((cell) => cell.replace(/`/g, '').trim());
+      expect(cells?.slice(2, 8)).toEqual([
+        SECTION_NAMES[i - 1],
+        tokenHex(fill),
+        `${ratio('--mm-black', resolve(fill))}:1`,
+        tokenHex(edge),
+        `${ratio(edge, resolve('--layout-floor'))}:1`,
+        `${ratio(edge, WHITE)}:1`,
+      ]);
+    });
+  }
+
+  for (let i = 1; i <= 8; i++) {
+    it(`design-system.md's out shade table gives section ${i}'s shade and figures as the tokens measure them`, () => {
+      const out = `--layout-section-${i}-out`;
+      const row = DESIGN_SYSTEM.split('\n').filter((line) => line.startsWith(`| ${i} `))[1];
+      const cells = row?.split('|').map((cell) => cell.replace(/`/g, '').trim());
+      expect(cells?.slice(2, 6)).toEqual([
+        SECTION_NAMES[i - 1],
+        tokenHex(out),
+        `${ratio('--mm-black', resolve(out))}:1`,
+        `${ratio(out, resolve(`--layout-section-${i}-fill`))}:1`,
+      ]);
+    });
+  }
 
   /**
    * A checked-out vendor's seat (T501) is filled in its section's out shade: its number reads at
