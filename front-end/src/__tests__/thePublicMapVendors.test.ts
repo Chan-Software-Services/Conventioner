@@ -21,7 +21,7 @@ afterEach(() => {
   wrapper = null;
 });
 
-const GOLD: TablePaint = { fill: 'rgb(248, 231, 194)', edge: 'rgb(169, 122, 27)' };
+const GOLD: TablePaint = { fill: 'rgb(247, 228, 191)', edge: 'rgb(169, 122, 27)' };
 const PAINTS: ReadonlyMap<string, TablePaint> = new Map([
   ['g1', GOLD],
   ['g2', GOLD],

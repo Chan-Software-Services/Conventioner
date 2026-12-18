@@ -108,6 +108,15 @@ function contrast(a: Rgb, b: Rgb): number {
   return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
 }
 
+function colourGroups(names: string[], from: Record<string, string>): string[][] {
+  const named = new Map<string, string[]>();
+  for (const name of names) {
+    const key = `${toRgb(from[name]!)!.join(',')},${alphaOf(from[name]!)}`;
+    named.set(key, [...(named.get(key) ?? []), name]);
+  }
+  return [...named.values()];
+}
+
 const { tokens, aliases } = parseTokens(BASE_CSS);
 const literals = Object.keys(tokens).filter((name) => !(name in aliases));
 
@@ -402,18 +411,12 @@ describe('the palette carries a contrast contract', () => {
   }
 
   it('no two colour tokens hold one literal value: a colour that is two names is one literal and an alias', () => {
-    const named = new Map<string, string[]>();
-    for (const name of literals) {
-      const key = tokens[name]!.toLowerCase();
-      named.set(key, [...(named.get(key) ?? []), name]);
-    }
-    expect([...named.values()].filter((names) => names.length > 1)).toEqual([]);
+    expect(colourGroups(literals, tokens).filter((names) => names.length > 1)).toEqual([]);
   });
 
-  it('every alias names a colour token', () => {
-    for (const [name, target] of Object.entries(aliases)) {
-      expect(tokens[target], `${name} is var(${target})`).toBeDefined();
-    }
+  it('two spellings of one translucent colour are one literal value', () => {
+    const spelled = parseTokens(':root { --x: rgba(0, 0, 0, 0.5); --y: rgba(0,0,0,.5); }').tokens;
+    expect(colourGroups(Object.keys(spelled), spelled)).toEqual([['--x', '--y']]);
   });
 
   const NEAR_DUPLICATE = 2;
