@@ -166,6 +166,9 @@ Deleting the section a pinned seat belongs to, or dropping its table count below
 The market read serves the same list as `orphanedPins`, for the Assignments page and the vendor's panel to mark (bug 31).
 The solver keeps an orphaned pin's vendor on the date it claimed, at that pin and nowhere else, rather than quietly placing them elsewhere; the pin stays their seat for the statistics, the Vendors list and the export alike.
 
+**A placement always names a side.**
+A table holds two seats, so a row is assigned as one of three seats, in one spelling for the solver, its check and the placement routes (`TABLE_CHOICES`): `Full Table`, `Half Table (Left)` or `Half Table (Right)`; "the vendor at Front Row 1" is not an address anyone can stand at.
+
 ## What a read shows
 
 **Read-only views describe the stored assignment, and only that.**
@@ -187,6 +190,10 @@ Do not conflate them; see `MarketTableRow` in [`back-end/datatypes.py`](../../..
 
 **Statistics are never stored.**
 A write sets `vendorAssignments`, `assignmentDate`, `state` and, for a run alone, `madeFrom`, counts `assignmentObject.revision` one up, and clears `assignmentStatistics`, so a stale copy is never resurrected.
+
+**A table's seats are read seat by seat.**
+`assignment` on a table is the occupants and nothing else, so its length is how many seats are taken, and `assignment_slots` is the same table as `[left, right]`, `None` for vacant, because which side is free is a fact the occupant list cannot carry: one email in a list of one says somebody is here, not which half they sit at.
+Nothing could put a vendor on the right with the left empty until pins could (E11), and then the grid drew them on the left.
 
 ## What a read sends beside the rows
 

@@ -61,6 +61,9 @@ The prices are set on Market Setup's Pricing card, are optional, and settle with
 - A cell is a full table's price for one day, from $0 to $100,000; the share is a whole percent from 0 to 100.
   A cell reads as currency once left and as the plain number while focused ([an amount reads to the cent](an-amount-reads-to-the-cent.md#an-amount-field)).
 
+A tier's price is `TierPrice`, one entry per tier in a list rather than a map keyed by tier name: every market write camel-cases its keys, and a tier's name is the organizer's text, not a key to rewrite.
+A half table costs `half_table_percent` of the full price, rounded half up to the cent (`pricing.half_price`).
+
 ## Who may
 
 Changing the prices is part of "Change Market Setup", an Editor's ([what each role may do](what-each-role-may-do.md)); reading them is the market's people's, as the drawer is.

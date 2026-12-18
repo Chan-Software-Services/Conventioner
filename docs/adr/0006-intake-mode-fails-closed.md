@@ -53,6 +53,8 @@ The phase had already taught the same lesson: `Market.phase` defaulting to `draf
 - The front end reads the mode the same way: `intakeModeOf` in [the market guide](../implementation/modules/market-guide.md) takes an absent mode as CSV.
 - A third value (both at once) can be added later without disturbing either of these two.
 
+- **The reader degrades a value this build does not recognize to CSV and raises nothing**, since a raw stored document is not validated on the way out of Mongo, and the same reasoning that made `phase_from_market_document` refuse to guess from a Mongo condition applies: this is the one place the question is answered.
+
 ## Considered and rejected
 
 - **Absence means `form`**, which would have matched the applicant surface being built: every market stored before the field would have had a live public form it never chose.

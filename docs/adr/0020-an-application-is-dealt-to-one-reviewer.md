@@ -75,6 +75,8 @@ One application's story is the history narrowed to its vendor, in the vendor dra
 - Whose share an application is in, and whether it waits for the deal, are served on every application an organizer reads (`review.share` and `review.waiting`, read by `share_of` and `is_waiting` in [`back-end/review_team.py`](../../back-end/review_team.py), [the served review state](../implementation/data/application-document.md#the-served-review-state)), by the rule this record keeps: an unable chosen reviewer's open applications stay theirs, a follow-up is also its owner's while they hold any role on the market, and an open application whose reviewer is not chosen waits.
 - A change of reviewers can answer 409 ("The reviewers are being dealt applications right now. Try again in a moment.") when another deal holds the market longer than it waits; an arrival never does, since it leaves its application to whoever holds the market.
 
+- The market read serves the reviewers with whether they may still review here, and never the `turn`: it is the deal's own state, so every reader of the market gets the people and none gets the count.
+
 ## Considered and rejected
 
 - **A history array on the application**: [ADR 0017](0017-one-history-for-every-change.md) keeps one history, and an application's story is that history narrowed.
