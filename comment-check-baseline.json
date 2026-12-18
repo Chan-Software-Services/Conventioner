@@ -1,16 +1,5 @@
 {
   "files": {
-    "back-end/assignment/assignment.py": 298,
-    "back-end/assignment/csv_output.py": 36,
-    "back-end/assignment/invariants.py": 57,
-    "back-end/assignment/lifecycle.py": 164,
-    "back-end/assignment/made_from.py": 68,
-    "back-end/assignment/utils.py": 10,
-    "back-end/assignment/vendor_input.py": 180,
-    "back-end/client_errors.py": 57,
-    "back-end/create_account.py": 22,
-    "back-end/create_test_user.py": 34,
-    "back-end/csv_import.py": 531,
     "back-end/csv_proposal.py": 223,
     "back-end/csv_start.py": 96,
     "back-end/datatypes.py": 589,

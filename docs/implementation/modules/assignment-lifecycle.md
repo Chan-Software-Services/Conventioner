@@ -122,7 +122,7 @@ A rule change after results is refused (400, the rules lock), so "published" sta
   A run with no `made_from`, or anything else with one, is a `RuntimeError` before anything is written, since only code calls it.
 - `publish_refusal(market)`, why Publish results waits, in this order: results out ("Results are already published."); outside `assignment`; `none` ("Allocate tables first: results tell each applicant whether they have a table."); `pinned` ("Only tables assigned by hand are stored. Allocate tables first: allocating keeps them and assigns every other approved vendor, so each applicant is told whether they have a table."); `stale` (out of date); a `current` run with no row ("Nobody has a table in this allocation, ..."); else None.
   `publish_results_refusal` in [`back-end/api/applicants.py`](../../../back-end/api/applicants.py) returns it, and the market read serves it as `publishWaitsReason`; `may_publish` is it having nothing to say.
-- `publish(document)`: Publish results' write, `resultsPublished` and `publishedRevision` set to the revision read (0 when none), holding the phase, the flag and the revision ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)).
+- `publish(document)`: Publish results' write, `resultsPublished` and `publishedRevision` set to the revision read (0 when none), holding the phase, the flag and the revision: Back to review checks the flag and then moves the phase, and the flag is held against a second publish, so two requests in flight together never leave the review open on published results; the revision is held so an allocation stored after this one was judged refuses the publish rather than be published unjudged, and an assignment that never stored a revision stood on 0, as the model reads it ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)).
 - `may_go_live(market)`: results out, on at least one stored row.
   The `market_days` entry invariants keep one guard per condition (`assignment_computed`, `assignment_after_review`, `results_published`), so the rail names the one that stands; together they pass exactly when this holds.
 - `unallocated_refusal(market)`: the `assignment_computed` guard's sentence and remedy, `Remedy.RUN` (Allocate tables on Settings) or `Remedy.BY_HAND` (Assign tables on Assignments, where nobody is seated and a run is refused: results out, or a market left in Offers).
@@ -163,6 +163,14 @@ Which rows they were told is not kept: a change by hand after results reads `cha
 
 **A test's run carries `madeFrom`.**
 `stored_assignment` in [`back-end/tests/conftest.py`](../../../back-end/tests/conftest.py) refuses `run` without one, so no test whose verdict depends on the allocation stands on a run the product cannot make; `made_from_now(doc)` gives the fingerprint a run made now would record.
+
+**`store` writes the assignment's own keys, and refuses a write made on a read that is gone.**
+It sets those keys rather than the whole `assignmentObject`, so a stale `assignmentStatistics` is never resurrected (statistics are never persisted; every read derives them) and `publishedRevision` stays as Publish results stored it.
+The rows are the whole assignment as the request read and changed it, so the write lands only while the market is in the phase it was read in and the stored `revision` is the one read, and counts one more; otherwise another change landed in between and the request is refused with `MarketChanged`, nothing stored.
+Two organizers moving two vendors into one empty seat at once both got a 200 and one move was lost, and a placement judged on a market's days landed on the market archived a moment before.
+The revision is read from the stored document, which a run's solver does not touch; an assignment written before the count existed has none, and one a market was created with holds 0, so the write matches either for 0 or none.
+A run also holds `resultsPublished` as read, so an allocation never lands after Publish results told applicants the one before it.
+A hand placement is an edit to the result, not an input, so it leaves `madeFrom` alone.
 
 ## Why
 

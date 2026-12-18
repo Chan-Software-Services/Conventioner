@@ -49,6 +49,10 @@ How to order follows from the target's type, and there is nothing to declare:
 - **By magnitude** (a number, a date, a checkbox, the submission time): the organizer picks an end, lowest or highest, earliest or latest, ticked or unticked first.
   An answer with no usable value sorts last whichever end is picked: an absent answer is not evidence of anything.
 
+A date sorts by when it happened, a number by how big it is and a yes/no by being true, all compared as one kind of number so one ordering rule serves every magnitude target; an ISO timestamp sorts correctly as text, the earliest submission being the smallest.
+Numbers are read first, so a numeric answer of zero is zero rather than a word that looks false, and a checkbox reads as true for "true", "yes" or "y" only, never "1" or "0", which are numbers.
+A rule by magnitude reads the first answer the vendor gave.
+Days are what a vendor is scarce in, so the most-constrained count is days, then tiers across them; the spreadsheet era summed comma-separated tier tokens across dates, conflating how many days with how many tiers.
 A rule with no target yet scores everyone alike rather than breaking the run, so an organizer part-way through building one can still assign.
 
 **A CSV-imported row must carry its own `submitted_at`**, or first-come-first-served decides nothing: a row with no mapped timestamp is stamped with the moment of the import, the same for every row.

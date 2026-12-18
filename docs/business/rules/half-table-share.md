@@ -26,7 +26,7 @@ It bounds only vendors who chose Either and have no partner: once their section 
 - **An Either chooser with no partner**, when their turn comes: below the share they take half a table, beside the next vendor who accepts a half; at or above it, a whole table.
   The share is checked only on their own turn: an Either chooser picked to fill the other half beside a Half chooser takes it whatever the share (measured with a share of 0%).
 - **Never a Half chooser**: they are seated on a half whatever the share, and take a whole table only when nobody is left who could share it, and then hold both of its seats, so nobody else is put there.
-- **Never a table-share pair**: a pair is an exception to the share, and sits together even in a section that has used it ([table-share pairing](table-share-pairing.md)).
+- **Never a table-share pair**: a pair is an exception to the share (the user's ruling during the November 2026 rehearsal), and sits together even in a section that has used it ([table-share pairing](table-share-pairing.md)).
 - A Full chooser always takes a whole table.
 
 **How it is counted**: every vendor seated on a half counts one, pins included, against the section's number of tables on that date, and the check is made before each Either chooser is seated.
