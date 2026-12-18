@@ -418,7 +418,7 @@ The How full table (`FillGrid`, the Stats tab's sections against days) shades ea
 The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
 Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, a button's hover from its rest, at 2.33.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
-Four groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge is `--mm-green`, the gold fill is `--mm-chip-attention`, the green fill is `--mm-chip-positive`, and `--color-background` is `--mm-white`.
+Five groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge is `--mm-green`, the gold fill is `--mm-chip-attention`, the green fill is `--mm-chip-positive`, and `--color-background` is `--mm-white`.
 
 ### Added
 
