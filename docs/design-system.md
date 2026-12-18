@@ -424,10 +424,10 @@ Five groups stand so today: `--mm-text-link` and the section palette's blue edge
 
 Both are desaturated, which is what lets them sit beside `--mm-green`. Every saturated candidate (the Material reds, the two badge blues) looks borrowed next to it.
 
-| Token       | Value     | White text on it | Replaces                                      |
-| ----------- | --------- | ---------------- | --------------------------------------------- |
-| `--mm-red`  | `#c0392b` | 5.44:1           | nine hardcoded reds, 77 occurrences           |
-| `--mm-blue` | `#1a6f8b` | 5.69:1           | two badge blues; same hue as `--mm-text-link` |
+| Token       | Value     | White text on it | Replaces                                         |
+| ----------- | --------- | ---------------- | ------------------------------------------------ |
+| `--mm-red`  | `#c0392b` | 5.44:1           | nine hardcoded reds, 77 occurrences              |
+| `--mm-blue` | `#1a6f8b` | 5.69:1           | two badge blues; `--mm-text-link` is this colour |
 
 `--mm-red` and `--mm-text-red` were both **referenced but never defined** - see `E16/F01`. `var(--mm-red, #cc0000)` carried 24 usages on its fallback, which is how `#cc0000` became the most-used red in the product without anyone choosing it.
 
