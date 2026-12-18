@@ -40,14 +40,34 @@ function isColour(value: string): boolean {
   return /^(#|rgb|hsl)/i.test(value.trim());
 }
 
-function parseTokens(css: string): Record<string, string> {
-  const tokens: Record<string, string> = {};
+const ALIAS_OF = /^var\(\s*(--[\w-]+)\s*\)$/;
+
+function parseTokens(css: string): {
+  tokens: Record<string, string>;
+  aliases: Record<string, string>;
+} {
+  const declared: Record<string, string> = {};
   // Strip comments first: they quote old values ("was 2.65"), which would otherwise parse.
   const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, name, value] of withoutComments.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    if (isColour(value)) tokens[name] = value.trim();
+    declared[name] = value.trim();
   }
-  return tokens;
+  const settle = (name: string, seen: string[] = []): string | undefined => {
+    const value = declared[name];
+    if (value === undefined || seen.includes(name)) return undefined;
+    const target = value.match(ALIAS_OF)?.[1];
+    return target ? settle(target, [...seen, name]) : value;
+  };
+  const tokens: Record<string, string> = {};
+  const aliases: Record<string, string> = {};
+  for (const name of Object.keys(declared)) {
+    const value = settle(name);
+    if (value === undefined || !isColour(value)) continue;
+    tokens[name] = value;
+    const target = declared[name]!.match(ALIAS_OF)?.[1];
+    if (target) aliases[name] = target;
+  }
+  return { tokens, aliases };
 }
 
 function toRgb(value: string): Rgb | null {
@@ -88,7 +108,17 @@ function contrast(a: Rgb, b: Rgb): number {
   return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
 }
 
-const tokens = parseTokens(BASE_CSS);
+function colourGroups(names: string[], from: Record<string, string>): string[][] {
+  const named = new Map<string, string[]>();
+  for (const name of names) {
+    const key = `${toRgb(from[name]!)!.join(',')},${alphaOf(from[name]!)}`;
+    named.set(key, [...(named.get(key) ?? []), name]);
+  }
+  return [...named.values()];
+}
+
+const { tokens, aliases } = parseTokens(BASE_CSS);
+const literals = Object.keys(tokens).filter((name) => !(name in aliases));
 
 function resolve(name: string): Rgb {
   const raw = tokens[name];
@@ -380,24 +410,72 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
-  const SHARED_ON_PURPOSE: Array<string[]> = [
-    ['--mm-white', '--color-background'],
-    ['--mm-text-link', '--mm-blue', '--layout-section-2-edge'],
-    ['--mm-green', '--layout-section-4-edge'],
-    ['--mm-chip-positive', '--layout-section-4-fill'],
+  it('no two colour tokens hold one literal value: a colour that is two names is one literal and an alias', () => {
+    expect(colourGroups(literals, tokens).filter((names) => names.length > 1)).toEqual([]);
+  });
+
+  it('two spellings of one translucent colour are one literal value', () => {
+    const spelled = parseTokens(':root { --x: rgba(0, 0, 0, 0.5); --y: rgba(0,0,0,.5); }').tokens;
+    expect(colourGroups(Object.keys(spelled), spelled)).toEqual([['--x', '--y']]);
+  });
+
+  const NEAR_DUPLICATE = 2;
+
+  const TOLD_APART_BY_OTHER_MEANS: Array<[string, string, string]> = [
+    [
+      '--mm-fill-nearly',
+      '--layout-section-4-out',
+      'one shades a cell of the How full table, the other a checked-out seat on the map',
+    ],
+    [
+      '--mm-fill-third',
+      '--mm-chip-positive',
+      'one shades a cell of the How full table, the other is a positive chip ground',
+    ],
+    [
+      '--mm-chip-informational',
+      '--layout-section-2-fill',
+      'one is an informational chip ground, the other fills a table of section 2 on the map',
+    ],
+    [
+      '--mm-beige',
+      '--layout-no-section-fill',
+      'one is a card fill, the other fills a table in no section on the map',
+    ],
+    [
+      '--mm-white-pressed',
+      '--layout-zone-fill',
+      'one is a pressed button, the other fills a no-table zone, which the map also hatches and edges',
+    ],
+    [
+      '--layout-floor',
+      '--layout-zone-fill',
+      'one is the floor under the map, the other fills a no-table zone on it, which the map also hatches and edges',
+    ],
   ];
 
-  it('no two colour tokens hold one literal value, bar the pairs named here', () => {
-    const named = new Map<string, string[]>();
-    for (const [name, value] of Object.entries(tokens)) {
-      const key = value.toLowerCase();
-      named.set(key, [...(named.get(key) ?? []), name]);
-    }
-    const shared = [...named.values()].filter((names) => names.length > 1);
-    const sorted = (groups: string[][]) =>
-      groups.map((names) => [...names].sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
-    expect(sorted(shared)).toEqual(sorted(SHARED_ON_PURPOSE));
+  const opaqueLiterals = literals.filter((name) => alphaOf(tokens[name]!) === 1);
+  const nearPairs = (): Array<[string, string]> =>
+    opaqueLiterals.flatMap((one, i) =>
+      opaqueLiterals
+        .slice(i + 1)
+        .filter((other) => deltaE(resolve(one), resolve(other)) < NEAR_DUPLICATE)
+        .map((other): [string, string] => [one, other]),
+    );
+  const orderedPair = (pair: string[]) => [...pair].sort().join(' ');
+
+  it(`no two colour tokens stand within a CIE76 distance of ${NEAR_DUPLICATE}, bar the pairs named here`, () => {
+    expect(nearPairs().map(orderedPair).sort()).toEqual(
+      TOLD_APART_BY_OTHER_MEANS.map(([one, other]) => orderedPair([one, other])).sort(),
+    );
   });
+
+  for (const [one, other, reason] of TOLD_APART_BY_OTHER_MEANS) {
+    it(`${one} and ${other} stay named as near pairs only while they stand under ${NEAR_DUPLICATE} apart`, () => {
+      expect(reason.length).toBeGreaterThan(0);
+      expect(deltaE(resolve(one), resolve(other))).toBeLessThan(NEAR_DUPLICATE);
+    });
+  }
 
   /*
    * A button under the pointer and pressed (T229): a fill a step darker than its rest, then another,
@@ -483,7 +561,7 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
     ]);
-    const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
+    const unaccounted = literals.filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);
   });
 });
