@@ -30,7 +30,7 @@
   /* The attention chip's ink, measured on the attention chip's own GROUND rather than on white.
      `--mm-text-yellow` is 4.52 on white and only 3.96 on that tint, which is how "Assignment" and
      "Review" shipped below AA on the markets list - a token is only AA on the ground it was
-     measured against. 5.69 on the tint, 6.49 on white. */
+     measured against. 5.20 on the chip's ground, 6.49 on white. */
   --mm-text-yellow-on-tint: #7a5815;
   --mm-text-link: #1a6f8b; /* 5.69 on white. Replaces a hardcoded #2196F3 at 3.12. */
   /* Green as INK on a green TINT. --mm-green is 4.59 on white but only 3.75 on its own 16% tint,
@@ -113,7 +113,7 @@
      white took on the beige of the review card beneath it and fell below AA there. Each is
      asserted with its ink in `contrast.test.ts`. ---- */
   --mm-chip-positive: #dfebe8; /* rgba(54, 130, 111, 0.16) over white */
-  --mm-chip-attention: #faefd8; /* rgba(228, 166, 41, 0.18) over white */
+  --mm-chip-attention: #f7e4bf; /* rgba(228, 166, 41, 0.30) over white */
   --mm-chip-informational: #dfebef; /* rgba(26, 111, 139, 0.14) over white */
   --mm-chip-destructive: #f6e3e1; /* rgba(192, 57, 43, 0.14) over white */
   --mm-tint-attention: #faefd8;

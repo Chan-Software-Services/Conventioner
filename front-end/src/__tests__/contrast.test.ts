@@ -368,6 +368,8 @@ describe('the palette carries a contrast contract', () => {
     ['white', '--mm-tint-attention-light'],
     ['--mm-tint-attention-light', '--mm-tint-attention'],
     ['white', '--mm-tint-attention'],
+    ['--mm-chip-attention', '--mm-tint-attention'],
+    ['--mm-chip-attention', '--mm-tint-attention-light'],
   ];
 
   for (const [one, other] of GROUNDS_TOLD_APART) {
@@ -377,6 +379,25 @@ describe('the palette carries a contrast contract', () => {
       ).toBeGreaterThanOrEqual(5);
     });
   }
+
+  const SHARED_ON_PURPOSE: Array<string[]> = [
+    ['--mm-white', '--color-background'],
+    ['--mm-text-link', '--mm-blue', '--layout-section-2-edge'],
+    ['--mm-green', '--layout-section-4-edge'],
+    ['--mm-chip-positive', '--layout-section-4-fill'],
+  ];
+
+  it('no two colour tokens hold one literal value, bar the pairs named here', () => {
+    const named = new Map<string, string[]>();
+    for (const [name, value] of Object.entries(tokens)) {
+      const key = value.toLowerCase();
+      named.set(key, [...(named.get(key) ?? []), name]);
+    }
+    const shared = [...named.values()].filter((names) => names.length > 1);
+    const sorted = (groups: string[][]) =>
+      groups.map((names) => [...names].sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
+    expect(sorted(shared)).toEqual(sorted(SHARED_ON_PURPOSE));
+  });
 
   /*
    * A button under the pointer and pressed (T229): a fill a step darker than its rest, then another,

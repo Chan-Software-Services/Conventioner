@@ -132,7 +132,8 @@ Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Goo
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face only in the two `@font-face` rules of `main.css`.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and the three font tokens of `base.css`.
+The layout map's SVG text and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS.
 
 ### The scale
 
@@ -380,6 +381,8 @@ It also serves the Assignments page's muted text inside a table row, which can s
 **A row or card that needs attention is tinted yellow, never edged** (T936).
 Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
 The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
+An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on an empty row), so its ground, `--mm-chip-attention` (`#f7e4bf`, `--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
+`--mm-text-yellow-on-tint` reads 5.20 on that ground.
 Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
 `contrast.test.ts` holds each of these.
 
