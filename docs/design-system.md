@@ -381,7 +381,7 @@ It also serves the Assignments page's muted text inside a table row, which can s
 **A row or card that needs attention is tinted yellow, never edged** (T936).
 Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
 The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
-An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on an empty row), so its ground, `--mm-chip-attention` (`#f7e4bf`, `--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
+An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on a partly filled row), so its ground, `--mm-chip-attention` (`#f7e4bf`, `--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
 `--mm-text-yellow-on-tint` reads 5.20 on that ground.
 Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
 `contrast.test.ts` holds each of these.
