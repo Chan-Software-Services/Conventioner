@@ -122,6 +122,7 @@ Its write is allowed to fail the whole operation: an organization deleted with n
 An organization's deletion writes it after every tombstone of its own is set and judged, and under its trail id, so a retry that finds the entry written has nothing left to decide, and a retry cut before it writes it then ([when an organization may be deleted](../../business/rules/when-an-organization-may-be-deleted.md)).
 Each entry names the organization, the person and the time, and describes each market as it stood (its name, phase, whether it ran, its placements and the public address it kept), never by id alone, since an id that points at nothing records nothing.
 Entries outlive everything they describe: there is nothing left to delete them with.
+`deletion_trail.py` owns the `deletion_trail` collection and is its only writer, and nothing in it is removable; an entry's `_id` is the deletion's trail id, so the server refuses a second, and a retry of a deletion cut after the write keeps the entry written first, describing the markets as they stood before any went.
 A market's own Delete writes none, and its confirmation names the public pages that stop working instead.
 The collection is indexed on `organization_id` ([lookup indexes](../data/lookup-indexes.md)); nothing in the product reads it yet (`entries_for_organization` has no caller), so an operator reads it in the database.
 

@@ -155,6 +155,12 @@ Its times, `verdict_at` and `updated_at`, are read as a string or null only, and
 Every back-end reader asking "did they apply" asks `is_added`, never `added_by`: the run's input (`approved_solver_vendors`), the export's "Added by hand" (`state_of`'s `approved(added)`), the Stats tab's added-by-hand count and `addedByHand` on the placement read; the organizer's view serves `origin`, read with the market's intake, so an imported application stored before the origin was kept is served `imported`.
 Readers naming who added someone read `added_by`, which stays the record of it.
 
+- `verdict_by` (`VerdictGiver`) is a person, named by id and the address they signed in with, or an automatic rule, named by the question it judges; it is stored beside the status, in the same update, and a status that is none clears the giver, the time and the follow-up owner.
+- A rule's reason for rejecting is in the organizer's words and is never the applicant's to see.
+- While it needs a follow-up, `follow_up_owner` is who is reaching out, cleared with that status; `undo_to` returns it to the verdict, giver, time and follow-up owner a person's verdict found, which any other status written clears, while a follow-up handed on or an answer updated keeps it, and which is never served.
+- `held_by` (with `held_until`) is a lease on the reviewer looking at the application, renewed while the card stays open and released on a verdict or on moving on; a lapsed one holds nothing.
+- `added_by` (with `added_at`) records who added a vendor who never applied, and when: approved by the adding, and never an input to the run while their origin is still `added`; it is kept once the origin moves.
+
 ### The transition table
 
 Each cell names the state after an event, or "refused"; `TABLE` holds the states each event moves from, and `move(doc, event)` where it takes them.
@@ -218,7 +224,7 @@ The stored `status` stays served beside it, for the labels; `review.state` is wh
 
 ```ts
 interface ApplicationReview {
-  state: 'open' | 'follow_up' | 'approved' | 'rejected'; // State.served
+  state: "open" | "follow_up" | "approved" | "rejected"; // State.served
   undecided: boolean; // open or follow_up: no verdict yet
   share: string[]; // whose share it is in, reviewer first; [] with no reviewers chosen
   waiting: boolean; // what a deal reaching it would move

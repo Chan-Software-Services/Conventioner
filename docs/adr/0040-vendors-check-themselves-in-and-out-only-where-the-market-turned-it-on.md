@@ -40,6 +40,8 @@ The vendor's takes the door code, as their check-in does, since the code proves 
 While it is off, the vendor's four routes answer 403 with one sentence and write nothing, and the organizer's four writes never read it.
 It is apart from the door code: the code stays stored while the switch is off and works again, with every poster of it, once it is on, and making a code does not turn it on.
 
+`DoorApi.set_self_check_in` is the only writer of the switch, and no market has it on until someone turns it on.
+
 ## Consequences
 
 - A market that was taking vendors' own check-ins before this change stops taking them until its organizer turns the switch on (Daniel's "option b"); its stored check-ins read as they did.

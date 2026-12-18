@@ -491,8 +491,14 @@ Once that dialog is closed, the target has left every list and its dialog can no
 Find each such target in `mongosh`:
 
 ```js
-db.organizations.find({ deleting: { $exists: true } }, { _id: 0, id: 1, deleting: 1 });
-db.markets.find({ deleting: { $exists: true } }, { _id: 0, id: 1, organizationId: 1, deleting: 1 });
+db.organizations.find(
+  { deleting: { $exists: true } },
+  { _id: 0, id: 1, deleting: 1 },
+);
+db.markets.find(
+  { deleting: { $exists: true } },
+  { _id: 0, id: 1, organizationId: 1, deleting: 1 },
+);
 ```
 
 Finish each by running the deletion its route runs, from `back-end/` with the URI on the command line, as the person its `deleting.by` names.
@@ -513,7 +519,7 @@ Never delete such a document by hand: its records would stay behind, with nothin
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 
 `reset_database.py`, `create_test_user.py` and `seed_test_markets.py` refuse, too, a database the environment does not name (neither `MONGODB_HOST` nor `MONGODB_URI` set), which would be `127.0.0.1:27017`, and that same target named outright: a loopback or unspecified host (`127.0.0.1`, `localhost`, `::1`, `0.0.0.0`, `::`) on port 27017, or with no port, is on a developer's machine the primary checkout's stack's MongoDB, and a `MONGODB_HOST` left over from running the back end on the host names it as easily as a meant one.
-Every stack's back-end container sets `MONGODB_HOST=mongodb`, so `scripts/th-compose.sh exec backend python /app/<script>` (or `docker compose exec` for the primary stack) passes; a slot's MongoDB on the host is port `27017 + slot * 10`; and `ALLOW_PRIMARY_STACK=true` opts in to the primary stack's MongoDB from the host.
+Every stack's back-end container sets `MONGODB_HOST=mongodb`, so `scripts/th-compose.sh exec backend python /app/<script>` (or `docker compose exec` for the primary stack) passes; a slot's MongoDB on the host is port `27017 + slot * 10`, the default `27017` being the one only the primary checkout's stack publishes on the host (inside a stack MongoDB is the host `mongodb`); and `ALLOW_PRIMARY_STACK=true` opts in to the primary stack's MongoDB from the host.
 
 ## The connector
 

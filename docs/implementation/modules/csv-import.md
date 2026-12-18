@@ -238,6 +238,13 @@ A row whose application moves under it `ROW_TRIES` times running is left out (T2
 The import is how each row it creates or sends back to review arrives for the deal (`arrival`), and the rules then judge what it wrote, after any verdict it sent back to open and anything else undecided (E33/F03/S02), returning a rule's rejection to open only for an importer who may overturn one (E38/F06/S01).
 `import_applications` changes the market's phase only once the rows are written, since a draft's first import is its way into Review (E38/F04/S01).
 
+**A market keeps its import's mapping, so a re-import opens ready to confirm** (`ImportMapping`, [the market document](../data/market-document.md#the-fields-that-matter)).
+Columns are recorded by header text, never by position: a form whose questions are reordered exports the same headers in a different order, and a mapping keyed on position would map every answer to the wrong question without a word.
+Text also makes "this column is gone" and "this column is new" answerable, which is what the re-import screen has to say.
+`targets` maps a target key to the header text of each column serving it (several when a grid spells one question across many columns), and `headers` is the whole header row as it stood, so a header that has since appeared can be called new.
+`resolutions` maps a target key to a raw cell value to the market's own name for it, or `None` for "ignore".
+`madeBy` (`MappingAuthor`, `start` or `import`) says who wrote it, because a first import that called the start's choices "your last import" and "one you chose to ignore" described decisions the organizer never made (E30/F02); a mapping saved before it was recorded was an import's, since the start came later.
+
 ## Superseded
 
 - Matching answers against the offering before splitting a column was rejected, for a warning alone (wayfinding/readable-journey/05); since a split cut options with commas in half, known options are taken whole first, comparing whole pieces so one name inside another never matches, and the warning is left for an option made of others (bug/27).

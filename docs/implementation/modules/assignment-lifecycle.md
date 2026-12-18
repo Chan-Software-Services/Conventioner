@@ -35,6 +35,10 @@ An absent state (a market neither written nor migrated since T316, a raw seed) i
 A disagreeing one, which a write by a release rolled back to leaves, logs one warning naming the market by id and both states, never an address.
 It never raises, since a market read must not fail on a stored contradiction; the migration repairs it.
 
+`AssignmentState` is written only by the assignment lifecycle, beside the rows it describes.
+Every write of the rows is conditional on the `revision` it read, counting it, so two changes at once never store one over the other (`api/placements.py`); an assignment written before the count existed reads it as 0.
+A stored state this build does not know (a later release's, read after a rollback) reads as absent, so the read derives it from the rows rather than failing the market.
+
 ## Where the allocation stands
 
 `allocation(market)`, an `Allocation`, is served on the market read (`get_market_for_user` in [`back-end/api/markets.py`](../../../back-end/api/markets.py)) as `allocation`, beside `assignmentOutOfDate`, whose list it is handed so the approved applications are read once:
