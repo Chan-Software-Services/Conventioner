@@ -160,9 +160,9 @@ describe('the palette carries a contrast contract', () => {
     '--mm-text-muted',
     '--mm-text-muted-on-beige',
     '--mm-text-yellow',
-    // The attention chip's ink. `--mm-text-yellow` is 4.52 on white and 3.96 on the chip's own
-    // tint, which is how two phase labels shipped below AA - so the chip has its own, and this
-    // asserts it on white while the rendered sweep measures the tint pairing.
+    // The attention chip's ink. `--mm-text-yellow` is 4.52 on white and 3.62 on the chip's own
+    // ground (3.96 on its paler one), which is how two phase labels shipped below AA - so the chip
+    // has its own, and this asserts it on white while the rendered sweep measures the pairing.
     '--mm-text-yellow-on-tint',
     // The destructive chip's ink, for the same reason: `--mm-red` is 4.41 on that chip's ground.
     '--mm-text-red-on-tint',
