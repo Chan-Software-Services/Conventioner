@@ -90,13 +90,18 @@ A `placed` entry written since adds one key, `before`: the seat the vendor left 
 A `placed`, `freed` or `swapped` entry written while results are published adds `after_results: true` (T316), since that vendor's page had already told them where they sit; the routes pass the lifecycle owner's `results_published` of the market they read ([the assignment's lifecycle](../modules/assignment-lifecycle.md)), and the key is absent otherwise, so every older entry, and every one written before results, reads as it always did.
 A `placed`, `freed` or `swapped` entry of a vendor who had checked in that day, made once the organizer was asked ([placements](../modules/placements.md)), adds `while_here: true` (T318); absent otherwise, as `after_results` is.
 
+**An entry says what happened, never a sentence.**
+Its wording belongs to whichever surface shows it ([`marketHistory.ts`](../../../front-end/src/utils/marketHistory.ts) and its `historyReaders/`, for every list of it) and must be changeable without a migration, the rule `placement_reasons` follows, so a finer kind is a name a surface can word, group or filter by without parsing prose.
+The `vendors` list holds lowercased addresses, since an address is a person and case is not part of who they are, and a vendor's entries are looked up by that list.
+`records_in(database)` says whether the history writes into the database a script was handed, so a script that records through it refuses one the history does not write.
+
 **A run is one entry**, not none and not one per placement.
 Leaving runs out would make the history lie by omission, since a placement changed between two hand edits would have no explanation; one entry per placement would drown the hand edits, which are the entries anyone reads.
 A swap is one entry too, because it was one action.
 
 ## What each write records
 
-The kinds are constants in `history.py`; a kind with no Vendors or Subject line has an empty list or subject.
+The kinds are constants in `history.py`; a kind with no Vendors or Subject line has an empty list or subject, and a group whose writes record no kind, as Lifecycle's, has no kind items.
 One block per action, in the order of [the actions table](../modules/market-actions.md#each-routes-row), then the history's own `apply`; a new kind is one item at the end of its action's block, and a new action a block in its row's place ([two features never share a line](../conventions/two-features-never-share-a-line.md#the-markets-history)).
 
 **`change-setup`**
@@ -232,7 +237,7 @@ One block per action, in the order of [the actions table](../modules/market-acti
 
 **`assign`**
 
-- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run
+- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run; a free is recorded even when nobody was placed there, since it is what a vendor dropping out looks like and "where did they go" is asked about exactly that
   - Vendors: as above
   - Subject: the table-day
   - Detail: as above, `placed` with the seat left as `before`, and `after_results: true` on a `placed`, `freed` or `swapped` written while results are published
@@ -499,5 +504,5 @@ It writes each entry by its `_id` before deleting it from the old collection, so
 Run it after the release that carries `history.py` is deployed, so the old build writes nothing behind it ([RELEASING.md](../../RELEASING.md#migrate_placement_historypy)), whenever is convenient.
 Until it runs, `entries_page` reads `placement_history` beside `history` ([reading it](#reading-it)), so the older placements still show from the deploy on.
 An entry can be in both for a moment, since the migration writes each one to `history` before deleting it from the old collection and a run can stop between the two, so an old entry whose `id` `history` already holds is read once.
-`delete_for_market` deletes a market's entries from both.
+`delete_for_market` deletes a market's entries from both, since the migration would otherwise carry the ones not yet moved into the history of a market that no longer exists.
 A later release removes the fallback once every database is moved.

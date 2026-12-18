@@ -1,16 +1,5 @@
 {
   "files": {
-    "back-end/essential_fields.py": 412,
-    "back-end/floorplan_limits.py": 60,
-    "back-end/generate_market_schema.py": 11,
-    "back-end/guards.py": 358,
-    "back-end/history.py": 262,
-    "back-end/host_limits.py": 13,
-    "back-end/init_database.py": 23,
-    "back-end/invitations.py": 102,
-    "back-end/layout.py": 112,
-    "back-end/lookup_indexes.py": 45,
-    "back-end/market_deletion.py": 53,
     "back-end/market_documents.py": 296,
     "back-end/market_stats.py": 106,
     "back-end/market_write.py": 58,

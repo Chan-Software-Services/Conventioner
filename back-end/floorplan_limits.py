@@ -1,25 +1,3 @@
-"""Every bound a floorplan and the market's table types are held to when they are written, and an
-Auto-Place request when it is asked, in one place (T272, extended by T257).
-
-A floorplan reaches a market only by its own save (``POST /floorplans/save-to-market``), which judges
-it here through ``prepared_plan``; the plan write keeps the stored floorplans and table types
-whatever its body carries, so it has none to judge.
-
-The bounds are the request's, never the stored model's: ``FloorplanObject`` and its parts in
-``datatypes.py`` stay as loose as they were, since a constraint there would make a market already
-holding a larger floorplan fail to read, the very fault these bounds close. For the same reason a
-floorplan restated unchanged is not judged again ("restating is not a change", as the setup lock
-and the assignment rules have it), so a market stored before the bounds keeps saving its plan.
-
-``floorplan_refusal`` walks the floorplan's dump for its strings and numbers, so a field added to
-the model later is bounded without a new line here; the list bounds are named one by one.
-
-Auto-Place's request is not stored, but it holds an instance for as long as the placement takes, so
-``placement_refusal`` bounds what it is asked to place and where: how many tables, how large each
-is, how large the room and its aisles, and how much geometry, whose wall ordering is quadratic.
-A layout's Fill an area is the same request with an area, a box or a drawn shape, and the tables
-already placed: the area's size and corners and how many tables stand are bounded with it.
-"""
 import math
 from typing import Any, Iterator, List, Mapping, Optional, Sequence
 
@@ -38,15 +16,9 @@ MAX_PLACED_TABLES = 1_000
 MAX_SECTIONS = 200
 MAX_TEXT_LENGTH = 200
 MAX_MAGNITUDE = 10_000_000
-#: Vercel's functions refuse a request body over 4.5 MB, multipart overhead included, before Flask
-#: sees it (``host_limits.MAX_REQUEST_BODY_BYTES``, the back end's own limit too), so an uploaded file
-#: is held under that, and the request around it may carry the form's own bytes beyond the file's.
 MAX_UPLOAD_BYTES = 4_000_000
 UPLOAD_FORM_ALLOWANCE_BYTES = 64_000
 MAX_PDF_PAGES = 20
-#: The longest side, in pixels, a PDF's page is drawn at: a page larger than this at 200 dpi is drawn
-#: smaller, so a page of any size asks for a bounded bitmap; the browser shrinks an image to the
-#: same side (``shrinkImage.ts``).
 MAX_PDF_PAGE_SIDE_PX = 8_000
 
 MAX_TABLES_TO_PLACE = 500
@@ -71,7 +43,6 @@ TOO_MANY_PDF_PAGES = (
 
 
 def unreadable_pdf(filename: str) -> str:
-    """The sentence a PDF PDFium cannot open is refused with, naming the file."""
     return f"{filename} could not be read as a PDF."
 
 
@@ -108,7 +79,6 @@ TOO_MANY_TABLES_STANDING = _holds_at_most(MAX_PLACED_TABLES, "tables")
 
 
 def _leaves(value: Any) -> Iterator[Any]:
-    """Every string, number and other scalar in a dumped model, however deeply nested."""
     if isinstance(value, dict):
         for item in value.values():
             yield from _leaves(item)
@@ -120,25 +90,18 @@ def _leaves(value: Any) -> Iterator[Any]:
 
 
 def _is_unbounded(number: Any) -> bool:
-    """Whether a number is not finite or larger than ``MAX_MAGNITUDE`` (a bool is not a measure)."""
     if isinstance(number, bool) or not isinstance(number, (int, float)):
         return False
     return not math.isfinite(number) or abs(number) > MAX_MAGNITUDE
 
 
 def measurement_refusal(dumped: Any) -> Optional[str]:
-    """The sentence for a dumped model holding a number that is not finite or too large, else None.
-
-    ``NaN`` and ``Infinity`` pass Flask's JSON reader and a float field alike, and a market holding
-    one is echoed back as bare tokens that are not JSON, so no browser can read it.
-    """
     if any(_is_unbounded(leaf) for leaf in _leaves(dumped)):
         return UNBOUNDED_MEASUREMENT
     return None
 
 
 def floorplan_refusal(floorplan: FloorplanObject) -> Optional[str]:
-    """The sentence a floorplan over a bound is refused with, or None when it is within all."""
     counts = (
         (len(floorplan.tables), MAX_PLACED_TABLES, "tables"),
         (len(floorplan.zones), MAX_OBSTACLES, "no-table zones"),
@@ -157,22 +120,12 @@ def floorplan_refusal(floorplan: FloorplanObject) -> Optional[str]:
 def changed_floorplans(
     proposed: List[FloorplanObject], stored: List[FloorplanObject],
 ) -> List[FloorplanObject]:
-    """The proposed floorplans that are not, as models, one the market already holds.
-
-    A floorplan holding ``NaN`` never equals its stored self, so it is always judged.
-    """
     return [floorplan for floorplan in proposed if floorplan not in stored]
 
 
 def floorplans_refusal(
     proposed: List[FloorplanObject], stored: List[FloorplanObject],
 ) -> Optional[str]:
-    """The sentence a plan's floorplans are refused with, or None.
-
-    The count is refused only when it grows past the bound, so a market that already holds more
-    (the save once added a copy on every save) can still restate or replace its own; each floorplan
-    that is not one the market already holds is held to ``floorplan_refusal``.
-    """
     if len(proposed) > max(MAX_FLOORPLANS_PER_MARKET, len(stored)):
         return TOO_MANY_FLOORPLANS
     for floorplan in changed_floorplans(proposed, stored):
@@ -183,8 +136,6 @@ def floorplans_refusal(
 
 
 def table_types_refusal(table_types: List[TableTypeObject]) -> Optional[str]:
-    """The sentence the market's table types are refused with, or None when they are within all:
-    how many, each side's length, and every string and number by the same walk as a floorplan's."""
     if len(table_types) > MAX_TABLE_TYPES:
         return TOO_MANY_TABLE_TYPES
     dumped = [table_type.model_dump() for table_type in table_types]
@@ -202,17 +153,12 @@ def table_types_refusal(table_types: List[TableTypeObject]) -> Optional[str]:
 
 
 def tables_to_place(table_types: List[BetaTableType], counts: Mapping[str, int]) -> int:
-    """How many tables Auto-Place is asked for: each type's count, and one of a type it names none
-    for, as the placement service reads them; a count for a type not listed places nothing."""
     return sum(counts.get(table_type.id, 1) for table_type in table_types)
 
 
 def area_refusal(
     area_mm: Optional[Sequence[float]], area_polygon_mm: Optional[Sequence[Sequence[float]]],
 ) -> Optional[str]:
-    """The sentence the area of a Fill an area request is refused with, or None: a box or a drawn
-    shape and never both, a shape of 3 to 50 corners whose sides do not cross and that encloses
-    some floor, and either no more than ``MAX_ROOM_SIDE_MM`` on a side."""
     if area_mm is not None and area_polygon_mm is not None:
         return ONE_AREA
     if area_mm is not None:
@@ -240,12 +186,6 @@ def placement_refusal(
     area_polygon_mm: Optional[Sequence[Sequence[float]]] = None,
     existing_mm: Sequence[Sequence[Sequence[float]]] = (),
 ) -> Optional[str]:
-    """The sentence an Auto-Place request over a bound is refused with, or None.
-
-    The geometry is walked for numbers that are not finite or too large first, since no other bound
-    can be read on them; the room the walls enclose is bounded by the placement service, which is
-    where that room is built.
-    """
     geometry: List[Any] = [item.model_dump() for item in (*walls, *obstacles, *table_types)]
     if aisle is not None:
         geometry.append(aisle.model_dump())
