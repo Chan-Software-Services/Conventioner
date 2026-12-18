@@ -414,6 +414,12 @@ The How full table (`FillGrid`, the Stats tab's sections against days) shades ea
 
 [`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
 
+**A colour is one literal, and every other name for it is a `var()` alias.**
+The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
+Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, a button's hover from its rest, at 2.33.
+A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
+Four groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge is `--mm-green`, the gold fill is `--mm-chip-attention`, the green fill is `--mm-chip-positive`, and `--color-background` is `--mm-white`.
+
 ### Added
 
 Both are desaturated, which is what lets them sit beside `--mm-green`. Every saturated candidate (the Material reds, the two badge blues) looks borrowed next to it.
@@ -433,7 +439,7 @@ Three of the reds being retired cannot carry white text at all: `#e74c3c` (3.82)
 
 | Colour | Hue        | Fill      | `--mm-black` on it | Edge      | On the floor | On white |
 | ------ | ---------- | --------- | ------------------ | --------- | ------------ | -------- |
-| 1      | gold       | `#f8e7c2` | 12.73:1            | `#a97a1b` | 3.42:1       | 3.83:1   |
+| 1      | gold       | `#f7e4bf` | 12.44:1            | `#a97a1b` | 3.42:1       | 3.83:1   |
 | 2      | blue       | `#dce9ee` | 12.53:1            | `#1a6f8b` | 5.09:1       | 5.69:1   |
 | 3      | terracotta | `#f3ddd8` | 11.95:1            | `#b0503f` | 4.62:1       | 5.17:1   |
 | 4      | green      | `#dfebe8` | 12.72:1            | `#36826f` | 4.10:1       | 4.59:1   |
@@ -449,7 +455,7 @@ A section with no style takes the next colour unused in its layout, in the plan'
 
 | Colour | Hue        | Out shade | `--mm-black` on it | Against the tint |
 | ------ | ---------- | --------- | ------------------ | ---------------- |
-| 1      | gold       | `#d1b270` | 7.63:1             | 1.67:1           |
+| 1      | gold       | `#d1b270` | 7.63:1             | 1.63:1           |
 | 2      | blue       | `#92bbc8` | 7.52:1             | 1.67:1           |
 | 3      | terracotta | `#daa99f` | 7.52:1             | 1.59:1           |
 | 4      | green      | `#95bdb3` | 7.56:1             | 1.68:1           |
