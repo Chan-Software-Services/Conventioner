@@ -180,6 +180,19 @@ Covered by:
 - `the-component-library-charts.spec.ts` (the one-line rows at a desk, stacked on a phone and in a narrow card, the fold of 8)
 - `the-stats-tab.spec.ts` ("a chart per choice question counts each option, groups "Other", and narrows to the approved and the assigned", "a question of more than eight answers folds past eight, most chosen first, each one line at a desk")
 
+## How the server counts it
+
+**`stats_for_market` counts the stored assignment last**, because `counted_assignment` clears the market's `assignment_statistics` and describes the assignment on the market in hand, so a count made after it would meet a market it had changed.
+The stored assignment is counted once (`_counted`) for the placements and How full, and is `null` until an assignment is stored or where it could not be counted.
+
+- **How full** leaves out a section of no tables, as it has nothing to fill, and says `null` for the tier of a section with none.
+  A row outside the plan, a seat at a table since taken off, still counts, after the plan's dates and sections, which stand in the plan's order.
+- **The room** reads each application leniently, as the solver reads a stored assignment: an answer missing refuses nothing here, it only asks for nothing.
+  It counts in halves, so a sum is exact, and shows a count of halves as a whole number where it is one: "42", not "42.0".
+- **Who applied** counts a status no review state reads in the whole and in no state, as the organizer's list leaves such an application out.
+- **When applications opened and closed** read an entry of the phase record that still names a phase E38/F04 folded into the stage as the stage.
+- **What they answered** counts a checkbox's two answers as "Yes" and "No", and reads each applicant's answers as the organizer reads them, an update in its place.
+
 ## The rules it obeys
 
 - [What each role may do](../rules/what-each-role-may-do.md): reading the market is all the page asks.

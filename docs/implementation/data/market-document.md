@@ -346,6 +346,38 @@ The other market migrations carry no boot marker, because what they repair fails
 - [`migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) brings every plan to [the layout's shape](#a-locations-layout) (T257): every section and location without an id given the one `fill_plan_ids` derives, the one every read already serves, every floorplan with no `locationId` (each the beta saved) removed, and every file in the `floorplan_images` bucket no floorplan names deleted, read again from every market just before it deletes, but one uploaded after the run began, and none on a run that met a market changed under it; each market is written conditional on the plan it read, `--dry-run` writes and deletes nothing, and a run with no market changed under it records `layouts_v1` in `schema_migrations`.
   It runs after the deploy, since the build reads an unmigrated market without failing, so the marker is not a boot refusal.
 
+## What the module's constants and reads keep
+
+- **The third marker has a reason.**
+  `market_slugs_unique` is its own marker because a database migrated before the slug index was unique carries the first two over a non-unique index, and possibly over two markets sharing one public address; without its own marker that database would boot without ever being checked for a clash.
+- **The refusal is cheap enough to fail closed on**: each marker is one document read by `_id`, a couple of indexed lookups and no scan of the markets.
+  A build rolled back still finds the markers it knows.
+- **Nothing runs the migration of its own accord.**
+  Rewriting stored documents is a deliberate operator action, and serving unmigrated data would hide markets from the vendor page, from the applicant's public URL and from organization-scoped lists with no error anywhere; a loud refusal at startup is the only failure that cannot be deployed by accident.
+- **The migration may be run again**: a database already in canonical form has nothing to rewrite, the index build is a no-op when the index is there, and the markers are upserted either way.
+- **A name with nothing sluggable in it has no public address**, and any number of markets may share that absence, so the unique index covers real addresses only (`MARKET_SLUG_INDEX_FILTER`, a slug above the empty string).
+  A stored market whose name slugs to nothing is never looked up, since no lookup can ask for the empty slug.
+- **The slug index was once non-unique**, on the grounds that refusing a creation over a URL clash was not the index's call.
+  A clash is what the public URL cannot survive, and creation already refused a duplicate name, so the index is unique.
+  Mongo will not change an index's options in place, so `ensure_market_slug_index` replaces an older non-unique index of the same name, and builds nothing while stored markets clash.
+  `MarketSlugCollisionError` names every clash: which of them keeps the address is an organizer's decision, not a migration's, so renaming all but one of each group and running the migration again is the whole remedy.
+- **`market_doc_key` names a model field.**
+  `MONGO_ID_KEY`, Mongo's own `_id`, is the one key it is not valid to hand, and `normalize_market_document` leaves it exactly as it is.
+- **Where a document carries both spellings of a field, the canonical one wins**, since it is the only one any write has refreshed and the snake_case value is stale by definition.
+  The slug is derived from the name, not carried over, which is what backfills documents written before the field existed and repairs any hand-edited out of step; a market with no name slugs to the empty string.
+- **No market read serves `NEVER_SERVED_FIELDS`**, the door code (`door_code`), to any role: only its own endpoints serve it, to whoever may check vendors in ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)), and `leave_out_what_no_read_serves` takes it off a raw document about to be served.
+- **A caller's projection is unioned with what a lookup reads of a candidate itself.**
+  `market_by_slug` adds `_SLUG_LOOKUP_FIELDS` (the name it re-checks the slug against and the two fields the draft test is decided from), the applicant gate adds `intake_mode`, and the vendor page's gate adds `_VENDOR_PAGE_GATE_FIELDS` (the intake mode, the results flag, the id and the phase record).
+  A projection that dropped one would not make the lookup cheaper but make it answer a different question, wrongly: a market with no `phase` in hand reads as a draft, and one with no intake mode in hand reads as CSV, so every form market would look gated.
+- **A lookup that names the `fields` it reads keeps the document bounded.**
+  A market document carries its `setupObject`, `assignmentObject` and `modificationList`, which for a market with a full assignment is megabytes, and decoding the rest is work a stranger gets for free at a public surface; a caller that needs the whole document, as the public map's lookup does for its plan, form and seats, names no fields.
+- **`results_are_out` asks whether applicants were told**, which is the published flag, or whether the market reached its market days, which a form market cannot do unpublished.
+  Where the assignment itself stands, published or changed since, is the lifecycle owner's (`assignment.lifecycle.allocation`).
+- **`market_id_at_slug` answers in any phase, a draft included, and is never a public answer.**
+  It only names a cookie the browser already holds, so a remembered sign-in on a vendor page the gate no longer serves can still be cleared and signed out (`remembered_sign_ins`).
+- **`market_serves_applicants` states the intake-mode question once**: the applying gate asks it, and so does the vendor's own read, to leave out a Google Form market's answers.
+  The applying gate is a function of its own rather than a flag on the vendor page's, because that page is every vendor's, however they entered the market, and one function rather than a check in each of the five applicant endpoints, because five checks are five chances to forget the sixth.
+
 ## The database client's bounds
 
 Every client the back end builds, through `get_mongodb_client` in [`back-end/db_config.py`](../../../back-end/db_config.py), carries five bounds, module constants in that file, each value's reason in the table:
