@@ -36,7 +36,7 @@ colors:
   mm-yellow-hover: "#d29926" # --mm-yellow and 8% black; --mm-black on it: 6.16
   mm-beige-hover: "#d6d4cf" # --mm-beige and 8% black; --mm-black on it: 10.49
   mm-chip-positive: "#dfebe8" # rgba(54, 130, 111, 0.16) over white
-  mm-chip-attention: "#faefd8" # rgba(228, 166, 41, 0.18) over white
+  mm-chip-attention: "#f7e4bf" # rgba(228, 166, 41, 0.30) over white
   mm-chip-informational: "#dfebef" # rgba(26, 111, 139, 0.14) over white
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
   mm-tint-attention: "#faefd8"
