@@ -86,7 +86,7 @@ An index already present on the same fields is left alone by `ensure_lookup_inde
 
 ## A new database
 
-[`back-end/init_database.py`](../../../back-end/init_database.py) makes a database that never ran `mongo-init.js`: it creates each collection that is missing (`users`, `markets`, `organizations`, `attendance`, the applications and the schema collection), then builds the indexes the back end would build at boot and records the markers it refuses to boot without.
+[`back-end/init_database.py`](../../../back-end/init_database.py) makes a database that never ran `mongo-init.js`: it creates each collection that is missing (`users`, `markets`, `organizations`, `attendance`, the applications and the schema collection), then builds the applications' indexes, the market slug index and the lookup indexes, and records the markers the boot refuses to start without where no market needs rewriting.
 
 - **The applications' `market_id` index is the one the form lock counts by**: the D9 application-form lock counts applications by market, so that lookup is indexed.
 - **The applicant identity index is built here too** (`market_applicant_type_unique`): the public request-key endpoint reads before it inserts, so only the database can stop two concurrent requests for one address from leaving two applications behind (`api.applications.ensure_application_indexes`).

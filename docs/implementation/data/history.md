@@ -237,7 +237,7 @@ One block per action, in the order of [the actions table](../modules/market-acti
 
 **`assign`**
 
-- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run; a free is recorded even when nobody was placed there, since it is what a vendor dropping out looks like and "where did they go" is asked about exactly that
+- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run; a free is recorded though it places nobody, since it is what a vendor dropping out looks like and "where did they go" is asked about exactly that
   - Vendors: as above
   - Subject: the table-day
   - Detail: as above, `placed` with the seat left as `before`, and `after_results: true` on a `placed`, `freed` or `swapped` written while results are published

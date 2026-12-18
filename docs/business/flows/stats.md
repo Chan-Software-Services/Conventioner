@@ -182,7 +182,7 @@ Covered by:
 
 ## How the server counts it
 
-**`stats_for_market` counts the stored assignment last**, because `counted_assignment` clears the market's `assignment_statistics` and describes the assignment on the market in hand, so a count made after it would meet a market it had changed.
+**`stats_for_market` counts the stored assignment after the applicants, the answers, the room and the check-in**, because `counted_assignment` clears the market's `assignment_statistics` and describes the assignment on the market in hand, so a count made after it would meet a market it had changed.
 The stored assignment is counted once (`_counted`) for the placements and How full, and is `null` until an assignment is stored or where it could not be counted.
 
 - **How full** leaves out a section of no tables, as it has nothing to fill, and says `null` for the tier of a section with none.

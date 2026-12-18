@@ -376,7 +376,7 @@ The other market migrations carry no boot marker, because what they repair fails
 - **`market_id_at_slug` answers in any phase, a draft included, and is never a public answer.**
   It only names a cookie the browser already holds, so a remembered sign-in on a vendor page the gate no longer serves can still be cleared and signed out (`remembered_sign_ins`).
 - **`market_serves_applicants` states the intake-mode question once**: the applying gate asks it, and so does the vendor's own read, to leave out a Google Form market's answers.
-  The applying gate is a function of its own rather than a flag on the vendor page's, because that page is every vendor's, however they entered the market, and one function rather than a check in each of the five applicant endpoints, because five checks are five chances to forget the sixth.
+  The applying gate is a function of its own rather than a flag on the vendor page's, because that page is every vendor's, however they entered the market, and one function rather than a check in each endpoint that serves applicants, so no endpoint can forget it.
 
 ## The database client's bounds
 

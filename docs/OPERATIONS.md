@@ -491,14 +491,8 @@ Once that dialog is closed, the target has left every list and its dialog can no
 Find each such target in `mongosh`:
 
 ```js
-db.organizations.find(
-  { deleting: { $exists: true } },
-  { _id: 0, id: 1, deleting: 1 },
-);
-db.markets.find(
-  { deleting: { $exists: true } },
-  { _id: 0, id: 1, organizationId: 1, deleting: 1 },
-);
+db.organizations.find({ deleting: { $exists: true } }, { _id: 0, id: 1, deleting: 1 });
+db.markets.find({ deleting: { $exists: true } }, { _id: 0, id: 1, organizationId: 1, deleting: 1 });
 ```
 
 Finish each by running the deletion its route runs, from `back-end/` with the URI on the command line, as the person its `deleting.by` names.
