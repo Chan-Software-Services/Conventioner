@@ -43,7 +43,7 @@ A test file holds smells as its fixtures, and `src/__tests__` is the only test f
 On `.css`, `.ts` and `.vue` the engine matches text with patterns and computes no style.
 It can report `gradient-text`, `overused-font`, `design-system-font` and some advisory rules, and, on a rounded box only, `side-tab` and `border-accent-on-rounded`.
 It reports none of the copy or element rules, such as eyebrows, buzzwords, em dashes and nested cards: those need the rendered pages.
-Setting the engine's HTML reader for `.vue` in a project config found no more at 4.13.16, so the script needs no `.impeccable/config.json`: there is one only to keep [an exception](#how-an-exception-is-made).
+Setting the engine's HTML reader for `.vue` in a project config found no more at 4.13.16, so the script needs no `.impeccable/config.json`, and one is added only to keep [an exception](#how-an-exception-is-made).
 
 ## Running it
 
@@ -55,14 +55,14 @@ scripts/impeccable-detect.sh --out /path/to/reports
 
 - it lists the engine's rules and scans the source, then starts Vite on `127.0.0.1:5199` (`IMPECCABLE_PORT` moves it) with no back end, and stops it at the end
 - it scans `/login`, `/reset-password-request` and [`/dev/components`](../modules/component-library.md) (every reusable component, development only) at 1280x800 and at the phone width 390x844
-- `--out` keeps the source scan's JSON (`src.json`), each page's (`<page>-<width>.json`) and the engine's rule catalog (`rules.json`, from `detect --list-rules --json`), each with its `.err`, else they are removed with the temporary directory
+- `--out` keeps the source scan's JSON (`src.json`), each page's (`<page>-<width>.json`) and the engine's rule catalog (`rules.json`, from `detect --list-rules --json`), each with its `.err`, else they are removed with the temporary directory; a report first removes the JSON an earlier run left there, so one that stops early is not judged on it
 - `--github` writes each finding of the report's JSON as a GitHub Actions notice, which CI uses; a source finding's notice names its file and line, so it lands on that line of a pull request's diff; elsewhere read the JSON
 
 A finding of the JSON has the rule (`antipattern`), its `severity`, a `snippet` that says what was seen and a description that says what to change.
 A page's finding names a `selector`; a source finding names its `file`, an absolute path, and `line`.
 A rule marked advisory is listed and never changes the engine's exit code; `detect --list-rules` lists every rule.
 The engine's exit codes are 0 for none or advisory findings only, 2 for findings and 1 for what it could not scan; the report warns of a scan it could not make, and says so in the summary, so a missing browser is never read as a clean page.
-What a scan that exited with any other code wrote is kept as `.out`, never `.json`, so nothing reads it as a list of findings.
+What a scan that exited with anything but 0 or 2 wrote is kept as `.out`, never `.json`, so nothing reads it as a list of findings.
 Output that is not a list of findings, such as an empty file, is reported the same way.
 A rule catalog that cannot be listed is a warning too.
 
@@ -96,28 +96,30 @@ With `--github` each is an error annotation, on its file and line for a source f
 `em-dash-overuse` and `repeating-stripes-gradient` are advisory in the engine, which never changes its exit code for one.
 So the judge reads each finding's rule (`antipattern`) and never an exit code or a severity.
 
-It also fails when it cannot judge, so that a pass is never made of nothing:
+It also fails when it cannot judge:
 
 - `rules.json` is missing or not a list: the failing rules cannot be checked against the pinned build
 - a failing rule is not in `rules.json`: a pin bump that renames or drops a rule would otherwise turn its ban off without a word
 - `src.json` is missing or not a list: the source scan needs no browser, so there is no honest reason for it not to have run
 
-A page's JSON that is missing or not a list is passed over: the report has already warned of that page.
+A page's JSON that is missing or not a list is passed over, as a runner with no browser leaves none.
+Such a pass has judged only what was scanned, and the report's warnings say which pages were not.
 
 The other rules stay in the report, to be read and not obeyed.
 The ones nearest a ban, and why each does not fail:
 
-| Rule or smell           | Why it does not fail                                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a glyph used as an icon | the engine has no such rule, its nearest, `icon-tile-stack`, being a feature card's icon tile; [the copy lint](../conventions/copy-carries-no-ai-tells.md) holds what a lint can read, and a sparkle drawn as an inline SVG path is review's |
-| `overused-font`         | it judges which face is chosen; which families may be named is `design-system-font`'s and Stylelint's                                                                                                                                        |
-| `hover-layout-shift`    | a control growing on hover is another smell than the hover lift, which this rule recommends; [Stylelint](../../design-system.md#what-keeps-this-true) holds the lift                                                                         |
-| `theater-slop-phrase`   | it holds no ban of ours, and is advisory                                                                                                                                                                                                     |
-| `wide-tracking`         | it is about tracking without capitals, which is left free                                                                                                                                                                                    |
+- **A glyph used as an icon**: the engine has no such rule, its nearest, `icon-tile-stack`, being a feature card's icon tile.
+  [The copy lint](../conventions/copy-carries-no-ai-tells.md) holds what a lint can read, and a sparkle drawn as an inline SVG path is review's.
+- **`overused-font`**: it judges which face is chosen.
+  Which families may be named is `design-system-font`'s and Stylelint's.
+- **`hover-layout-shift`**: a control growing on hover is another smell than the hover lift, which this rule recommends.
+  [Stylelint](../../design-system.md#what-keeps-this-true) holds the lift.
+- **`theater-slop-phrase`**: it holds no ban of ours, and is advisory.
+- **`wide-tracking`**: it is about tracking without capitals, which is left free.
 
 ### How an exception is made
 
-An ignore comment is not one: the [comment check](../conventions/code-holds-no-comments.md) refuses it in a `.vue` or `.ts` file.
+An ignore comment is not one: the [comment check](../conventions/code-holds-no-comments.md) refuses it in a `.vue`, `.ts` or `.css` file.
 Neither is dropping a page from the script.
 
 The exception is a waiver with its reason in the engine's shared config, `.impeccable/config.json`, committed in the pull request that needs it, where review reads the reason.
@@ -125,6 +127,7 @@ The engine drops a waived finding from its JSON, so the judge never sees it.
 Write it from the repository root, which is where the engine writes the file and where both scans read it, with the version the script pins:
 
 ```bash
+export IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_NO_UPDATE_CHECK=1 DO_NOT_TRACK=1
 npx --ignore-scripts impeccable@<version> ignores add-value design-system-font "<font>" --reason "<why>"
 npx --ignore-scripts impeccable@<version> ignores add-value gradient-text "*" --file <glob> --reason "<why>"
 ```
@@ -134,5 +137,8 @@ npx --ignore-scripts impeccable@<version> ignores add-value gradient-text "*" --
 - `--file` matches the finding's `file`: a source file, or a page's address, as `"**/login"` does
 - the engine takes a waiver with no `--reason`; review does not
 
-A rule that misfires wherever it looks is moved out of `FAILING_RULES` instead, with its reason in the table above.
-Taking a rule out that holds one of the bans in the first table lifts that ban, which is Daniel's to decide.
+`npx` runs npm's build without the script's sha256 check, so it writes the waiver and judges nothing.
+
+A rule that misfires wherever it looks is moved out of `FAILING_RULES` instead, with its reason in the list above.
+Taking a rule out that holds one of the bans in the table above lifts that ban, which is Daniel's to decide.
+So does turning one off in the config (`ignores add-rule`, or an ignored file), which the judge cannot see.

@@ -73,6 +73,11 @@ FAILING_RULES=(
   marketing-buzzword
 )
 
+usage() {
+  echo "usage: scripts/impeccable-detect.sh [--github] [--out <directory> | --judge <directory>]" >&2
+  exit 64
+}
+
 github=false
 out=""
 judge=""
@@ -87,13 +92,14 @@ while [ $# -gt 0 ]; do
       judge="${2:?--judge needs a directory}"
       shift
       ;;
-    *)
-      echo "usage: scripts/impeccable-detect.sh [--github] [--out <directory> | --judge <directory>]" >&2
-      exit 64
-      ;;
+    *) usage ;;
   esac
   shift
 done
+
+if [ -n "$out" ] && [ -n "$judge" ]; then
+  usage
+fi
 
 if [ -n "$out" ]; then
   mkdir -p "$out"
@@ -112,7 +118,7 @@ cd "$root"
 # annotation, from that same JSON, so the annotations, the summary and the artifact are one scan. A
 # source finding names its file by an absolute path, which an annotation wants from the repository root.
 # shellcheck disable=SC2016 # JavaScript's own template literals, not the shell's
-annotation_js='
+shared_js='
 const fs = require("fs");
 const path = require("path");
 const isList = (v) => Array.isArray(v) && v.every((f) => f !== null && typeof f === "object");
@@ -126,7 +132,7 @@ const annotation = (level, f, label) => {
 };
 '
 # shellcheck disable=SC2016
-findings_js="$annotation_js"'
+findings_js="$shared_js"'
 const [file, mode, label] = process.argv.slice(1);
 const findings = JSON.parse(fs.readFileSync(file, "utf8"));
 if (!isList(findings)) process.exit(1);
@@ -134,7 +140,7 @@ if (mode === "count") { console.log(findings.length); process.exit(0); }
 for (const f of findings) console.log(annotation("notice", f, label));
 '
 # shellcheck disable=SC2016
-judge_js="$annotation_js"'
+judge_js="$shared_js"'
 const [dir, github, rules, ...scans] = process.argv.slice(1);
 const failing = rules.split(" ");
 const read = (name) => {
@@ -175,14 +181,24 @@ scan_name() {
   echo "${1#/}-$2" | tr '/' '-'
 }
 
-if [ -n "$judge" ]; then
-  scans=(src source)
-  for page in "${PAGES[@]}"; do
-    for viewport in "${VIEWPORTS[@]}"; do
-      scans+=("$(scan_name "$page" "$viewport")" "$page at $viewport")
-    done
+# Each scan's JSON name and what its annotations call it, in pairs.
+scans=(src source)
+for page in "${PAGES[@]}"; do
+  for viewport in "${VIEWPORTS[@]}"; do
+    scans+=("$(scan_name "$page" "$viewport")" "$page at $viewport")
   done
+done
+
+if [ -n "$judge" ]; then
   exec node -e "$judge_js" "$judge" "$github" "${FAILING_RULES[*]}" "${scans[@]}"
+fi
+
+# A report that stops early must not leave the judge an earlier run's scans in a reused directory.
+if [ -n "$out" ]; then
+  rm -f "$out/rules.json"
+  for ((i = 0; i < ${#scans[@]}; i += 2)); do
+    rm -f "$out/${scans[i]}.json"
+  done
 fi
 
 if [ ! -d front-end/node_modules ]; then

@@ -381,6 +381,16 @@ def test_an_unknown_argument_is_refused_before_anything_installs():
     assert "usage: scripts/impeccable-detect.sh" in result.stderr
 
 
+@pytest.mark.parametrize("args", [("--out", "a", "--judge", "b"), ("--judge", "b", "--out", "a")])
+def test_a_report_and_a_judge_in_one_run_are_refused(repo, args):
+    result = run(repo, SCRIPT.read_text(), *args)
+
+    assert result.returncode == 64, result.stdout + result.stderr
+    assert "usage: scripts/impeccable-detect.sh" in result.stderr
+    assert not (repo["repo"] / "a").exists()
+    assert not repo["npm_args"].exists()
+
+
 def scans(tmp_path, repo, source=(), pages=None):
     out = tmp_path / "scans"
     out.mkdir()
@@ -503,6 +513,22 @@ def test_the_judge_reads_a_directory_named_from_where_it_runs(repo, tmp_path):
         "front-end/src/components/Card.vue:7: [side-tab] border-left: 4px solid red",
         f"{HEADING}: 1 findings",
     ]
+
+
+def test_a_report_that_stops_early_leaves_the_judge_no_scan_of_an_earlier_run(repo, tmp_path):
+    out = scans(tmp_path, repo, pages={"login-1280x800": [of_rule("side-tab")]})
+    (out / "notes.json").write_text("{}")
+
+    stopped = run(repo, SCRIPT.read_text(), "--out", str(out))
+    after = judged(repo, out)
+
+    assert stopped.returncode == 1, stopped.stdout + stopped.stderr
+    assert after.returncode == 1, after.stdout + after.stderr
+    catalog, source, total = after.stdout.splitlines()
+    assert catalog.startswith("rules.json is missing or not a list of rules: ")
+    assert source.startswith("src.json is missing or not a list of findings: ")
+    assert total == f"{HEADING}: 0 findings"
+    assert (out / "notes.json").exists()
 
 
 def test_the_judge_without_a_directory_is_refused(repo):
