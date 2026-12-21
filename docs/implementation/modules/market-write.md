@@ -82,6 +82,7 @@ write_market(as_read, update, *, holds=(), revisions=None, counts=()) -> Written
 A key under a null or scalar parent reads as absent, as the server reads it.
 A sub-document is held by equality, which the server reads in field order; that is safe because the value is the server's own, read back in the order it is stored.
 A path through a list is refused with `RuntimeError`: a dotted filter matches any element there, so equality would not hold it.
+A key is held by plain equality, since a stored key never starts with `$`; a value that would read as operators, a sub-document whose first key does, is held by `$eq` instead.
 
 **Each key in `revisions` at the revision the writer stood on**, `{"$in": [null, 0]}` for 0 or none, so a market that never stored one matches; the write counts it up by one.
 Each key in `counts` is counted up by one and not held.
@@ -97,6 +98,7 @@ An update that counts one of those keys itself is refused with `RuntimeError`.
 - No match, and the market is gone or being deleted: `MarketNotFoundError`, "Market not found", 404.
   The class lives here, and `api/markets.py` imports it, since `market_write` cannot import the markets API.
 - No match, and the market is there: `MarketChanged`, a `ConflictError`, carrying `latest`, the market as it now stands.
+  `latest` is for a caller that answers in its own terms (the phase move's blockers); the client reads the sentence and `code`, which it tells this refusal apart by, and re-reads the market.
   Its body is `{"error": MARKET_CHANGED, "code": "market_changed"}`, status 409 ([an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md#the-types)).
 - `MARKET_CHANGED` is the one sentence: "This market changed while you were working on it, so your change was not saved. Reload to see the latest, then make your change again."
 

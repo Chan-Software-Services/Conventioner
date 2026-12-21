@@ -77,6 +77,7 @@ The applicant's save (`save_applicant_application` in [`back-end/api/applicants.
 **A tombstone its organization's deletion may still take back leaves the records alone**: that deletion takes every tombstone back when its second judgment finds a market under way, so a sweep then would empty a market that lives on.
 `deletion_decided` reads the market, then the deletion trail, then the organization, then the market again: a tombstone is certain once its trail id's entry is written, or when the market carries it and its organization does not, which is a market's own Delete, since an organization's deletion takes its markets' tombstones back before its own.
 An organization's tombstone with no trail entry yet leaves the request to answer as it would have: if that deletion goes on, it sweeps only after writing its trail, after this read, so it takes what the request wrote.
+`_organization` imports `api.organizations` inside the function, since that module deletes markets through this one.
 The other writes beside a market (a check-in, a payment, a note, a history entry after a judged write) are refused by their loaders once the tombstone stands, and are not checked again after their write: a request already past its read when the tombstone lands can leave its one record.
 
 **A market created into an organization that began its deletion is taken back.**

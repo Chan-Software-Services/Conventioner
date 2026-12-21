@@ -4,6 +4,7 @@ kind: data
 describes:
   - back-end/app.py#build_lookup_indexes
   - back-end/approval_links.py#ensure_approval_link_indexes
+  - back-end/init_database.py
   - back-end/lookup_indexes.py
   - back-end/unique_indexes.py
 sources:
@@ -16,7 +17,8 @@ sources:
 # Lookup indexes
 
 **Every field a document is looked up by is indexed at boot, from one list:** `LOOKUP_INDEXES` in [`back-end/lookup_indexes.py`](../../../back-end/lookup_indexes.py), built by `ensure_lookup_indexes()`, which [`back-end/app.py`](../../../back-end/app.py) calls at import (`build_lookup_indexes`) and `init_database.py` calls on a new database.
-A new query on a new field belongs there when it is written.
+A new query on a new field belongs there when it is written: a collection read by a field that is not in the list is read by scanning it.
+`ensure_lookup_indexes` reads the database through `_boot_database`, a function of its own so that the test suite, which has no database, answers it in-process as it answers the migration probe.
 
 The ids were once indexed only on databases old enough to have run `migrate_to_uuid.py`, so every newer database - every dev stack, CI, and any new deployment - scanned whole collections for its commonest reads.
 On a stack holding 25,000 applications, a 314-row import scanned them all twice per row and took 12 seconds.
@@ -27,7 +29,7 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 
 One block per collection, its fields one index each.
 
-**`markets`**: `id`; `organizationId`; `roles.$**`
+**`markets`**: `id`; `organizationId`, an organization's markets, read by the Markets list and by deleting an organization; `roles.$**`
 
 **`organizations`**: `id`; `people.$**`
 
@@ -37,9 +39,9 @@ One block per collection, its fields one index each.
 
 **`history`**: `market_id`; `market_id, at, id`, the order its pages are read in ([the market's history](history.md#reading-it)); `organization_id, at, id`, an organization's own history, read and deleted by it ([what an organization records](history.md#what-an-organization-records))
 
-**`vendor_notes`**: `market_id, vendor_email`
+**`vendor_notes`**: `market_id, vendor_email`, a market's notes read whole by each page that shows its vendors, and one vendor's written
 
-**`payments`**: `market_id, vendor_email` ([payments](payments.md))
+**`payments`**: `market_id, vendor_email`, a vendor's payments read one vendor at a time by the drawer's Payment tab and deleted with the market ([payments](payments.md))
 
 **`deletion_trail`**: `organization_id` ([market deletion](../modules/market-deletion.md))
 
@@ -81,5 +83,16 @@ Its caller in `app.py` logs "Refusing to start: ..." and re-raises, as `verify_u
 The users' email index is deliberately not in `LOOKUP_INDEXES`: `ensure_user_indexes` is its one owner, and replaces a plain index on the same key with the unique one.
 Nor is a lookup on `attendance` or `amounts_owed`: each unique index's prefix `market_id, vendor_email` serves a vendor's records and a market's.
 An index already present on the same fields is left alone by `ensure_lookup_indexes`, whatever its name or options: databases migrated by `migrate_to_uuid.py` hold unique id indexes under the default names, and asking for a plain one beside them would be refused as a conflict.
+
+## A new database
+
+[`back-end/init_database.py`](../../../back-end/init_database.py) makes a database that never ran `mongo-init.js`: it creates each collection that is missing (`users`, `markets`, `organizations`, `attendance`, the applications and the schema collection), then builds the applications' indexes, the market slug index and the lookup indexes, and records the markers the boot refuses to start without where no market needs rewriting.
+
+- **The applications' `market_id` index is the one the form lock counts by**: the D9 application-form lock counts applications by market, so that lookup is indexed.
+- **The applicant identity index is built here too** (`market_applicant_type_unique`): the public request-key endpoint reads before it inserts, so only the database can stop two concurrent requests for one address from leaving two applications behind (`api.applications.ensure_application_indexes`).
+- **The market slug index is built here** (`ensure_market_slug_index`): every public URL a market appears on resolves it by the slug of its name, on an unauthenticated endpoint.
+- **Every field a document is looked up by** is built by `ensure_lookup_indexes`, as the boot does.
+- **The market-document migration is recorded only when no market needs rewriting**: the app refuses to boot unless it is recorded as applied, and a database whose markets are all in canonical form (camelCase keys and a stored slug), an empty one trivially so, already satisfies it, so recording it here is what lets a fresh install boot.
+  A document that does need rewriting is not touched, since that is the migration's job and the operator's call; the script prints the command to run and the app will refuse to boot until it has ([the market document](market-document.md)).
 
 Every refusal and its fix is in [Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot).
