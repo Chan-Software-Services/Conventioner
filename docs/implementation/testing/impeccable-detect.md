@@ -40,7 +40,7 @@ It runs `detect` from the repository root on every entry directly under `front-e
 A test file holds smells as its fixtures, and `src/__tests__` is the only test folder under `front-end/src`.
 
 On `.css`, `.ts` and `.vue` the engine matches text with patterns and computes no style.
-It can report `side-tab` and `border-accent-on-rounded`, each only beside a radius, `gradient-text`, `overused-font`, `design-system-font` and some advisory rules.
+It can report `gradient-text`, `overused-font`, `design-system-font` and some advisory rules, and, on a rounded box only, `side-tab` and `border-accent-on-rounded`.
 It reports none of the copy or element rules, such as eyebrows, buzzwords, em dashes and nested cards: those need the rendered pages.
 Setting the engine's HTML reader for `.vue` in a project config found no more at 4.13.16, so there is no `.impeccable/config.json`.
 
@@ -65,4 +65,4 @@ Output that is not a list of findings, such as an empty file, is reported the sa
 A rule catalog that cannot be listed is a warning too.
 
 The detector reads `DESIGN.md` from the repository root, so a value outside [the design contract](../../design-system.md#the-contract-agents-read-designmd) is a finding.
-A finding that is accepted on purpose is kept with the engine's own ignore comments or its project config, never by dropping a page from the script.
+A finding that is accepted on purpose is kept in the engine's project config, never by an ignore comment, which the [comment check](../conventions/code-holds-no-comments.md) refuses, and never by dropping a page from the script.
