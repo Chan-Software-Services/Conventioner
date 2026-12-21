@@ -680,7 +680,8 @@ It is forward-only: after it runs, a rollback leaves the business names stored a
 ### Repairs on no release's list
 
 Each of these brings a database older than some past change up to it, and a database `init_database.py` started needs none of them.
-None records a boot marker, which is kept for damage nobody would see, as `migrate_market_keys.py` repairs: what these repair fails where someone sees it, and refusing to boot over such a failure would teach an operator that a refusal is noise.
+None records a boot marker, which is kept for damage nobody would see, as `migrate_market_keys.py` repairs.
+The damage the publishing, timestamp, tier, table-code and table-share repairs mend shows where someone sees it, and refusing to boot over such a failure would teach an operator that a refusal is noise.
 A local stack's database takes one with `docker compose run --rm backend python migrations/<script>`, from the repository's root.
 
 #### `migrate_publishing_to_market_days.py`
@@ -725,7 +726,7 @@ It has no dry run.
 
 #### `migrate_to_uuid.py`
 
-[`migrate_to_uuid.py`](../back-end/migrations/migrate_to_uuid.py) gives each user, organization and market that lacks one a UUID `id`, builds the unique indexes on `id`, and moves the references from names and addresses to ids: an account's `organizations`, an organization's `owner`, `admins`, `members` and `markets`, a market's `organization` (to `organization_id`) and the keys of its `roles`, and a source-data row's `market_name` (to `market_id`).
+[`migrate_to_uuid.py`](../back-end/migrations/migrate_to_uuid.py) gives each user, organization and market that lacks one a UUID `id` (skipping, with a warning, one with no address or name to move references from), builds the unique indexes on `id`, and moves the references from names and addresses to ids: an account's `organizations`, an organization's `owner`, `admins`, `members` and `markets`, a market's `organization` (to `organization_id`) and the keys of its `roles`, and a source-data row's `market_name` (to `market_id`).
 It has no dry run.
 
 ## Files
