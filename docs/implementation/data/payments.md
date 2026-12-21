@@ -186,6 +186,9 @@ Each says "This refund …" for a refund.
 An entry already removed when the request first reads it, as the dialog still showing it standing meets one another Admin removed before, is refused the same way, 409 with the removed sentence and the account showing it struck; an id the market has no entry by is not found, 404 (`NO_ENTRY`).
 The edit dialog keeps its refusal shown and hands the account on (`refreshed`), and `VendorPaymentTab`'s removal confirmation stays open on its refusal with the account shown behind it, its Remove disabled until it is opened again, since it still reads the entry it was opened on; `accountAsItStands` in `payments.ts` reads the account off any 409 that carries one.
 
+A payment (`PaymentEntry`) is strict: an amount sent as text or with a fraction of a cent is refused rather than read, and it is never zero or negative, since money given back is a refund, recorded as its own entry.
+How it was paid is one of the ways the organizers take a payment (Daniel, T92 Q7).
+
 ## The stored shape
 
 Two collections, each snake_case with the market foreign key `market_id` and the vendor's address lowercased (`vendor_email`), like `vendor_notes`:
@@ -242,7 +245,7 @@ An organizer who pressed Record payment, got an error because the answer never a
 Each opening of the dialog to record a payment or a refund is now one entry, however often Record is pressed:
 
 - `RecordPaymentDialog` makes a request key with `crypto.randomUUID()` as it opens in payment or refund mode and sends it as `requestKey` on every press of that opening (`recordPayment` and `recordRefund` in `payments.ts`); an edit sends none.
-- `_record_entry` in `api/payments.py` reads it with `string_field` and takes it out of the body before `PaymentEntry`, which forbids any other field, reads the rest; absent or null, the entry is recorded as before, so a tab on an older bundle during a deploy still works, and anything else that is not a UUID is refused 400, "A payment's request key must be a UUID.".
+- `_record_entry` in `api/payments.py` reads it with `string_field` and takes it out of the body before `PaymentEntry`, which forbids any other field, reads the rest; absent or null, the entry is recorded as before, so a tab on an older bundle during a deploy still works, and anything else that is not a UUID is refused 400, "A payment's request key must be a UUID.", a UUID in braces or as a URN included, since no dialog sends that spelling.
   It is stored as `request_key`, in the one lowercase spelling of the UUID, and never reaches the account's entries or the history.
 - When the market already holds an entry with the key (`entry_with_request_key`), or the insert is refused by the index because a press with it landed first, the stored entry decides (`same_entry`): the same vendor, kind and fields answer the account as it stands, 200, with no new entry and no history entry; anything else is refused 409 (`AlreadyRecorded`), "This payment was already recorded, as it was first sent. Close this and edit it if it should read differently." ("This refund …" for a refund), with the account as it stands under `account`.
   The dialog keeps that refusal shown and stays open until a field changes or Record is pressed again, and hands the account on (`refreshed`), which `VendorPaymentTab` shows, so the entry the first press recorded appears behind it.

@@ -91,7 +91,7 @@ Each dropped day takes `dropped_by_run`, and an amount an Admin set for it goes 
 **A run is also held to the organization's day**: `run_assignment` asks `MarketsApi.assignment_run_refusal` after the phase check and before the setup is read, so a run that then fails still counts, and `get_assigned_market` (the `GET` that computes without storing) asks it too when its asker may allocate tables, and counts against the same day.
 Past 50 a day the organization is answered 429 with `Retry-After`, and `app.answered` sends that response as it is where it would otherwise jsonify a body ([usage limits](usage-limits.md#the-daily-caps), [assign runs only in assignment](../../business/rules/assign-runs-only-in-assignment.md#the-days-cap)).
 
-**All four ask the table's Assignment row** ([the market's actions](market-actions.md)), whose default is EDITOR, the bar every other market write sets, and deliberately not stricter: an EDITOR already owns the tiers, sections and table counts the whole assignment is computed from, so withholding "move one vendor between two seats" protects nothing.
+**All four ask the table's Assignment row** ([the market's actions](market-actions.md)), whose default is Editor, as [the doors section](#what-the-doors-refuse-and-why) explains.
 Each loads its market through `_market_change`, so an archived market is refused, and records through the Assign asking it returned: the history's placement writers and `assignment_written` are handed it, and a free's deduction is recorded through the free's own asking of "Change the amount owed".
 A placement that names no seat the plan has is a `PlacementError` (400); a seat someone else holds is a `SeatTakenError` (409), naming the occupant, the seat and the day as the screens say it (`_said_day`, "May 1, 2099"), and offering another seat or the swap; a run outside its phase is an `AssignPhaseError` (409); a free, a move or a swap of a vendor who has checked in that day is a `VendorIsHere` (409), below; a change that would land over another, or on a market that changed since the change read it, is a `MarketChanged` (409), below.
 After a 409 from a change, the Assignments page (`runPlacementChange` in [`ResultView.vue`](../../../front-end/src/views/ResultView.vue)) keeps the dialog open on the refusal and reads the tables again, so a seat taken meanwhile leaves the dialog's choices ([J19](../../business/flows/placing-by-hand.md#j19-move-a-vendor-to-an-empty-seat)); a `VendorIsHere` it asks about instead, and reads nothing again.
@@ -133,6 +133,18 @@ A free refused this way puts back what it kept for the seat, its line and any $0
 `write_placement` writes the applicant's normalised address, and a placement or a swap naming someone the market has no application for is refused (`has_applied`, `_applicant_address`): [a seat only for an applicant](../../business/rules/a-seat-only-for-an-applicant.md).
 A vendor who never applied is first [added by hand](../../business/rules/adding-a-vendor-who-never-applied.md), which gives them an application.
 
+## What the doors refuse, and why
+
+A placement's section and tier are read from the plan (`_seat_section`), never taken from the request, so a placement can never name a tier the organizer did not give that table: the tier sets the price.
+The seat a placement names is taken when anyone else holds it: a whole table needs both seats, so any occupant is in the way, a half needs the side it names, and the vendor's own row never counts, since a placement replaces whatever they held that date.
+Two vendors pinned to the same seat on the same date are a contradiction rather than a preference the solver can weigh, so the moment to refuse it is the pin, while the organizer can see both, and the refusal names the occupant, since "that seat is taken" leaves them hunting.
+`PlacementError` is a type of its own and not a `ValueError`, because anything else escaping a placement write is a bug, and reporting a bug to the client as a bad request would hide it; `SeatTakenError` and `AssignPhaseError` are conflicts rather than malformed requests, since the seat describes a real seat that would have been written a moment earlier and the run is right one transition earlier or later.
+Freeing a seat nobody holds is not an error, since the caller asked for the seat to be empty and it is; it is also how an orphaned pin is cleared when the organizer decides not to re-place it.
+A swap keeps each vendor's own row and trades the whole seat between them (`table_code`, `table_choice`, `section`, `tier`, `location`), flags both rows hand-placed since it is two deliberate placements, and records one history entry, since a trade recorded as two placements reads as two unrelated decisions a week later.
+A run over no vendor to seat is refused, 400 `NOTHING_TO_ASSIGN`, as `get_assigned_market` refuses it, since a run over nobody shows a screen indistinguishable from a run that failed; a run with an incomplete application is refused with the applicants and where each is, since the organizer has to go and fix something; and a run answers the same shape as `GET /markets/:id/assignment`, the organization's display name included, because the browser replaces the market it holds with the response and the summary card reads it.
+The Assignment row's default is Editor, the same as Change Market Setup's, and deliberately not stricter: an Editor can already rewrite the tiers, sections and table counts the whole assignment is computed from, so withholding "move one vendor between two seats" protects nothing.
+`assignmentObject.vendorAssignments` is what check-in reads at the door, so only these doors change it, each through the assignment's lifecycle (T316), which stores the assignment's state beside the rows.
+
 ## Pins
 
 **A pin is a placement row**, a `VendorAssignmentResult` flagged `hand_placed` ([ADR 0002](../../adr/0002-a-pin-is-a-placement-row.md)); every hand placement and both sides of a swap are flagged.
@@ -151,8 +163,12 @@ The statistics serve the list as `overriddenPlacements`, and it is the second of
 **A pin the plan can no longer hold is orphaned, never deleted.**
 Deleting the section a pinned seat belongs to, or dropping its table count below the pin, leaves the row in place (`orphaned_pins` in [`back-end/placement_reasons.py`](../../../back-end/placement_reasons.py)).
 `NoOrphanedPinGuard` in [`back-end/guards.py`](../../../back-end/guards.py) refuses the moves into `assignment` and into `market_days` until the seat is restored to the plan or the vendor is moved or freed, naming each vendor and seat.
+Deleting the pin would lose the guarantee with nobody told, and refusing the plan edit would make pins a lock on the floor plan that an organizer rearranging their room should not meet, so the pin is orphaned and the reckoning waits for the next move into assignment, the moment they were going to look anyway.
 The market read serves the same list as `orphanedPins`, for the Assignments page and the vendor's panel to mark (bug 31).
 The solver keeps an orphaned pin's vendor on the date it claimed, at that pin and nowhere else, rather than quietly placing them elsewhere; the pin stays their seat for the statistics, the Vendors list and the export alike.
+
+**A placement always names a side.**
+A table holds two seats, so a row is assigned as one of three seats, in one spelling for the solver, its check and the placement routes (`TABLE_CHOICES`): `Full Table`, `Half Table (Left)` or `Half Table (Right)`; "the vendor at Front Row 1" is not an address anyone can stand at.
 
 ## What a read shows
 
@@ -175,6 +191,10 @@ Do not conflate them; see `MarketTableRow` in [`back-end/datatypes.py`](../../..
 
 **Statistics are never stored.**
 A write sets `vendorAssignments`, `assignmentDate`, `state` and, for a run alone, `madeFrom`, counts `assignmentObject.revision` one up, and clears `assignmentStatistics`, so a stale copy is never resurrected.
+
+**A table's seats are read seat by seat.**
+`assignment` on a table is the occupants and nothing else, so its length is how many seats are taken, and `assignment_slots` is the same table as `[left, right]`, `None` for vacant, because which side is free is a fact the occupant list cannot carry: one email in a list of one says somebody is here, not which half they sit at.
+Nothing could put a vendor on the right with the left empty until pins could (E11), and then the grid drew them on the left.
 
 ## What a read sends beside the rows
 

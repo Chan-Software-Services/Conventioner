@@ -87,7 +87,7 @@ test.describe('A calibrated layout draws as a map', () => {
 
     // Each section in the palette's next colour, in the plan's order; no section, grey and no number.
     expect(await paintOf(first)).toEqual({
-      fill: 'rgb(248, 231, 194)',
+      fill: 'rgb(247, 228, 191)',
       stroke: 'rgb(169, 122, 27)',
     });
     expect(await paintOf(layout.table('Silver aisle 6, Standard 6 ft'))).toEqual({
@@ -140,7 +140,7 @@ test.describe('A calibrated layout draws as a map', () => {
     await expect(rows.nth(1)).toContainText('6 tables');
     await expect(rows.nth(0).getByTestId('layout-panel-section-swatch')).toHaveCSS(
       'background-color',
-      'rgb(248, 231, 194)',
+      'rgb(247, 228, 191)',
     );
   });
 

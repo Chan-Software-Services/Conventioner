@@ -25,7 +25,7 @@ With no DSN, nothing here changes how the app runs.
 - `start()` reads `SENTRY_DSN` through `configured_secret`, so a blank or published placeholder is no DSN and it returns having imported nothing.
   A DSN the SDK cannot read logs one warning naming `SENTRY_DSN` and the exception's type, and tracking stays off: the DSN is optional, so it never stops a boot.
   A second call does nothing.
-  `app.py` calls it right after `logging.basicConfig`, before the first boot check.
+  `app.py` calls it right after `logging.basicConfig`, before the first boot check, so a refusal of a boot check reaches Sentry before the import that raised it fails.
 - `install(app)` adds the `after_request` flush, whether or not tracking is on; `app.py` calls it beside `install_error_answers`.
 - `report(error)` sends one exception; `client_errors.answer_unexpected` calls it for every 500, before it logs.
 - `NAMED_VIEW_ARGS` (`market_id`, `market_slug`, `org_id`) is the one list of URL variables an event or a log line may name; `client_errors` logs a 500 by it too, so the two never differ.
@@ -47,9 +47,10 @@ An event that cannot be sent in time is lost, never retried.
 **A boot refusal is sent before its import fails.**
 Each boot check logs at `CRITICAL` and raises, and nothing in the process runs after.
 sentry-sdk 3.0's logging hook captures a line only after the logger's own handlers have run, so a flush in a handler beside it would find nothing queued; the root handler, a subclass of the SDK's `EventHandler`, captures the line itself and then flushes when it is `CRITICAL`.
-The SDK's `LoggingIntegration` is kept for breadcrumbs alone (`event_level=None`), and `level=None` keeps Sentry Logs off.
+The SDK's `LoggingIntegration` is kept for breadcrumbs alone (`event_level=None`), and `level=None` keeps Sentry Logs off: at its default every line from INFO up would be sent as one, the user agent with it.
 
-**Every event is built from the allowlist** (`_allowed_event`), never trimmed from the SDK's: the exception's type, module and frames (file, module, function, line, whether in the app), the log line's template and formatted words with every address replaced (`without_addresses`), its level and logger, log breadcrumbs under the same rule, the request's method and the route's rule with only the named variables filled in, those as tags, the rule as the transaction, and the environment (`VERCEL_ENV`, else `development`), the release (`BUILD_COMMIT`, when set) and the SDK's name and version.
+**Every event is built from the allowlist** (`_allowed_event`), never trimmed from the SDK's: the exception's type, module and frames (file, module, function, line, whether in the app), the log line's template and formatted words with every address replaced (`without_addresses`), its level and logger, log breadcrumbs under the same rule (every other kind of breadcrumb, an outgoing request's address among them, is dropped), the request's method and the route's rule with only the named variables filled in (every other variable is left as the rule writes it, `<path:vendor_email>`), those as tags, the rule as the transaction, and the environment (`VERCEL_ENV`, else `development`, never None, which has the SDK guess one from git at boot), the release (`BUILD_COMMIT`, when set) and the SDK's name and version.
+An address is anything shaped like one: a run with no space, `@`, `/`, `<`, `>`, quote, comma or semicolon, then `@`, then a host with at least one dot; the front end replaces by the same rule.
 The SDK's own `data_collection` is set to collect nothing as well, and the integrations that switch themselves on for an installed library are off, so pymongo's query breadcrumbs never start.
 `trace_propagation_targets=[]` keeps the SDK's `sentry-trace` and `baggage` headers off every request the back end makes to Resend, Discord, Cloudflare or TypeSafe, which by default would carry the release and the environment.
 

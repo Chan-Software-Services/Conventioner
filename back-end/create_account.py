@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""Create an organizer account by hand, or verify one stuck unverified. For operators.
-
-Sign-up needs the captcha and a delivered verification email. When either is the problem, or an
-account is wanted before its owner can click a link, an operator makes it here, in the shape
-sign-up makes (``api.users.register_user_with_captcha``), already verified. Access to an
-organization or a market is then granted in the product, by its owner (see docs/OPERATIONS.md).
-
-Run from ``back-end/`` against the database the environment names - for production, put the URI
-on the command line, never in ``back-end/.env``:
-
-    MONGODB_URI='mongodb+srv://...' .venv/bin/python create_account.py create someone@example.com
-    MONGODB_URI='mongodb+srv://...' .venv/bin/python create_account.py verify someone@example.com
-
-The password is asked for, never taken as an argument: an argument lands in shell history.
-``create_test_user.py`` is the test fixtures' script, which prints the password it was given.
-"""
 import argparse
 import getpass
 import sys
@@ -29,15 +13,14 @@ from utils.email_address import normalized_email
 bcrypt = Bcrypt()
 
 MIN_PASSWORD_LENGTH = 8
+DESCRIPTION = "Create an organizer account by hand, or verify one stuck unverified. For operators."
 
 
 class AccountError(Exception):
-    """Why the account was not made or changed, in words for the operator."""
+    pass
 
 
 def _address(email: str) -> str:
-    # Login matches the stored address exactly, so an account made with capitals would be one
-    # its owner cannot sign in to by typing their address the way everyone else does.
     address = normalized_email(email)
     if "@" not in address or "." not in address.split("@")[-1]:
         raise AccountError(f"{email!r} is not an email address.")
@@ -45,7 +28,6 @@ def _address(email: str) -> str:
 
 
 def create_account(users: Any, email: str, password: str) -> str:
-    """Insert a verified account for ``email``. Returns its id."""
     address = _address(email)
     if len(password) < MIN_PASSWORD_LENGTH:
         raise AccountError(f"The password must be at least {MIN_PASSWORD_LENGTH} characters.")
@@ -64,15 +46,13 @@ def create_account(users: Any, email: str, password: str) -> str:
 
 
 def verify_account(users: Any, email: str) -> None:
-    """Mark an existing account verified, as clicking its verification link would: its link is
-    ended with it (``account_secrets.verify_by_hand``)."""
     address = _address(email)
     if not account_secrets.verify_by_hand(users, address):
         raise AccountError(f"No account for {address}.")
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("action", choices=["create", "verify"])
     parser.add_argument("email")
     args = parser.parse_args(argv)

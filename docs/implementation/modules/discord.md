@@ -98,7 +98,7 @@ A save of the card, a connection and a disconnection hold each field they change
 Connecting is two requests around Discord's approval screen, which opens in a new tab so the market stays open in its own:
 
 1. "Connect Discord" opens a blank tab in the click itself (one opened after the request would be taken for a pop-up), cuts its `opener`, which `noopener` would do but leave nothing to send on, then posts `POST /markets/:id/discord/authorization` and sends the tab to the address it answers; a blocked tab says how to allow it and starts nothing.
-   The request keeps a one-time state in the person's session, bound to this market, and answers the screen's address: `scope=bot`, the permissions Manage Roles and Create Instant Invite, `response_type=code`, and the redirect `FRONTEND_URL` + `/discord/connected`.
+   The request keeps a one-time state in the person's session, bound to this market, and answers the screen's address: `scope=bot`, the permissions Manage Roles (to give the market's role) and Create Instant Invite (so the bot may make invites to the server, E46/F01/S02), `response_type=code`, and the redirect `FRONTEND_URL` + `/discord/connected`.
    The state leads with the market's id and a dot, so the page Discord returns to knows which market it was.
 2. Discord sends the person back, in that tab, to [`DiscordConnectedView.vue`](../../../front-end/src/views/DiscordConnectedView.vue) with a code and the state, and the page posts both to `POST /markets/:id/discord/connection`, then says "Discord is connected. You can close this tab: the market's Tools tab shows the server.", with a link to the market's Tools; a cancelled approval or a refused state is said there too.
    On success it tells the market's own tab on a `BroadcastChannel` ([`discordConnected.ts`](../../../front-end/src/utils/discordConnected.ts)), and the card re-reads the market and the server's roles without a reload; a browser that misses the message re-reads the market when its tab is shown again (`useOpenMarket`).
@@ -113,6 +113,9 @@ Discord's OAuth2 page describes the bot-only flow without the setting as needing
 Connecting again to the same server keeps the role and the invite link; connecting to another server forgets them.
 **Disconnecting** (`DELETE /markets/:id/discord/connection`, after a confirmation) forgets the server, its role and its invite link, and keeps the username question, which is about the form; the bot stays in the server until someone removes it there, since another market may use it.
 The confirmation writes through `useDialogSubmit` (T411): held while it disconnects, one request however often Disconnect is pressed, and a refusal said in it until it is pressed again or opened again.
+
+A market that is not connected has no `discord` on its document (absent is not connected); disconnecting keeps only the username question, which is about its form.
+Who connected it, and when, is the history's (`discord_connected`), not a field of the connection.
 
 ## Who is in the server
 
@@ -206,7 +209,8 @@ The redirect registered in the Developer Portal is `FRONTEND_URL` + `/discord/co
 **`FRONTEND_URL` must be the address the organizer signs in at**: the state lives in that host's session, so a stack whose `FRONTEND_URL` says `localhost` while the organizer signs in at `127.0.0.1` sends Discord a redirect that is not registered, or brings the organizer back to a host without their session; locally it is `FRONTEND_URL=http://127.0.0.1:5173`.
 
 **A local stack may have a fake answer for Discord** (`DISCORD_FAKE=true`, [a fake Discord](../../TESTING.md#a-fake-discord), T156 review note 6): the client's one sender, `_send`, then asks [`back-end/discord_fake.py`](../../../back-end/discord_fake.py) instead of Discord, which answers the routes the client uses (the bot itself, a server's roles and members, a page at a time, the code exchange, and a role given to a member) from the servers in the `fake_discord_servers` collection, in Discord's own shapes, and 404 for a server it has none of; a grant lands on the member's `roles` in that collection, so a check after a run reads the role held, and is refused as Discord refuses one: Unknown Member, Unknown Role, or Missing Permissions for a role at or above the bot's highest; `credentials()` are the fake's own, and the approval address is the market's return address with a code naming the first fake server.
-It is honoured only under `ALLOW_INSECURE_LOCAL_DEV` ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)), so the E2E runs the real check, the offers and the history against it, and a deployment never does.
+A fake server is one document: `guildId`, `name`, `roles` (each with `id`, `name`, `position` and `managed`), `botRoles` (the ids of the bot's own roles) and `members` (each a `user` with `id`, `username` and `global_name`, a `nick` and its `roles`).
+It is honoured only under `ALLOW_INSECURE_LOCAL_DEV` ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)), as `DISABLE_CAPTCHA` and `DISABLE_EMAIL` are, so the E2E runs the real check, the offers and the history against it, and a deployment never does, even one that inherited `DISCORD_FAKE` from a copied env file; each use is logged as the hatch logs every defense it turns off.
 
 ## REST only
 

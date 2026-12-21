@@ -33,7 +33,7 @@ The server is `REAL_MONGODB_URI`, a full connection string.
 - Unset while `REAL_MONGODB_REQUIRED` is `true` (or `1`), every test fails with "REAL_MONGODB_REQUIRED is set but REAL_MONGODB_URI is not".
   CI sets the flag, so CI can never skip the suite in silence; it is a flag of its own, not `CI`, because the gate's run may set `CI` and must stay hermetic.
 - A `mongodb+srv://` URI, a host that is not loopback, or loopback port 27017 (the primary checkout's stack) is refused before any client is made, and every test fails naming why.
-  The hosts are read by `uri_targets` in [`back-end/db_config.py`](../../../back-end/db_config.py), the parser `require_named_database` reads too, so one parser decides what the primary stack is.
+  The hosts are read by `uri_targets` in [`back-end/db_config.py`](../../../back-end/db_config.py), the parser `require_named_database` reads too, so one parser decides what the primary stack is: it returns every (host, port) a `mongodb://` string names, a missing port as the default, and none for a `mongodb+srv://` string, which names a hosted cluster by DNS and no host.
   A refusal names a host and port at most, never the URI, which may carry a password.
 
 ## In CI, at the gate and locally

@@ -61,6 +61,9 @@ An archived market is read-only, verdicts settle on entering assignment, a vendo
 - A market's own rows are its owner's alone, so an organization admin who runs the market cannot loosen or tighten it; that is the point of "modifiable by the owner only".
 - The history holds each change with who made it, so "who let Editors move the phase" has an answer.
 
+- A stored row holds plain strings for its role and source, not `MarketRole`, so a value this build does not know never fails the whole market's parse; `Market` drops a stored row of the wrong shape (`drop_unreadable_permissions`) for the same reason, and `api.market_actions` reads a row it cannot understand as the built-in default, as it reads a row the market does not hold.
+  `source` is `market` (changed on this market by its owner) or `organization` (copied from the organization's default).
+
 ## Considered and rejected
 
 - **Ticks per role** (a grid of roles by actions, each cell on or off): Daniel chose "who may" per action (T92, Q21: "1 yes. org sets the default. per market can vary. defaults look good."). A grid can say an Editor may and an Admin may not, which no one means and every check would have to allow for; a minimum role keeps the ladder, so a role always may do everything the role below it may.

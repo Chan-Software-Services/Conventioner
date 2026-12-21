@@ -132,7 +132,8 @@ Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Goo
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face only in the two `@font-face` rules of `main.css`.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
+The layout's SVG text (the map, its table and its row preview) and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS, and `textWidthPx` in [`front-end/src/components/layout/layoutDrawing.ts`](../front-end/src/components/layout/layoutDrawing.ts) defaults its `family` argument to `Outfit`, which measures the layout's words, the printed layout's among them.
 
 ### The scale
 
@@ -380,6 +381,8 @@ It also serves the Assignments page's muted text inside a table row, which can s
 **A row or card that needs attention is tinted yellow, never edged** (T936).
 Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
 The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
+An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on a partly filled row), so its ground, `--mm-chip-attention` (`--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
+`--mm-text-yellow-on-tint` reads 5.20 on that ground.
 Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm-text-yellow-on-tint` and `--mm-text-green`, each 4.5 or more on both; `--mm-text-muted` is 4.38 on the full tint and takes `--mm-text-muted-on-beige` there, and `--mm-text-yellow` and `--mm-green` as ink fall below 4.5 on both and take `--mm-text-yellow-on-tint` and `--mm-text-green`.
 `contrast.test.ts` holds each of these.
 
@@ -409,16 +412,25 @@ What its caller puts beside a row's figures, Check-in's "6 not checked in" link,
 The How full table (`FillGrid`, the Stats tab's sections against days) shades each cell by how full it is in four fills that carry its figures, `--mm-fill-third`, `--mm-fill-two-thirds`, `--mm-fill-nearly` and `--mm-fill-full`, `--mm-green` laid over white at 14%, 32%, 52% and 75% (`--mm-black` on them 13.10, 10.26, 7.64 and 5.26:1), an empty cell keeping the card's white with its edge drawn; the cells are set apart by 2px white gaps, and each cell's step is also said in words, so a shade carries nothing alone.
 `contrast.test.ts` lists them as fills under `--mm-black` and holds each a step darker than the one before, from white.
 
-[`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
+[`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token, a `var()` alias as much as a literal, as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
+
+**A colour is one literal, and every other name for it is a `var()` alias.**
+The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
+Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, a button's hover from its rest, at 2.33.
+A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
+Five groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge and `--focus-border` are `--mm-green`, the attention chip's ground and the gold fill are `--mm-gold-tint`, the positive chip's ground and the green fill are `--mm-green-tint`, and `--color-background` is `--mm-white`.
+**A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
+`--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
+`contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
 
 ### Added
 
 Both are desaturated, which is what lets them sit beside `--mm-green`. Every saturated candidate (the Material reds, the two badge blues) looks borrowed next to it.
 
-| Token       | Value     | White text on it | Replaces                                      |
-| ----------- | --------- | ---------------- | --------------------------------------------- |
-| `--mm-red`  | `#c0392b` | 5.44:1           | nine hardcoded reds, 77 occurrences           |
-| `--mm-blue` | `#1a6f8b` | 5.69:1           | two badge blues; same hue as `--mm-text-link` |
+| Token       | Value     | White text on it | Replaces                                         |
+| ----------- | --------- | ---------------- | ------------------------------------------------ |
+| `--mm-red`  | `#c0392b` | 5.44:1           | nine hardcoded reds, 77 occurrences              |
+| `--mm-blue` | `#1a6f8b` | 5.69:1           | two badge blues; `--mm-text-link` is this colour |
 
 `--mm-red` and `--mm-text-red` were both **referenced but never defined** - see `E16/F01`. `var(--mm-red, #cc0000)` carried 24 usages on its fallback, which is how `#cc0000` became the most-used red in the product without anyone choosing it.
 
@@ -430,7 +442,7 @@ Three of the reds being retired cannot carry white text at all: `#e74c3c` (3.82)
 
 | Colour | Hue        | Fill      | `--mm-black` on it | Edge      | On the floor | On white |
 | ------ | ---------- | --------- | ------------------ | --------- | ------------ | -------- |
-| 1      | gold       | `#f8e7c2` | 12.73:1            | `#a97a1b` | 3.42:1       | 3.83:1   |
+| 1      | gold       | `#f7e4bf` | 12.44:1            | `#a97a1b` | 3.42:1       | 3.83:1   |
 | 2      | blue       | `#dce9ee` | 12.53:1            | `#1a6f8b` | 5.09:1       | 5.69:1   |
 | 3      | terracotta | `#f3ddd8` | 11.95:1            | `#b0503f` | 4.62:1       | 5.17:1   |
 | 4      | green      | `#dfebe8` | 12.72:1            | `#36826f` | 4.10:1       | 4.59:1   |
@@ -439,14 +451,14 @@ Three of the reds being retired cannot carry white text at all: `#e74c3c` (3.82)
 | 7      | rose       | `#f5dde8` | 12.13:1            | `#b0457a` | 4.72:1       | 5.28:1   |
 | 8      | olive      | `#e8ebd0` | 12.75:1            | `#6f7a25` | 4.19:1       | 4.68:1   |
 
-Each fill carries `--mm-black` past 7:1, since a number on a table drawn small is small type, and each edge stands past 3:1 against the floor (`--layout-floor`) and against white, the ground of a section's name pill; `contrast.test.ts` holds every pair to those floors and the palette to eight colours.
+Each fill carries `--mm-black` past 7:1, since a number on a table drawn small is small type, and each edge stands past 3:1 against the floor (`--layout-floor`) and against white, the ground of a section's name pill; `contrast.test.ts` holds every pair to those floors and the palette to eight colours, and reads each figure of the table above, of the out shade table below and of the eight colours' comments in `base.css` back from the tokens, so a figure that no longer holds fails it.
 A section's style stores its colour as the number here, so the order is stored data: a ninth colour goes after these, never between.
 A section with no style takes the next colour unused in its layout, in the plan's order, and once all eight are used the palette starts again, so a ninth section takes the first (`sectionColors` in [`layoutGeometry.ts`](../front-end/src/components/layout/layoutGeometry.ts)).
 **Each colour has an out shade**, `--layout-section-1-out` to `-8-out` (T501): the fill of a vendor's seat on Attendance's map once they have checked out, the colour's tint mixed toward its hue until `--mm-black` reads at least 7.5:1 on it.
 
 | Colour | Hue        | Out shade | `--mm-black` on it | Against the tint |
 | ------ | ---------- | --------- | ------------------ | ---------------- |
-| 1      | gold       | `#d1b270` | 7.63:1             | 1.67:1           |
+| 1      | gold       | `#d1b270` | 7.63:1             | 1.63:1           |
 | 2      | blue       | `#92bbc8` | 7.52:1             | 1.67:1           |
 | 3      | terracotta | `#daa99f` | 7.52:1             | 1.59:1           |
 | 4      | green      | `#95bdb3` | 7.56:1             | 1.68:1           |

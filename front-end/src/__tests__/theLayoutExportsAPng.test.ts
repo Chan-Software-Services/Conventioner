@@ -10,6 +10,7 @@ import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import type { FloorplanObject, SectionObject, TableTypeObject } from '@/assets/types/datatypes';
 import LayoutMap from '@/components/layout/LayoutMap.vue';
+import { BASE_TOKENS } from './helpers/baseTokens';
 import {
   FONTS,
   fontFaces,
@@ -168,15 +169,17 @@ describe('the legend', () => {
 
 describe('the map made standalone', () => {
   it("resolves each token to the stylesheet's colour", async () => {
-    document.documentElement.style.setProperty('--layout-section-1-fill', '#f8e7c2');
-    document.documentElement.style.setProperty('--mm-black', '#272323');
+    const gold = BASE_TOKENS.tokens['--layout-section-1-fill']!;
+    const black = BASE_TOKENS.tokens['--mm-black']!;
+    document.documentElement.style.setProperty('--layout-section-1-fill', gold);
+    document.documentElement.style.setProperty('--mm-black', black);
     const map = standaloneMap(await printed({ width: 1488, height: 1116 }), {
       width: 1488,
       height: 1116,
     });
     const markup = new XMLSerializer().serializeToString(map);
-    expect(markup).toContain('fill="#f8e7c2"');
-    expect(markup).toContain('fill="#272323"');
+    expect(markup).toContain(`fill="${gold}"`);
+    expect(markup).toContain(`fill="${black}"`);
     expect(markup).not.toContain('var(--layout-section-1-fill)');
     expect(markup).not.toContain('var(--mm-black)');
   });

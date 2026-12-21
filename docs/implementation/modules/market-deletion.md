@@ -77,6 +77,7 @@ The applicant's save (`save_applicant_application` in [`back-end/api/applicants.
 **A tombstone its organization's deletion may still take back leaves the records alone**: that deletion takes every tombstone back when its second judgment finds a market under way, so a sweep then would empty a market that lives on.
 `deletion_decided` reads the market, then the deletion trail, then the organization, then the market again: a tombstone is certain once its trail id's entry is written, or when the market carries it and its organization does not, which is a market's own Delete, since an organization's deletion takes its markets' tombstones back before its own.
 An organization's tombstone with no trail entry yet leaves the request to answer as it would have: if that deletion goes on, it sweeps only after writing its trail, after this read, so it takes what the request wrote.
+`_organization` imports `api.organizations` inside the function, since that module deletes markets through this one.
 The other writes beside a market (a check-in, a payment, a note, a history entry after a judged write) are refused by their loaders once the tombstone stands, and are not checked again after their write: a request already past its read when the tombstone lands can leave its one record.
 
 **A market created into an organization that began its deletion is taken back.**
@@ -122,6 +123,7 @@ Its write is allowed to fail the whole operation: an organization deleted with n
 An organization's deletion writes it after every tombstone of its own is set and judged, and under its trail id, so a retry that finds the entry written has nothing left to decide, and a retry cut before it writes it then ([when an organization may be deleted](../../business/rules/when-an-organization-may-be-deleted.md)).
 Each entry names the organization, the person and the time, and describes each market as it stood (its name, phase, whether it ran, its placements and the public address it kept), never by id alone, since an id that points at nothing records nothing.
 Entries outlive everything they describe: there is nothing left to delete them with.
+`deletion_trail.py` owns the `deletion_trail` collection and is its only writer, and nothing in it is removable; an entry's `_id` is the deletion's trail id, so the server refuses a second, and a retry of a deletion cut after the write keeps the entry written first, describing the markets as they stood before any went.
 A market's own Delete writes none, and its confirmation names the public pages that stop working instead.
 The collection is indexed on `organization_id` ([lookup indexes](../data/lookup-indexes.md)); nothing in the product reads it yet (`entries_for_organization` has no caller), so an operator reads it in the database.
 

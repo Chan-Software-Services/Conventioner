@@ -128,7 +128,7 @@ A parse that fails says what was wrong in our words, with the status it always h
 - A body a model refuses answers 400 with `field_named_copy(heading, error)`: `Invalid plan: sections.0.count: Input should be a valid integer, ...`.
   The plan is parsed in `prepared_plan`, the application form in `parsed_application_form` and a new market's body in `create_owned_market` (`Invalid market: ...`), all in [`back-end/api/markets.py`](../../../back-end/api/markets.py); the form write is the one parse of a form, the [form amendment](../modules/form-amendment.md)'s included.
   It names each failing field by its dotted location and pydantic's short `msg`, and never the error's `input`, `ctx`, `url` or `type`.
-  Its log line is `parse_failure_detail(error)`: each location and pydantic's error type.
+  Its log line is `parse_failure_detail(error)`: each location and pydantic's error type. Anything but a `ValidationError` is named by its type alone, since its message may quote the input too.
   The value is parsed with `model_validate`, so a value that is not an object is refused the same way rather than raising a `TypeError`.
 - A stored market the model refuses is answered `Invalid market data`, 400, by `_load_market_for`, and `_log_unreadable_market` logs the same detail with the market's id for `_load_market_for` and `load_market_context` alike.
   The routes built on `load_market_context` decide their own answer, the market read among them: `get_market_for_user` serves it to no one, a 404, and the Markets list leaves it out and lists the rest ([the market document](../data/market-document.md)).
@@ -197,9 +197,9 @@ What stays a builtin is a bug if it escapes: the room with neither walls nor a s
 - The handler is on `Exception`, not `InternalServerError`, because under `TESTING` or debug Flask propagates an unhandled exception instead of calling a 500 handler; registered on `Exception`, the suite exercises it the way production runs it.
 
 **The log line** names the method, `request.endpoint`, and the view argument `market_id`, `market_slug` or `org_id` when the route has one, then the traceback as `traceback_without_messages(error)` writes it.
-That is Python's own traceback, each chained cause or context first under Python's own linking line, with every exception's qualified type (`module.Name`, a builtin by its name) and its stack frames (file, line, function and source line), and never an exception's message, its notes or its `args`, since a library's message can quote what it was given, an applicant's address among it.
+That is Python's own traceback, each chained cause or context first under Python's own linking line, with every exception's qualified type (`module.Name`, a builtin by its name) and its stack frames (file, line, function and source line), and never an exception's message, its notes or its `args`, since a library's message can quote what it was given, an applicant's address among it. A frame's source line is our code, never a value.
 A context suppressed by `raise ... from None` is left out, as Python leaves it out.
-It never names the path, the query string, the body or the view argument `vendor_email`, since each can hold an applicant's address.
+It never names the path, the query string, the body or the view argument `vendor_email`, since each can hold an applicant's address. The view arguments it names are `error_tracking.NAMED_VIEW_ARGS`, the error tracker's own list, so an event and a log line never name different things.
 
 The assignment reads (`get_assigned_market`, `get_assignment_statistics`, `get_assignment_csv` and `get_market_tables`, in `app.py` and in `api/markets.py`) answer this way: an `IncompleteApplicationsError` is still the preview's (`get_assigned_market`) 400 with its own message, the other three never raise it ([placements](../modules/placements.md#what-a-read-shows)), and anything else reaches the handler.
 

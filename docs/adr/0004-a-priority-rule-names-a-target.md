@@ -21,6 +21,8 @@ It was expressed in spreadsheet columns: a rule carried a column index, a declar
 The solver read none of the declared type: it looked the answer up in the parallel array and scored by position, so a rule declared as a number in ascending order scored every vendor alike and did nothing, silently.
 With [applications as the solver's only input](0003-applications-are-the-solvers-only-input.md) there are no columns left to index.
 
+The parallel array was the index arithmetic behind a well-known `IndexError` trap, and an addressing scheme that dies with the columns.
+
 ## Decision
 
 A rule (`PriorityObject` in [`back-end/datatypes.py`](../../back-end/datatypes.py)) names a **target** and carries its own **ordering**.
@@ -34,6 +36,10 @@ A rule (`PriorityObject` in [`back-end/datatypes.py`](../../back-end/datatypes.p
 Rejected: a closed vocabulary of criteria, because priority is exactly where markets differ, so the organizer names their own questions.
 Rejected: implementing only arranged answers, because "first come, first served" is the commonest tie-break there is and no form question can supply when an application arrived.
 Dropped: Contains and Does not contain, which are predicates sorting into two buckets, better asked as a checkbox.
+
+Whatever an organizer leaves out of an arrangement sorts where `<All others>` sits, and last when they did not place it at all.
+The built-in targets are `SUBMITTED_AT_RULE_TARGET` and `APPLICATION_TYPE_RULE_TARGET`, named ...RULE_TARGET rather than ...TARGET, because `csv_import` has its own `SUBMITTED_AT_TARGET` that means the import-mapping target, a different thing.
+A rule's `direction` means something only for a target ordered by magnitude (a number, a date, a yes/no) and its `ordering` only for one of named answers; which of the two a rule uses follows from its target, as `PriorityDirection` says which end sorts first.
 
 ## Consequences
 
