@@ -175,6 +175,13 @@ export default defineConfigWithVueTs(
       'vue/no-restricted-class': ['error', '/eyebrow|kicker|overline|pretitle/'],
     },
   },
+  {
+    name: 'app/sentence-case',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: ['src/__tests__/**', 'src/dev/**'],
+    plugins: { smells },
+    rules: { 'smells/sentence-case': 'error' },
+  },
   vueTsConfigs.recommended,
   skipFormatting,
 );
