@@ -221,3 +221,57 @@ describe('the decorative icon and the eyebrow class', () => {
     expect(await refusals('src/views/Page.vue', view('<p class="title">Fine</p>'))).toEqual([]);
   });
 });
+
+describe('Title Case that is not a proper name', () => {
+  it('refuses a Title Case run in a heading', async () => {
+    const found = await refusals('src/views/Page.vue', view('<h2>Tier Setup</h2>'));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/"Tier Setup" is in Title Case/);
+  });
+
+  it('refuses a Title Case run in a script string and a template literal', async () => {
+    const inString = await refusals('src/utils/label.ts', "export const label = 'Save Form';\n");
+    expect(inString).toHaveLength(1);
+    expect(inString[0]).toMatch(/"Save Form" is in Title Case/);
+    expect(
+      await refusals('src/utils/label.ts', 'export const label = `Save Form ${1}`;\n'),
+    ).toHaveLength(1);
+  });
+
+  it('refuses a Title Case run in an attribute', async () => {
+    expect(
+      await refusals('src/views/Page.vue', view('<button aria-label="Delete Row">x</button>')),
+    ).toHaveLength(1);
+  });
+
+  it('refuses a run that only shares a word with a proper name', async () => {
+    expect(await inTemplate('Delete Row')).toHaveLength(1);
+    expect(await inTemplate('Back to Market')).toHaveLength(1);
+  });
+
+  it('allows a proper name on the list, an acronym and sentence case', async () => {
+    expect(await inTemplate('Back to Market Setup')).toEqual([]);
+    expect(await inTemplate('Export PNG')).toEqual([]);
+    expect(await inTemplate('Save the form')).toEqual([]);
+  });
+
+  it('reads a proper name split over lines as one run', async () => {
+    expect(await inTemplate('Back to\n Market Setup')).toEqual([]);
+  });
+
+  it('leaves a Title Case run in src/dev/ and in a unit test alone', async () => {
+    expect(await refusals('src/dev/Library.vue', view('<h2>Tier Setup</h2>'))).toEqual([]);
+    expect(
+      await refusals('src/__tests__/Copy.test.ts', "export const text = 'Save Form';\n"),
+    ).toEqual([]);
+  });
+
+  it('passes a run with a reasoned disable on its line', async () => {
+    expect(
+      await refusals(
+        'src/utils/label.ts',
+        "// eslint-disable-next-line smells/sentence-case -- the vendor's own product name\nexport const label = 'Save Form';\n",
+      ),
+    ).toEqual([]);
+  });
+});

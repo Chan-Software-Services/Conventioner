@@ -43,6 +43,19 @@ The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a
 - **`front-end/eslint/` is outside**, since its lists hold every banned word.
 - **A true exception** is written on its own line as `// eslint-disable-next-line smells/no-copy-tell -- <reason>`, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
 
+## Sentence case
+
+`smells/sentence-case` refuses a Title Case run that is not a proper name, in the same texts the tells are read in, wired as the object `app/sentence-case` on the same files but `src/dev/`, where the component library shows names and labels as a reader of the library sees them.
+A run is a capitalised word followed by one or more capitalised words, each of which may follow one of "of", "a", "an", "the", "and", "or", "to", "in", "on", "for" or "with", with any whitespace between them read as one space: "Tier Setup", "Save Form" and "Back to Market Setup" are runs, while "Export PNG" is not, since an acronym is all capitals, and "Save the form" is not, since only its first word is capitalised.
+The regular expression is `TITLE_RUN` in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts).
+
+A run passes when [`properNames.ts`](../../../front-end/eslint/properNames.ts) lists it, exactly: `PROPER_NAMES` is a sorted list of `{ run, is }`, where `run` is the text as it is written and `is` says what it names ("the Market Setup tab", "Google's form product"), for a reader to judge the entry.
+The rule reads only `run`.
+The list holds exact runs, never single names, so that a name that is in everyday use ("Add", "Row", "Select") cannot excuse "Delete Row": the run "Back to Select" is on the list because it names the Select step, and it excuses nothing else.
+
+To add a name, add its whole run to `PROPER_NAMES` in sorted order, with an `is` that says what it names, and add the run to no other place; a new run that is a heading or a button's words is not a name, and is written in sentence case instead.
+A true exception outside a name is written on its own line as `// eslint-disable-next-line smells/sentence-case -- <reason>`.
+
 ## The two other bans
 
 - **`smells/no-decorative-icon`** refuses an import whose last path segment is `Icon` and then `Sparkle`, `Sparkles`, `Magic`, `MagicWand`, `Wand` or `Ai`, in any case and with or without `.vue`, and a file of such a name being linted: the app's icons draw an action or a state, never a feeling.

@@ -149,3 +149,6 @@ export const TELLS: Tell[] = [
     message: 'Markdown is not rendered here: remove the "#" or "**".',
   },
 ];
+
+export const TITLE_RUN =
+  /\b[A-Z][a-z]+(?:\s+(?:of|a|an|the|and|or|to|in|on|for|with)?\s*[A-Z][a-z]+)+/g;

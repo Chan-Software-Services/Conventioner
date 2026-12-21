@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { Rule } from 'eslint';
-import { TELLS } from './copyTells.ts';
+import { TELLS, TITLE_RUN } from './copyTells.ts';
+import { PROPER_NAMES } from './properNames.ts';
 
 interface Located {
   type: string;
@@ -115,6 +116,42 @@ function isPlainKey(node: Located): boolean {
   return keyed.includes(parent.type) && parent.key === node && !parent.computed;
 }
 
+function readCopy(context: Rule.RuleContext, read: (node: Located, text: string) => void) {
+  const scriptVisitor: Rule.RuleListener = {
+    Literal(node) {
+      const literal = node as unknown as ScriptLiteral;
+      if (typeof literal.value !== 'string') return;
+      if (isModuleSource(literal) || isPlainKey(literal)) return;
+      if (isInNonCopyBinding(literal)) return;
+      read(literal, literal.value);
+    },
+    TemplateElement(node) {
+      const element = node as unknown as ScriptTemplateElement;
+      if (isInNonCopyBinding(element) || !element.value.cooked) return;
+      read(element, element.value.cooked);
+    },
+  };
+
+  const services = context.sourceCode.parserServices as ParserServices | undefined;
+  if (!services?.defineTemplateBodyVisitor) return scriptVisitor;
+
+  return services.defineTemplateBodyVisitor(
+    {
+      VText(node: TemplateText) {
+        read(node, node.value);
+      },
+      VAttribute(node: TemplateAttribute) {
+        if (node.directive || !node.value) return;
+        if (isNonCopyAttribute(attributeName(node))) return;
+        read(node.value as unknown as Located, node.value.value);
+      },
+      Literal: scriptVisitor.Literal as (node: never) => void,
+      TemplateElement: scriptVisitor.TemplateElement as (node: never) => void,
+    },
+    scriptVisitor,
+  );
+}
+
 export const noCopyTell: Rule.RuleModule = {
   meta: {
     type: 'suggestion',
@@ -126,48 +163,41 @@ export const noCopyTell: Rule.RuleModule = {
     },
   },
   create(context) {
-    function read(node: Located, text: string | null | undefined): void {
+    return readCopy(context, (node, text) => {
       if (!text || !node.loc) return;
       for (const tell of TELLS) {
         if (tell.pattern.test(text)) {
           context.report({ loc: node.loc, messageId: 'tell', data: { message: tell.message } });
         }
       }
-    }
+    });
+  },
+};
 
-    const scriptVisitor: Rule.RuleListener = {
-      Literal(node) {
-        const literal = node as unknown as ScriptLiteral;
-        if (typeof literal.value !== 'string') return;
-        if (isModuleSource(literal) || isPlainKey(literal)) return;
-        if (isInNonCopyBinding(literal)) return;
-        read(literal, literal.value);
-      },
-      TemplateElement(node) {
-        const element = node as unknown as ScriptTemplateElement;
-        if (isInNonCopyBinding(element)) return;
-        read(element, element.value.cooked);
-      },
-    };
+const PROPER_RUNS = new Set(PROPER_NAMES.map((name) => name.run));
 
-    const services = context.sourceCode.parserServices as ParserServices | undefined;
-    if (!services?.defineTemplateBodyVisitor) return scriptVisitor;
-
-    return services.defineTemplateBodyVisitor(
-      {
-        VText(node: TemplateText) {
-          read(node, node.value);
-        },
-        VAttribute(node: TemplateAttribute) {
-          if (node.directive || !node.value) return;
-          if (isNonCopyAttribute(attributeName(node))) return;
-          read(node.value as unknown as Located, node.value.value);
-        },
-        Literal: scriptVisitor.Literal as (node: never) => void,
-        TemplateElement: scriptVisitor.TemplateElement as (node: never) => void,
-      },
-      scriptVisitor,
-    );
+export const sentenceCase: Rule.RuleModule = {
+  meta: {
+    type: 'suggestion',
+    schema: [],
+    messages: {
+      titleCase:
+        '"{{ run }}" is in Title Case: write it in sentence case, or add a proper name to front-end/eslint/properNames.ts.',
+    },
+    docs: {
+      description:
+        'Refuse a run of Title Case words that is not a proper name on the allow-list (docs/implementation/conventions/copy-carries-no-ai-tells.md).',
+    },
+  },
+  create(context) {
+    return readCopy(context, (node, text) => {
+      if (!text || !node.loc) return;
+      for (const match of text.matchAll(TITLE_RUN)) {
+        const run = match[0].replace(/\s+/g, ' ');
+        if (PROPER_RUNS.has(run)) continue;
+        context.report({ loc: node.loc, messageId: 'titleCase', data: { run } });
+      }
+    });
   },
 };
 
@@ -213,5 +243,9 @@ export const noDecorativeIcon: Rule.RuleModule = {
 };
 
 export default {
-  rules: { 'no-copy-tell': noCopyTell, 'no-decorative-icon': noDecorativeIcon },
+  rules: {
+    'no-copy-tell': noCopyTell,
+    'sentence-case': sentenceCase,
+    'no-decorative-icon': noDecorativeIcon,
+  },
 };

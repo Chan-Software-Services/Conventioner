@@ -342,6 +342,7 @@ export const DOS_AND_DONTS = [
   "- Don't dim a control with `opacity` for its hover, pressed or disabled state.",
   "- Don't name a font family but through `--font-ui`, `--font-display` or `--font-code`, use a font size off the six steps, or use a weight but 400 or 600.",
   "- Don't blur anything, draw a side stripe, use a radial, conic or repeating gradient, set uppercase or small caps, or move a box on hover: Stylelint refuses each.",
+  "- Don't write an em dash, three full stops, an exclamation mark, an emoji, a hype word or Title Case in copy: ESLint refuses each.",
   "- Don't put a focus ring on a field.",
   "- Don't draw a scroll bar inside the app, or cap a screen's height: the page scrolls, and a box that scrolls shades its edges.",
   "- Don't edit this file by hand: CI fails a file the generator would not write.",

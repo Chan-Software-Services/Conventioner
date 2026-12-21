@@ -730,6 +730,7 @@ A pill made for one line ran its words into its rounded ends when an address wra
 
 **A button or a menu item names its action in sentence case**, as a chip names its status (T181): the phase rail's moves ("Open applications", "Begin assignment", "Publish market"), its More… menu ("Reopen for editing", "Archive market"), "Publish results", and the titles and buttons of the confirmations they open.
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
+ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in any text of `src/` unless [`properNames.ts`](../front-end/eslint/properNames.ts) lists that exact run ([sentence case](implementation/conventions/copy-carries-no-ai-tells.md#sentence-case)).
 
 **A row's destructive action is quiet; the confirmation's is filled** (E38/F15/S01).
 `.btn--secondary.btn--destructive` is the destructive intent at the secondary weight: red ink (`--mm-red`, 5.44:1 on white) on the secondary button's white and border, at 400, not a fourth intent.
