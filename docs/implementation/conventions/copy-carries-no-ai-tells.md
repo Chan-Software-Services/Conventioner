@@ -16,7 +16,7 @@ The rules hold Conventioner's own style and never judge who wrote a line: a pers
 ## The tells
 
 `smells/no-copy-tell` reports each tell once per text, with the message below.
-It reads a template's text and its attributes (but the ones that name a class, a key, a route or a test id, and any `data-*`), and a string or template literal of a script, in a `.vue` or a `.ts` file; an import's path, a property's key and the literals of a bound `:class`, `:key` or `:data-*` are not copy.
+It reads a template's text and its attributes (but the ones in `NON_COPY_ATTRIBUTES` of [`smells.ts`](../../../front-end/eslint/smells.ts), such as `class`, `id`, `name`, `type`, `style`, `href` and `to`, and any `data-*`), and a string or template literal of a script, in a `.vue` or a `.ts` file; an import's path, a property's key and the literals of a bound `:class`, `:key` or `:data-*` are not copy.
 The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and an entity such as `&rarr;` is read as the character it draws.
 
 | Tell                                        | Message                                                                              |
@@ -49,9 +49,9 @@ The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a
 A run is a capitalised word followed by one or more capitalised words, each of which may follow one of "of", "a", "an", "the", "and", "or", "to", "in", "on", "for" or "with", with any whitespace between them read as one space: "Tier Setup", "Save Form" and "Back to Market Setup" are runs, while "Export PNG" is not, since an acronym is all capitals, and "Save the form" is not, since only its first word is capitalised.
 The regular expression is `TITLE_RUN` in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts).
 
-A run passes when [`properNames.ts`](../../../front-end/eslint/properNames.ts) lists it, exactly: `PROPER_NAMES` is a sorted list of `{ run, is }`, where `run` is the text as it is written and `is` says what it names ("the Market Setup tab", "Google's form product"), for a reader to judge the entry.
+A run passes when [`properNames.ts`](../../../front-end/eslint/properNames.ts) lists it, exactly: `PROPER_NAMES` is a sorted list of `{ run, is }`, where `run` is the text as it is written and `is` says what it names ("a page and a tab", "a Google product"), for a reader to judge the entry.
 The rule reads only `run`.
-The list holds exact runs, never single names, so that a name that is in everyday use ("Add", "Row", "Select") cannot excuse "Delete Row": the run "Back to Select" is on the list because it names the Select step, and it excuses nothing else.
+The list holds exact runs, never single names, so that a name that is in everyday use ("Add", "Row", "Select") cannot excuse "Delete Row": the run "Back to Select" is on the list because it names the Select tool, and it excuses nothing else.
 
 To add a name, add its whole run to `PROPER_NAMES` in sorted order, with an `is` that says what it names, and add the run to no other place; a new run that is a heading or a button's words is not a name, and is written in sentence case instead.
 A true exception outside a name is written on its own line as `// eslint-disable-next-line smells/sentence-case -- <reason>`.

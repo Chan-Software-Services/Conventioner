@@ -190,10 +190,10 @@ jobs:
   # Impeccable's `detect` CLI over front-end/src and its Vite dev server
   # (scripts/impeccable-detect.sh), at a version and an engine digest pinned in that script: rules
   # such as contrast and tiny text need the rendered page. Its report step never fails on a finding: a
-  # finding is an annotation and a line of the job's summary, and the scans' JSON an artifact; only an
-  # install that is not the pinned build, or a dev server that does not start, fails it. The next step
-  # reads that JSON and fails the job on a finding of a rule in the script's FAILING_RULES, on a source
-  # scan that was not made, and on a rule list that lacks a failing rule
+  # finding is an annotation, each scan's count a line of the job's summary, and the scans' JSON an
+  # artifact; only an install that is not the pinned build, or a dev server that does not start, fails
+  # it. The next step reads that JSON and fails the job on a finding of a rule in the script's
+  # FAILING_RULES, on a source scan that was not made, and on a rule list that lacks a failing rule
   # (docs/implementation/testing/impeccable-detect.md#the-rules-that-fail). Not a required check, and a
   # pull request's only, so no push to dev or main, queue trial commit or nightly run waits for it. It
   # waits for real-data-and-workflows, as python-advisories does, so a pull request's run into dev

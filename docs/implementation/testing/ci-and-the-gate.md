@@ -79,7 +79,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 - the [source scan](impeccable-detect.md#the-source-scan) puts a finding on its file and line
 - the source scan sees none of the copy or element rules, which need a rendered page
 - the source scan leaves `src/__tests__` out, whose fixtures hold smells
-- the step `Impeccable detect, report only` reports and fails on no finding: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days, whatever the judge says; it fails only on an install that is not the pinned build or a dev server that does not start
+- the step `Impeccable detect, report only` reports and fails on no finding: a finding is a `notice` annotation, each scan's count a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days, whatever the judge says; it fails only on an install that is not the pinned build or a dev server that does not start
 - the step `Impeccable detect, the rules that fail` then judges what was kept: a finding of [a failing rule](impeccable-detect.md#the-rules-that-fail) is an `error` annotation and fails the job, as do a source scan that was not made and a rule catalog that is missing or lacks a failing rule
 - on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
 - it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
@@ -516,7 +516,7 @@ Why each:
   Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows, such as `data-open` or `data-forward`, and by role or name only where [E2E patterns](e2e-patterns.md#selectors-and-page-objects) says that node's exceptions allow, so a style change cannot break a spec.
   The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
 
-The same config holds [the copy tells](../conventions/copy-carries-no-ai-tells.md): the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` refuse an AI tell in a screen's words, a Title Case run that is not a proper name, a sparkle or wand icon and an eyebrow class, in an object of their own whose files do not overlap the rules above, and that node alone lists them.
+The same config holds [the copy tells](../conventions/copy-carries-no-ai-tells.md): the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` refuse an AI tell in a screen's words, a Title Case run that is not a proper name, a sparkle or wand icon and an eyebrow class, in two objects of their own that set none of the rules above, and that node alone lists them.
 
 ## CodeQL
 

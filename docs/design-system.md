@@ -742,7 +742,7 @@ A pill made for one line ran its words into its rounded ends when an address wra
 
 **A button or a menu item names its action in sentence case**, as a chip names its status (T181): the phase rail's moves ("Open applications", "Begin assignment", "Publish market"), its More… menu ("Reopen for editing", "Archive market"), "Publish results", and the titles and buttons of the confirmations they open.
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
-ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in any text of `src/` unless [`properNames.ts`](../front-end/eslint/properNames.ts) lists that exact run ([sentence case](implementation/conventions/copy-carries-no-ai-tells.md#sentence-case)).
+ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in the copy under `src/`, `src/__tests__/` and `src/dev/` aside, unless [`properNames.ts`](../front-end/eslint/properNames.ts) lists that exact run ([sentence case](implementation/conventions/copy-carries-no-ai-tells.md#sentence-case)).
 
 **A row's destructive action is quiet; the confirmation's is filled** (E38/F15/S01).
 `.btn--secondary.btn--destructive` is the destructive intent at the secondary weight: red ink (`--mm-red`, 5.44:1 on white) on the secondary button's white and border, at 400, not a fourth intent.
@@ -862,8 +862,8 @@ A convention nothing enforces is how the product got here. Six checks, the first
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
-   - A `font-family` is `var(--font-ui)`, `var(--font-display)` or `var(--font-code)`, and a `font` shorthand is `inherit` or a token's own; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
-   - Each of these is refused, with its reason in the message, and the same lines are the Don'ts of [`DESIGN.md`](../DESIGN.md):
+   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
+   - Each of these is refused, with its reason in the message, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
      - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
      - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
      - **`text-transform: uppercase`, and `font-variant: small-caps`**: a label is written in its own case.
