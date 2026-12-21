@@ -61,6 +61,7 @@
    * the app supports reads WOFF2, variable faces included.
    */
   @font-face {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- a face's own name, which the font tokens name */
     font-family: 'Merge One';
     src: url('/fonts/MergeOne-Regular.woff2') format('woff2');
   }
@@ -81,6 +82,7 @@
    * a smeared regular.
    */
   @font-face {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- a face's own name, which the font tokens name */
     font-family: 'Outfit';
     src: url('/fonts/Outfit-VariableFont_wght.woff2') format('woff2');
     font-weight: 100 900;
