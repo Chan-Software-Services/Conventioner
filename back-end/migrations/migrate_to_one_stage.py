@@ -1,37 +1,4 @@
 #!/usr/bin/env python3
-"""Move every market into the one stage where applications arrive and are reviewed (E38/F04/S01).
-
-Why: ``applications_open``, ``applications_closed`` and ``review`` became one phase, ``applications``
-(shown "Review" on a Google Form market and "Applications" on one whose vendors apply on its page).
-The build that ships it reads the old names as this script would leave them
-(``LEGACY_STAGE_PHASES`` in ``datatypes.py``), so the deploy comes first and this runs afterwards,
-whenever the operator likes; a later release drops those aliases once it has run on every database.
-
-What it writes, each market in one update conditional on the phase it read:
-
-- ``phase: "applications"`` for a market in any of the three old phases;
-- ``applicationsStopped: true`` for a market whose vendors apply on its page and that stood in
-  ``applications_closed`` or ``review``: such a market reached ``review`` only through
-  ``applications_closed``, so its form was closed in both, and closing applications is now a fact
-  about the form inside the stage (E38/F04/S02), so it keeps refusing new applications while its
-  review goes on; never over a stop the organizer set or cleared since the deploy;
-- ``phase: "draft"`` instead for a Google Form market that holds no application: the stage is entered
-  by a first import (``ResponsesImportedGuard`` is its entry invariant), so a market that imported
-  nothing waits in draft for it, its form's publication stamp cleared and a draft entry added to its
-  history, as a return to draft would; the dry run names each one;
-- every phase-history entry naming an old phase renamed ``applications``, on every market, so the
-  rail reads how far an archived market got from names it knows.
-
-Safe to run repeatedly: a second run finds nothing to change. ``--dry-run`` prints what it would
-change, market by market, and the counts, and writes nothing.
-
-Run it after the deploy that ships the stage, not before: the build before it reads
-``applications`` as an unknown phase, which degrades to archived.
-
-Usage, from ``back-end/`` (the production database address passed inline, never from ``.env``):
-    MONGODB_URI='<production URI>' python migrations/migrate_to_one_stage.py --dry-run
-    MONGODB_URI='<production URI>' python migrations/migrate_to_one_stage.py
-"""
 import argparse
 import os
 import sys
@@ -40,11 +7,13 @@ from typing import Any, Dict, List
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+DESCRIPTION = (
+    "Move every market into the one stage where applications arrive and are reviewed "
+    "(E38/F04/S01)."
+)
 OLD_PHASES = ("applications_open", "applications_closed", "review")
 STAGE = "applications"
 DRAFT = "draft"
-#: The old phases an own-form market's form was closed in: ``review`` was reached only through
-#: ``applications_closed``.
 CLOSED_PHASES = ("applications_closed", "review")
 
 
@@ -62,15 +31,11 @@ def _renamed(history: List[Any]) -> List[Any]:
 
 
 def change_for(doc: Dict[str, Any], applications: int) -> Dict[str, Any]:
-    """The ``$set`` that brings one stored market into the stage's vocabulary; empty when none.
-
-    ``applications`` is how many applications the market holds."""
     change: Dict[str, Any] = {}
     phase = doc.get("phase")
     own_form = doc.get("intakeMode") == "form"
     history = _renamed(_history(doc))
     if phase in OLD_PHASES and not own_form and applications == 0:
-        # A Google Form market that imported nothing (an absent mode reads as CSV): back to draft.
         change["phase"] = DRAFT
         change["isDraft"] = True
         form = doc.get("applicationForm")
@@ -83,7 +48,6 @@ def change_for(doc: Dict[str, Any], applications: int) -> Dict[str, Any]:
         }] if history else history
     elif phase in OLD_PHASES:
         change["phase"] = STAGE
-        # Not over a stop the organizer set or cleared since the deploy, which read the same.
         if phase in CLOSED_PHASES and own_form and "applicationsStopped" not in doc:
             change["applicationsStopped"] = True
     if history != _history(doc):
@@ -92,7 +56,6 @@ def change_for(doc: Dict[str, Any], applications: int) -> Dict[str, Any]:
 
 
 def migrate(db, dry_run: bool = False) -> Dict[str, int]:
-    """Migrate every market, or say what would change. Returns the counts it printed."""
     markets = db.markets
     pending = list(markets.find({
         "$or": [
@@ -149,7 +112,7 @@ def migrate(db, dry_run: bool = False) -> Dict[str, int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--dry-run", action="store_true", help="Say what would change; write nothing")
     args = parser.parse_args()
 

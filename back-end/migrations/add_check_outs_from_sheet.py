@@ -1,81 +1,4 @@
 #!/usr/bin/env python3
-"""Add one market day's check-outs from the organizers' sheet (T504).
-
-On a market day kept before check-out existed (T496), the organizers ticked who arrived and who
-left on a spreadsheet, and Conventioner holds the check-ins alone. This script reads that sheet's
-CSV export against the day's seats and attendance records and, for each vendor the sheet ticks as
-checked out whom Conventioner holds checked in and not out, adds the check-out an organizer's
-check-out at Attendance stores: at the time the operator types, by the organizer address they type.
-It never writes a check-in, never removes a record and never changes a check-out it finds.
-
-**It lists first.** ``--list`` reads every live market in its market days or archived and prints its
-id, name and phase, then for each of its dates the seats that day, the check-ins and the check-outs.
-It writes nothing, prints no vendor's name or address, and says so in its last line.
-
-**A dry run** takes the market's id, the day (``YYYY-MM-DD``), the sheet's CSV, the time to record
-as every check-out's (ISO 8601 with its UTC offset) and the organizer address to record them as made
-by, and prints by table code what a run would add, leave or report. It writes nothing.
-
-**The sheet** is five header lines, skipped unread, then one row per table of 14 cells: the table
-code, its location, then two halves of six, each a vendor's business name, the name they go by, and
-four ticks (checked in, lanyard taken, checked out, lanyard returned), each ``TRUE``, ``FALSE`` or
-blank in any capitals. A row whose cells are all blank is skipped. A half with no name is no vendor,
-and one that ticks anything is reported. A row whose two halves give the same business name (or,
-with no business name, the same name they go by) is one vendor at a whole table, ticked where either
-half ticks. The lanyards are read for the sheet's shape alone: Conventioner keeps none.
-
-**Matching.** A row's seats are the day's stored placements at its table code, compared with case
-folded and spaces collapsed. Names are compared casefolded, "&" read as "and", with every character
-that is not a letter or a digit dropped. One sheet vendor at a table of one seat is matched to it
-("the table's one seat"). Otherwise each sheet vendor whose business name, or the name they go by,
-names exactly one of the row's seats and no other sheet vendor names that seat is matched "by name";
-then one sheet vendor and one seat left are matched "by elimination", and two of each left are
-matched in table choice order when they tick alike ("both halves tick alike"), since which is which
-writes nothing different, and are unmatched when they tick differently. A sheet vendor left is
-unmatched, and a seat left is not on the sheet.
-
-**What each match does**, read against the vendor's attendance record that day: ticked in and out
-and checked in, not out, adds a check-out; already checked out, or ticked in and not out and here,
-or ticked nothing and never checked in, is left; every other disagreement (a check-in or check-out
-the sheet ticks that Conventioner does not hold, or one Conventioner holds the sheet does not tick)
-is reported and not written. A vendor seated at two tables that day is judged once, on the first
-of their lines, when their rows tick alike, their other lines left; when the rows tick differently,
-each of their lines is reported and not written. A seat on no row, and a check-in with no seat that
-day, are left.
-
-**The run**, the same arguments without ``--dry-run``, prints the dry run's lines and, one vendor
-at a time in their order, adds each check-out it said it would: ``checked_out_at`` the time in UTC
-as the door stores it, ``checked_out_by`` the organizer address, ``checked_out_via`` none, held to
-the day's record not being checked out, so a check-out made at the door is never overwritten. Each
-records one "checked out" entry through the organizer's asking of Check vendors in, the entry their
-own check-out at Attendance records. A write that finds the record checked out or gone since the
-read is left with no entry, its line says so, and the count line counts it as changed since the
-read. A second run reads each as already checked out and writes nothing, so it finishes a cut run.
-
-**It refuses**, writing nothing and exiting 1 with "refused, nothing written:" and why, when: no
-live market has the id (none, or it is being deleted), or it does not parse; the market is neither
-in its market days nor archived; the day is not one of its dates or has not begun; the time is no
-ISO 8601 time, has no UTC offset, or is on another date in its own offset; the address may not check
-vendors in on the market (an archived market asks it as any market does), naming no address; or the
-sheet cannot be read as UTF-8 CSV (a byte order mark accepted), has fewer than its five header
-lines, holds a row not of 14 cells or a tick that is not ``TRUE``, ``FALSE`` or blank, or two rows
-sharing a table code, each naming the line and never a cell's text.
-
-It prints market ids and names, table codes, counts, and, for a match made other than by name, the
-sheet's name for the vendor (its business name, else the name they go by) beside Conventioner's, and
-for an unmatched row the sheet's names (the row's business names alone on a row no seat holds and on
-a half ticked with no name), so the operator can check them: never an address, a vendor's or the
-organizer's. So its output stays on the operator's terminal.
-
-Usage (the production database address passed inline, never from back-end/.env):
-    MONGODB_URI='<URI>' python migrations/add_check_outs_from_sheet.py --list
-    MONGODB_URI='<URI>' python migrations/add_check_outs_from_sheet.py \\
-        --market <market-id> --day <YYYY-MM-DD> --sheet <path to the CSV> \\
-        --checked-out-at <ISO 8601 time with its offset> --by <organizer address> --dry-run
-    MONGODB_URI='<URI>' python migrations/add_check_outs_from_sheet.py \\
-        --market <market-id> --day <YYYY-MM-DD> --sheet <path to the CSV> \\
-        --checked-out-at <ISO 8601 time with its offset> --by <organizer address>
-"""
 import argparse
 import csv
 import os
@@ -105,17 +28,13 @@ USAGE = ("add_check_outs_from_sheet.py --list\n"
          "           --checked-out-at <ISO 8601 time with its offset> --by <organizer address> "
          "[--dry-run]")
 
-#: The phases a market's check-outs are added in: its market days, or archived after them.
 PHASES = (MarketPhase.MARKET_DAYS, MarketPhase.ARCHIVED)
 
 HEADER_LINES = 5
 CELLS = 14
-#: A half's cells, after the table code and the location: the business name, the name they go by,
-#: checked in, lanyard taken, checked out, lanyard returned.
 HALVES = (2, 8)
 TICKS = {"TRUE": True, "FALSE": False, "": False}
 
-#: How the line of a seat names it, by its table choice.
 SEAT_WORDS = {"Full Table": "whole table", "Half Table (Left)": "left half",
               "Half Table (Right)": "right half"}
 
@@ -146,7 +65,7 @@ BY_REFUSED = "the address given to --by may not check vendors in on this market"
 
 
 class Refused(Exception):
-    """Why nothing is judged or written."""
+    pass
 
 
 class _UsageError(Exception):
@@ -160,7 +79,6 @@ class _Parser(argparse.ArgumentParser):
 
 @dataclass
 class SheetVendor:
-    """One vendor of a sheet row: a half, or both halves of a whole table."""
     business: str
     preferred: str
     checked_in: bool
@@ -168,7 +86,6 @@ class SheetVendor:
 
     @property
     def name(self) -> str:
-        """What the sheet calls them, for the operator to find them by."""
         return self.business or self.preferred
 
 
@@ -177,7 +94,6 @@ class SheetRow:
     line: int
     table_code: str
     vendors: List[SheetVendor]
-    #: Halves with no name that tick something, each reported.
     unnamed: int
 
 
@@ -189,20 +105,16 @@ class Seat(NamedTuple):
 
 @dataclass
 class Line:
-    """One line of the output, and how it counts."""
     table_code: str
     text: str
-    #: ``add``, ``left``, ``reported``, ``unmatched``, or, on a run, ``changed`` since the read.
     counts: str
     many: int = 1
-    #: A match's seat, whose vendor an ``add`` writes, and how it matched, as the line shows it.
     seat: Optional[Seat] = None
     how: str = ""
 
 
 @dataclass
 class Judged:
-    """What a run on one market's day does, line by line."""
     lines: List[Line] = field(default_factory=list)
     not_on_the_sheet: List[Line] = field(default_factory=list)
 
@@ -210,15 +122,11 @@ class Judged:
         return sum(line.many for line in self.lines + self.not_on_the_sheet if line.counts == what)
 
 
-# --- reading the sheet ------------------------------------------------------------------------
-
 def _key(table_code: str) -> str:
-    """A table code as compared: case folded, runs of spaces one."""
     return " ".join(str(table_code or "").split()).casefold()
 
 
 def _name(text: str) -> str:
-    """A name as compared: casefolded, "&" read as "and", only letters and digits kept."""
     return re.sub(r"[\W_]", "", str(text or "").casefold().replace("&", "and"))
 
 
@@ -233,8 +141,6 @@ def _ticks(row: List[str], line: int, columns: range) -> List[bool]:
 
 
 def _one_vendor(first: SheetVendor, second: SheetVendor) -> bool:
-    """Whether a row's two halves are one vendor at a whole table: the same business name, or,
-    neither giving one, the same name they go by."""
     if first.business or second.business:
         return bool(first.business and second.business
                     and _name(first.business) == _name(second.business))
@@ -261,12 +167,9 @@ def _row(row: List[str], line: int) -> SheetRow:
 
 
 def read_sheet(path: str) -> List[SheetRow]:
-    """The sheet's rows, or ``Refused`` naming the first line that is not of its shape."""
     try:
         with open(path, newline="", encoding="utf-8-sig") as sheet:
             reader = csv.reader(sheet)
-            # Each row with the line it ends on, which is the line it is on but in a quoted
-            # cell holding a line break.
             read = [(reader.line_num, row) for row in reader]
     except (OSError, UnicodeDecodeError, csv.Error) as error:
         raise Refused("The sheet cannot be read as UTF-8 CSV.") from error
@@ -289,10 +192,7 @@ def read_sheet(path: str) -> List[SheetRow]:
     return rows
 
 
-# --- matching ------------------------------------------------------------------------------------
-
 class _Names(NamedTuple):
-    """What the market's vendors are called, each keyed by lowercased address."""
     business: Dict[str, str]
     names: Dict[str, str]
     full: Dict[str, str]
@@ -306,7 +206,6 @@ class _Names(NamedTuple):
                 _name(self.names.get(seat.email, "")), _name(self.full.get(seat.email, ""))}))
 
     def of(self, seat: Seat) -> str:
-        """Conventioner's name for the vendor, for the operator to check a match against."""
         return self.business.get(seat.email) or self.names.get(seat.email) or ""
 
 
@@ -322,8 +221,6 @@ def _quoted(names: List[str]) -> str:
 
 def _match(row: SheetRow, seats: List[Seat], names: _Names) -> Tuple[
         List[Tuple[SheetVendor, Seat, str]], List[Tuple[str, List[str], int]], List[Seat]]:
-    """The row's matches as (sheet vendor, seat, how), its unmatched as (why, the sheet's names,
-    how many), and its seats left."""
     unmatched: List[Tuple[str, List[str], int]] = []
     row_names = [vendor.business for vendor in row.vendors if vendor.business]
     if row.unnamed:
@@ -365,7 +262,6 @@ def _match(row: SheetRow, seats: List[Seat], names: _Names) -> Tuple[
 
 
 def _what(vendor: SheetVendor, record: Optional[Mapping[str, Any]]) -> Tuple[str, str]:
-    """What a match does, read against the vendor's record that day: its line, and how it counts."""
     checked_out_at = (record or {}).get("checked_out_at")
     if not vendor.checked_in:
         if vendor.checked_out:
@@ -387,7 +283,6 @@ def _seat_line(seat: Seat, text: str) -> str:
 
 def judged(document: Mapping[str, Any], day: str, rows: List[SheetRow],
            records: List[Mapping[str, Any]]) -> Judged:
-    """What a run on the day does with each sheet row, as read."""
     market_id = str(document.get("id"))
     names = _Names(ApplicationsApi.vendor_business_names_for_market(market_id),
                    ApplicationsApi.vendor_names_for_market(market_id),
@@ -412,8 +307,6 @@ def judged(document: Mapping[str, Any], day: str, rows: List[SheetRow],
         read.append((held[0].table_code if held else row.table_code, *_match(row, held, names)))
     read.sort(key=lambda row: table_code_sort_key(row[0]))
 
-    # A vendor may hold two seats that day: their record is judged once, on the first of their
-    # lines, when every one of their rows ticks alike, and reported on each when they differ.
     ticked: Dict[str, Set[Tuple[bool, bool]]] = {}
     first: Dict[str, str] = {}
     for code, pairs, _unmatched, _left in read:
@@ -456,8 +349,6 @@ def judged(document: Mapping[str, Any], day: str, rows: List[SheetRow],
     return out
 
 
-# --- the command ---------------------------------------------------------------------------------
-
 def _database(db):
     if db is None:
         from db_config import get_database
@@ -478,8 +369,6 @@ def _database(db):
 
 
 def listed(db=None) -> int:
-    """Print every live market in its market days or archived, with each date's seats, check-ins
-    and check-outs. Read only. How many markets it listed."""
     db = _database(db)
     attendance = db[AttendanceApi.ATTENDANCE_COLLECTION]
     markets = 0
@@ -537,8 +426,6 @@ def _checked_out_at(at: str, day: str) -> datetime:
 
 
 def _asked(by: str, market) -> Actions.Asked:
-    """The organizer's asking of Check vendors in, as the door asks it, or ``Refused`` naming no
-    address. An archived market asks it as any market does: the row reads roles, not the phase."""
     organization = MarketsApi._load_organization(market.organization_id)
     asked = Actions.ask(Actions.CHECK_IN, normalized_email(by), market, organization)
     if asked.refused is not None:
@@ -547,13 +434,9 @@ def _asked(by: str, market) -> Actions.Asked:
 
 
 def check_out(market_id: str, day: str, seat: Seat, at: str, asked: Actions.Asked) -> Optional[str]:
-    """Add one vendor's check-out as an organizer's at Attendance is stored, held to the day's
-    record not being checked out, and record it through ``asked`` as the door does; or, the write
-    matching nothing, say what changed since the read, writing and recording nothing."""
     attendance = AttendanceApi.attendance_collection
     vendor_day = {"market_id": market_id, "vendor_email": seat.email, "date": day}
     while True:
-        # A null matches a missing field: a record made before check-outs is not checked out.
         written = attendance.update_one(
             {**vendor_day, "checked_out_at": None},
             {"$set": {"checked_out_at": at, "checked_out_by": asked.actor,
@@ -567,14 +450,10 @@ def check_out(market_id: str, day: str, seat: Seat, at: str, asked: Actions.Aske
             return GONE_SINCE
         if stored.get("checked_out_at") is not None:
             return CHECKED_OUT_SINCE
-        # A check-out made and undone at the door between the two: not checked out, so try again.
 
 
 def migrate(market_id: str, day: str, sheet: str, checked_out_at: str, by: str,
             db=None, dry_run: bool = False) -> Judged:
-    """Say what a run adds, leaves or reports on the market's day and, but on a dry run, add each
-    check-out it says it adds; or ``Refused``: every refusal is judged before the sheet is matched
-    and before any write."""
     db = _database(db)
     document, market = _the_market(db, market_id, day)
     at = _checked_out_at(checked_out_at, day).astimezone(timezone.utc).isoformat()

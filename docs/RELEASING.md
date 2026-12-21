@@ -20,8 +20,15 @@ describes:
   - back-end/migrations/migrate_market_keys.py
   - back-end/migrations/migrate_owed_day_state.py
   - back-end/migrations/migrate_placement_history.py
+  - back-end/migrations/migrate_publishing_to_market_days.py
   - back-end/migrations/migrate_retire_old_sign_in_fields.py
+  - back-end/migrations/migrate_roles.py
+  - back-end/migrations/migrate_submitted_at_to_iso.py
+  - back-end/migrations/migrate_table_code_separator.py
+  - back-end/migrations/migrate_table_share_answer.py
+  - back-end/migrations/migrate_tier_preference_per_date.py
   - back-end/migrations/migrate_to_one_stage.py
+  - back-end/migrations/migrate_to_uuid.py
   - back-end/migrations/migrate_user_emails.py
   - back-end/site_admin.py
   - front-end/vite.config.ts#assertApiHost
@@ -450,7 +457,7 @@ Migrations are never run automatically - rewriting stored documents is a deliber
 
 **A database created by `init_database.py` needs none of them**: it is born in the current shape and records the boot markers.
 Production was started that way on 2026-10-18, so the list below matters only for a database older than its code.
-Every migration in `back-end/migrations/` is idempotent; the ones not described here (`migrate_roles`, `migrate_publishing_to_market_days`, `migrate_submitted_at_to_iso`, `migrate_tier_preference_per_date`, `migrate_table_code_separator`, `migrate_table_share_answer`, `migrate_to_uuid`) each say in their own docstring what they repair and when; `cleanup_unverified_users` repairs nothing: it deletes every unverified account, and is a script never to run against production ([OPERATIONS.md](OPERATIONS.md#scripts-never-to-run-against-production)).
+Every migration in `back-end/migrations/` is idempotent; the older ones, on no release's list, are under [repairs on no release's list](#repairs-on-no-releases-list); `cleanup_unverified_users` repairs nothing: it deletes every unverified account, and is a script never to run against production ([OPERATIONS.md](OPERATIONS.md#scripts-never-to-run-against-production)).
 `add_email_verification` repairs `email_verified` alone, and only a database whose accounts predate that field needs it: it once added the seven old sign-in fields too, and no longer does, so running it after `migrate_retire_old_sign_in_fields` puts none back.
 `swap_location_names` is no migration and is not idempotent: it is an operator's fix of one market, and a second run swaps back ([OPERATIONS.md](OPERATIONS.md#swapping-the-names-of-two-locations)).
 `history_follows_location_swap` is none either, though a second run changes nothing: it renames one market's older layout lines in the history after a run of the swap ([OPERATIONS.md](OPERATIONS.md#renaming-the-older-layout-lines-after-a-swap)).
@@ -501,6 +508,7 @@ Run it after `migrate_phase.py`: the two are disjoint by construction (one touch
 [`create_applications_collection.py`](../back-end/migrations/create_applications_collection.py) creates the applications collection and builds both its indexes: `market_id` (the lookup the D9 lock counts on) and the unique compound index on `(market_id, applicant_email, application_type)` that enforces one applicant per market.
 The uniqueness is the database's, not the application code's - the write that creates an application is an atomic upsert (`arrive` and `add` in `application_status.py`), and the unique index is what makes it safe under concurrency.
 A database that already holds duplicates cannot take the index; the migration detects them and names the conflicting documents rather than failing with a cryptic key-build error.
+`back-end/mongo-init.js` runs only against a new data volume, so a database deployed before the collection gets it and its indexes from this script.
 See `api.applications.ensure_application_indexes`.
 
 ### `migrate_user_emails.py`
@@ -545,9 +553,11 @@ It is idempotent, so an early run does no harm, but only a run after moves every
 
 [`migrate_to_one_stage.py`](../back-end/migrations/migrate_to_one_stage.py) runs **after** the deploy that ships the one stage ([ADR 0016](adr/0016-one-stage-for-applications-and-review.md)), whenever the operator likes, never before it: the build before reads `applications` as an unknown phase, which degrades to archived.
 That build reads the three old names as this script would leave them (`LEGACY_STAGE_PHASES` in `back-end/datatypes.py`), writing nothing back, so nothing waits on the script and the deploy can be rolled back until it has run; a later release drops those aliases once it has run on every database.
-It moves every market in `applications_open`, `applications_closed` or `review` into `applications`, keeps a market whose vendors apply on its page and that stood in `applications_closed` or `review` (reached only through `applications_closed`) not taking applications (`applicationsStopped`, never over a stop the organizer set or cleared since the deploy), returns a Google Form market that imported nothing to draft to wait for its first import (the dry run names each), and renames those phases in every market's phase history.
+It moves every market in `applications_open`, `applications_closed` or `review` into `applications`, keeps a market whose vendors apply on its page and that stood in `applications_closed` or `review` (reached only through `applications_closed`) not taking applications (`applicationsStopped`, never over a stop the organizer set or cleared since the deploy), returns a Google Form market that imported nothing to draft to wait for its first import (the dry run names each), and renames those phases in every market's phase history, so the rail reads how far an archived market got from names it knows.
 Production held 2 markets when it was written: 1 in an old phase (a market whose vendors apply on its page, in `review`, which comes out not taking applications) and 1 in `market_days`, whose phase history alone is renamed.
-Run `--dry-run` first and read it, then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+A Google Form market returned to draft has its form's publication stamp cleared and a draft entry added to its phase history, as a return to draft would, since only a first import enters the stage; a market with no intake mode is a Google Form market.
+Each market is written in one update conditional on the phase the script read.
+Run `--dry-run` first and read it, then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent: a second run says "Nothing to change".
 
 ### `migrate_layouts.py`
@@ -556,23 +566,24 @@ It is idempotent: a second run says "Nothing to change".
 That build reads an unmigrated market without failing: a section or location with no id reads with the id the script would store (`fill_plan_ids` in `back-end/datatypes.py`), and a floorplan the beta saved reads as one of no location and is ignored, so nothing refuses to boot and nothing waits on the script.
 A rollback past that build is not clean, whether the script has run or not: the build before keeps no id, no table type and no layout's location or tables, so its first plan write on a market strips them, and once rolled forward that market's layouts read as the beta's and are gone.
 After the deploy, a Market Setup tab still open on the bundle before sends its plan without ids; on a market with a layout, its write is refused with "This page was opened before an update" when a row it sends would read with an id the market does not hold (a location a newer page added, or one it renamed), so it never drops a layout, and the organizer reloads.
-It gives every section and location without one that id, removes every floorplan with no `locationId` (every one the beta saved; none is kept), and deletes every file in the `floorplan_images` GridFS bucket that no floorplan names, read again from every market just before it deletes, but one uploaded after the run began; a run that met a market changed under it deletes no file and leaves the sweep to the next run.
+It gives every section and location without one that id, and each section's copy of its location that location's id, in one update a market conditional on the plan it read, removes every floorplan with no `locationId` (every one the beta saved; none is kept), and deletes every file in the `floorplan_images` GridFS bucket that no floorplan names, read again from every market just before it deletes, but one uploaded after the run began; a run that met a market changed under it deletes no file and leaves the sweep to the next run.
 It prints each market it changes and the counts ([the market document](implementation/data/market-document.md#the-boot-refusal-and-the-migration)).
-Take a `mongodump` first ([OPERATIONS.md](OPERATIONS.md#backups-and-restoring)), since the images it deletes are gone, then run `--dry-run`, which names each market it would change and counts the floorplans and images it would remove, and read it, then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+Take a `mongodump` first ([OPERATIONS.md](OPERATIONS.md#backups-and-restoring)), since the images it deletes are gone, then run `--dry-run`, which names each market it would change and counts the floorplans and images it would remove, and read it, then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent: a second run changes nothing, and a run that found a market changed under it says so and records no `layouts_v1` marker, so run it again.
 
 ### `migrate_drop_organization_lists.py`
 
 [`migrate_drop_organization_lists.py`](../back-end/migrations/migrate_drop_organization_lists.py) runs **after** the deploy of the release carrying T583, whenever the operator likes, and again after any roll forward over a rollback to the release before it ([Rolling back](#rolling-back)).
 That release reads and writes an organization's people map alone ([ADR 0025](adr/0025-an-organizations-people-are-one-map.md)), so nothing waits on the script: until it runs, each organization stored before that release still holds the `owner`, `admins` and `members` lists T283 kept beside the map, and nothing reads them.
-It removes the three lists from every organization holding a people map, in one write filtered on that map, and drops the boot's three indexes on them (`owner_1`, `admins_1` and `members_1`, found by their key whatever their name), leaving every other index alone.
+It removes the three lists from every organization holding a people map, in one write filtered on that map, and drops the boot's three indexes on them (`owner_1`, `admins_1` and `members_1`, found by their key whatever their name: an ascending index on exactly one of the three lists with no other option), leaving every other index alone.
+It reads every organization, one being deleted included, since that one still holds its people.
 **It refuses, writing and dropping nothing, while any organization holds no people map** (no `people`, or one that is not a map), since that organization's lists are then the only record of its people: it names each by id, never by name, and exits 1, the dry run too.
 For those with no `people`, it says to fold them first with `migrate_organization_people.py` from the last commit that holds it, and prints the two commands that make a worktree of that commit; [a backup older than 2026-11-19](#a-backup-older-than-2026-11-19) gives the whole fold.
 For those whose `people` is there but not a map, it says to repair them by hand, since the fold leaves them alone.
 After either, run it again.
 Run `--dry-run` first: it writes and drops nothing and prints how many organizations it would change, how many already hold only their map, and the indexes it would drop.
 That dry run is the read-only count of what the run will change, and only its counts go into the team's records, never an id.
-Then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+Then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent and safe beside another run: a second run says the migration has already run, and an index another run dropped first counts as dropped.
 
 #### A backup older than 2026-11-19
@@ -590,6 +601,7 @@ MONGODB_URI='<URI>' <checkout>/back-end/.venv/bin/python migrations/migrate_orga
 MONGODB_URI='<URI>' <checkout>/back-end/.venv/bin/python migrations/migrate_organization_people.py
 ```
 
+The first line moves to the repository's root, since from `back-end/` the pathspec finds nothing and `../fold` would be a worktree inside the checkout.
 `<checkout>` is the path of the checkout the worktree was added from, whose `.venv` runs the fold; the fold imports the worktree's own back end.
 It writes `people` on every organization that has none, keeping the lists beside it, and lists any it leaves alone: one that changed during the run, which a second run folds, and one with no owner or holding an id that cannot be a key of the map, which must be repaired by hand before the next step runs.
 Then, back in the checkout's `back-end/`, run `migrate_drop_organization_lists.py` with `--dry-run` and then without, as above, and remove the worktree (`git -C <checkout> worktree remove ../fold`).
@@ -603,7 +615,7 @@ That code builds each account it loads as a `User` that requires `organizations`
 Read the deployed commit before running it ([how a deploy proves itself](#how-a-deploy-proves-itself)), not the date of a release.
 It is forward-only in effect: after it runs, a rollback to a release that requires the field signs in no account ([Rolling back](#rolling-back)).
 Run `--dry-run` first: it writes nothing and prints how many accounts it would change and how many already hold none.
-Then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+Then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent and safe beside another run: a second run says the migration has already run.
 
 ### `migrate_assignment_state.py`
@@ -646,7 +658,7 @@ It unsets those seven fields on every account holding any of them, in one write 
 It never touches `secrets`, `login_id` or any other field.
 Run `--dry-run` first: it writes and drops nothing and prints how many accounts it would change, how many already hold none, and the indexes it would drop.
 That dry run is the read-only count of what the run will change, and only its counts go into the team's records, never an id.
-Then run it without, from `back-end/` with the production address passed inline and never in `.env`, as the script's Usage says.
+Then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent and safe beside another run: a second run says the migration has already run, and an index another run dropped first counts as dropped.
 
 **The order that is safe for production.**
@@ -664,6 +676,57 @@ Run this script after the deploy.
 It runs once per market whose form asks a business name question of its own, past that market's applications stage where its vendors apply on its page, and with no import of that market under way; `--list` and `--dry-run` come first.
 Its procedure and refusals are in [moving a market's business name question to the built-in field](OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field).
 It is forward-only: after it runs, a rollback leaves the business names stored and unshown until the release is promoted again.
+
+### Repairs on no release's list
+
+Each of these brings a database older than some past change up to it, and a database `init_database.py` started needs none of them.
+None records a boot marker, which is kept for damage nobody would see, as `migrate_market_keys.py` repairs: what these repair fails where someone sees it, and refusing to boot over such a failure would teach an operator that a refusal is noise.
+A local stack's database takes one with `docker compose run --rm backend python migrations/<script>`, from the repository's root.
+
+#### `migrate_publishing_to_market_days.py`
+
+Before [`migrate_publishing_to_market_days.py`](../back-end/migrations/migrate_publishing_to_market_days.py)'s release, publishing was `draft` to `archived`, so `archived` meant both a market just gone live and one that is over; publishing now lands in `market_days`, which alone serves check-in, so a market the old build published drops off the air without this.
+It tells published from abandoned by the assignment, the only evidence in the document: an archived market holding a computed assignment was published from the results screen and moves to `market_days`, and one with none was archived from `draft` and is left.
+Run `migrate_phase.py` first, for a market with no phase at all.
+It takes `--dry-run`, and a market already in `market_days` is left alone.
+
+#### `migrate_submitted_at_to_iso.py`
+
+The import once stored a timestamp as the form wrote it (`9/12/2025 18:22:56`), before [`migrate_submitted_at_to_iso.py`](../back-end/migrations/migrate_submitted_at_to_iso.py)'s release, which the solver's "earliest first" priority rule could not parse, scoring every imported vendor last, and which the review queue sorted as text, out of order.
+It rewrites each such `submitted_at` as ISO 8601.
+A value nobody can read is left as it is and named, never guessed at.
+It takes `--dry-run`, and leaves a value that is already ISO.
+
+#### `migrate_tier_preference_per_date.py`
+
+`essential_tier_preference` was once one set of tiers for the whole application; a tier is a hard filter and sets the price, so one set let the solver place a vendor, and charge them, at a tier they offered on another day.
+A flat answer meant "these tiers, on every date I am available", and it becomes exactly that.
+An answer with no date to key it by is left, and the solver names that applicant as incomplete.
+[`migrate_tier_preference_per_date.py`](../back-end/migrations/migrate_tier_preference_per_date.py) takes `--dry-run`, and leaves an answer already keyed by date.
+
+#### `migrate_table_code_separator.py`
+
+A table's name was once its section and number run together ("Front Row1"), and it is also the key the tables grid matches a stored assignment by and the code check-in reads, so an assignment made before the space would fall off the grid and show again as tables that do not exist.
+[`migrate_table_code_separator.py`](../back-end/migrations/migrate_table_code_separator.py) splits each stored code by the market's own sections, longest name first, since "Hall 21" is table 1 of "Hall 2" or table 21 of "Hall" and only the section list says which; a code no section claims is left as it was.
+It rewrites the stored statistics with the placements, so the two agree until the next run derives them again, and addresses each entry by its place in its list, so a write to the rest of the document survives.
+It takes `--dry-run`.
+
+#### `migrate_table_share_answer.py`
+
+The table-share question's answer was once stored as typed under `essential_table_share_email`, so an address wrapped in a sentence or typed in another case paired nobody.
+[`migrate_table_share_answer.py`](../back-end/migrations/migrate_table_share_answer.py) rewrites each as the write stores it now, the address read out of the words and the words kept under `essential_table_share_answer`, so that the next import of an unchanged file does not read it as changed and send an approved vendor back to review.
+An application stored with its words kept and no further addresses is read again from its words.
+It prints application ids, never an address, takes `--dry-run`, and leaves an application already in shape.
+
+#### `migrate_roles.py`
+
+[`migrate_roles.py`](../back-end/migrations/migrate_roles.py) removes the old `owner`, `editors` and `viewers` lists from each market that holds a `roles` map, naming and leaving one that holds none, and the old `users` list from each organization, and sets a missing `organization` or `theme` to null.
+It has no dry run.
+
+#### `migrate_to_uuid.py`
+
+[`migrate_to_uuid.py`](../back-end/migrations/migrate_to_uuid.py) gives each user, organization and market that lacks one a UUID `id`, builds the unique indexes on `id`, and moves the references from names and addresses to ids: an account's `organizations`, an organization's `owner`, `admins`, `members` and `markets`, a market's `organization` (to `organization_id`) and the keys of its `roles`, and a source-data row's `market_name` (to `market_id`).
+It has no dry run.
 
 ## Files
 

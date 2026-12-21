@@ -1,100 +1,4 @@
 #!/usr/bin/env python3
-"""Move one market's own business name question to the built-in business name (T502, ADR 0042).
-
-Every form now asks a built-in, optional "Business name" (``essential_business_name``), which the
-door shows under a vendor's name. A market whose form asked for one as a short text question of
-its own keeps its vendors' answers under that question's key, where the door does not read them.
-This script moves them, for one market and one question key the operator types: never a label,
-never a guess.
-
-**It lists first.** ``--list`` reads every live market and prints, for each short text question
-(``type == "text"``) whose key or label holds "business" in any case: the market's id, name, phase
-and intake mode, the question's key and label, how many applications answered it, how many already
-hold a built-in business name, and what else names the question, and says so where a run that moves
-the question is refused until the market's applications stage is over. It writes nothing, prints no
-answer and no address, and says so in its last line.
-
-**A run writes in three steps, in this order, each safe to repeat:**
-
-1. **Copy, per application**: where its own answer under the question gives a business name and it
-   holds none under the built-in key, ``form_data.essential_business_name`` is set to it, stripped;
-   where it holds an organizer's update of the question and none of the built-in, that update is set
-   as ``answer_updates.essential_business_name``, its ``by`` and ``at`` as they were, its ``value``
-   and ``over`` as the built-in stores them (stripped, an empty or none-word value ``""``, an
-   ``over`` that gives no business name ``None``), so "their answer changed since" reads as it read
-   before. An update whose value is the business name the vendor's own answer gives is not copied,
-   as Update info would not store it, and step 3 removes it. An answer that is blank, or exactly one
-   of ``essential_fields.NONE_WORDS`` ("N/A", "none" and the rest, in any capitals, T502), is no
-   business name and is not copied; "N/A Studios" is. An application already holding a different
-   built-in business name keeps it, and an organizer's update of the question moves beside it all
-   the same, its ``over`` the old answer as the built-in stores it, so it reads as made over another
-   answer; the run prints these applications' ids and counts them. Each write is held to the answers
-   it read, so a vendor's save landing first is left for a second run.
-2. **The market, one write** (``write_market``), holding ``formRevision`` (counted up, as a form
-   save counts it), the assignment's ``revision`` and ``madeFrom``, and every other part it reads or
-   writes, as read: the question leaves ``applicationForm.fields``, the rest stored as every form
-   writer stores them (``_normalized_application_form``), each ``order`` its position;
-   ``publicMap.nameQuestion`` naming it names ``essential_business_name``; its key in
-   ``reviewHighlights`` is replaced in place (dropped where the built-in is listed already); its
-   entry in ``importMapping.targets`` and in ``importMapping.resolutions`` moves to the built-in
-   key, so the next import maps that column to it; its ``exampleColumns`` entry is removed, so the
-   form builder does not offer the column again; and ``assignmentObject.madeFrom.applications`` is
-   carried over to the fingerprint of the applications without the moved answer only where it
-   matched them as read (``assignment.made_from.applications_now``), so an allocation that read as
-   current does again once step 3 is done, and one that did not is left. It records one entry in the
-   market's history right after: a form change with no actor (``form``, under Change the form), the
-   detail a form save records.
-3. **Clean, per application**: ``form_data.<key>`` and ``answer_updates.<key>`` are unset where
-   step 1 has nothing left to copy, each write held to the answers it read; an application whose
-   answer changed since step 1 is left with it, and counted, for a second run.
-
-It touches nothing the review state owns: no status, no verdict, no ``updated_at``. A vendor's save
-and an import, though, build the answers from the form as the market asks it then and compare them
-whole to what is stored, so from step 1 until step 3 is done either reads a moved answer as changed
-and sends a verdict back to open, and an import of the same file before step 2 also removes the
-copies step 1 made. So a run that moves the question waits for the applications stage to be over
-on a market whose vendors apply on its page, and a run left after step 1 or step 2 is finished
-before any import of that market. A vendor's save from a page opened before the run, which sends the
-old question's answer beside a blank built-in field, is refused: it carries the form version its
-page read, which the question's move changed (``api.applicants.applicant_form_version``), so on a
-market moved back into the applications stage after a run the business name the run copied stays.
-
-**It refuses**, writing nothing and exiting 1, when: no live market has the id (none, or it is being
-deleted); the market's vendors apply on its page and it is in its applications stage, taking
-applications or stopped (run it once the stage is over; a finishing run is let through, since it
-only copies what is left and clears the old key, which ends the state in which every save reads as
-changed); the key is under the ``essential_`` prefix; the question is not a short text question; the
-public map's website or Instagram question, Discord's username question, a priority rule, a price
-group's condition or a rejection rule names it (each refusal names which); or the saved import
-mapping already maps a column to the built-in key. When the market changed between the read and step
-2's write (an organizer's form save, an import, another run), or was deleted then, the market is
-left as it was and nothing is recorded or cleaned; the copies step 1 made stay, the vendors' lines
-at the door, the command says it stopped after step 1 and exits 1, and a second run on a market
-still there finds them already copied.
-
-**A second run** after a run cut before step 2's write finds the question still on the form and runs
-whole again, finding step 1's copies already made. Once step 2 has written it finds the question
-gone from the form: with no application holding an answer or an update under the key it says the
-market is already migrated, writes nothing and exits 0; with some still holding one (a run cut
-after step 2, or a vendor's save during it) it says it is finishing a run, and does steps 1 and 3
-alone. So a run cut anywhere is finished by running it again with the same arguments, but for the
-history entry of a run cut between step 2's write and its entry, which no later run records. A
-key never asked reads as already migrated: ``--list`` first.
-
-**It is forward-only.** An older build ignores the built-in key, so a rollback of the code after a
-run leaves the business names stored and unshown until a build with the field is promoted again.
-Run it after the deploy, while no import of that market is under way; an organizer with the form
-editor open (a draft only) is refused their next save and reads the form again.
-
-It prints ids, keys, labels and counts: never a vendor's answer, name or address.
-
-Usage (the production database address passed inline, never from back-end/.env):
-    MONGODB_URI='<URI>' python migrations/migrate_business_name.py --list
-    MONGODB_URI='<URI>' python migrations/migrate_business_name.py \\
-        --market <market-id> --question <key> --dry-run
-    MONGODB_URI='<URI>' python migrations/migrate_business_name.py \\
-        --market <market-id> --question <key>
-"""
 import os
 import sys
 from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Tuple
@@ -134,12 +38,9 @@ ASSIGNMENT = market_doc_key("assignment_object")
 MADE_FROM = f"{ASSIGNMENT}.madeFrom"
 FORM_DATA, UPDATES = "form_data", ApplicationsApi.ANSWER_UPDATES_FIELD
 
-#: Every part of the market the move reads, judges or writes, held at its value as read by the
-#: market's one write, so a change to any of them between the read and the write refuses it.
 HOLDS = (PUBLIC_MAP, HIGHLIGHTS, MAPPING, EXAMPLES, REJECTION_RULES, f"{DISCORD}.usernameQuestion",
          f"{SETUP}.priority", f"{SETUP}.pricing", f"{ASSIGNMENT}.revision", MADE_FROM)
 
-#: Why the move is recorded under Change the form with no request asking it (``History.unasked``).
 MOVE_RECORDS_UNASKED = (
     "an operator's script, run from a shell and never a request: it takes a market's own business "
     "name question off its form, past the form's lock, once its answers are under the built-in "
@@ -150,17 +51,14 @@ USAGE = ("usage: migrate_business_name.py --list\n"
 
 
 class Refused(Exception):
-    """Why the move is not made. Nothing was written, but for ``LeftAfterStepOne``'s copies."""
+    pass
 
 
 class LeftAfterStepOne(Refused):
-    """Why the move stopped after step 1: the market changed under its write, or was deleted.
-    Nothing of the market was written and nothing was cleaned; the copies step 1 made stay, as a
-    run cut after step 1 leaves them, for a second run to find."""
+    pass
 
 
 class Candidate(NamedTuple):
-    """One short text question ``--list`` names, and what the operator reads of it."""
     market_id: str
     key: str
     label: str
@@ -170,33 +68,24 @@ class Candidate(NamedTuple):
 
 
 class Moved(NamedTuple):
-    """One application's part in a run, judged from it as read."""
     app_id: str
-    #: What step 1 sets, and what its write is held to.
     setting: Dict[str, Any]
     held: Dict[str, Any]
-    #: Whether it holds an answer or an update under the question, for step 3 to unset.
     holds_old: bool
-    #: Whether its answer under the question is blank or a none word, copied as nothing.
     blank: bool
-    #: Whether it holds another built-in business name, which it keeps.
     kept: bool
 
 
 class Move(NamedTuple):
-    """One market's move, judged: what each step writes, and what the operator reads of it."""
-    #: ``"move"``, ``"finish"`` (the question is off the form, answers are left) or ``"done"``.
     mode: str
     label: str
     applications: List[Moved]
-    #: Step 2's ``$set`` and its sentences, and the history entry's detail; empty unless moving.
     setting: Dict[str, Any]
     lines: List[str]
     detail: Optional[Dict[str, Any]]
 
 
 def _held(doc: Mapping[str, Any], path: str) -> Any:
-    """The filter holding ``path`` at its value in ``doc``, or absent when it has none."""
     value: Any = doc
     for part in path.split("."):
         if not isinstance(value, Mapping) or part not in value:
@@ -206,7 +95,6 @@ def _held(doc: Mapping[str, Any], path: str) -> Any:
 
 
 def judged_application(doc: Mapping[str, Any], key: str) -> Moved:
-    """What a run does with one application, as read."""
     answers = doc.get(FORM_DATA) or {}
     updates = doc.get(UPDATES) or {}
     given = EF.given_business_name(answers.get(key))
@@ -232,12 +120,10 @@ def judged_application(doc: Mapping[str, Any], key: str) -> Moved:
 
 
 def _renamed(entries: Mapping[str, Any], key: str) -> Dict[str, Any]:
-    """``entries`` with ``key`` renamed to the built-in key, in its place."""
     return {BUILT_IN if each == key else each: value for each, value in entries.items()}
 
 
 def _referrers(document: Mapping[str, Any], key: str) -> List[Tuple[str, bool]]:
-    """What names the question beside the form, each as ``(what, whether a run refuses it)``."""
     found: List[Tuple[str, bool]] = []
     public_map = document.get(PUBLIC_MAP) or {}
     if public_map.get("nameQuestion") == key:
@@ -280,11 +166,9 @@ def _parsed(document: Mapping[str, Any]):
 
 def _the_markets_part(document: Mapping[str, Any], key: str) -> Tuple[Dict[str, Any], List[str],
                                                                        Dict[str, Any]]:
-    """Step 2's ``$set``, the sentences saying what it does, and the history entry's detail."""
     market = _parsed(document)
     stored_form = market.application_form
     try:
-        # As every writer of the form stores it, its order the position in the list.
         form = MarketsApi._normalized_application_form(
             stored_form.model_copy(update={"fields": [
                 field for field in stored_form.fields if field.key != key]}),
@@ -344,20 +228,12 @@ def _the_markets_part(document: Mapping[str, Any], key: str) -> Tuple[Dict[str, 
     return setting, lines, {**(detail or {}), **RejectionRules.Judged().counts()}
 
 
-#: Why a market in its applications stage whose vendors apply on its page is refused.
 IN_THE_STAGE = ("The market is in its applications stage and its vendors apply on its page: a "
                 "vendor's save there, from a page opened before the run, would lose the moved "
                 "answer or send their verdict back to open. Run it once the stage is over.")
 
 
 def _in_the_applications_stage(document: Mapping[str, Any]) -> bool:
-    """Whether the market's vendors apply on its page and it is in the stage they may save in,
-    taking applications or stopped. A save builds its answers from the form as the market asks it
-    then, with no form revision to hold, and compares them whole to what is stored: from step 1
-    until step 3 is done it reads a moved answer as changed and sends a verdict back to open. A
-    save from a page opened before the run, which sends the old question's answer, is refused once
-    the question is off the form, for the form version it carries. A stop is undone by a click, so
-    only the stage's end is waited for."""
     return (intake_mode_from_market_document(dict(document)) is IntakeMode.FORM
             and phase_from_market_document(dict(document)) is MarketPhase.APPLICATIONS)
 
@@ -368,7 +244,6 @@ def _refuse_a_market_in_the_applications_stage(document: Mapping[str, Any]) -> N
 
 
 def judged(document: Mapping[str, Any], key: str, applications: List[Mapping[str, Any]]) -> Move:
-    """The move of the question ``key`` on the market as read, or ``Refused``."""
     if key.startswith(EF.ESSENTIAL_KEY_PREFIX):
         raise Refused(f"{key!r} is a built-in question's key, not a question of the market's own.")
     fields = (document.get(FORM) or {}).get("fields") or []
@@ -395,14 +270,11 @@ def judged(document: Mapping[str, Any], key: str, applications: List[Mapping[str
 
 
 def record_moved(market_id: str, detail: Mapping[str, Any]) -> None:
-    """The move's entry in the market's history: a form change, with no actor."""
     History.unasked(market_id, None, Actions.CHANGE_FORM, because=MOVE_RECORDS_UNASKED).record(
         kind=History.FORM, detail=dict(detail))
 
 
 def copy_answers(applications, moved: List[Moved]) -> List[str]:
-    """Step 1: each application's copy, held to its answers as read. The ids of those whose
-    answers moved since the read, left for a second run."""
     missed = []
     for each in moved:
         if each.setting and applications.update_one(
@@ -412,8 +284,6 @@ def copy_answers(applications, moved: List[Moved]) -> List[str]:
 
 
 def clean_answers(applications, market_id: str, key: str) -> Tuple[int, List[str]]:
-    """Step 3: unset the question's answer and update on each application, read again now, that
-    step 1 has nothing left to copy for. How many were cleaned, and the ids of those left."""
     cleaned, left = 0, []
     query = {"market_id": market_id, "$or": [{f"{FORM_DATA}.{key}": {"$exists": True}},
                                             {f"{UPDATES}.{key}": {"$exists": True}}]}
@@ -449,7 +319,6 @@ def _named_business(field: Any) -> bool:
 
 
 def listed(db=None) -> List[Candidate]:
-    """Print every live market's short text question that may ask a business name. Read only."""
     db = _database(db)
     applications = db[ApplicationsApi.APPLICATIONS_COLLECTION]
     found: List[Candidate] = []
@@ -483,14 +352,6 @@ def listed(db=None) -> List[Candidate]:
 
 
 def migrate(market_id: str, key: str, db=None, dry_run: bool = False) -> Move:
-    """Move the question ``key`` of the market to the built-in business name, or say what a run
-    would write.
-
-    Raises:
-        Refused: why not; nothing was written.
-        LeftAfterStepOne: the market changed, or was deleted, under step 2's write, after step 1
-            copied.
-    """
     db = _database(db)
     applications = db[ApplicationsApi.APPLICATIONS_COLLECTION]
     document = db[MARKETS_COLLECTION].find_one(live({"id": market_id}))

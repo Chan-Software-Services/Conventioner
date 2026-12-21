@@ -40,6 +40,7 @@ It also builds the one filter that finds the organizations a person is in, `of_p
   The write is `_change`'s, holding the inviter's key and the invitee's as read; an `OrganizationChanged` judges again and writes again in the same request, up to `Invitations.ACCEPT_TRIES` (3) writes, after which it answers that the invitation ended, never putting the invitation back, and its entry is `_record_role`'s, the inviter its actor and `"by_invitation": true` in its detail.
   [`test_answering_an_organization_invitation.py`](../../../back-end/tests/test_answering_an_organization_invitation.py) pins each step.
   `already_placed(address, place, held)` is the sentence an invite to an address already holding a place answers, which `api/organizations.py`'s `invite_to_organization` says.
+  The inviter reads that person among the organization's people, so it tells them nothing they cannot see, and a member invited as an admin is pointed at their row, where the owner makes them one.
 - `transfer(org_id, requesting_user_email, new_owner_email)`: the owner transfers the organization's ownership to one of its admins or members, and stays on it as an admin.
   `api/organizations.py`'s `transfer_org_ownership` calls it, for `POST /organizations/<org_id>/transfer`, which answers `{"message": "Ownership transferred successfully"}`.
   Anyone but the owner is refused first, 403 "Only current owner can transfer ownership"; then an address outside the organization answers 400 "Transfer ownership only to one of the organization's admins or members." whether or not it has an account, so the transfer tells nobody which addresses have accounts.
@@ -70,6 +71,7 @@ A place set to the place held answers 200 and writes and records nothing; the ow
 The owner's removal names no fix, since no screen transfers an organization's ownership yet ([B6](../../business/flows/organizations.md#b6-transfer-ownership)).
 A person changing place keeps their position in the map's order, the transfer's giver and new owner alike; someone new to it, placed by an invitation, joins its end.
 A place change is recorded as the admins' `role_changed`, with the place before and after.
+A place given or taken is recorded under the admins' action too when an admin is on either side of it, as a market's role changes are.
 
 ## Every write holds what it judged
 
@@ -77,6 +79,7 @@ A place change is recorded as the admins' `role_changed`, with the place before 
 An organization with no map reads as nobody, so no change is ever judged allowed on it, and no write meets one.
 **A change that changes nothing writes and records nothing.**
 A user id reaches a path only from a stored account or the stored map: `remove`'s and `change_place`'s id comes from the request's address, and is looked up in the map as read before any path is built, so one the map does not hold, dotted or not, is a 404.
+`people_key` raises on an id that is empty, holds a `.` or starts with `$`: that is a programming error, never a client's.
 
 **Transferring the organization's ownership is one such write, filtered on the giver being owner** and the new owner at their place as read, so no cut and no read finds the organization with two owners or none.
 Its update sets the new owner's key to `owner` and the giver's to `admin`, and holds nothing beyond those two keys, so an admin placed meanwhile by the owner's invitation is no change to it: written after that accept, it lands beside it; written before it, it makes the owner an admin, so the accept, holding the owner's place as read, meets it, judges again and ends the invitation, since an admin may not give an admin's place.

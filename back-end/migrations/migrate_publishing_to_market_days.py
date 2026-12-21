@@ -1,31 +1,4 @@
 #!/usr/bin/env python3
-"""Move already-published markets from `archived` to `market_days`, so they keep their check-in URL.
-
-Why (E03/F03, wayfinder ticket 06): publishing used to be `draft -> archived`, so `archived` meant
-two opposite things - this market has just gone live, and this market is over. `CONTEXT.md` names
-phase as the single source of truth for a market's lifecycle, and a value meaning both is not one.
-
-Publishing now lands in `market_days`, and `archived` means finished. Check-in serves `market_days`
-only, so a market published by the old build would drop off the air without this.
-
-**Published and abandoned are told apart by the assignment**, which is the only evidence in the
-document. A market published by the old build has a computed assignment - it was published from the
-results screen - while one archived from `draft` never ran and has none. That is exactly the
-distinction `AssignmentComputedGuard` makes for new transitions, applied backwards.
-
-A legacy market carrying no phase at all is `migrate_phase.py`'s to backfill first; run that, then
-this.
-
-**No boot marker, deliberately.** The marker pattern (`migrate_market_keys.py`) exists for a hazard
-that is *invisible* - an unmigrated market simply does not appear anywhere, with nothing logged. This
-one is loud: the check-in URL 404s and a vendor says so. Making the app refuse to boot over a loud
-failure teaches operators that the refusal is noise.
-
-Safe to run repeatedly: a market already in `market_days` is left alone.
-
-Usage:
-    docker compose run --rm backend python migrations/migrate_publishing_to_market_days.py [--dry-run]
-"""
 import os
 import sys
 
@@ -45,7 +18,6 @@ def migrate(dry_run: bool = False) -> int:
         name = doc.get("name", doc.get("id"))
 
         if not placements:
-            # Never ran, so there is nothing to check in to. `archived` is already correct for it.
             abandoned += 1
             print(f"  . {name}: no assignment, left archived (abandoned)")
             continue

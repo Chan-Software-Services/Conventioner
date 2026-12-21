@@ -26,6 +26,7 @@ describes:
   - back-end/app.py#verify_user_indexes
   - back-end/create_account.py#verify_account
   - back-end/datatypes.py#User
+  - back-end/migrations/add_email_verification.py
   - back-end/migrations/migrate_drop_account_organizations.py
   - back-end/migrations/migrate_retire_old_sign_in_fields.py
   - back-end/migrations/migrate_user_emails.py
@@ -79,7 +80,8 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 ## A sign-in is kept on the server
 
 **Every sign-in, by password or by code, is one document in `organizer_sessions`**, which [`back-end/organizer_sessions.py`](../../../back-end/organizer_sessions.py) alone reads and writes ([ADR 0029](../../adr/0029-an-organizers-sign-in-is-kept-on-the-server.md)).
-`start` makes a random secret (`secrets.token_urlsafe(32)`) and stores its SHA-256 as the document's `_id`, beside `user_id`, the account's `login_id`, `remembered`, `created_at` and `expires_at`, `created_at` plus `SIGN_IN_LIFETIME` (12 hours) or, with "Remember me", `REMEMBERED_SIGN_IN_LIFETIME` (30 days); the secret is never stored.
+`start` makes a random secret (`secrets.token_urlsafe(32)`) and stores its SHA-256 as the document's `_id`, beside `user_id`, the account's `login_id`, `remembered`, `created_at` and `expires_at`, `created_at` plus `SIGN_IN_LIFETIME` (12 hours) or, with "Remember me", `REMEMBERED_SIGN_IN_LIFETIME` (30 days); the secret is never stored, so a copy of the database signs nobody in.
+12 hours is a market day, and 30 days means a lost laptop is signed out within a month.
 The secret is the sign-in's id (`AuthUser.get_id`): the session carries it and, with "Remember me", so does the remember cookie `__Host-organizer_remember`, signed by Flask-Login's digest ([the cookies](../conventions/security-invariants.md#the-cookies)).
 Each signed-in request reads it through the app's user loader, `signed_in_account`, which recalls the document (`recall`: found by the hash, and only while `expires_at` is ahead, read without a write, so use never extends it), then loads the account by the document's login id (`get_user_by_login_id`), refusing one whose id is not the document's `user_id`; `authenticated_email()` then reads the loaded account's address, and permissions are decided by the account's id.
 Each signed-in request so costs one read more than the account's, the document by `_id`.
@@ -324,7 +326,7 @@ An account stored before T855 may still hold the fields, and loads: `User` ignor
 It never touches `secrets` or any other field.
 `--dry-run` counts and writes nothing, a second run finds nothing to do, and [the release docs](../../RELEASING.md#migrate_retire_old_sign_in_fieldspy) say when to run it.
 [`back-end/tests/test_migrate_retire_old_sign_in_fields.py`](../../../back-end/tests/test_migrate_retire_old_sign_in_fields.py) holds its choices of index and its failures, and [`back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs it on a real server: the dry run, a real run, a second run, and a run after a rollback put a field and an index back.
-Outside the tests and that script, the back-end files naming the fields are the docstrings of the migration that first added them, `migrations/add_email_verification.py`, which now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back, and nothing in `account_secrets.py`, which no longer names them.
+Outside the tests, no other back-end file names the fields: `account_secrets.py` no longer does, and [`migrations/add_email_verification.py`](../../../back-end/migrations/add_email_verification.py), the migration that first added them, now repairs `email_verified` alone and writes none of the seven, so a run of it after the retirement puts none back.
 
 ## Lookups
 

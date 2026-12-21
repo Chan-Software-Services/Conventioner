@@ -1,93 +1,4 @@
 #!/usr/bin/env python3
-"""Swap the names of two locations of one market past Draft.
-
-The setup settles on leaving draft (``docs/business/rules/the-setup-settles-on-leaving-draft.md``),
-so the app refuses to rename a location or move a section once applicants rely on the plan. When
-two sections were set up under each other's location name, this script puts each under the name of
-the place it is in: the two locations trade names and keep everything else.
-
-Each copy of a location's name the market's pages read as the name now is on the market's own
-document, and each is rewritten:
-
-- ``setupObject.locations[].name``, the location itself;
-- ``setupObject.sections[].location.name``, each section's copy of its location;
-- ``assignmentObject.vendorAssignments[].location``, each seat's copy, which a vendor's result, the
-  door's roster and the organizer's tables read as stored;
-- ``assignmentObject.madeFrom.plan``, the fingerprint of the plan the table allocation was made
-  from, which covers the names: it is carried over to the plan as swapped only where it matched the
-  plan as read, so an allocation that read as current still does, and one that did not is left.
-
-It keeps every id (location, section, table), so a layout, which names its location by id, stays on
-the same location under its new name. It does not count the assignment's ``revision``, so published
-results do not read as changed, and it sends nothing to anyone.
-
-**It records the swap in the market's history**, as one entry of the kind a change on Market Setup
-records (``plan``, under the Market Setup row), with no actor and whichever of the plan's two
-lists, its locations and its sections, changed, each list whole, before and after, as a plan
-save's entry holds them: so the entry holds every location's name, the other locations' among
-them, and every section's row when a section's copy changed. Manage market reads "Someone changed
-Market Setup: locations and sections" when either location holds a section, and "locations" alone
-when neither does. A dry run records none, and a second run records a second entry.
-
-**The market's earlier history also holds the names, as text, and this script leaves it as
-written.** Three kinds of entry in the ``history`` collection name a location as it was called
-when they were recorded:
-
-- ``floorplan``, each save of a layout, whose ``subject.location`` Manage market reads into its
-  sentence;
-- ``floorplan_removed``, a layout removed with its location, with the same subject;
-- ``plan``, a change on Market Setup, whose detail holds the locations and sections before and
-  after.
-
-So after the swap an entry of a layout's save still names its location by the old name, which now
-means the other place, until ``history_follows_location_swap.py``, beside this script, is run
-after it: that one renames each layout's save of the two locations, so it names its location as it
-is called now, and leaves the ``floorplan_removed`` and ``plan`` entries as written. This script
-counts the market's ``floorplan`` and ``floorplan_removed`` entries naming either location and
-prints the two counts, so the operator knows they are there.
-
-It refuses, writing nothing and exiting 1, when: the market is not found, is being deleted, does
-not parse, has no plan or is a draft (rename it on Market Setup); either location is not found, or
-shares its name with another of the plan's locations; both arguments name one location; either
-location, a section in it, or that section's copy of it has no stored id (run
-``migrate_layouts.py`` first: an id read from a name would change with the name); a section's copy
-disagrees with the location it names; both locations hold a section of one name; a seat's copy of
-the name disagrees with the section it is in; or the market changed between the read and the
-write.
-
-**The swap is one write, all or nothing; its history entry is a second write.** The whole swap is
-a single update of the market's document, through ``write_market``, holding the phase,
-``planRevision``, the assignment's ``revision`` and ``madeFrom`` as read, and counting
-``planRevision``, as every write of the plan does. It lands whole or not at all, and a market
-whose held keys moved since the read refuses it with nothing written. The entry is written after
-it, into another collection. A failure between the two leaves the names swapped and no entry: the
-history logs a warning naming the market by id, and the script still says it swapped. The next
-``--dry-run`` shows it: the names stand swapped, and its line counting the runs of this script
-the history records counts one fewer than were run. Nothing is repaired by running again, which
-would swap back; the missing entry is the only loss.
-
-**Run it while no organizer is working on the market.** A plan or layout save that read the market
-before the swap is refused after it, since the plan's revision moved. A seat written by hand is
-not: the assignment's ``revision`` is left as it was, so a placement, a free or a swap of seats
-whose request read the market just before the swap and wrote just after puts every seat back under
-the old names, over the swapped plan. The next ``--dry-run`` shows it: it refuses with a stored
-seat naming a location "which the plan does not put there". The seats' names are then put right
-in the database by hand, each to its section's location, before anything is run again.
-
-**A second run of the same swap swaps back**, restoring every value this script wrote but
-``planRevision``, which counts each run. So run ``--dry-run`` first and read which section sits
-under which name before and after, run it once, and run ``--dry-run`` again: the second dry run
-shows the first one's "after" as its "before".
-
-Each location is named by its id or its exact name. It prints the market's id, the two locations'
-ids and names, the names of the sections in them, and counts: never a vendor's name or address,
-and no other location's name. That is of what it prints: the history entry a run records holds
-the plan's whole list of locations.
-
-Usage (the production database address passed inline, never from back-end/.env):
-    MONGODB_URI='<URI>' python migrations/swap_location_names.py \\
-        <market-id> <location> <location> [--dry-run]
-"""
 import copy
 import os
 import sys
@@ -118,40 +29,27 @@ ROWS = f"{ASSIGNMENT}.vendorAssignments"
 MADE_FROM = f"{ASSIGNMENT}.madeFrom"
 REVISION = f"{ASSIGNMENT}.revision"
 
-#: Why the swap is recorded under the Market Setup row with no request asking it
-#: (``History.unasked``).
 SWAP_RECORDS_UNASKED = (
     "an operator's script, run from a shell and never a request: it changes the plan's locations "
     "and sections past draft, and records it as a plan write records its change, with no actor")
 
-#: The plan's fields the swap changes, as a plan write's entry names them.
 RECORDED_FIELDS = ("locations", "sections")
 
 NEEDS_IDS = "Run migrations/migrate_layouts.py first, which stores the ids every read gives."
 
 
 class Refused(Exception):
-    """Why the swap is not made. Nothing was written."""
+    pass
 
 
 class Swap(NamedTuple):
-    """One market's swap, judged: what is written, and what the operator reads of it."""
-
-    #: The stored keys set, and their values.
     setting: Dict[str, Any]
-    #: The two locations, as ``(id, name before, name after)``.
     locations: List[Tuple[str, str, str]]
-    #: Each section in either location, as ``(name, location's name before, after)``.
     sections: List[Tuple[str, str, str]]
-    #: How many stored seats change, and how many the market stores.
     rows_changed: int
     rows_stored: int
-    #: How many of the two locations hold a layout, which stays on its location's id.
     layouts: int
-    #: What becomes of the allocation's record of the plan: a sentence.
     record: str
-    #: The history entry's detail: whichever of the plan's lists of locations and sections
-    #: changed, each list whole, before and after.
     detail: Dict[str, Any]
 
 
@@ -160,7 +58,6 @@ def _has_id(row: Mapping[str, Any]) -> bool:
 
 
 def _named(locations: List[Dict[str, Any]], wanted: str) -> Dict[str, Any]:
-    """The one location ``wanted`` names, by id or else by exact name."""
     found = ([place for place in locations if place.get("id") == wanted]
              or [place for place in locations if place.get("name") == wanted])
     if not found:
@@ -171,32 +68,26 @@ def _named(locations: List[Dict[str, Any]], wanted: str) -> Dict[str, Any]:
 
 
 def _plan_fingerprint(document: Mapping[str, Any]) -> str:
-    """The plan's fingerprint as a run records it and the market read compares it."""
     return fingerprint(market_from_document(dict(document)).setup_object, [], [])["plan"]
 
 
 def _recorded_plan(document: Mapping[str, Any]) -> Dict[str, Any]:
-    """The plan's locations and sections as a plan write's entry holds them."""
     plan = market_from_document(dict(document)).setup_object.model_dump()
     return {field: plan.get(field) for field in RECORDED_FIELDS}
 
 
 def record_swapped(market_id: str, detail: Mapping[str, Any]) -> None:
-    """The swap's entry in the market's history: a change on Market Setup, with no actor."""
     History.unasked(market_id, None, Actions.CHANGE_SETUP, because=SWAP_RECORDS_UNASKED).record(
         kind=History.PLAN, detail=dict(detail))
 
 
 def _runs_recorded(history, market_id: str) -> int:
-    """How many runs of this script the market's history records: its ``plan`` entries with no
-    actor, which nothing else writes. Read only."""
     return sum(
         1 for entry in history.find({MARKET_ID_FIELD: market_id, "kind": History.PLAN})
         if entry.get("actor") is None and entry.get("action") == Actions.CHANGE_SETUP.id)
 
 
 def judged(document: Mapping[str, Any], first: str, second: str) -> Swap:
-    """The swap of the two locations' names on the market as read, or ``Refused``."""
     try:
         market = market_from_document(dict(document))
     except ValidationError as error:
@@ -208,7 +99,6 @@ def judged(document: Mapping[str, Any], first: str, second: str) -> Swap:
     setup = document.get(SETUP)
     if not isinstance(setup, dict):
         raise Refused("The market has no plan.")
-    # Lists of rows, each location with a name: the parse above refuses anything else.
     locations: List[Dict[str, Any]] = setup["locations"]
     sections: List[Dict[str, Any]] = setup["sections"]
     rows: List[Dict[str, Any]] = (document.get(ASSIGNMENT) or {}).get("vendorAssignments") or []
@@ -305,8 +195,6 @@ def judged(document: Mapping[str, Any], first: str, second: str) -> Swap:
 
 
 def _history_entries_naming(history, market_id: str, names: set) -> Tuple[int, int]:
-    """How many of the market's history entries of a layout's save, and of a layout removed with
-    its location, name one of ``names`` as their subject's location. Read only."""
     counts = {FLOORPLAN: 0, FLOORPLAN_REMOVED: 0}
     for entry in history.find({MARKET_ID_FIELD: market_id, "kind": {"$in": list(counts)}}):
         if (entry.get("subject") or {}).get("location") in names:
@@ -315,11 +203,6 @@ def _history_entries_naming(history, market_id: str, names: set) -> Tuple[int, i
 
 
 def swap(market_id: str, first: str, second: str, db=None, dry_run: bool = False) -> Swap:
-    """Swap the two locations' names on the market, or say what a run would write.
-
-    Raises:
-        Refused: why not; nothing was written.
-    """
     if db is None:
         from db_config import get_database
         db = get_database()
