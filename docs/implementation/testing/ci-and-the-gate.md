@@ -75,8 +75,9 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`impeccable-detect`**
 
-- [Impeccable's `detect` CLI](impeccable-detect.md) against the Vite dev server, through [`scripts/impeccable-detect.sh`](../../../scripts/impeccable-detect.sh), at the version and engine digest that script pins, on the front end the `front-end-deps` action installs
-- report only: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON the artifact `impeccable-detect`, kept 14 days; the job fails only on an install that is not the pinned build or a dev server that does not start
+- [Impeccable's `detect` CLI](impeccable-detect.md) over `front-end/src` as text and against the Vite dev server, through [`scripts/impeccable-detect.sh`](../../../scripts/impeccable-detect.sh), at the version and engine digest that script pins, on the front end the `front-end-deps` action installs
+- the [source scan](impeccable-detect.md#the-source-scan) puts a finding on its file and line, sees none of the copy or element rules, which need a rendered page, and leaves `src/__tests__` out, whose fixtures hold smells
+- report only: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days; the job fails only on an install that is not the pinned build or a dev server that does not start
 - on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
 - it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
 - not a required check

@@ -34,16 +34,34 @@ FINDING = {
     "selector": "p",
 }
 
+SOURCE_FINDING = {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "A bar down one side of a rounded box.",
+    "severity": "warning",
+    "category": "slop",
+    "line": 7,
+    "snippet": "border-left: 4px solid red",
+}
+
 FAKE_ENGINE = r"""#!/usr/bin/env bash
 env >"$FAKE_ENGINE_ENV"
-viewport="" url=""
+viewport="" url="" paths=()
 while [ $# -gt 0 ]; do
   case "$1" in
+    --list-rules) echo '[{"id": "side-tab"}]'; exit "${FAKE_RULES_EXIT:-0}" ;;
     --viewport) viewport="$2"; shift ;;
     http*) url="$1" ;;
+    detect | --*) ;;
+    *) paths+=("$1") ;;
   esac
   shift
 done
+if [ -z "$url" ]; then
+  { pwd; printf '%s\n' "${paths[@]}"; } >"$FAKE_SOURCE_RECORD"
+  cat "$FAKE_SOURCE_FINDINGS"
+  exit "${FAKE_SOURCE_EXIT:-0}"
+fi
 case "${url#http://127.0.0.1:*/}@$viewport" in
   login@1280x800) cat "$FAKE_FINDINGS"; exit 2 ;;
   login@390x844) echo '[]' ;;
@@ -94,6 +112,10 @@ def repo(tmp_path):
     vite = repo / "front-end" / "node_modules" / "vite" / "bin" / "vite.js"
     vite.parent.mkdir(parents=True)
     vite.write_text(FAKE_VITE)
+    for source in ("App.vue", "main.ts", "assets/base.css", "components/Card.vue", "__tests__/Card.spec.ts"):
+        path = repo / "front-end" / "src" / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
 
     stubs = tmp_path / "stubs"
@@ -105,6 +127,8 @@ def repo(tmp_path):
     engine.write_text(FAKE_ENGINE)
     findings = tmp_path / "findings.json"
     findings.write_text(json.dumps([FINDING]))
+    source_findings = tmp_path / "source-findings.json"
+    source_findings.write_text("[]")
     return {
         "repo": repo,
         "engine": engine,
@@ -118,10 +142,14 @@ def repo(tmp_path):
             "FAKE_NPM_ARGS": str(tmp_path / "npm.args"),
             "FAKE_VITE_RECORD": str(tmp_path / "vite.json"),
             "FAKE_FINDINGS": str(findings),
+            "FAKE_SOURCE_FINDINGS": str(source_findings),
+            "FAKE_SOURCE_RECORD": str(tmp_path / "source.args"),
         },
         "engine_env": tmp_path / "engine.env",
         "npm_args": tmp_path / "npm.args",
         "vite_record": tmp_path / "vite.json",
+        "source_findings": source_findings,
+        "source_record": tmp_path / "source.args",
     }
 
 
@@ -213,6 +241,69 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     assert vite["argv"][vite["argv"].index("--host") + 1] == "127.0.0.1"
     assert vite["argv"][vite["argv"].index("--port") + 1] == repo["env"]["IMPECCABLE_PORT"]
     assert "--strictPort" in vite["argv"]
+
+
+def test_the_source_is_scanned_from_the_repository_root_without_its_tests(repo):
+    result = run(repo, with_fake_engine_pinned(repo), cwd=repo["repo"] / "front-end")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    cwd, *targets = repo["source_record"].read_text().splitlines()
+    assert Path(cwd) == repo["repo"]
+    assert targets == [
+        "front-end/src/App.vue",
+        "front-end/src/assets",
+        "front-end/src/components",
+        "front-end/src/main.ts",
+    ]
+
+
+def test_a_source_finding_is_counted_and_annotated_on_its_file_and_line(repo, tmp_path):
+    finding = {**SOURCE_FINDING, "file": str(repo["repo"] / "front-end" / "src" / "components" / "Card.vue")}
+    repo["source_findings"].write_text(json.dumps([finding]))
+    repo["env"]["FAKE_SOURCE_EXIT"] = "2"
+    out = tmp_path / "reports"
+
+    result = run(repo, with_fake_engine_pinned(repo), "--github", "--out", str(out))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    assert (
+        "::notice file=front-end/src/components/Card.vue,line=7,title=Impeccable Side-tab accent border%2C source::"
+        "[side-tab] border-left: 4px solid red%0AA bar down one side of a rounded box."
+    ) in lines
+    assert lines.index("- `front-end/src`, source: 1 findings") < lines.index("- `/login` at 1280x800: 1 findings")
+    assert any(line.endswith(": 2 findings, 4 scans not made") for line in lines)
+    assert json.loads((out / "src.json").read_text()) == [finding]
+    assert json.loads((out / "rules.json").read_text()) == [{"id": "side-tab"}]
+
+
+@pytest.mark.parametrize(
+    ("status", "output", "reason"),
+    [("1", "[]", "exit 1"), ("2", '{"findings": []}', "no list of findings")],
+)
+def test_an_unreadable_source_scan_is_warned_and_never_fails_the_report(repo, status, output, reason):
+    repo["source_findings"].write_text(output)
+    repo["env"]["FAKE_SOURCE_EXIT"] = status
+
+    result = run(repo, with_fake_engine_pinned(repo), "--github")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    assert f"- `front-end/src`, source: not scanned ({reason})" in lines
+    assert any(
+        line.startswith("::warning title=Impeccable detect::front-end/src, source could not be scanned")
+        for line in lines
+    )
+    assert any(line.endswith(": 1 findings, 5 scans not made") for line in lines)
+
+
+def test_an_unreadable_rule_list_is_warned_and_never_fails_the_report(repo):
+    repo["env"]["FAKE_RULES_EXIT"] = "1"
+
+    result = run(repo, with_fake_engine_pinned(repo), "--github")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "::warning title=Impeccable detect::the engine's rules could not be listed" in result.stdout
 
 
 def test_a_scan_by_hand_loads_nothing_off_host_whatever_the_callers_environment_holds(repo):
