@@ -114,7 +114,7 @@ None is left.
 ## Type
 
 Two families, and only two, and the browser's own monospace for a key or a code.
-Each is a token in `base.css`, and a rule names a family only through its token, never the face.
+Each is a token in `base.css`, and a rule names a family only through its token, never the face: Stylelint holds `font-family` to the three tokens ([what keeps this true](#what-keeps-this-true)).
 
 | Role            | Family      | Token            | Notes                                            |
 | --------------- | ----------- | ---------------- | ------------------------------------------------ |
@@ -849,6 +849,17 @@ A convention nothing enforces is how the product got here. Six checks, the first
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
+   - A `font-family` is `var(--font-ui)`, `var(--font-display)` or `var(--font-code)`, and a `font` shorthand is `inherit` or a token's own; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
+   - Each of these is refused, with its reason in the message, and the same lines are the Don'ts of [`DESIGN.md`](../DESIGN.md):
+     - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
+     - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
+     - **`text-transform: uppercase`, and `font-variant: small-caps`**: a label is written in its own case.
+     - **A side stripe**: a `border-left` or `border-right` (and the logical `border-inline-*`) wider than 1px, a `-width` that sets only one side or uneven sides, a `-style` that draws one, and any `border-image`.
+       The colour and shadow rules already refuse the two other ways to draw one, a gradient with a hard stop and an inset `box-shadow`.
+       A stripe built from two declarations, a thick border with the other sides zeroed or `transparent`, or a pseudo-element's bar is left to Impeccable and review.
+     - **A box that moves on `:hover`**: `transform`, `translate`, `scale`, `rotate`, `margin*`, `top`, `left` and the like, since a control that shifts under the pointer is missed by a click.
+     - **`transition: all`**: a transition names what it animates.
+     - **A class named for an eyebrow, a kicker, an overline or a pretitle**: a heading names its part alone.
    - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour and `color-named` for a colour's name (`white`, `black`) in any property, a custom property or a `filter` included.
      `csstools/value-no-unknown-custom-properties` reads the tokens from `base.css`, `main.css` and `primitives.css`, and a property the sheet sets for itself, and refuses a `var(--x)` of any other name; a property a template sets inline, or another component declares, carries a disable that says where it is set.
      It holds every `margin*`, `padding*`, `gap`, `row-gap` and `column-gap` to the spacing scale the same way, by the values the [Spacing](#spacing) section lists.
