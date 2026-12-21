@@ -1440,12 +1440,16 @@ def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisor
         "impeccable-detect",
         lambda case: not case["cancelled"] and case["event"] == "pull_request",
     )
-    checkout, deps, scan, upload = detect["steps"]
+    checkout, deps, scan, judge, upload = detect["steps"]
     assert checkout["uses"].startswith("actions/checkout@")
     assert checkout["with"] == {"persist-credentials": "false"}
     assert deps["uses"] == "./.github/actions/front-end-deps"
     assert scan["run"].strip() == 'scripts/impeccable-detect.sh --github --out "$RUNNER_TEMP/impeccable"'
     assert "continue-on-error" not in scan
+    assert judge["name"] == "Impeccable detect, the rules that fail"
+    assert judge["run"].strip() == 'scripts/impeccable-detect.sh --github --judge "$RUNNER_TEMP/impeccable"'
+    assert "if" not in judge
+    assert "continue-on-error" not in judge
     assert upload["uses"].startswith("actions/upload-artifact@")
     assert upload["if"] == "always()"
     assert detect["env"] == {"IMPECCABLE_CHROME_NO_SANDBOX": '"1"'}

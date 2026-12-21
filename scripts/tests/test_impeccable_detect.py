@@ -44,12 +44,29 @@ SOURCE_FINDING = {
     "snippet": "border-left: 4px solid red",
 }
 
+FAILING_RULES = (
+    "side-tab",
+    "border-accent-on-rounded",
+    "gradient-text",
+    "radial-halo",
+    "radial-spotlight-glow",
+    "repeating-stripes-gradient",
+    "design-system-font",
+    "kicker-above-heading",
+    "hero-eyebrow-chip",
+    "all-caps-body",
+    "nested-cards",
+    "em-dash-overuse",
+    "marketing-buzzword",
+)
+CATALOG = [{"id": rule} for rule in (*FAILING_RULES, "straggler", "overused-font", "low-contrast")]
+
 FAKE_ENGINE = r"""#!/usr/bin/env bash
 env >"$FAKE_ENGINE_ENV"
 viewport="" url="" paths=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --list-rules) echo '[{"id": "side-tab"}]'; exit "${FAKE_RULES_EXIT:-0}" ;;
+    --list-rules) cat "$FAKE_RULES"; exit "${FAKE_RULES_EXIT:-0}" ;;
     --viewport) viewport="$2"; shift ;;
     http*) url="$1" ;;
     detect | --*) ;;
@@ -129,6 +146,8 @@ def repo(tmp_path):
     findings.write_text(json.dumps([FINDING]))
     source_findings = tmp_path / "source-findings.json"
     source_findings.write_text("[]")
+    rules = tmp_path / "rules.json"
+    rules.write_text(json.dumps(CATALOG))
     return {
         "repo": repo,
         "engine": engine,
@@ -144,6 +163,7 @@ def repo(tmp_path):
             "FAKE_FINDINGS": str(findings),
             "FAKE_SOURCE_FINDINGS": str(source_findings),
             "FAKE_SOURCE_RECORD": str(tmp_path / "source.args"),
+            "FAKE_RULES": str(rules),
         },
         "engine_env": tmp_path / "engine.env",
         "npm_args": tmp_path / "npm.args",
@@ -153,11 +173,13 @@ def repo(tmp_path):
     }
 
 
-def run(repo, script_text, *args, cwd=None):
+def run(repo, script_text, *args, cwd=None, summary=None):
     script = repo["repo"] / "scripts" / "impeccable-detect.sh"
     script.write_text(script_text)
     script.chmod(0o755)
     env = {k: v for k, v in repo["env"].items() if k != "GITHUB_STEP_SUMMARY"}
+    if summary is not None:
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
     return subprocess.run(
         [str(script), *args],
         cwd=cwd or repo["repo"],
@@ -242,6 +264,11 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     assert vite["argv"][vite["argv"].index("--port") + 1] == repo["env"]["IMPECCABLE_PORT"]
     assert "--strictPort" in vite["argv"]
 
+    after = run(repo, SCRIPT.read_text(), "--judge", str(out))
+
+    assert after.returncode == 0, after.stdout + after.stderr
+    assert after.stdout.splitlines() == ["Impeccable detect, the rules that fail: 0 findings"]
+
 
 def test_the_source_is_scanned_from_the_repository_root_without_its_tests(repo):
     result = run(repo, with_fake_engine_pinned(repo), cwd=repo["repo"] / "front-end")
@@ -274,18 +301,27 @@ def test_a_source_finding_is_counted_and_annotated_on_its_file_and_line(repo, tm
     assert lines.index("- `front-end/src`, source: 1 findings") < lines.index("- `/login` at 1280x800: 1 findings")
     assert any(line.endswith(": 2 findings, 4 scans not made") for line in lines)
     assert json.loads((out / "src.json").read_text()) == [finding]
-    assert json.loads((out / "rules.json").read_text()) == [{"id": "side-tab"}]
+    assert json.loads((out / "rules.json").read_text()) == CATALOG
+
+    after = run(repo, SCRIPT.read_text(), "--judge", str(out))
+
+    assert after.returncode == 1, after.stdout + after.stderr
+    assert after.stdout.splitlines() == [
+        "front-end/src/components/Card.vue:7: [side-tab] border-left: 4px solid red",
+        "Impeccable detect, the rules that fail: 1 findings",
+    ]
 
 
 @pytest.mark.parametrize(
     ("status", "output", "reason"),
     [("1", "[]", "exit 1"), ("2", '{"findings": []}', "no list of findings")],
 )
-def test_an_unreadable_source_scan_is_warned_and_never_fails_the_report(repo, status, output, reason):
+def test_an_unreadable_source_scan_is_warned_fails_no_report_and_fails_the_judge(repo, tmp_path, status, output, reason):
     repo["source_findings"].write_text(output)
     repo["env"]["FAKE_SOURCE_EXIT"] = status
+    out = tmp_path / "reports"
 
-    result = run(repo, with_fake_engine_pinned(repo), "--github")
+    result = run(repo, with_fake_engine_pinned(repo), "--github", "--out", str(out))
 
     assert result.returncode == 0, result.stdout + result.stderr
     lines = result.stdout.splitlines()
@@ -295,6 +331,11 @@ def test_an_unreadable_source_scan_is_warned_and_never_fails_the_report(repo, st
         for line in lines
     )
     assert any(line.endswith(": 1 findings, 5 scans not made") for line in lines)
+
+    after = run(repo, SCRIPT.read_text(), "--judge", str(out))
+
+    assert after.returncode == 1, after.stdout + after.stderr
+    assert after.stdout.startswith("src.json is missing or not a list of findings: ")
 
 
 def test_an_unreadable_rule_list_is_warned_and_never_fails_the_report(repo):
@@ -338,3 +379,163 @@ def test_an_unknown_argument_is_refused_before_anything_installs():
 
     assert result.returncode == 64
     assert "usage: scripts/impeccable-detect.sh" in result.stderr
+
+
+def scans(tmp_path, repo, source=(), pages=None):
+    out = tmp_path / "scans"
+    out.mkdir()
+    (out / "rules.json").write_text(json.dumps(CATALOG))
+    card = str(repo["repo"] / "front-end" / "src" / "components" / "Card.vue")
+    (out / "src.json").write_text(json.dumps([{**finding, "file": card} for finding in source]))
+    for name, findings in (pages or {}).items():
+        (out / f"{name}.json").write_text(json.dumps(findings))
+    return out
+
+
+def judged(repo, out, *args):
+    return run(repo, SCRIPT.read_text(), "--judge", str(out), *args)
+
+
+def test_a_failing_rules_source_finding_fails_the_judge_on_its_file_and_line(repo, tmp_path):
+    out = scans(tmp_path, repo, source=[SOURCE_FINDING])
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    assert (
+        "::error file=front-end/src/components/Card.vue,line=7,title=Impeccable Side-tab accent border%2C source::"
+        "[side-tab] border-left: 4px solid red%0AA bar down one side of a rounded box."
+    ) in lines
+    assert lines[-1] == "Impeccable detect, the rules that fail: 1 findings"
+    assert not repo["npm_args"].exists()
+    assert not repo["vite_record"].exists()
+
+
+def of_rule(rule, **more):
+    return {**FINDING, "antipattern": rule, **more}
+
+
+HEADING = "Impeccable detect, the rules that fail"
+
+
+@pytest.mark.parametrize("rule", FAILING_RULES)
+def test_each_failing_rule_fails_the_judge_on_a_page_advisory_or_not(repo, tmp_path, rule):
+    out = scans(tmp_path, repo, pages={"dev-components-390x844": [of_rule(rule, severity="advisory")]})
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    errors = [line for line in result.stdout.splitlines() if line.startswith("::error ")]
+    assert len(errors) == 1, result.stdout
+    assert f"/dev/components at 390x844::[{rule}] " in errors[0]
+    assert "file=" not in errors[0]
+
+
+def test_advisory_findings_of_the_rules_left_in_the_report_pass_the_judge(repo, tmp_path):
+    left = [of_rule("straggler", severity="advisory"), of_rule("overused-font", severity="warning")]
+    out = scans(tmp_path, repo, source=left, pages={"login-1280x800": left})
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [f"{HEADING}: 0 findings"]
+
+
+@pytest.mark.parametrize("src", [None, "not JSON", '{"oops": 1}', "[null]"])
+def test_a_source_scan_that_was_not_made_fails_the_judge(repo, tmp_path, src):
+    out = scans(tmp_path, repo)
+    (out / "src.json").unlink()
+    if src is not None:
+        (out / "src.json").write_text(src)
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "::error title=Impeccable not judged::src.json is missing or not a list of findings: " in result.stdout
+    assert result.stdout.splitlines()[-1] == f"{HEADING}: 0 findings"
+
+
+@pytest.mark.parametrize("rule", FAILING_RULES)
+def test_a_rule_list_without_a_failing_rule_fails_the_judge(repo, tmp_path, rule):
+    out = scans(tmp_path, repo)
+    (out / "rules.json").write_text(json.dumps([entry for entry in CATALOG if entry["id"] != rule]))
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert f"::error title=Impeccable not judged::rules.json lists no rule {rule}: " in result.stdout
+
+
+@pytest.mark.parametrize("rules", [None, "not JSON", "{}"])
+def test_a_missing_rule_list_fails_the_judge(repo, tmp_path, rules):
+    out = scans(tmp_path, repo)
+    (out / "rules.json").unlink()
+    if rules is not None:
+        (out / "rules.json").write_text(rules)
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "::error title=Impeccable not judged::rules.json is missing or not a list of rules: " in result.stdout
+
+
+@pytest.mark.parametrize("page", [None, "", "{}"])
+def test_a_page_that_was_not_scanned_is_passed_over(repo, tmp_path, page):
+    out = scans(tmp_path, repo, pages={"login-390x844": []})
+    if page is not None:
+        (out / "login-1280x800.json").write_text(page)
+
+    result = judged(repo, out, "--github")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [f"{HEADING}: 0 findings"]
+
+
+def test_the_judge_reads_a_directory_named_from_where_it_runs(repo, tmp_path):
+    out = scans(tmp_path, repo, source=[SOURCE_FINDING])
+    inside = repo["repo"] / "front-end"
+
+    result = run(repo, SCRIPT.read_text(), "--judge", os.path.relpath(out, inside), cwd=inside)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [
+        "front-end/src/components/Card.vue:7: [side-tab] border-left: 4px solid red",
+        f"{HEADING}: 1 findings",
+    ]
+
+
+def test_the_judge_without_a_directory_is_refused(repo):
+    result = run(repo, SCRIPT.read_text(), "--judge")
+
+    assert result.returncode != 0
+    assert "--judge needs a directory" in result.stderr
+    assert not repo["npm_args"].exists()
+
+
+@pytest.mark.parametrize(
+    ("source", "listed"),
+    [
+        ([], "none"),
+        ([SOURCE_FINDING], "- front-end/src/components/Card.vue:7: `[side-tab] border-left: 4px solid red`"),
+    ],
+)
+def test_the_judge_writes_its_own_summary_section(repo, tmp_path, source, listed):
+    out = scans(tmp_path, repo, source=source)
+    summary = tmp_path / "summary.md"
+
+    run(repo, SCRIPT.read_text(), "--judge", str(out), summary=summary)
+
+    assert summary.read_text() == f"### {HEADING}\n\n{listed}\n\n"
+
+
+def test_the_summary_says_why_nothing_could_be_judged(repo, tmp_path):
+    out = scans(tmp_path, repo)
+    (out / "src.json").unlink()
+    summary = tmp_path / "summary.md"
+
+    run(repo, SCRIPT.read_text(), "--judge", str(out), summary=summary)
+
+    lines = summary.read_text().splitlines()
+    assert "none" not in lines
+    assert any(line.startswith("- src.json is missing or not a list of findings: ") for line in lines)

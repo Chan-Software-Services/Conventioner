@@ -79,7 +79,8 @@ Each job is one block, what it runs one item a line ([two features never share a
 - the [source scan](impeccable-detect.md#the-source-scan) puts a finding on its file and line
 - the source scan sees none of the copy or element rules, which need a rendered page
 - the source scan leaves `src/__tests__` out, whose fixtures hold smells
-- report only: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days; the job fails only on an install that is not the pinned build or a dev server that does not start
+- the step `Impeccable detect, report only` reports and fails on no finding: a finding is a `notice` annotation and a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days, whatever the judge says; it fails only on an install that is not the pinned build or a dev server that does not start
+- the step `Impeccable detect, the rules that fail` then judges what was kept: a finding of [a failing rule](impeccable-detect.md#the-rules-that-fail) is an `error` annotation and fails the job, as do a source scan that was not made and a rule catalog that is missing or lacks a failing rule
 - on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
 - it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
 - not a required check
