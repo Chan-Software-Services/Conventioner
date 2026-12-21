@@ -457,7 +457,7 @@ Migrations are never run automatically - rewriting stored documents is a deliber
 
 **A database created by `init_database.py` needs none of them**: it is born in the current shape and records the boot markers.
 Production was started that way on 2026-10-18, so the list below matters only for a database older than its code.
-Every migration in `back-end/migrations/` is idempotent; the older ones, on no release's list, are under [repairs on no release's list](#repairs-on-no-releases-list); `cleanup_unverified_users` repairs nothing: it deletes every unverified account, and is a script never to run against production ([OPERATIONS.md](OPERATIONS.md#scripts-never-to-run-against-production)).
+Every migration in `back-end/migrations/` is idempotent, but for [`migrate_table_code_separator.py`](#migrate_table_code_separatorpy) in one case; the older ones, on no release's list, are under [repairs on no release's list](#repairs-on-no-releases-list); `cleanup_unverified_users` repairs nothing: it deletes every unverified account, and is a script never to run against production ([OPERATIONS.md](OPERATIONS.md#scripts-never-to-run-against-production)).
 `add_email_verification` repairs `email_verified` alone, and only a database whose accounts predate that field needs it: it once added the seven old sign-in fields too, and no longer does, so running it after `migrate_retire_old_sign_in_fields` puts none back.
 `swap_location_names` is no migration and is not idempotent: it is an operator's fix of one market, and a second run swaps back ([OPERATIONS.md](OPERATIONS.md#swapping-the-names-of-two-locations)).
 `history_follows_location_swap` is none either, though a second run changes nothing: it renames one market's older layout lines in the history after a run of the swap ([OPERATIONS.md](OPERATIONS.md#renaming-the-older-layout-lines-after-a-swap)).
@@ -508,7 +508,7 @@ Run it after `migrate_phase.py`: the two are disjoint by construction (one touch
 [`create_applications_collection.py`](../back-end/migrations/create_applications_collection.py) creates the applications collection and builds both its indexes: `market_id` (the lookup the D9 lock counts on) and the unique compound index on `(market_id, applicant_email, application_type)` that enforces one applicant per market.
 The uniqueness is the database's, not the application code's - the write that creates an application is an atomic upsert (`arrive` and `add` in `application_status.py`), and the unique index is what makes it safe under concurrency.
 A database that already holds duplicates cannot take the index; the migration detects them and names the conflicting documents rather than failing with a cryptic key-build error.
-`back-end/mongo-init.js` runs only against a new data volume, so a database deployed before the collection gets it and its indexes from this script.
+`back-end/mongo-init.js` runs only against a new data volume, so a database deployed before the collection gets its `market_id` index from this script alone; the back end also builds the unique applicant index at every boot.
 See `api.applications.ensure_application_indexes`.
 
 ### `migrate_user_emails.py`
@@ -555,7 +555,7 @@ It is idempotent, so an early run does no harm, but only a run after moves every
 That build reads the three old names as this script would leave them (`LEGACY_STAGE_PHASES` in `back-end/datatypes.py`), writing nothing back, so nothing waits on the script and the deploy can be rolled back until it has run; a later release drops those aliases once it has run on every database.
 It moves every market in `applications_open`, `applications_closed` or `review` into `applications`, keeps a market whose vendors apply on its page and that stood in `applications_closed` or `review` (reached only through `applications_closed`) not taking applications (`applicationsStopped`, never over a stop the organizer set or cleared since the deploy), returns a Google Form market that imported nothing to draft to wait for its first import (the dry run names each), and renames those phases in every market's phase history, so the rail reads how far an archived market got from names it knows.
 Production held 2 markets when it was written: 1 in an old phase (a market whose vendors apply on its page, in `review`, which comes out not taking applications) and 1 in `market_days`, whose phase history alone is renamed.
-A Google Form market returned to draft has its form's publication stamp cleared and a draft entry added to its phase history, as a return to draft would, since only a first import enters the stage; a market with no intake mode is a Google Form market.
+A Google Form market returned to draft has its form's publication stamp cleared and, where it has a phase history, a draft entry added to it, as a return to draft would, since only a first import enters the stage; a market with no intake mode is a Google Form market.
 Each market is written in one update conditional on the phase the script read.
 Run `--dry-run` first and read it, then run it without, from `back-end/` with the production address passed inline and never in `.env`.
 It is idempotent: a second run says "Nothing to change".
@@ -708,7 +708,8 @@ An answer with no date to key it by is left, and the solver names that applicant
 #### `migrate_table_code_separator.py`
 
 A table's name was once its section and number run together ("Front Row1"), and it is also the key the tables grid matches a stored assignment by and the code check-in reads, so an assignment made before the space would fall off the grid and show again as tables that do not exist.
-[`migrate_table_code_separator.py`](../back-end/migrations/migrate_table_code_separator.py) splits each stored code by the market's own sections, longest name first, since "Hall 21" is table 1 of "Hall 2" or table 21 of "Hall" and only the section list says which; a code no section claims is left as it was.
+[`migrate_table_code_separator.py`](../back-end/migrations/migrate_table_code_separator.py) splits each stored code by the market's own sections, longest name first; a code no section claims is left as it was.
+It is not safe on a market with both a section "Hall" and a section "Hall 2": it reads "Hall 21" as table 1 of "Hall 2", even where it is already spaced as table 21 of "Hall", so a second run, or a run over an assignment made since the space, moves that table to the other section.
 It rewrites the stored statistics with the placements, so the two agree until the next run derives them again, and addresses each entry by its place in its list, so a write to the rest of the document survives.
 It takes `--dry-run`.
 

@@ -238,7 +238,7 @@ Each location is named by its id or its exact name as it is now.
 The dry run prints the market's id, the two locations' ids, how many trades of their names the history records, and how many of their layouts' lines it would rename and how many a run before renamed: counts only, never a name.
 **A second run changes nothing**: each line keeps the name it was recorded under beside it, as `subject.location_as_recorded`, and is given the name its location has now.
 So it is run again after any later swap, and after a swap back each line recorded before the first swap reads as it was recorded.
-It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a market with no plan; a location it does not find, or that has no stored id (run `migrate_layouts.py` first); one location named twice; and a history that records no trade of the two names, by the swap or on Market Setup, so the two were never swapped.
+It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a market with no plan; a location it does not find, a name that more than one of the plan's locations carries, a location with no stored id (run `migrate_layouts.py` first); one location named twice; and a history that records no trade of the two names, by the swap or on Market Setup.
 A refusal holds no name but an argument the script was given, never a vendor's name or address.
 Each line is its own write, held to the name it was read under; if one changed between the read and the write, it says how many it renamed of how many it meant to and exits 1, and running it again renames the rest.
 It records nothing in the history: the name as recorded stays on the line.
@@ -330,7 +330,7 @@ The run writes in three steps, each held to what it read and safe to repeat:
    A blank answer, or one that is exactly a none word ("N/A", "none" and the rest of the import's `NONE_WORDS`, in any capitals), is no business name and is not copied; "N/A Studios" is.
    An application that already holds a different built-in business name keeps it, and an organizer's update of the question moves beside it all the same, made over the old answer, so every organizer's screen and the public map read the update where one moved; the run prints its id.
 2. One write of the market, holding its form's revision and every part it reads: the question leaves the form and the rest are renumbered, and the public map's name, a review highlight, the saved import mapping and a stored run's record of the applications follow it to the built-in key; its example column is removed, so the form builder does not offer the column again.
-   The highlight is replaced in place, or dropped where the built-in field is highlighted already, and the next import maps the question's column to the built-in field.
+   The highlight is replaced in place, and where the built-in field is highlighted too, the first of the two places is kept; where the saved mapping maps a column to the question, the next import maps it to the built-in field.
    The run's record follows only where it matched the applications as read, so an allocation that read as current does again once step 3 is done, and one that did not is left.
    It records one form change with no actor in the market's history.
 3. The old answers and updates are cleared.
@@ -369,9 +369,9 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/add_check_outs_from_sheet.py --m
 So each check-out reads on Attendance as that organizer's at the time given, and in Manage market's history as theirs for that day, recorded at the time of the run.
 
 The sheet is five header lines, skipped unread, then one row per table of 14 cells: the table code, its location, then two halves of six, each a business name, the name the vendor goes by, and four ticks (checked in, lanyard taken, checked out, lanyard returned), each `TRUE`, `FALSE` or blank, in any capitals.
-A row whose cells are all blank is skipped; a half with no name is no vendor, and one that ticks anything is reported.
+A row whose cells are all blank is skipped; a half with no name is no vendor, and one that ticks anything is printed as unmatched.
 A row whose two halves give the same business name (or, giving none, the same name they go by) is one vendor at a whole table, ticked where either half ticks.
-The lanyard ticks are read for the sheet's shape alone, since Conventioner keeps no lanyards.
+The lanyard ticks are read only for the sheet's shape and to find a half ticked with no name, and are never stored, since Conventioner keeps no lanyards.
 A row is matched to the day's seats by table code, ignoring case and runs of spaces, and within a shared table each half to a vendor by business name or the name they go by, ignoring case, spaces and punctuation, "&" read as "and".
 One sheet vendor at a table of one seat is matched to it.
 Otherwise a sheet vendor whose business name, or name they go by, names exactly one of the row's seats, which no other sheet vendor names, is matched by name; then one sheet vendor and one seat left are matched by elimination, and two of each left are matched in table choice order when they tick alike, since which is which writes nothing different, and are unmatched when they tick differently.
