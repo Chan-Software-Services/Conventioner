@@ -1,6 +1,7 @@
 import pluginVue from 'eslint-plugin-vue';
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
+import smells from './eslint/smells.ts';
 
 // `npm run lint:check` runs this config on the whole front end, as CI does. The no-mistakes gate
 // runs ESLint with it on the files a branch changes, or the whole `lint:check` when a branch
@@ -161,6 +162,17 @@ export default defineConfigWithVueTs(
           message: E2E_CLASS_SELECTOR_MESSAGE,
         },
       ],
+    },
+  },
+  {
+    name: 'app/copy-carries-no-ai-tells',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ignores: ['src/__tests__/**'],
+    plugins: { smells },
+    rules: {
+      'smells/no-copy-tell': 'error',
+      'smells/no-decorative-icon': 'error',
+      'vue/no-restricted-class': ['error', '/eyebrow|kicker|overline|pretitle/'],
     },
   },
   vueTsConfigs.recommended,

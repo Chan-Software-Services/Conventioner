@@ -63,7 +63,7 @@ const rows = computed(() =>
           class="blocker-link"
           data-testid="blocker-resolution-link"
         >
-          {{ row.blocker.resolutionLabel }} &rarr;
+          {{ row.blocker.resolutionLabel }}
         </router-link>
       </li>
     </ul>

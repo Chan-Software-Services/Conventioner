@@ -1,0 +1,68 @@
+---
+layer: implementation
+kind: convention
+describes:
+  - front-end/eslint/
+  - front-end/src/__tests__/theLintRefusesAiSmells.test.ts
+---
+
+# Copy carries no AI tells
+
+**The words a screen says carry none of the tells that read as machine-written, and `lint:check` fails a front-end change that adds one.**
+The tells are a short list of marks (an em dash, an exclamation mark, an emoji, an arrow after a link's words) and of words and phrases that fit any product, so a vendor market's copy says what the screen does in plain words.
+They are refused by the local ESLint plugin in [`front-end/eslint/`](../../../front-end/eslint/), wired in [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) as the object `app/copy-carries-no-ai-tells`, and proved by [`theLintRefusesAiSmells.test.ts`](../../../front-end/src/__tests__/theLintRefusesAiSmells.test.ts), which lints a seeded hit of each tell, and a clean twin of it, with the config itself.
+The rules hold Conventioner's own style and never judge who wrote a line: a person's em dash is refused as a model's is.
+
+## The tells
+
+`smells/no-copy-tell` reports each tell once per text, with the message below.
+It reads a template's text and its attributes (but the ones that name a class, a key, a route or a test id, and any `data-*`), and a string or template literal of a script, in a `.vue` or a `.ts` file; an import's path, a property's key and the literals of a bound `:class`, `:key` or `:data-*` are not copy.
+The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and an entity such as `&rarr;` is read as the character it draws.
+
+| Tell                                        | Message                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| an em dash                                  | No em dash in copy: use a hyphen with spaces, a colon, a comma or two sentences.     |
+| three full stops                            | Write the ellipsis character "…" (U+2026), never three full stops.                   |
+| "successfully"                              | Say what happened in a plain past tense ("Email verified."), without "successfully". |
+| an exclamation mark after a letter or digit | No exclamation mark in copy: say it plainly and end with a full stop.                |
+| an emoji, or a Dingbats sparkle             | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
+| an arrow ending a text                      | No arrow after a link or button's words: the words name where it goes.               |
+| a hype word                                 | A hype word stands in for a fact: say what the thing does, plainly.                  |
+| a stock phrase                              | A stock phrase fits any product: say what this screen does or where the link goes.   |
+| a chatbot's or a template's leftover        | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
+| "AI-powered", "magic" or "sparkle"          | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
+| a Markdown heading hash or `**bold**`       | Markdown is not rendered here: remove the "#" or "\*\*".                             |
+
+The exclamation tell reads a "!" only after a letter, a digit or a closing bracket and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free.
+The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a star or a circle that is not an emoji.
+
+## Where it applies
+
+- **The rules apply to the `.ts`, `.mts`, `.tsx` and `.vue` files under `src/`**, but `src/__tests__/`, and the component library under `src/dev/` is included.
+- **Tests and E2E specs are outside**, since each quotes the copy it asserts, and a spec that asserts a screen's words reads them as the screen says them.
+- **`front-end/eslint/` is outside**, since its lists hold every banned word.
+- **A true exception** is written on its own line as `// eslint-disable-next-line smells/no-copy-tell -- <reason>`, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
+
+## The two other bans
+
+- **`smells/no-decorative-icon`** refuses an import whose last path segment is `Icon` and then `Sparkle`, `Sparkles`, `Magic`, `MagicWand`, `Wand` or `Ai`, in any case and with or without `.vue`, and a file of such a name being linted: the app's icons draw an action or a state, never a feeling.
+  A star or a robot stays free, since a rating or the Discord bot may draw one honestly.
+  A sparkle drawn as an inline `<svg>` path has no name to read, so no lint catches it: a new icon is a component under [`src/components/icons`](../../../front-end/src/components/icons) ([ADR 0015](../../adr/0015-the-app-owns-its-components.md)), and review reads it by name.
+- **`vue/no-restricted-class`**, eslint-plugin-vue's own rule with `/eyebrow|kicker|overline|pretitle/`, refuses a static class or the literal name of a bound one that styles a small line above a heading.
+
+## The lists and where they come from
+
+The hype words, the stock phrases and the leftovers are borrowed from two MIT-licensed lists, each licence kept beside the code:
+
+- Taste Skill's `skills/taste-skill/references/copy-tells.md`, from `Leonxlnx/taste-skill` at `bada7b70`, with its licence in [`LICENSE-taste-skill.txt`](../../../front-end/eslint/LICENSE-taste-skill.txt);
+- `styles/ai-tells/OverusedVocabulary.yml` and `OverusedVocabularyVerbs.yml` of `tbhb/vale-ai-tells`, at `51f646e3`, with its licence in [`LICENSE-vale-ai-tells.txt`](../../../front-end/eslint/LICENSE-vale-ai-tells.txt).
+
+They are trimmed to the words a vendor market's plain copy never uses literally.
+Generic adjectives and verbs that product copy can use literally were left out: significant, notable, crucial, vital, dynamic, comprehensive, meaningful, granular, actionable, sophisticated, exceptional, remarkable, scalable, versatile, navigate, foster, genuine and evolving.
+"Unlock" alone is not banned, since a setup can be locked, and it is a tell only in "unlock the power of" and "unlock the potential of".
+"Simply", "honest", "truly" and "please" are not banned either: they are context tells, and the check that found them found them only in comments.
+
+## What stays with review
+
+A lint reads strings, so the tells that need a reader are review's: an invented specific (a number, a name or a claim no data holds), a contrast frame ("not just X, but Y") that is not the stock one, a voice that is the same on every screen, and a control that does nothing.
+Reviewing the per-state screens of a UI check is where they are read.

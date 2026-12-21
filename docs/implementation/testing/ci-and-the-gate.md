@@ -12,6 +12,7 @@ describes:
   - front-end/e2e/helpers/containerNames.ts
   - front-end/e2e/helpers/stack.ts
   - front-end/eslint.config.ts
+  - front-end/eslint/
   - front-end/scripts/bundle-budget.ts
   - front-end/scripts/e2e-shard-timings.json
   - front-end/scripts/e2e-shards.ts
@@ -511,6 +512,8 @@ Why each:
   Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows, such as `data-open` or `data-forward`, and by role or name only where [E2E patterns](e2e-patterns.md#selectors-and-page-objects) says that node's exceptions allow, so a style change cannot break a spec.
   The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
 
+The same config holds [the copy tells](../conventions/copy-carries-no-ai-tells.md): the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` refuse an AI tell in a screen's words, a sparkle or wand icon and an eyebrow class, in an object of their own whose files do not overlap the rules above, and that node alone lists them.
+
 ## CodeQL
 
 [`.github/workflows/codeql.yml`](../../../.github/workflows/codeql.yml), CodeQL's advanced setup, analyses `actions`, `javascript-typescript` and `python` with the default suite and no config, on every pull request and push to `dev` or `main`, every [trial commit](#a-merge-queues-trial-commit) for `dev`, and weekly on `dev`.
@@ -629,7 +632,7 @@ The ruff gate runs after `comment-check` and before the front-end tools, when th
 Without a switch the script first runs `comment-check check --base origin/dev` from the repository root, on every run and before it looks for a file to lint, so a branch that changes only back-end code is checked too, and a new comment or a file below its line in `comment-check-baseline.json` fails the step before the push, as CI's `knowledge-graph` job would fail it.
 A `comment-check` missing from `PATH` fails the run with `nm-lint: ERROR: comment-check is missing; install the version agent-team's bin/lib/tools.lock pins (team-doctor names it)`, and a `.github/workflows/test.yml` with no `COMMENT_CHECK_VERSION` line fails it with `nm-lint: ERROR: COMMENT_CHECK_VERSION is not in .github/workflows/test.yml`; one whose `comment-check --version` is not the `COMMENT_CHECK_VERSION` of `.github/workflows/test.yml` prints `nm-lint: warning: comment-check is <found>, CI runs <pinned>` and runs on, since CI's pin is the authority and agent-team may raise its own first.
 It then takes every file changed since the merge base with `origin/dev` that is still there (committed, staged, edited, or new and not ignored) and is not a symlink, which Prettier refuses when it is named and `format:check` passes over, and from `front-end/` runs Prettier's check on those under `front-end/` and `docs/` and the Markdown files at the root, as `format:check` reads them (skipping a file it has no parser for or `.prettierignore` names), ESLint with `--max-warnings 0` on those under `front-end/` ending `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx` or `.vue` (skipping a file its config ignores), and Stylelint with `--max-warnings 0` on the `.css` and `.vue` files under `front-end/src/`, each the binary in `front-end/node_modules/.bin`, never an `npx` download.
-A tool whose config the branch changes (`.prettierrc.json` or `.prettierignore`, `eslint.config.ts`, `stylelint.config.js`), or every tool when it changes `front-end/package.json` or its lockfile, runs its whole npm script instead (`format:check`, `lint:check`, `lint:css`), as [`frontend-lint-and-types`](#ci) does, since such a change may reach any file.
+A tool whose config the branch changes (`.prettierrc.json` or `.prettierignore`, `eslint.config.ts` or a file under `front-end/eslint/`, `stylelint.config.js`), or every tool when it changes `front-end/package.json` or its lockfile, runs its whole npm script instead (`format:check`, `lint:check`, `lint:css`), as [`frontend-lint-and-types`](#ci) does, since such a change may reach any file.
 The step also runs `scripts/knowledge_graph.py trailers` on every commit since the merge base, whatever files changed, since the gate's push runs no commit-msg hook: a `Verified:` trailer that names no node, a code file for one, fails it as `trailers`, with the node to name instead, or, for a path no file tracks, the request to correct it to the node's path.
 Its refusal names each commit and says its message must be reworded before the push: a later commit that names the node does not clear it, since the named commit still carries the bad trailer.
 Each tool with files to check runs even after another fails, `comment-check`, `ruff` and `trailers` among them (each named in the failure line), the run ends `nm-lint: OK` or `nm-lint: FAILED: <the tools that failed>`, and a branch that changes no front-end, docs, root Markdown or back-end Python file runs no tool but `comment-check` and the trailers check (`nm-lint: no changed front-end, docs, root Markdown or back-end Python file to lint`), and still fails when either did.
