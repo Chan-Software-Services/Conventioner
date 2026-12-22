@@ -70,7 +70,7 @@ The `human-check` entry draws [`HumanCheck`](../../../front-end/src/components/H
 Below them, the two sentences a person is told, in `SignInMessage`'s line: the check did not load, and it could not confirm a person after the automatic retry (T539).
 Its spec plays Cloudflare's script with a stand-in served at its address, so it measures the app's layout (no room above the button while the check is unseen, 12px once it draws) and never depends on Cloudflare; the entry with Cloudflare's own script is judged by eye.
 
-The page uses only the design tokens, the primitives and the app's components; Stylelint holds its files as it holds every file, so a raw colour, size or spacing is an error there.
+The page uses only the design tokens, the primitives and the app's components; Stylelint holds its files as it holds every file but `base.css` and `primitives.css`, so a raw colour, size or spacing is an error there.
 A state the pointer or the keyboard makes (hover, held down, focus) is drawn held beside the live control by a class of the entry's own that copies what `primitives.css`, or the component it mounts, draws for it (`FileDropZone`'s focus halo); the live control is the one to trust.
 A state its component draws from an attribute of its own needs no copy: the entry passes the attribute, as `FileDropZone`'s panel "A file over it, held" passes `data-dragging`, so the component's own rule draws it.
 What a proposal would replace is listed by its file and left in its screen rather than copied, as the `proposals` entry lists its one-off badges and five tables, so nothing of a screen's markup lives in the library to drift.

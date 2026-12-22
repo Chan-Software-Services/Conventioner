@@ -74,6 +74,38 @@ const COLOUR_PROPERTIES =
   String.raw`|border(?:-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?-color)$/`;
 const SIDES = String.raw`(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end)`;
 
+const FONT_FAMILY = /^(?:inherit|var\(--font-(?:ui|display|code)\))$/;
+const FONT_SHORTHAND = new RegExp(`^${KEYWORD}$`);
+
+const STRIPE_SIDES = '(?:left|right|inline|inline-start|inline-end)';
+const HEAVY = String.raw`(?:^|\s)(?:(?!(?:0|0px|1px)(?:\s|$))\d*\.?\d+[a-z%]*|medium|thick)(?=\s|$)`;
+const STRIPE_WIDTH = new RegExp(HEAVY);
+const UNEVEN = new RegExp(String.raw`^(?=\S+\s+\S).*` + HEAVY);
+const SEVERAL = /^\S+\s+\S/;
+const NO_WIDTH =
+  /^(?!.*(?:^|\s)(?:\d*\.?\d+[a-z%]*|thin|medium|thick)(?=\s|$))(?=.*(?:^|\s)(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?=\s|$))/;
+const DRAWN_STYLE = /^(?!(?:none|hidden)$)/;
+
+const TIME = String.raw`[+-]?(?:\d*\.)?\d+m?s`;
+const TIMING = String.raw`(?:linear|ease(?:-in)?(?:-out)?|step-start|step-end|normal|allow-discrete|(?:cubic-bezier|steps|linear)\([^()]*\))`;
+const TIMED_WITHOUT_A_PROPERTY = new RegExp(
+  String.raw`(?:^|,)\s*(?:${TIMING}\s+)*${TIME}(?:\s+(?:${TIME}|${TIMING}))*\s*(?=,|$)`,
+);
+
+const HOVER_MOVES = [
+  'transform',
+  'translate',
+  'scale',
+  'rotate',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'inset',
+  '/^margin/',
+  '/^inset-/',
+];
+
 const SIZE_MESSAGE =
   'Use a scale token from base.css - --text-* for a size; a print rule sizes in pt, with a disable on its line that says so. See docs/design-system.md#type.';
 
@@ -111,11 +143,74 @@ export default {
     'declaration-property-value-disallowed-list': [
       {
         '/./': [COLOUR_FUNCTION],
+        '/^(?:-webkit-)?(?:backdrop-)?filter$/': [/\bblur\(/],
+        '/^text-transform$/': [/\buppercase\b/],
+        '/^font-variant(?:-caps)?$/': [/\b(?:all-)?(?:small|petite)-caps\b|\btitling-caps\b/],
+        '/^transition(?:-property)?$/': [/(?:^|[\s,])all\b/, TIMED_WITHOUT_A_PROPERTY],
+        [`/^border-${STRIPE_SIDES}(?:-width)?$/`]: [STRIPE_WIDTH],
+        [`/^border-${STRIPE_SIDES}$/`]: [NO_WIDTH],
+        [`/^border-${STRIPE_SIDES}-style$/`]: [DRAWN_STYLE],
+        '/^border-width$/': [UNEVEN],
+        '/^border-style$/': [SEVERAL],
       },
       {
-        message:
-          'Use a --mm-* token from base.css, never rgb(), hsl() or another colour function. See docs/design-system.md#what-keeps-this-true.',
+        message: (property, value) => {
+          if (new RegExp(COLOUR_FUNCTION.slice(1, -1)).test(value)) {
+            return `Use a --mm-* token from base.css, never rgb(), hsl() or another colour function. See docs/design-system.md#what-keeps-this-true. (${property}: ${value})`;
+          }
+          if (/filter$/.test(property)) {
+            return 'No blur: a ground is an opaque token, never a blurred backdrop. See docs/design-system.md#what-keeps-this-true.';
+          }
+          if (/^(?:text-transform|font-variant)/.test(property)) {
+            return 'Write a label in its own case: no uppercase or small caps, tracked or not. See docs/design-system.md#what-keeps-this-true.';
+          }
+          if (/^transition/.test(property)) {
+            return 'Name each property a transition animates, never all.';
+          }
+          if (/^border-(?:left|right|inline|width|style)/.test(property)) {
+            return 'No side stripe: a state that needs attention is a tint (--mm-tint-attention, --mm-tint-attention-light, --mm-tint-note), and a divider is 1px. See docs/design-system.md#what-keeps-this-true.';
+          }
+          return `Use a --mm-* token from base.css, never rgb(), hsl() or another colour function. See docs/design-system.md#what-keeps-this-true. (${property}: ${value})`;
+        },
       },
+    ],
+    'property-disallowed-list': [
+      [
+        'backdrop-filter',
+        '-webkit-backdrop-filter',
+        'border-image',
+        'border-image-source',
+        'border-image-width',
+      ],
+      {
+        message: (property) =>
+          property.includes('border-image')
+            ? 'No border image: a border is a line of a colour token, and a state that needs attention is a tint.'
+            : 'No backdrop-filter: nothing in the app is frosted glass.',
+      },
+    ],
+    'function-disallowed-list': [
+      [
+        'radial-gradient',
+        'conic-gradient',
+        'repeating-linear-gradient',
+        'repeating-radial-gradient',
+        'repeating-conic-gradient',
+      ],
+      {
+        message:
+          'A gradient is linear-gradient(to <side>, A, B), a scroll shade or a fade: no radial, conic or repeating gradient.',
+      },
+    ],
+    'selector-class-pattern': [
+      '^(?!.*(?:eyebrow|kicker|overline|pretitle)).*$',
+      {
+        message: 'No eyebrow, kicker, overline or pretitle: a heading names its part alone.',
+      },
+    ],
+    'rule-selector-property-disallowed-list': [
+      { '/:hover/': HOVER_MOVES },
+      { message: 'Nothing moves on hover: change a border, a fill or a shadow instead.' },
     ],
     'declaration-property-value-allowed-list': [
       {
@@ -131,6 +226,8 @@ export default {
         '/^border-(?:radius|(?:top|bottom)-(?:left|right)-radius|(?:start|end)-(?:start|end)-radius)$/':
           [RADIUS],
         '/^font-size$/': [FONT_SIZE],
+        '/^font-family$/': [FONT_FAMILY],
+        '/^font$/': [FONT_SHORTHAND],
       },
       {
         message: (property, value) => {
@@ -144,6 +241,9 @@ export default {
             return `Use a --shadow-* token or a --focus-halo-* token from base.css, or none. See docs/design-system.md#elevation. (${property}: ${value})`;
           }
           if (property === 'font-size') return `${SIZE_MESSAGE} (${property}: ${value})`;
+          if (property === 'font-family' || property === 'font') {
+            return `Name a face through var(--font-ui), var(--font-display) or var(--font-code), or inherit it; only an @font-face names a face, with a disable that says so. See docs/design-system.md#type. (${property}: ${value})`;
+          }
           return `Use a --mm-* colour token from base.css, currentColor, transparent, or color-mix() of those; a raw colour is how the product got to 351 of them. See docs/design-system.md#what-keeps-this-true. (${property}: ${value})`;
         },
       },

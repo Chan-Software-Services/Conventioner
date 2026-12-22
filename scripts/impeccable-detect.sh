@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 #
 # Impeccable's `detect` CLI (https://github.com/pbakaus/impeccable), run against the front end's Vite
-# dev server: a deterministic detector of slop and quality rules, with no model behind it. Rules that
-# read a rendered page (contrast, tiny text, a layout that overflows) need a browser, so it scans
-# URLs, not files. REPORT-ONLY: a finding never fails this script. What fails it is only what makes
-# the report untrustworthy: an install that is not the pinned build, or a dev server that does not
-# start. A page it could not scan, a missing browser included, only warns, and says so in the report.
+# dev server and its source: a deterministic detector of slop and quality rules, with no model behind
+# it. Rules that read a rendered page (contrast, tiny text, a layout that overflows) need a browser,
+# so it scans URLs; front-end/src it also reads as text, which puts a finding on its file and line.
+# It reports, then judges. A report never fails on a finding, only on what stops it or makes it
+# untrustworthy: no front-end packages, no pinned engine for the platform, an install that fails or is
+# not the pinned build, or a dev server that does not start. A scan it could not make only warns, and
+# says so. `--judge` then reads a report's directory and fails on a finding of a rule in FAILING_RULES.
 #
-# CI's `impeccable-detect` job (.github/workflows/test.yml) runs it with --github; run it by hand
-# from anywhere in the repository after `npm ci` in front-end/ (docs/implementation/testing/impeccable-detect.md):
+# CI's `impeccable-detect` job (.github/workflows/test.yml) runs both with --github; run them by hand
+# from anywhere in the repository, a report after `npm ci` in front-end/
+# (docs/implementation/testing/impeccable-detect.md):
 #
 #   scripts/impeccable-detect.sh [--github] [--out <directory>]
+#   scripts/impeccable-detect.sh [--github] --judge <directory>
 #
 #   --github         also write each finding as a GitHub Actions annotation to stdout
-#   --out <dir>      keep each scan's JSON there (default: a temporary directory that is removed)
+#   --out <dir>      keep each scan's JSON and the engine's rule list (rules.json) there
+#                    (default: a temporary directory that is removed)
+#   --judge <dir>    install and start nothing: read the JSON a report kept there, and fail on a
+#                    finding of a failing rule, a source scan that was not made, or a rule list that
+#                    is not there or lacks a failing rule
 #
 # What it installs and runs, all of it checked on the first run (the evidence is in the PR that added
 # this file): the npm package `impeccable` at the exact version below, a 10 KB Node launcher with no
@@ -49,8 +57,30 @@ PAGES=(/login /reset-password-request /dev/components)
 VIEWPORTS=(1280x800 390x844)
 PORT="${IMPECCABLE_PORT:-5199}"
 
+FAILING_RULES=(
+  side-tab
+  border-accent-on-rounded
+  gradient-text
+  radial-halo
+  radial-spotlight-glow
+  repeating-stripes-gradient
+  design-system-font
+  kicker-above-heading
+  hero-eyebrow-chip
+  all-caps-body
+  nested-cards
+  em-dash-overuse
+  marketing-buzzword
+)
+
+usage() {
+  echo "usage: scripts/impeccable-detect.sh [--github] [--out <directory> | --judge <directory>]" >&2
+  exit 64
+}
+
 github=false
 out=""
+judge=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --github) github=true ;;
@@ -58,21 +88,118 @@ while [ $# -gt 0 ]; do
       out="${2:?--out needs a directory}"
       shift
       ;;
-    *)
-      echo "usage: scripts/impeccable-detect.sh [--github] [--out <directory>]" >&2
-      exit 64
+    --judge)
+      judge="${2:?--judge needs a directory}"
+      shift
       ;;
+    *) usage ;;
   esac
   shift
 done
+
+if [ -n "$out" ] && [ -n "$judge" ]; then
+  usage
+fi
 
 if [ -n "$out" ]; then
   mkdir -p "$out"
   out="$(cd "$out" && pwd)"
 fi
 
+case "$judge" in
+  "" | /*) ;;
+  *) judge="$PWD/$judge" ;;
+esac
+
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
+
+# A scan's JSON is a list of findings; anything else is a scan not made. Each finding becomes an
+# annotation, from that same JSON, so the annotations, the summary and the artifact are one scan. A
+# source finding names its file by an absolute path, which an annotation wants from the repository root.
+# shellcheck disable=SC2016 # JavaScript's own template literals, not the shell's
+shared_js='
+const fs = require("fs");
+const path = require("path");
+const isList = (v) => Array.isArray(v) && v.every((f) => f !== null && typeof f === "object");
+const data = (v) => String(v ?? "").replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const prop = (v) => data(v).replace(/:/g, "%3A").replace(/,/g, "%2C");
+const sourceFile = (f) => (path.isAbsolute(f.file ?? "") ? path.relative(process.cwd(), f.file) : "");
+const selected = (f) => (f.selector ? ` (${f.selector})` : "");
+const annotation = (level, f, label) => {
+  const place = sourceFile(f) ? `file=${prop(sourceFile(f))},line=${prop(f.line)},` : "";
+  return `::${level} ${place}title=${prop(`Impeccable ${f.name ?? f.antipattern}, ${label}`)}::${data(`[${f.antipattern}] ${f.snippet ?? ""}${selected(f)}\n${f.description ?? ""}`)}`;
+};
+'
+# shellcheck disable=SC2016
+findings_js="$shared_js"'
+const [file, mode, label] = process.argv.slice(1);
+const findings = JSON.parse(fs.readFileSync(file, "utf8"));
+if (!isList(findings)) process.exit(1);
+if (mode === "count") { console.log(findings.length); process.exit(0); }
+for (const f of findings) console.log(annotation("notice", f, label));
+'
+# shellcheck disable=SC2016
+judge_js="$shared_js"'
+const [dir, github, rules, ...scans] = process.argv.slice(1);
+const failing = rules.split(" ");
+const read = (name) => {
+  try {
+    const value = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
+    return isList(value) ? value : null;
+  } catch {
+    return null;
+  }
+};
+const problems = [];
+const catalog = read("rules");
+if (!catalog) problems.push("rules.json is missing or not a list of rules: the failing rules cannot be checked against the pinned build");
+else
+  for (const rule of failing)
+    if (!catalog.some((entry) => entry.id === rule)) problems.push(`rules.json lists no rule ${rule}: the pinned build has no such rule, so it could never fail anything`);
+if (!read("src")) problems.push("src.json is missing or not a list of findings: the source scan was not made, so front-end/src was not judged");
+for (const problem of problems) console.log(github === "true" ? `::error title=Impeccable not judged::${data(problem)}` : problem);
+const found = [];
+for (let i = 0; i < scans.length; i += 2) {
+  const [name, label] = scans.slice(i, i + 2);
+  for (const f of read(name) ?? []) {
+    if (!failing.includes(f.antipattern)) continue;
+    const where = sourceFile(f) ? `${sourceFile(f)}:${f.line}` : label;
+    const what = `[${f.antipattern}] ${f.snippet ?? ""}${selected(f)}`.replace(/\s+/g, " ");
+    found.push(`${where}: \`${what.replace(/`/g, "\x27")}\``);
+    console.log(github === "true" ? annotation("error", f, label) : `${where}: ${what}`);
+  }
+}
+const heading = "Impeccable detect, the rules that fail";
+console.log(`${heading}: ${found.length} findings`);
+const listed = [...problems, ...found].map((line) => `- ${line}`);
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${heading}\n\n${listed.join("\n") || "none"}\n\n`);
+process.exitCode = listed.length ? 1 : 0;
+'
+
+scan_name() {
+  echo "${1#/}-$2" | tr '/' '-'
+}
+
+# Each scan's JSON name and what its annotations call it, in pairs.
+scans=(src source)
+for page in "${PAGES[@]}"; do
+  for viewport in "${VIEWPORTS[@]}"; do
+    scans+=("$(scan_name "$page" "$viewport")" "$page at $viewport")
+  done
+done
+
+if [ -n "$judge" ]; then
+  exec node -e "$judge_js" "$judge" "$github" "${FAILING_RULES[*]}" "${scans[@]}"
+fi
+
+# A report that stops early must not leave the judge an earlier run's scans in a reused directory.
+if [ -n "$out" ]; then
+  rm -f "$out/rules.json"
+  for ((i = 0; i < ${#scans[@]}; i += 2)); do
+    rm -f "$out/${scans[i]}.json"
+  done
+fi
 
 if [ ! -d front-end/node_modules ]; then
   echo "front-end/node_modules is missing: run npm ci in front-end/ first" >&2
@@ -135,6 +262,47 @@ export IMPECCABLE_NO_TELEMETRY=1
 export IMPECCABLE_NO_UPDATE_CHECK=1
 export DO_NOT_TRACK=1
 
+total=0
+unscanned=0
+summary=""
+not_scanned() {
+  unscanned=$((unscanned + 1))
+  echo "::warning title=Impeccable detect::${1//\`/} could not be scanned ($2)"
+  summary="$summary- $1: not scanned ($3)"$'\n'
+}
+# One scan: $1 names its JSON in $out, $2 is what its annotations call it, $3 what its summary line
+# calls it, and the rest is what the engine scans.
+scan() {
+  local name="$1" label="$2" heading="$3" status=0 count
+  shift 3
+  "$engine" detect --json "$@" >"$out/$name.json" 2>"$out/$name.err" || status=$?
+  if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then
+    mv "$out/$name.json" "$out/$name.out"
+    not_scanned "$heading" "exit $status: $(head -c 300 "$out/$name.err" | tr '\n' ' ')" "exit $status"
+    return
+  fi
+  if ! count="$(node -e "$findings_js" "$out/$name.json" count 2>/dev/null)"; then
+    not_scanned "$heading" "exit $status, its output is not a list of findings" "no list of findings"
+    return
+  fi
+  total=$((total + count))
+  summary="$summary- $heading: $count findings"$'\n'
+  if [ "$github" = true ]; then
+    node -e "$findings_js" "$out/$name.json" annotate "$label"
+  fi
+}
+
+# Every scan runs from the repository root, so DESIGN.md is loaded: the detector reads its rules
+# against it. The source needs no browser and no dev server, and a test file holds smells as its
+# fixtures, so it is every entry of src but the tests.
+"$engine" detect --list-rules --json >"$out/rules.json" 2>"$out/rules.err" ||
+  echo "::warning title=Impeccable detect::the engine's rules could not be listed ($(head -c 300 "$out/rules.err" | tr '\n' ' '))"
+sources=()
+for entry in front-end/src/*; do
+  [ "$entry" = front-end/src/__tests__ ] || sources+=("$entry")
+done
+scan src source "\`front-end/src\`, source" "${sources[@]}"
+
 # The browser: the engine finds an installed Chrome, Chromium or Edge by itself; a runner's Chrome
 # cannot start its sandbox, so CI asks (IMPECCABLE_CHROME_NO_SANDBOX=1) for one that does not use it:
 # a browser that loads only this repository's own dev server, on 127.0.0.1.
@@ -179,49 +347,10 @@ if [ "$ready" != true ]; then
   exit 1
 fi
 
-# A scan's JSON is a list of findings; anything else is a scan not made. Each finding becomes a
-# notice, from that same JSON, so the annotations, the summary and the artifact are one scan.
-# shellcheck disable=SC2016 # JavaScript's own template literals, not the shell's
-findings_js='
-const [file, mode, label] = process.argv.slice(1);
-const findings = JSON.parse(require("fs").readFileSync(file, "utf8"));
-if (!Array.isArray(findings) || findings.some((f) => f === null || typeof f !== "object")) process.exit(1);
-if (mode === "count") { console.log(findings.length); process.exit(0); }
-const data = (v) => String(v ?? "").replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-const prop = (v) => data(v).replace(/:/g, "%3A").replace(/,/g, "%2C");
-for (const f of findings) {
-  console.log(`::notice title=${prop(`Impeccable ${f.name ?? f.antipattern}, ${label}`)}::${data(`[${f.antipattern}] ${f.snippet ?? ""} (${f.selector ?? ""})\n${f.description ?? ""}`)}`);
-}
-'
-
-# Run from the repository root so DESIGN.md is loaded: the detector reads its rules against it.
-total=0
-unscanned=0
-summary=""
-not_scanned() {
-  unscanned=$((unscanned + 1))
-  echo "::warning title=Impeccable detect::$1 at $2 could not be scanned ($3)"
-  summary="$summary- \`$1\` at $2: not scanned ($4)"$'\n'
-}
 for page in "${PAGES[@]}"; do
   for viewport in "${VIEWPORTS[@]}"; do
-    name="$(echo "${page#/}-$viewport" | tr '/' '-')"
-    url="http://127.0.0.1:$PORT$page"
-    status=0
-    "$engine" detect --json --viewport "$viewport" "$url" >"$out/$name.json" 2>"$out/$name.err" || status=$?
-    if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then
-      not_scanned "$page" "$viewport" "exit $status: $(head -c 300 "$out/$name.err" | tr '\n' ' ')" "exit $status"
-      continue
-    fi
-    if ! count="$(node -e "$findings_js" "$out/$name.json" count 2>/dev/null)"; then
-      not_scanned "$page" "$viewport" "exit $status, its output is not a list of findings" "no list of findings"
-      continue
-    fi
-    total=$((total + count))
-    summary="$summary- \`$page\` at $viewport: $count findings"$'\n'
-    if [ "$github" = true ]; then
-      node -e "$findings_js" "$out/$name.json" annotate "$page at $viewport"
-    fi
+    scan "$(scan_name "$page" "$viewport")" "$page at $viewport" "\`$page\` at $viewport" \
+      --viewport "$viewport" "http://127.0.0.1:$PORT$page"
   done
 done
 
@@ -231,7 +360,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo "### Impeccable detect $IMPECCABLE_VERSION, report only"
     echo
-    echo "$total findings across ${#PAGES[@]} pages at ${#VIEWPORTS[@]} widths; $unscanned scans not made."
+    echo "$total findings across front-end/src and ${#PAGES[@]} pages at ${#VIEWPORTS[@]} widths; $unscanned scans not made."
     echo
     printf '%s' "$summary"
   } >>"$GITHUB_STEP_SUMMARY"

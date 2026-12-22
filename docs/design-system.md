@@ -114,7 +114,7 @@ None is left.
 ## Type
 
 Two families, and only two, and the browser's own monospace for a key or a code.
-Each is a token in `base.css`, and a rule names a family only through its token, never the face.
+Each is a token in `base.css`, and a rule names a family only through its token, never the face: outside `base.css` and `primitives.css`, Stylelint holds `font-family` to the three tokens or `inherit` ([what keeps this true](#what-keeps-this-true)).
 
 | Role            | Family      | Token            | Notes                                            |
 | --------------- | ----------- | ---------------- | ------------------------------------------------ |
@@ -742,6 +742,7 @@ A pill made for one line ran its words into its rounded ends when an address wra
 
 **A button or a menu item names its action in sentence case**, as a chip names its status (T181): the phase rail's moves ("Open applications", "Begin assignment", "Publish market"), its More… menu ("Reopen for editing", "Archive market"), "Publish results", and the titles and buttons of the confirmations they open.
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
+ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in the copy under `src/`, `src/__tests__/` and `src/dev/` aside, unless [`properNames.ts`](../front-end/eslint/properNames.ts) lists that exact run ([sentence case](implementation/conventions/copy-carries-no-ai-tells.md#sentence-case)).
 
 **A row's destructive action is quiet; the confirmation's is filled** (E38/F15/S01).
 `.btn--secondary.btn--destructive` is the destructive intent at the secondary weight: red ink (`--mm-red`, 5.44:1 on white) on the secondary button's white and border, at 400, not a fourth intent.
@@ -853,19 +854,34 @@ An entry merges its selectors' rules as a state merges with its base, except tha
 
 A convention nothing enforces is how the product got here. Six checks, the first three in `E16/F01` and `E16/F02`:
 
-1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens, outside `base.css` and the primitive files, and refuses a `var(--x)` that names no custom property.
-   `declaration-property-value-allowed-list` holds each of them to the values it may take, and a raw one is an error:
+1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
+   It ignores those two whole, so no rule below reaches them, and review reads them.
+   `declaration-property-value-allowed-list` holds each property to the values it may take, and a raw one is an error:
    - A colour (`color`, `background`, `fill`, `stroke`, a `border` or `outline` shorthand, each side's `*-color`, `text-decoration`) is a `var(--*)` token, `currentColor`, `transparent`, `color-mix(in srgb, ...)` of those, or in a `background` or a `mask-image` a `linear-gradient(to <side>, ...)` between two of them; `none` where it names no paint.
      `white` is `--mm-white`, a dialog's shade is `--mm-scrim` and the vendor drawer's is `--mm-scrim-soft`, and a tint of a hue over what lies under it is `color-mix(in srgb, var(--mm-green) 16%, transparent)`.
    - A `border-radius`, or the radius of one corner, is `0`, `50%` for a circle, a `--radius-*` token or `calc()` of one over a number.
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
-   - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
+   - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them, except that a `font-family` takes only `inherit`.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
+   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
+   - Each of these is refused with a message of its own, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
+     - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
+     - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
+     - **`text-transform: uppercase`, and `font-variant: small-caps`**: a label is written in its own case.
+     - **A side stripe**: a `border-left` or `border-right` (and the logical `border-inline-*`) wider than 1px; a side's `-width`, or a `border-width` of several values, holding a width other than 0, 1px or `thin`; a `-style` that draws one; and any `border-image`.
+       Stylelint does not read a width written inside a function, such as `var()`, `calc()` or `max()`, in a side's `-width` or in a `border-width`; review reads those.
+       The colour and shadow rules already refuse a gradient with a hard stop and an inset `box-shadow`, which would draw one too.
+       A stripe built from two declarations, a thick border with the other sides zeroed or `transparent`, or a pseudo-element's bar is left to Impeccable and review.
+     - **A box that moves on `:hover`**: `transform`, `translate`, `scale`, `rotate`, `margin*`, `top`, `left` and the like, since a control that shifts under the pointer is missed by a click.
+       Stylelint does not see a box moved by its size or its padding; review reads those.
+     - **`transition: all`, or a `transition` with a time and no property name**: a transition names what it animates.
+       Stylelint does not see the missing name in a part that holds a `var()` or `calc()`, nor in a `transition-duration` on its own; review reads those.
+     - **A class named for an eyebrow, a kicker, an overline or a pretitle**: a heading names its part alone.
    - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour and `color-named` for a colour's name (`white`, `black`) in any property, a custom property or a `filter` included.
      `csstools/value-no-unknown-custom-properties` reads the tokens from `base.css`, `main.css` and `primitives.css`, and a property the sheet sets for itself, and refuses a `var(--x)` of any other name; a property a template sets inline, or another component declares, carries a disable that says where it is set.
      It holds every `margin*`, `padding*`, `gap`, `row-gap` and `column-gap` to the spacing scale the same way, by the values the [Spacing](#spacing) section lists.
      [`spacingScale.test.ts`](../front-end/src/__tests__/spacingScale.test.ts) and [`designTokenGate.test.ts`](../front-end/src/__tests__/designTokenGate.test.ts) run the real config over what it allows and refuses.
-     `npm run lint:css` is the design-language gate, and **every rule is an error in every file**, with `--max-warnings 0` on the script as well: a warning CI let pass reached `dev`, and then landed on whichever later change touched the file (T221).
+     `npm run lint:css` is the design-language gate, and **every rule is an error in every file it reads**, with `--max-warnings 0` on the script as well: a warning CI let pass reached `dev`, and then landed on whichever later change touched the file (T221).
      Only a value that is not a token carries a `stylelint-disable`, with its reason on that declaration ([Spacing](#spacing)); the floorplan beta's own values did too, until it went (T257).
      The script refuses a disable with no reason, and one left with nothing to disable, as `reportDescriptionlessDisables` and `reportNeedlessDisables` in the config say.
      A legitimate value it refuses widens the patterns in `stylelint.config.js`, with an example in the test, rather than a disable comment.

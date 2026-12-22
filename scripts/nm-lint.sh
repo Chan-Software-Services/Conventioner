@@ -151,7 +151,7 @@ for path in ${CHANGED[@]+"${CHANGED[@]}"}; do
     front-end/package.json | front-end/package-lock.json)
       WHOLE_PRETTIER=true WHOLE_ESLINT=true WHOLE_STYLELINT=true ;;
     front-end/.prettierrc.json | front-end/.prettierignore) WHOLE_PRETTIER=true ;;
-    front-end/eslint.config.ts) WHOLE_ESLINT=true ;;
+    front-end/eslint.config.ts | front-end/eslint/*) WHOLE_ESLINT=true ;;
     front-end/stylelint.config.js) WHOLE_STYLELINT=true ;;
   esac
   case "$path" in

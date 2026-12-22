@@ -546,7 +546,7 @@ The levels are each size at 400 (`text-*`), at 600 (`text-*-strong`) and in Merg
 ## Layout
 
 Spacing is the `--space-*` scale, `--space-1` to `--space-12`, and `--space-hairline` for the gap between an icon and its label, which nothing is laid out on.
-A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; Stylelint refuses a raw pixel.
+A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; outside `base.css` and `primitives.css`, Stylelint refuses a raw pixel.
 A screen is a card of one of two widths, `--workspace-max` for a market screen and `--list-max` for Markets and Organizations, that grows to its content while the page scrolls; no screen caps its own height.
 A control is `--control-height` or `--control-height-compact` tall, and any other target at least `--target-min`; on a phone all three grow, as the table below says.
 `--market-frame-h` and `--pinned-tools-h` are measured at run time by the market frame and its pinned tools, and are zero outside them.
@@ -746,6 +746,12 @@ Under `@media print`:
 - Don't set text in `--mm-yellow`, or white on it: yellow is a fill under `--mm-black`, and `--mm-text-yellow` is its ink.
 - Don't dim a control with `opacity` for its hover, pressed or disabled state.
 - Don't name a font family but through `--font-ui`, `--font-display` or `--font-code`, use a font size off the six steps, or use a weight but 400 or 600.
+- Don't count on Stylelint in `front-end/src/assets/base.css` or `front-end/src/assets/primitives.css`: it ignores both, so review reads those two for every line here.
+- Don't blur anything, use a radial, conic or repeating gradient, or set uppercase or small caps: outside those two files, Stylelint refuses each.
+- Don't move a box on hover: outside those two files, Stylelint refuses a transform, a margin or an inset there, and review reads a box that its size or padding moves.
+- Don't draw a side stripe or a border image: outside those two files, Stylelint refuses a border image and a side stripe that one declaration draws with a literal width, and review reads a width written inside a function, such as `var()`, `calc()` or `max()`, and a stripe built any other way.
+- Don't write `transition: all` or a timed transition that names no property, or name a class for an eyebrow, kicker, overline or pretitle: outside those two files, Stylelint refuses each it can read, and review reads a transition holding a `var()` or `calc()`, and a `transition-duration` on its own.
+- Don't write an em dash, three full stops, an exclamation mark, an emoji, a hype word or Title Case in copy: ESLint refuses the forms its patterns name, a hype word only from its list, and review reads the rest.
 - Don't put a focus ring on a field.
 - Don't draw a scroll bar inside the app, or cap a screen's height: the page scrolls, and a box that scrolls shades its edges.
 - Don't edit this file by hand: CI fails a file the generator would not write.

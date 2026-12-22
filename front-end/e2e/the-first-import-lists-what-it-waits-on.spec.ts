@@ -111,7 +111,7 @@ test('a draft missing one thing shows that one item, and a complete one opens on
   );
   await expect(importPage.waitsOn).toHaveCount(1);
   await expect(importPage.waitsOn).toContainText(NO_LOCATION);
-  await expect(importPage.waitsOnLinks).toHaveText(['Add a location →']);
+  await expect(importPage.waitsOnLinks).toHaveText(['Add a location']);
 
   await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, plan);
   await page.goto(marketScreenPath(marketId, 'import'));
