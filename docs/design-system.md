@@ -114,7 +114,7 @@ None is left.
 ## Type
 
 Two families, and only two, and the browser's own monospace for a key or a code.
-Each is a token in `base.css`, and a rule names a family only through its token, never the face: Stylelint holds `font-family` to the three tokens ([what keeps this true](#what-keeps-this-true)).
+Each is a token in `base.css`, and a rule names a family only through its token, never the face: Stylelint holds `font-family` to the three tokens or `inherit` ([what keeps this true](#what-keeps-this-true)).
 
 | Role            | Family      | Token            | Notes                                            |
 | --------------- | ----------- | ---------------- | ------------------------------------------------ |
@@ -863,7 +863,7 @@ A convention nothing enforces is how the product got here. Six checks, the first
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
    - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
-   - Each of these is refused, with its reason in the message, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
+   - Each of these is refused with a message of its own, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
      - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
      - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
      - **`text-transform: uppercase`, and `font-variant: small-caps`**: a label is written in its own case.

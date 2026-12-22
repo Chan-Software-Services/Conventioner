@@ -41,7 +41,7 @@ The emoji tell reads a Unicode pictograph (`Extended_Pictographic`), a character
 - **The rules apply to the `.ts`, `.mts`, `.tsx` and `.vue` files under `src/`**, but `src/__tests__/`; the component library under `src/dev/` is included, except by `smells/sentence-case`.
 - **Tests and E2E specs are outside**, since each quotes the copy it asserts, and a spec that asserts a screen's words reads them as the screen says them.
 - **`front-end/eslint/` is outside**, since its lists hold every banned word.
-- **A true exception** is written on its own line as `// eslint-disable-next-line smells/no-copy-tell -- <reason>`, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
+- **A true exception in a script** is written on its own line as `// eslint-disable-next-line smells/no-copy-tell -- <reason>`, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
 
 ## Sentence case
 
@@ -54,7 +54,7 @@ The rule reads only `run`.
 The list holds exact runs, never single names, so that a name that is in everyday use ("Add", "Row", "Select") cannot excuse "Delete Row": the run "Back to Select" is on the list because it names the Select tool, and it excuses nothing else.
 
 To add a name, add its whole run to `PROPER_NAMES` in sorted order, with an `is` that says what it names, and add the run to no other place; a new run that is a heading or a button's words is not a name, and is written in sentence case instead.
-A true exception outside a name is written on its own line as `// eslint-disable-next-line smells/sentence-case -- <reason>`.
+A true exception outside a name, in a script, is written on its own line as `// eslint-disable-next-line smells/sentence-case -- <reason>`.
 
 ## The two other bans
 
@@ -73,7 +73,7 @@ The hype words, the stock phrases and the leftovers are borrowed from two MIT-li
 They are trimmed to the words a vendor market's plain copy never uses literally.
 Generic adjectives and verbs that product copy can use literally were left out: significant, notable, crucial, vital, dynamic, comprehensive, meaningful, granular, actionable, sophisticated, exceptional, remarkable, scalable, versatile, navigate, foster, genuine and evolving.
 "Unlock" alone is not banned, since a setup can be locked, and it is a tell only in "unlock the power of" and "unlock the potential of".
-"Simply", "honest", "truly" and "please" are not banned either: they are context tells, and the check that found them found them only in comments.
+"Simply", "honest", "truly" and "please" are not banned either: they are context tells, and copy uses "please" plainly ("Please try again.").
 
 ## What stays with review
 
