@@ -1,34 +1,4 @@
 #!/usr/bin/env python3
-"""Bring every market's plan to the layout's shape (T257).
-
-Why: a location's layout names its location, and each of its tables its section, by id, so every
-section and location now carries a stable ``id``; and the floorplan beta's saves, which named
-neither and were never read again, are not kept (Daniel: none is kept).
-
-What it writes:
-
-- every location and section without an id given one, and each section's copy of its location
-  given that location's id: the ids ``datatypes.fill_plan_ids`` derives, the same ones every read
-  of an unmigrated market already serves, so a Market Setup tab open across the run keeps writing
-  the ids it read;
-- every floorplan with no ``locationId`` (every one the beta saved) removed from its market;
-- every file in the ``floorplan_images`` GridFS bucket that no floorplan names deleted, read again
-  from every market just before the sweep, but one uploaded after the run began, which a layout
-  being started may be about to name; no file is deleted on a run that met a market changed
-  under it, which leaves the sweep to the next run;
-- ``layouts_v1`` recorded in ``schema_migrations``.
-
-Each market is written in one update conditional on the plan it read, so a market written while
-this runs is left for the next run. Safe to run repeatedly: a second run finds nothing to change.
-``--dry-run`` prints what it would change and the counts, and writes and deletes nothing.
-
-The build that ships layouts reads an unmigrated market without failing (its ids derived as it is
-read, a beta floorplan ignored), so there is no boot refusal: run this after the deploy.
-
-Usage, from ``back-end/`` (the production database address passed inline, never from ``.env``):
-    MONGODB_URI='<production URI>' python migrations/migrate_layouts.py --dry-run
-    MONGODB_URI='<production URI>' python migrations/migrate_layouts.py
-"""
 import argparse
 import os
 import sys
@@ -39,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datatypes import fill_plan_ids  # noqa: E402
 
+DESCRIPTION = "Bring every market's plan to the layout's shape (T257)."
 MIGRATION_ID = "layouts_v1"
 SCHEMA_COLLECTION = "schema_migrations"
 IMAGE_BUCKET = "floorplan_images"
@@ -50,7 +21,6 @@ def _has_location(floorplan: Any) -> bool:
 
 
 def plan_change(setup: Any) -> Dict[str, Any]:
-    """The ``$set`` that brings one stored plan to the layout's shape; empty when it is there."""
     if not isinstance(setup, dict):
         return {}
     change: Dict[str, Any] = {}
@@ -90,10 +60,6 @@ def _uploaded_before(grid_out: Any, started: datetime) -> bool:
 
 
 def migrate(db, images, dry_run: bool = False, started: Optional[datetime] = None) -> Dict[str, int]:
-    """Migrate every market and the image bucket, or say what would change.
-
-    ``images`` is the ``floorplan_images`` GridFS bucket. Returns the counts it printed.
-    """
     started = started or datetime.now(timezone.utc)
     verb = "Would" if dry_run else "Did"
     counts = {"markets": 0, "floorplans_removed": 0, "images_deleted": 0, "raced": 0}
@@ -117,7 +83,6 @@ def migrate(db, images, dry_run: bool = False, started: Optional[datetime] = Non
                                            {"$set": change})
             if not result.matched_count:
                 counts["raced"] += 1
-                # Its images stay: what it holds now is unknown until the next run reads it.
                 named |= _images_named(setup.get("floorplans") or [])
                 print(f"  ! {name}: changed while this ran; run it again")
                 continue
@@ -125,12 +90,9 @@ def migrate(db, images, dry_run: bool = False, started: Optional[datetime] = Non
         counts["floorplans_removed"] += removed
 
     if not dry_run and counts["raced"]:
-        # A market that changed under the run may name any image now; the next run sweeps.
         print("No floorplan image is deleted while a market changed under this run.")
     else:
         if not dry_run:
-            # Read again what every market names now, just before deleting: a layout saved after
-            # its market was read may name an image uploaded before the run began.
             for doc in db.markets.find({}, {"setupObject.floorplans": 1}):
                 setup = doc.get("setupObject")
                 named |= _images_named(_floorplans_after(setup, {}))
@@ -160,7 +122,7 @@ def migrate(db, images, dry_run: bool = False, started: Optional[datetime] = Non
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--dry-run", action="store_true",
                         help="Say what would change; write and delete nothing")
     args = parser.parse_args()

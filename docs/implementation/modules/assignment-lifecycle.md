@@ -153,6 +153,7 @@ Whether a run may happen is never the allocation's to say: it is the served `ass
 
 [`back-end/migrations/migrate_assignment_state.py`](../../../back-end/migrations/migrate_assignment_state.py), `[--dry-run]`, gives every live market the state `derived_state` reads where its stored one is absent or disagrees, the legacy marker where the rule gives it and no `madeFrom` is stored, and a published market with none recorded its `publishedRevision`, the stored `revision` (0 when none).
 Each write goes through `write_market`, holding the revision rather than counting it, since the rows are unchanged and a count would read a published market as changed; a market changed meanwhile is judged again, up to three tries, then listed as skipped.
+It reads a stored assignment as the app does but keeps `madeFrom` as spelled, since its keys are a run's groups, not field names.
 It prints each market's id and what it sets, never a name or an address, and a count ("would set" on a dry run).
 It is safe to run again, and has no boot marker, since an unmigrated market reads correctly through `state_of`.
 When to run it: [`docs/RELEASING.md`](../../RELEASING.md#migrate_assignment_statepy).

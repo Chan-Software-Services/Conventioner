@@ -1,52 +1,21 @@
 #!/usr/bin/env python3
-"""
-Cleanup script to delete unverified user accounts.
-
-This script:
-1. Finds all users with email_verified=False
-2. Optionally filters by email address
-3. Deletes the unverified users
-
-Usage:
-    # Delete all unverified users
-    python migrations/cleanup_unverified_users.py
-
-    # Delete a specific unverified user by email
-    python migrations/cleanup_unverified_users.py --email user@example.com
-
-    # Dry run (show what would be deleted without actually deleting)
-    python migrations/cleanup_unverified_users.py --dry-run
-"""
-
 import sys
 import os
 import argparse
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db_config import get_database
 
 
 def cleanup_unverified_users(email=None, dry_run=False):
-    """Delete unverified user accounts.
-
-    Args:
-        email: Optional email address to delete specific user
-        dry_run: If True, only show what would be deleted without actually deleting
-
-    Returns:
-        Number of users deleted
-    """
     db = get_database()
     users_collection = db["users"]
 
-    # Build query
     query = {"email_verified": False}
     if email:
         query["email"] = email
 
-    # Find unverified users
     unverified_users = list(users_collection.find(query))
 
     if not unverified_users:
@@ -59,7 +28,6 @@ def cleanup_unverified_users(email=None, dry_run=False):
         user_email = user.get("email", "unknown")
         created_info = ""
         if "_id" in user:
-            # MongoDB ObjectId contains timestamp
             try:
                 created_time = user["_id"].generation_time
                 created_info = f" (created: {created_time.strftime('%Y-%m-%d %H:%M:%S')})"
@@ -73,14 +41,12 @@ def cleanup_unverified_users(email=None, dry_run=False):
         print("Run without --dry-run to actually delete these users.")
         return 0
 
-    # Confirm deletion
     if not email:
         response = input(f"\nDelete {len(unverified_users)} unverified user(s)? (yes/no): ")
         if response.lower() not in ['yes', 'y']:
             print("Cancelled.")
             return 0
 
-    # Delete users
     deleted_count = 0
     for user in unverified_users:
         user_email = user.get("email", "unknown")
@@ -96,7 +62,6 @@ def cleanup_unverified_users(email=None, dry_run=False):
 
 
 def main():
-    """Run the cleanup."""
     parser = argparse.ArgumentParser(
         description="Cleanup unverified user accounts",
         formatter_class=argparse.RawDescriptionHelpFormatter,

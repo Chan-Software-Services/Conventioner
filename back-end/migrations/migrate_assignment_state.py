@@ -1,35 +1,4 @@
 #!/usr/bin/env python3
-"""Give every stored market its assignment state (T316).
-
-The assignment now stores where it stands, ``assignmentObject.state`` (``none``, ``pinned`` or
-``run``), and a run always records what it was made from, ``madeFrom``. Publish results stores the
-assignment revision it stood on, ``assignmentObject.publishedRevision``. A market stored before
-that has none of them, and one a rolled-back release wrote may store a state its rows contradict.
-
-For each live market (``tombstone.live``), this sets:
-
-- ``state``, where it is absent or disagrees with the stored rows and ``madeFrom``, to the state
-  the lifecycle's derivation rule reads off them (``assignment.lifecycle.derived_state``);
-- ``madeFrom`` to the legacy marker (``assignment.lifecycle.LEGACY_MADE_FROM``) where the rule
-  reads an allocation stored before runs recorded one, so it reads as current, as it does now;
-- ``publishedRevision``, on a market with results published and none recorded, to the stored
-  ``revision`` (0 when there is none), so its results read as published, as they do now.
-
-Each write goes through ``write_market``, holding what the judgment read: the phase, the revision
-(held, not counted, since the rows are unchanged and a published market's revision is the one its
-results stood on), the state, ``madeFrom``, ``resultsPublished`` and ``publishedRevision``. A market
-that changed meanwhile is read and judged again, up to three tries, then listed as skipped.
-
-**No boot marker**: an unmigrated market reads correctly through ``lifecycle.state_of``, which
-derives the state by the same rule, so the migration only makes the stored state the owner's.
-
-Run it once the release is deployed, ``--dry-run`` first, and again after any roll-forward past a
-rollback: safe to run repeatedly, since a market whose state agrees and whose published revision
-is recorded is left alone. It prints market ids, never a name or an address.
-
-Usage (the production database address passed inline, never from back-end/.env):
-    MONGODB_URI='<URI>' python migrations/migrate_assignment_state.py [--dry-run]
-"""
 import os
 import sys
 from typing import Any, Dict, List, Mapping, Optional
@@ -46,7 +15,6 @@ from market_documents import MARKETS_COLLECTION, market_doc_key  # noqa: E402
 from market_write import MarketChanged, MarketNotFoundError, write_market  # noqa: E402
 from tombstone import live  # noqa: E402
 
-#: How many times a market that changed between its read and its write is read and judged again.
 TRIES = 3
 
 ASSIGNMENT = market_doc_key("assignment_object")
@@ -56,17 +24,14 @@ MADE_FROM = f"{ASSIGNMENT}.madeFrom"
 REVISION = f"{ASSIGNMENT}.revision"
 PUBLISHED_REVISION = f"{ASSIGNMENT}.publishedRevision"
 
-#: What the judgment reads, and so what the read fetches: ``write_market`` holds the id and phase.
 PROJECTION = {"_id": 0, "id": 1, market_doc_key("phase"): 1, ASSIGNMENT: 1, RESULTS_PUBLISHED: 1}
 
 
 class Unreadable(Exception):
-    """A market whose stored assignment does not parse; the app cannot read it either."""
+    pass
 
 
 def assignment_of(document: Mapping[str, Any]) -> AssignmentObject:
-    """The stored assignment as the app reads it, its ``madeFrom`` kept as spelled, since its keys
-    are a run's groups, not field names."""
     stored = dict(document.get(ASSIGNMENT) or {})
     made_from = stored.pop("madeFrom", None)
     try:
@@ -77,8 +42,6 @@ def assignment_of(document: Mapping[str, Any]) -> AssignmentObject:
 
 
 def what_to_set(document: Mapping[str, Any]) -> Dict[str, Any]:
-    """The keys this market needs set, by their stored path, and their values: none when its
-    state agrees with its rows and a published market records its revision."""
     assignment = assignment_of(document)
     setting: Dict[str, Any] = {}
     if not stored_state_agrees(assignment):
@@ -92,7 +55,6 @@ def what_to_set(document: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def described(setting: Mapping[str, Any]) -> str:
-    """What is set, as the operator reads it: the values, never a name or an address."""
     words = []
     if STATE in setting:
         words.append(f"state {setting[STATE]}")
@@ -104,7 +66,6 @@ def described(setting: Mapping[str, Any]) -> str:
 
 
 def migrate(db=None, dry_run: bool = False) -> int:
-    """Returns the number of markets set, or that would be set on a dry run."""
     if db is None:
         from db_config import get_database
         db = get_database()
@@ -143,8 +104,6 @@ def migrate(db=None, dry_run: bool = False) -> int:
 
 
 def set_one(markets, document: Mapping[str, Any], dry_run: bool) -> Optional[Dict[str, Any]]:
-    """Judge one market and write what it needs: what was set, empty when it needs nothing (or is
-    gone), or None when it changed between the read and the write on every try."""
     for _ in range(TRIES):
         setting = what_to_set(document)
         if not setting or dry_run:

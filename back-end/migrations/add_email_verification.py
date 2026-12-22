@@ -1,29 +1,13 @@
 #!/usr/bin/env python3
-"""
-Migration script that repairs `email_verified` on existing users.
-
-This script adds `email_verified` (default: False) to each user that lacks it, and nothing else.
-
-It once also added the seven old sign-in fields (`verification_token`, `verification_token_expires`,
-`password_reset_token`, `password_reset_token_expires`, `otp`, `otp_expires`, `otp_attempts`). Nothing
-reads them now and `migrate_retire_old_sign_in_fields.py` unsets them, so this script no longer
-writes them back.
-
-Usage:
-    python migrations/add_email_verification.py
-"""
-
 import sys
 import os
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db_config import get_database
 
 
 def migrate_user_fields():
-    """Add `email_verified` to existing users that lack it."""
     db = get_database()
     users_collection = db["users"]
 
@@ -52,7 +36,6 @@ def migrate_user_fields():
 
 
 def main():
-    """Run the migration."""
     print("=" * 60)
     print("Starting email_verified migration...")
     print("=" * 60)

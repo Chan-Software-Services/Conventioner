@@ -15,6 +15,7 @@ describes:
   - back-end/migrations/migrate_user_emails.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
   - back-end/payments.py#ensure_payment_indexes
+  - back-end/reset_database.py
 sources:
   - E32/F03/S03
   - decision/2026-10-20
@@ -140,9 +141,13 @@ With neither `MONGODB_URI` nor `MONGODB_HOST` set, or with them naming the prima
 
 - "Conventioner Test - Online Applications" takes applications on its page.
   "Conventioner Test - Google Form" imports its vendors.
-  Both are left open, with dates a year out and no applicant.
-- It prints each market's phase and path, which is under `https://conventioner.io`.
-  Running it again changes nothing that exists, and finishes a market a failed run left in draft.
+  The first is left open for applications and the second a draft ready for its first import, which takes it into Review.
+  Both have no applicant, and dates a year out, so the open one takes applications long after it is seeded.
+  Each has its review setup decided, with nothing leading the review card and no automatic rejection.
+- It prints each market's phase and path, which is under `https://conventioner.io`; a path, since the script cannot know which site the database it was given serves.
+  Running it again makes no second market and leaves one past draft as it is.
+  A market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, has its plan, questions and review setup written again, over what its owner changed there.
+  The plan and questions are written from the revision the run read, so a save made while it runs is not overwritten: the write is refused instead.
   It refuses, naming it, a test organization owned by another account or a market address held outside it.
 - `front-end/e2e/seed-test-markets.spec.ts` runs it twice from an empty start in the back-end container, visits both markets as a stranger, and applies to the online one as a vendor.
 - Apply or import with made-up details only, and an address you own for a sign-in code.
@@ -186,6 +191,7 @@ Every migration a release has needed since is in [RELEASING.md's one list](RELEA
 
 A market past Draft whose sections were set up under each other's location name is put right by [`swap_location_names.py`](../back-end/migrations/swap_location_names.py), since the app refuses the rename once [the setup has settled](business/rules/the-setup-settles-on-leaving-draft.md).
 It trades the two locations' names in the plan, in each section's copy of its location and in each stored seat's copy, and keeps every id, so a layout stays on its location under the new name.
+The names are part of the fingerprint of the plan the table allocation was made from (`assignmentObject.madeFrom.plan`), so the swap carries that record over to the plan as swapped only where it matched the plan as read: an allocation that read as current still does, and one that did not is left.
 It needs no deploy: it changes one market's document and adds one history entry, of a kind the running release already reads.
 Run it from `back-end/` in a checkout that holds the script and whose `back-end/` otherwise equals production's, so the plan's fingerprint is computed as that release computes it: `git diff <production's commit> HEAD -- back-end ':!back-end/tests'` lists the script alone, or it beside [`rename_location.py`](../back-end/migrations/rename_location.py) and [`history_follows_location_swap.py`](../back-end/migrations/history_follows_location_swap.py), the operator's scripts below, which the swap does not read.
 **Run it while no organizer is working on the market**: a seat assigned, freed or swapped by hand from a read just before the swap is not refused, since the assignment's revision is left unmoved, and puts every seat back under the old names over the swapped plan.
@@ -199,7 +205,7 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/swap_location_names.py <market-i
 
 Each location is named by its id or its exact name.
 The dry run prints each of the two locations and each section in them with the name it sits under before and after; read it before the run.
-**A second run swaps back**, so run it once: the dry run after it shows the first one's "after" as its "before".
+**A second run swaps back**, restoring every value the first wrote but the plan's revision, which counts each run, so run it once: the dry run after it shows the first one's "after" as its "before".
 The swap is one update of the market's document, so it lands whole or not at all; a market whose plan, seats or phase changed between the read and the write is refused with nothing written, and running it again reads it afresh.
 It counts the plan's revision, as every write of the plan does, so a plan or layout save that read the market before the swap is refused as a market that changed.
 If the dry run after the run refuses with a stored seat naming a location "which the plan does not put there", a seat was written by hand across the swap: stop, and put the seats' names right in the database by hand, each to its section's location.
@@ -208,7 +214,7 @@ Whether a dry run's line that the allocation's record of the plan is "left as it
 With every seat freed, or in Applications after Back to review, the app does not compare the plan and shows no note, so the page cannot tell: go on only once the `git diff` above lists the scripts alone.
 **Once results are published, or in Offers, Market Days or Archived**, nothing the app shows or refuses turns on that record any more: it judges an allocation out of date by the plan only in Assignment before results are published, and the note shows only then; no table allocation runs once results are published or outside Assignment, and no market goes back to Assignment from those three phases.
 So there the line is no sign to stop, whichever way the record went: go on once the `git diff` above lists the scripts alone.
-It refuses, exiting 1 with nothing written, a draft, a location it does not find, and a plan or a seat whose copy of a name disagrees with the location it belongs to; its docstring lists each refusal.
+It refuses, exiting 1 with nothing written: a market it does not find, that is being deleted, that does not parse, that has no plan or that is a draft (rename it on Market Setup); a location it does not find, or that shares its name with another of the plan's locations; one location named twice; a location, a section in it or that section's copy of it with no stored id (run `migrate_layouts.py` first, since an id read from a name would change with the name); a section's copy that disagrees with the location it names; two locations that both hold a section of one name; a seat's copy of a name that disagrees with the section it is in; and a market that changed between the read and the write.
 The assignment's revision and the published results are left as they are, and nothing is sent to anyone.
 A run records itself in the market's history as one change on Market Setup with no actor, which Manage market reads as "Someone changed Market Setup: locations and sections" when either location holds a section; a dry run records none, and a second run records a second entry.
 That entry holds the plan's whole list of locations, and its whole list of sections when either location holds one, before and after, as a plan save's entry does, so every location's name is in it, not the two alone.
@@ -237,7 +243,8 @@ Each location is named by its id or its exact name as it is now.
 The dry run prints the market's id, the two locations' ids, how many trades of their names the history records, and how many of their layouts' lines it would rename and how many a run before renamed: counts only, never a name.
 **A second run changes nothing**: each line keeps the name it was recorded under beside it, as `subject.location_as_recorded`, and is given the name its location has now.
 So it is run again after any later swap, and after a swap back each line recorded before the first swap reads as it was recorded.
-It refuses, exiting 1 with nothing written: a market it does not find, a location it does not find or that has no stored id, one location named twice, and a history that records no trade of the two names, by the swap or on Market Setup; its docstring lists each.
+It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a market with no plan; a location it does not find, a name that more than one of the plan's locations carries, a location with no stored id (run `migrate_layouts.py` first); one location named twice; and a history that records no trade of the two names, by the swap or on Market Setup.
+A refusal holds no name but an argument the script was given, never a vendor's name or address.
 Each line is its own write, held to the name it was read under; if one changed between the read and the write, it says how many it renamed of how many it meant to and exits 1, and running it again renames the rest.
 It records nothing in the history: the name as recorded stays on the line.
 
@@ -277,8 +284,7 @@ The dry run prints the location's id, its name before and after, and each sectio
 That holds but for an old name that is empty or starts or ends with a space, which the script refuses as a new name: the first dry run shows the old name in quotes, and the way back from such a name is the backup.
 The new name is stored as given.
 Market Setup stores a location's name as typed, trims nothing, sets no limit and does not refuse two locations of one name; the script is stricter, since a seat's copy of a name must say which location it means.
-It refuses, exiting 1 with nothing written: a name that is empty or only spaces, that starts or ends with a space, that the location already has, or that another of the market's locations has; a name a section's or a seat's copy already holds; and each case the swap refuses that applies to one location (a draft, a location it does not find or that shares its name, a location or section with no stored id, a plan or a seat whose copy of the name disagrees with the location it belongs to).
-Its docstring lists each refusal.
+It refuses, exiting 1 with nothing written: a name that is empty or only spaces, that starts or ends with a space, that the location already has, or that another of the market's locations has; a name a section's or a seat's copy already holds; and each case the swap refuses that applies to one location (a market it does not find, that is being deleted, that does not parse, that has no plan or that is a draft; a location it does not find or that shares its name; a location, section or section's copy with no stored id; a plan or a seat whose copy of the name disagrees with the location it belongs to; a market changed between the read and the write).
 The rename is one update of the market's document, so it lands whole or not at all; a market whose plan, seats or phase changed between the read and the write is refused with nothing written, and running it again reads it afresh.
 It counts the plan's revision, so a plan or layout save that read the market before the rename is refused as a market that changed.
 If the dry run of the way back refuses with a stored seat that "already names a location" of the old name, a seat was written by hand across the rename: stop, and put the seats' names right in the database by hand, each to its section's location.
@@ -288,11 +294,13 @@ The assignment's revision and the published results are left as they are, and no
 A run records itself in the market's history as one change on Market Setup with no actor, as a swap does, which Manage market reads as "Someone changed Market Setup: locations and sections" when the location holds a section; a dry run records none.
 That entry holds the plan's whole list of locations, and its whole list of sections when the location holds one, before and after, so every location's name is in it.
 It is a second write, after the rename: if it fails, the location stands renamed with no entry, the script's own output holds a warning naming the market by id, and running again repairs nothing.
+The dry run of the way back then shows the location under the new name and counts one rename fewer than were run.
 **The two scripts count each other's entries differently.**
 The swap's line "run(s) of this script recorded so far" counts every Market Setup change with no actor, so after a rename it reads one more than the swaps that were run.
 The rename's line "rename(s) by this script recorded so far, of N Market Setup change(s) with no actor" counts as a rename only an entry whose locations differ, before and after, in the name of exactly one, and gives beside it the N the swap would count.
 So the two may be run in either order, and the swaps recorded are N less the renames.
 The market's earlier history keeps the name as it was when each entry was recorded, as after a swap, and none is rewritten: the script prints how many layout saves and layout removals name the location.
+Unlike after a swap, the old name an earlier layout save keeps names no other location.
 It prints the market's id, the location's id and names, its sections' names and counts, never a vendor's name or address and no other location's name; that is of what it prints, not of the history entry.
 
 ### Moving a market's business name question to the built-in field
@@ -303,6 +311,7 @@ A market whose form asked one as a short text question of its own keeps its vend
 **Run it after the deploy of a release that holds it**, from `back-end/` in a checkout of the commit production serves: it reads the built-in field's own rules (`essential_fields.given_business_name`) and the stored run's fingerprint (`assignment/made_from.py`) as that release has them.
 The release is safe before the script runs: until then the market reads as before, its answers under its own question.
 **Run it once the market's applications stage is over** where its vendors apply on its page, and while no import of that market is under way.
+Stopping applications is not enough, since a click undoes a stop.
 A vendor's save and an import build the answers from the form as the market asks it then and compare them whole to what is stored, so from step 1 until step 3 is done either reads a moved answer as changed and sends a verdict back to open, and an import of the same file before step 2 removes the copies step 1 made.
 So a run that moves the question is refused on a market whose vendors apply on its page while it is in its applications stage, taking applications or stopped, and a run left after step 1 or step 2 is finished before any import of that market.
 A vendor's save from a page opened before the run sends the old question's answer beside a blank built-in field, and is refused, since it carries the form version its page read, which the question's move changed ([a vendor's save is held to the form they saw](business/rules/a-vendors-save-is-held-to-the-form-they-saw.md)): on a market moved back into the applications stage after a run, the business name the run copied stays, and the vendor reloads onto the form as it now asks.
@@ -315,17 +324,19 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/migrate_business_name.py --marke
 MONGODB_URI='<URI>' .venv/bin/python migrations/migrate_business_name.py --market <market-id> --question <key>
 ```
 
-`--list` prints each live market's short text question whose key or label holds "business", with the market's id, name, phase and intake mode, the question's key and label, how many applications answered it, how many already hold a built-in business name, and what else names it, and says so where a run that moves the question is refused until the market's applications stage is over.
+`--list` prints each live market's short text question whose key or label holds "business" in any capitals, with the market's id, name, phase and intake mode, the question's key and label, how many applications answered it, how many already hold a built-in business name, and what else names it, and says so where a run that moves the question is refused until the market's applications stage is over.
 The run takes the key from that list, never a label: `--market` and `--question` are both required, and without either the script prints its usage and exits 1.
 The dry run prints the lines the run prints, but for its first line, which says it is a dry run, and its last, which says what a run would do; read them before the run.
 
 The run writes in three steps, each held to what it read and safe to repeat:
 
-1. Each vendor's answer, stripped, is copied to the built-in key, and each organizer's update of it to the built-in's update, its value and the answer it was made over as the built-in stores them.
+1. Each vendor's answer, stripped, is copied to the built-in key, and each organizer's update of it to the built-in's update, its `by` and `at` as they were, its value and the answer it was made over as the built-in stores them, so "their answer changed since" reads as it did.
    An update whose value is the vendor's own business name is not copied, as Update info would not store it, and step 3 removes it.
    A blank answer, or one that is exactly a none word ("N/A", "none" and the rest of the import's `NONE_WORDS`, in any capitals), is no business name and is not copied; "N/A Studios" is.
    An application that already holds a different built-in business name keeps it, and an organizer's update of the question moves beside it all the same, made over the old answer, so every organizer's screen and the public map read the update where one moved; the run prints its id.
-2. One write of the market, holding its form's revision and every part it reads: the question leaves the form and the rest are renumbered, and the public map's name, a review highlight, the saved import mapping and a stored run's record of the applications follow it to the built-in key; its example column is removed.
+2. One write of the market, holding its form's revision and every part it reads: the question leaves the form and the rest are renumbered, and the public map's name, a review highlight, the saved import mapping and a stored run's record of the applications follow it to the built-in key; its example column is removed, so the form builder does not offer the column again.
+   The highlight is replaced in place, and where the built-in field is highlighted too, the first of the two places is kept; where the saved mapping maps a column to the question, the next import maps it to the built-in field.
+   The run's record follows only where it matched the applications as read, so an allocation that read as current does again once step 3 is done, and one that did not is left.
    It records one form change with no actor in the market's history.
 3. The old answers and updates are cleared.
 
@@ -333,7 +344,6 @@ From step 1 a vendor's business name shows on Attendance at its next read, and t
 The script touches no status, verdict or `updated_at`, and sends nothing to anyone.
 
 It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a run that moves the question on a market whose vendors apply on its page while it is in its applications stage (a finishing run is let through, since it only copies what is left and clears the old key, which ends the state in which every save reads as changed); a key under the `essential_` prefix; a question that is not a short text question; a question the public map's website or Instagram choice, Discord's username question, a priority rule, a price group or a rejection rule names (each named in the refusal: change that first); and a saved mapping that already maps a column to the built-in field.
-Its docstring lists each refusal.
 A market that changed between the read and step 2 (a form save, an import, another run), or was deleted then, is left as it was, and the script says it "stopped after step 1": the copied business names stay, and running it again finishes.
 **A run cut anywhere is finished by running it again with the same arguments**, but for the history entry of a run cut between step 2's write and its entry, which no later run records.
 With the question still on the form, the run is made whole again, finding step 1's copies made; with the question off the form and answers left under it, the script says it is finishing a run and does steps 1 and 3; with none left, it says the market is already migrated, writes nothing and exits 0.
@@ -358,13 +368,18 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/add_check_outs_from_sheet.py --m
 MONGODB_URI='<URI>' .venv/bin/python migrations/add_check_outs_from_sheet.py --market <market-id> --day <YYYY-MM-DD> --sheet <path to the CSV> --checked-out-at <ISO 8601 time with its offset> --by <organizer address>
 ```
 
-`--list` prints each live market in its market days or archived, with its id, name and phase, and for each of its dates the seats that day, the check-ins and the check-outs.
+`--list` prints each live market in its market days or archived, with its id, name and phase, and for each of its dates the seats that day, the check-ins and the check-outs, and no vendor's name or address.
 `--checked-out-at` is every check-out's time, given with its UTC offset (as `-07:00`) and on the day in that offset; it is stored in UTC, as the door stores a check-out's.
 `--by` is the organizer address every check-out is recorded as made by, and it must be one that may check vendors in on the market.
 So each check-out reads on Attendance as that organizer's at the time given, and in Manage market's history as theirs for that day, recorded at the time of the run.
 
-The sheet is five header lines, skipped unread, then one row per table of 14 cells: the table code, its location, then two halves of six, each a business name, the name the vendor goes by, and four ticks (checked in, lanyard taken, checked out, lanyard returned), each `TRUE`, `FALSE` or blank.
-A row is matched to the day's seats by table code, and within a shared table each half to a vendor by business name or the name they go by, ignoring case, spaces and punctuation.
+The sheet is five header lines, skipped unread, then one row per table of 14 cells: the table code, its location, then two halves of six, each a business name, the name the vendor goes by, and four ticks (checked in, lanyard taken, checked out, lanyard returned), each `TRUE`, `FALSE` or blank, in any capitals.
+A row whose cells are all blank is skipped; a half with no name is no vendor, and one that ticks anything is printed as unmatched.
+A row whose two halves give the same business name (or, giving none, the same name they go by) is one vendor at a whole table, ticked where either half ticks.
+The lanyard ticks are read only for the sheet's shape and to find a half ticked with no name, and are never stored, since Conventioner keeps no lanyards.
+A row is matched to the day's seats by table code, ignoring case and runs of spaces, and within a shared table each half to a vendor by business name or the name they go by, ignoring case, spaces and punctuation, "&" read as "and".
+One sheet vendor at a table of one seat is matched to it.
+Otherwise a sheet vendor whose business name, or name they go by, names exactly one of the row's seats, which no other sheet vendor names, is matched by name; then one sheet vendor and one seat left are matched by elimination, and two of each left are matched in table choice order when they tick alike, since which is which writes nothing different, and are unmatched when they tick differently.
 The dry run prints, by table code, each seat's line: what the run adds, leaves or reports, and how it matched.
 A line that adds a check-out is a vendor the sheet ticks in and out whom Conventioner holds checked in and not out; a "leave" line is a vendor whose record already says what the sheet says, and a check-out Conventioner already holds is left as it is, whoever made it.
 A "report" line is a disagreement the run does not write: a check-in or check-out the sheet ticks that Conventioner does not hold, or one Conventioner holds that the sheet does not tick.
@@ -375,11 +390,12 @@ Read the dry run before the run: the run prints the same lines, but for the firs
 
 The run writes each check-out one vendor at a time, held to the record not being checked out, and records one "checked out" entry each in the market's history.
 A record checked out at the door, or whose check-in was undone, between the run's read and its write is left with no entry, and its line says it changed since the read.
+One checked out and undone again at the door within that write is not checked out, so the run writes it again.
 **A second run with the same arguments writes nothing**: it reads each check-out added as already checked out, so a run cut part way is finished by running it again; with another `--checked-out-at` or `--by` it leaves those as they are and writes only the vendors not yet checked out.
 A run cut between a check-out's write and its history entry loses that one entry, which no later run records.
 
-It refuses, exiting 1 with nothing written and its reason on stderr: a market it does not find or that is being deleted, or that does not parse; a market neither in its market days nor archived; a day that is not one of the market's dates or has not begun; a time that is not ISO 8601, has no offset or is on another date; an address that may not check vendors in, which the refusal never names; and a sheet that is not UTF-8 CSV, has fewer than five lines, holds a row not of 14 cells or a tick that is not `TRUE`, `FALSE` or blank, or two rows sharing a table code, each naming its line, never a cell's text.
-Its docstring lists each refusal.
+It refuses, exiting 1 with nothing written and its reason on stderr: a market it does not find or that is being deleted, or that does not parse; a market neither in its market days nor archived; a day that is not one of the market's dates or has not begun; a time that is not ISO 8601, has no offset or is on another date in that offset; an address that may not check vendors in (an archived market asks as any market does), which the refusal never names; and a sheet that is not UTF-8 CSV (a byte order mark is accepted), has fewer than five lines, holds a row not of 14 cells or a tick that is not `TRUE`, `FALSE` or blank, or two rows sharing a table code, each naming its line (the last one, for a row holding a quoted line break), never a cell's text.
+Every refusal is judged before the sheet is matched and before any write.
 
 It prints market ids and names, table codes and counts, the sheet's and Conventioner's names for a vendor on a line matched other than by name, and the sheet's names on an unmatched one, never an address, a vendor's or yours.
 So keep its output on your terminal: it names vendors.
@@ -508,7 +524,8 @@ Never delete such a document by hand: its records would stay behind, with nothin
 
 ### Scripts never to run against production
 
-- `reset_database.py` empties every collection. It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident.
+- [`reset_database.py`](../back-end/reset_database.py) empties the collections and GridFS buckets it lists (`APP_COLLECTIONS`, `GRIDFS_BUCKETS`). It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident: a hosted database is emptied, if ever, by hand in Atlas, not by a script typed in a hurry.
+  It leaves `schema_migrations`, whose markers are [a boot requirement](#when-the-back-end-refuses-to-boot), and reports a collection it does not list rather than deleting it, since a collection nobody remembered is the one worth looking at.
 - `migrations/cleanup_unverified_users.py` deletes every unverified account (use `--dry-run` first, or `--email` for one).
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 

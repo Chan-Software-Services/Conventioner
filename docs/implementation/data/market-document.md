@@ -326,12 +326,13 @@ Each marker is one document read by `_id`, with an `appliedAt` time, through a c
 The migration establishes a market document's canonical form: camelCase keys (no legacy snake_case, the camelCase value winning where a document has both), a stored slug derived from the name, and a UNIQUE slug index.
 There are several markers because the canonical form grew; one run records them all, and the refusal names every missing one at once, so the operator never discovers them one restart at a time.
 A database migrated by an older build carries only the earlier markers, which is the state the check exists to catch.
-When stored markets already share a public address, the migration stops and names them.
+When stored markets already share a public address, the migration stops and names them, since which of them keeps it is the operator's call.
 A marker that cannot be read at all refuses too: an unknown migration state is not a migrated one.
 **Do not "fix" either refusal by softening the check**: it fails closed because an unmigrated market is invisible, not broken - missing from check-in, from its public URL and from organization lists, with nothing logged.
 The operator's fix is in [Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot).
 
 A fresh database needs no migration: [`back-end/mongo-init.js`](../../../back-end/mongo-init.js) (a new Docker volume) and [`back-end/init_database.py`](../../../back-end/init_database.py) build the slug index and record every marker, there being nothing to rewrite; `init_database.py` records them only when no market needs rewriting.
+Keep `mongo-init.js`'s options for the slug index identical to `ensure_market_slug_index`'s in [`back-end/market_documents.py`](../../../back-end/market_documents.py), since Mongo refuses to build an index of a name that already stands with other options.
 
 The other market migrations carry no boot marker, because what they repair fails visibly:
 
@@ -340,10 +341,11 @@ The other market migrations carry no boot marker, because what they repair fails
   A market the old build published (`phase: "draft"` with `isDraft: false`) reads back as a draft, since `draft` is a phase this build takes at face value; its `isDraft` was the only publish signal it ever had, so its **phase** is advanced to `archived`, because confirming it as a draft would take a live market's public check-in URL off the air.
   A market with a non-draft `phase` and a stale `isDraft: true` has its `isDraft` recomputed.
   Documents with **no** `phase` are left alone; they are `migrate_phase.py`'s to backfill.
+  For them `isDraft` is the only lifecycle state there is, so setting it false would archive a draft with no transition out of `archived`.
   Every repair is a conditioned `$set` whose filter Mongo re-checks as it writes, so a market the live app moves mid-run is not written back to its old state.
 - [`migrate_publishing_to_market_days.py`](../../../back-end/migrations/migrate_publishing_to_market_days.py) moves markets published by the old `draft -> archived` path on to `market_days`, telling published from abandoned by whether an assignment is stored; run it after `migrate_phase.py`.
-- `migrate_table_code_separator.py`, `migrate_roles.py` and `migrate_to_uuid.py` brought older documents to today's table codes, roles map and UUID ids.
-- [`migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) brings every plan to [the layout's shape](#a-locations-layout) (T257): every section and location without an id given the one `fill_plan_ids` derives, the one every read already serves, every floorplan with no `locationId` (each the beta saved) removed, and every file in the `floorplan_images` bucket no floorplan names deleted, read again from every market just before it deletes, but one uploaded after the run began, and none on a run that met a market changed under it; each market is written conditional on the plan it read, `--dry-run` writes and deletes nothing, and a run with no market changed under it records `layouts_v1` in `schema_migrations`.
+- `migrate_table_code_separator.py` brought older table codes to today's spelling, `migrate_to_uuid.py` older documents to UUID ids, and `migrate_roles.py` removed the role lists the roles map replaced ([repairs on no release's list](../../RELEASING.md#repairs-on-no-releases-list)).
+- [`migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) brings every plan to [the layout's shape](#a-locations-layout) (T257): every section and location without an id given the one `fill_plan_ids` derives, the one every read already serves, and each section's copy of its location that location's id, every floorplan with no `locationId` (each the beta saved) removed, and every file in the `floorplan_images` bucket no floorplan names deleted, read again from every market just before it deletes, but one uploaded after the run began, and none on a run that met a market changed under it; each market is written conditional on the plan it read, `--dry-run` writes and deletes nothing, and a run with no market changed under it records `layouts_v1` in `schema_migrations`.
   It runs after the deploy, since the build reads an unmigrated market without failing, so the marker is not a boot refusal.
 
 ## What the module's constants and reads keep

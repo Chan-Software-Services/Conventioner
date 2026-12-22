@@ -1,32 +1,8 @@
 #!/usr/bin/env python3
-"""One-time migration: create the ``applications`` collection and its indexes.
-
-``mongo-init.js`` only runs against a fresh Mongo data volume, so an already-deployed database
-never gets them. The D9 application-form lock counts applications by market on every market
-write, and PR5 starts writing those documents -- without the ``market_id`` index that count is a
-collection scan in production.
-
-The second index is the applicant's identity: (``market_id``, ``applicant_email``,
-``application_type``) is unique, because the public request-key endpoint reads before it inserts and
-nothing but the database can stop two concurrent requests for one address from leaving two
-applications on the organizer's list. See ``api.applications.ensure_application_indexes``.
-
-A database that already holds such a duplicate cannot take the index, and the migration says which
-documents they are rather than failing with a key nobody can read: the duplicates have to be merged
-by hand, because only the organizer knows which of the two applications is the applicant's.
-
-Idempotent -- running it twice is harmless.
-
-Usage:
-    python migrations/create_applications_collection.py
-    python migrations/create_applications_collection.py --dry-run
-"""
-
 import argparse
 import os
 import sys
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from api.applications import (
@@ -42,11 +18,10 @@ IDENTITY_KEYS = [(MARKET_ID_FIELD, 1), (APPLICANT_EMAIL_FIELD, 1), (APPLICATION_
 
 
 class DuplicateApplicantsError(RuntimeError):
-    """Two applications share one applicant identity, so the unique index cannot be built."""
+    pass
 
 
 def duplicate_applicants(collection):
-    """The (market, email, type) groups that hold more than one application document."""
     return list(collection.aggregate([
         {"$group": {
             "_id": {field: f"${field}" for field, _direction in IDENTITY_KEYS},

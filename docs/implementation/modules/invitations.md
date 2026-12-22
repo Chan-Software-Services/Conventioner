@@ -202,6 +202,7 @@ A send that fails keeps the invitation and answers `"emailed": false`.
 ## The limits
 
 `INVITATION_PER_INVITER` (by the inviter's user id) and `INVITATION_PER_ADDRESS` (by the address), in [`back-end/sign_in_limits.py`](../../../back-end/sign_in_limits.py) and its `LIMITS`, with their numbers in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded), are counted together at step 5 by `count`, before the account is looked up, so a refusal is the same for every address.
+The inviter's bound leaves room for inviting a whole team in a sitting, and the address's bounds the mail one address is sent.
 `counted_at` keeps the instant they were counted at.
 Both are counted whichever refuses, as `count_attempt` counts a refused try, and a refusal (`TooManyInvitations`) carries the longer wait.
 

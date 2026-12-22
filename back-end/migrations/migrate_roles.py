@@ -1,26 +1,13 @@
 #!/usr/bin/env python3
-"""
-Migration script to convert old role lists to new roles dictionary structure.
-
-This script:
-1. Migrates Market roles from separate lists (owner, editors, viewers) to roles dict
-2. Migrates Organization structure from users list to owner/admins/members structure
-
-Usage:
-    python migrations/migrate_roles.py
-"""
-
 import sys
 import os
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db_config import get_database
 
 
 def migrate_market_roles():
-    """Ensure markets have roles dict and remove old fields."""
     db = get_database()
     markets_collection = db["markets"]
 
@@ -33,7 +20,6 @@ def migrate_market_roles():
         market_id = market.get("_id")
         update_data = {"$unset": {}}
 
-        # Remove old fields if they exist
         if 'owner' in market:
             update_data["$unset"]["owner"] = ""
         if 'editors' in market:
@@ -41,10 +27,8 @@ def migrate_market_roles():
         if 'viewers' in market:
             update_data["$unset"]["viewers"] = ""
 
-        # Ensure required fields exist
         set_data = {}
         if 'roles' not in market or not market.get('roles'):
-            # Market must have roles - this is an error state
             print(f"  ⚠ Warning: Market {market.get('name', 'unknown')} has no roles dict!")
             continue
 
@@ -68,7 +52,6 @@ def migrate_market_roles():
 
 
 def migrate_organization_structure():
-    """Remove old users field from organizations."""
     db = get_database()
     organizations_collection = db["organizations"]
 
@@ -85,11 +68,9 @@ def migrate_organization_structure():
         org_id = org.get("_id")
         update_data = {"$unset": {}}
 
-        # Remove old users field if it exists
         if 'users' in org:
             update_data["$unset"]["users"] = ""
 
-        # Ensure theme field exists
         set_data = {}
         if 'theme' not in org:
             set_data["theme"] = None
@@ -109,16 +90,13 @@ def migrate_organization_structure():
 
 
 def main():
-    """Run all migrations."""
     print("=" * 60)
     print("Starting role migration...")
     print("=" * 60)
 
     try:
-        # Migrate markets
         market_count = migrate_market_roles()
 
-        # Migrate organizations
         org_count = migrate_organization_structure()
 
         print("\n" + "=" * 60)

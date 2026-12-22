@@ -1,26 +1,4 @@
 #!/usr/bin/env python3
-"""Convert stored flat tier answers to the per-date shape.
-
-Why (E01/F05, wayfinder ticket 02): `essential_tier_preference` used to be one set of tiers for the
-whole application. Tier is a hard filter AND it sets the price, so a single set lets the solver
-place a vendor at a tier they offered on one day - and charge them for it - on another. A real form
-asks the question per day and promises the applicant, in writing, the best tier they chose that is
-free on that day.
-
-The conversion is the only honest one available: a flat answer meant "these tiers, on every date I
-am available", so it becomes exactly that. No information is invented and none is lost.
-
-**No boot marker, deliberately.** The marker pattern (`migrate_market_keys.py`) exists for a hazard
-that is *invisible* - an unmigrated market simply does not appear anywhere. A flat tier answer is
-loud: the solver reports the application as incomplete and names the applicant, so the run refuses
-rather than misplacing anyone. Making the app refuse to boot over a loud failure teaches operators
-that the refusal is noise, which is the one thing the market-keys check must not become.
-
-Safe to run repeatedly: an answer already keyed by date is left untouched.
-
-Usage:
-    docker compose run --rm backend python migrations/migrate_tier_preference_per_date.py [--dry-run]
-"""
 import os
 import sys
 
@@ -40,16 +18,13 @@ def migrate(dry_run: bool = False) -> int:
         tiers = form_data.get(TIER_PREFERENCE_KEY)
 
         if isinstance(tiers, dict):
-            continue  # already per-date
+            continue
         if not isinstance(tiers, list):
             continue
 
         who = doc.get("applicant_email", doc.get("id"))
         dates = form_data.get(AVAILABLE_DATES_KEY) or []
         if tiers and not dates:
-            # Nothing to key the answer by. Left alone rather than guessed at: the solver will
-            # name this applicant as incomplete, which is the right outcome for an answer nobody
-            # can place in time.
             stranded += 1
             print(f"  ? {who}: {tiers} but no available dates, left alone")
             continue
