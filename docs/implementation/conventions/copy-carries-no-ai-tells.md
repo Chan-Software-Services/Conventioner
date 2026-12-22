@@ -26,7 +26,7 @@ The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and a
 | "successfully"                                                  | Say what happened in a plain past tense ("Email verified."), without "successfully". |
 | an exclamation mark after a letter or digit, or starting a text | No exclamation mark in copy: say it plainly and end with a full stop.                |
 | an emoji, or a Dingbats sparkle                                 | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
-| an arrow ending a text                                          | No arrow after a link or button's words: the words name where it goes.               |
+| an arrow ending a text, after a space or alone in it            | No arrow after a link or button's words: the words name where it goes.               |
 | a hype word                                                     | A hype word stands in for a fact: say what the thing does, plainly.                  |
 | a stock phrase                                                  | A stock phrase fits any product: say what this screen does or where the link goes.   |
 | a chatbot's or a template's leftover                            | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
@@ -34,7 +34,7 @@ The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and a
 | a Markdown heading hash or `**bold**`                           | Markdown is not rendered here: remove the "#" or "\*\*".                             |
 
 The exclamation tell reads a "!" only after a letter, a digit or a closing bracket, or at the start of a text, and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free.
-The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a star or a circle that is not an emoji.
+The emoji tell leaves the symbols `©`, `®` and `™` free, and any character that is neither a Unicode pictograph (`Extended_Pictographic`) nor in the range U+2726 to U+274B.
 
 ## Where it applies
 
