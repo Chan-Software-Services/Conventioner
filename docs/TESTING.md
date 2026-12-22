@@ -177,7 +177,7 @@ It hashes every password at bcrypt's lowest cost, 4, where the app hashes at fla
 A stub is installed only when the real package is not importable, so with `requirements.txt` installed, as in CI, the real modules win.
 Without it, a test module that calls `skip_without_real_dependencies` before it imports `app.py` skips itself, since the `flask` stub is no web framework.
 The unreachable address the suite names carries no timeout, since `db_config` passes its bounds as keywords, which win over the URI's.
-A test of a defense unsets `ALLOW_INSECURE_LOCAL_DEV`; every other test does not care what the hatch skips.
+A test that a defense holds unsets `ALLOW_INSECURE_LOCAL_DEV`, and a test of what the hatch skips sets it itself; most other tests do not care what it skips.
 Unless the shell sets `SESSION_TYPE`, the suite keeps sessions in the signed cookie (`null`), so it writes no session into the source tree: on disk they went to `back-end/flask_session`, which a container that ran the back end leaves owned by root, and every signed-in test then answered 401 on that checkout.
 The app loads a session by its sign-in's secret, so a test that signs in by writing an address into `session["_user_id"]` and patching `UsersApi.get_user` calls `sessions_load_through_get_user`, which points the loader at that patch.
 
@@ -185,7 +185,7 @@ A module that imports `app.py` does so at collection time, before any fixture ha
 It answers the market-migration probe with a database that reports every marker of `MARKET_MIGRATION_IDS` applied, and stands in for each collection the boot builds indexes on, the lookup indexes among them.
 Only those are redirected, so a test that reaches another collection no fake stands in for still fails, and what the lookup indexes build is `test_lookup_indexes.py`'s to check.
 
-`stored_market` derives the slug from the market's name, as `Market.slug` does on every write, since the public lookup queries the stored slug: a hard-coded one could pin a market to a URL its name does not spell.
+`stored_market` derives the slug from the market's name with `market_name_slug`, as `Market.slug` and a rename do, since the public lookup queries the stored slug: a hard-coded one could pin a market to a URL its name does not spell.
 `seen_as_stored` answers `{}` for an application that is not stored, so a verdict on it is refused for what it is and not for naming nothing it saw.
 
 ### The real-MongoDB suite
