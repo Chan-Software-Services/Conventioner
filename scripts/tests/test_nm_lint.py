@@ -313,6 +313,7 @@ def test_a_change_not_yet_committed_is_linted_too(repo, run):
     [
         ("front-end/.prettierrc.json", ["prettier"]),
         ("front-end/eslint.config.ts", ["eslint"]),
+        ("front-end/eslint/copyTells.ts", ["eslint"]),
         ("front-end/stylelint.config.js", ["stylelint"]),
         ("front-end/package-lock.json", ["prettier", "eslint", "stylelint"]),
     ],

@@ -144,9 +144,9 @@ describe("the first import's refusal", () => {
     ]);
     expect(shown.text()).not.toContain('Nothing has been imported yet');
     expect(links(wrapper)).toEqual([
-      ['Pick market dates →', '/markets/market-1/setup'],
-      ['Add a location →', '/markets/market-1/setup'],
-      ['Add tables →', '/markets/market-1/setup'],
+      ['Pick market dates', '/markets/market-1/setup'],
+      ['Add a location', '/markets/market-1/setup'],
+      ['Add tables', '/markets/market-1/setup'],
     ]);
     expect(shown.find('button').text()).toBe('Back to the market');
     expect(wrapper.find('[data-testid="import-upload"]').exists()).toBe(false);
@@ -169,7 +169,7 @@ describe("the first import's refusal", () => {
 
     expect(refusal(wrapper).text()).toContain('Before its first import, this market needs:');
     expect(refusal(wrapper).findAll('li')).toHaveLength(1);
-    expect(links(wrapper)).toEqual([['Add a location →', '/markets/market-1/setup']]);
+    expect(links(wrapper)).toEqual([['Add a location', '/markets/market-1/setup']]);
   });
 
   it('opens on the upload step for a draft waiting on nothing but the import', async () => {

@@ -1,0 +1,42 @@
+export interface ProperName {
+  run: string;
+  is: string;
+}
+
+export const PROPER_NAMES: ProperName[] = [
+  { run: 'Add Discord', is: "a sentence's first word, then the product Discord" },
+  { run: 'Application Form', is: "a market tab's name" },
+  { run: 'Back to Market Setup', is: 'a link to the Market Setup page' },
+  { run: 'Back to Markets', is: 'a link to the Markets page' },
+  { run: 'Back to Select', is: "a key's result: the Select tool" },
+  { run: 'Check Discord', is: 'a button that checks the Discord connection' },
+  { run: 'Checking Discord', is: 'that button while it waits' },
+  { run: 'Connect Discord', is: 'a button that connects the product Discord' },
+  { run: 'Connecting Discord', is: 'a heading while Discord connects' },
+  { run: 'Control and Enter', is: 'a key chord, each key a name' },
+  { run: 'Ctrl and Enter', is: 'a key chord, each key a name' },
+  { run: 'Decide Review', is: 'a Market Setup step' },
+  { run: 'Drag the Conventioner', is: "the bot's role name in Discord" },
+  { run: 'Escape for Select', is: 'a key and the Select tool' },
+  { run: 'Full Table', is: 'a stored placement value' },
+  { run: 'Google Form', is: 'a Google product' },
+  { run: 'Google Forms', is: 'a Google product' },
+  { run: 'Google Sheet', is: 'a Google product' },
+  { run: 'Half Table', is: 'a stored placement value' },
+  { run: 'Harbour Makers Collective', is: 'a fixture organization' },
+  { run: 'Hold Shift', is: "a sentence's first word, then a key" },
+  { run: 'In Discord', is: "a sentence's first word, then the product Discord" },
+  { run: 'In Google Sheets', is: "a sentence's first word, then a Google product" },
+  { run: 'Market Days', is: 'a market phase' },
+  { run: 'Market Setup', is: 'a page and a tab' },
+  { run: 'Merge One', is: "a font face's own name" },
+  { run: 'New Zealand', is: 'a country' },
+  { run: 'On a Mac', is: "a sentence's first word, then a computer" },
+  { run: 'Open Organizations', is: "a link's verb, then the Organizations page" },
+  { run: 'Server Settings', is: "Discord's own menu" },
+  { run: 'Shift and Enter', is: 'a key chord, each key a name' },
+  { run: 'Winter Market', is: 'a fixture market' },
+  { run: 'With Add', is: "a sentence's first word, then the Add table tool" },
+  { run: 'With Fill', is: "a sentence's first word, then the Fill an area tool" },
+  { run: 'With Row', is: "a sentence's first word, then the Row of tables tool" },
+];
