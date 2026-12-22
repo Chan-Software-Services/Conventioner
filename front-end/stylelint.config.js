@@ -86,6 +86,12 @@ const NO_WIDTH =
   /^(?!.*(?:^|\s)(?:\d*\.?\d+[a-z%]*|thin|medium|thick)(?=\s|$))(?=.*(?:^|\s)(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?=\s|$))/;
 const DRAWN_STYLE = /^(?!(?:none|hidden)$)/;
 
+const TIME = String.raw`[+-]?(?:\d*\.)?\d+m?s`;
+const TIMING = String.raw`(?:linear|ease(?:-in)?(?:-out)?|step-start|step-end|normal|allow-discrete|(?:cubic-bezier|steps|linear)\([^()]*\))`;
+const TIMED_WITHOUT_A_PROPERTY = new RegExp(
+  String.raw`(?:^|,)\s*(?:${TIMING}\s+)*${TIME}(?:\s+(?:${TIME}|${TIMING}))*\s*(?=,|$)`,
+);
+
 const HOVER_MOVES = [
   'transform',
   'translate',
@@ -140,7 +146,7 @@ export default {
         '/^(?:-webkit-)?(?:backdrop-)?filter$/': [/\bblur\(/],
         '/^text-transform$/': [/\buppercase\b/],
         '/^font-variant(?:-caps)?$/': [/\b(?:all-)?(?:small|petite)-caps\b|\btitling-caps\b/],
-        '/^transition(?:-property)?$/': [/(?:^|[\s,])all\b/],
+        '/^transition(?:-property)?$/': [/(?:^|[\s,])all\b/, TIMED_WITHOUT_A_PROPERTY],
         [`/^border-${STRIPE_SIDES}(?:-width)?$/`]: [STRIPE_WIDTH],
         [`/^border-${STRIPE_SIDES}$/`]: [NO_WIDTH],
         [`/^border-${STRIPE_SIDES}-style$/`]: [DRAWN_STYLE],

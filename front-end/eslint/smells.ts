@@ -61,7 +61,6 @@ const NON_COPY_ATTRIBUTES = new Set([
   'rel',
   'target',
   'method',
-  'action',
   'tabindex',
   'xmlns',
   'viewBox',

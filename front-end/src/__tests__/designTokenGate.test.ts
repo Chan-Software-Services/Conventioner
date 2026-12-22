@@ -332,7 +332,7 @@ describe('a font is named through a token', () => {
 
 describe('nothing is blurred', () => {
   it.each([
-    'backdrop-filter: blur(3px)',
+    'backdrop-filter: saturate(2)',
     '-webkit-backdrop-filter: saturate(2)',
     'filter: blur(80px)',
     '-webkit-filter: blur(2px)',
@@ -364,7 +364,9 @@ describe('a gradient is linear and plain', () => {
     'background: repeating-radial-gradient(circle, var(--mm-green), transparent)',
     'background: repeating-conic-gradient(var(--mm-green), var(--mm-blue))',
   ])('refuses %s', async (declaration) => {
-    expect((await refusals(declaration)).length).toBeGreaterThan(0);
+    const found = await refusals(declaration);
+
+    expect(found.map((w) => w.text).join(' ')).toContain('no radial, conic or repeating gradient');
   });
 
   it('names what to write instead', async () => {
@@ -423,13 +425,20 @@ describe('a side stripe is never drawn', () => {
     'background: linear-gradient(to right, var(--mm-border) 4px, transparent 4px)',
     'background-image: linear-gradient(90deg, var(--mm-border), transparent)',
     'background: linear-gradient(to right, var(--mm-border), var(--mm-border) 3%, transparent 3%)',
-    'border-image: linear-gradient(to bottom, var(--mm-border), transparent) 1',
-    'border-image-source: url(x.png)',
     'mask-image: linear-gradient(to right, var(--mm-black) 4px, transparent 4px)',
     'box-shadow: inset 4px 0 0 var(--mm-border)',
-    'border-image-width: 0 0 0 4px',
   ])('refuses %s', async (declaration) => {
     expect((await refusals(declaration)).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    'border-image: linear-gradient(to bottom, var(--mm-border), transparent) 1',
+    'border-image-source: url(x.png)',
+    'border-image-width: 0 0 0 4px',
+  ])('refuses %s as a border image', async (declaration) => {
+    const found = await refusals(declaration);
+
+    expect(found.map((w) => w.text).join(' ')).toContain('No border image');
   });
 
   it('says a divider is 1px and attention is a tint', async () => {
@@ -466,6 +475,10 @@ describe('nothing moves on hover', () => {
     'scale: 1.05',
     'rotate: 3deg',
     'top: -2px',
+    'bottom: 2px',
+    'left: -2px',
+    'right: 2px',
+    'inset: -2px',
     'inset-block-start: -2px',
   ])('refuses %s on :hover', async (declaration) => {
     const found = await refusals(declaration, '.x:hover');
@@ -486,16 +499,26 @@ describe('nothing moves on hover', () => {
 });
 
 describe('a transition names what it animates', () => {
-  it.each(['transition: all 0.2s', 'transition: color 0.2s, all 0.3s', 'transition-property: all'])(
-    'refuses %s',
-    async (declaration) => {
-      const [finding] = await refusals(declaration);
+  it.each([
+    'transition: all 0.2s',
+    'transition: color 0.2s, all 0.3s',
+    'transition-property: all',
+    'transition: 0.4s',
+    'transition: 200ms ease-in-out',
+    'transition: ease 0.2s 0.1s',
+    'transition: 0.2s cubic-bezier(0.1, 0.2, 0.3, 1)',
+    'transition: color 0.2s, 0.3s',
+  ])('refuses %s', async (declaration) => {
+    const [finding] = await refusals(declaration);
 
-      expect(finding.text).toContain('never all');
-    },
-  );
+    expect(finding.text).toContain('never all');
+  });
 
   it.each([
+    'transition: none',
+    'transition: inherit',
+    'transition: color 0.2s',
+    'transition: color 0.2s cubic-bezier(0, 0, 1, 1), opacity 0.2s steps(4, end)',
     'transition: border-color 0.2s, box-shadow 0.2s',
     'transition-property: color',
     'transition: color 0.2s allow-discrete',

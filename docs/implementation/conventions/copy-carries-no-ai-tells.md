@@ -19,21 +19,21 @@ The rules hold Conventioner's own style and never judge who wrote a line: a pers
 It reads a template's text and its attributes (but the ones in `NON_COPY_ATTRIBUTES` of [`smells.ts`](../../../front-end/eslint/smells.ts), such as `class`, `id`, `name`, `type`, `style`, `href` and `to`, and any `data-*`), and a string or template literal of a script, in a `.vue` or a `.ts` file; an import's path, a property's key and the literals of a bound `:class`, `:key` or `:data-*` are not copy.
 The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and an entity such as `&rarr;` is read as the character it draws.
 
-| Tell                                        | Message                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| an em dash                                  | No em dash in copy: use a hyphen with spaces, a colon, a comma or two sentences.     |
-| three full stops                            | Write the ellipsis character "…" (U+2026), never three full stops.                   |
-| "successfully"                              | Say what happened in a plain past tense ("Email verified."), without "successfully". |
-| an exclamation mark after a letter or digit | No exclamation mark in copy: say it plainly and end with a full stop.                |
-| an emoji, or a Dingbats sparkle             | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
-| an arrow ending a text                      | No arrow after a link or button's words: the words name where it goes.               |
-| a hype word                                 | A hype word stands in for a fact: say what the thing does, plainly.                  |
-| a stock phrase                              | A stock phrase fits any product: say what this screen does or where the link goes.   |
-| a chatbot's or a template's leftover        | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
-| "AI-powered", "magic" or "sparkle"          | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
-| a Markdown heading hash or `**bold**`       | Markdown is not rendered here: remove the "#" or "\*\*".                             |
+| Tell                                                            | Message                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| an em dash                                                      | No em dash in copy: use a hyphen with spaces, a colon, a comma or two sentences.     |
+| three full stops                                                | Write the ellipsis character "…" (U+2026), never three full stops.                   |
+| "successfully"                                                  | Say what happened in a plain past tense ("Email verified."), without "successfully". |
+| an exclamation mark after a letter or digit, or starting a text | No exclamation mark in copy: say it plainly and end with a full stop.                |
+| an emoji, or a Dingbats sparkle                                 | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
+| an arrow ending a text                                          | No arrow after a link or button's words: the words name where it goes.               |
+| a hype word                                                     | A hype word stands in for a fact: say what the thing does, plainly.                  |
+| a stock phrase                                                  | A stock phrase fits any product: say what this screen does or where the link goes.   |
+| a chatbot's or a template's leftover                            | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
+| "AI-powered", "magic" or "sparkle"                              | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
+| a Markdown heading hash or `**bold**`                           | Markdown is not rendered here: remove the "#" or "\*\*".                             |
 
-The exclamation tell reads a "!" only after a letter, a digit or a closing bracket and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free.
+The exclamation tell reads a "!" only after a letter, a digit or a closing bracket, or at the start of a text, and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free.
 The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a star or a circle that is not an emoji.
 
 ## Where it applies

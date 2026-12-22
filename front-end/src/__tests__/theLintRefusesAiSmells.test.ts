@@ -66,12 +66,24 @@ describe('each copy tell is refused in a template, and its clean twin passes', (
     expect(await inTemplate(text)).toHaveLength(1);
   });
 
-  it.each(['say goodbye to spreadsheets', 'learn more', 'get started', 'millions of vendors'])(
-    'refuses the stock phrase "%s"',
-    async (text) => {
-      expect(await inTemplate(text)).toHaveLength(1);
-    },
-  );
+  it.each([
+    'say goodbye to spreadsheets',
+    'learn more',
+    'get started',
+    'trusted by millions of vendors',
+  ])('refuses the stock phrase "%s"', async (text) => {
+    expect(await inTemplate(text)).toHaveLength(1);
+  });
+
+  it('passes a number word outside its stock phrase', async () => {
+    expect(await inTemplate('Thousands separator')).toEqual([]);
+  });
+
+  it('refuses "in just a few clicks" as a stock phrase', async () => {
+    const found = await inTemplate('Set up in just a few clicks');
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/stock phrase/);
+  });
 
   it.each(['certainly! here it is', 'As an AI I cannot', 'Lorem ipsum dolor', '[company name]'])(
     'refuses the leftover "%s"',
@@ -139,6 +151,15 @@ describe('the ellipsis tell reads every place a text sits', () => {
     }
   });
 
+  it('refuses it in an action attribute, which is copy', async () => {
+    const found = await refusals(
+      'src/views/Page.vue',
+      view('<BarLedger action="Show these tables..." />'),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/ellipsis/);
+  });
+
   it('refuses a script string in a .ts file', async () => {
     const found = await refusals('src/utils/label.ts', "export const label = 'Saving...';\n");
     expect(found).toHaveLength(1);
@@ -151,6 +172,23 @@ describe('the ellipsis tell reads every place a text sits', () => {
     );
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/arrow/);
+  });
+});
+
+describe('an exclamation mark straight after an interpolation', () => {
+  it('is refused in a template and in a template literal', async () => {
+    const inText = await refusals(
+      'src/views/Page.vue',
+      view('<p>Welcome, {{ name }}!</p>', "const name = 'Ada';"),
+    );
+    const inLiteral = await refusals(
+      'src/utils/label.ts',
+      'export const greet = (name: string) => `Welcome, ${name}!`;\n',
+    );
+    for (const found of [inText, inLiteral]) {
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatch(/exclamation/);
+    }
   });
 });
 
@@ -189,6 +227,15 @@ describe('the decorative icon and the eyebrow class', () => {
     "import IconSparkle from '@/components/icons/iconsparkle.vue';",
   ])('refuses %s', async (line) => {
     const found = await refusals('src/views/Page.vue', view('<p>Fine</p>', line));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/No sparkle, magic or wand icon/);
+  });
+
+  it('refuses a dynamic import of one', async () => {
+    const found = await refusals(
+      'src/utils/icon.ts',
+      "export const icon = () => import('@/components/icons/IconSparkle.vue');\n",
+    );
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/No sparkle, magic or wand icon/);
   });
