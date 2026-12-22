@@ -4,10 +4,10 @@
 # dev server and its source: a deterministic detector of slop and quality rules, with no model behind
 # it. Rules that read a rendered page (contrast, tiny text, a layout that overflows) need a browser,
 # so it scans URLs; front-end/src it also reads as text, which puts a finding on its file and line.
-# It reports, then judges. A report never fails on a finding, only on what makes it untrustworthy: an
-# install that is not the pinned build, or a dev server that does not start. A scan it could not make,
-# a missing browser included, only warns, and says so in the report. `--judge` then reads a report's
-# directory and fails on a finding of a rule in FAILING_RULES.
+# It reports, then judges. A report never fails on a finding, only on what stops it or makes it
+# untrustworthy: no front-end packages, no pinned engine for the platform, an install that fails or is
+# not the pinned build, or a dev server that does not start. A scan it could not make only warns, and
+# says so. `--judge` then reads a report's directory and fails on a finding of a rule in FAILING_RULES.
 #
 # CI's `impeccable-detect` job (.github/workflows/test.yml) runs both with --github; run them by hand
 # from anywhere in the repository, a report after `npm ci` in front-end/

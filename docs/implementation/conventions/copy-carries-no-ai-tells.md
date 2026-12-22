@@ -38,7 +38,7 @@ The emoji tell leaves the symbols `©`, `®` and `™` free, and a check mark, a
 
 ## Where it applies
 
-- **The rules apply to the `.ts`, `.mts`, `.tsx` and `.vue` files under `src/`**, but `src/__tests__/`, and the component library under `src/dev/` is included.
+- **The rules apply to the `.ts`, `.mts`, `.tsx` and `.vue` files under `src/`**, but `src/__tests__/`; the component library under `src/dev/` is included, except by `smells/sentence-case`.
 - **Tests and E2E specs are outside**, since each quotes the copy it asserts, and a spec that asserts a screen's words reads them as the screen says them.
 - **`front-end/eslint/` is outside**, since its lists hold every banned word.
 - **A true exception** is written on its own line as `// eslint-disable-next-line smells/no-copy-tell -- <reason>`, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
