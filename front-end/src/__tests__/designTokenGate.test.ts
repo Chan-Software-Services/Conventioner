@@ -522,6 +522,7 @@ describe('a transition names what it animates', () => {
     'transition: border-color 0.2s, box-shadow 0.2s',
     'transition-property: color',
     'transition: color 0.2s allow-discrete',
+    'transition: 0.2s var(--space-1)',
   ])('allows %s', async (declaration) => {
     expect(await findings(VIEW, declaration)).toEqual([]);
   });

@@ -868,10 +868,12 @@ A convention nothing enforces is how the product got here. Six checks, the first
      - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
      - **`text-transform: uppercase`, and `font-variant: small-caps`**: a label is written in its own case.
      - **A side stripe**: a `border-left` or `border-right` (and the logical `border-inline-*`) wider than 1px; a side's `-width`, or a `border-width` of several values, holding a width other than 0, 1px or `thin`; a `-style` that draws one; and any `border-image`.
+       Stylelint does not read a width written as `var()` or `calc()` in a side's `-width` or in a `border-width`; review reads those.
        The colour and shadow rules already refuse the two other ways to draw one, a gradient with a hard stop and an inset `box-shadow`.
        A stripe built from two declarations, a thick border with the other sides zeroed or `transparent`, or a pseudo-element's bar is left to Impeccable and review.
      - **A box that moves on `:hover`**: `transform`, `translate`, `scale`, `rotate`, `margin*`, `top`, `left` and the like, since a control that shifts under the pointer is missed by a click.
      - **`transition: all`, or a `transition` with a time and no property name**: a transition names what it animates.
+       Stylelint does not see the missing name in a part that holds a `var()` or `calc()`, nor in a `transition-duration` on its own; review reads those.
      - **A class named for an eyebrow, a kicker, an overline or a pretitle**: a heading names its part alone.
    - A `rgb()`, `hsl()` or another colour function is refused in any property, with `color-no-hex` for a hex colour and `color-named` for a colour's name (`white`, `black`) in any property, a custom property or a `filter` included.
      `csstools/value-no-unknown-custom-properties` reads the tokens from `base.css`, `main.css` and `primitives.css`, and a property the sheet sets for itself, and refuses a `var(--x)` of any other name; a property a template sets inline, or another component declares, carries a disable that says where it is set.
