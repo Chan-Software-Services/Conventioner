@@ -137,13 +137,13 @@ jobs:
 
   # Every back-end lock against the advisories PyPI publishes (pip-audit, from its own lock), read as
   # locked: each pinned version with its hashes, resolving and installing nothing. Any known
-  # advisory fails the job, whose summary names each finding and the version that fixes it. Not a
-  # required check, so an advisory published overnight never holds an unrelated pull request: the
-  # red job on a push to dev, or on the nightly run on dev's tip, is the alert, so an advisory
-  # published on a day with no merge is seen that night. It reads no `suite` word, so a warm push
-  # and a nightly run whose commit has a map run it too. It waits for real-data-and-workflows, which
-  # ends in under a minute, so a pull request's run into dev keeps its first minute within the
-  # account's 20 jobs, with or without the wait
+  # advisory but the one the step ignores fails the job, whose summary names each finding and the
+  # version that fixes it. Not a required check, so an advisory published overnight never holds an
+  # unrelated pull request: the red job on a push to dev, or on the nightly run on dev's tip, is the
+  # alert, so an advisory published on a day with no merge is seen that night. It reads no `suite`
+  # word, so a warm push and a nightly run whose commit has a map run it too. It waits for
+  # real-data-and-workflows, which ends in under a minute, so a pull request's run into dev keeps
+  # its first minute within the account's 20 jobs, with or without the wait
   # (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards). A trial commit skips it, as it
   # skips test-map.
   python-advisories:
@@ -164,14 +164,19 @@ jobs:
       - run: pip install -r requirements-audit.txt
       # One lock a run: pip-audit refuses a package listed in two of the files it is given, and the
       # locks share their pins. --strict fails on a package it could not look up.
+      # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), a crash in Pillow's ImageMath divide and modulo, is
+      # ignored: no released Pillow fixes it, and Conventioner never uses ImageMath. Once a Pillow
+      # release carries the fix (python-pillow/Pillow PR 10641), move the pin with
+      # scripts/lock-backend-requirements.sh --upgrade-package pillow and remove the ignore in the
+      # same change.
       - name: No known advisory in a back-end lock
         run: |
           status=0
           for lock in requirements*.txt; do
             echo "::group::$lock"
             report="$RUNNER_TEMP/advisories.md"
-            if pip-audit --disable-pip --strict --progress-spinner off -r "$lock" -f markdown -o "$report"; then
-              echo "- \`$lock\`: no known advisory" >>"$GITHUB_STEP_SUMMARY"
+            if pip-audit --disable-pip --strict --progress-spinner off --ignore-vuln CVE-2026-137940 -r "$lock" -f markdown -o "$report"; then
+              echo "- \`$lock\`: no known advisory beyond CVE-2026-137940, which this job ignores" >>"$GITHUB_STEP_SUMMARY"
             elif [ -s "$report" ]; then
               status=1
               cat "$report"
