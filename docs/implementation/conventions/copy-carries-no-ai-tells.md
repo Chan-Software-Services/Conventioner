@@ -33,7 +33,7 @@ The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and a
 | "AI-powered", "magic" or "sparkle"                               | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
 | a Markdown heading hash or `**bold**`                            | Markdown is not rendered here: remove the "#" or "\*\*".                             |
 
-The exclamation tell reads a "!" only after a letter, a digit or a closing parenthesis, or at the start of a text, and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free; a doubled `!!` passes too, and review reads it.
+The exclamation tell reads a "!" only after a letter, a digit or a closing parenthesis, or at the start of a text with only whitespace before it (as after an interpolation, `{{ name }} !`), and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free; a doubled `!!` passes too, and review reads it.
 The emoji tell reads a Unicode pictograph (`Extended_Pictographic`), a character from U+2726 to U+274B, a regional indicator, two of which spell a flag, and the keycap mark U+20E3, and leaves the symbols `©`, `®` and `™` free.
 
 ## Where it applies
