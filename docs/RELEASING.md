@@ -508,7 +508,7 @@ Run it after `migrate_phase.py`: the two are disjoint by construction (one touch
 [`create_applications_collection.py`](../back-end/migrations/create_applications_collection.py) creates the applications collection and builds both its indexes: `market_id` (the lookup the D9 lock counts on) and the unique compound index on `(market_id, applicant_email, application_type)` that enforces one applicant per market.
 The uniqueness is the database's, not the application code's - the write that creates an application is an atomic upsert (`arrive` and `add` in `application_status.py`), and the unique index is what makes it safe under concurrency.
 A database that already holds duplicates cannot take the index; the migration detects them and names the conflicting documents rather than failing with a cryptic key-build error.
-`back-end/mongo-init.js` runs only against a new data volume, so a database deployed before the collection gets its `market_id` index from this script alone; the back end also builds the unique applicant index at every boot.
+`back-end/mongo-init.js` runs only against a new data volume and no boot builds the `market_id` index, so a database deployed before the collection gets it from this script or from `init_database.py`; the back end builds the unique applicant index at every boot.
 See `api.applications.ensure_application_indexes`.
 
 ### `migrate_user_emails.py`
@@ -686,8 +686,8 @@ A local stack's database takes one with `docker compose run --rm backend python 
 
 #### `migrate_publishing_to_market_days.py`
 
-Before [`migrate_publishing_to_market_days.py`](../back-end/migrations/migrate_publishing_to_market_days.py)'s release, publishing was `draft` to `archived`, so `archived` meant both a market just gone live and one that is over; publishing now lands in `market_days`, which alone serves check-in, so a market the old build published drops off the air without this.
-It tells published from abandoned by the assignment, the only evidence in the document: an archived market holding a computed assignment was published from the results screen and moves to `market_days`, and one with none was archived from `draft` and is left.
+Before [`migrate_publishing_to_market_days.py`](../back-end/migrations/migrate_publishing_to_market_days.py)'s release, publishing was `draft` to `archived`, so `archived` meant both a market just gone live and one that is over; a market now goes live by moving to `market_days`, which alone serves check-in, so a market the old build published drops off the air without this.
+It tells published from abandoned by the assignment alone: every archived market holding a stored seat moves to `market_days`, one archived since from `assignment`, `offers` or `market_days` included, and one with none is left.
 Run `migrate_phase.py` first, for a market with no phase at all.
 It takes `--dry-run`, and a market already in `market_days` is left alone.
 

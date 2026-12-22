@@ -40,7 +40,7 @@ A deal never counts what each reviewer has left open.
 
 **Every deal holds the market, so the turn has one writer at a time.**
 The invariant: while a deal keeps its hold, the turn counts the applications it went through since the reviewers last changed, so the next arrival goes to the next reviewer in turn, an application arriving is dealt once, and no reviewer is skipped, whatever order a change of reviewers and arrivals land in.
-A deal of arrivals whose hold ran out before it wrote the turn leaves the turn where it was, and logs it.
+A deal of arrivals whose hold another deal took before it wrote the turn leaves the turn where it was, and logs it.
 It holds by the lease rather than by conditions on each write, which four rounds of review each found one more order to break (the turn taken before the application was won, a change landing after the turn, an emptied team, a turn taken inside a change).
 A deal holds the market by a short lease on the team, which a deal that stopped half way lets run out, so the turn is only ever read and written by the deal holding the market.
 An arrival never waits for the market: **every move into open, an undo back into a follow-up and a follow-up's hand-on is marked as waiting for the deal, not only an arrival** (T277), in the same update that moves it, whether or not reviewers are chosen and whoever its reviewer is, and the deal holding the market, or the next one, deals it.
