@@ -194,6 +194,7 @@ The vendor's routes are under `/public/markets/<slug>/applicant-login/`, and the
 `SIGN_UP_PER_CALLER_DAY` is counted after the quarter's own limit ([usage limits](../modules/usage-limits.md)).
 
 Each of the organizer's sign-ins has its own three counts and each of its requests its own four, so one's use holds back no other.
+Organizers on a venue's shared address share a caller's count, so each of their per-caller counts is far above what a few of them mistyping or asking again reach.
 A connected app's request for consent has the one count, per caller, taken before its client document is fetched ([connected apps](../modules/connected-apps.md#the-authorization-request-and-its-consent)), and its exchange of a code or a refresh token has one per caller, taken before anything is read ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).
 
 **Every bounded route keeps one order** (`sign_in_limits.SecretBounds` for a sign-in, `_PASSWORD_SIGN_IN` and `_CODE_SIGN_IN` in `users.py`, and `sign_in_limits.MailBounds` for a request that mails).

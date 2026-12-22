@@ -75,8 +75,13 @@ A vendor's address joins a seat to its answers here and is never in the answer.
 **The cleaning is `public_answers.py`, pure, with a table of inputs for each value**:
 
 - `public_name`: trimmed, inner whitespace made one space, cut at 80 characters, and null when empty or when an email address stands anywhere in it;
+  its control and format characters are left out (a control, a zero-width space, a direction override; the joiner of an emoji stays), and an address written with spaces round its at sign, with a look-alike at sign or with a literal host in brackets reads as an email address too;
 - `public_website`: trimmed, a bare domain (letters, digits, dots and hyphens, a dot, a top-level label of 2 letters or more, an optional path) given `https://`, and kept only as an `http` or `https` address with a host and no user part, of at most 200 characters with no whitespace;
+  it holds no control or format character either, and no email address in its path, query or fragment, which the link would publish; a user part is refused since it is an address hidden in a link, and a password in one is worse;
 - `instagram_handle`: `@name`, `name`, or an `instagram.com/name` address with or without its scheme, `www.`, a trailing slash or a query, kept as `name` when it is 1 to 30 letters, digits, dots and underscores.
+  A handle has a letter or a digit among them, and a page of Instagram's own (`p`, `explore`, `reels` and the like) is none.
+
+Every search in it runs in time linear in the answer, since no limit holds a short text answer's length and the map is read by anyone.
 
 ## The image
 

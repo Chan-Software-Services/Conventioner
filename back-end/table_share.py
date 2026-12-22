@@ -1,19 +1,3 @@
-"""Who asked to share a table with whom, and whether each request can be met (E27).
-
-The one statement of the rule, read by the solver (``assignment/assignment.py``), which seats the
-pairs, and by the organizer's applications list (``api/applicants.py``), which says why a request
-pairs nobody. Two copies would drift, and the drift would show as the review screen calling a
-request fine that the solver then ignored. For the same reason addresses are compared here, in one
-spelling, rather than by each caller.
-
-The rule, decided in the November 2026 dry-run map, ticket 08:
-
-- A pair needs both applicants to exist, identified by email, and both to accept a half table:
-  half or either, never a whole table only.
-- One-way is enough: A naming B pairs them whether or not B named anyone.
-- A person's own request outranks a request about them: if A names B and B names C, B's stands.
-- An answer naming several addresses names the first that belongs to an applicant.
-"""
 from dataclasses import dataclass
 from enum import Enum
 from typing import AbstractSet, Dict, Iterable, List, Optional, Tuple
@@ -24,15 +8,9 @@ from utils.email_address import normalized_email
 
 @dataclass(frozen=True)
 class ShareRequest:
-    """One applicant's side of it: who they are, what table they want, and whom they named."""
-
     email: str
     table_choice: Optional[str]
-    # The addresses read out of their answer at the write (``essential_fields.partner_addresses``),
-    # in the order written; empty when it held none.
     partners: Tuple[str, ...] = ()
-    # False once rejected or withdrawn: the solver seats approved applicants only, so nobody is
-    # paired with them, and a request naming them must say so rather than look fine.
     taking_part: bool = True
 
     @property
@@ -46,14 +24,11 @@ class Reason(str, Enum):
     PARTNER_WANTS_FULL_TABLE = "partner_wants_full_table"
     PARTNER_NOT_ACCEPTED = "partner_not_accepted"
     PARTNER_ASKED_FOR_SOMEONE_ELSE = "partner_asked_for_someone_else"
-    # Not a failure: the request stands, and another applicant it named was not used.
     ANOTHER_NAMED_NOT_USED = "another_named_not_used"
 
 
 @dataclass(frozen=True)
 class Unpaired:
-    """Why a request pairs nobody, and the address it is about (none when it held no address)."""
-
     reason: Reason
     address: Optional[str] = None
 
@@ -65,31 +40,20 @@ class Unpaired:
 
 
 class _Market:
-    """Every request in one market, keyed by address in one spelling."""
-
     def __init__(self, requests: Iterable[ShareRequest]):
         self.by_address = {normalized_email(request.email): request for request in requests}
 
     def chosen(self, request: ShareRequest) -> Optional[str]:
-        """The address their answer is taken to name: the first that belongs to an applicant, or
-        failing that the first written, so a notice can say whom nobody applied as."""
         written = [normalized_email(address) for address in request.partners if normalized_email(address)]
         return next((a for a in written if a in self.by_address), written[0] if written else None)
 
     def named(self, request: ShareRequest) -> Optional[ShareRequest]:
-        """Whom this applicant named, when the two of them could share a table at all."""
         partner = self.by_address.get(self.chosen(request) or "")
         if request.wants_whole_table or partner is None or partner is request:
             return None
         return None if partner.wants_whole_table or not partner.taking_part else partner
 
     def in_force(self) -> Dict[str, ShareRequest]:
-        """Every request that stands: one stands when the person it names has no request of their
-        own that stands, or named the asker back.
-
-        So in A -> B -> C -> D, C's stands, B's gives way to it, and A's stands again. A ring with no
-        such end (A -> B -> C -> A) is broken at its first address, so it still seats a pair.
-        """
         stands: Dict[int, bool] = {}
         for request in self.by_address.values():
             self._resolve(request, stands)
@@ -114,7 +78,6 @@ class _Market:
                 ring = path[position[id(request)]:]
                 first = min(range(len(ring)), key=lambda i: normalized_email(ring[i].email))
                 for step in range(len(ring)):
-                    # Every other request stands, and in a ring of odd length the last one cannot.
                     stands[id(ring[(first + step) % len(ring)])] = (
                         step % 2 == 0 and not (len(ring) % 2 and step == len(ring) - 1)
                     )
@@ -128,19 +91,12 @@ class _Market:
 
 
 def requests_in_force(requests: Iterable[ShareRequest]) -> Dict[str, str]:
-    """Every request that stands, as ``asker email -> named email``, in the callers' spelling."""
     return {asker: named.email for asker, named in _Market(requests).in_force().items()}
 
 
 def why_unpaired(
     requests: Iterable[ShareRequest], answered: AbstractSet[str],
 ) -> Dict[str, Optional[Unpaired]]:
-    """Why each applicant's request pairs nobody, or None when it stands or they asked nobody; and,
-    for a request that stands, another applicant it named and did not use.
-
-    ``answered`` holds the addresses of everyone who answered the question at all, which is what
-    tells an answer with no address in it from a question left blank.
-    """
     market = _Market(requests)
     in_force = market.in_force()
     asked = {normalized_email(email) for email in answered}

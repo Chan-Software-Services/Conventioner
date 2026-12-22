@@ -15,6 +15,7 @@ describes:
   - back-end/migrations/migrate_user_emails.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
   - back-end/payments.py#ensure_payment_indexes
+  - back-end/reset_database.py
 sources:
   - E32/F03/S03
   - decision/2026-10-20
@@ -140,9 +141,13 @@ With neither `MONGODB_URI` nor `MONGODB_HOST` set, or with them naming the prima
 
 - "Conventioner Test - Online Applications" takes applications on its page.
   "Conventioner Test - Google Form" imports its vendors.
-  Both are left open, with dates a year out and no applicant.
-- It prints each market's phase and path, which is under `https://conventioner.io`.
-  Running it again changes nothing that exists, and finishes a market a failed run left in draft.
+  The first is left open for applications and the second a draft ready for its first import, which takes it into Review.
+  Both have no applicant, and dates a year out, so the open one takes applications long after it is seeded.
+  Each has its review setup decided, with nothing leading the review card and no automatic rejection.
+- It prints each market's phase and path, which is under `https://conventioner.io`; a path, since the script cannot know which site the database it was given serves.
+  Running it again makes no second market and leaves one past draft as it is.
+  A market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, has its plan, questions and review setup written again, over what its owner changed there.
+  The plan and questions are written from the revision the run read, so a save made while it runs is not overwritten: the write is refused instead.
   It refuses, naming it, a test organization owned by another account or a market address held outside it.
 - `front-end/e2e/seed-test-markets.spec.ts` runs it twice from an empty start in the back-end container, visits both markets as a stranger, and applies to the online one as a vendor.
 - Apply or import with made-up details only, and an address you own for a sign-in code.
@@ -519,7 +524,8 @@ Never delete such a document by hand: its records would stay behind, with nothin
 
 ### Scripts never to run against production
 
-- `reset_database.py` empties every collection. It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident.
+- [`reset_database.py`](../back-end/reset_database.py) empties the collections and GridFS buckets it lists (`APP_COLLECTIONS`, `GRIDFS_BUCKETS`). It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident: a hosted database is emptied, if ever, by hand in Atlas, not by a script typed in a hurry.
+  It leaves `schema_migrations`, whose markers are [a boot requirement](#when-the-back-end-refuses-to-boot), and reports a collection it does not list rather than deleting it, since a collection nobody remembered is the one worth looking at.
 - `migrations/cleanup_unverified_users.py` deletes every unverified account (use `--dry-run` first, or `--email` for one).
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 
