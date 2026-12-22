@@ -202,7 +202,7 @@ export const sentenceCase: Rule.RuleModule = {
 
 const DECORATIVE_ICON = /^icon(?:sparkles?|magic|magicwand|wand|ai)$/i;
 const ICON_MESSAGE =
-  "No sparkle, magic or wand icon: the app's icons draw an action or a state, never a feeling. See docs/implementation/conventions/copy-carries-no-ai-tells.md.";
+  "No sparkle, magic, wand or AI icon: the app's icons draw an action or a state, never a feeling. See docs/implementation/conventions/copy-carries-no-ai-tells.md.";
 
 function iconName(path: string): string {
   return basename(path.replace(/\\/g, '/')).replace(/\.(?:vue|ts|tsx|js|mjs)$/, '');
@@ -214,7 +214,7 @@ export const noDecorativeIcon: Rule.RuleModule = {
     schema: [],
     messages: { icon: ICON_MESSAGE },
     docs: {
-      description: 'Refuse a sparkle, magic or wand icon.',
+      description: 'Refuse a sparkle, magic, wand or AI icon.',
     },
   },
   create(context) {
