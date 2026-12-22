@@ -115,7 +115,7 @@ export const TELLS: Tell[] = [
     message: 'Say what happened in a plain past tense ("Email verified."), without "successfully".',
   },
   {
-    pattern: /(?<=^|[\p{L}\p{N})])!(?=[\s"'\u201D\u2019]|$)/u,
+    pattern: /(?<=^\s*|[\p{L}\p{N})])!(?=[\s"'\u201D\u2019]|$)/u,
     message: 'No exclamation mark in copy: say it plainly and end with a full stop.',
   },
   {

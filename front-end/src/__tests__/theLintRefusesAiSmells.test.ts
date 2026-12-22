@@ -35,6 +35,7 @@ describe('each copy tell is refused in a template, and its clean twin passes', (
     ['three full stops', 'Saving...', /ellipsis/, 'Saving…'],
     ['"successfully"', 'Saved successfully', /successfully/, 'Saved'],
     ['an exclamation mark', 'Welcome back!', /exclamation/, 'Welcome back.'],
+    ['an exclamation mark after a space', '{{ name }} !', /exclamation/, '{{ name }}.'],
     ['an emoji', 'Done 🚀', /emoji/, 'Done'],
     ['an arrow after the words', 'Open the market &rarr;', /arrow/, 'Open the market'],
     ['a hype word', 'A seamless setup', /hype word/, 'A setup in three steps'],
