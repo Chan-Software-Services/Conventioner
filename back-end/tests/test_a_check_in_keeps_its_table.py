@@ -1,19 +1,3 @@
-"""A check-in records the table it was made at, and the roster says where each vendor stands (T318).
-
-A check-in said only that a vendor came on a date, not where. So a vendor checked in and then freed
-vanished from the roster while their record stayed, and when seated again elsewhere they read as
-"checked in" at a table they never reached, with the old time (T277 report section 4.9). Now the
-record keeps its table, and the roster serves each row a state: ``expected``, ``here``,
-``here_elsewhere`` (here, at another table than the one they now hold) or ``here_without_seat``
-(here, with no table on that day).
-
-A check-in or its undo also holds the market's phase: it reads the phase, writes, and reads it
-again, and takes its write back if the market left its days in between, so neither lands on a
-market archived a moment before (ADR 0024's race across two collections). And the organizer's door
-refuses a date that has not begun anywhere on Earth, while still taking a past day.
-
-Each is sent through the Flask client, as the screen sends it.
-"""
 from datetime import datetime, timedelta, timezone
 
 
@@ -37,7 +21,6 @@ BEN = "ben@example.com"
 
 
 def on_its_days(world, *emails, setup=SETUP_OBJECT):
-    """The market in its days, with ``emails`` seated at Hall A 1, Hall A 2, ... on ``DATE``."""
     world.market(MarketPhase.MARKET_DAYS, setupObject=setup, assignmentObject=_seated(*emails))
     world.patch(PlacementsApi, "has_applied", lambda _market_id, _address: True)
 
@@ -69,10 +52,8 @@ class TestTheCheckInKeepsItsTable:
         assert check_in(client).status_code == 200
         arrived = row_of(client)["checkedInAt"]
 
-        # Asked first, and confirmed, as the placement dialog does for a vendor who is here.
         freed = client.delete(PLACEMENTS, json={"email": VENDOR, "date": DATE, "whileHere": True})
         assert freed.status_code == 200, freed.get_json()
-        # Still listed: their arrival is not hidden once they hold no table.
         row = row_of(client)
         assert (row["state"], row["tableCode"], row["checkedInTableCode"]) == (
             "here_without_seat", None, "Hall A 1")
@@ -81,7 +62,6 @@ class TestTheCheckInKeepsItsTable:
         placed = client.put(PLACEMENTS, json=placement(email=VENDOR, table_code="Hall A 2"))
         assert placed.status_code == 200, placed.get_json()
         row = row_of(client)
-        # Checked in at the table they reached, not the one they hold now.
         assert (row["state"], row["tableCode"], row["checkedInTableCode"]) == (
             "here_elsewhere", "Hall A 2", "Hall A 1")
 
@@ -181,13 +161,10 @@ class TestTheRosterSaysWhereEachVendorStands:
             {"date": DATE, "expected": 1, "checkedIn": 0}]
 
 
-#: Every way the door writes a check-in or takes one away.
 DOOR_WRITES = ("update_one", "find_one_and_update", "delete_one", "find_one_and_delete")
 
 
 def archive_at_the_write(world):
-    """The market is archived the moment the door writes: after its read of the phase, before its
-    write lands."""
     for name in DOOR_WRITES:
         if hasattr(world.attendance, name):
             world.patch(world.attendance, name, _archiving_first(world, getattr(world.attendance, name)))

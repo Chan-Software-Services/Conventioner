@@ -1,8 +1,3 @@
-"""A request body sets only the fields its handler names, of the types it names.
-
-Each write here takes the fields it is for, each of its type, and ignores any other key; a body
-that is not a JSON object is refused with a 400 before any value is read from it.
-"""
 import json
 import os
 import sys
@@ -42,7 +37,6 @@ NOT_OBJECTS = [
 
 
 def send_json(client, method, path, body):
-    """Send ``body`` as JSON text, so a ``None`` arrives as a literal ``null`` and not as no body."""
     return getattr(client, method)(path, data=json.dumps(body), content_type="application/json")
 
 
@@ -105,7 +99,6 @@ class TestANewAccount:
     def test_every_account_is_made_through_the_sign_up_that_asks_for_a_captcha(
         self, client, users,
     ):
-        # The removed route's path, spelled in two so a search for it finds only the records.
         response = client.post("/register" + "-user", json={
             "email": FIXTURE_EMAIL, "password": FIXTURE_PASSWORD,
         })
@@ -140,7 +133,6 @@ class TestANewAccount:
         )
 
         assert response.status_code == 200
-        # The account's copy of its organizations is read by nothing, the sign-in included (T583).
         assert set(response.get_json()["user_data"]) == {"id", "email"}
 
     @pytest.mark.parametrize("body", NOT_OBJECTS)
@@ -152,7 +144,6 @@ class TestANewAccount:
 
 
 def sets(organizations):
-    """Each ``$set`` written to the organization, in order."""
     return [update["$set"] for _query, update in organizations.writes]
 
 
@@ -314,7 +305,6 @@ class TestAFloorplanTemplate:
         response = send_json(signed_in, method, path, body)
 
         assert response.status_code == 400
-        # A literal null is no body, as json_object reads it.
         assert response.get_json() == {"error": NO_DATA_PROVIDED if body is None else NOT_AN_OBJECT}
         assert len(templates.docs) == 1
         assert templates.sets == []

@@ -1,9 +1,3 @@
-"""The applicant side's concurrency guarantees, each run on a real server with real threads.
-
-Every guarantee here rests on the server: a unique index, or a write conditional on what it read.
-The hermetic suite proves each one's logic through fakes; these run the losing branch, the one
-each guarantee exists for, where it lives.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -32,7 +26,6 @@ def _application(market_id: str, email: str = APPLICANT, **fields) -> Applicatio
 
 
 def _arrive(market_id: str, **kind) -> Application:
-    """An applicant's first save, as it stores their application."""
     return ReviewState.arrive(market_id, APPLICANT, ApplicationOrigin.APPLIED, None,
                               ReviewState.Arrival(APPLICANT, "apply"), **kind)
 
@@ -44,8 +37,6 @@ def _reviewer(n: int) -> MarketPerson:
 class TestOneApplicantIsOneApplication:
     def test_twenty_creates_at_once_leave_one_application_and_answer_it_to_every_one(
             self, boot_indexes, applications, race):
-        """The create is an upsert on a public endpoint: twenty requests for one new address at
-        once all read nothing, and only the unique identity index stops the second document."""
         harness.warm(applications, 20)
         answered = race(20, lambda _i: _arrive("market-race"))
 
@@ -55,8 +46,6 @@ class TestOneApplicantIsOneApplication:
         assert {a.id for a in answered} == {stored[0]["id"]}
 
     def test_a_waitlist_application_beside_it_is_its_own(self, boot_indexes, applications, race):
-        """The identity is (market, address, type), so the same racing creates of a main and a
-        waitlist application leave one of each."""
         def create(i):
             kind = ApplicationType.MAIN if i % 2 else ApplicationType.WAITLIST
             return _arrive("market-race", application_type=kind)
@@ -70,7 +59,6 @@ class TestOneApplicantIsOneApplication:
         assert {a.id for a in answered} == {doc["id"] for doc in stored}
 
 
-#: An applicant's answers ``COMPLETE_PLAN``'s form takes, and a shop of the form's own.
 ANSWERS = {
     "essential_full_name": "Fixture Racer", "essential_available_dates": ["2099-08-01"],
     "essential_max_dates": 1, "essential_tier_preference": {"2099-08-01": ["Gold"]},
@@ -80,11 +68,6 @@ ANSWERS = {
 
 
 class TestAVerdictLandingInsideAnApplicantsSave:
-    """The applicant's save holds the application as it read it (decision 9.1 of T277): a verdict
-    landing between its read and its write makes the write match nothing on the server, and the
-    save is written again on what is stored then, so the changed answers send that verdict back to
-    open."""
-
     @pytest.fixture
     def applied(self, boot_indexes, signed_in, market_in, monkeypatch):
         import api.applicants as ApplicantsApi
@@ -183,10 +166,6 @@ class TestTwoReviewersAreHandedDifferentCards:
 
 
 class TestASignInCodeIsTriedAtMostFiveTimesAndSignsInOnce:
-    """Tries go through ``POST /public/markets/<slug>/applicant-login/verify-code``, each thread on a
-    client of its own. A code allows ``MAX_CODE_ATTEMPTS`` tries, every one counted by one atomic
-    ``$inc`` held on "tries left", and a right try signs in only by a write held on "not yet used"."""
-
     @pytest.fixture
     def code_sent(self, boot_indexes, signed_in, market_in):
         signed_in("organizer@example.com")
@@ -217,16 +196,12 @@ class TestASignInCodeIsTriedAtMostFiveTimesAndSignsInOnce:
             {"market_id": market["id"], "email": APPLICANT})
 
     def test_five_right_tries_at_once_sign_in_exactly_once(self, code_sent, race):
-        """The one right code, sent from five tabs at once: one signs in, and the code is then
-        used, so the other four are told so."""
         answered = self._tries(code_sent, [RIGHT_CODE] * 5, race)
 
         assert sorted(answered) == ["signed in"] + ["spent"] * 4
         assert self._challenge(code_sent)["consumed"] is True
 
     def test_ten_wrong_tries_at_once_count_exactly_five_and_spend_the_code(self, code_sent, race):
-        """However many tries arrive together, no more than five are counted: the fifth spends the
-        code, and the rest find no tries left."""
         answered = self._tries(code_sent, [WRONG_CODE] * 10, race)
 
         assert sorted(answered) == ["retry"] * 4 + ["spent"] * 6
@@ -236,9 +211,6 @@ class TestASignInCodeIsTriedAtMostFiveTimesAndSignsInOnce:
 
     def test_a_right_try_among_three_wrong_ones_signs_in_and_every_wrong_try_counted_is_kept(
             self, code_sent, race):
-        """Within the five tries, the right one always signs in. A wrong try counted before it is
-        answered "try again" and kept in the count; one arriving after it finds the code used and
-        is not counted. No count is lost between them."""
         answered = self._tries(code_sent, [RIGHT_CODE] + [WRONG_CODE] * 3, race)
 
         assert answered[0] == "signed in"
@@ -249,11 +221,6 @@ class TestASignInCodeIsTriedAtMostFiveTimesAndSignsInOnce:
 
     def test_a_right_try_among_nine_wrong_ones_never_signs_in_twice_or_counts_past_five(
             self, code_sent, race):
-        """Ten tries at once, one of them right. Whether the right one is among the five counted,
-        and whether it lands before a fifth wrong try spends the code, is the race's to decide; what
-        holds either way is at most one sign-in, at most five tries counted, and a spent code. With
-        no sign-in, five tries were counted: the right one was never counted, or it was and lost to
-        the fifth wrong one, so a count that stopped early fails here."""
         answered = self._tries(code_sent, [RIGHT_CODE] + [WRONG_CODE] * 9, race)
 
         assert answered.count("signed in") <= 1
@@ -268,11 +235,9 @@ class TestASignInCodeIsTriedAtMostFiveTimesAndSignsInOnce:
 
 class TestTheRateLimitCountsEveryAttempt:
     def test_twenty_attempts_at_once_count_twenty(self, sign_in_attempts, race):
-        """The counter is one ``$inc`` upsert; twenty at once on a new window make one document
-        counting twenty, and exactly the limit's five are let through."""
         limit = sign_in_limits.REQUEST_CODE_PER_CALLER_AND_ADDRESS
         harness.warm(sign_in_attempts, 20)
-        now = datetime.now(timezone.utc)  # one window for every thread
+        now = datetime.now(timezone.utc)
 
         answered = race(20, lambda _i: sign_in_limits.count_attempt(limit, APPLICANT, now=now))
 

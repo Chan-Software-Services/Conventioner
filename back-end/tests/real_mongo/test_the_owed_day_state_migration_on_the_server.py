@@ -1,7 +1,3 @@
-"""``migrations/migrate_owed_day_state.py`` on the server, run as an operator runs it: on the
-configured database, through writes held on the record as read, whose conditions on absent and null
-fields and on whole sub-documents the hermetic fakes only model.
-"""
 import copy
 
 import history as History
@@ -24,7 +20,6 @@ AMOUNT = HandAmount(2000, ADMIN, AT)
 
 
 def store_market(markets, market_id, **fields):
-    """A priced market in market days, Ana holding a Gold table on Saturday and none on Sunday."""
     row = {"email": ANA, "date": SAT, "tableCode": "North Wing 1", "tableChoice": "Full Table",
            "section": "North Wing", "tier": "Gold", "location": "Main Hall", "handPlaced": True}
     markets.insert_one(stored_market(
@@ -47,7 +42,6 @@ def test_every_record_is_given_its_state_and_a_second_run_changes_nothing(real_d
     waived = {"cents": 0, "by": EDITOR, "at": AT, "by_free": True, "replaced": by_hand}
     held_amount = plant(owed, "m1", SAT, set_by_hand=by_hand)
     freed_waived = plant(owed, "m1", SUN, freed=FREED, set_by_hand=waived)
-    # A record cleared by the release before: both fields null.
     cleared = plant(owed, "deleting", SAT, freed=None, set_by_hand=None)
     hidden = plant(owed, "deleting", SUN, set_by_hand=by_hand)
     before = list(owed.find({}))
@@ -63,7 +57,6 @@ def test_every_record_is_given_its_state_and_a_second_run_changes_nothing(real_d
     stored = owed.find_one({"_id": freed_waived})
     assert (stored["state"], stored["revision"]) == (waived_state.to_stored(), 1)
     assert Payments.state_of(stored) == waived_state
-    # The market being deleted is left whole.
     assert owed.find_one({"_id": cleared}) is not None
     assert "state" not in owed.find_one({"_id": hidden})
     after_first = list(owed.find({}))
@@ -88,8 +81,6 @@ def test_a_hidden_amount_and_a_cleared_record_are_removed_on_the_server(real_db)
 
 
 def test_a_write_holds_the_record_as_read(real_db):
-    """Each field held as read, absent, null or a whole sub-document: a change to any of them
-    since refuses the write."""
     owed = real_db["amounts_owed"]
     state = Freed(SEAT, AMOUNT)
     record_id = plant(owed, "m1", SUN, freed=None, set_by_hand={"cents": 2000, "by": ADMIN,

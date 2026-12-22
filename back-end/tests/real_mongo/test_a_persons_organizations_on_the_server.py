@@ -1,6 +1,3 @@
-"""``organization_people.of_person`` on a real server (T283, T583): it finds an organization by the
-person's key in its people map alone, never by a stale list, and the boot's ``people.$**`` wildcard
-index serves it."""
 import copy
 
 import organization_people as OrganizationPeople
@@ -8,7 +5,6 @@ from test_a_persons_organizations_in_either_shape import ORGANIZATIONS, PERSON, 
 
 
 def _stages(plan: dict) -> list:
-    """Every stage name in a winning plan, depth first."""
     found = [plan.get("stage")]
     for key in ("inputStage", "inputStages"):
         children = plan.get(key)

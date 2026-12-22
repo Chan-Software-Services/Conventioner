@@ -1,9 +1,3 @@
-"""A write judged on the market as read is refused when the market moved before it landed.
-
-Each test lands a second change between the request's read and its write (``interleave``), the
-change made through its own module function, and asserts what a person and a later reader see:
-the 409 and its one sentence, the stored market as the other change left it, and no history entry.
-"""
 import pytest
 
 from datatypes import MarketPhase
@@ -14,7 +8,6 @@ CHANGED = {"error": MARKET_CHANGED, "code": "market_changed"}
 
 
 def _move(market, to_phase):
-    """Move ``market`` (the document as stored) to ``to_phase`` through the one phase writer."""
     import api.markets as MarketsApi
 
     return lambda: MarketsApi.apply_phase_transition(market, to_phase.value)
@@ -41,7 +34,6 @@ class TestARenameJudgedOnADraft:
         assert response.get_json() == CHANGED
         stored = _stored(real_db, market)
         assert stored["phase"] == MarketPhase.APPLICATIONS.value
-        # The public address handed out when applications opened has not moved.
         assert (stored["name"], stored["slug"]) == (market["name"], market["slug"])
         assert _history(market_records, market) == []
 
@@ -86,8 +78,6 @@ class TestAHighlightsSaveJudgedOnALiveMarket:
 
 
 class TestAWriteThatMeetsTheMarketAsItReadIt:
-    """The same three, with nothing in between, land as they always did."""
-
     def test_a_rename_of_a_draft_lands(self, signed_in, market_in, real_db, market_records):
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT)

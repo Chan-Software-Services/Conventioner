@@ -7,13 +7,11 @@ import pytest
 from conftest import COMPLETE_PLAN, IMPORT_TIME_STAND_INS, STUBBED_MODULES, stored_market
 from real_mongo import harness
 
-#: The password every account ``signed_in`` makes is given; an account is a fixture address's.
 FIXTURE_PASSWORD = "fixture-password-1"
 
 
 @pytest.fixture(scope="session")
 def real_mongo_client():
-    """One client for the session, on the server the environment names, closed at its end."""
     if STUBBED_MODULES:
         pytest.skip("requires the real backend dependencies; running on stubs for "
                     + ", ".join(sorted(STUBBED_MODULES)))
@@ -31,8 +29,6 @@ def real_mongo_client():
 
 @pytest.fixture
 def real_db(real_mongo_client, monkeypatch):
-    """A database of this test's own, ``real_mongo_`` and 12 hex characters, every back-end handle
-    bound to it, dropped at teardown whether the test passed or failed."""
     with harness.fresh_database(real_mongo_client) as db:
         harness.bind_handles(db, monkeypatch, IMPORT_TIME_STAND_INS)
         yield db
@@ -40,7 +36,6 @@ def real_db(real_mongo_client, monkeypatch):
 
 @pytest.fixture
 def applications(real_db):
-    """The real applications collection, in place of the suite-wide fake."""
     import api.applications as ApplicationsApi
 
     return ApplicationsApi.applications_collection
@@ -48,8 +43,6 @@ def applications(real_db):
 
 @pytest.fixture
 def market_records(real_db):
-    """The real collections of a market's other records, in place of the suite-wide fakes: the
-    handles the modules hold, bound to this test's database."""
     import api.applicant_auth as ApplicantAuth
     import api.attendance as AttendanceApi
     import approval_links as ApprovalLinks
@@ -75,7 +68,6 @@ def market_records(real_db):
 
 @pytest.fixture
 def sign_in_attempts(real_db):
-    """The real sign-in rate limit counters, in place of the suite-wide fake."""
     import sign_in_limits
 
     return sign_in_limits.attempts_collection
@@ -90,7 +82,6 @@ def quota_reservations(real_db):
 
 @pytest.fixture
 def organizer_sessions(real_db):
-    """The real organizers' sign-ins, in place of the suite-wide fake."""
     import organizer_sessions as OrganizerSessions
 
     return OrganizerSessions.sessions_collection
@@ -119,22 +110,17 @@ def connected_app_requests(real_db):
 
 @pytest.fixture
 def human_check():
-    """No stand-in for the human check, in place of the suite-wide one."""
     return None
 
 
 @pytest.fixture
 def boot_indexes(real_db, monkeypatch):
-    """Every index the boot builds, built on this test's database by the boot's own functions."""
     harness.build_boot_indexes(monkeypatch)
     return real_db
 
 
 @pytest.fixture
 def signed_in(real_db):
-    """``signed_in(email)``: a Flask test client signed in through ``POST /login`` as a verified
-    account ``create_account`` makes for ``email``. The client carries ``account_id`` and
-    ``email``; the first account signed in owns what ``market_in`` makes."""
     import app as app_module
     import api.users as UsersApi
     from create_account import create_account
@@ -156,8 +142,6 @@ def signed_in(real_db):
 
 @pytest.fixture
 def market_in(real_db, signed_in):
-    """``market_in(phase, **overrides)``: a market stored in ``phase`` with ``COMPLETE_PLAN``, owned
-    by the first account ``signed_in`` made, with a fresh id and name; returns the document."""
     from market_documents import MARKETS_COLLECTION
 
     def make(phase, **overrides):
@@ -180,9 +164,6 @@ def market_in(real_db, signed_in):
 
 @pytest.fixture
 def allocated(real_db):
-    """``allocated(market, rows, revision=1)``: store ``rows`` on the stored ``market`` as one table
-    allocation left them (T316): state ``run``, made from the market's inputs as they stand, so
-    Publish results reads it as current; returns the assignment object stored."""
     from conftest import made_from_now, stored_assignment
     from market_documents import MARKETS_COLLECTION
 
@@ -200,12 +181,9 @@ def allocated(real_db):
 
 @pytest.fixture
 def interleave(monkeypatch):
-    """``interleave(target, then)``: ``then()`` lands once, right after ``target``'s first call
-    returns (``harness.interleave``)."""
     return lambda target, then: harness.interleave(monkeypatch, target, then)
 
 
 @pytest.fixture
 def race():
-    """``race(n, fn)``: ``fn(i)`` on ``n`` threads released together (``harness.race``)."""
     return harness.race

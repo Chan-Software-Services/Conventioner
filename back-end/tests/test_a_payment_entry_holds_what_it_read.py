@@ -1,14 +1,3 @@
-"""A payment entry's edit and removal land only on the entry as the server read it (T335).
-
-Each reads the entry, judges it standing, and writes. A write that lands on whatever is stored by
-then blurs what the entry's own history (``changes``) says it read before, when two Admins edit
-one entry at once, and an edit could land on an entry removed a moment earlier. Each write now
-holds the entry as read: standing, with the same number of ``changes``; otherwise it is refused
-with a 409 saying the entry changed or was removed, carrying the account as it stands, which the
-dialog shows behind its refusal, and no history entry is recorded for it.
-
-The other write is landed between the request's read and its write, through the routes.
-"""
 import pytest
 
 from conftest import skip_without_real_dependencies
@@ -60,7 +49,6 @@ def adjustments(stores):  # noqa: F811
     return [entry for entry in stores.history.documents if entry["action"] == "adjust-paid"]
 
 
-#: The four meetings: the request's write, and the other Admin's that lands under it.
 MEETINGS = {
     "an edit meeting an edit": (
         lambda client, entry_id: client.put(entry_path(entry_id), json=EDITED),
@@ -84,7 +72,6 @@ class TestAWriteMeetingAnotherIsRefused:
             self, client, stores, monkeypatch, meeting, kind):  # noqa: F811
         send, other, sentence = MEETINGS[meeting]
         entry = recorded(kind)
-        # The request reads the entry, then the other Admin's write lands, then the request writes.
         harness.interleave(monkeypatch, "payments.payment", lambda: other(entry["id"]))
         before = len(adjustments(stores))
 
@@ -94,7 +81,6 @@ class TestAWriteMeetingAnotherIsRefused:
         body = answered.get_json()
         assert body["error"] == sentence.format(kind=kind)
         assert body["account"] == PaymentsApi.vendor_account(MARKET, ANA, ADMIN)
-        # Only the other Admin's write is in the history, and in the entry's own.
         assert len(adjustments(stores)) == before + 1
         [stored] = stores.payments.documents
         assert [(change["by"], change["what"]) for change in stored["changes"]] == [
@@ -115,10 +101,6 @@ class TestAWriteMeetingAnotherIsRefused:
 
 
 class TestAnEntryRemovedBeforeTheRequestIsRefusedAsRemoved:
-    """The commoner timing: the other Admin removed the entry before this request read it, while the
-    dialog still showed it standing. The request is told it was removed, with the account showing
-    it struck, as when the removal lands between the request's read and its write."""
-
     @pytest.mark.parametrize("kind", [Payments.PAYMENT, Payments.REFUND])
     @pytest.mark.parametrize("send, sentence", [
         (lambda client, entry_id: client.put(entry_path(entry_id), json=EDITED),
@@ -167,7 +149,6 @@ class TestAWriteMeetingNothingLands:
             (History.PAYMENT_REMOVED, 2500)]
 
     def test_the_history_records_the_entry_the_write_held(self, admin, stores):  # noqa: F811
-        """The history's before and the entry's own are the one read the write held."""
         entry = recorded(Payments.PAYMENT)
 
         edit(entry["id"])
@@ -180,8 +161,6 @@ class TestAWriteMeetingNothingLands:
 
 
 class TestTheHeldFilter:
-    """The write's filter, read on its own: the entry standing, with the changes it read."""
-
     @pytest.mark.parametrize("changes, held", [
         (None, {"$or": [{"changes": {"$exists": False}}, {"changes": {"$size": 0}}]}),
         ([], {"$or": [{"changes": {"$exists": False}}, {"changes": {"$size": 0}}]}),

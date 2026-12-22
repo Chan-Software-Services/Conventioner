@@ -1,12 +1,3 @@
-"""What a layout stores that the day map draws (T422): a no-table zone's turn, and whether the
-layout follows the plan.
-
-A zone is turned ``rotation`` degrees clockwise about its centre, stored 0 to 360 (D16), and a turn
-that is not a finite number is refused with the floorplan's bounds sentence. ``followsPlan`` is the
-server's: false on a layout started in Draft, and kept on every later save whatever a body sends
-(ticket 03 starts one after Draft, true). Every save goes through the Flask client as the layout
-page sends it.
-"""
 import copy
 
 import pytest
@@ -35,7 +26,6 @@ def _save(client, market, floorplan, revision):
 
 @pytest.fixture
 def started(client, market):
-    """Upper Hall's layout started in Draft, calibrated 30 m across; answers it as stored."""
     market.doc["setupObject"] = _plan()
     image = GridfsService.upload_image(b"\x89PNG upper hall", "upper.png", MARKET_ID)
     response = _save(client, market, {

@@ -1,8 +1,3 @@
-"""``migrations/history_follows_location_swap.py`` on the server, run as an operator runs it after
-the swap: on the configured database, its read of the ``history`` collection and its write of each
-line, a dotted key set inside the line's subject and held to the name the line was read under. The
-hermetic fakes only model those conditions.
-"""
 import copy
 
 import pytest

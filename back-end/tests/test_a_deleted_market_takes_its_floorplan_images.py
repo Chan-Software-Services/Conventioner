@@ -1,9 +1,3 @@
-"""A deleted market takes its floorplan images (bug 47's last record kind).
-
-Each image a market's floorplan uploads is stored in GridFS with ``metadata.marketId`` naming the
-market, and nothing outside the market points at it (a template holds no image id), so an image
-left behind when its market goes is a file nobody can reach any more.
-"""
 from types import SimpleNamespace
 
 import market_deletion

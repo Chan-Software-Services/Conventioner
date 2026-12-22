@@ -1,15 +1,3 @@
-"""A payment is recorded once per press of Record, however often it is pressed (T270).
-
-An organizer on a slow network presses Record payment, the answer never arrives, and they press it
-again: each press was a new entry, so the vendor read as paid twice. The dialog now sends a key it
-made when it opened, the same on every press of that opening, and a repeat of the key records
-nothing new: the entry first recorded with it answers. A repeat that differs from that entry is
-refused with a sentence saying so, and the account as it stands, so the dialog shows the entry
-behind it. Two openings of the dialog make two keys and still record two payments.
-
-That the database itself refuses a second entry with the key is the E2E spec's, on the stack's real
-MongoDB (``one-record-for-a-vendors-day.spec.ts``); here the fake raises the refusal it would.
-"""
 import logging
 
 import pytest
@@ -113,9 +101,6 @@ class TestARepeatOfTheKey:
 
 
 class TestTwoPressesAtOnce:
-    """Both look the key up and find nothing; the second insert is refused by the unique index,
-    and it answers as a repeat does."""
-
     @staticmethod
     def _the_other_lands_first(monkeypatch, stores, other):  # noqa: F811
         the_insert = stores.payments.insert_one
@@ -236,9 +221,6 @@ class TestTheIndex:
         assert ANA not in caplog.text
 
     def test_a_refusal_counts_no_entry_recorded_without_a_key(self, monkeypatch):
-        """Every entry recorded before the key existed has none, and the index does not cover
-        it: two of one market are not two presses, so the refusal must not tell an operator to
-        delete one of them."""
         before = [{"_id": "pay-1", "market_id": MARKET, "vendor_email": ANA},
                   {"_id": "pay-2", "market_id": MARKET, "vendor_email": ANA}]
         monkeypatch.setattr(Payments, "payments_collection",

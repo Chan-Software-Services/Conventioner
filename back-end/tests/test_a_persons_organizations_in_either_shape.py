@@ -1,8 +1,3 @@
-"""The organizations a person is in are found by one filter, ``organization_people.of_person``, by
-their key in its people map alone (T283, ADR 0025, T583): never by the old ``owner``, ``admins`` or
-``members`` lists a stored organization may still carry until the migration removes them. Nothing
-else spells that query.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +22,6 @@ ORGANIZATIONS = (
     organization("their-admin", {OWNER.id: "owner", PERSON.id: "admin"}),
     organization("their-member", {OWNER.id: "owner", PERSON.id: "member"}),
     organization("their-own", {PERSON.id: "owner"}),
-    # Not theirs: one whose stale lists still name them, and one they were never in.
     organization("a-stale-list", {OWNER.id: "owner"},
                  owner=PERSON.id, admins=[PERSON.id], members=[PERSON.id]),
     organization("someone-elses", {OWNER.id: "owner", "user-other": "admin"}),

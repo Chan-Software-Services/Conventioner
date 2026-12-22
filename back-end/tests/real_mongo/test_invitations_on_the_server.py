@@ -1,10 +1,3 @@
-"""Invitations on a real server (T538): one per address and target, however many are sent at once,
-and the indexes the boot builds for them.
-
-An invitation is one upsert on its target and address. Two that land at once both match nothing,
-and only the boot's unique index keeps them one document; the hermetic suite proves the retry
-through a fake that raises the index's refusal, and these run the race where the index lives.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -20,7 +13,6 @@ INVITED = "fixture-invited@example.com"
 
 @pytest.fixture
 def mail(monkeypatch):
-    """The addresses every email was sent to, each send answering sent."""
     sent = []
 
     def send(_kind, email, *_message):
@@ -32,7 +24,6 @@ def mail(monkeypatch):
 
 @pytest.fixture
 def market(boot_indexes, signed_in, market_in):
-    """A market in Applications, its owner and an Admin each signed in."""
     owner, admin = signed_in(OWNER), signed_in(ADMIN)
     document = market_in(MarketPhase.APPLICATIONS, roles={
         owner.account_id: "owner", admin.account_id: "admin"})

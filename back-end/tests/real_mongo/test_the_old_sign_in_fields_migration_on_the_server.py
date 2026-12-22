@@ -1,8 +1,3 @@
-"""``migrations/migrate_retire_old_sign_in_fields.py`` on the server, run as an operator runs it: on
-a database holding every index the boot builds and the two lookup indexes the release before built
-on the old token fields, whose ``$unset`` over a document that holds some of the fields and whose
-index listing and drops the hermetic fake only models.
-"""
 import pytest
 
 from migrate_retire_old_sign_in_fields import OLD_FIELDS, migrate
@@ -12,10 +7,6 @@ OLD_INDEXES = ["password_reset_token_1", "verification_token_1"]
 
 @pytest.fixture
 def users(boot_indexes):
-    """The users collection with the boot's indexes and the two old token indexes, built by hand
-    as the release before built them, so this holds whether or not the boot still builds them;
-    and three accounts: one holding every old field beside its records, one holding two of them
-    and one holding none."""
     collection = boot_indexes["users"]
     for field in ("password_reset_token", "verification_token"):
         collection.create_index([(field, 1)])
@@ -84,8 +75,6 @@ def test_a_second_run_is_a_no_op(users):
 
 
 def test_what_the_release_before_puts_back_is_cleared_by_a_second_run(users):
-    # Rolled back to the release before after a run, its boot builds an old index again and its
-    # writes put an old field back on an account; after the roll forward, a second run clears both.
     migrate(users.database)
     users.create_index([("verification_token", 1)])
     users.update_one({"id": "u-3"}, {"$set": {"verification_token": "fixture-verify",

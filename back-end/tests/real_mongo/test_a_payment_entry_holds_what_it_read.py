@@ -1,11 +1,3 @@
-"""Two edits of one payment entry at once, on a real server with real threads (T335).
-
-Each edit reads the entry, then writes holding it as read: standing, with as many lines in its own
-history (``changes``) as it read. The hermetic suite lands the other write between the read and
-the write through fakes; here both edits read the entry before either writes, and the server
-decides which lands: exactly one does, the other is refused with a 409, and the entry's own
-history holds one line, whose ``before`` is the entry as first recorded.
-"""
 import threading
 
 import api.payments as PaymentsApi
@@ -16,7 +8,6 @@ from real_mongo import harness
 
 OWNER = "entry-owner@example.com"
 VENDOR = "entry-vendor@example.com"
-#: How many times the race is run, each on an entry of its own.
 ROUNDS = 20
 FIRST = PaymentEntry(cents=3000, method="cash", paid_on="2099-04-01")
 
@@ -35,8 +26,6 @@ def test_two_edits_at_once_land_one_and_refuse_the_other(
 
     for round_ in range(ROUNDS):
         stored = Payments.record_payment(market["id"], VENDOR, FIRST, OWNER)
-        # Each request's read of the entry waits for the other's, so both stand on one read before
-        # either writes; the read again that says why one was refused does not wait.
         barrier = threading.Barrier(2, timeout=harness.RACE_TIMEOUT_SECONDS)
         waited = threading.local()
 

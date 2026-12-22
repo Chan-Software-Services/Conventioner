@@ -1,15 +1,3 @@
-"""A change records under the row it asked (T105-9).
-
-Asking a row of the table (``Actions.ask``) answers whether the person may and, when they may,
-is the one way to record the change under that row: the entry names the row the request was let
-through on, never one passed by hand beside a check made elsewhere. A write loads its market and
-asks its row in one call (``MarketsApi._market_change``), and the plan's rules ask the Assign row
-only when they change (``Actions.ask_assign_if_the_rules_change``).
-
-The records no request asked have their own door, ``History.unasked``, tested with the history.
-That nothing else writes a market's history is held by
-``test_only_an_asking_writes_a_markets_history.py``.
-"""
 import pytest
 
 from conftest import COMPLETE_PLAN, FakeMarketsCollection, client_market, stored_market
@@ -26,13 +14,11 @@ from datatypes import AssignmentOptionObject, MarketPerson, MarketPhase, MarketR
 
 ASKER = "dana@example.com"
 
-#: Lowest first, as the table's roles reach.
 LADDER = [None, MarketRole.VIEWER, MarketRole.EDITOR, MarketRole.ADMIN, MarketRole.OWNER]
 
 
 @pytest.fixture
 def holding(monkeypatch):
-    """The asker holds this role on the market, resolved as every check resolves it."""
     def hold(role):
         monkeypatch.setattr(PermissionsApi, "get_user_market_role", lambda *_a, **_k: role)
     return hold
@@ -60,7 +46,6 @@ class TestAsking:
     @pytest.mark.parametrize("role", LADDER, ids=lambda role: getattr(role, "value", "none"))
     @pytest.mark.parametrize("row", Actions.ACTIONS.values(), ids=lambda row: row.id)
     def test_it_answers_as_the_refusal_does(self, holding, row, role):
-        """The reads and screens that only ask keep ``refusal``; the two never disagree."""
         holding(role)
         market = client_market()
 
@@ -75,7 +60,6 @@ class TestAsking:
         assert asked.refused == Actions.refusal_sentence(Actions.GIVE_VERDICTS)
 
     def test_it_asks_through_the_refusal(self, monkeypatch):
-        """Every check a test stubs, and the write-records spy, reads ``Actions.refusal``."""
         rows = []
         monkeypatch.setattr(
             Actions, "refusal", lambda row, *_a: rows.append(row) or "Asked through the stub.")
@@ -117,8 +101,6 @@ class TestRecordingWhatWasAsked:
 
     def test_an_entry_given_when_its_change_landed_is_at_that_time(
             self, holding, history, monkeypatch):
-        """As the history's writer takes it: an Admin's amount owed recorded after a write that
-        dropped it is at the time the amount was set (T335)."""
         monkeypatch.setattr(History, "_now", lambda: "2099-04-02T10:00:00+00:00")
         holding(MarketRole.ADMIN)
         asked = Actions.ask(Actions.CHANGE_OWED, ASKER, client_market(), None)
@@ -130,8 +112,6 @@ class TestRecordingWhatWasAsked:
             "2099-04-02T09:59:59+00:00", "2099-04-02T10:00:00+00:00"]
 
     def test_a_record_that_cannot_be_saved_is_swallowed(self, holding, monkeypatch):
-        """The change has landed by the time it is recorded, as the history's writer holds."""
-
         class Broken:
             def insert_one(self, _doc):
                 raise RuntimeError("mongo is having a day")
@@ -155,7 +135,6 @@ class TestRecordingWhatWasAsked:
 
 @pytest.fixture
 def stored(monkeypatch):
-    """The markets collection, holding one market in the phase given."""
     def store(phase=MarketPhase.APPLICATIONS, **overrides):
         fake = FakeMarketsCollection(stored_market(phase, **overrides))
         monkeypatch.setattr(MarketsApi, "markets_collection", fake)
@@ -216,8 +195,6 @@ class TestLoadingAMarketToChange:
         assert str(refused.value) == MarketsApi.ARCHIVED_REFUSAL
 
     def test_on_an_archived_market_the_row_is_asked_first(self, stored, holding):
-        """As the loaders before it answered: who may not take the row is told so, archived or
-        not."""
         stored(MarketPhase.ARCHIVED)
         holding(MarketRole.VIEWER)
 
@@ -309,7 +286,6 @@ class _Seat:
         self.date = "2026-08-01"
 
 
-#: Each placement writer, given a recorder: what the history's placement entries are written by.
 PLACEMENT_WRITERS = {
     "placed": lambda recorder: History.record_placed(recorder, _Seat("ana@example.com", "A 1")),
     "freed": lambda recorder: History.record_freed(
@@ -331,8 +307,6 @@ class TestThePlacementWritersRecordThroughTheirCallersAsking:
 
     @pytest.mark.parametrize("kind", PLACEMENT_WRITERS)
     def test_no_row_is_named_by_the_writer_itself(self, kind, history):
-        """The row is the recorder's: a writer given another row's asking records under that one,
-        so only the asking a change was let through on can name it."""
         PLACEMENT_WRITERS[kind](Actions.Asked(Actions.CHANGE_OWED, "market-123", ASKER, None))
 
         [entry] = history.docs
@@ -354,10 +328,6 @@ def _reviewing(changing_refused=None):
 
 
 class TestAVerdictRecordsUnderTheRowItTook:
-    """A reviewer's write asks two rows, giving a verdict and changing one already given, and its
-    entry is recorded through the one it took: changing, when any application it wrote was
-    decided (E38/F06/S01)."""
-
     @pytest.mark.parametrize("statuses, row", [
         (["open"], Actions.GIVE_VERDICTS),
         (["needs_follow_up"], Actions.GIVE_VERDICTS),
@@ -408,8 +378,6 @@ class TestTheReviewTeamRecordsThroughWhatItIsGiven:
         assert history.docs == []
 
     def test_an_arrival_is_marked_under_the_asking_its_write_gave(self):
-        """A move into open stores its arrival as ``arriving``, which the deal records under: the
-        row and the person its write was let through on, never ones it names itself."""
         asked = Actions.Asked(Actions.UPDATE_VENDOR_INFO, "market-1", ASKER, None)
 
         assert ReviewState.Arrival.of(asked).stored() == {

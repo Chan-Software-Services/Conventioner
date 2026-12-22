@@ -1,9 +1,3 @@
-"""``migrations/rename_location.py`` on the server, run as an operator runs it: on the configured
-database, its one write through ``write_market``, which holds a sub-document (``madeFrom``) while
-setting a key inside it and counts a revision the market may never have stored, and its read of
-the ``history`` collection, where a run then records itself. The hermetic fakes only model those
-conditions.
-"""
 import copy
 
 import pytest
@@ -27,7 +21,6 @@ def seat(email, code, section, location):
 
 
 def settled_market(**fields):
-    """A market in its market days, results published, its allocation made from its plan."""
     doc = stored_market(
         MarketPhase.MARKET_DAYS, id=MARKET, name="Fixture rename", resultsPublished=True,
         setupObject={
@@ -96,7 +89,6 @@ def test_the_rename_lands_whole_and_a_run_with_the_old_name_puts_it_back(real_db
     capsys.readouterr()
 
     rename(MARKET, "loc-north", "North Wing")
-    # Every value but the plan's revision, which counts each run.
     assert stored(markets) == {**before, "planRevision": 5}
     assert "1 rename(s) by this script recorded so far, of 1 Market Setup" in capsys.readouterr().out
     entries = list(real_db["history"].find({}, {"_id": 0}).sort("at", 1))
