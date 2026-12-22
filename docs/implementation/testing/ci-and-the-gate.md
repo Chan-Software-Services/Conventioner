@@ -66,7 +66,8 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 - [pip-audit](https://github.com/pypa/pip-audit) 2.10.1, from its own lock, `back-end/requirements-audit.txt`, over every back-end lock (`requirements*.txt`, its own among them), one lock a run, since pip-audit refuses a package listed in two of the files it is given
 - each lock is read as locked (`--disable-pip`): every pinned version with its hashes, against the advisories PyPI publishes, resolving and installing nothing, and `--strict` fails on a package it could not look up
-- any known advisory fails the job, and its summary names, for each lock, each advisory, its version and the version that fixes it; move the package with `scripts/lock-backend-requirements.sh --upgrade-package <name>` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked))
+- one advisory is ignored, CVE-2026-137940 in Pillow's `ImageMath`, which Conventioner never uses, until a Pillow release fixes it: the change that moves the pin to that release removes the ignore
+- any other known advisory fails the job, and its summary names, for each lock, each advisory, its version and the version that fixes it; move the package with `scripts/lock-backend-requirements.sh --upgrade-package <name>` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked))
 - on every pull request, every push to `dev` and `main` and every [nightly or hand-started run](#the-nightly-test-map), but not on a [trial commit](#a-merge-queues-trial-commit)
 - it reads no [`suite` word](#which-suite-a-run-runs), so a warm push and a nightly run whose commit has a map run it too
 - it starts once `real-data-and-workflows` has ended, whatever its result, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
