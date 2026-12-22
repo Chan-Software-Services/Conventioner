@@ -217,7 +217,7 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
   - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
-  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) refuses the [copy tells](implementation/conventions/copy-carries-no-ai-tells.md) in a screen's words, a Title Case run that is not a proper name, a sparkle or wand icon and an eyebrow class
+  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) refuses the [copy tells](implementation/conventions/copy-carries-no-ai-tells.md), a Title Case run not on its list of proper names and an import of a sparkle or wand icon, and `vue/no-restricted-class` refuses an eyebrow class in a template
   - Vue-specific linting rules from `eslint-plugin-vue` 10 (its `flat/essential` set, plus `vue/no-v-html` as an error, so no template renders raw HTML)
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.8`, the line that has upstream's hardening
