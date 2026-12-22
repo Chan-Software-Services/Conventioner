@@ -44,7 +44,7 @@
   "sign_in_limits.py": [104, 102, 102, 102, 101],
   "site_admin.py": [101],
   "table_share.py": [106],
-  "tests/conftest.py": [108, 103, 102, 102, 101, 101, 101, 101, 101, 101, 101],
+  "tests/conftest.py": [103],
   "tests/fixtures/synthetic_form_exports.py": [107, 101],
   "tests/mongo_cases.py": [102, 101],
   "tests/real_mongo/__init__.py": [108],

@@ -1,9 +1,5 @@
 {
   "files": {
-    "back-end/tests/conftest.py": 376,
-    "back-end/tests/fixtures/component_library_fixture.py": 76,
-    "back-end/tests/fixtures/synthetic_form_exports.py": 110,
-    "back-end/tests/mongo_cases.py": 92,
     "back-end/tests/real_mongo/__init__.py": 5,
     "back-end/tests/real_mongo/conftest.py": 22,
     "back-end/tests/real_mongo/harness.py": 70,

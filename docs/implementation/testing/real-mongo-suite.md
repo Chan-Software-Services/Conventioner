@@ -9,6 +9,7 @@ describes:
   - back-end/tests/conftest.py#mongo_matches
   - back-end/tests/conftest.py#mongo_project
   - back-end/tests/conftest.py#mongo_update
+  - back-end/tests/conftest.py#reject_malformed_update
   - back-end/tests/mongo_cases.py
   - back-end/tests/real_mongo/
   - back-end/tests/test_every_order_of_a_deal.py
@@ -98,16 +99,29 @@ Documents are compared with `as_stored`, which tells field order and number type
 
 `mongo_matches`, `mongo_update`, `mongo_project` and the fake's sort raise `UnmodelledQuery`, a subclass of `AssertionError`, naming what they do not model, so a test of a filter, an update or a read they cannot answer fails instead of passing on a guess.
 `FakeApplicationsCollection` reads its filter even when it holds no document, so an unmodelled filter is refused there too.
+The shared fakes in `conftest.py` that write through `mongo_update` read their filter and their update even when the filter matches nothing or nothing is stored, so an unmodelled filter or update operator is refused either way.
+A refusal that depends on the stored value, such as an `$inc` of a string, comes only when a document matches.
+`reject_malformed_update` refuses an update document Mongo would refuse, since a fake that only records an update accepts a double-wrapped `$set` (a `$set` whose value is another `$set`), which once passed the suite and reached a running stack, where Mongo refused it.
 A new operator is modelled there with its cases in the tables, or its test runs here, on the server.
+
+As the server does, `mongo_matches` reads a condition as operators only when its first key is one, and takes any other document as a value to equal whole.
+The fakes take a naive date as a UTC one, since the server keeps a date as UTC and hands it back naive.
+The server promises no order among ties, so a `READ_CASES` case asserting an order breaks every tie.
+The templates fake matches by plain equality, and the sign-in attempts and GridFS fakes' `find_one` by key alone; the attempts and templates fakes apply their `$inc` or `$set` by hand, which the tables do not check.
+`FakeApplicationsCollection`'s tests and the server tests assert what an answered update case stores through `assert_holds`, so the two cannot drift in what they assert.
+The tables are kept apart from `conftest.py` in `mongo_cases.py`, since several tests import them and none owns them.
 
 `FakeApplicationsCollection` also stores a copy of what it is given and hands back copies, adds an `ObjectId` `_id` to an inserted document as the driver does, and refuses a second document with one `_id` with `DuplicateKeyError`; each test of that runs on both sides.
 Its `find_one_and_delete` answers the document it deleted, or None, which `undo_attendance` reads; that is tested on the fake only.
+A delete removes by identity and in place, since two stored documents may be equal and a test may hold `documents`.
 It has no other unique index and no TTL, so a race on a unique index is tested here, on the server.
 
 The two markets fakes, `FakeMarketsCollection` (one market, `doc`) and `FakeSlugMarketsCollection` (a list, `docs`), apply an `update_one`'s filter with `mongo_matches` and its update with `mongo_update` to the first market matched, and answer the server's counts, `0` on no match.
 Their `find_one_and_update` writes the same way and answers the market before it, or after it when asked, projected, or None on no match, which is what [the market write](../modules/market-write.md) reads.
 So a market write that holds what it read, the phase move's stored phase or Publish results' phase, matches nothing over a market that no longer holds it, and its test fails as the server would refuse it, where the fakes once answered every write as landed and left their market alone.
 A write that lands replaces the stored market with a new dict, so the document a test built a fake from is not the store, and reads hand back copies; `last_update` keeps the update document sent, matched or not, for a test asserting what was written.
+Their reads apply the filter too: a rename asks whether another market holds the address (`id: {$ne: ...}`), and a fake that ignored the filter would answer with the market itself.
+`FakeSlugMarketsCollection` also applies a read's projection, so the public slug lookup runs as production does: it queries the stored slug, a document without one is never returned, and a read of a field the query never fetched finds nothing.
 They make no upsert, which no market write asks for.
 
 ## The applicant side's guarantees

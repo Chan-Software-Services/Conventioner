@@ -1,27 +1,4 @@
 #!/usr/bin/env python3
-"""Synthetic Google Form response exports, the corpus the CSV proposal and start are measured on.
-
-Why this exists: three MVP blockers found on 2026-09-14 came from the *shape* of a real export, not
-from logic, and every CSV test in this suite used short single-line stems like
-``"Which days can you attend?"``. A fixture invented by the people who wrote the parser only tests
-what they already thought of, so each form here keeps the shapes a Google Form really produces:
-multi-line grid headers, unpadded timestamps, duplicate and organizer columns, uploads, rare
-options, refused rows and a few hundred rows.
-
-Why it is synthetic: a real export names real people, and its question text names the real
-organization, its market and its clubs. Nothing here comes from one. Every header is written for
-this file, every person is drawn from the pools of common names below, every address and link is at
-a fixture domain (an upload keeps the Google Drive host, with an invented file id, because the
-proposal knows an upload by that host), and every other answer is made from the word lists here.
-
-Each form is described declaratively: its header row, and one cell kind per column with the
-counts it must produce. Generation is seeded per form, so the output is the same bytes every time,
-and ``tests/test_synthetic_form_exports.py`` fails when a committed file is not exactly what this
-module makes. Change a fixture by changing its description here, never by editing the file.
-
-Usage, from ``back-end/``:
-    python tests/fixtures/synthetic_form_exports.py
-"""
 import csv
 import io
 import os
@@ -33,8 +10,6 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 CORPUS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                       "test_data", "google_forms")
-
-# ── The fictional vocabulary ────────────────────────────────────────────────────────────────────
 
 GIVEN_NAMES = (
     "Aaron", "Abby", "Adam", "Adrian", "Aiden", "Aisha", "Alan", "Alex", "Alice", "Alicia",
@@ -62,8 +37,6 @@ GIVEN_NAMES = (
     "Beatriz", "Cyrus", "Dara", "Elif", "Freya", "Goran", "Ines", "Kenji", "Lars", "Marco",
 )
 
-# Drawn on as well only by a form too large for the names above, so a smaller form's applicants
-# stay who they were.
 MORE_GIVEN_NAMES = (
     "Abel", "Ada", "Agnes", "Alba", "Alma", "Ari", "Asha", "Aubrey", "Axel", "Bea", "Bella",
     "Blake", "Bo", "Brody", "Cara", "Cole", "Dana", "Dante", "Dean", "Derek", "Dina", "Drew",
@@ -93,7 +66,6 @@ FAMILY_NAMES = (
     "Yang", "Young", "Zhang", "Zhou",
 )
 
-# A business is a craft word and a shop word.
 CRAFT_WORDS = (
     "Acorn", "Amber", "Bramble", "Button", "Cedar", "Clay", "Clover", "Cobalt", "Copper", "Daisy",
     "Ember", "Fern", "Fig", "Finch", "Glaze", "Hazel", "Honey", "Indigo", "Inkwell", "Ivy",
@@ -106,7 +78,6 @@ SHOP_WORDS = (
     "Collective", "Corner", "House", "Lab", "Market", "Co",
 )
 
-# Words for the "Other" answers applicants type into a checkbox question.
 OTHER_MAKES = (
     "bookmarks", "candles", "coasters", "earrings", "enamel pins", "fridge magnets",
     "greeting cards", "hair clips", "journals", "lanyards", "mugs", "notebooks", "patches", "phone charms",
@@ -118,7 +89,6 @@ OTHER_STYLES = (
     "Watercolour", "Woodburned",
 )
 
-# Sentences prose answers are put together from.
 TABLING_SENTENCES = (
     "I tabled at two campus fairs last year.",
     "This would be my first market.",
@@ -178,9 +148,6 @@ RING_SIZES = (
 )
 
 
-# ── Cell kinds ──────────────────────────────────────────────────────────────────────────────────
-
-
 @dataclass
 class Person:
     given: str
@@ -190,10 +157,6 @@ class Person:
 
 
 class Context:
-    """What a cell kind may read while its column is made: the seeded generator, the applicants,
-    the columns made before it, and the rows whose cell in this column the form writes itself
-    (``closed``), which a kind's counts leave out."""
-
     def __init__(self, rng: random.Random, people: List[Person]):
         self.rng = rng
         self.people = people
@@ -209,8 +172,6 @@ class Context:
         return [row for row in range(self.rows) if row not in self.closed]
 
     def place(self, counts: Dict[str, int], rows: Optional[Sequence[int]] = None) -> List[str]:
-        """Each value in exactly as many rows as its count, at random among ``rows`` (the open
-        ones unless given), blank in the rest."""
         rows = self.open_rows if rows is None else list(rows)
         values = [value for value, count in counts.items() for _ in range(count)]
         if len(values) > len(rows):
@@ -228,8 +189,6 @@ class Kind:
 
 @dataclass
 class Constant(Kind):
-    """Everyone's answer is the same text: a ticked certification box exports as its own text.
-    Blank in ``blank_rows``."""
     value: str
     blank_rows: Tuple[int, ...] = ()
 
@@ -239,8 +198,6 @@ class Constant(Kind):
 
 @dataclass
 class Choice(Kind):
-    """A single choice, or an organizer's status: each answer in exactly as many rows as its
-    count, blank in the rest."""
     counts: Dict[str, int]
 
     def cells(self, context):
@@ -249,10 +206,6 @@ class Choice(Kind):
 
 @dataclass
 class GridDay(Choice):
-    """One day of a tier grid, a Choice whose "None" is never a row's answer on every day: nobody
-    applies to a market they cannot come to. A row "None" on all the ``earlier`` days is given one
-    of this day's tiers, but for the first ``unavailable`` of them, who answered "None" every day
-    all the same, and whom the import refuses."""
     earlier: Tuple[int, ...] = ()
     unavailable: int = 0
 
@@ -275,8 +228,6 @@ class GridDay(Choice):
 
 @dataclass
 class Timestamp(Kind):
-    """When each row was submitted, in the sheet's ``M/D/YYYY H:MM:SS`` with nothing padded, in
-    submission order."""
     start: datetime
     end: datetime
 
@@ -290,9 +241,6 @@ class Timestamp(Kind):
 
 @dataclass
 class Email(Kind):
-    """Each applicant's own address; but in ``pasted`` rows the answer is a copy of that row's
-    cell in ``from_column``, in ``name_only`` rows the applicant's given name, and in ``named``
-    rows their name written before their address: answers that are not an address."""
     pasted: Tuple[int, ...] = ()
     from_column: int = 1
     name_only: Tuple[int, ...] = ()
@@ -312,9 +260,6 @@ class Email(Kind):
 
 @dataclass
 class Duplicate(Kind):
-    """A second column asking the same thing: a copy of ``of``, but for ``differs`` rows, where
-    the applicant gave another address of theirs. A row whose ``of`` is not an address is always
-    one of them."""
     of: int
     differs: int = 0
 
@@ -330,7 +275,6 @@ class Duplicate(Kind):
 
 @dataclass
 class FullName(Kind):
-    """Given and family name, blank in ``blank_rows``."""
     blank_rows: Tuple[int, ...] = ()
 
     def cells(self, context):
@@ -340,8 +284,6 @@ class FullName(Kind):
 
 @dataclass
 class PreferredName(Kind):
-    """The name an applicant goes by: their given name. Left blank by ``blank`` applicants, where
-    the form did not require it."""
     blank: int = 0
 
     def cells(self, context):
@@ -352,7 +294,6 @@ class PreferredName(Kind):
 
 @dataclass
 class SchoolEmail(Kind):
-    """An address at the college, for ``count`` applicants."""
     count: int
 
     def cells(self, context):
@@ -363,15 +304,12 @@ class SchoolEmail(Kind):
 
 @dataclass
 class Handle(Kind):
-    """A chat or social handle, one per applicant."""
-
     def cells(self, context):
         return [person.handle for person in context.people]
 
 
 @dataclass
 class Business(Kind):
-    """A craft word and a shop word; ``repeats`` applicants share a name already taken."""
     repeats: int = 0
 
     def cells(self, context):
@@ -384,8 +322,6 @@ class Business(Kind):
 
 @dataclass
 class Link(Kind):
-    """A link at example.com naming the applicant's handle, for ``count`` applicants; plus the
-    short answers in ``shared`` instead of a link, each given by exactly as many as its count."""
     path: str
     count: int
     shared: Dict[str, int] = field(default_factory=dict)
@@ -397,9 +333,6 @@ class Link(Kind):
 
 @dataclass
 class Social(Kind):
-    """A social account for ``count`` applicants, written as applicants write one: a handle with
-    its @, a bare handle, or a link at example.com; plus the short answers in ``shared``, as
-    ``Link`` has them."""
     path: str
     count: int
     shared: Dict[str, int] = field(default_factory=dict)
@@ -412,8 +345,6 @@ class Social(Kind):
 
 
 def _accounts(context, count, shared, written) -> List[str]:
-    """``written(person)`` for ``count`` applicants, then each of the ``shared`` answers in exactly
-    as many of the rows left as its count."""
     rows = set(context.rng.sample(context.open_rows, count))
     cells = [written(p) if row in rows else "" for row, p in enumerate(context.people)]
     if shared:
@@ -424,8 +355,6 @@ def _accounts(context, count, shared, written) -> List[str]:
 
 @dataclass
 class Upload(Kind):
-    """A Google Forms file upload, which exports as a Drive link: the proposal knows an upload by
-    that host, so it is kept, with an invented file id."""
     count: int
 
     def cells(self, context):
@@ -438,8 +367,6 @@ class Upload(Kind):
 
 @dataclass
 class Prose(Kind):
-    """Free text from ``sentences``, one to ``most`` of them, for ``count`` applicants; plus the
-    short answers in ``shared``, each given by exactly as many applicants as its count."""
     sentences: Tuple[str, ...]
     count: int
     most: int = 2
@@ -457,10 +384,6 @@ class Prose(Kind):
 
 @dataclass
 class MultiSelect(Kind):
-    """A checkbox question: each option chosen by exactly as many applicants as its count, written
-    in the form's order and joined by ", " as Google joins them; then the "Other" answers
-    applicants typed, ``rare`` of them chosen once, twice and so on. ``only_rare`` applicants gave
-    nothing but such an answer."""
     options: Dict[str, int]
     rare: Tuple[int, ...]
     only_rare: int
@@ -471,7 +394,6 @@ class MultiSelect(Kind):
         alone = set(rng.sample(rows, self.only_rare))
         others = [row for row in rows if row not in alone]
         chosen: Dict[int, set] = {row: set() for row in rows}
-        # Everyone else chooses at least one option, drawn in proportion to the counts.
         pool = [option for option, count in self.options.items() for _ in range(count)]
         rng.shuffle(pool)
         for row, option in zip(others, pool):
@@ -485,7 +407,6 @@ class MultiSelect(Kind):
         extra: Dict[int, List[str]] = {row: [] for row in rows}
         alone_left = sorted(alone)
         for answer, count in zip(typed, self.rare):
-            # The applicants with nothing else are given a typed answer first.
             takers = alone_left[:count]
             alone_left = alone_left[count:]
             free = [row for row in rows if row not in takers and row not in alone_left]
@@ -506,9 +427,6 @@ class MultiSelect(Kind):
 
 @dataclass
 class TableShare(Kind):
-    """Who an applicant wants to share a half table with: ``applicants`` name another applicant's
-    address, ``outsiders`` an address nobody applied from, ``pairs`` two applicants' addresses,
-    and the rest of ``words`` their own words, each as many times as its count."""
     applicants: int
     outsiders: int
     pairs: int
@@ -527,7 +445,6 @@ class TableShare(Kind):
             first, second = rng.sample(emails, 2)
             answers[f"{first}, {second}"] = 1
         cells = context.place(answers)
-        # Nobody names themself.
         rows = context.open_rows
         for at, row in enumerate(rows):
             if cells[row] == emails[row]:
@@ -538,34 +455,20 @@ class TableShare(Kind):
 
 @dataclass
 class Blank(Kind):
-    """A column with no answers: the empty columns a sheet carries after the form's last."""
-
     def cells(self, context):
         return [""] * context.rows
 
 
 @dataclass
 class Note(Kind):
-    """An organizer's note in a column they added, on ``count`` rows."""
     count: int
 
     def cells(self, context):
         return context.place({sentence: 1 for sentence in NOTE_SENTENCES[:self.count]})
 
 
-# ── The forms ───────────────────────────────────────────────────────────────────────────────────
-
-
 @dataclass
 class Form:
-    """A form's export. Three kinds of row are the form's own rather than a column's: the
-    ``stopped`` applicants, who sent the form with every question from column ``stopped_at`` on
-    left blank; with ``test_from``, a last row the organizer sent to try the form, "TEST" in
-    every column from that one; and the ``typed`` rows, where the organizer filled in the first
-    column and nobody answered the form. Each pair in ``repeats`` is one applicant sending the
-    form twice: the second row is the first row's person, with answers of its own, and with
-    another name in a ``renamed`` row. The ``empty`` rows are the blank lines a sheet keeps,
-    with nothing in any column."""
     file: str
     seed: int
     rows: int
@@ -579,7 +482,6 @@ class Form:
     empty: Tuple[int, ...] = ()
 
     def people(self, rng: random.Random) -> List[Person]:
-        """Distinct applicants: a few share a given name, as people do."""
         shared = max(self.rows // 20, 1)
         pool = GIVEN_NAMES if self.rows - shared <= len(GIVEN_NAMES) \
             else GIVEN_NAMES + MORE_GIVEN_NAMES
@@ -618,7 +520,6 @@ class Form:
         return [list(row) for row in zip(*context.columns)]
 
     def text(self) -> str:
-        """The file as Google Sheets exports it: CRLF between records, LF inside a cell."""
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\r\n")
         writer.writerow([header for header, _ in self.columns])
@@ -626,7 +527,6 @@ class Form:
         return out.getvalue()
 
     def bytes(self) -> bytes:
-        """UTF-8 without a byte order mark."""
         return self.text().encode("utf-8")
 
 
@@ -720,7 +620,6 @@ FIVE_DAY_GRID = Form(
          "\n"
          "(a screenshot of your membership email or your club card works)",
          Upload(count=50)),
-        # Columns 19 to 23: the five days, the last keeping everyone available on one of them.
         *((DAY_GRID.format(day), GridDay(counts, earlier=() if day[0] != "F" else (19, 20, 21, 22)))
           for day, counts in (
             ("Monday, October 20", {"None": 71, "Gold, Silver, Bronze": 56, "Gold": 48,
@@ -785,7 +684,6 @@ TEAM_STATUS_COLUMN = Form(
     file="team-status-column.csv",
     seed=27,
     rows=250,
-    # Two applicants stopped after the first page; the organizer tried the form once at the end.
     stopped=(72, 129),
     stopped_at=10,
     test_from=3,
@@ -887,7 +785,6 @@ TEAM_STATUS_COLUMN = Form(
                  "Example College Anime Society, I am not a member of any of these clubs": 1})),
         ("If you are in one of these clubs, please upload proof of membership.\n",
          Upload(count=53)),
-        # Columns 24 to 28: the five days, the last keeping everyone available on one of them.
         *((TWO_TIER_GRID.format(day),
            GridDay(counts, earlier=() if day[0] != "F" else (24, 25, 26, 27)))
           for day, counts in (
@@ -928,7 +825,6 @@ TEAM_STATUS_COLUMN = Form(
          Constant("I understand")),
         ("Anything else you would like the team to know before the fair? (optional)",
          Prose(COMMENT_SENTENCES, count=74, shared={"Thank you!": 2, "Can't wait!": 2})),
-        # Added to the form after it opened, so the first applicants never saw it.
         ("Please share a link to a video of your process, if you did not upload one. ",
          Link("video", count=214, shared={"N/A": 6, "See below": 4, "Below": 3})),
     ],
@@ -952,7 +848,6 @@ NO_TIMESTAMP = Form(
     seed=25,
     rows=237,
     columns=[
-        # The team's review columns first; the sheet was saved without the form's timestamp.
         ("Status", Choice({"approved": 230, "rejected": 7})),
         ("Screening Notes", Prose(NOTE_SENTENCES, count=42)),
         ("Full Name", FullName()),
@@ -1025,7 +920,6 @@ NO_TIMESTAMP = Form(
                      rare=(), only_rare=0)),
         ("If you ticked a club, please upload something that shows you are a member.",
          Upload(count=58)),
-        # Columns 18 to 22: the five days, the last keeping everyone available on one of them.
         *((CEILING_GRID.format(day),
            GridDay(counts, earlier=() if day[0] != "F" else (18, 19, 20, 21)))
           for day, counts in (
@@ -1095,12 +989,9 @@ FOUR_DAY_GRID = Form(
     file="four-day-grid.csv",
     seed=28,
     rows=361,
-    # The last two rows are the team's: its checkbox column filled in beside no response. Three
-    # applicants sent the form twice.
     typed=(359, 360),
     repeats=((54, 55), (78, 79), (136, 216)),
     columns=[
-        # The team's checkbox column, before the form's first.
         ("Ck", Constant("FALSE", blank_rows=(211,))),
         ("Timestamp", Timestamp(datetime(2024, 2, 25, 9, 0, 0), datetime(2024, 3, 12, 23, 0, 0))),
         ("Full Name", FullName()),
@@ -1145,7 +1036,6 @@ FOUR_DAY_GRID = Form(
          "NOTE: Example College students are offered tables first, and we check every answer "
          "against the college directory.",
          Choice({"Yes": 186, "No": 173})),
-        # Read as one choice: hardly anyone named two clubs, and the rules cannot tell.
         ("Which clubs are you in?",
          Choice({"I am not a member of any of these clubs": 278,
                  "Example College Printmaking Society": 62,
@@ -1155,8 +1045,6 @@ FOUR_DAY_GRID = Form(
                  "ECVAS": 1})),
         ("If you are in a club above, please upload proof that you are a member",
          Upload(count=76)),
-        # Columns 18 to 21: the four days, the last keeping all but one applicant available on one
-        # of them.
         *((FOUR_DAY_GRID_STEM.format(day),
            GridDay(counts, earlier=() if day[:3] != "Thu" else (18, 19, 20),
                    unavailable=0 if day[:3] != "Thu" else 1))
@@ -1173,7 +1061,6 @@ FOUR_DAY_GRID = Form(
                                  "Gold, Silver": 50, "Silver": 33, "Silver, Bronze": 15,
                                  "Bronze": 14, "Gold, Silver, Bronze, None": 1,
                                  "Silver, Bronze, None": 1}),
-            # One applicant left this day blank.
             ("Thu, April 25th", {"None": 127, "Gold": 78, "Gold, Silver, Bronze": 51,
                                  "Gold, Silver": 43, "Silver": 31, "Bronze": 17,
                                  "Silver, Bronze": 9, "Gold, Silver, Bronze, None": 1,
@@ -1210,7 +1097,6 @@ FOUR_DAY_GRID = Form(
          Constant("I understand")),
         ("Any other comments?",
          Prose(COMMENT_SENTENCES, count=119, shared={"Thank you!": 2})),
-        # Two empty columns after the form's last, then the team's notes under no heading.
         ("", Blank()),
         ("", Blank()),
         ("", Prose(NOTE_SENTENCES, count=4, most=1, shared={"Called, no answer yet.": 2})),
@@ -1222,8 +1108,6 @@ FAIR_DAYS = ("Monday, October 23rd", "Tuesday, October 24th", "Wednesday, Octobe
 
 
 def _days(counts: Dict[str, int]) -> Dict[str, int]:
-    """Checkbox answers of the fair's days, each written as letters (M, T, W, R, F) for brevity,
-    joined by ", " as Google joins them, so each day's own comma sits inside the answer."""
     return {", ".join(day for letter, day in zip("MTWRF", FAIR_DAYS) if letter in letters): count
             for letters, count in counts.items()}
 
@@ -1232,14 +1116,12 @@ DAYS_AS_ONE_QUESTION = Form(
     file="days-as-one-question.csv",
     seed=23,
     rows=294,
-    # Seven blank lines the sheet kept; ten second sends, one of them under another name.
     empty=(11, 41, 83, 126, 168, 210, 253),
     repeats=((4, 211), (23, 199), (50, 270), (59, 148), (59, 197), (107, 177), (127, 218),
              (149, 281), (174, 245), (266, 268)),
     renamed=(270,),
     columns=[
         ("Timestamp", Timestamp(datetime(2023, 8, 22, 9, 0, 0), datetime(2023, 9, 12, 23, 0, 0))),
-        # The team's column, after the form's first.
         ("Approved",
          Prose(NOTE_SENTENCES, count=250, shared={"Y": 196, "Y, half table": 3,
                                                   "N - link broken": 3, "y": 2,

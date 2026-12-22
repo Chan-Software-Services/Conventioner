@@ -2,6 +2,7 @@
 layer: implementation
 kind: testing
 describes:
+  - back-end/tests/conftest.py
   - front-end/playwright.config.ts
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
@@ -164,7 +165,7 @@ Most shared fakes in `back-end/tests/conftest.py` read a filter with `mongo_matc
 `FakeApplicationsCollection`, which stands in for applications and every record beside a market, writes with `mongo_update`, sorts and limits, and projects with `mongo_project` as the server does, and answers the server's matched and modified counts; it refuses an update operator, sort or projection it does not model the same way, and `test_the_shared_applications_fake.py` checks it against the same module's update, read and projection tables.
 `FakeMarketsCollection` and `FakeSlugMarketsCollection`, the markets fakes, apply an `update_one`'s or a `find_one_and_update`'s filter with `mongo_matches` and its update with `mongo_update`, `update_one` answering the server's matched and modified counts and `find_one_and_update` the market before or after the write as the driver does, or none when nothing matched, so a market write that holds what it read matches nothing over a market that no longer holds it; `test_the_shared_markets_fakes.py` checks them against the update table.
 So a read that fetches too little, or a write the server would apply otherwise, fails here rather than in production.
-Shared module stubs live in `back-end/tests/conftest.py`, which also points the `.env` loader at a path that does not exist.
+Shared module stubs live in [`back-end/tests/conftest.py`](../back-end/tests/conftest.py), which also points the `.env` loader at a path that does not exist.
 The suite reads no `.env`, so a stale one on your machine cannot change its result.
 It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` and `DISABLE_USAGE_LIMITS` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
 It also clears `SENTRY_DSN` at import, so a shell's DSN can never send a test's error to Sentry ([error tracking](implementation/modules/error-tracking.md)).
@@ -172,6 +173,20 @@ It clears `MONGODB_URI`, `MONGODB_HOST` and the other `MONGODB_*` variables the 
 The real-MongoDB suite below reads `REAL_MONGODB_URI` instead, which this leaves alone.
 It hashes every password at bcrypt's lowest cost, 4, where the app hashes at flask-bcrypt's default of 12, since a hash at 12 takes about 0.16 s and the tests that sign in make many: `back-end/tests/conftest.py` lowers it on flask-bcrypt's `Bcrypt` class before any module makes its own, so it holds for the app's and `create_account.py`'s, and for the stand-in hash an address with no account is checked against; `create_test_user.py` hashes its fixture accounts at 4 itself.
 `test_the_app_hashes_at_bcrypts_full_cost.py` holds the app and `create_account.py` to 12 outside that lowering, in a fresh interpreter, and the app's config to no `BCRYPT_LOG_ROUNDS`.
+
+A stub is installed only when the real package is not importable, so with `requirements.txt` installed, as in CI, the real modules win.
+Without it, a test module that calls `skip_without_real_dependencies` before it imports `app.py` skips itself, since the `flask` stub is no web framework.
+The unreachable address the suite names carries no timeout, since `db_config` passes its bounds as keywords, which win over the URI's.
+A test of a defense unsets `ALLOW_INSECURE_LOCAL_DEV`; every other test does not care what the hatch skips.
+Unless the shell sets `SESSION_TYPE`, the suite keeps sessions in the signed cookie (`null`), so it writes no session into the source tree: on disk they went to `back-end/flask_session`, which a container that ran the back end leaves owned by root, and every signed-in test then answered 401 on that checkout.
+The app loads a session by its sign-in's secret, so a test that signs in by writing an address into `session["_user_id"]` and patching `UsersApi.get_user` calls `sessions_load_through_get_user`, which points the loader at that patch.
+
+A module that imports `app.py` does so at collection time, before any fixture has run, so `conftest.py` prepares the boot at import.
+It answers the market-migration probe with a database that reports every marker of `MARKET_MIGRATION_IDS` applied, and stands in for each collection the boot builds indexes on, the lookup indexes among them.
+Only those are redirected, so a test that reaches another collection no fake stands in for still fails, and what the lookup indexes build is `test_lookup_indexes.py`'s to check.
+
+`stored_market` derives the slug from the market's name, as `Market.slug` does on every write, since the public lookup queries the stored slug: a hard-coded one could pin a market to a URL its name does not spell.
+`seen_as_stored` answers `{}` for an application that is not stored, so a verdict on it is refused for what it is and not for naming nothing it saw.
 
 ### The real-MongoDB suite
 

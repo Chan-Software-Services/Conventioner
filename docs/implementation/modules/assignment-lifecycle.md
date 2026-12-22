@@ -6,6 +6,10 @@ describes:
   - back-end/assignment/lifecycle.py
   - back-end/datatypes.py#AssignmentState
   - back-end/migrations/migrate_assignment_state.py
+  - back-end/tests/conftest.py#a_solver_vendor
+  - back-end/tests/conftest.py#assignment_object
+  - back-end/tests/conftest.py#made_from_now
+  - back-end/tests/conftest.py#stored_assignment
   - back-end/tests/test_the_allocation_table.py
 ---
 
@@ -168,6 +172,9 @@ Which rows they were told is not kept: a change by hand after results reads `cha
 
 **A test's run carries `madeFrom`.**
 `stored_assignment` in [`back-end/tests/conftest.py`](../../../back-end/tests/conftest.py) refuses `run` without one, so no test whose verdict depends on the allocation stands on a run the product cannot make; `made_from_now(doc)` gives the fingerprint a run made now would record.
+It also refuses a `pinned` assignment with no row, an unflagged row or a `madeFrom`, and a `none` with a row or a `madeFrom`; a test of how a contradiction is read builds its document by hand.
+`assignment_object`, its model twin, keeps `made_from`'s keys as they are spelled, since they are a run's groups and not field names.
+`a_solver_vendor` gives a real `SolverVendor` rather than a placeholder, since a run fingerprints what it read and a string has no fields to read.
 
 **`store` writes the assignment's own keys, and refuses a write made on a read that is gone.**
 It sets those keys rather than the whole `assignmentObject`, so a stale `assignmentStatistics` is never resurrected (statistics are never persisted; every read derives them) and `publishedRevision` stays as Publish results stored it.
