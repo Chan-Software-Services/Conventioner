@@ -8,7 +8,7 @@ describes:
 
 # Copy carries no AI tells
 
-**The words a screen says carry none of the tells that read as machine-written, and `lint:check` fails a front-end change that adds one.**
+**The words a screen says carry none of the tells that read as machine-written, and `lint:check` fails a front-end change that adds one it reads.**
 The tells are a short list of marks (an em dash, an exclamation mark, an emoji, an arrow after a link's words) and of words and phrases that fit any product, so a vendor market's copy says what the screen does in plain words.
 They are refused by the local ESLint plugin in [`front-end/eslint/`](../../../front-end/eslint/), wired in [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) as the object `app/copy-carries-no-ai-tells`, and proved by [`theLintRefusesAiSmells.test.ts`](../../../front-end/src/__tests__/theLintRefusesAiSmells.test.ts), which lints a seeded hit of each tell, and a clean twin of it, with the config itself.
 The rules hold Conventioner's own style and never judge who wrote a line: a person's em dash is refused as a model's is.
@@ -19,22 +19,22 @@ The rules hold Conventioner's own style and never judge who wrote a line: a pers
 It reads a template's text and its attributes (but the ones in `NON_COPY_ATTRIBUTES` of [`smells.ts`](../../../front-end/eslint/smells.ts), such as `class`, `id`, `name`, `type`, `style`, `href` and `to`, and any `data-*`), and a string or template literal of a script, in a `.vue` or a `.ts` file; an import's path, a property's key and the literals of a bound `:class`, `:key` or `:data-*` are not copy.
 The tells are in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts), and an entity such as `&rarr;` is read as the character it draws.
 
-| Tell                                                            | Message                                                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| an em dash                                                      | No em dash in copy: use a hyphen with spaces, a colon, a comma or two sentences.     |
-| three full stops                                                | Write the ellipsis character "…" (U+2026), never three full stops.                   |
-| "successfully"                                                  | Say what happened in a plain past tense ("Email verified."), without "successfully". |
-| an exclamation mark after a letter or digit, or starting a text | No exclamation mark in copy: say it plainly and end with a full stop.                |
-| an emoji, or a Dingbats sparkle                                 | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
-| an arrow ending a text, after a space or alone in it            | No arrow after a link or button's words: the words name where it goes.               |
-| a hype word                                                     | A hype word stands in for a fact: say what the thing does, plainly.                  |
-| a stock phrase                                                  | A stock phrase fits any product: say what this screen does or where the link goes.   |
-| a chatbot's or a template's leftover                            | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
-| "AI-powered", "magic" or "sparkle"                              | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
-| a Markdown heading hash or `**bold**`                           | Markdown is not rendered here: remove the "#" or "\*\*".                             |
+| Tell                                                             | Message                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| an em dash                                                       | No em dash in copy: use a hyphen with spaces, a colon, a comma or two sentences.     |
+| three full stops                                                 | Write the ellipsis character "…" (U+2026), never three full stops.                   |
+| "successfully"                                                   | Say what happened in a plain past tense ("Email verified."), without "successfully". |
+| an exclamation mark after a letter or digit, or starting a text  | No exclamation mark in copy: say it plainly and end with a full stop.                |
+| an emoji, or a Dingbats sparkle                                  | No emoji in copy: say it in words, or draw an icon from src/components/icons.        |
+| `→`, `->`, `⟶`, `➔` or `»` ending a text, after a space or alone | No arrow after a link or button's words: the words name where it goes.               |
+| a hype word                                                      | A hype word stands in for a fact: say what the thing does, plainly.                  |
+| a stock phrase                                                   | A stock phrase fits any product: say what this screen does or where the link goes.   |
+| a chatbot's or a template's leftover                             | A chatbot's or a template's leftover is in the copy: write the screen's own words.   |
+| "AI-powered", "magic" or "sparkle"                               | No "AI-powered", "magic" or sparkle in copy: say what the feature does.              |
+| a Markdown heading hash or `**bold**`                            | Markdown is not rendered here: remove the "#" or "\*\*".                             |
 
-The exclamation tell reads a "!" only after a letter, a digit or a closing bracket, or at the start of a text, and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free.
-The emoji tell leaves the symbols `©`, `®` and `™` free, and any character that is neither a Unicode pictograph (`Extended_Pictographic`) nor in the range U+2726 to U+274B.
+The exclamation tell reads a "!" only after a letter, a digit or a closing parenthesis, or at the start of a text, and before a space, a quote or the end, so `!==`, `!important` and `!` before a name stay free; a doubled `!!` passes too, and review reads it.
+The emoji tell reads a Unicode pictograph (`Extended_Pictographic`), a character from U+2726 to U+274B, a regional indicator, two of which spell a flag, and the keycap mark U+20E3, and leaves the symbols `©`, `®` and `™` free.
 
 ## Where it applies
 
@@ -46,7 +46,7 @@ The emoji tell leaves the symbols `©`, `®` and `™` free, and any character t
 ## Sentence case
 
 `smells/sentence-case` refuses a Title Case run that is not a proper name, in the same texts the tells are read in, wired as the object `app/sentence-case` on the same files but `src/dev/`, where the component library shows names and labels as a reader of the library sees them.
-A run is a capitalised word followed by one or more capitalised words, each of which may follow one of "of", "a", "an", "the", "and", "or", "to", "in", "on", "for" or "with", with any whitespace between them read as one space: "Tier Setup", "Save Form" and "Back to Market Setup" are runs, while "Export PNG" is not, since an acronym is all capitals, and "Save the form" is not, since only its first word is capitalised.
+A run is a capitalised word (a capital and then small letters, `A` to `Z`) followed by one or more capitalised words, each of which may follow one of "of", "a", "an", "the", "and", "or", "to", "in", "on", "for" or "with", with any whitespace between them read as one space: "Tier Setup", "Save Form" and "Back to Market Setup" are runs, while "Export PNG" is not, since an acronym is all capitals, and "Save the form" is not, since only its first word is capitalised.
 The regular expression is `TITLE_RUN` in [`copyTells.ts`](../../../front-end/eslint/copyTells.ts).
 
 A run passes when [`properNames.ts`](../../../front-end/eslint/properNames.ts) lists it, exactly: `PROPER_NAMES` is a sorted list of `{ run, is }`, where `run` is the text as it is written and `is` says what it names ("a page and a tab", "a Google product"), for a reader to judge the entry.
@@ -61,7 +61,7 @@ A true exception outside a name is written on its own line as `// eslint-disable
 - **`smells/no-decorative-icon`** refuses an import whose last path segment is `Icon` and then `Sparkle`, `Sparkles`, `Magic`, `MagicWand`, `Wand` or `Ai`, in any case and with or without `.vue`, and a file of such a name being linted: the app's icons draw an action or a state, never a feeling.
   A star or a robot stays free, since a rating or the Discord bot may draw one honestly.
   A sparkle drawn as an inline `<svg>` path has no name to read, so no lint catches it: a new icon is a component under [`src/components/icons`](../../../front-end/src/components/icons) ([ADR 0015](../../adr/0015-the-app-owns-its-components.md)), and review reads it by name.
-- **`vue/no-restricted-class`**, eslint-plugin-vue's own rule with `/eyebrow|kicker|overline|pretitle/`, refuses a static class or the literal name of a bound one that styles a small line above a heading.
+- **`vue/no-restricted-class`**, eslint-plugin-vue's own rule with `/eyebrow|kicker|overline|pretitle/`, refuses a static class, or the literal name of a bound one, that holds one of those four words, the names a small line above a heading goes by.
 
 ## The lists and where they come from
 

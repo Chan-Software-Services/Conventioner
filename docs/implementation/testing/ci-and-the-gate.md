@@ -516,7 +516,7 @@ Why each:
   Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows, such as `data-open` or `data-forward`, and by role or name only where [E2E patterns](e2e-patterns.md#selectors-and-page-objects) says that node's exceptions allow, so a style change cannot break a spec.
   The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
 
-The same config holds [the copy tells](../conventions/copy-carries-no-ai-tells.md): the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` refuse an AI tell in a screen's words, a Title Case run that is not a proper name, a sparkle or wand icon and an eyebrow class, in two objects of their own that set none of the rules above, and that node alone lists them.
+The same config holds [the copy tells](../conventions/copy-carries-no-ai-tells.md): the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` refuse the listed AI tells in a screen's words, a Title Case run that is not a proper name, a sparkle or wand icon and an eyebrow class, in two objects of their own that set none of the rules above, and that node alone lists them.
 
 ## CodeQL
 

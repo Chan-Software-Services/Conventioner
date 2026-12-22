@@ -94,7 +94,7 @@ describe('each copy tell is refused in a template, and its clean twin passes', (
 });
 
 describe('the emoji tell', () => {
-  it.each(['✨', '✦', '✧', '❇'])('refuses %s', async (mark) => {
+  it.each(['✨', '✦', '✧', '❇', '🇨🇦', '1️⃣'])('refuses %s', async (mark) => {
     const found = await inTemplate(`Placed ${mark}`);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/emoji/);

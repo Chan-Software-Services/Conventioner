@@ -119,7 +119,7 @@ export const TELLS: Tell[] = [
     message: 'No exclamation mark in copy: say it plainly and end with a full stop.',
   },
   {
-    pattern: /(?![©®™])\p{Extended_Pictographic}|[\u2726-\u274B]/u,
+    pattern: /(?![©®™])\p{Extended_Pictographic}|[\u2726-\u274B]|\p{Regional_Indicator}|\u20E3/u,
     message: 'No emoji in copy: say it in words, or draw an icon from src/components/icons.',
   },
   {
