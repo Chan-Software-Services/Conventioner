@@ -310,7 +310,7 @@ describe('a font is named through a token', () => {
 
   it.each([
     "font-family: 'Merge One', sans-serif",
-    'font-family: Inter',
+    'font-family: Georgia',
     'font-family: system-ui',
     'font: 600 var(--text-md) Outfit',
   ])('refuses %s', async (declaration) => {
