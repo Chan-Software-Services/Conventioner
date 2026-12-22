@@ -55,7 +55,7 @@ export const TYPOGRAPHY = [
 
 export const LAYOUT = [
   'Spacing is the `--space-*` scale, `--space-1` to `--space-12`, and `--space-hairline` for the gap between an icon and its label, which nothing is laid out on.',
-  'A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; Stylelint refuses a raw pixel.',
+  'A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; outside `base.css` and `primitives.css`, Stylelint refuses a raw pixel.',
   'A screen is a card of one of two widths, `--workspace-max` for a market screen and `--list-max` for Markets and Organizations, that grows to its content while the page scrolls; no screen caps its own height.',
   'A control is `--control-height` or `--control-height-compact` tall, and any other target at least `--target-min`; on a phone all three grow, as the table below says.',
   '`--market-frame-h` and `--pinned-tools-h` are measured at run time by the market frame and its pinned tools, and are zero outside them.',

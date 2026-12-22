@@ -113,7 +113,7 @@ The ones nearest a ban, and why each does not fail:
 - **`overused-font`**: it judges which face is chosen.
   Which families may be named is `design-system-font`'s and Stylelint's.
 - **`hover-layout-shift`**: a control growing on hover is another smell than the hover lift, which this rule recommends.
-  [Stylelint](../../design-system.md#what-keeps-this-true) holds the lift.
+  [Stylelint](../../design-system.md#what-keeps-this-true) holds the lift outside `base.css` and `primitives.css`.
 - **`theater-slop-phrase`**: it holds no ban of ours, and is advisory.
 - **`wide-tracking`**: it is about tracking without capitals, which is left free.
 
