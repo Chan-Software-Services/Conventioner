@@ -1431,6 +1431,23 @@ def test_the_advisory_scan_reads_no_word_so_a_warm_push_and_every_nightly_run_sc
     )
 
 
+def test_the_advisory_scan_ignores_the_one_advisory_it_names_and_its_summary_says_so(tmp_path):
+    scan = step_of("python-advisories", "name", "No known advisory in a back-end lock")
+    (tmp_path / "requirements.txt").write_text("")
+    summary = tmp_path / "summary.md"
+
+    result, _ = run_step(
+        tmp_path, scan["run"], fake="pip-audit", GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=str(tmp_path)
+    )
+
+    assert result.returncode == 0, result.stderr
+    [args] = calls(tmp_path)
+    assert [after for flag, after in zip(args, args[1:]) if flag == "--ignore-vuln"] == ["CVE-2026-137940"]
+    assert summary.read_text() == (
+        "- `requirements.txt`: no known advisory beyond CVE-2026-137940, which this job ignores\n"
+    )
+
+
 def test_the_impeccable_report_is_a_pull_request_s_alone_waits_where_the_advisory_scan_does_and_fails_only_by_its_script():
     detect = workflow_jobs()["impeccable-detect"]
 
