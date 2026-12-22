@@ -25,7 +25,7 @@ The check is agent-team's `comment-check`, held to Conventioner's code by [`comm
 
 The checker's fixed allowlist, and nothing allowed by judgment:
 
-- lint and type directives (`# noqa: E501`, `# type: ignore[attr-defined]`, `# pragma: no cover`, `// eslint-disable-next-line`, `// @ts-expect-error`, `/* stylelint-disable-next-line */`, `<!-- prettier-ignore -->`);
+- lint and type directives (`# noqa: E501`, `# type: ignore[attr-defined]`, `# pragma: no cover`, `// eslint-disable-next-line`, `// @ts-expect-error`, `/* stylelint-disable-next-line */`, `<!-- prettier-ignore -->`, and a template's `<!-- eslint-disable-next-line -->`, `<!-- eslint-disable -->` and `<!-- eslint-enable -->`);
 - bundler and test-runner pragmas (`/* @vite-ignore */`, `// @vitest-environment happy-dom`);
 - shebangs and encoding lines;
 - a license header that opens the file and holds `SPDX-License-Identifier:` or starts with `Copyright`, and generated-file markers.
