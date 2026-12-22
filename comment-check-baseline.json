@@ -1,6 +1,5 @@
 {
   "files": {
-    "back-end/migrations/migrate_user_emails.py": 19,
     "back-end/payments.py": 247,
     "back-end/phase_record.py": 51,
     "back-end/placement_reasons.py": 104,

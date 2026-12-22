@@ -34,7 +34,7 @@
   "migrations/migrate_submitted_at_to_iso.py": [102],
   "migrations/migrate_to_one_stage.py": [102],
   "migrations/migrate_to_uuid.py": [102],
-  "migrations/migrate_user_emails.py": [111, 101],
+  "migrations/migrate_user_emails.py": [101],
   "migrations/rename_location.py": [101],
   "phase_record.py": [115],
   "placement_reasons.py": [102],
