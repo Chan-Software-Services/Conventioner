@@ -41,7 +41,7 @@ The emoji tell reads a Unicode pictograph (`Extended_Pictographic`), a character
 - **The rules apply to the `.ts`, `.mts`, `.tsx` and `.vue` files under `src/`**, but `src/__tests__/`; the component library under `src/dev/` is included, except by `smells/sentence-case`.
 - **Tests and E2E specs are outside**, since each quotes the copy it asserts, and a spec that asserts a screen's words reads them as the screen says them.
 - **`front-end/eslint/` is outside**, since its lists hold every banned word.
-- **A true exception** is written on the line above the text, as `// eslint-disable-next-line smells/no-copy-tell -- <reason>` in a script and `<!-- eslint-disable-next-line smells/no-copy-tell -- <reason> -->` in a template, a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
+- **A true exception** is written with its reason: in a script as `// eslint-disable-next-line smells/no-copy-tell -- <reason>` on the line above the text, and in a template as `<!-- eslint-disable smells/no-copy-tell -- <reason> -->` before the element and `<!-- eslint-enable smells/no-copy-tell -->` after it, since a next-line comment placed straight above words on a line of their own misses them; it is a lint directive that [the comment check](code-holds-no-comments.md) does not count, and that review reads with its reason.
 
 ## Sentence case
 
@@ -54,7 +54,7 @@ The rule reads only `run`.
 The list holds exact runs, never single names, so that a name that is in everyday use ("Add", "Row", "Select") cannot excuse "Delete Row": the run "Back to Select" is on the list because it names the Select tool, and it excuses nothing else.
 
 To add a name, add its whole run to `PROPER_NAMES` in sorted order, with an `is` that says what it names, and add the run to no other place; a new run that is a heading or a button's words is not a name, and is written in sentence case instead.
-A true exception outside a name is written on the line above the text, as `// eslint-disable-next-line smells/sentence-case -- <reason>` in a script and `<!-- eslint-disable-next-line smells/sentence-case -- <reason> -->` in a template.
+A true exception outside a name is written the same way: `// eslint-disable-next-line smells/sentence-case -- <reason>` in a script, and in a template `<!-- eslint-disable smells/sentence-case -- <reason> -->` and `<!-- eslint-enable smells/sentence-case -->` around the element.
 
 ## The two other bans
 

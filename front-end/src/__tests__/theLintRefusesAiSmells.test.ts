@@ -226,6 +226,17 @@ describe('where the copy rules apply', () => {
       ),
     ).toEqual([]);
   });
+
+  it('passes a tell between a reasoned disable and its enable in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          '<!-- eslint-disable smells/no-copy-tell -- the quoted vendor wrote this -->\n<p\n  class="quote"\n>\n  Saving...\n</p>\n<!-- eslint-enable smells/no-copy-tell -->',
+        ),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('the decorative icon and the eyebrow class', () => {
@@ -340,6 +351,17 @@ describe('Title Case that is not a proper name', () => {
         'src/views/Page.vue',
         view(
           "<!-- eslint-disable-next-line smells/sentence-case -- the vendor's own product name -->\n<h2>Tier Setup</h2>",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('passes a run between a reasoned disable and its enable in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          '<!-- eslint-disable smells/sentence-case -- the vendor\'s own product name -->\n<h2\n  class="name"\n>\n  Tier Setup\n</h2>\n<!-- eslint-enable smells/sentence-case -->',
         ),
       ),
     ).toEqual([]);
