@@ -1,11 +1,3 @@
-"""One vendor page per market, at `/<slug>/vendor` (T202, ADR 0022, ADR 0039).
-
-`vendor_page_market_by_slug` decides whether a market has a vendor page, and every vendor read and
-sign-in goes through it. The page's own public read, `GET /public/markets/<slug>/vendor-page`, says
-what the page needs before anyone signs in, which the market page at `/<slug>` reads too, and
-answers a market the gate does not serve exactly as it answers a slug that names nothing, so a
-stranger learns nothing of a draft or a gated market.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -79,7 +71,6 @@ class TestTheGate:
 
 @pytest.fixture
 def markets(monkeypatch):
-    """The markets collection the applicant endpoints read, one document at a time."""
     holder = SimpleNamespace(collection=None)
 
     class _Db(dict):
@@ -187,13 +178,10 @@ class TestThePagesPublicRead:
 
 
 def _everything_open(doc):
-    """The map's world as it is: in its market days, the switch on, two locations laid out."""
+    pass
 
 
 class TestTheMapFlag:
-    """`mapOpen` says whether the market's address shows its public map, so it must say exactly
-    what the map's own read would answer (T469): both read one statement of the map's gate."""
-
     @pytest.mark.parametrize(
         ("state", "is_open"),
         [(_everything_open, True), (_off, False), (_no_layout, False),
@@ -212,13 +200,10 @@ class TestTheMapFlag:
 
 
 class TestRememberUntil:
-    """The date Remember me would end: the market's last date, or 120 days on, whichever is first."""
-
     NOW = datetime(2099, 7, 1, 15, 0, tzinfo=timezone.utc)
 
     def test_it_is_the_last_date_when_that_comes_first(self):
         expires = RememberedSignIns.remembered_until(["2099-08-01", "2099-08-02"], self.NOW)
-        # The day after the last date at noon UTC, so the last date has ended everywhere.
         assert expires == datetime(2099, 8, 3, 12, 0, tzinfo=timezone.utc)
 
     def test_it_is_never_more_than_120_days_away(self):
@@ -232,7 +217,6 @@ class TestRememberUntil:
         assert RememberedSignIns.remembered_until([], self.NOW) is None
 
     def test_the_page_reads_the_last_date_when_that_comes_first(self, client, markets, monkeypatch):
-        """The vendor reads the market's last date, not the noon after it that ends it."""
         monkeypatch.setattr(RememberedSignIns, "now", lambda: self.NOW)
         markets(_market("form"))
 
@@ -302,7 +286,6 @@ class TestTheVendorsOwnRead:
             ("2099-08-01", "2099-08-01T09:00:00+00:00"),
             ("2099-08-02", None),
         ]
-        # A record with no check-out, as every one stored before check-outs, reads null (T496).
         assert [s["checkedOutAt"] for s in seats] == [None, None]
 
     def test_each_seat_carries_when_they_checked_out(self, markets, applications, market_records):
@@ -334,8 +317,6 @@ class TestTheVendorsOwnRead:
     def test_an_archived_market_that_ran_still_reads_each_seat_and_when_they_came(
         self, markets, applications, market_records,
     ):
-        """The page is the record once the market has ended (bug 9): it was the public check-in
-        page's, which is gone (T202)."""
         self._apply(applications)
         markets(_market(
             "form", phase=MarketPhase.ARCHIVED, reached=RAN, resultsPublished=True,

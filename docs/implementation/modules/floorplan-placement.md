@@ -463,6 +463,7 @@ An image, and a PDF of one page, is chosen as it is uploaded; a PDF of several p
 When that first page cannot be fetched, the zone comes back with "The floorplan was uploaded, but its page could not be shown. Choose the file again.".
 Every page of a PDF is stored; the pages not chosen are named by no floorplan, and only the migration's sweep of unnamed images removes them.
 The server draws each page at 200 dpi, or smaller where that would make its longer side more than `MAX_PDF_PAGE_SIDE_PX` (8,000 px, the browser's own bound for an image), so a page of any size asks PDFium for a bounded bitmap, with pypdfium2 ([`pdf_converter.py`](../../../back-end/utils/pdf_converter.py)), whose `manylinux_2_17` wheel carries PDFium, so it needs no system package on Vercel, Docker or CI (T205).
+PDFium is not thread-safe, so conversions hold one lock, and each page is encoded while its bitmap is open, since the PIL image shares the bitmap's memory; pdf2image is not used because it runs poppler's programs, which nothing installs on Vercel.
 Images uploaded before images named a market have no `marketId`, so no route reads them, `GET /floorplans/<id>` included; no migration gives them one, and [`migrations/migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) deletes them with every other image no floorplan names.
 Deleting a market deletes every image whose `metadata.marketId` names it, with its other records ([market deletion](market-deletion.md)); an image with no `marketId` names no market, so no deletion takes it.
 

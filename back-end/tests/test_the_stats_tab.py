@@ -1,16 +1,3 @@
-"""The Stats tab's figures, counted on the server (E45/F01/S01, S02).
-
-Both sections are counted here, so the page never fetches every application to count them.
-
-Who applied: every application by its stored status, how many were added by hand, and only the
-time each of the others applied, which the page turns into days in the reader's own calendar.
-
-A chart per choice question: each select, multi-select and checkbox question of the market's form,
-each option with how many gave it, a multi-select counting every option ticked, every answer the
-form does not offer counted once as "Other", and those who gave none as "No answer". Free-text
-questions are not counted. The counts come for every application, the approved ones and the assigned
-ones, so the page's switch between them asks nothing more of the server.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -56,21 +43,17 @@ APPLICATIONS = [
         "business_name": "Ember", "selling": ["Prints", "Stickers"], "returning": "Yes",
         "own_work": True,
     }),
-    # A written-in "Other" answer, beside an option.
     _application("theo@thistle.test", "reviewer_approved", {
         "business_name": "Thistle", "selling": ["Prints", "Hand-bound zines"], "returning": "No",
         "own_work": True,
     }),
-    # Two written in by one applicant are one "Other": each bar counts applicants, not words.
     _application("omar@kiln.test", "reviewer_approved", {
         "business_name": "Kiln", "selling": ["Jewelry", "Candles", "Soap"], "returning": "Yes",
         "own_work": True,
     }),
-    # Rejected, and assigned by hand anyway: assigned, never approved.
     _application("lena@forge.test", "reviewer_rejected", {
         "business_name": "Forge", "selling": [], "returning": "", "own_work": False,
     }),
-    # Added by hand: approved, and answered nothing.
     _application("walk.in@example.com", "reviewer_approved", {"full_name": "Walk-in Wares"},
                  added_by={"email": "owner@market.test"}, added_at="2026-09-02T12:00:00Z"),
 ]
@@ -95,7 +78,6 @@ def _market_doc(fields=FORM, seats=None):
             {"phase": "assignment", "enteredAt": "2026-10-15T18:00:00Z",
              "by": "owner@market.test"},
         ],
-        # The address as the seat stores it may be spelled otherwise than the application's.
         assignmentObject={
             "vendorAssignments": seats if seats is not None else [
                 _seat("Omar@Kiln.test", "A1"), _seat("lena@forge.test", "A2"),
@@ -185,9 +167,6 @@ def _entry(phase, at):
 
 
 class TestWhenApplicationsOpenedAndClosed:
-    """The over-time chart's window, from the phase record: when applications opened, the first
-    entry into them, and when they closed, the first entry into assignment after it."""
-
     def test_opened_and_closed_are_the_record_s_applications_and_assignment_entries(self):
         record = [
             _entry("draft", "2026-08-01T10:00:00Z"),
@@ -231,8 +210,6 @@ class TestWhenApplicationsOpenedAndClosed:
         }
 
     def test_an_assignment_entry_before_the_opening_does_not_close_it(self):
-        """A record begun partway through a market's life opens with the phase it was in, undated:
-        an assignment there came before any opening the record holds."""
         record = [
             _entry("assignment", None),
             _entry("applications", "2026-10-16T08:00:00Z"),
@@ -282,8 +259,6 @@ class TestTheAnswerCounts:
         ]
 
     def test_an_answer_an_organizer_updated_is_counted_as_updated(self):
-        """Counted as the organizer reads it, the update in the vendor's answer's place
-        (E41/F01/S01): Theo said they never vended with us, and the organizer knows otherwise."""
         updated = [
             {**application, "answer_updates": {"returning": {
                 "value": "Yes", "by": {"user_id": "u1", "email": "owner@market.test"},
@@ -402,12 +377,10 @@ class TestTheRoute:
             ("option", "Prints", 0), ("option", "Stickers", 0), ("option", "Jewelry", 1),
             ("other", None, 1), ("none", None, 1),
         ]
-        # The headlines' own figures are told in test_the_stats_headlines.py.
         assert set(body["headlines"]) == {"placements", "money"}
 
     def test_the_states_count_each_stored_spelling_and_the_statuses_stay_as_stored(
             self, monkeypatch, market, applications):
-        # An old front end reads `statuses` until the deploy promotes the front end too.
         applications.documents += [
             _application("ines@loom.test", "under_review", {}),
             _application("bo@reed.test", "cancelled", {}),

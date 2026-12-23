@@ -1,14 +1,3 @@
-"""An account's sign-in code and reset link each hold one state, whatever reaches them and when.
-
-A password reset ends every way into the account issued before it, the code among them, and
-verifies the address, since following the mailed link proves the mailbox. Two requests for a code
-at once mail one code, and one reset link resets once, however close together it is used.
-
-Each test drives the real routes through the Flask test client and reads the code or link from the
-mail stand-in, never from the stored account, so it holds whatever shape the account stores them
-in. Two requests "at once" are a second request run whole inside the first's window, between the
-first's read of the account and its write, by wrapping a function the first calls there.
-"""
 import copy
 import threading
 from types import SimpleNamespace
@@ -38,9 +27,6 @@ INVALID_RESET = {"msg": "Invalid reset token"}
 
 
 class Users:
-    """The users collection on the suite's shared matcher and update, each write whole under a
-    lock as Mongo applies one to a document, so two requests at once meet only in their filters."""
-
     def __init__(self, *docs):
         self.docs = [copy.deepcopy(doc) for doc in docs]
         self._lock = threading.Lock()
@@ -63,7 +49,6 @@ class Users:
             return _update_first(self.docs, query, update)
 
     def insert_one(self, doc):
-        # The server gives every inserted document an ``_id``, which sign-up deletes it by.
         stored = {"_id": f"oid-{doc.get('id')}", **copy.deepcopy(doc)}
         with self._lock:
             self.docs.append(stored)
@@ -110,14 +95,10 @@ def _sign_in(client, email, password):
 
 
 def _mailed(outbox, to):
-    """The last code or link mailed to ``to``."""
     return [secret for address, secret in outbox.sent if address == to][-1]
 
 
 def _inside(first_call, second_request):
-    """``first_call`` with ``second_request`` run whole inside its first call, in a thread of its
-    own as another request is, before the call itself answers; returns the wrapper and a record
-    of the second request's answer, so a test can tell the window was reached."""
     ran = []
 
     def wrapped(*args, **kwargs):
@@ -159,7 +140,6 @@ def test_two_code_requests_at_once_mail_one_code_and_it_signs_in(
     monkeypatch, client, users, outbox, clock,
 ):
     second_client = app_module.app.test_client()
-    # The code is made before the one write that issues it.
     wrapped, second = _inside(account_secrets.generate_otp,
                               lambda: _ask_for_a_code(second_client))
     monkeypatch.setattr(account_secrets, "generate_otp", wrapped)
@@ -171,7 +151,6 @@ def test_two_code_requests_at_once_mail_one_code_and_it_signs_in(
     assert [answer.status_code for answer in answers] == [200, 429]
     assert answers[1].get_json()["msg"].startswith("You can ask for a new code in")
     assert len(outbox.sent) == 1
-    # The code stored is the one mailed: it signs in.
     assert _enter_code(client, _mailed(outbox, ACCOUNT_EMAIL)).status_code == 200
 
 
@@ -189,7 +168,6 @@ def test_one_reset_link_used_twice_at_once_resets_once(monkeypatch, client, user
     answers = {NEW_PASSWORD: first, OTHER_NEW_PASSWORD: second[0]}
     assert sorted((answer.status_code, answer.get_json()) for answer in answers.values()) == [
         (200, {"msg": "Password changed."}), (400, INVALID_RESET)]
-    # The password stored is the one whose reset was answered 200: it signs in, and the other not.
     reset_to = next(password for password, answer in answers.items() if answer.status_code == 200)
     refused = next(password for password in answers if password != reset_to)
     assert _sign_in(client, ACCOUNT_EMAIL, reset_to).status_code == 200

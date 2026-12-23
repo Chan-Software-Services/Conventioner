@@ -1,12 +1,3 @@
-"""The Stats tab's Check-in: each market day's vendors checked in of those expected, and how many
-vendors came on any day (T201).
-
-Counted as the Attendance roster reads them (``attendance_roster``), from the market's stored
-assignment rows and its attendance records, by a helper beside it that reads no names
-(``check_in_counts``); a check-in by the organizer at the door and one by the vendor on their
-vendor page are one kind of record, so both count. ``None`` until the market has reached Market
-Days, as nobody checks in before.
-"""
 import copy
 from datetime import date as Date
 
@@ -26,7 +17,6 @@ import market_stats as MarketStats
 from datatypes import MarketPhase
 import market_write as MarketWrite
 
-#: A record whole from its creation, so it is taken at its word.
 REACHED_MARKET_DAYS = ["draft", "applications", "assignment", "market_days"]
 
 
@@ -37,9 +27,7 @@ def _record(phases):
 
 @pytest.fixture
 def seated(monkeypatch, applications, market_records):
-    """Ana on both days, Ben on Saturday and Cy on Sunday, on a market in the phase asked."""
     def on(phase=MarketPhase.MARKET_DAYS, reached=REACHED_MARKET_DAYS):
-        # Seated while the market may still be changed, then moved to the phase asked.
         live = FakeMarketsCollection(stored_market(
             phase=MarketPhase.MARKET_DAYS, setupObject=copy.deepcopy(PLAN),
             phaseHistory=_record(reached)))
@@ -56,7 +44,6 @@ def seated(monkeypatch, applications, market_records):
                          "table_choice": choice},
                 EDITOR)
         live.doc["phase"] = phase.value
-        # The market's days have begun, so the door takes a check-in for either of them.
         monkeypatch.setattr(AttendanceApi, "today", lambda: Date.fromisoformat(SUN))
         return live
     return on
@@ -92,7 +79,6 @@ class TestCheckIn:
 
     def test_a_check_in_at_the_door_and_one_on_the_vendor_page_both_count(self, seated):
         seated()
-        # Ben at the door, by the organizer; Cy on their vendor page with the door code.
         Door.check_in(MARKET, BEN, SAT, EDITOR)
         AttendanceApi.record_attendance(
             at_the_door(MARKET), CY, SUN, via=AttendanceApi.VIA_DOOR_CODE)
@@ -132,7 +118,6 @@ class TestCheckIn:
     def test_an_archived_market_that_ran_keeps_its_counts(self, seated):
         live = seated(reached=[*REACHED_MARKET_DAYS, "archived"])
         AttendanceApi.record_attendance(at_the_door(MARKET, EDITOR), ANA, SUN)
-        # Archived after its days, as a market is: nobody checks in at an archived one.
         live.doc["phase"] = MarketPhase.ARCHIVED.value
 
         check_in = stats()["checkIn"]

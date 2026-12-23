@@ -1,13 +1,3 @@
-"""The market's self check-in switch: whether vendors check themselves in and out (T496).
-
-The vendor's own check-in was open at every market with a door code, and the organizer of a
-market could not turn it off. One switch on the market now says whether its vendors check
-themselves in and out on their vendor page. It is off until someone turns it on, for every market,
-those already running included, so a market with no stored value reads as off. While it is off the
-vendor's four door routes answer 403 and write nothing, and the organizer's four are untouched.
-
-Each is sent through the Flask client, as the screens send it.
-"""
 from datetime import date
 
 import pytest
@@ -37,7 +27,6 @@ MALFORMED = "enabled must be true or false."
 
 
 def on_its_days(world, **fields):
-    """The market in its days with a door code and the vendor seated, the switch as stored."""
     world.patch(AttendanceApi, "today", lambda: date.fromisoformat(DATE))
     return world.market(MarketPhase.MARKET_DAYS, **{
         "assignmentObject": _seated(VENDOR),
@@ -60,12 +49,10 @@ def as_the_organizer(client, method, path):
     return getattr(client, method)(path, json={"vendorEmail": VENDOR, "date": DATE})
 
 
-#: The vendor's own four writes, in an order each can follow the last in.
 THE_VENDORS_FOUR = [
     ("post", "check-in", True), ("post", "check-out", True),
     ("delete", "check-out", False), ("delete", "check-in", False),
 ]
-#: The organizer's four, in the same order.
 THE_ORGANIZERS_FOUR = [
     ("post", ATTENDANCE), ("post", f"{ATTENDANCE}/check-out"),
     ("delete", f"{ATTENDANCE}/check-out"), ("delete", ATTENDANCE),
@@ -102,7 +89,6 @@ class TestSettingIt:
         assert answer.status_code == 200, answer.get_json()
         assert answer.get_json()["selfCheckIn"] is False
         assert world.markets.doc["vendorSelfCheckIn"] is False
-        # The code is apart from the switch: stored as it was.
         assert world.markets.doc["doorCode"]["code"] == CODE
 
     def test_a_market_with_no_code_answers_no_code_beside_it(self, client, world):
@@ -299,5 +285,4 @@ class TestTurnedOn:
         assert as_the_vendor(client, "delete", "check-in", False).status_code == 403
         assert as_the_vendor(client, "post", "check-out", True).status_code == 403
         assert stored(world) == kept
-        # The organizer's door goes on: the vendor's own check-in is checked out there.
         assert as_the_organizer(client, "post", f"{ATTENDANCE}/check-out").status_code == 200

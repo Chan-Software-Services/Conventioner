@@ -77,6 +77,7 @@ Where a collection's correctness rests on a UNIQUE index, the module that relies
 
 **A new unique index is built through [`back-end/unique_indexes.py`](../../../back-end/unique_indexes.py)** (T270), beside the owners above, which stay as they are.
 `ensure_unique_index` returns at once when an index of its name stands unique, since a boot on the serverless host is every cold start; otherwise it builds it, and on any `PyMongoError` raises `UniqueIndexError`, naming the duplicates that `duplicate_groups` finds by one aggregation over the records the index covers (its partial filter, when it has one): by the fields an operator may read and each record's `_id`, never by an address, and Mongo's error by its type and code only, with no cause kept.
+A missing field is grouped as null, as a unique index keys it, so the payments' request key index is partial: a payment recorded before the request key has none, and two of them are no duplicate.
 Its caller in `app.py` logs "Refusing to start: ..." and re-raises, as `verify_user_indexes` does.
 `VENDOR_DAY_INDEXES` lists each collection kept one record per vendor's day, which [`migrations/check_vendor_day_duplicates.py`](../../../back-end/migrations/check_vendor_day_duplicates.py) reads before a release is promoted ([RELEASING.md](../../RELEASING.md#check_vendor_day_duplicatespy)).
 

@@ -1,12 +1,3 @@
-"""Every answer the start kept reaches only someone who may change the form, while it can change
-(T213, ADR 0023).
-
-The market keeps, beside a column's common options, every answer the file gave, for an option field
-on the Questions tab to offer. It is more of the applicants' words than anyone else has a use for,
-so the market read serves it only to a role that passes ``CHANGE_FORM``, while
-``application_form_lock_reason`` is None, and no other answer that holds a market carries it: not
-the Markets list, nor the two assignment responses that dump the whole market.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -60,7 +51,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def market(monkeypatch):
-    """Store a market with a column holding every answer, and answer with its document."""
     def store(phase=MarketPhase.DRAFT, **overrides):
         doc = stored_market(phase, _id="mongo-m1", roles=ROLES,
                             exampleColumns=[_column(answers=ANSWERS)], **overrides)
@@ -133,8 +123,6 @@ def test_leaving_them_out_never_touches_the_stored_document(market):
 
 
 class _EveryFindKept(FakeSlugMarketsCollection):
-    """The markets collection, keeping the projection of every find it was asked."""
-
     def __init__(self, docs):
         super().__init__(docs)
         self.projections = []
@@ -150,8 +138,6 @@ ORG_MARKET = "market-of-the-organization"
 
 @pytest.mark.parametrize("email", [OWNER, EDITOR, VIEWER])
 def test_the_markets_list_never_carries_them(monkeypatch, email):
-    """Neither the market a role lists nor the one an organization lists is read with its columns:
-    the Markets page's cards read none of them, and a market keeps every answer there (T352)."""
     by_role = stored_market(_id="mongo-m1", roles=ROLES, exampleColumns=[_column(answers=ANSWERS)])
     by_organization = stored_market(
         id=ORG_MARKET, name="Of the organization", _id="mongo-m2", roles={"user-other": "owner"},
@@ -173,7 +159,6 @@ def test_the_markets_list_never_carries_them(monkeypatch, email):
 
 
 def _assignable(monkeypatch, module):
-    """A market the assignment may run on, whose run hands the market back as it was read."""
     monkeypatch.setattr(module, "solver_vendors_for", lambda _market: [a_solver_vendor()])
     monkeypatch.setattr(module, "assign_market", lambda read, _vendors: read)
 
@@ -187,7 +172,6 @@ def _served_column(payload):
 @pytest.mark.parametrize("email", [OWNER, VIEWER])
 @pytest.mark.parametrize("phase", [MarketPhase.DRAFT, MarketPhase.ASSIGNMENT])
 def test_the_assignment_read_never_carries_them(market, monkeypatch, email, phase):
-    """It dumps the whole market to anyone who may read it, whatever the phase."""
     market(phase, setupObject=COMPLETE_PLAN)
     _assignable(monkeypatch, MarketsApi)
 

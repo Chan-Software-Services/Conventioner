@@ -1,13 +1,3 @@
-"""The shared applications fake writes, reads and projects as MongoDB does: every update, read and
-projection case of ``tests/mongo_cases.py`` through ``FakeApplicationsCollection`` and
-``mongo_project``, and the refusal of each case they do not model.
-
-``FakeApplicationsCollection`` stands in for applications and every record beside a market in
-every test, so a test through it that passes on an update the server would apply otherwise, a
-count the server would not answer, or an order it would not hand back, passes on a lie. The same
-tables run against a real server in ``real_mongo/test_the_collection_cases_on_the_server.py``,
-which is what makes their answers the server's.
-"""
 import copy
 
 import pytest
@@ -266,7 +256,6 @@ def test_a_replacement_document_is_refused_as_the_driver_refuses_it():
 
 
 def test_a_held_document_is_updated_in_place():
-    """A test may hold a document it reads from ``documents``; an update keeps that same dict."""
     collection = _storing([{"_id": 1, "a": 1}])
     [held] = collection.documents
 

@@ -1,15 +1,3 @@
-"""The person who gave a verdict undoes it within 2 minutes (E38/F10/S01).
-
-A verdict was one click or one key with no way back for whoever gave it: an Editor who rejected by
-mistake could not put it right, since changing a verdict is an Admin's (E38/F06/S01). Now the giver,
-whatever their role - an Editor, a chosen Viewer - takes their own verdict back within
-``UNDO_WINDOW``, while they may still give verdicts and the review is open. The undo is giving,
-taken back: it asks the giving row, never the change row. It returns the application to what it was
-before the verdict, open or needs follow-up with its owner, still dealt to whom it was dealt while
-they may review (``test_every_return_to_open_waits_for_the_deal.py`` deals it otherwise), and only
-while nobody has written over the verdict since. After the window, or for someone else's
-verdict, it is refused, and changing the verdict stays an Admin's.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -24,7 +12,6 @@ import history as History
 from datatypes import ApplicationStatus, MarketPhase, VerdictGiver
 
 UNDO_REFUSED = "This verdict can no longer be undone here. An Admin or the owner can change it."
-# Its own sentence, never the review route's: an undo hands a follow-up to nobody (E38/F10/S01).
 OWNER_GONE = (
     "This verdict can no longer be undone here: the follow-up it closed would come back to an "
     "owner you cannot see on this market. An Admin or the market's owner can change it.")
@@ -57,13 +44,11 @@ def _undo_selection(who, items):
 
 
 def _seen_read(doc):
-    """``seen`` as the owner takes it, from an application as stored."""
     return {"status": doc["status"], "verdict_at": doc.get("verdict_at"),
             "updated_at": doc.get("updated_at")}
 
 
 def _seen_of(application):
-    """``seen`` as the client sends it, from the application a verdict's answer carried."""
     return {"status": application["status"], "verdictAt": application["verdictAt"]}
 
 
@@ -153,7 +138,6 @@ class TestTheGiverUndoes:
         assert _doc(world, "app-v1")["status"] == "open"
 
     def test_an_editor_is_not_asked_the_change_row(self, world):
-        # The change row stays the Admin's default: the undo of a just-given verdict is not one.
         given = _give(EDITOR, "app-v1", "reviewer_approved")
 
         assert _undo(EDITOR, "app-v1", _seen_of(given)).status_code == 200
@@ -254,9 +238,6 @@ class TestRefused:
 
 
 class TestWhatItComesBackTo:
-    """The server keeps what the application was when the verdict was written, and the undo
-    returns it to that: never what the request names (the review's finding 1)."""
-
     def test_a_follow_up_comes_back_a_follow_up_whatever_the_request_names(self, world):
         given = _give(EDITOR, "app-follow-up", "reviewer_approved")
 
@@ -292,8 +273,6 @@ class TestWhatItComesBackTo:
         assert _doc(world, "app-follow-up")["status"] == "needs_follow_up"
 
     def test_what_is_kept_is_what_was_there_when_the_verdict_landed(self, world):
-        # A follow-up handed on between the reviewer's read and their verdict's write: the write
-        # does not land, rather than keep an owner the follow-up no longer had.
         read = dict(_doc(world, "app-follow-up"))
         _doc(world, "app-follow-up")["follow_up_owner"] = {"user_id": "user-admin",
                                                            "email": ADMIN}
@@ -392,7 +371,6 @@ class TestTheHistory:
 
 
 def _decide(world, who, ids, status="reviewer_approved"):
-    """A selection's verdict, and what each application it wrote looks like now."""
     response = _client(who).post(f"/markets/{MARKET}/applications/verdicts", json={
         "status": status,
         "applications": [{"id": app_id, "seen": seen_as_stored(app_id)} for app_id in ids]})

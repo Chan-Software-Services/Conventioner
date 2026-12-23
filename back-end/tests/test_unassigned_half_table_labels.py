@@ -1,4 +1,3 @@
-"""Regression tests for unassigned half-table side labels."""
 import os
 import sys
 from types import SimpleNamespace

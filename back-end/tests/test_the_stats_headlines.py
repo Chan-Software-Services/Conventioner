@@ -1,12 +1,3 @@
-"""The Stats tab's headlines: the market's placements and money, at its top (E45/F01/S03).
-
-Each figure is the one the page it links to shows, counted by the same code: the table-days used
-and the vendors unassigned are the Assignments page's strip (``get_assignment_statistics``), the
-table-days free its "Empty" count (the rows of ``get_market_tables`` with nobody at them), and the
-amounts owed, paid and still owed the Payments page's figures (``market_payments``). Money is told
-only where the market sets prices and the Payments page has someone to count; placements only once
-an assignment is stored, as the Assignments page's strip is.
-"""
 import copy
 
 import pytest
@@ -23,7 +14,6 @@ import market_stats as MarketStats
 from datatypes import MarketPhase
 import market_write as MarketWrite
 
-#: Five approved vendors; four hold or paid something, and Eve holds nothing and paid nothing.
 VENDORS = sorted({email for email, *_ in SEATS} | set(PAID) | {"eve@example.com"})
 
 
@@ -33,7 +23,6 @@ def _live(plan=PLAN):
 
 @pytest.fixture
 def applied(monkeypatch, applications):
-    """The vendors applied and approved, on a market the test chooses."""
     monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_a, **_k: True)
     for email in VENDORS:
         applications.insert_one({"id": f"app-{email}", "market_id": MARKET,
@@ -56,8 +45,6 @@ def _seat_and_pay():
         pay(email, cents)
 
 
-#: Two applicants the review did not approve, each placed by hand on a free Silver table-day: their
-#: seats are counted and priced by the pages the headlines link to, so by the headlines too.
 NOT_APPROVED = [
     ("fay@example.com", "under_review", "2099-05-07", "Landing 2"),
     ("gus@example.com", "reviewer_rejected", "2099-05-08", "Landing 2"),
@@ -96,8 +83,6 @@ class TestThePlacements:
             "tableDaysFree": len(empty),
             "unassigned": len(strip["unassignedVendors"]),
         }
-        # Two dates of four tables; Ana holds North Wing 1 both days, Ben Landing 1 on Saturday,
-        # Cy half of North Wing 2 on Sunday, which is used though half of it is free.
         assert headlines()["placements"] == {
             "tableDaysUsed": 4, "tableDays": 8, "tableDaysFree": 4, "unassigned": 2}
 
@@ -118,7 +103,6 @@ class TestThePlacements:
             "tableDaysFree": len(empty),
             "unassigned": len(strip["unassignedVendors"]),
         }
-        # Their two table-days are used and no longer free; nobody approved gained or lost a seat.
         assert headlines()["placements"] == {
             "tableDaysUsed": 6, "tableDays": 8, "tableDaysFree": 2, "unassigned": 2}
 
@@ -148,7 +132,6 @@ class TestTheMoney:
         _place_the_not_approved(applications)
 
         totals = PaymentsApi.market_payments(MARKET, EDITOR)["totals"]
-        # Each owes a Silver table-day, $30, and has paid nothing.
         assert headlines()["money"] == {
             "currency": "CAD",
             "owedCents": totals["owedCents"],
@@ -164,7 +147,6 @@ class TestTheMoney:
         assert headlines()["placements"] is not None
 
     def test_a_priced_market_with_nobody_to_count_tells_no_money(self, applied, market_records):
-        # The Payments page counts nobody yet, so it shows no figures for the headline to match.
         applied(_live())
 
         assert headlines()["money"] is None

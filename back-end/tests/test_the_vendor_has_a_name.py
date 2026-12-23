@@ -1,9 +1,3 @@
-"""``essential_full_name``: the eighth essential question, and the first that is not a solver input.
-
-Resolved by readable-journey ticket 02. The product identified vendors by email address and nothing
-else, while the committed Fall 2025 export carried "Full Legal Name" and "Preferred Name" as
-columns 4 and 5 - Conventioner dropped both because it had nowhere to put them.
-"""
 import pytest
 
 import essential_fields as EF
@@ -20,12 +14,6 @@ A_FULL_PLAN = EssentialFormOptions(
 
 
 class TestItIsAskedUnconditionally:
-    """Every other essential question is gated on the plan offering something to answer about.
-
-    Identity is gated on nothing, because it does not depend on the plan. That is the first
-    unconditional entry in ``asked_essential_keys``, and it reads as an oversight unless said.
-    """
-
     def test_a_market_with_no_plan_at_all_still_asks_for_a_name(self):
         assert EF.FULL_NAME_KEY in EF.asked_essential_keys(EssentialFormOptions())
 
@@ -33,7 +21,6 @@ class TestItIsAskedUnconditionally:
         assert EF.FULL_NAME_KEY in EF.asked_essential_keys(A_FULL_PLAN)
 
     def test_it_cannot_be_declared_unasked(self):
-        """``UNASKABLE_ESSENTIAL_KEYS`` admits only rankings, and that rule is unchanged."""
         assert EF.FULL_NAME_KEY not in EF.UNASKABLE_ESSENTIAL_KEYS
 
         error = EF.unaskable_essential_error([EF.FULL_NAME_KEY])
@@ -45,8 +32,6 @@ class TestItIsAskedUnconditionally:
             EssentialFormOptions(dates=["2026-08-01"], unasked=[EF.FULL_NAME_KEY])
         )
 
-        # The unasked filter subtracts, so this is a real risk rather than a hypothetical: the
-        # validator on the way in is what keeps the key out of that list in the first place.
         assert EF.FULL_NAME_KEY not in asked, (
             "if this ever passes, the write-time validator is the thing that has to hold"
         )
@@ -86,8 +71,6 @@ class TestAnApplicantMustGiveOne:
         assert error == "'Full name' is required."
 
     def test_a_whole_name_is_stored_whole(self):
-        """Never split. Both name columns in the Fall 2025 export are whole names, and splitting
-        on whitespace guesses wrong on every "van der Berg", "Maria del Carmen" and mononym."""
         for name in ("Jan van der Berg", "Maria del Carmen Ruiz", "Prince"):
             _error, stored = EF.validated_essential_answers(
                 self._answers(**{EF.FULL_NAME_KEY: name}), A_FULL_PLAN,
@@ -104,26 +87,11 @@ class TestAnApplicantMustGiveOne:
 
 
 class TestCorrectingASpellingDoesNotInvalidateAReview:
-    """An organizer approved a vendor on the strength of what they saw.
-
-    The keys whose change invalidates that are the ones the solver reads - availability, tiers,
-    table choice. A name is not one: it changes nothing the solver places on.
-    """
-
     def test_the_name_is_not_solver_relevant(self):
         assert EF.FULL_NAME_KEY not in EF.SOLVER_RELEVANT_KEYS
 
 
 class TestAStoredApplicationWithNoNameStillAssigns:
-    """This is what makes a required new essential key need no migration, so it is pinned.
-
-    Adding one looked like it would break every existing market, because an approved application
-    missing a required answer refuses the whole assignment run. It does not: ``_solver_vendor``
-    names the keys it needs explicitly - availability, tiers, table choice - rather than looping
-    over everything ``asked_essential_keys`` returns, and stored applications are never
-    re-validated. The validator requires a name on NEW saves only.
-    """
-
     def test_an_approved_application_written_before_the_name_existed_still_places(self):
         from assignment.vendor_input import solver_vendors_from_applications
         from datatypes import Application, ApplicationStatus
@@ -150,12 +118,6 @@ class TestAStoredApplicationWithNoNameStillAssigns:
 
 
 class TestTheGuardStillGuards:
-    """A name asked unconditionally would have made ``FormHasFieldsGuard`` unable to fail.
-
-    That guard is the last thing stopping an organizer opening applications on a market with
-    nothing to assign - collecting applications for an event that cannot place anyone.
-    """
-
     def _market(self, setup, fields=()):
         class _Form:
             def __init__(self, fields):
@@ -184,8 +146,6 @@ class TestTheGuardStillGuards:
         assert "The application form asks nothing" in result.message
 
     def test_the_refusal_says_when_it_holds_on_either_intake_path(self, monkeypatch):
-        """A Google Form market never opens applications here, so the words name the move it
-        holds back on both paths: leaving draft."""
         result = self._evaluate(monkeypatch, EssentialFormOptions())
 
         assert result.message.endswith(
@@ -205,8 +165,6 @@ class TestTheGuardStillGuards:
         assert result.passed is True
 
     def test_the_name_alone_never_satisfies_the_guard(self, monkeypatch):
-        """The regression this class exists for: the next unconditional essential question must
-        not silently disable the guard the way this one nearly did."""
         options = EssentialFormOptions()
 
         assert EF.FULL_NAME_KEY in EF.asked_essential_keys(options)
