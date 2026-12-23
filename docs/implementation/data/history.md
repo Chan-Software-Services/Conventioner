@@ -464,9 +464,9 @@ A phase is named by the market's path, and a screen that gives no path words it 
 
 - A vendor is a part of their own in a sentence, so the screen draws their address beside their name, which tells two vendors of one name apart, and as a link to their drawer, save in that vendor's own drawer, which draws the name alone, as text; the vendor is named last where a possessive would follow, since the address drawn after the name cannot carry one.
 - A follow-up's owner reads "Follow-up owner", the one spelling the screens use.
-- A value longer than `LONGEST_VALUE` is cut with "…", since a whole plan is a page of JSON.
+- A value with no words of its own (`valueText`) longer than `LONGEST_VALUE` is cut with "…", since a whole plan is a page of JSON.
 - An organization floorplan template's table type size and aisle width are joined by non-breaking spaces, so a size never breaks across lines, where "915 ×" over "760 mm" would read as two values.
-- The further table-share addresses are read out of the vendor's words, so they never change alone, and a row that reads the same before and after is left out.
+- The further table-share addresses are read out of the vendor's words, so they never change alone, and the table-share row is left out when it reads the same before and after.
 - The beta's floorplan save recorded `layout_digest`, which differed whenever a table, a wall, a zone, a type, the scale or the image did; it is never shown, and says only that the layout moved, which no count does.
 - A section left or joined is renumbered to close the gap or to follow on, which the tables added and removed already say, so a renumbering is said on its own only when a save added and removed none.
 - `in no section` is the key `layout.describe_change` counts the tables of no section under (`IN_NO_SECTION`).

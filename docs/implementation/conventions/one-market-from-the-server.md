@@ -67,7 +67,7 @@ The plan write now keeps the stored layouts and table types whatever its body ca
 Each field the server added and the old list missed (`intakeMode`, `transitionBlockers`, `setupLockReason`) was silently dropped until a screen behaved as though the server had never said it.
 A field added to the read now reaches every screen without touching the parser.
 It keeps the server's `slug` rather than recompute one from the name, so a link built from it is one the server serves.
-[`fetchMarkets`](../../../front-end/src/utils/market.ts) parses the whole list through it, and that list is every market the reader can reach, those reached through an organization as a Viewer among them, so no words drawn from its length say they are the reader's own.
+[`fetchMarkets`](../../../front-end/src/utils/market.ts) parses the whole list through it, and that list is every market the reader can reach, those reached through an organization as a Viewer among them.
 
 ## What the market read stamps
 

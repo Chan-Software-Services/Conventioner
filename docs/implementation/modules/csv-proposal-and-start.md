@@ -67,7 +67,7 @@ The proposal asks only the import's row, since it writes nothing.
 **The plan's own values win**: the file's dates (in the year the organizer confirms) and tiers fill a plan that has none, and its ceiling a plan with none set.
 
 **The file is sent twice and stored never; what the start keeps of it is filtered.**
-Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the organizer's choices for each ledger row, the settled plan values and the ceiling are the only things the request adds, and the browser sends a choice for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
+Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the year the organizer confirmed, their choices for each ledger row, the settled plan values and the ceiling are the only things the request adds, and the browser sends a choice for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
 
 **The browser holds a working copy of the proposal** ([`csvProposal.ts`](../../../front-end/src/utils/csvProposal.ts)), which the server, deciding every row, never sees until confirm.
 A grid's consecutive columns are one row, and a column merely named like the grid's stem does not join it.
