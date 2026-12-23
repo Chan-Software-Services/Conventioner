@@ -421,7 +421,8 @@ The refusals come in the order save-to-market answers them: no market named 400,
 An unknown image and an image stored without a market both answer "Image not found", so no route treats an unowned image as anyone's, and these functions are called only from a route carrying `@login_required`.
 Saving a floorplan to a market asks Market Setup with `ask` itself, and records the layout's entry and hands the floorplans the plan releases through that asking.
 They answer in save's order: no market named 400, unknown market 404, unreadable market data 400, a person the row refuses 403 with its sentence, and, for a route that changes the floorplan (`edits`), an archived market 403.
-A route checks access right after it has read the id it is checked by, before the rest of its body or its image read, so a signed-in caller the market refuses learns nothing of what is wrong with the rest of what they sent.
+A route checks access right after it has read the id it is checked by, before it reads its image or judges the rest of its body, so a signed-in caller the market refuses learns nothing of what is wrong with either.
+Two answers come first: save-to-market's 400 for a missing floorplan or revision, and the upload's 413 for a request over its size limit.
 
 | Route                             | Needs                                                                                        | Archived market |
 | --------------------------------- | -------------------------------------------------------------------------------------------- | --------------- |
