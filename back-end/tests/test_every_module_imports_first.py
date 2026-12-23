@@ -1,23 +1,9 @@
-"""Every module of the back end imports as the first module of a fresh interpreter (T283).
-
-The suite imports its modules in conftest's order, so a cycle between them can pass every test and
-still stop the server at boot, where ``app`` imports them in its own order: ``organization_people``
-importing ``history`` at module level did exactly that (``api.market_actions`` reads
-``api.permissions``, which reads ``organization_people``, which read ``history``, which reads
-``api.market_actions``), and only the E2E stack's boot showed it. Here each module is imported
-first, alone, in one fresh interpreter whose back-end modules are forgotten between them, so any
-module that can begin an import chain into a cycle is named.
-
-``app`` itself is left out: importing it checks the database at boot, which the suite answers
-in-process (conftest), never in a fresh interpreter. Scripts, which act when run, are left out too.
-"""
 import subprocess
 import sys
 from pathlib import Path
 
 BACK_END = Path(__file__).resolve().parent.parent
 
-#: Run, never imported by the server.
 SCRIPTS = {
     "app", "create_account", "create_test_user", "generate_market_schema", "init_database",
     "reset_database", "seed_test_markets",

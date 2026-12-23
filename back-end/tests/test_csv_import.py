@@ -1,12 +1,3 @@
-"""Importing vendors from a Google Forms CSV export.
-
-The organizer maps each column to the question it answers, and every row goes through the shared
-application-write path - so an imported application is the same kind of document as one submitted
-through the public form.
-
-This first cut covers the one-to-one case: every target served by exactly one column, and cell
-values already naming what the market offers.
-"""
 import pytest
 
 from conftest import REVIEW_SETUP_DECIDED, FakeMarketsCollection, stored_market
@@ -39,7 +30,6 @@ FORM_FIELDS = [
      "options": [], "order": 0},
 ]
 
-# Headers as a Google Form actually writes them: the organizer's own question text.
 HEADERS = [
     "Timestamp",
     "Email Address",
@@ -78,7 +68,6 @@ GOOD_ROW = (
 
 
 def _market_doc(setup=None, fields=None, phase=MarketPhase.APPLICATIONS, **overrides):
-    """A Google Form market in Review, where a Redo import reads the whole file again."""
     return stored_market(
         phase,
         setupObject=setup or SETUP_CAMEL,
@@ -91,8 +80,6 @@ def _market_doc(setup=None, fields=None, phase=MarketPhase.APPLICATIONS, **overr
 
 
 def bound_markets(monkeypatch, doc):
-    """A markets fake holding ``doc``, which ``market_write`` writes to: the saved mapping goes
-    through it, whatever collection the import is handed."""
     markets = FakeMarketsCollection(doc)
     monkeypatch.setattr(MarketWrite, "markets_collection", markets)
     return markets
@@ -119,7 +106,6 @@ class TestImportTargets:
         assert not targets[EssentialFields.TABLE_SHARE_EMAIL_KEY].required
 
     def test_a_question_that_is_not_asked_is_not_a_target(self, markets):
-        """Table type is stubbed to one type, so mapping a column to it would be discarded."""
         keys = [t.key for t in CsvImport.import_targets(markets.doc)]
 
         assert EssentialFields.TABLE_TYPE_RANKING_KEY not in keys
@@ -148,7 +134,6 @@ class TestInspect:
         assert body["suggestedMapping"][CsvImport.APPLICANT_EMAIL_TARGET] == 1
 
     def test_nothing_else_is_guessed(self, markets):
-        """Guessing beyond the two known headers makes the organizer audit our guesses."""
         body, _ = CsvImport.inspect(markets.doc, _csv(GOOD_ROW))
 
         assert set(body["suggestedMapping"]) == {
@@ -161,7 +146,6 @@ class TestInspect:
         assert status == 400 and "empty" in body["error"]
 
     def test_a_quoted_comma_does_not_split_a_column(self, markets):
-        """A Google Forms answer routinely contains a comma."""
         body, _ = CsvImport.inspect(markets.doc, _csv(GOOD_ROW))
 
         assert body["sampleValues"][4] == ["2026-08-01, 2026-08-08"]
@@ -179,11 +163,6 @@ class TestImportApplications:
         assert stored["status"] == ApplicationStatus.OPEN.value
 
     def test_an_imported_row_carries_its_real_submission_time(self, markets, applications):
-        """The constraint a first-come-first-served priority rule rests on.
-
-        If every imported row took the time of import they would all be identical, and the rule
-        would silently do nothing for exactly the markets this MVP serves.
-        """
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
 
         stored = applications.find_one({"applicant_email": "nadia@ember.test"})
@@ -208,25 +187,18 @@ class TestImportApplications:
         assert first < second
 
     def test_answers_land_in_their_stored_shapes(self, markets, applications):
-        """Through the shared write path, so identical to a form submission."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
 
         data = applications.find_one({"applicant_email": "nadia@ember.test"})["form_data"]
         assert data["business_name"] == "Ember Ceramics"
         assert data["essential_available_dates"] == DATES
         assert data["essential_max_dates"] == 2
-        # Per date (E01/F05). This row asked once, so "Gold" applies to every date it can attend.
         assert data["essential_tier_preference"] == {date: ["Gold"] for date in DATES}
         assert data["essential_table_choice"] == "half"
         assert data["essential_table_share_email"] == "buddy@ember.test"
         assert data["essential_section_ranking"] == ["Garden", "Main Hall"]
 
     def test_submission_time_comes_from_the_file_not_the_import(self, markets, applications):
-        """Otherwise every row shares one timestamp and first-come-first-served does nothing.
-
-        Stored as ISO (E01/F04/S02): the file's own moment, in the one shape every reader compares.
-        The row says ``2026/05/02 9:14:03``; what matters is that it is that moment and not today.
-        """
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
 
         stored = applications.find_one({"applicant_email": "nadia@ember.test"})
@@ -261,7 +233,6 @@ class TestImportApplications:
         assert applications.documents == []
 
     def test_a_blank_row_is_skipped_as_blank(self, markets, applications):
-        """One reason, not a "required" per question: none of those was why (E26 re-walk)."""
         blank = "," * (len(HEADERS) - 1)
 
         body, _ = CsvImport.import_applications(
@@ -285,12 +256,6 @@ class TestImportApplications:
         assert "email" in body["failures"][0]["error"].lower()
 
     def test_one_bad_row_does_not_stop_the_others(self, markets, applications):
-        """Refuse at the mapping level, tolerate at the row level.
-
-        A row-level fault is one only that row has - here a max-dates answer that is not a number.
-        A cell value that names nothing the market offers is NOT one of these: it is the same
-        decision for every row carrying it, so it is settled before anything is written.
-        """
         bad = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test").replace(",2,Gold,", ",lots,Gold,")
 
         body, _ = CsvImport.import_applications(
@@ -303,7 +268,6 @@ class TestImportApplications:
         assert "whole number" in body["failures"][0]["error"]
 
     def test_a_skipped_row_names_its_spreadsheet_line(self, markets, applications):
-        """Row 1 is the header, so the organizer can find row 3 in their own file."""
         bad = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test").replace(",2,Gold,", ",lots,Gold,")
 
         body, _ = CsvImport.import_applications(
@@ -320,9 +284,6 @@ class TestImportApplications:
         assert applications.find_one({"applicant_email": "nadia@ember.test"}) is not None
 
 
-# A Google Forms CHECKBOX GRID exports one column per option, the header carrying the question
-# stem and the option in brackets. The same question asked once exports as a single
-# comma-separated column. Both mean the same thing, and both must import identically.
 GRID_HEADERS = [
     "Timestamp",
     "Email Address",
@@ -356,7 +317,6 @@ def _grid_csv(*rows: str) -> str:
     return "\n".join([",".join(GRID_HEADERS), *rows])
 
 
-# Ticked on both days; ranks Garden first by saying so in the grid's own cells.
 GRID_ROW = (
     "2026/05/02 9:14:03,nadia@ember.test,Nadia Okonkwo,Ember Ceramics,"
     "Yes,Yes,2,Gold,half,,2nd choice,1st choice"
@@ -364,8 +324,6 @@ GRID_ROW = (
 
 
 class TestTheNameIsAnImportTarget:
-    """The Fall 2025 export's "Full Legal Name" had nowhere to go, so the import dropped it."""
-
     def test_full_name_is_offered_as_a_target(self, markets):
         targets = {t.key: t for t in CsvImport.import_targets(markets.doc)}
 
@@ -412,40 +370,18 @@ class TestTheNameIsAnImportTarget:
 
 
 class TestWhatASingleColumnCannotSay:
-    """A checkbox question's export is ambiguous only when an option is made of other options.
-
-    Google joins the selected labels with commas and throws the separator information away. An
-    option with a comma of its own is read whole, because the import knows the options (bug 27);
-    but offered "Prints, Cards" beside "Prints" and "Cards", the cell "Prints, Cards" is one answer
-    or two and nothing can tell which. The product says so rather than guessing.
-    """
-
     def test_a_market_whose_every_label_is_comma_free_names_nothing(self, markets):
-        # Tiers are "Gold" and "Silver", sections "Main Hall" and "Garden", and a market date is
-        # offered as the stored "2026-08-01" - splitting any of those columns on commas is exact.
         body, status = CsvImport.inspect(markets.doc, _csv(GOOD_ROW))
 
         assert status == 200
         assert body["commaBearingTargets"] == []
 
     def test_dates_are_not_named_because_the_offering_is_the_stored_day(self, markets):
-        """A market date is offered as "2026-08-01", not as the sentence an applicant read.
-
-        This is the one the finding named, and it is wrong about it: the long spelling with its
-        two commas is how the *applicant form* renders a date, while what a column is matched
-        against is the stored day. A heading the organizer wrote themselves still has to be
-        resolved by hand, which is the reconciliation screen's job, not this warning's.
-        """
         body, _ = CsvImport.inspect(markets.doc, _csv(GOOD_ROW))
 
         assert EssentialFields.AVAILABLE_DATES_KEY not in body["commaBearingTargets"]
 
     def test_a_single_value_target_is_never_named(self, markets):
-        """Its answer is the whole cell, so a comma in a label costs nothing.
-
-        Table choice earns this twice over: "A whole table to myself" holds no comma, but "Half a
-        table, shared" does, and it still must not warn.
-        """
         body, _ = CsvImport.inspect(markets.doc, _csv(GOOD_ROW))
 
         assert EssentialFields.TABLE_CHOICE_KEY not in body["commaBearingTargets"]
@@ -462,7 +398,6 @@ class TestWhatASingleColumnCannotSay:
         assert EssentialFields.SECTION_RANKING_KEY not in body["commaBearingTargets"]
 
     def test_an_option_made_of_other_options_is_named(self):
-        """The rule follows the market's own words, not a fixed list of targets."""
         doc = _market_doc(fields=[{
             "key": "craft", "label": "What do you make?", "type": "multi_select",
             "required": False, "order": 0,
@@ -497,12 +432,6 @@ class TestWhatASingleColumnCannotSay:
 
 
 class TestSplittingAnAnswer:
-    """Google joins a checkbox answer's options with ", ", and an option can hold ", " too.
-
-    Splitting at every comma cost applicants their answers and made the organizer match halves of
-    days (bug 27).
-    """
-
     @pytest.mark.parametrize("cell, known, parts", [
         ("Woven (crochet, knitting, etc), Prints", (), ["Woven (crochet, knitting, etc)", "Prints"]),
         ("Monday, November 20th, Tuesday, November 21st", (),
@@ -513,7 +442,6 @@ class TestSplittingAnAnswer:
         ("prints, CARDS and zines", ("Prints, cards and zines",), ["prints, CARDS and zines"]),
         ("Gold Plus, Gold", ("Gold", "Gold Plus"), ["Gold Plus", "Gold"]),
         ("Gold, Silver", ("Gold", "Silver"), ["Gold", "Silver"]),
-        # Typed by hand: no space after the comma, or one left at the end.
         ("Stickers,Apparel,", ("Stickers", "Apparel"), ["Stickers", "Apparel"]),
         ("Prints,cards and zines", ("Prints, cards and zines",), ["Prints, cards and zines"]),
     ])
@@ -521,7 +449,6 @@ class TestSplittingAnAnswer:
         assert CsvImport.split_options(cell, known) == parts
 
     def test_an_option_the_organizer_already_matched_is_read_whole(self, markets, applications):
-        """A value matched once names itself thereafter, so its commas are its own too."""
         resolutions = {EssentialFields.AVAILABLE_DATES_KEY: {
             "Sat Aug 1, morning": "2026-08-01", "Sat Aug 8, morning": "2026-08-08",
         }}
@@ -536,7 +463,6 @@ class TestSplittingAnAnswer:
         assert data["essential_available_dates"] == DATES
 
     def test_one_day_spelled_two_ways_is_one_day(self, markets, applications):
-        """Matching two spellings to one date refused the row for repeating it."""
         resolutions = {EssentialFields.AVAILABLE_DATES_KEY: {"Saturday, August 1st": "2026-08-01"}}
         row = GOOD_ROW.replace('"2026-08-01, 2026-08-08"', '"2026-08-01, Saturday, August 1st"')
 
@@ -550,8 +476,6 @@ class TestSplittingAnAnswer:
 
 
 class TestTheImportReportsHonestly:
-    """Bug 40: what the import said about a file was not what it did with it."""
-
     def test_a_ragged_file_is_refused_with_the_row_and_why(self):
         text = "Timestamp,Email Address,Name, if any,Business name\n1/1/2026,a@b.test,Ada,Shop\n\n"
 
@@ -584,13 +508,10 @@ class TestTheImportReportsHonestly:
 
 
 def _binary_as_text() -> str:
-    """An invented binary as a browser's lossy decode sends it: magic bytes, then every byte once."""
     return (b"\x89PNG" + bytes(range(256))).decode("utf-8", errors="replace")
 
 
 class TestAFileThatIsNotCsv:
-    """E38/F15/S02: a binary named responses.csv went on to the mapping step as one garbled column."""
-
     def test_a_binary_is_refused_as_not_a_csv_export(self):
         error, headers, rows = CsvImport.parse_csv(_binary_as_text())
 
@@ -617,9 +538,6 @@ class TestAFileThatIsNotCsv:
 
         assert error == CsvImport.NOT_A_CSV_EXPORT
 
-    # The edges of the unprintable set, on both sides of each bound. The same table runs through
-    # the browser's reader in front-end/src/__tests__/aFileThatIsNotCsv.test.ts ("the edges of
-    # the unprintable set"); keep the two alike.
     @pytest.mark.parametrize("ch", ["\x08", "\x0b", "\x0c", "\x0e", "\x1f", "\x7f", "\x9f", "\ufffd"])
     def test_an_edge_of_the_unprintable_set_in_the_header_is_refused(self, ch):
         error, _headers, _rows = CsvImport.parse_csv(f"Name{ch}x\nAda\n")
@@ -650,12 +568,6 @@ class TestAFileThatIsNotCsv:
 
 
 class TestTheDecisionsInPlay:
-    """Every value a saved decision settles is reported, so the organizer can see and change it.
-
-    A decision restored from the last import, or saved by the proposal, was applied silently and
-    could be neither found nor undone (bug 28).
-    """
-
     def test_a_value_settled_by_a_saved_decision_is_reported_with_its_choice(self, markets):
         resolutions = {EssentialFields.TIER_PREFERENCE_KEY: {"Gold Tier": "Gold"}}
         row = GOOD_ROW.replace(",Gold,", ",Gold Tier,")
@@ -675,11 +587,9 @@ class TestTheDecisionsInPlay:
 
         body, _ = CsvImport.preview_values(markets.doc, _csv(row), MAPPING, resolutions)
 
-        # Under the decision's own spelling, which is the key the organizer changes.
         assert [(d["value"], d["choice"]) for d in body["decided"]] == [("gold tier", None)]
 
     def test_a_value_that_needs_no_decision_is_not_reported(self, markets):
-        """An offered value, or a date the import reads for itself, outranks a stale decision."""
         resolutions = {
             EssentialFields.TIER_PREFERENCE_KEY: {"Gold": "Silver"},
             EssentialFields.AVAILABLE_DATES_KEY: {"Saturday, August 1": None},
@@ -692,19 +602,16 @@ class TestTheDecisionsInPlay:
 
 
 class TestADayInWords:
-    """A Google Form names a day as the organizer typed it, and only an ISO date used to match, so
-    a tier grid's day headings could not be matched at all (bug 26)."""
-
     PLAN = ["2026-10-03", "2026-10-10"]
 
     @pytest.mark.parametrize("text, date", [
         ("Saturday, October 3", "2026-10-03"),
         ("Saturday, October 3, 2026", "2026-10-03"),
         ("Oct 10th", "2026-10-10"),
-        ("Saturday, October 3, 2025", None),   # a year that disagrees
-        ("Sunday, October 3", None),           # a weekday that disagrees
-        ("October 17", None),                  # not a plan date
-        ("Second Saturday", None),             # not a date at all
+        ("Saturday, October 3, 2025", None),
+        ("Sunday, October 3", None),
+        ("October 17", None),
+        ("Second Saturday", None),
     ])
     def test_a_day_names_the_one_plan_date_it_means(self, text, date):
         assert CsvImport.plan_date_named(text, self.PLAN) == date
@@ -754,10 +661,6 @@ class TestADayInWords:
 
 
 class TestAFormThatNeverAskedHowManyDays:
-    """Most real forms never asked how many dates an applicant wants, and demanding the column
-    blocked three of five real exports with no way through (bug 24). A row without it has no
-    personal limit; the solver bounds it by availability and the market's ceiling."""
-
     NO_DAYS = {k: v for k, v in MAPPING.items() if k != EssentialFields.MAX_DATES_KEY}
 
     def test_it_is_not_a_required_target(self, markets):
@@ -796,12 +699,6 @@ class TestAFormThatNeverAskedHowManyDays:
 
 
 class TestACheckboxQuestion:
-    """A Google Form exports a ticked box as the box's own text, and an unticked one as nothing.
-
-    Reading only "true"/"yes" as ticked turned every ticked certification into an unticked one, so
-    a market started from its Google Form refused every applicant on a required box (bug 2).
-    """
-
     CERTIFY = "I certify that the work is my own"
     FIELDS = FORM_FIELDS + [{
         "key": "certify", "label": CERTIFY, "type": "checkbox", "required": True,
@@ -842,7 +739,6 @@ class TestColumnGroups:
         assert stems["Which days can you attend?"]["options"] == ["2026-08-01", "2026-08-08"]
 
     def test_a_lone_bracketed_column_is_not_a_group(self, markets):
-        """One column is not a grid; grouping it would invent structure that is not there."""
         headers = ["Email Address", "Which days can you attend? [2026-08-01]"]
         body, _ = CsvImport.inspect(markets.doc, ",".join(headers) + "\nx@y.z,Yes")
 
@@ -856,7 +752,6 @@ class TestColumnGroups:
 
 class TestImportingAGrid:
     def test_both_export_shapes_produce_the_same_answers(self, markets, applications):
-        """The point of the story: one question, two spellings, one stored document."""
         CsvImport.import_applications(markets, markets.doc, _grid_csv(GRID_ROW), GRID_MAPPING)
         from_grid = applications.find_one({"applicant_email": "nadia@ember.test"})["form_data"]
 
@@ -876,14 +771,12 @@ class TestImportingAGrid:
         assert data["essential_available_dates"] == ["2026-08-01"]
 
     def test_a_ranking_grid_is_ordered_by_what_the_cells_say(self, markets, applications):
-        """A multiple-choice grid records the rank in the cell; column order is only the tiebreak."""
         CsvImport.import_applications(markets, markets.doc, _grid_csv(GRID_ROW), GRID_MAPPING)
 
         data = applications.find_one({"applicant_email": "nadia@ember.test"})["form_data"]
         assert data["essential_section_ranking"] == ["Garden", "Main Hall"]
 
     def test_a_ranking_grid_with_no_ranks_falls_back_to_column_order(self, markets, applications):
-        """The only ordering information left is the order the organizer wrote the options in."""
         ticked = GRID_ROW.replace(",2nd choice,1st choice", ",Yes,Yes")
 
         CsvImport.import_applications(markets, markets.doc, _grid_csv(ticked), GRID_MAPPING)
@@ -903,12 +796,6 @@ class TestImportingAGrid:
 
 
 class TestMatchingCellValues:
-    """The organizer's own words against the market's configuration.
-
-    A form that said "Gold Tier" has to reach a tier called "Gold". Trivial differences are matched
-    silently; everything left over is one decision per distinct value, not one per row.
-    """
-
     def test_trivial_differences_are_matched_without_asking(self, markets, applications):
         for spelling in ("  Gold  ", "gold", "GOLD"):
             applications.documents.clear()
@@ -920,7 +807,6 @@ class TestMatchingCellValues:
 
             assert status == 200, f"{spelling!r} should have matched: {body}"
             data = applications.find_one({"applicant_email": "nadia@ember.test"})["form_data"]
-            # Per date (E01/F05). This row asked once, so "Gold" applies to every date it can attend.
         assert data["essential_tier_preference"] == {date: ["Gold"] for date in DATES}
 
     def test_an_unmatched_value_is_reported_once_with_its_row_count(self, markets):
@@ -965,11 +851,9 @@ class TestMatchingCellValues:
         assert body["created"] == 2
         for email in ("nadia@ember.test", "kai@ember.test"):
             data = applications.find_one({"applicant_email": email})["form_data"]
-            # Per date (E01/F05). This row asked once, so "Gold" applies to every date it can attend.
         assert data["essential_tier_preference"] == {date: ["Gold"] for date in DATES}
 
     def test_a_value_can_be_explicitly_ignored(self, markets, applications):
-        """Not every stray answer means something; dropping one is a decision the organizer makes."""
         row = GOOD_ROW.replace('"2026-08-01, 2026-08-08"', '"2026-08-01, Maybe Sunday"')
         resolutions = {EssentialFields.AVAILABLE_DATES_KEY: {"Maybe Sunday": None}}
 
@@ -989,8 +873,6 @@ class TestMatchingCellValues:
     def test_a_row_answered_only_with_ignored_values_says_so(
         self, markets, applications, old, new, target, label,
     ):
-        """The applicant answered; the organizer's own decision emptied it. "'Table choice' is
-        required" sent them to a cell in their file that was filled in (E26 re-walk)."""
         row = GOOD_ROW.replace(old, new)
         resolutions = {target: {new.strip(',"'): None}}
 
@@ -1005,7 +887,6 @@ class TestMatchingCellValues:
         assert preview["failures"] == body["failures"]
 
     def test_free_text_answers_are_never_matched(self, markets):
-        """A business name is the applicant's own words and has nothing to match against."""
         row = GOOD_ROW.replace("Ember Ceramics", "Somewhere Entirely New")
 
         body, _ = CsvImport.preview_values(markets.doc, _csv(row), MAPPING)
@@ -1025,12 +906,6 @@ class TestMatchingCellValues:
         assert data["essential_table_choice"] == "half"
 
     def test_table_choice_matches_the_sentence_the_applicant_read(self, markets, applications):
-        """A column exported from this product's own form matched nothing at all.
-
-        Table choice was matched against the code it is stored as, so every cell of "A whole
-        table to myself" was reported as not matching the market - and the correction offered was
-        ``full``, a word no applicant ever saw.
-        """
         row = GOOD_ROW.replace(",half,", ",A whole table to myself,")
 
         body, status = CsvImport.import_applications(markets, markets.doc, _csv(row), MAPPING)
@@ -1040,7 +915,6 @@ class TestMatchingCellValues:
         assert data["essential_table_choice"] == "full"
 
     def test_a_table_choice_still_resolves_by_the_sentence(self, markets, applications):
-        """The reconciliation screen offers the sentences, so a resolution names one."""
         resolutions = {
             EssentialFields.TABLE_CHOICE_KEY: {"Sharing is fine": "Half a table, shared"},
         }
@@ -1066,9 +940,6 @@ class TestMatchingCellValues:
     def test_another_forms_wording_names_the_table_choice(
         self, markets, applications, answer, code,
     ):
-        """How a Google Form words the choices is not a trivial variant of this product's own
-        sentences, and matching only those saved "Full table" and "Half table" as ignored on every
-        market started from its form, refusing each of those applicants (bug 3)."""
         row = GOOD_ROW.replace(",half,", f',"{answer}",')
 
         preview, _ = CsvImport.preview_values(markets.doc, _csv(row), MAPPING)
@@ -1080,8 +951,6 @@ class TestMatchingCellValues:
         assert data["essential_table_choice"] == code
 
     def test_a_stored_ignore_does_not_outrank_a_recognised_choice(self, markets, applications):
-        """Markets started before the fix saved {"Full table": null}; a recognised value matches
-        before a saved decision is consulted, so those markets import without a migration."""
         resolutions = {EssentialFields.TABLE_CHOICE_KEY: {"Full table": None}}
         row = GOOD_ROW.replace(",half,", ",Full table,")
 
@@ -1106,7 +975,6 @@ class TestMatchingCellValues:
         ]
 
     def test_a_file_already_holding_the_stored_code_still_matches(self, markets, applications):
-        """The old spelling is not sent round reconciliation to be told that ``full`` is ``full``."""
         row = GOOD_ROW.replace(",half,", ",full,")
 
         body, status = CsvImport.import_applications(markets, markets.doc, _csv(row), MAPPING)
@@ -1117,13 +985,6 @@ class TestMatchingCellValues:
 
 
 class TestPreviewingRowValidity:
-    """What will and will not import, said before anything is written.
-
-    Silently skipping a row is the worst outcome available: the import looks complete and a vendor
-    is simply missing. So everything that would be skipped is shown first, with the line the
-    organizer can find it on.
-    """
-
     def test_a_clean_file_previews_every_row_as_valid(self, markets):
         other = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test", 1)
 
@@ -1160,13 +1021,11 @@ class TestPreviewingRowValidity:
         assert applications.documents == []
 
     def test_previewing_does_not_freeze_the_offering(self, markets, applications):
-        """A dry run that froze would let merely LOOKING at an import decide the form for ever."""
         CsvImport.preview_values(markets.doc, _csv(GOOD_ROW), MAPPING)
 
         assert markets.last_update is None
 
     def test_row_validity_waits_until_the_mapping_is_complete(self, markets):
-        """Before that every row fails for the same reason, which the rail already says."""
         partial = {k: v for k, v in MAPPING.items() if k != EssentialFields.TIER_PREFERENCE_KEY}
 
         body, _ = CsvImport.preview_values(markets.doc, _csv(GOOD_ROW), partial)
@@ -1183,7 +1042,6 @@ class TestPreviewingRowValidity:
         assert body["failures"] == []
 
     def test_the_preview_agrees_with_what_the_import_then_does(self, markets, applications):
-        """Both run the same assembly, so a row cannot pass the preview and fail the import."""
         bad = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test").replace(",2,Gold,", ",lots,Gold,")
 
         preview, _ = CsvImport.preview_values(markets.doc, _csv(GOOD_ROW, bad), MAPPING)
@@ -1196,10 +1054,6 @@ class TestPreviewingRowValidity:
 
 
 class TestRememberingTheMapping:
-    """Re-import is the expected case, not the exception - a form keeps collecting after the
-    first import. Re-specifying a dozen decisions every time is what makes an organizer keep a
-    spreadsheet instead."""
-
     def test_a_successful_import_saves_how_the_file_was_read(self, markets, applications):
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
 
@@ -1209,12 +1063,9 @@ class TestRememberingTheMapping:
         assert saved["savedAt"]
 
     def test_columns_are_remembered_by_header_text_not_position(self, markets, applications):
-        """A reordered form exports the same headers in a different order; a mapping keyed on
-        position would then map every answer to the wrong question without a word."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
         saved = CsvImport.stored_mapping({"importMapping": markets.doc["importMapping"]})
 
-        # The same questions, business name moved to the end.
         moved = [h for h in HEADERS if h != "Business name"] + ["Business name"]
         targets = CsvImport.import_targets(markets.doc)
         restored, unresolved, _new = CsvImport.restore_mapping(moved, saved, targets)
@@ -1238,7 +1089,6 @@ class TestRememberingTheMapping:
         }]
 
     def test_a_grid_is_never_half_restored(self, markets, applications):
-        """A partly-mapped grid is worse than an unmapped one: it looks answered."""
         CsvImport.import_applications(markets, markets.doc, _grid_csv(GRID_ROW), GRID_MAPPING)
         saved = CsvImport.stored_mapping({"importMapping": markets.doc["importMapping"]})
 
@@ -1270,9 +1120,6 @@ class TestRememberingTheMapping:
         assert saved["resolutions"]["essential_tier_preference"]["Gold Tier"] == "Gold"
 
     def test_data_keys_survive_the_round_trip_unmangled(self, markets, applications):
-        """The mapping's own field names are camelCase like the rest of the market document, but
-        its CONTENTS are data: target keys, and raw cell values the organizer's form produced. A
-        blanket key conversion would rewrite "Gold Tier" and silently lose what it stood for."""
         row = GOOD_ROW.replace(",Gold,", ",Gold Tier,")
         resolutions = {EssentialFields.TIER_PREFERENCE_KEY: {"Gold Tier": "Gold"}}
         CsvImport.import_applications(markets, markets.doc, _csv(row), MAPPING, resolutions)
@@ -1291,12 +1138,6 @@ class TestRememberingTheMapping:
 
 
 class TestMergingAgainstWhatIsAlreadyHere:
-    """A second import of the same form must merge, not collide.
-
-    Identity is a unique index on (market, email, type), so an append would simply throw; and a
-    wholesale replace would destroy review state and rotate ids the review view depends on.
-    """
-
     SECOND = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test")
 
     def test_a_re_import_updates_rather_than_colliding(self, markets, applications):
@@ -1313,7 +1154,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
         assert data["business_name"] == "Ember Ceramics Studio"
 
     def test_application_ids_are_stable_across_a_re_import(self, markets, applications):
-        """The review view and any future offer reference them."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
         first_id = applications.find_one({"applicant_email": "nadia@ember.test"})["id"]
 
@@ -1345,7 +1185,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
     def test_an_applicant_whose_answers_did_not_change_is_unchanged_not_updated(
         self, markets, applications,
     ):
-        """It counted every matching row as updated: "272 updated" when four had changed (bug 40)."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW, self.SECOND), MAPPING)
         before = dict(applications.find_one({"applicant_email": "kai@ember.test"}))
 
@@ -1358,11 +1197,9 @@ class TestMergingAgainstWhatIsAlreadyHere:
 
         assert (preview["updatedRows"], preview["unchangedRows"]) == (1, 1)
         assert (body["updated"], body["unchanged"]) == (1, 1)
-        # Nothing to write for the unchanged one, so nothing is written.
         assert applications.find_one({"applicant_email": "kai@ember.test"}) == before
 
     def test_the_sample_leaves_out_a_row_the_import_leaves_unchanged(self, markets, applications):
-        """On a re-import the first rows may be applicants who changed nothing, which it writes not."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW, self.SECOND), MAPPING)
 
         body, _ = CsvImport.preview_values(markets.doc, _csv(self.SECOND, self.CHANGED), MAPPING)
@@ -1373,7 +1210,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
     def test_an_application_absent_from_the_file_is_left_alone_and_counted(
         self, markets, applications,
     ):
-        """Absence almost always means a filtered export, not a withdrawal."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW, self.SECOND), MAPPING)
 
         body, _ = CsvImport.preview_values(markets.doc, _csv(GOOD_ROW), MAPPING)
@@ -1381,7 +1217,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
         assert body["absentApplications"] == 1
         assert body["absentEmails"] == ["kai@ember.test"]
 
-        # And the import itself leaves them exactly as they were.
         before = applications.find_one({"applicant_email": "kai@ember.test"})
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
         after = applications.find_one({"applicant_email": "kai@ember.test"})
@@ -1401,7 +1236,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
         assert applications.find_one({"applicant_email": "kai@ember.test"}) is not None
 
     def test_a_skipped_row_does_not_count_as_present(self, markets, applications):
-        """A row that will not import cannot be evidence that its applicant is still in the file."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW), MAPPING)
         broken = GOOD_ROW.replace(",2,Gold,", ",lots,Gold,")
 
@@ -1411,14 +1245,6 @@ class TestMergingAgainstWhatIsAlreadyHere:
 
 
 class TestReviewsInvalidatedByAReImport:
-    """An organizer approved a vendor on the strength of what they saw.
-
-    If any answer moves afterwards, that approval is stale: nobody judged the answers as they read
-    now, so the application goes back to open (Daniel's decision 9.1, T277), as it does when the
-    applicant changes their own. Answers compared after normalisation are no change: a re-export
-    that merely reformats a value un-approves nobody.
-    """
-
     def _approved(self, markets, applications, row=GOOD_ROW):
         CsvImport.import_applications(markets, markets.doc, _csv(row), MAPPING)
         stored = applications.find_one({"applicant_email": "nadia@ember.test"})
@@ -1430,7 +1256,6 @@ class TestReviewsInvalidatedByAReImport:
 
     def test_a_changed_solver_answer_returns_an_approval_to_review(self, markets, applications):
         app_id = self._approved(markets, applications)
-        # Was available on both dates; now only one.
         changed = GOOD_ROW.replace('"2026-08-01, 2026-08-08",2', '2026-08-01,1')
 
         body, _ = CsvImport.import_applications(markets, markets.doc, _csv(changed), MAPPING)
@@ -1473,8 +1298,6 @@ class TestReviewsInvalidatedByAReImport:
         )
 
     def test_a_merely_reordered_answer_is_not_a_change(self, markets, applications):
-        """Both sides are compared after normalisation, so a re-export that reorders a
-        multi-select does not un-approve anybody."""
         app_id = self._approved(markets, applications)
         reordered = GOOD_ROW.replace(
             '"2026-08-01, 2026-08-08"', '"2026-08-08, 2026-08-01"',
@@ -1508,30 +1331,22 @@ class TestReviewsInvalidatedByAReImport:
 
         assert body["returningToReview"] == 1
         assert body["returningEmails"] == ["nadia@ember.test"]
-        # Still approved: the preview wrote nothing.
         assert applications.find_one({"id": app_id})["status"] == (
             ApplicationStatus.REVIEWER_APPROVED.value
         )
 
 
 class TestThePreviewSaysWhichVerdictsAreKept:
-    """A re-import's preview counts the updated applications already decided that the import leaves
-    at their verdict (T116 rereview 10), judged as the import then judges them: an approval it sends
-    back to review, a rule's new rejection and a rule's rejection it returns to review are not kept.
-    """
-
     HALF = [{"key": EssentialFields.TABLE_CHOICE_KEY, "answers": ["half"]}]
     HALF_REASON = "Answered “Half a table, shared” to “Table choice”"
     PERSON = {"kind": "person", "user_id": "user-alex", "email": "alex@market.test"}
     RULE = {"kind": "rule", "rule": EssentialFields.TABLE_CHOICE_KEY}
     ADDER = {"user_id": "user-alex", "email": "alex@market.test"}
-    # A new business name: an answer changed, which a person's verdict does not survive (9.1).
     RENAMED = GOOD_ROW.replace("Ember Ceramics", "Ember Ceramics Studio")
     FULL = GOOD_ROW.replace(",half,", ",full,")
 
     @pytest.fixture(autouse=True)
     def _overturns(self, monkeypatch):
-        """Only the owner may overturn a rule's rejection, as the market's change row says."""
         monkeypatch.setattr(MarketsApi, "may_overturn", lambda who, _m: who == "owner@market.test")
 
     def _decided(self, markets, applications, status, row=GOOD_ROW, **verdict):
@@ -1666,9 +1481,6 @@ class TestThePreviewSaysWhichVerdictsAreKept:
 
 
 class TestThePreviewRouteNamesWhoPreviews:
-    """The preview judges a rule's rejection as the import will for the person previewing: only
-    one who may overturn it sees it return to review."""
-
     def test_the_signed_in_address_decides_whether_a_rules_rejection_returns(
         self, monkeypatch, applications,
     ):
@@ -1706,13 +1518,6 @@ class TestThePreviewRouteNamesWhoPreviews:
 
 
 class TestImportingOnlyWhatItImports:
-    """A row the preview says it will skip is not written at all (E26/F02/S02).
-
-    The import used to create each row's application before validating its answers, so every
-    skipped row stayed behind as an empty application - counted by the form lock, blocking the
-    all-reviewed guard, and one of them keyed by a timestamp (bugs 5 and 35).
-    """
-
     def test_a_skipped_row_leaves_no_application_behind(self, markets, applications):
         bad = GOOD_ROW.replace("nadia@ember.test", "kai@ember.test").replace(",2,Gold,", ",lots,Gold,")
 
@@ -1738,8 +1543,6 @@ class TestImportingOnlyWhatItImports:
     def test_a_create_whose_answers_are_then_refused_is_undone(
         self, markets, applications, monkeypatch,
     ):
-        """The check and the write judge alike unless the offering froze in between; if it did,
-        the application just created must not outlive the answers it was created for."""
         monkeypatch.setattr(
             CsvImport, "record_application_answers",
             lambda *_args, **_kwargs: Recorded("Refused.", None),
@@ -1753,13 +1556,6 @@ class TestImportingOnlyWhatItImports:
 
 
 class TestAnApplicantListedMoreThanOnce:
-    """A Google Form keeps every submission, so a vendor who applied twice is two rows.
-
-    They are one application: the latest row's answers, dated by the first submission. Taking the
-    rows in turn compared an earlier row against the stored application, which held the later
-    row's answers, so an unchanged applicant lost their approval on every re-import (bug 34).
-    """
-
     FIRST = (
         GOOD_ROW.replace("2026/05/02 9:14:03", "2026/05/01 16:20:00")
         .replace("Ember Ceramics", "Ember")
@@ -1783,13 +1579,11 @@ class TestAnApplicantListedMoreThanOnce:
         assert stored["form_data"]["essential_available_dates"] == DATES
 
     def test_is_dated_by_their_first_submission(self, markets, applications):
-        """When they joined a first-come-first-served queue, not when they last edited."""
         CsvImport.import_applications(markets, markets.doc, _csv(self.FIRST, GOOD_ROW), MAPPING)
 
         assert self._one(applications)["submitted_at"] == "2026-05-01T16:20:00"
 
     def test_latest_means_latest_submitted_not_lowest_in_the_file(self, markets, applications):
-        """A sheet sorted by name or newest-first must not import someone's older answers."""
         CsvImport.import_applications(markets, markets.doc, _csv(GOOD_ROW, self.FIRST), MAPPING)
 
         stored = self._one(applications)
@@ -1820,12 +1614,9 @@ class TestAnApplicantListedMoreThanOnce:
         assert {doc["status"] for doc in applications.documents} == {
             ApplicationStatus.REVIEWER_APPROVED.value,
         }
-        # And the two screens count the same thing: applicants, not rows.
         assert (preview["newRows"], preview["updatedRows"]) == (body["created"], body["updated"])
 
     def test_a_refused_latest_row_is_not_replaced_by_an_earlier_one(self, markets, applications):
-        """The latest row is what the vendor last said; importing their older answers instead
-        would be a guess. It is skipped and named, so the organizer can fix it."""
         broken = GOOD_ROW.replace(",2,Gold,", ",lots,Gold,")
 
         body, _ = CsvImport.import_applications(
@@ -1849,10 +1640,6 @@ class TestAnApplicantListedMoreThanOnce:
 
 
 class TestWhenImportingIsAllowed:
-    """Importing is how a Google Form market's vendors arrive (E38/F04/S01): its first import, in
-    draft, takes it into Review, and in Review a Redo import reads the whole file again. From
-    assignment on the applicants are settled."""
-
     def test_a_draft_and_review_take_an_import(self, before_the_market):
         doc = _market_doc(setup=COMPLETE_SETUP, phase=MarketPhase.DRAFT, **REVIEW_SETUP_DECIDED)
 
@@ -1873,7 +1660,6 @@ class TestWhenImportingIsAllowed:
     def test_a_draft_whose_setup_would_not_enter_review_is_told_what_it_lacks(
         self, before_the_market,
     ):
-        """Judged before a row is read, so a refused first import writes nothing."""
         doc = _market_doc(phase=MarketPhase.DRAFT)
 
         refusal = CsvImport.import_refusal(doc)
@@ -1883,9 +1669,6 @@ class TestWhenImportingIsAllowed:
     def test_a_bare_draft_is_told_everything_it_lacks_at_once_in_the_guards_order(
         self, before_the_market,
     ):
-        """T205/F09: refused for its dates, then its location, then its tables, three trips for one
-        list. The refusal names every one, Review setup's two decisions with them, so a stale page
-        or a direct call reads the whole list."""
         bare = {**SETUP_CAMEL, "marketDates": [], "locations": [], "sections": []}
         doc = _market_doc(setup=bare, phase=MarketPhase.DRAFT)
 
@@ -1914,8 +1697,6 @@ class TestWhenImportingIsAllowed:
         )
 
     def test_a_market_vendors_apply_to_on_its_own_page_imports_nothing(self):
-        """Intake is exactly one mode, so import is the CSV path's (E31/F03/S04): a form market
-        offered "Import from CSV" as its primary button while applications were open."""
         for phase in (MarketPhase.DRAFT, MarketPhase.APPLICATIONS):
             doc = {**_market_doc(phase=phase), "intakeMode": "form"}
 
@@ -1924,7 +1705,6 @@ class TestWhenImportingIsAllowed:
             assert refusal is not None and "own page" in refusal, phase
 
 
-# Market Setup complete, so a draft may enter Review: a location, and every tier given tables.
 COMPLETE_SETUP = {
     **SETUP_CAMEL,
     "locations": [{"name": "Town Hall"}],
@@ -1937,16 +1717,12 @@ COMPLETE_SETUP = {
 
 @pytest.fixture
 def before_the_market(monkeypatch):
-    """The market's dates are still to come, as a draft's must be to leave draft."""
     from datetime import datetime, timezone
 
     monkeypatch.setattr(guards, "_utc_now", lambda: datetime(2026, 7, 1, tzinfo=timezone.utc))
 
 
 class TestTheFirstImportEntersReview:
-    """A Google Form market enters Review on its first import, confirmed and written; nothing moves
-    before the write, so leaving the import keeps it a draft (E38/F04/S01)."""
-
     def _draft(self, monkeypatch):
         markets = bound_markets(monkeypatch, _market_doc(
             setup=COMPLETE_SETUP, phase=MarketPhase.DRAFT, **REVIEW_SETUP_DECIDED))
@@ -1987,8 +1763,6 @@ class TestTheFirstImportEntersReview:
     def test_a_draft_that_has_not_decided_what_a_reviewer_reads_first_is_refused_it(
         self, monkeypatch, applications, before_the_market,
     ):
-        """Its first import would carry it into Review undecided, so it is refused, naming the
-        decision, before a row is read (T206)."""
         markets = self._draft(monkeypatch)
         markets.doc["nothingLeadsTheCard"] = False
 
@@ -2016,8 +1790,6 @@ class TestTheFirstImportEntersReview:
     def test_a_draft_that_has_not_decided_the_automatic_rejections_is_refused_it(
         self, monkeypatch, applications, before_the_market,
     ):
-        """Its first import would carry it into Review with no rule decided, so it is refused,
-        naming the decision, before a row is read (T206)."""
         markets = self._draft(monkeypatch)
         markets.doc["noAutomaticRejections"] = False
 
@@ -2065,9 +1837,6 @@ class TestTheFirstImportEntersReview:
 
 
 class TestWhatTheImportBringsBesideTheAnswers:
-    """E31/F04: the vendor's request is a target like any essential question, and an organizer's own
-    column comes in as a "From your sheet" line that each import replaces."""
-
     def test_the_vendors_request_is_a_target(self, markets):
         keys = [t.key for t in CsvImport.import_targets(markets.doc)]
         assert EssentialFields.REQUEST_KEY in keys

@@ -42,6 +42,7 @@ One-way is enough, a person's own request outranks one about them, and an answer
 ## How the answer is written
 
 The question asks for the exact address the partner applied with, and real answers wrap one in a sentence or type it in other case.
+Of 55 answers in the November 2026 export, 4 gave the address in other case and 8 inside a sentence.
 The write (`table_share_answers` in [`back-end/essential_fields.py`](../../../back-end/essential_fields.py)) reads every address out of the applicant's words, lowercased, once each, in the order written (`partner_addresses`): the first in `essential_table_share_email`, the rest in `essential_table_share_also`, and the words themselves in `essential_table_share_answer`, which the organizer reads.
 An answer with no address in it is never refused: it costs the pairing, not the application.
 An organizer's update of the answer is read the same way, and kept beside the vendor's ([an update is kept beside the vendor's answer](an-update-is-kept-beside-the-vendors-answer.md)).

@@ -95,6 +95,7 @@ An answer longer than 80 characters (`SEARCHED_ANSWER_LENGTH`) is left out, sinc
 Form field keys are held to `^[a-z0-9_]+$` (`FORM_FIELD_KEY_PATTERN` in `datatypes.py`) because they become keys inside `form_data`, where a dot or a leading `$` cannot be addressed by Mongo update operators.
 
 **`submitted_at` is what first come, first served orders by**, and the review queue's arrival order too.
+The Discord check and a "Give roles" run read the market's applications newest first by it (`list_applications_for_market`).
 An applicant's first valid save stamps it ([`back-end/application_write.py`](../../../back-end/application_write.py)); **a CSV-imported row must carry its own**, or it gets the time of the import and first-come-first-served decides nothing.
 **A submission time becomes a moment at import**: the import normalises the form's timestamp to ISO 8601 at the boundary (`normalized_submitted_at` in [the CSV import](../modules/csv-import.md)), so every reader compares one stored shape.
 The applicant's own save already wrote ISO; only the import disagreed, and converting at each reader instead would keep two stored shapes alive and fix only the reader someone remembered.
@@ -224,7 +225,7 @@ The stored `status` stays served beside it, for the labels; `review.state` is wh
 
 ```ts
 interface ApplicationReview {
-  state: 'open' | 'follow_up' | 'approved' | 'rejected'; // State.served
+  state: "open" | "follow_up" | "approved" | "rejected"; // State.served
   undecided: boolean; // open or follow_up: no verdict yet
   share: string[]; // whose share it is in, reviewer first; [] with no reviewers chosen
   waiting: boolean; // what a deal reaching it would move

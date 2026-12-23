@@ -60,6 +60,7 @@ The import lists its targets in that order and the CSV proposal its unanswered q
 **Table type is stubbed to one type** (`STUB_TABLE_TYPE`, "Standard") in every market, whatever its `setupObject.tableTypes`, so the table-type ranking is never asked.
 A table's type belongs to the table, not its section, so only a layout can describe it: the market's types now live in `setupObject.tableTypes` and each layout's table names one ([the layout](floorplan-placement.md)), but the form and the solver do not read them yet, and a follow-up makes them.
 The stub is a decision, not a gap: the key, its validation and its mirror stay, only a real offering is missing.
+A snapshot frozen before the stub is read as it stands (`essential_options_from_snapshot`), so it may hold more than one table type, and then its applicants are still asked to rank them.
 
 **Dates and tiers are stored in one shape** however the form asked: `reconciled_dates_and_tiers` turns a per-date grid (the dates named are the dates available) or one flat list of tiers (those tiers on every available date) into a per-date tier answer and a list of dates.
 It is the one statement of that conversion, read by the applicant form and the import alike (`csv_import.py` calls it rather than widening rows itself).
@@ -111,7 +112,7 @@ An empty list of custom fields is no error in `validate_application_answers`, si
 ## The reserved prefix
 
 **A custom field's key may not start with `essential_`**: the essential answers live beside the custom ones in `form_data`, and a custom field that shadowed one would corrupt what the solver reads.
-The server refuses it in `_normalized_application_form` ([`back-end/api/markets.py`](../../../back-end/api/markets.py)), and the form builder says so first in `applicationFormError`, by `applicationFormRefusal` ([`front-end/src/utils/applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts)), through `fieldKeyError`, which the amendment's dialog asks too.
+The server refuses it in `_normalized_application_form` ([`back-end/api/markets.py`](../../../back-end/api/markets.py)) before anything is written, which the amendment's dialog relies on, and the form builder says so first in `applicationFormError`, by `applicationFormRefusal` ([`front-end/src/utils/applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts)), through `fieldKeyError`, which the amendment's dialog asks too.
 The same check refuses the import's own targets as keys (`applicant_email`, `submitted_at`, `sheet_note`), each named with what the import reads it as ([the market document](../data/market-document.md#the-fields-that-matter)).
 
 ## What the module's constants and checks keep

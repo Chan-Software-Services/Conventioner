@@ -1,8 +1,3 @@
-"""``POST /markets/<id>/csv-proposal`` through the Flask test client (E24/F02/S01).
-
-The proposal is read-only by contract: the file is read and let go, and nothing about the market
-changes. The route is where that promise is kept or broken, so it is asserted here.
-"""
 import os
 import sys
 from types import SimpleNamespace
@@ -24,6 +19,7 @@ from datatypes import MarketRole
 OWNER_EMAIL = "owner@example.com"
 OWNER_ID = "user-1"
 STRANGER_EMAIL = "stranger@example.com"
+READS_BEFORE_THE_WRITE = 2
 
 CSV = "Timestamp,Email Address,Full Name\n" + "".join(
     f"1/{day}/2026 9:00:00,p{day}@mail.test,Wren Okafor{day}\n" for day in range(1, 6))
@@ -45,7 +41,6 @@ class FakeMarketsCollection:
         return SimpleNamespace(matched_count=1, modified_count=1)
 
     def find_one_and_update(self, query, update, projection=None, return_document=False):
-        """``update_one``, answering the market after it as ``market_write`` asks."""
         if not self.update_one(query, update).matched_count:
             return None
         return dict(self.doc)
@@ -146,8 +141,6 @@ def test_confirm_on_a_market_that_gained_questions_writes_nothing(client, market
 
 
 def test_confirm_that_loses_a_race_writes_nothing(client, markets, monkeypatch):
-    """The market left draft between the read and the write: the conditioned update matches
-    nothing, and the organizer is told."""
     collection = markets(_market())
     real_find = collection.find_one
     reads = []
@@ -155,9 +148,7 @@ def test_confirm_that_loses_a_race_writes_nothing(client, markets, monkeypatch):
     def find_then_publish(query):
         found = real_find(query)
         reads.append(query)
-        # The route reads the market twice, to ask the row and then for the document it judges:
-        # the move lands after the second.
-        if len(reads) == 2:
+        if len(reads) == READS_BEFORE_THE_WRITE:
             collection.doc["phase"] = "applications"
         return found
 
@@ -170,16 +161,10 @@ def test_confirm_that_loses_a_race_writes_nothing(client, markets, monkeypatch):
 
 
 class TestTheStartAsksAssignWhenItsRulesDiffer:
-    """The start writes the plan, and the assignment rules ride in it: a start whose rules differ
-    from the market's asks the Assign row as the plan write does (E39/F01/S01), so the import row
-    alone does not change a rule the Assign row keeps from this person."""
-
     ADMIN_EMAIL = "admin@example.com"
 
     @pytest.fixture
     def an_admin_the_assignment_row_refuses(self, client, markets, monkeypatch):
-        """A draft whose Assign row asks its owner, confirmed by an Admin, whom the import row
-        lets in. Returns the markets collection."""
         monkeypatch.setattr(
             MarketsApi.PermissionsApi, "get_user_market_role",
             lambda email, *_a, **_k: MarketRole.ADMIN if email == self.ADMIN_EMAIL else None)

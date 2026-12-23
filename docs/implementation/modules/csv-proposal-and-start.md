@@ -87,7 +87,7 @@ In these readings, what no pattern sees only `SHARED_BY` guards, such as a bare 
 [ADR 0018](../../adr/0018-what-of-an-applicants-answers-the-market-may-keep.md) records the decision; that is safe to keep for the reason it was safe to read: an answer 3 applicants share names none of them, which is the uniqueness rule [ADR 0007](../../adr/0007-what-may-be-sent-to-hosted-typesafe.md) measured, and the headings are the organizer's own words, which the import mapping already keeps.
 These readings leave the server only to everyone who may read the market, a Viewer and up, organization members included, on the market's read; each of them already reads every application.
 The Markets list, whose cards read none of them, never reads them: both of `get_markets_for_user`'s finds leave `exampleColumns` out (`LISTED_FIELDS`, dropped from the list by T352 on 2026-11-16).
-It is server-owned: the start writes it, and a create body that carries it, or an import mapping, is stored without either (`create_market`).
+It is server-owned: the start writes it, and a create body that carries it, or an import mapping, is stored without either (`create_market`), since an option planted at creation would be offered by "Add from your file".
 Who applied, when and the essential questions are not kept: none is a question to add or retype.
 A later import does not refresh it: the form locks at the first application, so it is never read after one.
 
@@ -111,7 +111,7 @@ The first import of a later export restores every column and matches every value
 A value the proposal never offered (fewer than 3 applicants gave it, such as a test row's "TEST"), or a rare option the organizer did not keep, is saved as ignored, so the import does not ask again; a day or tier the plan lacks that the organizer did not settle is left for the import to ask.
 The browser's "ignore this value" is `IGNORE_VALUE`, which the start stores as None in a mapping's resolutions.
 Do not give the proposal a mapping shape of its own.
-The tier grid's bracket texts ("Monday, November 17") are saved as value fixes too, each to the market date the confirmed year makes of it, so the import never asks which date a column is.
+A tier grid's bracket text the import cannot read as one plan date by itself (`plan_date_named`), such as one naming a weekday the confirmed year does not give that day, is saved as a value fix too, to the plan's date for that day; one it can read, such as "Monday, October 20", needs none.
 `DATE_TARGETS` names the targets whose answers name the market's days, the available dates and the tier preference; a tier grid is both, its bracket texts being days and its cells tiers, and its entries offer the tiers even for its dates, so a day is checked against the plan's own dates rather than against what the entry offers.
 
 **A later file that differs is the import's to handle, as any file is.**
@@ -122,10 +122,12 @@ The proposal shares `csv_import`'s header collapsing and grid grouping rather th
 **The questions keep the Google Form's words; the product writes none.**
 A heading's first line is the label and everything after its first line break is help text (`label_and_help`); a first line over 120 characters keeps its first sentence as the label and moves the rest into help text, and one with no sentence end stays whole, since a long label reads fine and a broken one does not: cutting one at the last word that fit put "...at Example Makers" on the form and "Fair! (e.g. Google Drive...)" under it (bug 41).
 A sentence ends just past the first "?", "!" or "." that is followed by a space or the end and is outside parentheses, so "(e.g. your timetable)" does not end one.
-The key is the label's slug, cut to 40 characters on a word boundary, with `_2` and on for a repeat (`key_for`); the import's own targets (`RESERVED_TARGETS`: who applied, when, the sheet's note) count as taken, so a column called "Applicant email" is `applicant_email_2`.
+The key is the label's slug, cut to 40 characters on a word boundary, with `_2` and on for a repeat (`key_for`); the import's own targets (`RESERVED_TARGETS`: who applied, when, the sheet's note) count as taken, so a column called "Applicant email" is `applicant_email_2`, or a later import would read who applied from it.
 The organizer's own questions take their keys first, since only theirs are ever stored: a "Notes" column left out must not push a question called "Notes" to `notes_2`.
 A slug is made of the form's key characters by construction, so the reserved essential prefix is the one thing it could still collide with, and the form's validator judges the key again on confirm.
 Renaming a question in the form builder keeps its key, and the key of a question of a column is read-only there ([the Questions tab](../../business/flows/form-tab.md#f2-custom-questions)), so the mapping survives; a hand-added question's edited key or a deleted question leaves a saved target the import's restore skips, and that column asks for a mapping like a new one, because a whole-form save cannot tell a rename from a delete and an add.
+
+A column that mostly repeats each row's address is left out as a duplicate, as the asked one is beside Google's collected one, so either of the two may be who applied.
 
 **The rules read values, never header words**, except the words Google itself writes (`Timestamp`), the review columns organizers add beside a form ("Status", "Notes") and the two headings below: header wording is what the next organizer changes, and value rules survived that where keyword rules did not.
 A column of bare numbers is the number of dates wanted only when its heading asks how many days (`DAY_COUNT_QUESTION`).

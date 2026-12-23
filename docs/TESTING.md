@@ -180,6 +180,7 @@ The unreachable address the suite names carries no timeout, since `db_config` pa
 A test that a defense holds unsets `ALLOW_INSECURE_LOCAL_DEV`, and a test of what the hatch skips sets it itself; most other tests do not care what it skips.
 Unless the shell sets `SESSION_TYPE`, the suite keeps sessions in the signed cookie (`null`), so it writes no session into the source tree: on disk they went to `back-end/flask_session`, which a container that ran the back end leaves owned by root, and every signed-in test then answered 401 on that checkout.
 The app loads a session by its sign-in's secret, so a test that signs in by writing an address into `session["_user_id"]` and patching `UsersApi.get_user` calls `sessions_load_through_get_user`, which points the loader at that patch.
+A test of who may do what, not of session hardening, also sets `login_manager.session_protection` to `None`: `strong` compares the session's `_id` with the browser's identifier, which a session written by hand does not hold, and signs the request out.
 
 A module that imports `app.py` does so at collection time, before any fixture has run, so `conftest.py` prepares the boot at import.
 It answers the market-migration probe with a database that reports every marker of `MARKET_MIGRATION_IDS` applied, and stands in for each collection the boot builds indexes on, the lookup indexes among them.
