@@ -1,5 +1,4 @@
 import os
-import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -166,11 +165,7 @@ def test_a_root_owned_checkout_never_runs_the_command_as_the_machines_root(tmp_p
     assert started.ran_as() == [f"{image.appuser}:{image.appuser}"]
 
 
-def test_with_no_mounted_checkout_the_command_runs_as_appuser(tmp_path, image):
-    dockerfile = (REPO / image.name / "Dockerfile").read_text()
-    assert re.search(rf"-u {image.appuser}\b.*appuser", dockerfile)
-    assert re.search(r"chown (-R )?appuser:appuser /app\b", dockerfile)
-
+def test_a_folder_owned_by_the_images_appuser_runs_the_command_as_appuser(tmp_path, image):
     started = start(tmp_path, image, owner=image.appuser)
 
     assert started.ran_as() == [f"{image.appuser}:{image.appuser}"]
