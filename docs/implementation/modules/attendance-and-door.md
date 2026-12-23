@@ -72,6 +72,8 @@ The one document per vendor's day is the database's to hold, not the upsert's (T
 An upsert with no unique index behind it can insert twice when two land at once, so without the index two organizers at the door, or an organizer's tap and the vendor's own door-code check-in, could leave two records: one Undo would take one away and leave the vendor reading as here, and the history would hold two arrivals.
 
 - `ensure_attendance_indexes` builds `attendance_vendor_day_unique`, unique on `(market_id, vendor_email, date)`, through [`unique_indexes.py`](../../../back-end/unique_indexes.py), and `app.py`'s `verify_attendance_indexes` refuses to boot without it, naming any duplicates by market id, date and record id, never by address ([OPERATIONS.md](../../OPERATIONS.md#when-the-back-end-refuses-to-boot)).
+  The refusal repeats no driver message and keeps none as its cause, since a duplicate key error quotes the key, the vendor's address in it.
+  A missing field is grouped as null, as the unique index keys it, so the records that block the index are named.
 - `record_attendance` writes by `find_one_and_update(..., upsert=True, return_document=BEFORE)`, so it knows whether it inserted the record and what it replaced, and runs it once more on a `DuplicateKeyError`, which then lands on the winner's record; a second refusal goes on as the error it is.
   MongoDB itself retries such an upsert when its query is equality on the unique index's fields, so the retry is the fallback when the server does not.
 - Only the call whose upsert inserted the record writes the "checked in" entry, so two racing check-ins write one.

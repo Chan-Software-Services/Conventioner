@@ -1,8 +1,3 @@
-"""The migration that drops the organization lists (T583) removes ``owner``, ``admins`` and
-``members`` from every organization holding a people map and drops their three indexes; it refuses,
-writing and dropping nothing, while any organization holds no people map, naming each by id; and a
-second run, a run cut before its drops, a run beside another and an organization stored during it
-leave nobody without their place."""
 import copy
 
 import pytest
@@ -26,11 +21,6 @@ NAMES = ("Fixture Owners Club", "Fixture Admins Guild", "Fixture Cleared Co", "F
 
 
 class FakeIndexedOrganizations(FakeOrganizations):
-    """The organizations collection with its indexes, as ``index_information`` answers them.
-
-    ``drop_fails``, when set, is called with the name of the next index dropped, before it is
-    dropped, and may raise as the server would."""
-
     def __init__(self, *docs, indexes=None):
         super().__init__(*docs)
         self.indexes = copy.deepcopy(BOOT_INDEXES if indexes is None else indexes)
@@ -56,8 +46,6 @@ class FakeDb:
 
 
 def _organizations():
-    """Two organizations holding their map and their mirror, one holding its map alone, and one
-    being deleted, holding both."""
     return FakeIndexedOrganizations(
         {"id": "org-1", "name": NAMES[0], "markets": ["m-1"], "theme": {"accent": "teal"},
          "people": {"u-owner": "owner", "u-admin": "admin", "u-member": "member"},
@@ -250,9 +238,6 @@ def test_a_second_run_changes_nothing_and_says_so(capsys):
 
 
 def test_a_run_cut_before_its_drops_is_finished_by_the_next():
-    # The connection is lost at the first drop, after the lists' removal landed: the run fails,
-    # the documents stay cleared and the indexes stay, and the next run drops them, finding no
-    # list to remove.
     organizations = _organizations()
     before = copy.deepcopy(organizations.docs)
 
@@ -301,8 +286,6 @@ def test_any_other_failure_of_a_drop_is_raised():
 
 
 def test_an_organization_with_no_map_stored_during_the_run_keeps_its_lists():
-    # A restore stores an organization from before the map after the refusal's read and before
-    # the write: the write, filtered on a map, leaves its lists, and the next run refuses on it.
     organizations = _organizations()
     restored = {"id": "org-restored", "name": "Fixture Restored Co", "markets": [],
                 "owner": "u-owner", "admins": ["u-admin"], "members": ["u-member"]}

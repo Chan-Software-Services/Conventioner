@@ -1,9 +1,3 @@
-"""Where a market has been (E26/F06/S03; settles claims-and-room 06).
-
-The archived rail read evidence rather than history, so a market that ran was told it "was
-assigned but never published, so no check-in page went on the air" (bug 8). A market now records
-every phase it enters, and a market that predates the record says only what it can prove.
-"""
 from conftest import FakeMarketsCollection, client_market, stored_market
 import api.markets as MarketsApi
 import phase_record as PhaseRecord
@@ -100,7 +94,6 @@ class TestAWholeRecord:
         assert reached(doc).ran
 
     def test_a_back_edge_does_not_unmake_where_it_has_been(self):
-        """Reopening for editing clears the form's published stamp - the evidence the rail read."""
         doc = stored_market(
             MarketPhase.ARCHIVED,
             phaseHistory=[dated("draft"), dated("applications"), dated("draft"),
@@ -158,7 +151,6 @@ class TestAMarketThatPredatesIt:
         assert result.ran
 
     def test_a_record_that_opens_in_draft_but_undated_is_partial(self):
-        """A pre-record market reopened for editing: its first entry is a draft it was already in."""
         doc = stored_market(
             MarketPhase.ARCHIVED,
             phaseHistory=[{"phase": "draft", "enteredAt": None, "by": None}, dated("archived")],

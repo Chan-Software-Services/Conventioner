@@ -42,6 +42,7 @@ It also leaves the solver alone: nothing in the run records anything, and nothin
 6. Free: a table they accept is open that day (a half table counts for a vendor who would share).
 
 The limits come before the tables because they are where the solver stopped: a vendor with every date they asked for is left off the rest however many tables are free, and calling such a date free invited the organizer to break the limit (bug 33).
+A section at a tier they accept that has no tables counts as none: counting it would say every table they accept is taken on a date that has none.
 Their answer as the organizer reads it (an update included) is named when it is the lower of the two limits, since it is the one that bound them.
 
 **The reason is a value, and the words are the screen's**, so a sentence changes without a migration or a back-end release.

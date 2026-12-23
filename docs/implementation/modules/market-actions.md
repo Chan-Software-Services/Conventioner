@@ -408,6 +408,7 @@ Default: Owner, fixed.
 It is the one way a market's Owner changes, making someone who has access the Owner and the Owner an Admin in one write (T283), so an Owner who steps away never strands the market.
 `ALREADY_HAS_AN_OWNER` is said of changing someone's role to Owner while the market has one: a market has one Owner, and it changes only when ownership is transferred.
 `THE_ONLY_OWNER_STAYS` is said of removing the market's one Owner for the same reason.
+Both name the action "transfer ownership", as Manage market does, so the product names one action one way (T283, T315).
 `HAND_ON_ONLY_TO_SOMEONE_WITH_ACCESS` is said of a transfer to anyone the market read does not find with access, the Owner included.
 The row lets in only a market role of Owner, which only `roles` holds, so an organization's admins, who hold Admin on its markets, never reach it.
 A role a gone account left behind is no one to transfer it to, and the read lists no such row: its accounts are read as the read reads them (`_Accounts`).

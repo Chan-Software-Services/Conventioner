@@ -1,14 +1,3 @@
-"""Every stored application is brought to the review state's machine (T277 ticket 02, phase 2).
-
-Phase 1 gave the review state one owner, which reads every stored spelling as the state it stands
-for (``ReviewState.state_of``), each missing origin by the market's intake (``origin_of``) and an
-application the next deal would move as waiting for the deal (``review_team.is_waiting``). Stored
-applications still carry the old spellings (``under_review``, a missing status, the old offers
-flow's statuses) and no ``origin``, and one left waiting by the bugs phase 1 fixed (T277 P1, P2,
-P3, P5) was never marked, so no deal will take it. The migration stores what the owner
-reads: ``open`` for each spelling of open, the approval or rejection an old status stands for, the
-origin, and on a market with chosen reviewers the mark that makes the next deal deal it.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -42,7 +31,6 @@ AT = "2026-10-21T00:00:00+00:00"
 ADDED_BY = {"user_id": "user-ben", "email": BEN}
 MARK = {"actor": None, "action": MIGRATED}
 
-#: The market's "Be chosen as a reviewer" row raised to Admin: nobody chosen there may review.
 CHOSEN_ROW_AT_ADMIN = {"review-when-chosen": {"role": "admin", "source": "market"}}
 
 
@@ -57,8 +45,6 @@ def a_market(market_id, intake="form", reviewers=(), **overrides):
 
 
 class Database:
-    """The collections the migration reads and writes, by name, as the configured database's."""
-
     def __init__(self, collections):
         self.collections = collections
 
@@ -80,8 +66,6 @@ def database(monkeypatch, applications):
 
 
 def plant(app_id, market_id=FORM, **fields):
-    """An application as a release stored it: open, applied and Ana's share unless ``fields`` say
-    otherwise, a field given as None not stored at all."""
     doc = {"id": f"app-{app_id}", "market_id": market_id,
            "applicant_email": f"{app_id}@vendor.test", "application_type": "main",
            "form_data": {}, "submitted_at": AT, "updated_at": AT, "status": "open",
@@ -104,8 +88,6 @@ def stored(app_id):
 def every_application():
     return copy.deepcopy(ApplicationsApi.applications_collection.documents)
 
-
-# --- each stored status ---------------------------------------------------------------------------
 
 STATUSES = [
     pytest.param({"status": "under_review"}, {"status": "open"}, id="under review is open"),
@@ -131,7 +113,6 @@ def test_each_old_spelling_is_stored_as_the_state_it_reads_as(database, fields, 
 
     after = stored(app_id)
     assert after == {**before, **written}
-    # The giver and the time are kept, and the state reads as it did.
     assert ReviewState.state_of(after) is state
 
 
@@ -154,8 +135,6 @@ def test_an_application_the_owner_already_stores_is_left(database, fields):
 
 
 def test_a_cancelled_a_rule_gave_is_left_and_listed(database, capsys):
-    """``cancelled`` reads as a person's rejection, but stored ``reviewer_rejected`` with a rule's
-    giver it would read as the rule's, which the rules may judge again: so it is left."""
     db = database()
     app_id = plant("v1", status="cancelled", verdict_by=A_RULE, origin=None)
     before = stored(app_id)
@@ -179,8 +158,6 @@ def test_a_status_no_state_names_is_left_and_listed(database, capsys):
             in capsys.readouterr().out)
 
 
-# --- the origin -----------------------------------------------------------------------------------
-
 @pytest.mark.parametrize("market_id, fields, origin", [
     pytest.param(FORM, {}, "applied", id="on a market vendors apply to, applied"),
     pytest.param(FORM, {"added_by": ADDED_BY}, "added", id="added by hand on a form market"),
@@ -196,8 +173,6 @@ def test_a_missing_origin_is_stored_as_the_market_reads_it(database, market_id, 
 
     assert stored(app_id) == {**before, "origin": origin}
 
-
-# --- waiting for the deal -------------------------------------------------------------------------
 
 @pytest.mark.parametrize("fields", [
     pytest.param({"reviewer": None}, id="open, never dealt"),
@@ -243,7 +218,6 @@ def test_one_in_a_share_or_decided_is_not_marked(database, fields):
 
 
 def test_one_already_marked_keeps_its_mark(database):
-    """Its mark names the write that moved it, which the deal records it under."""
     db = database()
     marked = {"actor": BEN, "action": "give-verdicts"}
     app_id = plant("v1", reviewer=None, arriving=marked)
@@ -255,7 +229,6 @@ def test_one_already_marked_keeps_its_mark(database):
 
 
 def test_on_a_market_with_no_reviewers_chosen_nothing_is_marked(database):
-    """First come, first served: nobody's share is no share to miss."""
     db = database()
     app_id = plant("v1", market_id=CSV, origin="imported", reviewer=None)
 
@@ -265,7 +238,6 @@ def test_on_a_market_with_no_reviewers_chosen_nothing_is_marked(database):
 
 
 def test_on_a_market_where_nobody_chosen_is_able_it_is_marked_and_the_deal_leaves_it(database):
-    """As P5's marks: the deal leaves it for the next one once someone chosen is able."""
     db = database()
     app_id = plant("v1", market_id=UNABLE, reviewer=None)
 
@@ -289,8 +261,6 @@ def test_a_market_being_deleted_is_neither_counted_nor_changed(database, capsys)
 
 
 def test_an_application_removed_meanwhile_is_left_gone(database, applications, monkeypatch):
-    """Its market deleted between the read and the write: the held write matches nothing, the
-    application reads as gone, and nothing is written in its place."""
     db = database()
     app_id = plant("v1", status="under_review")
     real = applications.update_one
@@ -306,8 +276,6 @@ def test_an_application_removed_meanwhile_is_left_gone(database, applications, m
     assert applications.find_one({"id": app_id}) is None
 
 
-# --- what it says -------------------------------------------------------------------------------
-
 def a_market_of_every_shape(db):
     plant("v1", status="under_review", reviewer=None, origin=None)
     plant("v2", status=None)
@@ -319,7 +287,6 @@ def a_market_of_every_shape(db):
 
 
 def test_it_counts_every_stored_status_across_live_markets_first(database, capsys):
-    """Daniel's read-only count of production (decision 9.6), its dry run's first lines."""
     db = database()
     a_market_of_every_shape(db)
 
@@ -381,8 +348,6 @@ def test_it_names_markets_and_applications_never_an_address(database, capsys):
 
 
 def test_it_refuses_a_database_other_than_the_configured_one(database):
-    """It reads each market and its organization as a route loads them, through the markets
-    module, which reads the configured database."""
     db = database()
     db.collections["markets"] = FakeSlugMarketsCollection([a_market(FORM)])
 
@@ -390,13 +355,7 @@ def test_it_refuses_a_database_other_than_the_configured_one(database):
         migrate(db)
 
 
-# --- each write holds the application as read ---------------------------------------------------
-
 class ChangedOnEachWrite:
-    """The applications, with another write landing on the application just before each of the
-    migration's first ``times`` writes: a verdict's time moving, a field the write does not hold,
-    then its reviewer, which it does."""
-
     def __init__(self, collection, times):
         self.collection = collection
         self.times = times
@@ -440,8 +399,6 @@ def test_an_application_changed_on_every_try_is_skipped_and_listed(
 
 def test_a_market_unreadable_on_a_retry_is_left_and_the_run_goes_on(
         database, applications, monkeypatch, capsys):
-    """Its stored document stops reading as a market between a try and the next: what is left of
-    it is left and said, and the other markets are still brought over."""
     db = database()
     db.collections["applications"] = ChangedOnEachWrite(applications, 1)
     first = plant("v1", status="under_review")
@@ -473,7 +430,6 @@ def test_a_market_unreadable_on_a_retry_is_left_and_the_run_goes_on(
     ("reviewer", CAT_PERSON), ("follow_up_owner", ANA_PERSON),
 ])
 def test_a_write_holds_every_field_it_reads(database, applications, field, changed):
-    """A change to any field the judgment read refuses the write, null and absent alike."""
     import migrate_application_status as Migration
 
     database()
@@ -485,13 +441,7 @@ def test_a_write_holds_every_field_it_reads(database, applications, field, chang
     assert stored(app_id).get("status") != "open"
 
 
-# --- the next deal takes the marks ------------------------------------------------------------
-
 class TestTheNextDealAfterARun:
-    """Through the routes, as a reviewer meets it: the next card they ask for deals each
-    application the migration marked, and the deal records it under the migration's action with
-    no actor, through the deal's own door."""
-
     def test_the_next_card_deals_each_marked_application_and_records_it(self, world):
         from test_choosing_reviewers_deals_the_open_applications import (
             MARKET as ROUTED, _application, _choose,
@@ -507,7 +457,6 @@ class TestTheNextDealAfterARun:
         ]
         db = Database({"markets": world.markets, "applications": world.applications})
 
-        # The world's applications store no origin, so each is given one too.
         assert migrate(db) == 10
         assert sorted(_waiting(world)) == ["app-v10", "app-v8", "app-v9"]
 

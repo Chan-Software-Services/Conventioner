@@ -1,6 +1,3 @@
-"""The migration into the one stage (E38/F04/S01) moves fixture markets from each old phase, keeps a
-form market whose applications had closed not taking them, returns a Google Form market that
-imported nothing to draft, renames the phase history, and changes nothing twice."""
 import copy
 from types import SimpleNamespace
 
@@ -74,8 +71,6 @@ def _by_id(markets):
 
 
 class FakeApplications:
-    """Every market holds one application but m8, a Google Form market that imported nothing."""
-
     def count_documents(self, query):
         return 0 if query["market_id"] == "m8" else 1
 
@@ -104,9 +99,7 @@ def test_a_closed_form_market_keeps_refusing_new_applications():
 
     markets = _by_id(db.markets)
     assert markets["m2"]["applicationsStopped"] is True
-    # A form market reached review only through the closed phase, so its form was closed too.
     assert markets["m7"]["applicationsStopped"] is True
-    # A Google Form market has no application page to stop, and an open one keeps taking them.
     assert "applicationsStopped" not in markets["m3"]
     assert "applicationsStopped" not in markets["m1"]
 
@@ -124,7 +117,6 @@ def test_the_phase_history_names_only_phases_this_build_knows():
 
 
 def test_a_google_form_market_that_imported_nothing_waits_in_draft(capsys):
-    """The stage is entered by a first import, so one with nothing in it goes back for it."""
     db = FakeDb(_fixtures())
 
     migrate(db)
@@ -174,8 +166,6 @@ def test_a_second_run_changes_nothing():
 
 
 def test_a_stop_written_since_the_deploy_is_kept():
-    """The deploy reads the old names first, so an organizer may take applications again on a
-    closed market before the migration runs; the migration keeps what they chose."""
     docs = _fixtures()
     docs[1]["applicationsStopped"] = False
     db = FakeDb(docs)

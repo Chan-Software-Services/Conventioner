@@ -1,6 +1,3 @@
-"""
-Unit tests for organization CRUD operations and role management.
-"""
 import pytest
 import sys
 import os
@@ -24,8 +21,6 @@ def _new_id() -> str:
 
 
 class TestOrganizationStructure:
-    """Test organization structure and validation."""
-
     @pytest.mark.parametrize("people", [
         {"admin-id": "admin", "member-id": "member"},
         {"one": "owner", "two": "owner"},
@@ -47,7 +42,6 @@ class TestOrganizationStructure:
             Organization(id=_new_id(), name="Test Org", markets=[], people=["owner-id"])
 
     def test_organization_role_structure(self):
-        """Test organization role structure."""
         org = Organization(
             id=_new_id(),
             name="Test Org",
@@ -63,14 +57,11 @@ class TestOrganizationStructure:
         assert len(org.markets) == 2
 
     def test_an_organization_with_no_people_map_is_refused(self):
-        """The lists are no longer read (T583): an organization with only them grants nobody."""
         with pytest.raises(ValueError):
             Organization(id=_new_id(), name="Test Org", owner="owner-id", admins=["a"],
                          members=["m"], markets=[])
 
     def test_a_stored_document_whose_stale_lists_disagree_with_its_map_parses_to_the_map(self):
-        """Until the migration removes them, a stored organization still carries the lists; the
-        model reads its map and names no list (T583)."""
         org = Organization(**{
             "id": "org-1", "name": "Test Org", "markets": [],
             "people": {"new-owner": "owner", "old-owner": "admin", "member-id": "member"},
@@ -82,8 +73,6 @@ class TestOrganizationStructure:
 
 
 class TestTheOneRead:
-    """``organization_people_of``, the one read of a raw document's people: its map alone."""
-
     def test_a_document_with_people_reads_its_map(self):
         people = {"x": "owner", "o": "admin"}
         assert organization_people_of({"people": people}) == people
@@ -105,10 +94,6 @@ class TestTheOneRead:
 
 
 class TestANameIsUniqueAmongYourOrganizations:
-    """An organization's name is unique among the live organizations its creator or owner belongs
-    to, ignoring case and outer spaces, on create and on rename alike (T352, Q4 a). Nobody else's
-    organizations are read for it, so no answer says whether a name is taken elsewhere."""
-
     OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
     OTHER = SimpleNamespace(id="user-other", email="other@example.com")
 

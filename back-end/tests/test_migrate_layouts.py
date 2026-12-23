@@ -1,6 +1,3 @@
-"""The migration to layouts (T257) gives every section and location the id a read derives, removes
-every floorplan the beta saved, deletes every image no floorplan names, writes nothing on a dry run,
-and changes nothing twice."""
 import copy
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -23,11 +20,6 @@ def _set_path(doc, key, value):
 
 
 class FakeMarkets:
-    """Markets as Mongo holds them; ``update_one`` matches the ``_id`` and the plan as read.
-
-    ``between`` runs once, just before the first write, as another request's write would land;
-    ``after_scan`` runs once, when the first read of every market has passed the last."""
-
     def __init__(self, docs):
         self.docs = docs
         self.writes = 0
@@ -74,8 +66,6 @@ class FakeDb:
 
 
 class FakeImages:
-    """The ``floorplan_images`` bucket: each file's id and when it was uploaded."""
-
     def __init__(self):
         self.files = {}
 

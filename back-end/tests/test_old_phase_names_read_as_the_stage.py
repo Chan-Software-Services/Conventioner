@@ -1,7 +1,3 @@
-"""For one release this build reads the three old phase names as the stage (review of T94, Daniel's
-choice), so the deploy comes before the migration: each reads as the migration would leave it, a form
-market whose applications had closed reads as stopped, a Google Form market that imported nothing
-reads as draft, nothing is written on read, and a write from such a market writes the new name."""
 import pytest
 
 import api.applicants as ApplicantsApi
@@ -28,7 +24,6 @@ def _old(phase, intake_mode, **overrides):
 
 @pytest.fixture
 def imported(applications):
-    """The market has one application."""
     applications.insert_one(Application(
         market_id="market-123", applicant_email="vendor@example.com", form_data={},
         status=ApplicationStatus.OPEN,
@@ -47,7 +42,6 @@ def test_each_old_name_reads_as_review_on_a_google_form_market_holding_responses
 
 def test_a_google_form_market_that_imported_nothing_reads_as_draft():
     assert phase_from_market_document(_old("applications_open", "csv")) is MarketPhase.DRAFT
-    # An absent mode reads as CSV, as everywhere.
     assert phase_from_market_document(_old("applications_open", None)) is MarketPhase.DRAFT
 
 
@@ -63,7 +57,6 @@ def test_a_form_market_whose_applications_had_closed_reads_as_stopped(phase, sto
 
 
 def test_the_stored_fact_wins_once_written():
-    """Take applications again, after the deploy and before the migration."""
     doc = _old("applications_closed", "form", applicationsStopped=False)
 
     assert applications_stopped_from_market_document(doc) is False
@@ -85,8 +78,6 @@ def test_reading_writes_nothing(monkeypatch):
 
 
 def test_a_move_from_an_old_name_writes_the_new_one(monkeypatch):
-    """Held on the name stored, so the write still lands on the document read: the fake applies
-    its filter, so a move holding the new name would match nothing and be refused."""
     markets = FakeMarketsCollection(_old("review", "form"))
     monkeypatch.setattr(MarketWrite, "markets_collection", markets)
 
@@ -111,14 +102,12 @@ def test_a_stop_is_taken_on_a_market_still_stored_under_an_old_name(monkeypatch)
     body, status = ApplicantsApi.set_applications_stopped(
         "market-123", True, let_in(Actions.STOP_APPLICATIONS, "market-123", "owner@example.com"))
 
-    # The write holds the phase as it is stored, the old name, so it lands.
     assert status == 200, body
     [stored] = markets.docs
     assert (stored["phase"], stored["applicationsStopped"]) == ("applications_open", True)
 
 
 def test_a_history_naming_the_old_phases_reads_as_having_entered_the_stage():
-    """An archived market's rail says how far it got from its record, before the migration too."""
     import phase_record as PhaseRecord
 
     doc = stored_market(MarketPhase.ARCHIVED, phaseHistory=[

@@ -1,15 +1,3 @@
-"""The migration must leave every market in canonical form.
-
-Two things make a market document canonical, and one rewrite establishes both.
-
-A document that carries both spellings of a field keeps a snake_case value no write path ever
-refreshes, so whichever reader still matches it acts on stale data. camelCase is the canonical
-spelling and the one the last write set, so it wins.
-
-And every market carries the slug of its name, because that is what the public lookup queries and
-what the index is on. A market without one is reachable at no public URL at all, which is what the
-markers -- and the boot check that reads them -- exist to make impossible to deploy.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -150,10 +138,6 @@ def test_dry_run_writes_nothing():
 
 
 class TestSlugBackfill:
-    """Every public URL a market appears on resolves it by the stored slug, so a market without
-    one is reachable at no public URL at all -- and the lookup that reads it is unauthenticated,
-    which is why it must be an indexed query rather than a decode of every market."""
-
     def test_a_market_written_before_the_field_existed_is_given_its_slug(self):
         db = FakeDatabase([{"_id": 1, "id": "m1", "name": "Café Market"}])
 
@@ -162,7 +146,6 @@ class TestSlugBackfill:
         assert only(db)["slug"] == "cafe-market"
 
     def test_a_stored_slug_out_of_step_with_the_name_is_repaired(self):
-        """The slug is derived, never carried over: nothing may leave it contradicting the name."""
         db = FakeDatabase([{"_id": 1, "id": "m1", "name": "Spring Market", "slug": "stale-slug"}])
 
         migrate(db)
@@ -185,7 +168,6 @@ class TestSlugBackfill:
 
 
 def test_dry_run_records_no_marker():
-    """A preview must not tell the app the database is safe to serve."""
     db = FakeDatabase([{"_id": 1, "id": "m1", "organization_id": "org-a"}])
 
     migrate(db, dry_run=True)
@@ -195,9 +177,6 @@ def test_dry_run_records_no_marker():
 
 
 def test_a_database_migrated_by_an_older_build_still_refuses_to_serve():
-    """The older build recorded the key marker and knew nothing about slugs, so its markets have
-    none -- and a market with no slug is on no public URL. The refusal is what catches that, and
-    the one command that clears it is the same one."""
     db = FakeDatabase([{"_id": 1, "id": "m1", "name": "Spring Market"}])
     db[SCHEMA_COLLECTION].update_one(
         {MONGO_ID_KEY: MARKET_KEY_MIGRATION_ID}, {"$set": {"appliedAt": "then"}}, upsert=True,
@@ -214,8 +193,6 @@ def test_a_database_migrated_by_an_older_build_still_refuses_to_serve():
 
 
 def test_a_database_migrated_before_addresses_were_unique_still_refuses_to_serve():
-    """Both older markers present, the unique one missing: that database has a non-unique index and
-    may hold two markets on one public address, so it is refused until the migration checks it."""
     db = FakeDatabase([{"_id": 1, "id": "m1", "name": "Spring Market", "slug": "spring-market"}])
     for marker in (MARKET_KEY_MIGRATION_ID, MARKET_SLUG_MIGRATION_ID):
         db[SCHEMA_COLLECTION].update_one(
@@ -243,7 +220,6 @@ def test_migration_records_the_marker():
 
 
 def test_marker_is_recorded_even_when_nothing_needs_rewriting():
-    """A database that is already canonical still has to be able to boot."""
     db = FakeDatabase([{"_id": 1, "id": "m1", "organizationId": "org-a"}])
 
     migrate(db)

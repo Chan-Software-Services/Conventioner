@@ -1,21 +1,3 @@
-"""One writer changes a person's place in an organization, holding the places it judged (T283).
-
-An invitation accepted (``place_by_invitation``), "Remove" and the owner's place change ("Make
-member", "Make admin") change an organization's people only through ``organization_people``: its
-table (``next_people``) says what each change does to the target's place as read and who may ask for
-it, and each change is one conditional write that lands only while the requester's and the target's
-places still stand as read, by their keys in the people map. Every write changes the map alone,
-never the old ``owner``, ``admins`` and ``members`` lists (T583).
-
-A write that met another change answers 404 when the organization, or the person being removed, is
-gone, and otherwise ``OrganizationChanged``, a 409 in the spec's words; an accept that meets one
-judges again on what is true. A member's place judged before the owner transferred ownership to
-that same person used to land the new owner in ``members``, an organization that did not parse
-(the planner's probe on ``dev`` at ``279afc56``).
-
-Driven through the module's public functions and the Flask client, over the shared organizations
-fake, which filters and writes as the server does.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -94,13 +76,10 @@ def accounts(monkeypatch):
 
 @pytest.fixture
 def stored(monkeypatch, accounts, recorded):
-    """The organization, with its people map."""
     return install_organizations(monkeypatch, FakeOrganizations(FOLDED))
 
 
 def assert_one_map(doc):
-    """The organization parses, with one owner, every value a place, and no old list beside its
-    map: the writer created or changed it, and writes the map alone (T583)."""
     people = organization_people_of(doc)
     assert list(people.values()).count("owner") == 1
     assert set(people.values()) <= {"owner", "admin", "member"}
@@ -113,29 +92,18 @@ def places(doc):
 
 
 def accepted(person, place, inviter=OWNER, org_id=ORG):
-    """``inviter`` invites ``person`` to ``place`` and ``person`` accepts: the one way into an
-    organization. The invitation is written as the invite writes it, without the invite's own
-    entry, so ``recorded`` holds only the place given."""
     sent = Invitations.invite(Invitations.ORGANIZATION, org_id, person.email, place, inviter.id,
                               inviter.email, Invitations.now())
     return OrganizationPeople.place_by_invitation(
         Invitations.addressed(sent["id"], person.email), person)
 
 
-# ── Failing first: the planner's member interleaving probe ───────────────────────────────────
-
-
 def new_made_an_admin_and_handed_it():
-    """NEW accepts the owner's invitation to be an admin, and the owner transfers ownership to
-    them: a transfer goes only to one of its people (ticket 04)."""
     accepted(NEW, "admin")
     OrgsApi.transfer_org_ownership(ORG, OWNER.email, NEW.email)
 
 
 def test_a_member_place_judged_before_a_transfer_to_that_person_is_refused(stored, recorded):
-    # NEW accepts the admin's invitation to be a member; between its read and its write the owner
-    # hands NEW the organization. On dev that landed: owner NEW and NEW in members, which does not
-    # parse. Judged again, the owner is already in it, and the invitation ends.
     stored.before_write = new_made_an_admin_and_handed_it
 
     with pytest.raises(BadRequestError) as refused:
@@ -144,19 +112,15 @@ def test_a_member_place_judged_before_a_transfer_to_that_person_is_refused(store
     assert refused.value.message == ALREADY_IN_IT
     assert places(stored.doc)[NEW.id] == "owner"
     assert_one_map(stored.doc)
-    # Only the owner's changes are recorded: the refused accept wrote and recorded nothing.
     assert [args[2] for args, _ in recorded] == [
         History.MANAGE_ORGANIZATION_ADMINS, History.TRANSFER_ORGANIZATION]
 
-
-# ── The table, cell by cell, through ``next_people`` ─────────────────────────────────────────
 
 ONLY_THE_OWNER_CHANGES_A_PLACE = "Only the organization's owner can change someone's place in it."
 
 AS_READ = {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"}
 TARGET_IN = {None: NEW.id, "member": MEMBER.id, "admin": ADMIN.id, "owner": OWNER.id}
 
-#: (event, requester, the target's place as read, the target's place after, or the refusal).
 CELLS = [
     (Event.ADD_ADMIN, OWNER, None, "admin"),
     (Event.ADD_ADMIN, OWNER, "member", "admin"),
@@ -226,8 +190,6 @@ def test_someone_placed_joins_the_map_at_its_end():
     assert list(after) == [OWNER.id, ADMIN.id, MEMBER.id, NEW.id]
 
 
-#: (the new owner's place as read, the map after, or the refusal): the giver, its owner,
-#: becomes an admin, both keeping their position in the map's order.
 TRANSFER_CELLS = [
     (None, (BadRequestError, HAND_IT_ONLY_TO_ITS_PEOPLE)),
     ("member", {OWNER.id: "admin", ADMIN.id: "admin", MEMBER.id: "owner"}),
@@ -258,7 +220,6 @@ def test_forgetting_an_owner_is_never_reached():
         next_people(AS_READ, Event.FORGET, None, OWNER.id)
 
 
-#: (event, requester, the refusal of anyone else): checked before the target's place.
 AUTHORITY_CELLS = [
     (Event.ADD_ADMIN, ADMIN, "Only organization owner can add admins"),
     (Event.ADD_ADMIN, MEMBER, "Only organization owner can add admins"),
@@ -281,13 +242,9 @@ AUTHORITY_CELLS = [
                          ids=[f"{e.value} by {r.id}" for e, r, _ in AUTHORITY_CELLS])
 def test_a_requester_without_the_authority_is_refused_before_the_target(
         event, requester, sentence):
-    # The target is one the table would refuse anyway (the owner): authority answers first.
     with pytest.raises(ForbiddenError) as refused:
         next_people(AS_READ, event, requester.id, OWNER.id)
     assert refused.value.message == sentence
-
-
-# ── The same, through the routes ─────────────────────────────────────────────────────────────
 
 
 @pytest.fixture
@@ -329,7 +286,6 @@ def test_a_remove_by_someone_without_the_authority_is_a_403(client, stored, reco
 @pytest.mark.parametrize("target,status,sentence", [
     (OWNER.id, 400, "They own this organization, so they can't be removed from it."),
     (NEW.id, 404, NO_LONGER_IN_THE_ORGANIZATION),
-    # An id from the address that no map holds is not in it, never a path the server builds.
     ("a.b", 404, NO_LONGER_IN_THE_ORGANIZATION),
     ("$where", 404, NO_LONGER_IN_THE_ORGANIZATION),
 ], ids=["the owner", "someone not in it", "a dotted id", "a dollar id"])
@@ -382,7 +338,6 @@ def test_a_place_change_by_anyone_but_the_owner_is_a_403(
     assert stored.writes == [] and recorded == []
 
 
-#: Said of the owner's own place, in the words a person reads (``THE_OWNERS_PLACE``).
 OWNERS_PLACE_SAID = (
     "The owner's place changes only when ownership of the organization is transferred.")
 
@@ -445,19 +400,13 @@ def test_a_transfer_the_table_refuses_says_why_and_writes_nothing(
     assert stored.writes == [] and recorded == []
 
 
-# ── What each write holds and writes ─────────────────────────────────────────────────────────
-
-
 def the_write(stored):
-    """The one write, its filter without the live hold every write to an organization keeps
-    (``tombstone.live``), which this asserts is there."""
     [(query, update)] = stored.writes
     held = dict(query)
     assert held.pop(DELETING) == {"$exists": False}, "the write must hold the organization live"
     return held, update
 
 
-#: (what is done, the write's filter and update, the map after).
 WRITES = [
     (lambda: accepted(NEW, "admin"),
      {"id": ORG, "people.user-owner": "owner", "people.user-new": {"$exists": False}},
@@ -467,7 +416,6 @@ WRITES = [
      {"id": ORG, "people.user-admin": "admin", "people.user-new": {"$exists": False}},
      {"$set": {"people.user-new": "member"}},
      {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member", NEW.id: "member"}),
-    # An invitation to be an admin, accepted by someone who became a member meanwhile.
     (lambda: accepted(MEMBER, "admin"),
      {"id": ORG, "people.user-owner": "owner", "people.user-member": "member"},
      {"$set": {"people.user-member": "admin"}},
@@ -488,8 +436,6 @@ WRITES = [
      {"id": ORG, "people.user-owner": "owner", "people.user-member": "member"},
      {"$set": {"people.user-member": "admin"}},
      {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "admin"}),
-    # Ownership transferred: one write filtered on the giver being owner and the new owner's
-    # place, holding nothing beyond the two keys, whichever place the new owner held.
     (lambda: OrganizationPeople.transfer(ORG, OWNER.email, MEMBER.email),
      {"id": ORG, "people.user-owner": "owner", "people.user-member": "member"},
      {"$set": {"people.user-owner": "admin", "people.user-member": "owner"}},
@@ -515,9 +461,6 @@ def test_a_write_on_a_folded_organization_holds_both_places_and_moves_one_key(
     assert the_write(stored) == (query, update)
     assert stored.doc["people"] == after
     assert_one_map(stored.doc)
-
-
-# ── The history ──────────────────────────────────────────────────────────────────────────────
 
 
 def test_an_invitation_accepted_records_the_inviter_giving_the_place(stored, recorded):
@@ -564,16 +507,11 @@ def test_a_remove_records_it(stored, recorded):
     assert kwargs["detail"]() == History.changes({"role": "admin"}, {"role": None})
 
 
-# ── A write that met a change ────────────────────────────────────────────────────────────────
-
-
 def deleted(stored):
     return lambda: stored.docs.clear()
 
 
 def made_admin(stored, person):
-    """The owner makes ``person``, a member, an admin, between the other request's read and its
-    write."""
     return lambda: OrganizationPeople.change_place(ORG, person.id, "admin", OWNER.email)
 
 
@@ -595,14 +533,11 @@ def test_removing_someone_removed_meanwhile_is_the_404_read_as_done(stored, reco
 
     assert refused.value.message == NO_LONGER_IN_THE_ORGANIZATION
     assert MEMBER.id not in places(stored.doc)
-    # The one removal that landed is recorded once.
     assert len(recorded) == 1
     assert_one_map(stored.doc)
 
 
 def test_an_admin_removing_a_member_made_an_admin_meanwhile_is_refused(stored, recorded):
-    # The admin judged a member, whom an admin may remove; by the write they are an admin, whom
-    # only the owner may. The removal lands on nobody.
     stored.before_write = made_admin(stored, MEMBER)
 
     with pytest.raises(OrganizationChanged):
@@ -613,7 +548,6 @@ def test_an_admin_removing_a_member_made_an_admin_meanwhile_is_refused(stored, r
 
 
 def test_an_invitation_by_an_admin_removed_meanwhile_ends_when_accepted(stored, recorded):
-    # Judged again once the write meets the removal: the inviter may no longer give the place.
     stored.before_write = lambda: OrganizationPeople.remove(ORG, ADMIN.id, OWNER.email)
 
     with pytest.raises(Invitations.InvitationEnded):
@@ -648,8 +582,6 @@ def test_a_place_change_of_someone_removed_meanwhile_is_refused(stored, recorded
 
 
 def test_two_place_changes_of_one_person_judged_on_one_read_land_once(stored, recorded):
-    # Two of the owner's tabs: one makes the admin a member, the other, judged on the same read,
-    # makes them a member too. The second meets the first and stores nothing.
     stored.before_write = lambda: OrganizationPeople.change_place(
         ORG, ADMIN.id, "member", OWNER.email)
 
@@ -673,8 +605,6 @@ def test_a_place_change_by_an_owner_who_handed_the_organization_on_meanwhile_is_
 
 
 def test_two_transfers_judged_on_one_read_land_once(stored, recorded):
-    # Two of the owner's tabs transfer ownership to two people: the second meets the first,
-    # whose giver is no longer its owner, and stores nothing.
     stored.before_write = lambda: OrganizationPeople.transfer(ORG, OWNER.email, ADMIN.email)
 
     with pytest.raises(OrganizationChanged):
@@ -686,8 +616,6 @@ def test_two_transfers_judged_on_one_read_land_once(stored, recorded):
 
 
 def test_a_transfer_to_an_admin_beside_another_accepting_admin_both_land(stored, recorded):
-    # The transfer holds only the giver's and the new owner's keys: an admin placed meanwhile
-    # touches neither, so both land, and the map holds one owner.
     stored.before_write = lambda: accepted(NEW, "admin")
 
     OrganizationPeople.transfer(ORG, OWNER.email, ADMIN.email)
@@ -715,9 +643,6 @@ def test_the_409_answers_the_sentence_and_its_code(client, stored, recorded):
 
     assert (response.status_code, response.get_json()) == (
         409, {"error": ORGANIZATION_CHANGED, "code": "organization_changed"})
-
-
-# ── Every writer, one organization's life ────────────────────────────────────────────────────
 
 
 def test_a_new_organizations_map_stays_one_through_every_writer(

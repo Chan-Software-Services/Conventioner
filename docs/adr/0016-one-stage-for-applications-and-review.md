@@ -52,6 +52,7 @@ It is named by the intake path, never stored twice: "Review" on a Google Form ma
 What the organizer meets of it: [the lifecycle](../business/flows/lifecycle.md), [taking applications](../business/flows/taking-applications.md), [reviewing applications](../business/flows/review.md), [review needs an import](../business/rules/review-needs-an-import.md) and [verdicts settle on entering assignment](../business/rules/verdicts-settle-on-entering-assignment.md).
 
 - `phase_label` derives a phase's name from the stored value (`market_days` is "Market Days") rather than keeping a second hand-maintained map of the phase spine beside the front end's `PHASE_LABELS`, which is the drift `_validate_registry` exists to refuse elsewhere; the derivation reproduces every one of the front end's labels, which `back-end/tests/test_phase_label.py` pins so a phase whose label does not survive it fails there rather than reaching an organizer as `market_days`, and the stage is the one phase each path names its own way.
+  On a Google Form market that name is "Review", as `CSV_PHASE_LABELS` in `front-end/src/utils/marketGuide.ts` has it, and the same test fails on a phase it holds no label for.
 - A market that has stopped taking applications reads from `applications_stopped_from_market_document` (the stored fact, else true for an own-form market still stored in an old closed phase, as the migration would set it); an old closed phase is `applications_closed` or `review`, and `review` was reached only through `applications_closed`.
 
 ## Considered and rejected

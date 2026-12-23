@@ -1,13 +1,3 @@
-"""Price groups on the Pricing card (E43/F01/S02).
-
-The card's rows are groups the organizer names, each a rule over the vendor's own answers to the
-market's choice questions, all of whose conditions must hold; a vendor pays the cheapest group they
-match (Daniel, T92 Q6), and one who matches none pays "Everyone else". The groups read a vendor's
-answers as the organizer does, updates included. A condition on a question the form no longer asks
-is broken: it prices nobody, and it keeps the market in draft until it is fixed.
-
-The Example College table is one configuration of it: three groups and "Everyone else", Gold and Silver.
-"""
 import copy
 
 import pytest
@@ -54,7 +44,6 @@ def _prices(gold, silver):
     return [{"tier": "Gold", "cents": gold}, {"tier": "Silver", "cents": silver}]
 
 
-#: The attached Example College table, as an organizer enters it: three groups and "Everyone else".
 EXAMPLE_TABLE = {
     "currency": "CAD",
     "halfTablePercent": 50,
@@ -84,7 +73,6 @@ def _market(pricing=EXAMPLE_TABLE, fields=FIELDS, phase=MarketPhase.DRAFT):
 
 
 def _price(answers, tier="Gold", choice="Full Table", market=None):
-    """What a vendor with these answers pays for one table-day, and the group that set it."""
     market = market or _market()
     groups = Pricing.Groups(market)
     return groups.price(answers, tier, choice)
@@ -115,7 +103,6 @@ class TestTheExampleTable:
 
 class TestTheCheapestGroupWins:
     def test_a_vendor_matching_two_groups_pays_the_cheaper(self):
-        """Every student club member is a student too: $12, not $15."""
         answers = {"affiliation": [STUDENT], "clubs": ["Art Club"]}
 
         assert _price(answers) == (1200, "Example College student + club member")
@@ -126,7 +113,6 @@ class TestTheCheapestGroupWins:
         assert _price(answers, "Gold") == (1200, "Example College student + club member")
 
     def test_the_cheapest_is_judged_at_the_tables_own_tier(self):
-        """One group cheaper at Gold, another at Silver: each table-day pays its tier's cheapest."""
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"][1]["prices"] = _prices(1100, 1300)
         answers = {"affiliation": [STUDENT], "clubs": ["Art Club"]}
@@ -140,7 +126,6 @@ class TestTheCheapestGroupWins:
         assert _price({}) == (3500, "Everyone else")
 
     def test_a_group_dearer_than_everyone_else_still_prices_its_members(self):
-        """"Everyone else" is for who matches no group, not a cap."""
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"] = [{"name": "Corporate", "conditions": [
             {"key": "volunteer", "answers": ["not ticked"]}], "prices": _prices(9000, 8000)}]
@@ -170,7 +155,6 @@ class TestTheCheapestGroupWins:
 
 class TestWhatAGroupMatches:
     def test_every_condition_must_hold(self):
-        """An alumnus with no club meets the alumni condition but not the club one."""
         assert _price({"affiliation": [ALUMNI], "clubs": [NO_CLUB]})[1] == "Everyone else"
 
     def test_a_single_choice_answer_meets_a_condition(self):
@@ -201,8 +185,6 @@ class TestWhatAGroupMatches:
         assert _price({"affiliation": [STUDENT]}, market=_market(pricing))[1] == "Everyone else"
 
     def test_a_broken_condition_matches_nobody(self):
-        """The form no longer asks "clubs": the student club group prices nobody, even a vendor
-        whose stored answers still hold the old question."""
         market = _market(fields=[FIELDS[0]])
 
         assert _price({"affiliation": [STUDENT], "clubs": ["Art Club"]}, market=market) == (
@@ -239,15 +221,12 @@ class TestBrokenConditions:
 
 class TestTheQuestionsTheGroupsRead:
     def test_only_whole_conditions_keys_are_read(self):
-        """A broken condition's key is no question of the form, so it never reaches the answers'
-        projection, whatever it says."""
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"][0]["conditions"].append({"key": "gone", "answers": ["x"]})
 
         assert Pricing.Groups(_market(pricing)).keys() == ["affiliation", "clubs"]
 
     def test_colliding_paths_are_never_projected_together(self, monkeypatch):
-        """``a`` beside ``a.b`` is a projection Mongo refuses; only the form's slugs are read."""
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"][0]["conditions"] = [
             {"key": "clubs", "answers": CLUBS}, {"key": "clubs.a", "answers": ["x"]}]
@@ -318,7 +297,6 @@ class TestThePlanWrite:
         assert collection.last_update["$set"]["setupObject"]["pricing"] == EXAMPLE_TABLE
 
     def test_a_group_on_a_question_the_form_no_longer_asks_still_saves(self, market):
-        """A form change never makes the plan unsavable: the condition is kept, shown broken."""
         collection = market()
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"][0]["conditions"][1]["key"] = "gone"
@@ -351,8 +329,6 @@ class TestThePlanWrite:
 
     @pytest.mark.parametrize("key", ["year_of_study.", "$where", "clubs.a", "Clubs", "a b"])
     def test_a_condition_key_outside_the_forms_key_pattern_is_refused(self, market, key):
-        """A key reaches a Mongo projection: only the form's own slugs may (a request value is a
-        string, never a query shape)."""
         collection = market()
         pricing = copy.deepcopy(EXAMPLE_TABLE)
         pricing["groups"][0]["conditions"][1]["key"] = key
@@ -470,7 +446,6 @@ class TestTheTablesRead:
         ]
 
     def test_a_vendors_group_reads_their_updated_answers(self, monkeypatch, applications):
-        """An organizer's update of an answer is what the price reads (E41/F01/S01)."""
         self._apply(applications, "ana@example.com", {"affiliation": [ALUMNI], "clubs": [NO_CLUB]},
                     updates={"clubs": {"value": ["Art Club"], "by": "dana@example.com",
                                        "at": "2099-01-01T00:00:00+00:00"}})

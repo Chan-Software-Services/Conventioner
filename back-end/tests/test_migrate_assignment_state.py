@@ -1,11 +1,3 @@
-"""Every stored market is given its assignment state, so it reads as it did before T316.
-
-T316 stores the assignment's state (``none``, ``pinned`` or ``run``) and requires a run to record
-what it was made from. A market stored before that has neither: the migration gives it the state
-the lifecycle's derivation rule reads off its rows, the legacy marker as ``madeFrom`` on an
-allocation stored before runs recorded one, and ``publishedRevision`` on a published market, so
-an old allocation reads as current and old published results as published, as they read now.
-"""
 import copy
 
 import pytest
@@ -31,8 +23,6 @@ def row(email="vendor@example.com", table="A1", hand_placed=False):
 
 
 def assignment(state=None, rows=(), made_from=None, revision=None, published_revision=None):
-    """An assignment object as an older release, or a rolled-back one, may have stored it: any
-    combination, built by hand, since ``stored_assignment`` refuses a contradiction."""
     stored = {"vendorAssignments": list(rows), "assignmentDate": "", "assignmentStatistics": None}
     for key, value in (("state", state), ("madeFrom", made_from), ("revision", revision),
                        ("publishedRevision", published_revision)):
@@ -47,8 +37,6 @@ def market(market_id, assignment_object, phase=MarketPhase.ASSIGNMENT, **overrid
 
 
 class Database:
-    """The markets the migration reads, in the one collection ``write_market`` writes."""
-
     def __init__(self, markets_collection):
         self.markets = markets_collection
 
@@ -73,8 +61,6 @@ def stored(db, market_id):
 def stored_object(db, market_id):
     return stored(db, market_id)["assignmentObject"]
 
-
-# --- each derivation case ---------------------------------------------------------------------
 
 def test_no_row_is_none(database):
     db = database(market("m1", assignment()))
@@ -105,7 +91,6 @@ def test_an_allocation_stored_before_fingerprints_is_a_run_made_from_the_legacy_
 
 
 def test_a_run_that_recorded_what_it_was_made_from_keeps_it_as_stored(database):
-    """Its groups are stored as the run spelled them, and the migration never rewrites them."""
     db = database(market("m1", assignment(rows=[row()], made_from=MADE_FROM, revision=2)))
 
     migrate(db)
@@ -139,7 +124,6 @@ def test_the_state_set_is_the_one_the_lifecycle_reads(database, rows, made_from,
 
 
 def test_a_migrated_legacy_allocation_reads_as_current(database, monkeypatch):
-    """As it reads now: the legacy marker holds no group, so nothing reads as changed since it."""
     db = database(market("m1", assignment(rows=[row()])))
     migrate(db)
 
@@ -149,8 +133,6 @@ def test_a_migrated_legacy_allocation_reads_as_current(database, monkeypatch):
 
     assert Lifecycle.allocation(migrated) is Allocation.CURRENT
 
-
-# --- the published revision -------------------------------------------------------------------
 
 def test_published_results_record_the_revision_they_stand_on(database):
     db = database(market("m1", assignment(rows=[row()], revision=5), resultsPublished=True))
@@ -174,7 +156,6 @@ def test_published_results_on_an_assignment_with_no_revision_stand_on_0(database
 
 
 def test_a_recorded_published_revision_is_left(database):
-    """A market published by this release and changed by hand since stays changed."""
     db = database(market("m1", stored_assignment(
         "run", rows=[row()], made_from=MADE_FROM, revision=7, published_revision=6),
         resultsPublished=True))
@@ -185,12 +166,10 @@ def test_a_recorded_published_revision_is_left(database):
     assert db.markets.docs == before
 
 
-#: The ``market_days`` entry invariants about the allocation; ``no_orphaned_pin`` is the plan's.
 ASSIGNMENT_INVARIANTS = {"assignment_computed", "assignment_after_review", "results_published"}
 
 
 def invariants(document):
-    """Each ``market_days`` assignment invariant's verdict on the market as stored."""
     model = market_from_document(copy.deepcopy(document))
     return {guard.id: guard.evaluate(model, None).passed
             for guard in guards.PHASE_ENTRY_INVARIANTS["market_days"]
@@ -198,9 +177,6 @@ def invariants(document):
 
 
 def test_a_running_market_published_on_hand_assignments_alone_reads_as_it_did(database):
-    """A market that went live on tables assigned by hand alone before T316, the state T277
-    reproduced: it stores pins only and the revision its results stood on, reads as published,
-    its rows untouched, and every assignment invariant of its market days still passes."""
     rows = [row(hand_placed=True), row("other@example.com", "A2", hand_placed=True)]
     db = database(market("m1", assignment(rows=rows, revision=3), phase=MarketPhase.MARKET_DAYS,
                          resultsPublished=True))
@@ -220,8 +196,6 @@ def test_a_running_market_published_on_hand_assignments_alone_reads_as_it_did(da
 
 
 def test_an_archived_market_is_migrated_like_any_other(database):
-    """An archived market is live (not being deleted), so it is migrated: the write holds only
-    what the judgment read, so the archived phase refuses nothing, and it reads as published."""
     rows = [row(), row("other@example.com", "A2", hand_placed=True)]
     db = database(market("m1", assignment(rows=rows, revision=2), phase=MarketPhase.ARCHIVED,
                          resultsPublished=True))
@@ -246,8 +220,6 @@ def test_an_unpublished_market_gains_no_published_revision(database):
     assert "publishedRevision" not in stored_object(db, "m1")
 
 
-# --- a stored state that disagrees ------------------------------------------------------------
-
 @pytest.mark.parametrize("stored_state, rows, made_from, state, legacy", [
     ("none", [row(hand_placed=True)], None, "pinned", False),
     ("none", [row()], None, "run", True),
@@ -261,7 +233,6 @@ def test_an_unpublished_market_gains_no_published_revision(database):
 ], ids=["none-pins", "none-legacy-run", "none-run", "pinned-empty", "pinned-run",
         "run-empty", "run-pins", "run-no-made-from", "unknown"])
 def test_a_disagreeing_state_is_repaired(database, stored_state, rows, made_from, state, legacy):
-    """What a rolled-back release's write leaves, which the read already reads by the rows."""
     db = database(market("m1", assignment(stored_state, rows, made_from, revision=2)))
 
     assert migrate(db) == 1
@@ -276,7 +247,6 @@ def test_a_disagreeing_state_is_repaired(database, stored_state, rows, made_from
     stored_assignment("pinned", rows=[row(hand_placed=True)]),
     stored_assignment("run", rows=[row()], made_from=MADE_FROM),
     stored_assignment("run", made_from=MADE_FROM),
-    # Agrees as the read judges it, so the read trusts it and the migration leaves it.
     assignment("pinned", rows=[row(hand_placed=True), row("other@example.com", "A2")]),
 ], ids=["none", "pinned", "run", "run-freed", "pinned-with-an-unflagged-row"])
 def test_an_agreeing_state_is_left(database, assignment_object):
@@ -287,8 +257,6 @@ def test_an_agreeing_state_is_left(database, assignment_object):
 
     assert db.markets.docs == before
 
-
-# --- what it leaves, and how it writes --------------------------------------------------------
 
 def test_a_market_being_deleted_is_left(database):
     deleting = {"at": "2026-11-13T00:00:00+00:00", "by": "user-1", "trail_id": "trail-1"}
@@ -302,8 +270,6 @@ def test_a_market_being_deleted_is_left(database):
 
 
 def test_only_the_assignment_state_and_its_markers_are_written(database):
-    """The revision is held, not counted: the rows are what they were, and a published market's
-    revision stays the one its results stood on."""
     db = database(market("m1", assignment(rows=[row()], revision=5), resultsPublished=True))
     before = copy.deepcopy(stored(db, "m1"))
 
@@ -357,12 +323,7 @@ def test_it_prints_each_market_by_id_and_what_it_sets_never_a_name_or_an_address
         assert private not in out
 
 
-# --- a market changed while the migration judged it -------------------------------------------
-
 class ChangedUnderTheMigration(FakeSlugMarketsCollection):
-    """Markets where, ``changes`` times, a hand placement lands between the migration's read and
-    its write: the rows are written and the revision counted, as the lifecycle's ``store`` does."""
-
     def __init__(self, docs, changes):
         super().__init__(docs)
         self.changes = changes
@@ -379,8 +340,6 @@ class ChangedUnderTheMigration(FakeSlugMarketsCollection):
 
 
 def test_a_market_changed_meanwhile_is_judged_again(database):
-    """Judged on a market with no row, then a pin lands: it is read again, and found pinned, as the
-    pin's own write stored it, so nothing is written over it."""
     db = database(market("m1", assignment(revision=1)),
                   collection=lambda docs: ChangedUnderTheMigration(docs, changes=1))
 
@@ -392,8 +351,6 @@ def test_a_market_changed_meanwhile_is_judged_again(database):
 
 
 def test_a_market_changed_meanwhile_is_judged_again_and_set(database):
-    """Judged needing a published revision, then a pin lands: read again, it still needs one, and
-    it is set to the revision the pin left."""
     db = database(market("m1", assignment(revision=1), resultsPublished=True),
                   collection=lambda docs: ChangedUnderTheMigration(docs, changes=1))
 
@@ -416,8 +373,6 @@ def test_a_market_changed_on_every_try_is_skipped_and_listed(database, capsys):
 
 
 def test_it_refuses_a_database_its_writes_would_not_reach(database):
-    """``write_market`` writes the configured database's markets: reading another's would judge
-    one set of markets and write another."""
     database(market("m1", assignment()))
 
     with pytest.raises(RuntimeError, match="write_market"):
@@ -425,7 +380,6 @@ def test_it_refuses_a_database_its_writes_would_not_reach(database):
 
 
 def test_a_market_whose_assignment_does_not_parse_is_left_and_listed(database, capsys):
-    """The app cannot read it either; the rest are still set."""
     broken = row()
     del broken["email"]
     db = database(market("m1", assignment(rows=[broken])), market("m2", assignment()))

@@ -1,9 +1,3 @@
-"""The separator migration decides where a section name ends from the market's own sections.
-
-The ambiguous case is the whole reason this is not a regular expression: a section may end in a
-digit, so "Hall 21" is table 1 of "Hall 2" or table 21 of "Hall", and only the section list says
-which.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -69,8 +63,6 @@ class TestRewritingOneCode:
         assert rewritten_code("Balcony7", ["Front Row"]) is None
 
     def test_prefers_the_longest_matching_section_name(self):
-        # "Hall 21" under a market holding both names is table 1 of "Hall 2", not table 21 of
-        # "Hall". A shorter-first match would move a vendor to a different table.
         assert rewritten_code("Hall 21", ["Hall", "Hall 2"]) == "Hall 2 1"
 
     def test_leaves_a_code_whose_remainder_is_not_a_number(self):
@@ -102,15 +94,12 @@ class TestMigratingAMarket:
         assert entries["2026-11-21"][0]["tableCode"] == "Front Row 2"
 
     def test_leaves_a_market_whose_sections_are_gone(self):
-        # Without the section list there is no safe split, and guessing one moves a vendor.
         db = FakeDatabase([market([], ["Front Row1"])])
         migrate(db)
         assert codes(db) == ["Front Row1"]
 
 
 class TestOrderingTableCodes:
-    """Lexicographic order put 10, 11 and 12 between 1 and 2, so table 2 was fifth in the list."""
-
     def test_counts_the_way_a_person_counts(self):
         codes = ["Front Row 1", "Front Row 10", "Front Row 11", "Front Row 2", "Front Row 3"]
 
@@ -129,5 +118,4 @@ class TestOrderingTableCodes:
         assert sorted(["Stage", "Front Row 2"], key=table_code_sort_key) == ["Front Row 2", "Stage"]
 
     def test_handles_a_section_name_that_ends_in_a_digit(self):
-        # The digits are split off the END, so "Hall 2 10" is table 10 of "Hall 2".
         assert sorted(["Hall 2 10", "Hall 2 2"], key=table_code_sort_key) == ["Hall 2 2", "Hall 2 10"]

@@ -1,39 +1,15 @@
-"""Only an asking, the unasked door or an applicant's own save writes a market's history through
-the history's writer (T105-9, ADR 0038).
-
-A change on a market records under the row its request asked: through the ``Asked`` its check
-returned (``Actions.Asked.record``), or, for the few records no request asks, through
-``History.unasked``, which only the functions in ``DOORS`` call, each with its reason. The history's
-writer is private (``History._record``): among the server modules, only the history module and
-the asking's ``record`` call it, and only ``api.market_actions`` (through ``ask``) and ``history``
-(through ``unasked``) build the two recorders. This file reads every server module
-and fails one that uses the history's private writers or its collection through the history
-module, opens the unasked door outside ``DOORS``, or builds a recorder by hand, so an entry can
-never name a row passed by hand beside a check made elsewhere.
-
-What each write records, and under which row, is ``test_every_write_records.py``'s: it sends each
-write and ties each entry to a row the write asked, or to one of its ``UNASKED``.
-"""
 import ast
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional
 
 BACK_END = Path(__file__).resolve().parents[1]
 
-#: The two modules that write a market's entry: the history itself, and the asking's ``record``.
 WRITERS = ("history", "api.market_actions")
 
-#: What of the history module writes an entry past the asking: its private writers and its
-#: collection, and ``record``, the writer's public name before T105-9, so that it cannot come back.
 PRIVATE = ("_record", "_write", "history_collection", "record")
 
-#: The two recorders, each by the one module allowed to build it: an ``Asked`` built anywhere but by
-#: ``ask``, or an ``UnaskedRecorder`` anywhere but by ``unasked``, would record under a row passed by
-#: hand, past the asking and past ``DOORS``.
 BUILDERS: Dict[str, str] = {"Asked": "api.market_actions", "UnaskedRecorder": "history"}
 
-#: The functions allowed to open the door for a record no request asked, by module and name, each
-#: with the constant beside it that says why, which its call passes as ``because``.
 DOORS: Dict[str, str] = {
     "csv_import.enter_review": "FIRST_IMPORT_MOVES_UNASKED",
     "csv_start.confirm": "START_RELEASES_UNASKED",
@@ -52,14 +28,11 @@ DOORS: Dict[str, str] = {
 
 
 class Reading(NamedTuple):
-    """What a module does with the history: each way it writes past the asking, and each door it
-    opens as allowed, as ``module.function``."""
     found: List[str]
     doors: List[str]
 
 
 def _sources():
-    """Every server module but the tests, by its dotted name, parsed."""
     for path in sorted(BACK_END.rglob("*.py")):
         parts = path.relative_to(BACK_END).parts
         if {"tests", "__pycache__", "flask_session"} & set(parts):
@@ -69,8 +42,6 @@ def _sources():
 
 
 def _names_of(tree: ast.AST, module: str) -> set:
-    """The names the module binds ``module`` to, ``import history as History`` and the rest,
-    wherever it imports it."""
     return {
         alias.asname or (alias.name if "." not in alias.name else None)
         for node in ast.walk(tree) if isinstance(node, ast.Import)
@@ -79,12 +50,10 @@ def _names_of(tree: ast.AST, module: str) -> set:
 
 
 def _history_names(tree: ast.AST) -> set:
-    """The names the module binds the history module to."""
     return _names_of(tree, "history")
 
 
 def _builders_by_name(tree: ast.AST) -> Dict[str, str]:
-    """Each name the module binds a recorder to by importing it by name, as the recorder's name."""
     return {
         alias.asname or alias.name: alias.name
         for node in ast.walk(tree)
@@ -94,7 +63,6 @@ def _builders_by_name(tree: ast.AST) -> Dict[str, str]:
 
 
 def _because(call: ast.Call) -> Optional[str]:
-    """The name of the constant a door's call gives as its reason, or how it gives one otherwise."""
     for keyword in call.keywords:
         if keyword.arg == "because":
             value = keyword.value
@@ -103,17 +71,12 @@ def _because(call: ast.Call) -> Optional[str]:
 
 
 def read(tree: ast.AST, module: str) -> Reading:
-    """Where ``module`` writes the history past the asking: any use of a private writer outside the
-    two writers, any import of one by name (an alias would hide the rest), and any use of the
-    unasked door but a call from a function of ``DOORS`` giving its reason, and any recorder built
-    outside the module that builds it (``BUILDERS``)."""
     history = _history_names(tree)
     owners = {"history": history, "api.market_actions": _names_of(tree, "api.market_actions")}
     by_name = _builders_by_name(tree)
     reading = Reading([], [])
 
     def built(call: ast.Call) -> Optional[str]:
-        """The recorder ``call`` builds, when it builds one outside its own module."""
         func = call.func
         if isinstance(func, ast.Name):
             recorder = by_name.get(func.id)
@@ -166,7 +129,6 @@ def read(tree: ast.AST, module: str) -> Reading:
 
 
 def _constant(tree: ast.AST, name: str) -> Optional[str]:
-    """The string a module-level constant of ``tree`` holds, or None."""
     for node in tree.body:
         if (isinstance(node, ast.Assign) and any(
                 isinstance(target, ast.Name) and target.id == name for target in node.targets)
@@ -180,7 +142,6 @@ def test_no_module_writes_a_markets_history_but_through_an_asking_or_its_door():
 
 
 def test_every_door_allowed_is_still_opened_where_it_is_allowed():
-    """A door moved or renamed fails here, rather than leaving an allowance nothing uses."""
     opened = {door for module, tree in _sources() for door in read(tree, module).doors}
 
     assert opened == set(DOORS)
@@ -200,8 +161,6 @@ def _reading(source: str, module: str = "api.somewhere") -> List[str]:
 
 
 def test_the_search_finds_each_way_past_the_asking():
-    """The search above is only as good as what it catches: each way a module could write a
-    market's history with no asking, and each door opened where it is not allowed."""
     assert _reading(
         "import history as History\n"
         "def by_hand(market_id, user):\n"
@@ -286,8 +245,6 @@ def test_a_door_is_its_module_and_function_with_its_reason():
 
 
 def test_what_is_allowed_is_not_found():
-    """The two writers' own use of the private writer, a door called as allowed, a record through
-    the asking, and the history's other names, which write no market's entry past it."""
     private = (
         "import history as History\n"
         "def record(self, **entry):\n"
