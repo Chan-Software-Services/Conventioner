@@ -219,6 +219,7 @@ What one answer may name whole is the offering plus what the organizer has match
 
 **A submission time is stored as ISO 8601, and an unreadable one refuses its row** (`normalized_submitted_at`).
 Every reader of `submitted_at` compares the stored value, the solver's priority rule and the organizer's queue through a Mongo sort, and a form export's "9/27/2025 9:04:01" is neither parseable by `datetime.fromisoformat` nor orderable as text against "9/27/2025 23:49:25"; the shapes an export writes are tried in turn, a single-digit month or hour being the norm of an unpadded sheet.
+Google Forms writes times in the sheet's locale, so an export may use a 12-hour clock or put the day first.
 The public applicant form already writes ISO, so an ISO value is returned untouched and a round-trip is a no-op; converting at read instead would leave two stored shapes alive and fix only the reader someone remembered to teach.
 A value that is not a time at all raises `ValueError`, deliberately: scoring an unreadable time as infinitely late beside everybody else is how a bad column stayed invisible.
 In the assembled row it is carried under a sentinel prefix, `_UNREADABLE_TIMESTAMP`, so `_row_faults` refuses the row naming the line and quoting what the organizer typed, rather than it silently becoming "no timestamp", and an unreadable time on a latest row stays, so that row is refused naming it and does not quietly take an earlier row's time.

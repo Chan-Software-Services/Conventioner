@@ -65,6 +65,7 @@ The seeds' older synthetic names stay as they are: "Main Hall", "Hall A", "Test 
 - A real export never becomes test data in any form.
   The corpus changes only through the generator: describe the form in `synthetic_form_exports.py`, regenerate, and commit what it writes.
   `test_synthetic_form_exports.py` regenerates every file and compares the bytes, and `test_google_forms_corpus.py` holds the folder to exactly the generator's files, so a hand-edited or pasted file fails.
+  `test_synthetic_form_exports.py` also holds what the generator writes to the form of a real download: no byte order mark, a header record ending in CRLF, with LF inside it exactly when a header cell is multi-line, and a final CRLF.
   The component library's `fixture.json` is derived from the corpus, so a change to the corpus is followed by `python tests/fixtures/component_library_fixture.py` from `back-end/`; `test_component_library_fixture.py` fails until it is.
 - After a regeneration, run `python3 scripts/real_data_check.py staged` on the machine that holds the real exports: a random draw can pair a given and a family name into a real applicant's, and only that machine can tell.
 - A test that needs a real-looking value to prove a refusal composes it (`"user@" + "gmail.com"`) instead of writing it out.

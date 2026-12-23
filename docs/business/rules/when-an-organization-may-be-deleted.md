@@ -25,7 +25,7 @@ sources:
 
 # When an organization may be deleted
 
-Deleting an organization deletes the drafts and archived markets it holds, with all their records, and is refused while it holds any market mid-lifecycle; the refusal names each such market.
+Deleting an organization deletes the drafts and archived markets it holds, with all their records, and is refused while it holds any market mid-lifecycle; the refusal names each such market, so the organizer is not left to guess which.
 No market is ever left belonging to nothing.
 
 **Serves:** [The door on market day](../intents/the-door-on-market-day.md).

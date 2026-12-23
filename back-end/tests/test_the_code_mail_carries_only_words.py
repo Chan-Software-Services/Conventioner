@@ -1,15 +1,3 @@
-"""The vendor's sign-in code mail carries the market's name as words, never as markup or a header.
-
-Anyone can register, name a market, and ask for a code to any address on that market's page. The
-name went into the code mail's HTML unescaped and into its subject as typed, so a name holding a
-link sent that link, in a stranger's words, from Conventioner's own sending domain: a phishing mail
-with the product's sender on it. The HTML now holds the name escaped wherever it appears, and the
-subject and text hold it on one line.
-
-Every mail goes through one ``send_mail``, whose Resend client gives up after 10 seconds, so a slow
-provider fails a request quickly instead of holding it for the library's default 30.
-"""
-
 from types import SimpleNamespace
 
 import pytest
@@ -34,7 +22,6 @@ PHISHING_NAME = 'Spring <a href="https://phish.example">Fair</a>\nBcc: x@example
 
 @pytest.fixture
 def mail_on(monkeypatch):
-    """Mail on with a key, so a send reaches Resend's own code and is seen there."""
     monkeypatch.setattr(email_mod, "_email_disabled", lambda: False)
     monkeypatch.setenv(email_mod.RESEND_API_KEY_VAR, A_REAL_KEY)
     monkeypatch.setenv(email_mod.FRONTEND_URL_VAR, "https://app.test")
@@ -42,7 +29,6 @@ def mail_on(monkeypatch):
 
 @pytest.fixture
 def sent(mail_on, monkeypatch):
-    """What Resend's send is given."""
     payloads = []
     monkeypatch.setattr(
         resend.Emails, "send", lambda payload: payloads.append(payload) or SimpleNamespace(id="m1"),
@@ -51,7 +37,6 @@ def sent(mail_on, monkeypatch):
 
 
 def _request_code(monkeypatch, market_name):
-    """Ask for a code on the market's page, the way a stranger would."""
     from flask import Flask
 
     import api.applicant_auth as applicant_auth
@@ -145,8 +130,6 @@ def _a_sent_response(request, **_kwargs):
 
 
 class TestASendGivesUpAfterTenSeconds:
-    """Proven where the HTTP library sends, so it holds whatever the client keeps it in."""
-
     def test_the_send_asks_its_http_library_for_a_ten_second_timeout(self, monkeypatch, mail_on):
         timeouts = []
 

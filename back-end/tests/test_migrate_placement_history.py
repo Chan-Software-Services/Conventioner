@@ -1,4 +1,3 @@
-"""The placement history moves into the market's history, every entry as it was (E40/F01/S01)."""
 import copy
 
 from conftest import mongo_matches
@@ -102,7 +101,6 @@ def test_a_dry_run_counts_and_writes_nothing():
 
 
 def test_running_it_again_moves_only_what_arrived_since():
-    """Idempotent: a run after the deploy picks up what the old build wrote meanwhile."""
     db = a_database(PLACED)
     migrate_placement_history(db)
     db["placement_history"] = FakeCollection([SWAPPED])
@@ -113,7 +111,6 @@ def test_running_it_again_moves_only_what_arrived_since():
 
 
 def test_an_entry_already_in_the_history_is_not_doubled():
-    """A run that stopped between writing and clearing leaves both; the next one keeps one."""
     db = a_database(PLACED)
     db["history"] = FakeCollection([{**PLACED, "action": "assign", "subject": {}}])
 

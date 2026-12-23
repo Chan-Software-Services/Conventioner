@@ -28,6 +28,7 @@ And a copy of the database held every live code and link as it was mailed.
 - A secret is issued as `sending` before it is mailed; the provider's answer makes it `live` with its wait, or unsets it, so a mail the provider refused leaves no wait and no live secret, and nothing earlier is written back.
 - Every function takes the users collection from `api/users.py`, so there is one handle to the collection, and reads the time from the module's own `now()`.
 - A source scan, [`back-end/tests/test_one_writer_of_the_sign_in_secrets.py`](../../back-end/tests/test_one_writer_of_the_sign_in_secrets.py), fails when any other back-end module names the field, a path under it or an old field.
+  It leaves `migrations/` out with the tests, and counts neither a docstring nor any name passed to `string_field`, in whatever module, since that reads a request body: the `"otp"` that `/login-otp` reads names the field a code is entered in, not a stored one.
 - For one release the legacy fields were still read: the first time the module read an account holding them it turned them into records in one conditional write and unset them, so a secret mailed before the deploy kept working until it would have expired.
   T855 deleted that upgrade and the fields, and a script Daniel runs unsets them from every account.
 

@@ -1,10 +1,3 @@
-"""Reading the market's history in Manage market (E40/F01/S03).
-
-Every change, newest first, a page at a time: the newest entries, then older ones on request, and
-filtered by who, by the group of the table their action is in, by vendor and by date. A market
-with thousands of entries reads its first page as quickly as a market with ten, because the read
-asks Mongo for one page and a cursor, never for the whole history.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -33,9 +26,6 @@ def _at(minutes: int) -> str:
 
 
 class Cursor:
-    """A Mongo cursor over a fake's documents: sorted and limited, as the server would hand them
-    back, counting how many documents the read was handed."""
-
     def __init__(self, collection, docs):
         self.collection = collection
         self.docs = docs
@@ -86,15 +76,12 @@ def _matches(doc, query):
 
 
 def _projected(doc, projection):
-    """Mongo's projection, the exclusion form included, which the shared fake does not model."""
     if projection and all(not value for value in projection.values()):
         return {key: value for key, value in doc.items() if key not in projection}
     return mongo_project(dict(doc), projection)
 
 
 class PagedHistory:
-    """The ``history`` collection, read through a cursor."""
-
     def __init__(self):
         self.docs = []
         self.sorts = []
@@ -105,8 +92,6 @@ class PagedHistory:
         self.docs.append(document)
 
     def update_one(self, query, update, upsert=False):
-        """The entry written once under its id: an upsert that only sets on insert, inserting the
-        filter's plain fields with it, as the server does."""
         assert set(update) == {"$setOnInsert"} and upsert, "the history writes no other update"
         if not any(_matches(doc, query) for doc in self.docs):
             self.docs.append({**query, **update["$setOnInsert"]})
@@ -224,8 +209,6 @@ class TestTheFilters:
         assert ids(page) == ["e-00002"]
 
     def test_a_group_also_reads_the_kinds_of_another_rows_entries_it_names(self, history):
-        """An entry filed under one row but about another group's change: a free's $0 taken back
-        is recorded under Assign, the row the seating asked, and undoes a Payments change."""
         entry(history, 1, action="change-owed", kind="owed_set")
         entry(history, 2, action="assign", kind="owed_taken_back")
         entry(history, 3, action="assign", kind="placed")
@@ -239,7 +222,6 @@ class TestTheFilters:
         entry(history, 1, vendors=["ana@x.test"])
         entry(history, 2, vendors=["ben@x.test", "ana@x.test"])
         entry(history, 3, vendors=["ben@x.test"])
-        # A run of the assignment names nobody, so no vendor's list holds it (E40/F01/S04).
         entry(history, 4, action="assign", kind="assigned")
 
         page, _after = History.entries_page(MARKET, vendor="Ana@X.test")
@@ -255,7 +237,6 @@ class TestTheFilters:
         assert ids(page) == ["e-00120", "e-00060"]
 
     def test_a_market_day_keeps_that_days_entries_and_those_about_no_one_day(self, history):
-        """Allocating tables is about every day, so it shows on whichever day is read (T224)."""
         entry(history, 1, action="assign", kind="placed", subject={"date": "2026-11-19"})
         entry(history, 2, action="assign", kind="freed", subject={"date": "2026-11-20"})
         entry(history, 3, action="assign", kind="assigned")
@@ -267,7 +248,6 @@ class TestTheFilters:
         assert ids(page) == ["e-00005", "e-00004", "e-00003", "e-00001"]
 
     def test_a_market_day_is_not_when_the_change_was_made(self, history):
-        """A change made on the 19th about the 20th is the 20th's, whatever ``since`` asks."""
         entry(history, 1, action="assign", kind="placed", subject={"date": "2026-11-20"})
 
         on_its_day, _after = History.entries_page(MARKET, day="2026-11-20")
@@ -300,9 +280,6 @@ class TestTheFilters:
 
 
 class TestTheEntriesNotYetMoved:
-    """Until a database runs the move from ``placement_history``, its older placements are read
-    from there too, so the market's history does not start where the migration has not run."""
-
     def test_they_are_read_in_their_place_as_assign_entries(self, history, legacy):
         entry(history, 3)
         legacy.docs.append({
@@ -329,7 +306,6 @@ class TestTheEntriesNotYetMoved:
         assert ids(page) == [moved["id"]]
 
     def test_a_vendor_reads_their_own_among_them(self, history, legacy):
-        """A vendor's drawer reads the history narrowed to them, the unmoved entries included."""
         for minutes, vendor in ((1, "ana@x.test"), (2, "ben@x.test")):
             legacy.docs.append({
                 "id": f"old-{minutes}", "market_id": MARKET, "actor": "dana@x.test",
@@ -380,12 +356,9 @@ class TestWhoMayBeChosen:
 
 class TestThousandsOfEntries:
     def test_a_page_is_twenty_five_entries(self):
-        """Enough to fill the box a list stands in; the box, not this, keeps the section short."""
         assert History.PAGE_SIZE == 25
 
     def test_the_first_page_asks_for_one_page_on_the_index_never_the_whole_history(self, history):
-        """5,000 entries: the read asks Mongo for the newest page and one more, sorted on the
-        index it is read by, so Mongo walks that many index keys and stops."""
         for minutes in range(5000):
             entry(history, minutes)
 
@@ -434,8 +407,6 @@ class TestTheEndpoint:
         assert ids(body["entries"]) == ["e-00003", "e-00002", "e-00001"]
         assert body["next"] is None
         assert body["vendorNames"] == {"ana@x.test": "Ana Vendor"}
-        # Who changed something here, organizers only: an applicant's own change is found by
-        # their name, and a check-in from the public page has nobody to name.
         assert body["actors"] == ["dana@x.test"]
         groups = {group["group"]: [a["id"] for a in group["actions"]] for group in body["groups"]}
         assert "Reading" not in groups
@@ -445,8 +416,6 @@ class TestTheEndpoint:
         assert groups["Assignment"] == ["assign"]
 
     def test_detail_and_subject_are_served_as_stored(self, market, history, monkeypatch):
-        """Their keys are data - a question's key, an application's id - so they are not
-        recased the way an entry's own fields are."""
         _as(monkeypatch, MarketRole.VIEWER)
         entry(history, 1, action="give-verdicts", kind="verdicts",
               detail={"before": {"app_one": {"follow_up_owner": None}}, "after": {}})
@@ -468,7 +437,6 @@ class TestTheEndpoint:
         assert len(first["entries"]) == History.PAGE_SIZE
         assert ids(more["entries"]) == ["e-00002", "e-00001", "e-00000"]
         assert more["next"] is None
-        # The filters' choices came with the first page; a later one does not ask again.
         assert "actors" not in more
 
     def test_the_filters_are_read_from_the_request(self, market, history, monkeypatch):
@@ -516,8 +484,6 @@ class TestTheEndpoint:
 
     def test_payments_reads_a_frees_deduction_taken_back_beside_the_change_it_undoes(
             self, market, history, monkeypatch):
-        """T121 rereview-2 note 21: the $0 taken back is filed under Assign, the row the seating
-        asked, so it reads under Assignment, and under Payments beside the $0 it undoes."""
         _as(monkeypatch, MarketRole.VIEWER)
         entry(history, 1, action="change-owed", kind="owed_set")
         entry(history, 2, action="assign", kind="owed_taken_back")
@@ -530,15 +496,12 @@ class TestTheEndpoint:
 
         assert ids(payments["entries"]) == ["e-00004", "e-00002", "e-00001"]
         assert ids(assignment["entries"]) == ["e-00003", "e-00002"]
-        # The group's actions stay its own rows, which the screen names each action by.
         groups = {group["group"]: [a["id"] for a in group["actions"]]
                   for group in payments["groups"]}
         assert groups["Payments"] == ["record-payment", "change-owed", "adjust-paid"]
 
     def test_payments_reads_an_amount_a_run_dropped_beside_the_change_it_undoes(
             self, market, history, monkeypatch):
-        """T335: an Admin's amount dropped with a day a run drops is filed under Assign, the row
-        the run asked, so it reads under Assignment, and under Payments beside the amount."""
         _as(monkeypatch, MarketRole.VIEWER)
         entry(history, 1, action="change-owed", kind="owed_set")
         entry(history, 2, action="assign", kind="assigned")
@@ -553,9 +516,6 @@ class TestTheEndpoint:
 
     def test_applications_reads_the_deal_of_what_the_status_migration_marked(
             self, market, history, monkeypatch):
-        """T277 ticket 02: an application the migration found waiting for the deal is dealt by the
-        next deal, recorded under the migration's action with no actor, which is no row of the
-        table, so Applications reads it beside the other deals; its actions stay its rows."""
         _as(monkeypatch, MarketRole.VIEWER)
         entry(history, 1, action="choose-reviewers", kind="dealt")
         entry(history, 2, action=History.REVIEW_STATE_MIGRATED, kind="dealt", actor=None)
@@ -615,7 +575,6 @@ NAMES = {ANA: "Ana Vendor", BEN: "Ben Vendor", CY: "Cy Vendor"}
 
 
 def _selection(history, minutes=1):
-    """A selection's verdicts over three vendors, Ben's application dealt to someone else."""
     return entry(
         history, minutes, kind="verdicts", vendors=[ANA, BEN, CY],
         subject={"application_ids": ["a1", "a2", "a3"]},
@@ -629,7 +588,6 @@ def _selection(history, minutes=1):
 
 
 def _deal(history, minutes=2):
-    """A deal of two applications among the reviewers, one of them a follow-up handed on."""
     return entry(
         history, minutes, action="choose-reviewers", kind="dealt", vendors=[BEN, ANA],
         subject={"application_ids": ["a2", "a1"]},
@@ -642,8 +600,6 @@ def _deal(history, minutes=2):
 
 
 def _check(history, minutes=3):
-    """A Discord check whose vendors leave out an application with no address, so they do not
-    pair with its ids by position: each address is in the detail by id."""
     return entry(
         history, minutes, action="connect-discord", kind="discord_checked", vendors=[BEN, ANA],
         subject={"application_ids": ["a4", "a2", "a1"]},
@@ -674,10 +630,6 @@ def _served(body, entry_id):
 
 
 class TestOneVendorsOwnPart:
-    """What a vendor's drawer reads (T468 review note 1): the entries naming the vendor, each
-    many-vendor one narrowed to the vendor's own application, and the names of only the vendors
-    those entries still hold, so the server sends no more than the drawer shows."""
-
     @pytest.fixture(autouse=True)
     def names(self, market, monkeypatch):
         monkeypatch.setattr(MarketsApi.ApplicationsApi, "vendor_names_for_market",
@@ -698,7 +650,6 @@ class TestOneVendorsOwnPart:
             "after": {"a1": {"status": "approved"}},
             "dealt_to": {"a1": "priya@x.test"},
         }
-        # How many the selection decided, so the drawer still says "and 2 others".
         assert served["applicationCount"] == 3
         assert body["vendorNames"] == {ANA: "Ana Vendor"}
 
@@ -731,7 +682,6 @@ class TestOneVendorsOwnPart:
             "before": {"a1": None},
             "after": {"a1": "has_role"},
             "addresses": {"a1": ANA},
-            # How many the check found in each state names no vendor: it is the check's own.
             "counts": {"has_role": 1, "in_server": 1, "not_found": 1},
         }
         assert served["applicationCount"] == 3
@@ -771,7 +721,6 @@ class TestOneVendorsOwnPart:
         assert "applicationCount" not in served
 
     def test_a_swap_keeps_the_vendor_they_traded_with_and_their_name(self, history):
-        """Whom they traded seats with is the vendor's own change, not someone else's part."""
         seats = {"date": "2026-11-19", "seats": [{"email": ANA, "table_code": "A1"},
                                                  {"email": BEN, "table_code": "B2"}]}
         entry(history, 1, action="assign", kind="swapped", vendors=[ANA, BEN],
@@ -786,8 +735,6 @@ class TestOneVendorsOwnPart:
 
     def test_an_entry_whose_vendors_do_not_pair_with_its_applications_is_served_whole(
             self, history):
-        """An application with no address is left out of ``vendors``, so a selection holding one
-        cannot say which id is the vendor's by position: it is served as stored."""
         stored = entry(history, 1, kind="verdicts", vendors=[ANA, BEN],
                        subject={"application_ids": ["a1", "a2", "a5"]},
                        detail={"before": {}, "after": {}})
@@ -818,8 +765,6 @@ class TestOneVendorsOwnPart:
         assert body["error"]
 
     def test_the_vendor_filter_still_answers_each_many_vendor_entry_whole(self, history):
-        """Manage market's Vendor filter reads the market's own sentences, which name every
-        vendor of a selection, a deal or a Discord check: it is answered whole, as before."""
         stored = [_selection(history), _deal(history), _check(history), _roles_given(history)]
 
         body, _status = MarketsApi.get_history(MARKET, "viewer@x.test", {"vendor": ANA})

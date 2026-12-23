@@ -230,6 +230,7 @@ An id with no account is remembered as none, so it is never read again alone, an
 A list repeats the same few organizations across every entry, so the organizations the caller already fetched seed the memo, and the common case, every market in an organization the user belongs to, costs no organization read at all.
 It parses an organization as the market read does, so it grants nothing when the document fails validation.
 The read-time fields every list entry carries are added in one place, so a market exposes the same derived state, phase included, whether the list or `get_market_for_user` served it.
+A list entry carries the market's `roles` by user id and resolves none of them to an address (E38/F12/S01 dropped its `role_emails`), so the list reads no other member's account.
 
 ## Migrations
 
@@ -239,5 +240,6 @@ The read-time fields every list entry carries are added in one place, so a marke
 It refuses, writing and dropping nothing, while any organization holds no people map, since its lists are then the only record of its people.
 Its one write unsets the three lists on every organization whose `people` is a map, so an organization with no map stored during the run is left with its lists for the next run's refusal.
 It drops an index only when its key is exactly one of `owner`, `admins` or `members`, ascending, with no other option, whatever its name, and counts one another run dropped first (`IndexNotFound`) as dropped.
+A run cut between that write and the drops leaves the indexes, which the next run drops though it finds no list left.
 When to run it, its dry run, what its refusal asks and the fold of an organization with no `people` (by T283's `migrate_organization_people.py`, which T583 deleted) are written in full in [the migration's section of RELEASING.md](../../RELEASING.md#migrate_drop_organization_listspy).
 [`test_migrate_drop_organization_lists.py`](../../../back-end/tests/test_migrate_drop_organization_lists.py) pins each case on the shared fake, a run cut before its drops, an index another run dropped first and an organization with no map stored during the run among them; [`test_the_organization_lists_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py) runs a run, a refused run and what the release before puts back on a server, over the indexes the boot and the release before build.

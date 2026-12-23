@@ -1,10 +1,3 @@
-"""An application can need a follow-up, and someone owns it (E34/F02/S01).
-
-Skip recorded nothing, so an application waiting on its applicant looked like one nobody had
-opened. "Needs follow-up" is a stored status: who marked it, and who owns it - the marker unless
-reassigned to someone else with a role on the market. It holds Begin assignment as an undecided
-application does, and its applicant sees only that it is under review.
-"""
 import os
 import sys
 
@@ -27,7 +20,6 @@ from guards import AllApplicationsReviewedGuard  # noqa: E402
 
 ALEX = VerdictGiver(kind="person", user_id="user-alex", email="alex@market.test")
 SAM = MarketPerson(user_id="user-sam", email="sam@market.test")
-#: The market the follow-ups are on, with no reviewers chosen: a hand-on deals nothing there.
 MARKET = client_market(id="market-1")
 
 
@@ -106,7 +98,6 @@ class TestReassigningIt:
 class TestItHoldsTheMarket:
     def test_begin_assignment_waits_naming_the_follow_ups(self, monkeypatch):
         monkeypatch.setattr(ApplicationsApi, "count_applications_for_market", lambda _id: 5)
-        # None open, two needing a follow-up, as the review state's owner counts them.
         monkeypatch.setattr(ReviewState, "undecided_counts", lambda _id: (0, 2))
 
         result = AllApplicationsReviewedGuard().evaluate(
@@ -118,7 +109,6 @@ class TestItHoldsTheMarket:
 
 class TestTheApplicant:
     def test_never_reads_it_as_an_outcome(self):
-        """Submitted before the results, like everything (E36/F05/S01), and never a verdict after."""
         app = Application(**{**_app(), "status": "needs_follow_up"})
         assert ApplicantsApi._application_response(app, False)["status"] == \
             ApplicationStatus.OPEN.value

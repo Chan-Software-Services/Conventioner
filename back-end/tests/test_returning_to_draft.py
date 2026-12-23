@@ -1,18 +1,3 @@
-"""A market can go back to draft while nobody has applied, so its form can be corrected.
-
-E03/F04, decided by wayfinder ticket 05.
-
-The trap this opened: the application form is editable only in ``draft``, importing was permitted only
-once applications were open, and no transition returned to ``draft``. So an organizer had to name every
-custom field they would ever want *before* they had seen the import screen or their own columns, and
-one click froze the form for good - which is why a reviewer is shown an email address and nothing
-else.
-
-The guard is what makes this safe rather than a hole in D9. Applicant submission is gated to
-``applications`` (``api/applicants.py``), so a count of zero is only *stable* in ``draft``;
-while applications are open it is a read-then-write race. Returning is therefore permitted only
-while no application exists, and once one does the form is frozen for good exactly as before.
-"""
 import os
 import sys
 
@@ -52,10 +37,6 @@ class TestTheEdgeExists:
         assert ("applications", "draft") in VALID_TRANSITIONS
 
     def test_no_other_phase_may_return_to_draft(self):
-        """Only the phase immediately after draft, and only while nothing has been submitted.
-
-        A market that has assigned has moved past the point where its form is a draft of anything.
-        """
         into_draft = {frm for frm, to in VALID_TRANSITIONS if to == "draft"}
 
         assert into_draft == {"applications"}
@@ -92,8 +73,6 @@ class TestTheGuard:
 
 
 class TestTheEdgeIsGuarded:
-    """The endpoint is reachable directly, so the rule must live in the registry, not the UI."""
-
     def test_the_transition_is_refused_when_an_application_exists(self, application_count):
         application_count(1)
 
@@ -112,8 +91,6 @@ class TestTheEdgeIsGuarded:
 
 
 class TestWhatItDoesNotChange:
-    """D9 is untouched: once an applicant has submitted, the form they answered cannot move."""
-
     def test_a_market_with_applications_still_cannot_reach_draft(self, application_count):
         application_count(1)
 

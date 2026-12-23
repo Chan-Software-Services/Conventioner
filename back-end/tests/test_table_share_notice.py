@@ -1,10 +1,3 @@
-"""A table-share request that pairs nobody is shown to the organizer (E27/F01/S03).
-
-It used to become an ordinary half-table request in silence, so a vendor who asked to sit with a
-friend could be seated beside a stranger and nobody would know until market day. The notice is
-served on each application the organizer's screens already load, and is derived from the market's
-other applications when it is read, never stored: the partner may apply, or be imported, later.
-"""
 from api.applicants import list_market_applications
 from conftest import a_review_view
 from datatypes import ApplicationStatus
@@ -13,7 +6,6 @@ MARKET = "market-1"
 
 
 def application(email, table_choice="half", answer="", address=None, market=MARKET, also=()):
-    """An application as the write stores it: the words, and the address read out of them."""
     return {
         "id": f"app-{email}",
         "market_id": market,
@@ -87,7 +79,6 @@ def test_a_partner_who_wants_a_whole_table_says_so(applications):
 
 
 def test_a_partner_who_asked_for_someone_else_says_who_they_asked_for(applications):
-    """A person's own request outranks a request about them, so Ana's gives way to Bo's."""
     served = notices(
         applications,
         application("ana@example.com", answer="bo@example.com"),
@@ -102,7 +93,6 @@ def test_a_partner_who_asked_for_someone_else_says_who_they_asked_for(applicatio
 
 
 def test_the_partner_applying_later_clears_the_notice_with_nothing_else_done(applications):
-    """Derived when read, never stored: the partner may apply, or be imported, after the asker."""
     asker = application("ana@example.com", answer="bo@example.com")
     assert notices(applications, asker)["ana@example.com"]["reason"] == "no_applicant"
 
@@ -110,9 +100,6 @@ def test_the_partner_applying_later_clears_the_notice_with_nothing_else_done(app
 
 
 def test_a_partner_who_was_not_accepted_says_so(applications):
-    """The solver seats approved applicants only, so a rejected or withdrawn partner pairs nobody:
-    a rejection of either kind, a person's or a rule's, and one stored by the old offers flow's
-    ``cancelled``, which the review state reads as a rejection."""
     for rejected in ({"status": ApplicationStatus.REVIEWER_REJECTED.value},
                      {"status": ApplicationStatus.REVIEWER_REJECTED.value,
                       "verdict_by": {"kind": "rule", "rule": "student"}},
@@ -127,7 +114,6 @@ def test_a_partner_who_was_not_accepted_says_so(applications):
 
 
 def test_a_request_stands_when_the_one_it_names_cannot_have_their_own(applications):
-    """A names B, B names C, C names D: C's stands, B's gives way to it, so A's stands."""
     served = notices(
         applications,
         application("a@example.com", answer="b@example.com"),

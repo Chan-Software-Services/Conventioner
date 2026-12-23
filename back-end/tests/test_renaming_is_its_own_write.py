@@ -1,10 +1,3 @@
-"""Renaming is its own write, and only while the market is a draft (E21/F03/S04).
-
-The name decides the slug, and the slug is the market's public address - the vendor page's link from
-applications to market days, and any printed door code once published. A rename after
-draft moves an address that has already been shared, so it is refused with that reason rather than
-silently breaking the links. Decided in the-market-frame ticket 04.
-"""
 import pytest
 
 from conftest import FakeSlugMarketsCollection, stored_market
@@ -56,7 +49,6 @@ def test_it_requires_the_role_renaming_always_required(market):
     assert market.checked["role"] == MarketRole.EDITOR
 
 
-# Archived is refused before this rule is asked, as every write to it is (bug 30).
 @pytest.mark.parametrize(
     "phase", [p for p in MarketPhase if p not in (MarketPhase.DRAFT, MarketPhase.ARCHIVED)]
 )

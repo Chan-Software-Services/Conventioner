@@ -1,9 +1,3 @@
-"""The solver's input contract: an ``Application`` seen as a vendor the solver can place.
-
-These tests never construct a ``MarketAssignment`` and never reach a database. That is the
-point of the seam: the translation is the one place application shape meets solver shape, so
-it should be provable on its own.
-"""
 import pytest
 
 from assignment.vendor_input import (
@@ -26,12 +20,10 @@ DATES = ["2026-06-01", "2026-06-02"]
 
 
 def tiers_every_day(*names):
-    """Tier is answered per date (E01/F05); most vendors accept the same tiers every day."""
     return {date: list(names) for date in DATES}
 
 
 def answers(**overrides):
-    """A complete set of essential answers against ``FULL_OFFERING``."""
     base = {
         EF.AVAILABLE_DATES_KEY: list(DATES),
         EF.MAX_DATES_KEY: 2,
@@ -74,15 +66,10 @@ class TestBuildingAVendor:
         assert vendor.application_id == "app-1"
 
     def test_a_missing_attribute_raises_rather_than_reading_as_a_blank_answer(self):
-        """The whole reason for the typed model.
-
-        The old vendor was a bag of attributes named after spreadsheet headings, read back
-        with a defaulting ``getattr``, so a renamed field read as 'answered nothing'.
-        """
         vendors, _ = solver_vendors_from_applications([application()], FULL_OFFERING)
 
         with pytest.raises(AttributeError):
-            vendors[0].max_days  # the CSV-era spelling
+            vendors[0].max_days
 
     def test_the_vendor_record_is_immutable(self):
         vendors, _ = solver_vendors_from_applications([application()], FULL_OFFERING)
@@ -99,7 +86,6 @@ class TestTypesTheCsvEraGotWrong:
         assert not isinstance(vendors[0].max_dates, bool)
 
     def test_a_vendor_wanting_twelve_dates_is_not_truncated_to_one(self):
-        """``int(max_days_val[0])`` read one character, so '12' became 1."""
         offering = EssentialFormOptions(
             dates=[f"2026-06-{day:02d}" for day in range(1, 13)],
             sections=FULL_OFFERING.sections,
@@ -125,7 +111,6 @@ class TestTypesTheCsvEraGotWrong:
         assert "2026-06-03" not in vendors[0].available_dates
 
     def test_accepted_tiers_are_a_set_so_one_tier_name_never_matches_another(self):
-        """'A' used to match an answer of 'AB' under the old substring test."""
         vendors, _ = solver_vendors_from_applications([application()], FULL_OFFERING)
 
         assert not vendors[0].accepts_tier_on(DATES[0], "AB")
@@ -177,8 +162,6 @@ class TestReportingAnIncompleteApplication:
         assert label in incomplete[0].missing
 
     def test_no_personal_limit_is_an_answer_not_a_gap(self):
-        """An application imported from a form that never asked how many dates has none, which
-        means no personal limit (bug 24): the solver bounds it by availability and the ceiling."""
         app = application(**{EF.MAX_DATES_KEY: None})
 
         vendors, incomplete = solver_vendors_from_applications([app], FULL_OFFERING)
@@ -228,14 +211,6 @@ class TestReportingAnIncompleteApplication:
 
 
 class TestAnAnswerTheMarketNoLongerOffers:
-    """Stale, not incomplete.
-
-    The ordinary way one of these appears is an organizer editing their plan after applications
-    are in - dropping a tier, removing a day. The applicant who chose it did nothing wrong, so
-    the value is dropped rather than carried (it can never be honoured) and rather than refusing
-    the run (which would stop the whole market over a decision the organizer just made).
-    """
-
     def test_a_date_the_market_does_not_offer_is_dropped(self):
         app = application(
             **{EF.AVAILABLE_DATES_KEY: ["2026-06-01", "2026-12-25"]}
@@ -265,7 +240,6 @@ class TestAnAnswerTheMarketNoLongerOffers:
         assert vendors[0].section_ranking == ("Food", "Artisan")
 
     def test_a_vendor_left_with_no_acceptable_tier_is_built_but_unplaceable(self):
-        """Unplaceable, not unassignable: they show up as an unassigned vendor afterwards."""
         app = application(**{EF.TIER_PREFERENCE_KEY: tiers_every_day("Platinum")})
 
         vendors, incomplete = solver_vendors_from_applications([app], FULL_OFFERING)
@@ -282,7 +256,6 @@ class TestAnAnswerTheMarketNoLongerOffers:
         assert vendors[0].available_dates == frozenset()
 
     def test_answering_nothing_at_all_is_still_missing(self):
-        """The distinction that matters: no plan edit can produce an unanswered question."""
         app = application(**{EF.TIER_PREFERENCE_KEY: {}})
 
         vendors, incomplete = solver_vendors_from_applications([app], FULL_OFFERING)
@@ -291,7 +264,6 @@ class TestAnAnswerTheMarketNoLongerOffers:
         assert EF.TIER_PREFERENCE_LABEL in incomplete[0].missing
 
     def test_a_question_the_market_did_not_ask_is_not_narrowed(self):
-        """Table type is stubbed to one type, so its ranking is not a question at all."""
         app = application(**{EF.TABLE_TYPE_RANKING_KEY: ["Whatever"]})
 
         vendors, incomplete = solver_vendors_from_applications([app], FULL_OFFERING)
@@ -321,7 +293,6 @@ class TestTableChoiceSpelling:
 
 class TestWhatTheMarketDidNotAsk:
     def test_the_stubbed_table_type_ranking_is_not_required(self):
-        """One offered type is not a question, so an empty ranking is a complete answer."""
         vendors, incomplete = solver_vendors_from_applications(
             [application()], FULL_OFFERING
         )

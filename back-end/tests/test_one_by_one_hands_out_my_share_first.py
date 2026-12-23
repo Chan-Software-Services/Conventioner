@@ -1,13 +1,3 @@
-"""One by one hands a chosen reviewer their own share first (E38/F07/S04, ADR 0020).
-
-With the review dealt among chosen reviewers, a reviewer walking One by one was still handed the
-whole queue in arrival order, everyone's share mixed. ``review/next`` now hands a chosen reviewer
-the open applications dealt to them first, in arrival order after the one they move on from, and
-with ``mineOnly`` nothing else, so the screen can say their share is done and offer the rest. For
-anyone who is not chosen, or with nobody chosen, ``mineOnly`` is ignored and the queue is as it
-was. The claim is the same conditioned write (ADR 0014): two reviewers asking at once are handed
-different cards.
-"""
 import pytest
 
 from test_choosing_reviewers_deals_the_open_applications import (  # noqa: F401  (the fixture)
@@ -19,7 +9,6 @@ import api.applications as ApplicationsApi
 
 @pytest.fixture
 def dealt(world):
-    """Ana, Ben and Cat are chosen: Ana is dealt v1, v4 and v7, Ben v2 and v5, Cat v3 and v6."""
     response = _choose([ANA, BEN, CAT])
     assert response.status_code == 200, response.get_json()
     return world
@@ -83,8 +72,6 @@ class TestAChosenReviewer:
         assert _next(ANA, mine_only=True, follow_ups=True) == "follow-up"
 
     def test_with_mine_only_takes_a_follow_up_they_own_on_another_share(self, dealt):
-        """A follow-up stays with whoever holds it: dealt to Ben and owned by Ana, it is in both
-        shares, so each is handed it among their own once the follow-ups are asked for."""
         _decide(dealt, "v1", "v4", "v7", "v2", "v5")
         follow_up = _doc(dealt, "follow-up")
         follow_up["reviewer"] = {"user_id": "user-ben", "email": BEN}
@@ -98,8 +85,6 @@ class TestAChosenReviewer:
         assert _next(ANA, mine_only=True, want="v2") == "v2"
 
     def test_and_another_asking_at_once_are_handed_different_cards(self, dealt, monkeypatch):
-        """The owner, not chosen, asks while Ana's ask is between its read and its write: the
-        owner's claim on v1 lands first, so Ana is handed the next of her share."""
         read = ApplicationsApi.list_applications_for_market
         raced = []
 

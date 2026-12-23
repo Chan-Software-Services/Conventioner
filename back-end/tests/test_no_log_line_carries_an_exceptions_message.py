@@ -1,42 +1,19 @@
-"""No log line formats a caught exception's message into its arguments.
-
-A library's message may quote what it was given, an applicant's address or answer among it, and a
-log line may become an error-tracker event that is kept for 30 days. So a logging call
-(``logger.<level>``, ``logging.<level>``, any level) inside an ``except`` handler never formats the
-exception the handler caught: not as an argument, not in an f-string, not through ``str()``,
-``repr()`` or ``.args``, and not through ``traceback.format_exc()``, which prints the message.
-It may name the exception's type (``type(e).__name__``), an attribute in ``ALLOWED_ATTRIBUTES``,
-``parse_failure_detail(e)`` or ``traceback_without_messages(e)``.
-
-An exception class defined in this repository may be formatted: its message is our code's
-sentence. A handler counts as catching one only when every class it names is a ``class``
-statement found by the same scan, by its last dotted name. A library class whose words are known
-to quote no value is named in ``ALLOWED`` with its reason.
-
-The scan reads every back-end module outside ``tests/``; its own fixture cases prove it flags what
-it says and allows what it says.
-"""
 import ast
 from pathlib import Path
 
 BACK_END = Path(__file__).resolve().parent.parent
 
-# A logging call is a call of one of these methods, whatever the logger is called.
 LOG_METHODS = {"debug", "info", "warning", "warn", "error", "exception", "critical", "fatal", "log"}
 
-# Calls that may be given the caught exception: each reads its type or its frames, never its words.
 NAMING_CALLS = {"type", "parse_failure_detail", "traceback_without_messages"}
 
-# Attributes of a caught exception a log line may name, and why each holds no value.
 ALLOWED_ATTRIBUTES = {
     "code": "a status code our code or the provider set, never a quoted input",
     "status_code": "an HTTP status code",
 }
 
-# Calls that print the exception being handled, its message among it.
 TRACEBACK_CALLS = {"format_exc", "format_exception", "format_exception_only", "print_exc"}
 
-# (module, the class as the handler names it): a library exception whose message may be logged.
 ALLOWED = {
     ("csv_import.py", "csv.Error"):
         "the reader's own words name a limit (\"field larger than field limit\"), never a cell",
@@ -62,7 +39,6 @@ def _last_name(node):
 
 
 def _caught(handler):
-    """The classes ``handler`` names, as written."""
     if handler.type is None:
         return []
     names = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
@@ -83,7 +59,6 @@ def _parents(tree):
 
 
 def _handler_body(handler):
-    """Every node of ``handler``'s body, leaving out a nested handler that binds the same name."""
     pending = list(handler.body)
     while pending:
         node = pending.pop()
@@ -95,7 +70,6 @@ def _handler_body(handler):
 
 
 def _names_only_its_type(use, parents):
-    """Whether the use of the caught exception at ``use`` reads no message."""
     parent = parents.get(use)
     if (isinstance(parent, ast.Call) and use in parent.args
             and _last_name(parent.func) in NAMING_CALLS):
@@ -118,7 +92,6 @@ def _formats_the_exception(call, name, parents):
 
 
 def findings(root, allowed=ALLOWED):
-    """Each logging call under ``root`` that formats a caught exception, as ``file:line: call``."""
     parsed = [(relative, ast.parse(path.read_text(encoding="utf-8"), filename=str(path)))
               for path, relative in _modules(root)]
     own_classes = {node.name for _relative, tree in parsed for node in ast.walk(tree)
@@ -145,7 +118,6 @@ def test_no_log_line_formats_a_caught_exception():
 
 
 def test_every_allowed_pair_is_still_caught_where_it_is_named():
-    """An allowance outlives nothing: each pair names a handler the scan still finds."""
     handlers = set()
     for path, relative in _modules(BACK_END):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

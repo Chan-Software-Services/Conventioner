@@ -216,6 +216,7 @@ The `owner` entry of `roles` changes only by transferring the market's ownership
   `fill_plan_ids` derives a missing id in the fixed namespace `PLAN_ID_NAMESPACE`, so a market stored before ids reads with the same id on every read until a write stores it.
 - **A table's name is `table_code_for(section, n)`, the one function**: the solver and the tables endpoint each built `section.name + str(n)`, which reads "Front Row1" wherever a table is named, and the code is the key the two sides match on, so a separator changed in one place would silently unassign every table.
   `table_code_sort_key` orders codes the way a person counts: a trailing number sorts as a number (so table 2 comes before 10), and a code with no number sorts by its text, ahead of any numbered code with that same text, rather than raising.
+  The digits are split off the end of the code, so "Hall 2 10" is table 10 of "Hall 2".
 - **`max_assignments_per_vendor` null means the organizer named no ceiling**: each vendor is bounded by their own answer and by how many dates they can attend, and there is no hidden default standing in for the four-day constant it replaced.
 - **`PRICING_CURRENCIES` is the currencies the Pricing card offers, as ISO 4217 codes**, and `front-end/src/utils/pricing.ts` lists the same; one per market, `CAD` unless the organizer picks another.
 - **`FORM_FIELD_KEY_PATTERN` is the slug charset a field key is held to**: keys become document keys inside an application's `form_data`, where a dot or a leading `$` cannot be addressed by Mongo update operators.
@@ -261,6 +262,7 @@ The server writes the rest itself: a new `id`, `roles` holding the creator alone
 **`Market.slug` is a computed field**, derived from the name by `market_name_slug` (`datatypes.py`), the same rule the front end builds its links from (`marketNameToKebabSlug` in [`front-end/src/utils/marketSlug.ts`](../../../front-end/src/utils/marketSlug.ts)): accents folded, anything else to `-`.
 It is persisted and indexed (`market_slug`, **unique** over non-empty slugs) so the public slug lookup (`market_by_slug`, beneath the vendor page's and applying's gates) is one indexed query rather than a decode of every market on every unauthenticated request.
 It is never independently writable: no request body can name it, and every write recomputes it from the name.
+A slug that could be written would let one market hold another's address in the unique index, though `market_by_slug` would not serve it there.
 The stored slug narrows the query but does not decide it: `market_by_slug` re-checks each candidate's name against `market_name_slug`.
 `market_by_slug` decides on the one read of each candidate, so a market changed between two reads is never served by a decision made about its earlier version.
 It does not find a document that holds no stored slug, and no read-time fallback may, since that would put a decode of every market back on the path of a miss, which anyone can take without signing in.
@@ -293,6 +295,8 @@ It is still persisted, and every writer keeps it in agreement with `phase`: `cre
 It is kept only because it is the fallback `phase_from_market_document()` drops to when `phase` is missing or unrecognized, and a fallback that contradicted the phase would answer confidently and wrongly.
 **Do not delete `is_draft` from the model, and do not make it writable again.**
 The two endpoints that serve a raw document rather than a parsed `Market`, the market read and the market list, re-stamp `isDraft` from the effective phase before responding (`_stamp_effective_market_state`).
+They stamp `phase` and `intakeMode` the same way, so a document that names no intake mode, or one this build does not recognize, is served `csv`, never verbatim.
+Served as stored, an unrecognized mode would come back in a client's next plan save, which refuses it with a 400 even when the edit was to something else.
 
 **No Mongo condition can answer "is this market published?"**
 `{"phase": {"$ne": "draft"}}` also matches a document with no `phase`, which is exactly what a legacy draft looks like, so a filter like that would put an unpublished market on a public check-in URL.
@@ -316,6 +320,8 @@ For one release it also reads the three phases E38/F04 folded into `applications
 Pydantic validates an enum on construction, before any later assignment can degrade it, so a stored value this build does not recognize used to raise, taking down every list that included that one market.
 Do not "simplify" this by letting the model parse either field.
 The intake mode reads only `intakeMode`, absent or unrecognized meaning `csv`.
+A stored setup that still carries the removed spreadsheet fields (`col_names`, `col_values`, `col_include`, `enum_priority_order` and the column indexes) parses, since Pydantic ignores a key the model does not name.
+A priority rule parses with its `id` alone: a half-built rule is a normal state in Market Setup, not an error.
 
 **`market_from_document()` keeps the document it parsed on the `Market`**, as the private attribute `_stored_document`, which `model_copy` carries and no dump serves.
 It is what a write judged on that market holds: `write_market` holds the stored `phase` and whatever else its rule read, and a write over a market that changed since stores nothing and raises `MarketChanged`, a 409 ([the market write](../modules/market-write.md)).
@@ -329,12 +335,16 @@ The migration establishes a market document's canonical form: camelCase keys (no
 There are several markers because the canonical form grew; one run records them all, and the refusal names every missing one at once, so the operator never discovers them one restart at a time.
 A database migrated by an older build carries only the earlier markers, which is the state the check exists to catch.
 When stored markets already share a public address, the migration stops and names them, since which of them keeps it is the operator's call.
+Its `--dry-run` rewrites, builds and records nothing, so a preview never tells the app the database is safe to serve.
 A marker that cannot be read at all refuses too: an unknown migration state is not a migrated one.
+That refusal names the failed read by its type and code only, since a library's message may quote what it was given and the refusal is logged and sent to the error tracker whole.
+It and the refusal that names a missing marker each end with the command that clears them.
 **Do not "fix" either refusal by softening the check**: it fails closed because an unmigrated market is invisible, not broken - missing from check-in, from its public URL and from organization lists, with nothing logged.
 The operator's fix is in [Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot).
 
 A fresh database needs no migration: [`back-end/mongo-init.js`](../../../back-end/mongo-init.js) (a new Docker volume) and [`back-end/init_database.py`](../../../back-end/init_database.py) build the slug index and record every marker, there being nothing to rewrite; `init_database.py` records them only when no market needs rewriting.
 Keep `mongo-init.js`'s options for the slug index identical to `ensure_market_slug_index`'s in [`back-end/market_documents.py`](../../../back-end/market_documents.py), since Mongo refuses to build an index of a name that already stands with other options.
+`mongo-init.js` records the markers in JavaScript, so only [`test_market_document_keys.py`](../../../back-end/tests/test_market_document_keys.py) ties it to `MARKET_MIGRATION_IDS` and holds it to the slug index: a marker it misses leaves a new stack refusing to boot, and a missing index is a collection scan on every public URL that nothing reports.
 
 The other market migrations carry no boot marker, because what they repair fails visibly:
 

@@ -1,7 +1,3 @@
-"""The migration that retires the old sign-in fields (T855) names the same seven fields the tests
-treat as old, drops only an ascending single-key index on exactly one of the two indexed fields
-whatever its name, counts an index another run dropped first as dropped, raises any other failure of
-a drop, and in a dry run writes and drops nothing."""
 import copy
 
 import pytest
@@ -23,8 +19,6 @@ OLD_INDEXES = ["password_reset_token_1", "verification_token_1"]
 
 
 class FakeUsers:
-    """The users collection: its documents, its indexes and the writes made to it."""
-
     def __init__(self, indexes=None):
         self.indexes = copy.deepcopy(BOOT_INDEXES if indexes is None else indexes)
         self.dropped = []

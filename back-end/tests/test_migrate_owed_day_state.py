@@ -1,12 +1,3 @@
-"""Every stored owed table-day is given its state, and every hidden Admin's amount is dropped (T335).
-
-T335 stores each ``amounts_owed`` record's state (``set``, ``freed`` or ``freed_waived``; following
-the seat is no record) beside the ``freed`` and ``set_by_hand`` the release before reads. A record
-stored before has only those, and one a rolled-back release wrote may store a state they disagree
-with. The migration derives the state from them, reads it as the day stands in the stored
-assignment (a held seat wins over a freed record, T270), stores it, and drops an Admin's amount on a
-day the vendor holds no table, recording the market's history entry (Daniel's choice, T335).
-"""
 import copy
 
 import pytest
@@ -34,7 +25,6 @@ SAT, SUN = "2099-05-07", "2099-05-08"
 AT = "2099-04-01T10:00:00+00:00"
 FREED_AT = "2099-04-02T10:00:00+00:00"
 
-#: Ana's Sunday seat as it stood when its table was freed, as the release before kept it.
 FREED = {"table_code": "North Wing 2", "tier": "Gold", "table_choice": "Full Table",
          "cents": 3500, "group": None, "by": EDITOR, "at": FREED_AT}
 SEAT = FreedSeat(Payments.Seat("North Wing 2", "Gold", "Full Table", 3500, None), EDITOR, FREED_AT)
@@ -45,7 +35,6 @@ def by_hand(cents=2000, by=ADMIN):
 
 
 def by_free(replaced=None):
-    """A free's $0, as the release before stored it, keeping the Admin's amount it replaced."""
     stored = {"cents": 0, "by": EDITOR, "at": FREED_AT, "by_free": True}
     if replaced is not None:
         stored["replaced"] = replaced
@@ -53,7 +42,6 @@ def by_free(replaced=None):
 
 
 def a_market(market_id=MARKET, **overrides):
-    """A priced market in market days, Ana holding a Gold table on Saturday and none on Sunday."""
     row = {"email": ANA, "date": SAT, "tableCode": "North Wing 1", "tableChoice": "Full Table",
            "section": "North Wing", "tier": "Gold", "location": "Main Hall", "handPlaced": True}
     return stored_market(MarketPhase.MARKET_DAYS, id=market_id, name=f"Market {market_id}",
@@ -62,8 +50,6 @@ def a_market(market_id=MARKET, **overrides):
 
 
 class Database:
-    """The collections the migration reads and writes, by name, as the configured database's."""
-
     def __init__(self, collections):
         self.collections = collections
 
@@ -83,7 +69,6 @@ def database(monkeypatch, market_records):
 
 
 def plant(date, market_id=MARKET, **fields):
-    """A record as a release stored it: only the fields given."""
     record = {"market_id": market_id, "vendor_email": ANA, "date": date, **fields}
     Payments.amounts_owed_collection.insert_one(record)
     return record["_id"]
@@ -102,14 +87,12 @@ def entries(db):
 
 
 def line(date, market_id=MARKET):
-    """Ana's line for the day, as her Payment tab reads it, or None."""
     market = market_from_document(MarketsApi.markets_collection.find_one({"id": market_id}))
     return next((found for found in PaymentsApi._account(market, ANA)["lines"]
                  if found["date"] == date), None)
 
 
 def assert_stored(db, record_id, state, revision=1):
-    """The record stores ``state``, its mirror as the release before reads it, and ``revision``."""
     doc = record(db, record_id)
     assert doc["state"] == state.to_stored()
     assert {"freed": doc.get("freed"), "set_by_hand": doc.get("set_by_hand")} == \
@@ -117,8 +100,6 @@ def assert_stored(db, record_id, state, revision=1):
     assert doc["revision"] == revision
     assert Payments.state_of(doc) == state
 
-
-# --- each legacy shape, as it reads -----------------------------------------------------------
 
 LEGACY = [
     pytest.param(SAT, {"set_by_hand": by_hand()}, SetByHand(HandAmount(2000, ADMIN, AT)),
@@ -167,8 +148,6 @@ STOPPED_FREES = [
 
 @pytest.mark.parametrize("fields, state", STOPPED_FREES)
 def test_a_stopped_free_on_a_held_day_reads_as_the_seat(database, fields, state):
-    """A held seat wins over a free (T270): a freed record on a day the vendor holds is a free
-    that stopped before its seat went, and is stored as seating the day makes it."""
     db = database()
     record_id = plant(SAT, **fields)
 
@@ -195,8 +174,6 @@ def test_a_record_the_release_before_cleared_is_taken_away(database, date):
     assert entries(db) == []
 
 
-# --- an Admin's amount hidden on a day not held -----------------------------------------------
-
 HIDDEN = [
     pytest.param({"set_by_hand": by_hand(0)}, 0, ADMIN, id="an Admin's $0"),
     pytest.param({"set_by_hand": by_hand(2000)}, 2000, ADMIN, id="an Admin's amount"),
@@ -211,8 +188,6 @@ HIDDEN = [
 @pytest.mark.parametrize("fields, cents, set_by", HIDDEN)
 def test_an_admins_amount_on_a_day_not_held_is_dropped_with_its_entry(
         database, fields, cents, set_by):
-    """Daniel's choice (T335): no line shows it, so it goes, and the market's history says so, with no actor,
-    as the migration's."""
     db = database()
     record_id = plant(SUN, **fields)
     assert line(SUN) is None
@@ -241,11 +216,7 @@ def test_seating_the_day_again_after_the_drop_owes_the_new_seats_price(database)
     assert (line(SUN)["owedCents"], line(SUN)["owedSetBy"]) == (3000, None)
 
 
-# --- a state a rolled-back release left -------------------------------------------------------
-
 def test_a_state_its_mirror_disagrees_with_is_read_from_the_mirror_and_stored_again(database):
-    """A rolled-back release writes only the legacy fields: here it freed the table with the
-    deduction over a record this release had stored as an Admin's amount."""
     db = database()
     stored = Freed(SEAT, HandAmount(2000, ADMIN, AT))
     record_id = plant(SUN, state=stored.to_stored(), **Payments.legacy_fields(stored), revision=3)
@@ -273,9 +244,6 @@ def test_a_record_whose_state_agrees_is_left(database):
 
 
 def test_a_freed_state_that_agrees_on_a_held_day_is_left_to_its_owner(database):
-    """A free writes its record before its seat goes, so a freed state the owner stored on a held
-    day may be a free still in flight: the read already shows the seat (``on_day``), and the
-    migration does not take the line from under it."""
     db = database()
     state = FreedWaived(SEAT, EDITOR, FREED_AT, None)
     record_id = plant(SAT, state=state.to_stored(), **Payments.legacy_fields(state), revision=1)
@@ -285,8 +253,6 @@ def test_a_freed_state_that_agrees_on_a_held_day_is_left_to_its_owner(database):
 
     assert record(db, record_id) == as_stored
 
-
-# --- safe to run, and to run again ------------------------------------------------------------
 
 def plant_one_of_each():
     plant(SAT, set_by_hand=by_hand())
@@ -370,12 +336,7 @@ def test_a_record_following_the_seat_is_named_as_removed(database, capsys):
     assert f"record {record_id}: removed, it follows the seat" in capsys.readouterr().out
 
 
-# --- each write holds the record as read ------------------------------------------------------
-
 class ChangedOnEachWrite:
-    """The amounts owed, with another write landing on the record just before each of the
-    migration's first ``times`` writes: the owner's, counting its revision up."""
-
     def __init__(self, collection, times):
         self.collection = collection
         self.times = times

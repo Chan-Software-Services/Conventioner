@@ -1,10 +1,3 @@
-"""The door on market day (E29/F01): who is expected, who has arrived, and an organizer's check-in.
-
-Attendance listed only the vendors who had checked in, by email, so on a day with 80 vendors the
-organizer at the door could not say who was missing (known gap 3). The roster is read off the
-stored assignment - the same rows check-in records against - so the two can never disagree about
-who was expected where.
-"""
 import pytest
 
 from conftest import (
@@ -39,7 +32,6 @@ def market(phase=MarketPhase.MARKET_DAYS, seats=()):
         phase=phase,
         setupObject={
             "priority": [],
-            # Out of order on purpose: the roster lists them as a calendar does.
             "marketDates": [{"date": D2}, {"date": D1}],
             "tiers": [{"id": 0, "name": "Platinum"}, {"id": 1, "name": "Bronze"}],
             "locations": [{"name": "North Wing"}, {"name": "South Wing"}],
@@ -59,7 +51,6 @@ def market(phase=MarketPhase.MARKET_DAYS, seats=()):
 
 @pytest.fixture
 def door(monkeypatch):
-    """A running market, its check-ins, and an organizer allowed whatever the test grants."""
     state = {"granted": True, "asked": []}
     markets = FakeMarketsCollection(market(seats=[
         seat("ana@example.com", D1, "A 2"),
@@ -113,7 +104,6 @@ class TestTheRoster:
             "A", "North Wing", "Full Table",
         )
         assert row["checkedInAt"]
-        # The vendor checked themselves in: nobody else is named.
         assert row["checkedInBy"] is None
 
     def test_a_vendor_with_no_name_is_still_listed_by_address(self, door):
@@ -125,8 +115,6 @@ class TestTheRoster:
         assert row["vendorFullName"] == ""
 
     def test_carries_the_full_name_beside_the_name_shown(self, door):
-        """The door's searches find a vendor who goes by another name by the name on their
-        identification too, as Vendors and Payments do (T466)."""
         row = next(
             r for r in AttendanceApi.attendance_roster(door["markets"].doc)["roster"]
             if r["vendorEmail"] == "ana@example.com" and r["date"] == D1

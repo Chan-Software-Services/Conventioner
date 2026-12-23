@@ -1,16 +1,3 @@
-"""Reads of raw market documents must use the keys the documents are actually stored under.
-
-Every write camel-cases the whole market document, so a read that names ``organization_id``
-by hand matches nothing: the organization name never attached to a list entry, and a user
-whose only access to a market was org membership saw an empty list, even though the detail
-endpoint would happily serve them the same market by id.
-
-camelCase is the one canonical spelling, and ``migrations/migrate_market_keys.py`` rewrites
-the documents that predate it -- so nothing here reads or queries a legacy key. A read-time
-fallback would not converge: a write only refreshes the camelCase key, so a market moved from
-one organization to another keeps its old ``organization_id`` and a filter matching that
-spelling would keep listing it for the organization it left.
-"""
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,9 +33,6 @@ OTHER_ORG_ID = "org-2"
 
 
 def _market(market_id, org_key="organizationId", org_id=ORG_ID, roles=None):
-    """A stored market owned by an org, keyed the way the given write path spelled it, with the
-    one owner every market the server writes has: a document without one the market read refuses,
-    and so does the list (T181)."""
     return {
         "_id": f"mongo-{market_id}",
         "id": market_id,
@@ -63,7 +47,6 @@ def _market(market_id, org_key="organizationId", org_id=ORG_ID, roles=None):
 
 
 def _organization(org_id):
-    """An organization as ``get_organization`` and ``organization_documents_of`` return it."""
     return {
         "id": org_id, "_id": f"mongo-{org_id}", "name": "Test Org",
         "people": {"org-owner": "owner", USER_ID: "member"}, "markets": [],
@@ -71,8 +54,6 @@ def _organization(org_id):
 
 
 class FakeMarketsCollection:
-    """Enough of Mongo to tell a filter that matches from one that quietly does not."""
-
     def __init__(self, docs):
         self.docs = docs
         self.indexes = []
@@ -126,8 +107,6 @@ class FakeMarketsCollection:
 
 
 class FakeSchemaCollection:
-    """The one document the startup check reads, and the migration's upsert of it."""
-
     def __init__(self):
         self.docs = {}
 
@@ -202,7 +181,6 @@ def test_migrated_legacy_market_is_listed_by_its_org(collection):
 
 
 def test_market_moved_between_orgs_stops_being_listed_by_the_old_one(collection):
-    """The stale key a legacy write left behind must not keep the market visible to org 1."""
     moved = _market("moved-market", org_key="organization_id")
     moved["organizationId"] = OTHER_ORG_ID
     collection.docs.append(moved)
@@ -215,7 +193,6 @@ def test_market_moved_between_orgs_stops_being_listed_by_the_old_one(collection)
 
 @pytest.fixture
 def org_delete(monkeypatch):
-    """delete_organization wired to a fake markets collection, with its guards satisfied."""
     fake = FakeMarketsCollection([_market("camel-market")])
     monkeypatch.setattr(OrgsApi, "markets_collection", fake)
     monkeypatch.setattr(
@@ -231,22 +208,12 @@ def org_delete(monkeypatch):
 
 
 def test_deleting_an_org_deletes_the_markets_it_holds(org_delete):
-    """It used to DETACH them, which is the state E20/F04/S01 removed.
-
-    A market belonging to nothing is a state `POST /markets` refuses to produce, and it was
-    invisible to everyone who reached it through the organization. What this still pins is the
-    thing it always pinned: the markets are found through the CANONICAL camelCase spelling, and a
-    snake_case filter would match none of them - which now means leaving them behind rather than
-    detaching them.
-    """
     OrgsApi.delete_organization(ORG_ID, USER_EMAIL)
 
     assert [doc["id"] for doc in org_delete.docs] == []
 
 
 def test_market_list_reads_each_org_once_and_no_member(collection, monkeypatch):
-    """A list of N markets must not cost N organization reads, and costs no member read: an
-    entry names no one but the reader's own role (E38/F12/S01 dropped its ``role_emails``)."""
     org_reads, user_reads = [], []
     monkeypatch.setattr(
         OrgsApi, "get_organization",
@@ -270,10 +237,6 @@ def test_market_list_reads_each_org_once_and_no_member(collection, monkeypatch):
 
 
 class TestStartupCheck:
-    """Unmigrated documents are invisible to every camelCase-only read, so booting on them
-    would silently hide markets. The app refuses to serve instead, and it decides that on the
-    migration's marker document -- one lookup by ``_id``, not a scan of every market."""
-
     def test_unmigrated_database_refuses_to_serve(self, collection):
         with pytest.raises(MarketKeyMigrationMissingError) as excinfo:
             assert_market_key_migration_recorded(FakeDatabase(collection))
@@ -297,7 +260,6 @@ class TestStartupCheck:
         assert marker is not None
 
     def test_unreadable_marker_refuses_to_serve(self):
-        """An unknown migration state is not a migrated one: the check fails closed."""
         class UnreachableDatabase:
             def __getitem__(self, _name):
                 return SimpleNamespace(
@@ -311,13 +273,10 @@ class TestStartupCheck:
 
         assert "migrations/migrate_market_keys.py" in str(excinfo.value)
         assert isinstance(excinfo.value.cause, ConnectionError)
-        # By its type: a library's message may quote what it was given, and the refusal is logged,
-        # and sent to the error tracker, whole.
         assert "(ConnectionError, code None)" in str(excinfo.value)
         assert "no reachable servers" not in str(excinfo.value)
 
     def test_a_query_failure_is_not_reported_as_unreachable_and_ignored(self):
-        """Any failure to read the marker is fatal, not just a connection failure."""
         class DeniedDatabase:
             def __getitem__(self, _name):
                 return SimpleNamespace(
@@ -330,7 +289,6 @@ class TestStartupCheck:
             assert_market_key_migration_recorded(DeniedDatabase())
 
     def test_the_refusal_names_the_command_that_clears_it(self, collection):
-        """A loud failure is only a good failure if the way out is one command to paste."""
         with pytest.raises(MarketKeyMigrationMissingError) as excinfo:
             assert_market_key_migration_recorded(FakeDatabase(collection))
 
@@ -340,10 +298,6 @@ class TestStartupCheck:
         )
 
     def test_a_fresh_docker_volume_seeds_every_marker_the_check_reads(self):
-        """mongo-init.js writes the markers in JavaScript, so nothing links them to the constants
-        the check reads: a rename on the Python side, or a marker added to the list without being
-        added there, would leave a brand-new stack - the one environment that must just work -
-        refusing to boot on a marker nobody seeds."""
         source = (Path(__file__).resolve().parent.parent / "mongo-init.js").read_text()
 
         assert f"db.createCollection('{SCHEMA_COLLECTION}')" in source
@@ -352,14 +306,10 @@ class TestStartupCheck:
             assert f"'{marker}'" in source
 
     def test_a_fresh_docker_volume_indexes_the_slug_the_public_lookup_queries(self):
-        """Same linkage, for the index: an unindexed slug is a collection scan on every public
-        URL, and nothing would say so - it would just get slower as the product grew."""
         source = (Path(__file__).resolve().parent.parent / "mongo-init.js").read_text()
 
         assert f"db.{MARKETS_COLLECTION}.createIndex(" in source
         assert f"name: '{MARKET_SLUG_INDEX}'" in source
-        # And with the same options the app builds it with: an index of one name and different
-        # options is one Mongo refuses to build over, so the two must agree exactly.
         assert "unique: true" in source
         assert "partialFilterExpression: { slug: { $gt: '' } }" in source
 
@@ -370,7 +320,6 @@ def test_deleting_an_org_deletes_a_migrated_legacy_market_too(org_delete):
 
     OrgsApi.delete_organization(ORG_ID, USER_EMAIL)
 
-    # The migration rewrote the legacy key, so the canonical filter reaches it like any other.
     assert "legacy-market" not in [doc["id"] for doc in org_delete.docs]
 
 

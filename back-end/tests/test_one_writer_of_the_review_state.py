@@ -1,36 +1,3 @@
-"""``application_status`` is the only module that writes an application's review state (ADR 0037).
-
-The review state is ``ReviewState.OWNED_FIELDS``: the status, the verdict's giver, time and
-reason, the follow-up's owner, what an undo returns to, who added the vendor and when, the origin,
-the mark for the deal and the reviewer whose share it is. A rule about how an application moves
-between states is kept only if every move is written in one place, so a second writer is a bug
-waiting for the rule it forgot.
-
-This walks every ``.py`` file under ``back-end/`` but ``tests/`` by AST, as
-``test_every_market_write_holds_what_it_read.py`` walks the markets collection, and finds each call
-of a write method whose receiver is the applications collection: a name or attribute ending in
-``applications_collection`` or ``applications``, a subscript of ``"applications"`` or
-``APPLICATIONS_COLLECTION``, or a name its function or its module binds to one of those, so a write
-through a local alias of the collection is seen too. Each must be in ``application_status.py`` or
-in ``EXCEPTIONS``, keyed by module and function, with its reason; a receiver the walk cannot name
-may be the applications collection too, so it must be listed the same way.
-
-An excepted write must name no owned field in what it writes: its update (each key of each
-operator, ``$set`` and ``$unset`` among them, exact or as a dotted path under one), its replacement,
-or the document it inserts. The walk reads a dict literal, or a name bound to one at module level,
-and an excepted write it cannot read fails, naming its file and line, until it is written so. A
-write's filter may name an owned field: the claim holds the status it read. A one-time migration an
-operator runs is listed but not read, since it runs outside any request and outside the owner's
-rules by design.
-
-Its second check (T277 ticket 02) reads every back-end module outside the owner, ``tests/`` and
-``migrations/`` for a read of a status the review no longer writes (``RETIRED``):
-``ApplicationStatus.UNDER_REVIEW``, an old offers flow's status, or ``CANCELLED``. A module that
-names one spells a state out again beside ``ReviewState.state_of``, which reads every stored
-spelling as the state it stands for, so it fails unless ``RETIRED_EXCEPTIONS`` lists it, keyed by
-module and function, with its reason. ``datatypes.py`` defines the members by assignment, which is
-not a read.
-"""
 import ast
 from pathlib import Path
 from typing import Dict, FrozenSet, Iterable, Iterator, List, NamedTuple, Optional, Tuple
@@ -47,7 +14,6 @@ WRITE_METHODS = frozenset({
 })
 _DELETES = frozenset({"delete_one", "delete_many"})
 
-#: The one module whose writes to the applications collection need no reason.
 OWNER = "application_status"
 
 _A_MIGRATION = "a one-time migration an operator runs outside any request"
@@ -56,7 +22,6 @@ _THE_CLAIM = (
     "is not the review state")
 _A_DELETE = "a delete writes no field, so it moves no application between states"
 
-#: Each write to the applications collection outside the owner, by (module, function), and why.
 EXCEPTIONS: Dict[Tuple[str, str], str] = {
     ("api.applications", "claim_next_for_review"): _THE_CLAIM,
     ("api.applications", "renew_claim"): _THE_CLAIM,
@@ -77,14 +42,11 @@ EXCEPTIONS: Dict[Tuple[str, str], str] = {
 }
 
 
-#: The statuses the review no longer writes: ``under_review``, which ``open`` replaced, and the old
-#: offers flow's. Only the owner names one, reading it as the state it stands for.
 RETIRED = frozenset({
     "UNDER_REVIEW", "UNASSIGNED", "ASSIGNED", "ASSIGNMENT_SENT", "VENDOR_ACCEPTED",
     "VENDOR_REFUSED", "CANCELLED",
 })
 
-#: Each read of a ``RETIRED`` status outside the owner, by (module, function), and why.
 RETIRED_EXCEPTIONS: Dict[Tuple[str, str], str] = {
     ("app", "pending_offers_count"): (
         "the offers stage's count of sent offers, which nothing enters and T277 ticket 14 removes"),
@@ -92,8 +54,6 @@ RETIRED_EXCEPTIONS: Dict[Tuple[str, str], str] = {
 
 
 class Site(NamedTuple):
-    """One write call: where it is, whether its receiver is the applications collection (None when
-    the walk cannot tell), and the call itself."""
     path: Path
     line: int
     module: str
@@ -113,8 +73,6 @@ def _named(node: ast.expr) -> Optional[str]:
 
 
 def _to_applications(receiver: ast.expr, aliases: FrozenSet[str] = frozenset()) -> Optional[bool]:
-    """Whether ``receiver`` is the applications collection, by its name, or a name ``aliases`` holds
-    as bound to it; None when it has none."""
     if isinstance(receiver, ast.Name) and receiver.id in aliases:
         return True
     name = _named(receiver)
@@ -135,14 +93,11 @@ def _module(path: Path, root: Path) -> str:
 
 
 def _walked(relative: Tuple[str, ...]) -> bool:
-    """A file of the back end's own: not a test's, and not under a hidden directory or in an
-    installed package (a virtual environment kept under ``back-end/``)."""
     return (relative[0] != "tests" and "site-packages" not in relative
             and not any(part.startswith(".") or part == "__pycache__" for part in relative))
 
 
 def _module_bindings(tree: ast.Module) -> Dict[str, ast.expr]:
-    """Each name the module binds once, at its top level, to what it binds it to."""
     bound: Dict[str, ast.expr] = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
@@ -155,9 +110,6 @@ def _module_bindings(tree: ast.Module) -> Dict[str, ast.expr]:
 
 
 def _aliases(nodes: Iterable[ast.AST], outer: FrozenSet[str] = frozenset()) -> FrozenSet[str]:
-    """The names ``nodes`` bind to the applications collection, as the walk names it, or to a name
-    already bound to it, beside those ``outer`` holds: so ``collection = ...applications_collection``
-    makes ``collection`` the collection."""
     assigns = [(node.targets[0].id, node.value) for node in nodes
                if isinstance(node, ast.Assign) and len(node.targets) == 1
                and isinstance(node.targets[0], ast.Name)]
@@ -176,7 +128,6 @@ def _aliases(nodes: Iterable[ast.AST], outer: FrozenSet[str] = frozenset()) -> F
 
 
 def write_sites(root: Path) -> Iterator[Site]:
-    """Every call of a write method in the back end's own ``.py`` files under ``root``."""
     for path in sorted(root.rglob("*.py")):
         if not _walked(path.relative_to(root).parts):
             continue
@@ -216,7 +167,7 @@ class _Walk(ast.NodeVisitor):
 
 
 class Unreadable(Exception):
-    """What a write writes is not a dict literal, or a name bound to one at module level."""
+    pass
 
 
 def _dict(node: ast.expr, bound: Dict[str, ast.expr]) -> ast.Dict:
@@ -228,8 +179,6 @@ def _dict(node: ast.expr, bound: Dict[str, ast.expr]) -> ast.Dict:
 
 
 def _keys(node: ast.expr, bound: Dict[str, ast.expr]) -> Iterator[Tuple[str, ast.expr]]:
-    """Each key of a dict as written, with its value; a ``**`` spread of a readable dict gives its
-    keys too."""
     literal = _dict(node, bound)
     for key, value in zip(literal.keys, literal.values):
         if key is None:
@@ -241,8 +190,6 @@ def _keys(node: ast.expr, bound: Dict[str, ast.expr]) -> Iterator[Tuple[str, ast
 
 
 def written_paths(update: ast.expr, bound: Dict[str, ast.expr]) -> List[str]:
-    """The field paths an update, a replacement or an inserted document writes: each operator's
-    keys, and a document's own keys. Raises ``Unreadable`` when the walk cannot read them."""
     paths: List[str] = []
     for key, value in _keys(update, bound):
         if key.startswith("$"):
@@ -263,8 +210,6 @@ def _argument(call: ast.Call, index: int, keyword: str) -> Optional[ast.expr]:
 
 
 def _what_it_writes(site: Site) -> List[ast.expr]:
-    """The documents a write writes, each to be read for owned fields. Raises ``Unreadable`` when
-    the walk cannot find them."""
     if site.method in ("update_one", "update_many", "find_one_and_update"):
         written = [_argument(site.call, 1, "update")]
     elif site.method in ("replace_one", "find_one_and_replace"):
@@ -276,7 +221,7 @@ def _what_it_writes(site: Site) -> List[ast.expr]:
         if not isinstance(documents, (ast.List, ast.Tuple)):
             raise Unreadable()
         written = list(documents.elts)
-    else:  # bulk_write: its operations are not read here
+    else:
         raise Unreadable()
     if any(document is None for document in written):
         raise Unreadable()
@@ -284,8 +229,6 @@ def _what_it_writes(site: Site) -> List[ast.expr]:
 
 
 def _owned_written(site: Site) -> List[str]:
-    """The owned fields an excepted write writes. Raises ``Unreadable`` when the walk cannot read
-    what it writes."""
     if site.method in _DELETES:
         return []
     return [path for document in _what_it_writes(site)
@@ -293,9 +236,6 @@ def _owned_written(site: Site) -> List[str]:
 
 
 def unexcused(root: Path, exceptions: Dict[Tuple[str, str], str]) -> List[str]:
-    """What fails the guard, by file and line: each write to the applications collection, or to a
-    receiver the walk cannot name, outside the owner and the exceptions; and each excepted write
-    that names an owned field, or whose update the walk cannot read."""
     failures = []
     for site in write_sites(root):
         if site.to_applications is False or site.module == OWNER:
@@ -338,7 +278,6 @@ def test_only_the_owner_writes_the_review_state():
 
 
 def test_every_exception_names_a_site_that_still_writes():
-    """An exception whose write moved into the owner, or went, leaves the list with it."""
     assert set(EXCEPTIONS) - _listed_sites(BACK_END_DIR) == set()
 
 
@@ -347,20 +286,17 @@ def test_every_exception_says_why():
 
 
 def test_the_owner_writes_the_applications_collection():
-    """The walk sees the owner's own writes, so it would see one written anywhere else."""
     assert any(site.module == OWNER and site.to_applications
                for site in write_sites(BACK_END_DIR))
 
 
 def test_the_owned_fields_are_the_review_state():
-    """A field dropped from the list would be written anywhere unseen, so the list is pinned."""
     assert set(ReviewState.OWNED_FIELDS) == {
         "status", "verdict_by", "verdict_at", "verdict_reason", "follow_up_owner", "undo_to",
         "added_by", "added_at", "origin", "arriving", "reviewer"}
 
 
 class RetiredRead(NamedTuple):
-    """One read of a status the review no longer writes, by file, line, module and function."""
     path: Path
     line: int
     module: str
@@ -369,8 +305,6 @@ class RetiredRead(NamedTuple):
 
 
 def _reads_retired(node: ast.AST) -> Optional[str]:
-    """The ``RETIRED`` member ``node`` reads, as ``ApplicationStatus.X`` or as
-    ``<module>.ApplicationStatus.X``, or None."""
     if not (isinstance(node, ast.Attribute) and node.attr in RETIRED
             and isinstance(node.ctx, ast.Load)):
         return None
@@ -399,8 +333,6 @@ class _RetiredWalk(ast.NodeVisitor):
 
 
 def retired_reads(root: Path) -> Iterator[RetiredRead]:
-    """Every read of a ``RETIRED`` status in a back-end module outside the owner, ``tests/`` and
-    ``migrations/``: a one-time migration reads the stored spellings to rewrite them."""
     for path in sorted(root.rglob("*.py")):
         relative = path.relative_to(root).parts
         module = _module(path, root)
@@ -412,8 +344,6 @@ def retired_reads(root: Path) -> Iterator[RetiredRead]:
 
 
 def unexcused_reads(root: Path, exceptions: Dict[Tuple[str, str], str]) -> List[str]:
-    """What fails the second check, by file and line: each read of a ``RETIRED`` status outside
-    the owner and the exceptions."""
     return [
         f"{read.path.relative_to(root)}:{read.line}: ApplicationStatus.{read.member} read in "
         f"{read.function}, outside {OWNER}; read the state through ReviewState.state_of, or list "
@@ -426,7 +356,6 @@ def test_no_reader_outside_the_owner_names_a_status_the_review_no_longer_writes(
 
 
 def test_every_retired_exception_names_a_site_that_still_reads_one():
-    """An exception whose read went (T277 ticket 14 removes the offers stage) leaves the list."""
     read = {(site.module, site.function) for site in retired_reads(BACK_END_DIR)}
     assert set(RETIRED_EXCEPTIONS) - read == set()
 
@@ -436,12 +365,9 @@ def test_every_retired_exception_says_why():
 
 
 def test_the_owner_reads_the_retired_statuses_unseen_by_the_check():
-    """The owner reads every spelling as the state it stands for, which is what the check sends
-    every other reader to; ``datatypes.py`` defines them, by assignment, which is not a read."""
     path = BACK_END_DIR / "application_status.py"
     walk = _RetiredWalk(path, OWNER)
     walk.visit(ast.parse(path.read_text()))
-    # The walk sees the owner's reads, so it would see one anywhere else.
     assert {read.member for read in walk.found} >= {"UNDER_REVIEW", "CANCELLED"}
     assert not [read for read in retired_reads(BACK_END_DIR)
                 if read.module in (OWNER, "datatypes")]
@@ -518,8 +444,6 @@ class TestThePlantedWrite:
             "reason"]
 
     def test_a_write_through_a_name_bound_to_the_collection_fails_it(self, tmp_path):
-        """A name bound to the collection, in its function or its module, is the collection, so
-        a write through an alias of it is seen as one."""
         root = self._tree(tmp_path, (
             "import api.applications as ApplicationsApi\n"
             "module_alias = ApplicationsApi.applications_collection\n"

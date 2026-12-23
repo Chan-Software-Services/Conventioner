@@ -1,4 +1,3 @@
-"""The isDraft/phase consistency migration may only touch markets that store a phase."""
 import copy
 from types import SimpleNamespace
 
@@ -8,12 +7,6 @@ from migrate_is_draft_consistency import migrate
 
 
 def _matches(doc, query):
-    """Evaluate a Mongo filter the way the server does.
-
-    `$ne` and `$exists` are modelled exactly. Mongo matches `{"$ne": "draft"}` against a
-    document with no such field at all, which is what made the unscoped query dangerous: a
-    market written before `phase` existed looked like a market whose phase was not draft.
-    """
     for key, condition in (query or {}).items():
         if key == "$nor":
             if any(_matches(doc, clause) for clause in condition):
@@ -61,13 +54,6 @@ def only(db):
 
 
 def is_served_publicly(doc):
-    """The exact draft rule the public slug lookup (``market_documents.market_by_slug``) applies
-    to a stored doc.
-
-    The prefilter prunes in Mongo, ``phase_from_market_document`` decides in Python. Asserting
-    against the real pair is what makes the migration's result mean "the public URL resolves"
-    rather than "a field has the value we expected".
-    """
     return (
         _matches(doc, non_draft_market_prefilter())
         and phase_from_market_document(doc) != MarketPhase.DRAFT
@@ -75,13 +61,6 @@ def is_served_publicly(doc):
 
 
 def test_legacy_draft_without_phase_is_left_alone():
-    """Regression: `{"phase": {"$ne": "draft"}}` also matches a document with no phase.
-
-    A market written before the phase field existed carries only `isDraft: true`. Flipping it
-    to false rewrites the only lifecycle state the document has -- `phase_from_market_document`
-    would then read the market as `archived`, which has no transition out of it, so every legacy
-    draft would be published and unrecoverable.
-    """
     db = FakeDatabase([{"_id": 1, "id": "m1", "isDraft": True}])
     migrate(db)
     assert only(db) == {"_id": 1, "id": "m1", "isDraft": True}
@@ -100,18 +79,9 @@ def test_non_draft_phase_with_stale_is_draft_true_is_corrected():
 
 
 def test_market_published_by_the_old_build_stays_published():
-    """`phase: draft` + `isDraft: false` is a PUBLISHED market, and must come out published.
-
-    The old build published with `PUT isDraft: false`; `create_market` had already stamped
-    `phase: draft` and `update_market` re-applied it, so the phase never moved and `isDraft` was
-    the only publish signal the document had. Resolving the disagreement the other way -- setting
-    `isDraft: true` and confirming these as drafts -- would take a live market's public check-in
-    URL off the air, because the slug lookup now decides on phase.
-    """
     doc = {"_id": 1, "id": "m1", "name": "Old Market", "phase": "draft", "isDraft": False}
     db = FakeDatabase([doc])
 
-    # Under the new lookup rule this market is invisible on its public URL: that is the break.
     assert is_served_publicly(only(db)) is False
 
     migrate(db)
@@ -153,8 +123,6 @@ def test_consistent_markets_are_untouched_and_migration_is_idempotent():
 
 
 class RacingCollection(FakeCollection):
-    """A collection whose documents are transitioned by the live app mid-migration."""
-
     def __init__(self, docs, concurrent_write):
         super().__init__(docs)
         self.concurrent_write = concurrent_write
@@ -167,13 +135,6 @@ class RacingCollection(FakeCollection):
 
 
 def test_concurrent_unpublish_is_not_overwritten():
-    """Every repair filter must still name the disagreement it repairs, not just an _id.
-
-    The old app keeps serving writes while this runs, and unpublishing there is `PUT isDraft:
-    true`. A market the owner unpublishes between the survey read and the write is a real draft
-    by the time the write lands; a repair keyed on `_id` would publish it anyway, from a value
-    computed for the shape the document no longer has.
-    """
     db = FakeDatabase([{"_id": 1, "id": "m1", "phase": "draft", "isDraft": False}])
 
     def unpublish(docs):
@@ -187,7 +148,6 @@ def test_concurrent_unpublish_is_not_overwritten():
 
 
 def test_concurrent_phase_change_is_not_overwritten():
-    """The same guarantee on the isDraft repair: a phase the app moves mid-run wins."""
     db = FakeDatabase([{"_id": 1, "id": "m1", "phase": "applications", "isDraft": True}])
 
     def back_to_draft(docs):

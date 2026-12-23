@@ -1,12 +1,3 @@
-"""``account_secrets`` is the only back-end module that names an account's sign-in secrets
-(ADR 0028), so no other code can write them in a way the module's table does not hold.
-
-A scan of every back-end module outside the tests and ``migrations/`` finds no string naming the
-``secrets`` field, a path under it, or a field the secrets were kept in before it
-(``OLD_SIGN_IN_FIELDS``), but in ``account_secrets.py``. A request body's ``"otp"``, which
-``/login-otp`` reads with ``string_field``, names the field a code is entered in, not a stored one,
-and is not counted; neither are docstrings.
-"""
 import ast
 from pathlib import Path
 
@@ -46,7 +37,6 @@ def _docstrings(tree):
 
 
 def _request_fields(tree):
-    """The constants a request body is read by: ``string_field(data, "<name>")``."""
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "string_field"
                 and len(node.args) == 2 and isinstance(node.args[1], ast.Constant)):
@@ -54,7 +44,6 @@ def _request_fields(tree):
 
 
 def _naming(path):
-    """Each string in the module at ``path`` naming a secret, as ``(line, value)``, in order."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     skipped = {id(node) for node in [*_docstrings(tree), *_request_fields(tree)]}
     return sorted(
@@ -72,7 +61,6 @@ def test_no_module_but_account_secrets_names_a_sign_in_secret():
 
 
 def test_the_scan_finds_what_it_looks_for(tmp_path):
-    """The scan is not vacuous: a write of each name is found, and the request field is not."""
     module = tmp_path / "a_writer.py"
     module.write_text(
         '"""A module naming secrets.code in its docstring."""\n'

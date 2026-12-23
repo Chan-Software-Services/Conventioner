@@ -1,9 +1,3 @@
-"""A market reports the same phase no matter which endpoint served it.
-
-Pre-migration documents carry no ``phase`` field, so every read path has to derive it.
-The list endpoint used to hand back raw documents while the detail endpoint derived the
-phase, which let the two disagree about the very markets the migration had not reached yet.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -22,7 +16,6 @@ USER_EMAIL = "owner@example.com"
 
 
 def _pre_migration_market(market_id, is_draft):
-    """A market stored before the phase field existed: isDraft only, no phase."""
     return {
         "_id": f"mongo-{market_id}",
         "id": market_id,
@@ -43,8 +36,6 @@ class FakeMarketsCollection:
         return next(self.find(query, projection), None)
 
     def find(self, query, projection=None):
-        """The markets the filter matches, as MongoDB reads it: those a person holds a role on - a
-        key of the roles map that exists - are listed by their role alone."""
         return iter([mongo_project(dict(doc), projection)
                      for doc in self.docs if mongo_matches(doc, query)])
 
@@ -106,7 +97,6 @@ def test_market_context_derives_phase_for_pre_migration_document(collection):
 
 
 def test_unrecognized_stored_phase_degrades_instead_of_breaking_the_list(collection):
-    """One market written by a newer build must not take the whole list down."""
     collection.docs.append(
         {
             **_pre_migration_market("future-market", is_draft=False),
@@ -121,14 +111,6 @@ def test_unrecognized_stored_phase_degrades_instead_of_breaking_the_list(collect
 
 
 class TestServedIsDraftAgreesWithPhase:
-    """A response can never carry a phase and an ``isDraft`` that contradict each other.
-
-    Both read paths build the response from the raw document, bypassing ``Market`` and with it
-    the computed field that derives ``is_draft`` from phase. The old publish flow wrote exactly
-    the contradiction: ``phase: draft`` from create, ``isDraft: false`` from the publish PUT.
-    ``migrate_is_draft_consistency.py`` repairs it, but it is manual and nothing asserts it ran.
-    """
-
     @pytest.fixture
     def contradictory(self, collection):
         collection.docs.append(
@@ -161,23 +143,12 @@ class TestServedIsDraftAgreesWithPhase:
 
 
 class TestSharedParser:
-    """Every parse of a stored market goes through one function, so none of them can quietly
-    disagree with the document about what phase the market is in.
-
-    ``Market.phase`` defaults to ``draft``: a path that builds a Market straight from a
-    pre-migration document reads that default as fact, and the first phase check added to that
-    path silently sees a draft. The public check-in lookup and the floorplan save endpoint both
-    parsed documents by hand until they were routed through here.
-    """
-
     def test_phase_is_derived_not_left_at_the_model_default(self):
         market = market_from_document(_pre_migration_market("m-1", is_draft=False))
 
         assert market.phase == MarketPhase.ARCHIVED
 
     def test_a_callers_adjusted_snake_copy_still_gets_the_documents_phase(self):
-        """The check-in lookup defaults fields a legacy document omits before parsing; the
-        phase still has to come from the document, which is the only thing that knows it."""
         document = _pre_migration_market("m-2", is_draft=False)
         snake = {
             "id": "m-2",
@@ -215,14 +186,6 @@ def test_corrupt_market_document_is_logged(collection, caplog):
 
 
 class TestIntakeModeOnAServedDocument:
-    """The raw-document endpoints stamp intake mode for the same reason they stamp ``isDraft``.
-
-    A response built from a stored document bypasses ``Market``. A document naming no intake
-    mode, or one this build does not recognize, would otherwise be served verbatim -- and a
-    client round-tripping it would PUT back a value the model refuses, answering 400 on an edit
-    that touched something else entirely.
-    """
-
     def test_a_document_naming_no_intake_mode_is_served_as_csv(self, collection):
         served = MarketsApi.get_market_for_user(USER_EMAIL, "draft-market")
         assert served["intakeMode"] == "csv"

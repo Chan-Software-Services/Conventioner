@@ -1,10 +1,3 @@
-"""Production's test markets, one of each intake path (E32/F03/S03).
-
-The test markets were cleared after the 2026-10-18 dry run, so a check in production - did a sign-in
-code arrive? does a Google Form market's sign-in read as absent? - had nothing to run against. The
-seeder makes them again. What it writes goes through the product's own writes, which the E2E spec
-`seed-test-markets.spec.ts` drives end to end; this file pins what it writes.
-"""
 import os
 import sys
 from datetime import date
@@ -36,9 +29,6 @@ def test_its_dates_are_saturdays_a_year_out_so_a_market_stays_open_long_after_it
 
 
 def test_each_market_may_leave_draft_as_seeded():
-    """The leaving-draft guards judge the plan and form the seeder writes, before it writes them. A
-    Google Form market's own import is the one thing left to it: its first import is its way in
-    (E38/F04/S01), and the seeder leaves it a draft for that."""
     for test_market in seeder.TEST_MARKETS:
         market = client_market(
             name=test_market.name,
@@ -46,7 +36,6 @@ def test_each_market_may_leave_draft_as_seeded():
             phase=MarketPhase.DRAFT,
             setup_object=SetupObject(**convert_keys_to_snake_case(seeder.test_plan(TODAY))),
             application_form=ApplicationForm(fields=seeder.TEST_FORM_FIELDS),
-            # The review setup as the seeder decides it (the test below).
             nothing_leads_the_card=True, no_automatic_rejections=True,
         )
 
@@ -57,9 +46,6 @@ def test_each_market_may_leave_draft_as_seeded():
 
 @pytest.mark.parametrize("test_market", seeder.TEST_MARKETS, ids=lambda m: m.intake_mode.value)
 def test_each_market_decides_its_review_setup_before_it_may_enter_review(monkeypatch, test_market):
-    """Nothing leads the card and no answer rejects, each through its own write (T206), before the
-    move a market whose vendors apply on its page takes, and on the Google Form draft too, whose
-    first import waits on them."""
     writes = []
     draft = SimpleNamespace(
         document={"id": "m1"}, market=client_market(phase=MarketPhase.DRAFT), organization=None)
@@ -80,14 +66,11 @@ def test_each_market_decides_its_review_setup_before_it_may_enter_review(monkeyp
 
 
 def test_its_form_asks_no_business_name_of_its_own():
-    """Every form asks the built-in one (T502): a question of the market's own beside it would ask
-    each test vendor for their business name twice."""
     assert [(field["key"], field["order"]) for field in seeder.TEST_FORM_FIELDS] == [
         ("product_type", 0)]
 
 
 def test_nothing_it_writes_names_a_person():
-    """No real applicant's details: the markets hold a plan and questions, and nobody's address."""
     written = repr((seeder.TEST_ORGANIZATION, seeder.TEST_MARKETS, seeder.test_plan(TODAY),
                     seeder.TEST_FORM_FIELDS))
 
@@ -100,7 +83,6 @@ def test_nothing_it_writes_names_a_person():
     seeder.SeedError("No account for someone. Make one with create_account.py first."),
 ])
 def test_a_refused_write_is_said_as_not_done(monkeypatch, capsys, refusal):
-    """The operator reads the refusal's own words, never a traceback."""
     def refuse(_owner):
         raise refusal
 
@@ -111,7 +93,6 @@ def test_a_refused_write_is_said_as_not_done(monkeypatch, capsys, refusal):
 
 
 def test_anything_else_is_a_bug_and_escapes(monkeypatch):
-    """A library's ``ValueError`` is not one of the product's refusals, so it is not said as one."""
     def fail(_owner):
         raise ValueError("a library's own words")
 
@@ -122,7 +103,6 @@ def test_anything_else_is_a_bug_and_escapes(monkeypatch):
 
 
 def test_a_database_the_environment_does_not_name_gets_no_market(monkeypatch):
-    """Unnamed, the client would fall back to the primary checkout's stack, 127.0.0.1:27017."""
     seeded = []
     monkeypatch.setattr(seeder, "seed_test_markets", seeded.append)
     for name in ("MONGODB_URI", "MONGODB_HOST", "MONGODB_PORT", "ALLOW_PRIMARY_STACK"):
@@ -135,9 +115,6 @@ def test_a_database_the_environment_does_not_name_gets_no_market(monkeypatch):
 
 
 class _StoredOrganizations:
-    """The organizations collection as the seeder reads it: one stored test organization, found by
-    its name."""
-
     def __init__(self, document):
         self.document = document
 
@@ -150,8 +127,6 @@ SEEDER = SimpleNamespace(id="seeder-id", email="seeder@example.test")
 
 
 def test_a_test_organization_another_account_owns_is_refused(monkeypatch):
-    """Its people are its map, so lists left from before the map that name the seeder change
-    nothing."""
     monkeypatch.setattr(seeder.OrgsApi, "organizations_collection", _StoredOrganizations({
         "id": "org-1", "name": seeder.TEST_ORGANIZATION,
         "people": {"someone-else": "owner", "seeder-id": "admin"},
