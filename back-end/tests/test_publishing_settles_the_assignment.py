@@ -1,10 +1,3 @@
-"""Publishing settles the table allocation (E36/F04/S02).
-
-Once applicants have been told whether they have a table, allocating again could move them: so
-tables are not allocated again, the assignment rules lock with it, and assignments change only by
-hand. And a market whose vendors
-apply on its page does not go live until they have been told.
-"""
 import pytest
 
 import api.markets as MarketsApi
@@ -64,7 +57,6 @@ class TestGoingLive:
         assert result.passed
 
     def test_a_google_form_market_waits_for_its_results_too(self):
-        """Its vendors read their table on its vendor page (ADR 0022): it never goes live first."""
         result = self.guard.evaluate(
             client_market(phase=MarketPhase.ASSIGNMENT, intake_mode=IntakeMode.CSV), None)
 

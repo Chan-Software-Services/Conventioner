@@ -1,15 +1,3 @@
-"""A new market is made from an allow-list of the create body's fields.
-
-``POST /markets`` reads the fields a person chooses when they create a market - its name, its
-creation date, its organization, how vendors reach it, its plan and its form - and starts every
-other field of ``Market`` at its default or writes it itself (its id, its owner, its first phase
-entry and its permissions), as the plan write reads only the plan (``PLAN_WRITE_FIELDS``). A key
-outside the list is dropped, not refused: an open tab of the build before sends the whole
-new-market object, and nothing else in it is the creator's to decide.
-
-The tests below post a value for every stored field of ``Market``, so a field added to it later
-fails here until it is given a sample, and lands at its default until someone lists it.
-"""
 import pytest
 
 from conftest import COMPLETE_PLAN, sessions_load_through_get_user
@@ -22,7 +10,6 @@ import pricing as Pricing
 from assignment.utils import convert_keys_to_camel_case, convert_keys_to_snake_case
 from datatypes import AssignmentObject, AssignmentState, Market, MarketPhase, SetupObject
 
-#: A value, unlike its default, for every stored field of ``Market``, as the body spells it.
 EVERY_FIELD = {
     "id": "a-chosen-id",
     "name": "Spring Fair",
@@ -67,17 +54,13 @@ EVERY_FIELD = {
     "plan_revision": 5,
 }
 
-#: What the server writes itself, whatever the body says, each asserted on its own below.
 SERVER_WRITTEN = ("id", "roles", "phase_history", "permissions")
 
-#: Where a required field of ``Market`` starts, since it has no default of its own.
-#: A new market's assignment stores its state, nothing assigned and no run (T316).
 STARTS = {"modification_list": [], "assignment_object": AssignmentObject(
     state=AssignmentState.NONE).model_dump()}
 
 
 def default_of(field: str):
-    """Where ``field`` starts on a new market, as it is stored."""
     if field in STARTS:
         return STARTS[field]
     value = Market.model_fields[field].get_default(call_default_factory=True)
@@ -86,7 +69,6 @@ def default_of(field: str):
 
 @pytest.fixture
 def created(monkeypatch, world):  # noqa: F811 - the fixture imported above
-    """Post ``EVERY_FIELD`` as the market's owner and return the document stored."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     client = app_module.app.test_client()
@@ -135,7 +117,6 @@ def test_the_allow_list_names_only_fields_of_a_market():
     assert set(MarketsApi.MARKET_CREATE_FIELDS) <= set(Market.model_fields)
 
 
-#: A plan with ids, its one location laid out with one table of Main Hall, camelCase.
 LAID_OUT_PLAN = {
     **COMPLETE_PLAN,
     "locations": [{"id": "loc-main", "name": "Main Hall"}],
@@ -155,7 +136,6 @@ LAID_OUT_PLAN = {
 
 @pytest.fixture
 def post_plan(monkeypatch, world):  # noqa: F811 - the fixture imported above
-    """Post a new market with ``plan`` as its plan, as its owner, and return the answer."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     client = app_module.app.test_client()

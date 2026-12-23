@@ -1,11 +1,3 @@
-"""Which answers reject an application automatically: the organizer sets the rules (E33/F03/S01).
-
-The real market rejects every applicant who does not agree to the no-show terms, or who is not
-a student, alumnus or another accepted affiliation of its school - one card at a time. A rule names
-one choice question and the answers that reject. The server is the authority on what a rule may say
-and when it may change: free text is not a choice, an answer must be one the question offers, and
-the rules close with the review, where they judge.
-"""
 import copy
 import os
 import sys
@@ -45,13 +37,10 @@ class TestTheQuestionsARuleMayName:
 
         assert set(questions) == {"affiliation", "no_shows", "selling", "essential_table_choice",
                                   "essential_available_dates"}
-        # The available dates in the words the applicant chose them by.
         assert questions["essential_available_dates"]["answers"] == [
             {"value": "2099-08-01", "label": "Saturday, August 1, 2099"}]
         assert [a["value"] for a in questions["affiliation"]["answers"]] == AFFILIATION
-        # A checkbox's answers are whether it was ticked.
         assert [a["label"] for a in questions["no_shows"]["answers"]] == ["Ticked", "Not ticked"]
-        # The essential table choice, in the words the applicant chose from.
         assert [a["label"] for a in questions["essential_table_choice"]["answers"]] == [
             "A whole table to myself", "Half a table, shared", "Either is fine"]
         assert questions["affiliation"]["label"] == "Are you an Example College student?"
@@ -115,8 +104,6 @@ class TestWhenTheRulesClose:
 class TestTheWrite:
     @staticmethod
     def _markets(monkeypatch, phase):
-        """A markets fake holding one market in ``phase`` with the questions above, which the rules
-        write writes to and each load reads a copy of, as the server hands one."""
         markets = FakeMarketsCollection(stored_market(phase, applicationForm={"fields": FIELDS}))
         monkeypatch.setattr(MarketWrite, "markets_collection", markets)
         monkeypatch.setattr(MarketsApi, "_market_change", a_change_of(
@@ -124,7 +111,6 @@ class TestTheWrite:
         return markets
 
     def test_it_writes_the_rules_on_a_locked_form(self, monkeypatch):
-        # The form locked at the first application; the rules did not (decision 24).
         markets = self._markets(monkeypatch, MarketPhase.APPLICATIONS)
 
         stored = MarketsApi.save_rejection_rules(
@@ -157,8 +143,6 @@ class TestTheWrite:
 
 class TestAFormThatChanges:
     def test_a_rule_on_a_question_taken_away_is_served_as_gone_and_never_blocks_a_save(self):
-        """A rule left naming a question the form no longer asks used to refuse every later write
-        of the list, which always carries the whole list."""
         market = _market(rejection_rules=[
             {"key": "gone", "answers": ["x"]},
             {"key": "affiliation", "answers": [OUTSIDER, "An answer since removed"]},

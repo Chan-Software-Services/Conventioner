@@ -1,14 +1,3 @@
-"""The export's money columns and its payment filter (E42/F01/S04).
-
-A payment reminder is one export: the vendors who still owe, with their name, address and the
-amount still owed. The columns are the vendor's price group, the amount owed, the amount paid and
-the difference, each read from the same account the drawer's Payment tab reads
-(``api.payments.vendor_account``), so a file and a Payment tab never disagree; the filter is the
-Payment tab's own reading of the two, "Owes", "Paid in full" or "Paid more than owed".
-
-A money cell is written by the server from whole cents, never from anyone's text, so it is not
-escaped as text: a negative difference, "-$15.00", reaches the spreadsheet as the number it is.
-"""
 import copy
 import csv
 import io
@@ -72,14 +61,6 @@ def _pay(email, cents, kind=Payments.PAYMENT):
 
 @pytest.fixture
 def market(monkeypatch, applications):
-    """A priced market in assignment, each vendor in one of the payment states:
-
-    - Ana, a Gold full table on both days, nothing paid: owes $70.
-    - Ben, a Gold full table on Saturday, $35 paid: paid in full.
-    - Cy, a Silver half table on Sunday ($15), $30 paid: paid $15 more than owed.
-    - Dee, no table and nothing paid: nothing owed.
-    - Eve, a Gold table freed on Saturday, its $35 line kept, $10 paid: owes $25.
-    """
     live = FakeMarketsCollection(stored_market(
         phase=MarketPhase.ASSIGNMENT, setupObject=copy.deepcopy(PLAN),
         applicationForm={"fields": copy.deepcopy(FIELDS)}))
@@ -149,9 +130,6 @@ class TestTheMoneyColumns:
         assert got[CY] == ["$15.00", "$15.00", "$0.00"]
 
     def test_a_negative_difference_is_a_number_not_text(self, market):
-        """T103 review note 4: the escape quotes a cell beginning with "-", and a spreadsheet then
-        shows the quote or reads text where a number belongs. A money cell is the server's own,
-        from whole cents, so it is written as it is."""
         assert _by_email(_export())[CY][2] == "-$15.00"
 
     def test_the_price_group_is_the_one_each_seat_is_priced_by(self, market, applications):
@@ -201,17 +179,12 @@ class TestTheMoneyColumns:
     @pytest.mark.parametrize("currency, text", [
         ("AUD", "−A$15.00"), ("USD", "−US$15.00"), ("NZD", "−NZ$15.00")])
     def test_a_negative_amount_is_never_a_cell_reference(self, market, currency, text):
-        """T154 review finding 1: "-A$15.00" is a minus and the cell A$15, which Excel opening a CSV
-        evaluates, so a refund due would show another row's number. The minus sign, U+2212, is no
-        formula lead anywhere."""
         market.doc["setupObject"]["pricing"]["currency"] = currency
 
         assert _by_email(_export({"payment": "over"}, columns=("email", "stillOwed"))) == {
             CY: [text]}
 
     def test_only_the_three_amounts_skip_the_escape(self, market):
-        """T154 review finding 2: a column written as it is must be one the server writes from its
-        own numbers, never anyone's text."""
         market_doc = MarketsApi._load_market_for(MARKET, EDITOR, Actions.READ)
 
         assert {c.id for c in VendorExport.offered_columns(market_doc) if c.as_is} == {
@@ -230,8 +203,6 @@ class TestTheMoneyColumns:
 
 
 def _nobody_owes_without_prices(market):
-    """The market sets no prices, and Eve's freed line, kept while it had them, is waived, so
-    nobody owes anything."""
     market.doc["setupObject"]["pricing"] = None
     plant_amount_owed(MARKET, EVE, SAT, 0, "admin@example.com")
 
@@ -255,7 +226,6 @@ class TestThePaymentFilter:
 
     @pytest.mark.parametrize("state", ["owes", "paid", "over"])
     def test_each_state_lists_the_vendors_the_payments_page_serves_in_it(self, market, state):
-        # One reading, the server's: the page's served state and the export's filter agree.
         served = {vendor["email"] for vendor in PaymentsApi.market_payments(MARKET, EDITOR)["vendors"]
                   if vendor["balanceState"] == state}
 
@@ -289,8 +259,6 @@ class TestThePaymentFilter:
         assert offered["count"] == 1
 
     def test_a_market_with_no_prices_offers_no_payment_state(self, market):
-        # On it everyone who paid would be "Paid more than owed", the list the Payments page
-        # offers no filter for there (finding 8).
         _nobody_owes_without_prices(market)
 
         offered, _ = VendorExport.preview(MARKET, {"filters": {}}, EDITOR)
@@ -299,13 +267,11 @@ class TestThePaymentFilter:
 
     @pytest.mark.parametrize("state", ["owes", "paid", "over"])
     def test_a_market_with_no_prices_ignores_a_payment_filter(self, market, state):
-        # As the Payments page ignores a filter in its address there: it narrows nothing.
         _nobody_owes_without_prices(market)
 
         assert set(_by_email(_export({"payment": state}))) == {ANA, BEN, CY, DEE, EVE}
 
     def test_an_amount_set_by_hand_on_a_market_with_no_prices_offers_the_states(self, market):
-        # The reading follows the account (finding 10): Ana set to owe $20 by hand owes it.
         market.doc["setupObject"]["pricing"] = None
         plant_amount_owed(MARKET, ANA, SAT, 2000, "admin@example.com")
 
@@ -317,18 +283,12 @@ class TestThePaymentFilter:
     @pytest.mark.parametrize("state, emails", [
         ("owes", {ANA, EVE}), ("over", set()), ("paid", set())])
     def test_a_market_with_no_prices_filters_by_an_amount_set_by_hand(self, market, state, emails):
-        # Ana owes $20 set by hand and paid nothing, and Eve's freed line, kept while the market
-        # had prices, still owes $35 of which she paid $10; everyone else owes nothing, so is in no
-        # state, whatever they paid.
         market.doc["setupObject"]["pricing"] = None
         plant_amount_owed(MARKET, ANA, SAT, 2000, "admin@example.com")
 
         assert set(_by_email(_export({"payment": state}))) == emails
 
     def test_a_refund_beyond_what_was_paid_on_a_market_with_no_prices_owes(self, market):
-        # A negative net paid is money owed back to the market (T153 review finding 14): Cy,
-        # owing nothing there, paid $30 and was refunded $45, so his row reads "Owes $15.00" and he
-        # is on the payment reminder beside Ana, owing $20 by hand, and Eve's kept line.
         market.doc["setupObject"]["pricing"] = None
         plant_amount_owed(MARKET, ANA, SAT, 2000, "admin@example.com")
         _pay(CY, 4500, Payments.REFUND)
@@ -352,8 +312,6 @@ class TestThePaymentFilter:
 
 
 def _checked_on_discord(live, states):
-    """The market connected to a Discord server and checked, each vendor in ``states`` kept in the
-    state named, as the Vendors page shows it."""
     live.doc["applicationForm"]["fields"].append(
         {"key": "discord_username", "label": "Discord Username", "type": "text", "order": 99})
     live.doc["discord"] = {
@@ -366,14 +324,11 @@ def _checked_on_discord(live, states):
 
 
 class TestThePaymentAndDiscordFiltersTogether:
-    """"Please pay, and fix your Discord username" is one export: the file keeps only the vendors
-    both filters keep, not those either keeps (T157 rereview note 9)."""
-
     def test_only_a_vendor_who_owes_and_is_not_found_is_kept(self, market):
         _checked_on_discord(market, {
-            ANA: "not_found",  # owes, and not found: kept
-            EVE: "in_server",  # owes, but in the server
-            BEN: "not_found",  # not found, but paid in full
+            ANA: "not_found",
+            EVE: "in_server",
+            BEN: "not_found",
             CY: "no_username",
             DEE: "has_role",
         })
@@ -397,16 +352,12 @@ class TestThePaymentAndDiscordFiltersTogether:
         assert preview["rows"] == [[ANA]]
 
 
-#: The money texts both sides are tested against: ``moneyTexts.test.ts`` in the front end reads the
-#: same file and runs ``money`` over every case, so a case added here is checked on screen too.
 MONEY_TEXTS = json.loads((Path(__file__).parent / "fixtures" / "money_texts.json").read_text("utf-8"))
 
 
 class TestTheMoneyText:
     @pytest.mark.parametrize("case", MONEY_TEXTS, ids=lambda case: case["text"])
     def test_it_reads_as_the_payment_tab_writes_it(self, case):
-        """``formatPrice`` in ``front-end/src/utils/pricing.ts``, en-CA, and ``money`` for a
-        negative amount: the same text in the file as on screen, always to the cent."""
         assert Pricing.money_text(case["cents"], case["currency"]) == case["text"]
 
     def test_the_table_reads_every_offered_currency(self):
@@ -422,16 +373,11 @@ class TestTheMoneyText:
         (3500, "AUD", "A$35.00"), (0, "USD", "US$0.00"),
     ])
     def test_a_file_writes_it_so_no_spreadsheet_reads_a_formula(self, cents, currency, cell):
-        """A file's amount is the screen's, but where a minus would lead a currency's letters, a
-        cell reference ("-A$15.00", "-US$15.00", "-NZ$15.00"), it is the minus sign U+2212
-        (finding 1)."""
         assert VendorExport.money_cell(cents, currency) == cell
 
     @pytest.mark.parametrize("currency", [*Pricing.CURRENCIES, None])
     @pytest.mark.parametrize("cents", [-123456750, -1500, -1, 0, 1, 3500])
     def test_no_amount_in_a_file_begins_a_formula(self, cents, currency):
-        """Why a money column may skip ``as_text_cell``: it begins with no formula lead, or with a
-        minus before a sign that is no letter, a number to a spreadsheet ("-$15.00")."""
         cell = VendorExport.money_cell(cents, currency)
 
         assert not cell.startswith(FORMULA_LEADS) or (

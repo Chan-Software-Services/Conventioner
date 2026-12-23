@@ -1,16 +1,3 @@
-"""Every package the back end installs is pinned, so a deploy of unchanged code changes nothing.
-
-The production redeploy of 2026-10-23 rebuilt unchanged code and still moved six packages, openai
-among them, because requirements.txt named most of them with no version at all. Each requirements
-file is now a lock compiled from the `.in` file beside it by `scripts/lock-backend-requirements.sh`:
-every line one exact version with its hashes, which also makes pip refuse any line that is not.
-
-These tests fail on a lock line that is not a hashed pin, on a lock whose direct requirements are
-not exactly its `.in`'s or whose pins no longer satisfy it, and on a package pinned differently in
-two locks. A pin changed by hand to another version that still satisfies the `.in` passes them; CI's
-`backend` job catches that by re-running the lock command and failing on any difference.
-"""
-
 import re
 from pathlib import Path
 
@@ -19,7 +6,6 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 BACK_END = Path(__file__).resolve().parent.parent
-# Every lock, one for each `.in` beside it, requirements.txt first: the others are constrained by it.
 LOCKS = ["requirements.txt"] + sorted(
     source.with_suffix(".txt").name
     for source in BACK_END.glob("requirements-*.in")
@@ -33,10 +19,6 @@ def _source(lock):
 
 
 def _lock_entries(lock):
-    """Each requirement of a compiled lock, as (Requirement, number of hashes, its `# via` sources).
-
-    uv writes a requirement's sources under it, on the `# via` line or one per line after it.
-    """
     text = (BACK_END / lock).read_text().replace("\\\n", " ")
     entries = []
     for line in text.splitlines():
@@ -54,7 +36,6 @@ def _lock_entries(lock):
 
 
 def _pinned_version(req):
-    """The one exact version a requirement names, or None if it allows more than one."""
     specs = list(req.specifier)
     return specs[0].version if [spec.operator for spec in specs] == ["=="] else None
 
@@ -64,7 +45,6 @@ def _pins(lock):
 
 
 def _sources(lock):
-    """The requirements its `.in` file names, without the `-c` / `-r` lines that join them."""
     text = (BACK_END / _source(lock)).read_text()
     lines = (line.split("#", 1)[0].strip() for line in text.splitlines())
     return [Requirement(line) for line in lines if line and not line.startswith("-")]

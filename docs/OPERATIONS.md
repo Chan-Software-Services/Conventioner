@@ -526,6 +526,7 @@ Never delete such a document by hand: its records would stay behind, with nothin
 
 - [`reset_database.py`](../back-end/reset_database.py) empties the collections and GridFS buckets it lists (`APP_COLLECTIONS`, `GRIDFS_BUCKETS`). It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident: a hosted database is emptied, if ever, by hand in Atlas, not by a script typed in a hurry.
   It leaves `schema_migrations`, whose markers are [a boot requirement](#when-the-back-end-refuses-to-boot), and reports a collection it does not list rather than deleting it, since a collection nobody remembered is the one worth looking at.
+  Its list is hand-kept, so a new collection goes on it: sessions, remembered sign-ins and invitations are on it since each names an account, a market or an organization a reset removes ([`test_reset_database.py`](../back-end/tests/test_reset_database.py)).
 - `migrations/cleanup_unverified_users.py` deletes every unverified account (use `--dry-run` first, or `--email` for one).
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 

@@ -1,9 +1,3 @@
-"""Whoever creates a market owns it, whatever the request says (bug 46).
-
-`POST /markets` took the owner from the request body and only counted that there was one, so a
-client could create a market owned by another user, or by an id that is nobody - which then sat in
-the creator's organization with no one able to manage it.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -26,7 +20,6 @@ OWNER_EMAIL = "owner@example.com"
 
 @pytest.fixture
 def created(monkeypatch):
-    """Sign in, and capture the market ``create_market`` is handed instead of storing it."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(

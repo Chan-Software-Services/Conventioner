@@ -1,10 +1,3 @@
-"""The synthetic Google Form exports are exactly what their generator makes.
-
-``tests/fixtures/synthetic_form_exports.py`` describes each form and writes it; a committed file is
-never edited by hand. So a file that differs from the generator's output by one byte - pasted
-in, hand-edited, or left behind when the description changed - fails here, and the fix is to
-change the description and run the generator again.
-"""
 import importlib.util
 import os
 
@@ -31,8 +24,6 @@ def test_the_committed_file_is_the_generators_output(name):
 
 @pytest.mark.parametrize("name", FORMS)
 def test_it_is_written_as_google_sheets_exports_it(name):
-    """UTF-8 with no byte order mark, CRLF between records, LF inside a multi-line header cell, a
-    final newline: what the proposal and the import are handed by a real download."""
     data = FORMS[name].bytes()
     assert not data.startswith(b"\xef\xbb\xbf")
     assert data.endswith(b"\r\n")

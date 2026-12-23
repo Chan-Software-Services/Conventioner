@@ -1,11 +1,3 @@
-"""The back end holds a request body to the host's limit, and answers a larger one with a sentence
-(T315 08).
-
-Production's functions refuse a request body over 4.5 MB before Flask sees it, while the back end's
-own limit was 50 MB, so a local stack took what production refuses, and a body over the back end's
-limit was answered by werkzeug's HTML page, which no screen reads. The browser refuses a responses
-file too large to send before it is sent; this is the server's side of the same limit.
-"""
 import json
 from types import SimpleNamespace
 
@@ -38,7 +30,6 @@ IMPORT_ROUTES = [
 
 @pytest.fixture
 def client(monkeypatch):
-    """Signed in as the owner of a CSV market taking applications, which the import takes."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -61,7 +52,6 @@ def client(monkeypatch):
 
 @pytest.fixture
 def inspected(monkeypatch):
-    """The CSV texts the inspect was asked to read."""
     texts = []
 
     def inspect(_market_doc, csv_content):
@@ -73,13 +63,11 @@ def inspected(monkeypatch):
 
 
 def _body_of(size: int) -> bytes:
-    """A JSON body of exactly ``size`` bytes, its ``csvContent`` a synthetic file padded to fit."""
     empty = json.dumps({"csvContent": ""}).encode()
     return json.dumps({"csvContent": "a" * (size - len(empty))}).encode()
 
 
 def test_the_limit_is_the_hosts():
-    """Vercel's 4.5 MB, read as decimal, the lower of its two readings."""
     assert host_limits.MAX_REQUEST_BODY_BYTES == 4_500_000
     assert app_module.app.config["MAX_CONTENT_LENGTH"] == host_limits.MAX_REQUEST_BODY_BYTES
 

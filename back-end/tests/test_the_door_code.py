@@ -1,10 +1,3 @@
-"""The market's door code, which a vendor scans at the entrance to check in (ADR 0022).
-
-One live code per market, stored on the market document as ``doorCode`` and served only by its own
-endpoints, never by a market read: anyone who reads the market may not check vendors in, and a
-Viewer holding the code could check vendors in by proxy (story 42). Both endpoints are held to the
-table's "Check vendors in" row, the code is made only in Market Days, and a new one ends the old.
-"""
 import copy
 import re
 from types import SimpleNamespace
@@ -29,8 +22,6 @@ ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
 class Markets(LiveMarkets):
-    """The one market, found by id or by a role key, as the market list asks."""
-
     def find(self, query, projection=None):
         (key, condition), = query.items() if len(query) == 1 else ((None, None),)
         if key and key.startswith("roles.") and self.doc is not None:
@@ -112,7 +103,6 @@ class TestMakingIt:
 
         for code in codes:
             assert re.fullmatch(f"[{ALPHABET}]{{6}}", code), code
-        # Random, not one code over and over.
         assert len(codes) > 30
 
     def test_it_comes_from_secrets(self, client, monkeypatch):
@@ -194,9 +184,6 @@ class TestWhoMay:
 
 
 class TestTheSwitchBesideIt:
-    """The self check-in switch is read and set on the door code's endpoints' terms (T496): the
-    "Check vendors in" row, and apart from the code itself."""
-
     SWITCH = f"/markets/{MARKET}/self-check-in"
 
     def test_making_a_code_does_not_turn_it_on(self, client, world):
@@ -300,7 +287,6 @@ class TestNoMarketReadServesIt:
         assert code not in response.get_data(as_text=True)
 
     def test_the_stored_document_keeps_it(self, client, world):
-        """Leaving it out of a read never takes it off the market."""
         code = made(client)["code"]
         client.get(f"/markets/{MARKET}")
 

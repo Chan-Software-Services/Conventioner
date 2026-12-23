@@ -1,15 +1,3 @@
-"""The application-form lock is part of the market every screen reads (E21/F02/S03).
-
-The form builder used to ask for the lock once, on mount, from the form's own endpoint - so a
-transition fired from the phase rail never reached it: opening applications left Add field live
-until the organizer changed tabs, and reopening left a notice naming a phase the rail contradicted.
-The lock depends on the phase AND on whether an application exists, and only the server knows the
-second, so the single-market read carries it: after any write the store re-reads the market, and
-the lock arrives with it.
-
-It is computed by the one rule (``application_form_lock_reason``) and served, never stored: no
-request body can write it.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -82,8 +70,6 @@ def test_a_draft_somebody_has_applied_to_is_locked_for_good(serve):
     [phase for phase in MarketPhase if phase not in (MarketPhase.DRAFT, MarketPhase.ARCHIVED)],
 )
 def test_every_phase_after_draft_is_locked_in_the_words_of_its_path(serve, phase):
-    """A form market's applicants answer its form; a CSV market's imports are mapped onto its
-    questions, and it never opened applications - it collects on its Google Form (E31/F03/S02)."""
     form = serve(phase, intake_mode="form")["applicationFormLockReason"]
     csv = serve(phase, intake_mode="csv")["applicationFormLockReason"]
 
@@ -94,7 +80,6 @@ def test_every_phase_after_draft_is_locked_in_the_words_of_its_path(serve, phase
 
 
 def test_it_cannot_be_written(monkeypatch):
-    """A market body naming the lock is a body naming a field the market does not have."""
     from conftest import client_market
 
     market = client_market(application_form_lock_reason="nothing to see here")
@@ -102,8 +87,6 @@ def test_it_cannot_be_written(monkeypatch):
     assert "application_form_lock_reason" not in market.model_dump()
 
 
-# The assignment rules' lock rides on the market the same way (E22/F02/S02): the rules page reads
-# it from the market it holds, so a transition from the rail reaches it at once.
 @pytest.mark.parametrize(
     "phase", [MarketPhase.OFFERS, MarketPhase.MARKET_DAYS, MarketPhase.ARCHIVED]
 )
@@ -113,7 +96,6 @@ def test_once_the_assignment_is_settled_the_rules_say_so(serve, phase):
 
 
 def test_an_archived_markets_form_says_it_is_archived(serve):
-    """Not that it may be edited in draft, which an archived market never will be (E30/F01/S02)."""
     reason = serve(MarketPhase.ARCHIVED)["applicationFormLockReason"]
     assert reason == MarketsApi.ARCHIVED_REFUSAL
 
@@ -131,7 +113,6 @@ def test_up_to_and_including_the_assignment_the_rules_are_open(serve, phase):
 
 
 def test_the_market_says_what_changed_since_its_assignment_ran(serve, monkeypatch):
-    """Served on the market like the locks (E22/F03/S01); computed by ``made_from``, tested there."""
     import assignment.made_from as MadeFrom
 
     monkeypatch.setattr(MarketsApi, "changed_since_run", lambda _market: ["rules", "plan"])
@@ -145,16 +126,11 @@ def test_a_market_with_no_assignment_is_not_out_of_date(serve):
 
 @pytest.mark.parametrize("phase", [MarketPhase.APPLICATIONS, MarketPhase.MARKET_DAYS, MarketPhase.ARCHIVED])
 def test_outside_assignment_the_market_is_read_without_its_applications(serve, monkeypatch, phase):
-    """Only `assignment` can act on it, so no other phase pays for reading the approved applications -
-    least of all a running market, read on the day by everyone at once (E22/F03/S01)."""
-
     import assignment.made_from as MadeFrom
 
     def unexpected(*_args):
         raise AssertionError("fingerprints computed outside assignment")
 
     monkeypatch.setattr(MarketsApi, "changed_since_run", unexpected)
-    # Nor does anything else the read serves, the allocation and Publish results' refusal among
-    # them (T316): nothing reads the approved applications.
     monkeypatch.setattr(MadeFrom, "approved_solver_vendors", unexpected)
     assert serve(phase)["assignmentOutOfDate"] == []

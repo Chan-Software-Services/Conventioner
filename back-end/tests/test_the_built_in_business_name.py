@@ -1,17 +1,3 @@
-"""Every form asks a built-in business name (T502, ADR 0042).
-
-An organizer at the door finds a vendor by the name on their name tag, and for some that is the
-name they trade under. The app kept none of its own: a market that wanted one asked it as a
-question of its own form, under a key and a label of its choosing, so no screen could rely on it.
-Now every form asks an optional "Business name" right after the preferred name.
-
-It is stored only when one was given. An applicant's save and an import compare the whole stored
-answers, so a key every save wrote as ``""`` would make each application written before this one
-read as changed, and send a person's approval or rejection back to open on an unchanged file.
-
-The contract is read on its own; the saves, the import and the organizer's update through the
-routes, as an applicant and an organizer reach them.
-"""
 import pytest
 
 from conftest import FakeApplicationsCollection, applicant_form_version_now, seen_as_stored
@@ -76,7 +62,6 @@ class TestAnApplicantsAnswer:
         stored = self._stored(**given)
 
         assert KEY not in stored
-        # The preferred name beside it keeps its empty string: only this key is absent when empty.
         assert stored[EF.PREFERRED_NAME_KEY] == ""
 
     def test_no_reason_to_refuse_a_row_ever_names_it(self):
@@ -123,7 +108,6 @@ def _doc(world, app_id):
 
 
 def _save(world, **answers):
-    """``VENDOR`` saves their application, as their page sends it."""
     world.vendor = VENDOR
     return app_module.app.test_client().put(
         "/public/markets/test-market/applicant/application",
@@ -160,11 +144,9 @@ class TestAnApplicantsSave:
     def test_one_stored_before_the_question_keeps_its_approval_on_the_same_answers(self, world):
         _submit(world, VENDOR)
         app_id = _id_of(world, VENDOR)
-        # As every application written before the question holds its answers: no such key.
         assert KEY not in _doc(world, app_id)["form_data"]
         _approve(app_id)
 
-        # The new page sends the question it now draws, left empty.
         assert _save(world, **{KEY: ""}).status_code == 200
 
         assert _doc(world, app_id)["status"] == ApplicationStatus.REVIEWER_APPROVED.value
@@ -246,7 +228,6 @@ class TestAnOrganizerUpdatingIt:
             assert doc["status"] == ApplicationStatus.REVIEWER_APPROVED.value
             assert doc["answer_updates"][KEY]["value"] == value
             assert doc["answer_updates"][KEY]["over"] == "Paper & Pine"
-            # What the vendor wrote is kept, and the organizer reads the update in its place.
             assert doc["form_data"][KEY] == "Paper & Pine"
             assert EF.business_name(ApplicationsApi.effective_answers(doc)) == reads
             assert served["formData"][KEY] == value
@@ -268,9 +249,6 @@ class TestAnOrganizerUpdatingIt:
         assert KEY not in (_doc(world, app_id).get("answer_updates") or {})
 
     def test_a_blank_restated_after_the_vendor_removed_theirs_takes_the_update_away(self, world):
-        """An organizer blanked "Paper & Pine", the vendor then removed their own, and the
-        organizer saves the blank again: what they wrote now is the update itself, so the update
-        is taken away, as the dialog's "Their answer now matches your update." says."""
         app_id = self._approved(world, **{KEY: "Paper & Pine"})
         _update(app_id, "")
         _submit(world, VENDOR)
@@ -343,16 +321,11 @@ class TestASearchOnTheResults:
         assert terms == {VENDOR: ["Ana Rivera"]}
 
 
-#: The words an answer means "none" by, as the import reads a per-day grid's cell (T502).
-NONE_ANSWERS = ["N/A", "none", "  NA ", "Not available", "unavailable", "-"]
+GRID_NONE_ANSWERS = ["N/A", "none", "  NA ", "Not available", "unavailable", "-"]
 
 
 class TestAnAnswerThatIsANoneWord:
-    """An answer that is exactly a none word, in any capitals, is no business name wherever one is
-    stored: such a vendor has no line under their name. One that only holds such a word is a name.
-    """
-
-    @pytest.mark.parametrize("given", NONE_ANSWERS)
+    @pytest.mark.parametrize("given", GRID_NONE_ANSWERS)
     def test_it_stores_no_key_as_a_blank_does(self, given):
         error, stored = EF.validated_essential_answers({**NAMED, KEY: given}, EMPTY)
 
@@ -365,7 +338,7 @@ class TestAnAnswerThatIsANoneWord:
 
         assert (error, stored[KEY]) == (None, given)
 
-    @pytest.mark.parametrize("given", NONE_ANSWERS)
+    @pytest.mark.parametrize("given", GRID_NONE_ANSWERS)
     def test_an_organizers_update_to_one_is_stored_as_a_blank_update_is(self, given):
         error, stored = EF.validated_essential_update(
             {**NAMED, KEY: "Paper & Pine"}, {KEY: given}, EMPTY, limit_required=False)

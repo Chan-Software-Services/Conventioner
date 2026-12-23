@@ -1,15 +1,3 @@
-"""Where the organizer's session is kept, and why no default can be right.
-
-A container keeps sessions on disk. A serverless function has no disk that outlives a request and has
-to keep the session in the signed cookie. Whichever of those two you make the default is silently
-wrong on the other host - and the one this app had was derived from ``FLASK_ENV``, which the
-Dockerfile pins to ``development``, so the derivation answered "disk" on exactly the deployments that
-have none.
-
-So it is configuration now, and an unset value is a refusal that names itself rather than an
-``OSError`` on a read-only filesystem at import.
-"""
-
 import itertools
 import warnings
 from time import time as real_time
@@ -43,7 +31,6 @@ def local_dev(monkeypatch):
 
 @pytest.fixture
 def deployed(monkeypatch):
-    """Anything that has not opted in -- which is every deployment, and the default."""
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR, raising=False)
 
 
@@ -59,9 +46,6 @@ class TestADeploymentThatHasNotSaid:
 
     @pytest.mark.parametrize("flask_env", ["development", "production", ""])
     def test_the_refusal_does_not_depend_on_flask_env(self, monkeypatch, deployed, flask_env):
-        """The image ships FLASK_ENV=development and nothing overrides it. Deriving the backend from
-        it handed every deployment built from that image the on-disk store, which is the one a
-        serverless deployment cannot have."""
         monkeypatch.setenv("FLASK_ENV", flask_env)
         monkeypatch.delenv(SESSION_TYPE_VAR, raising=False)
 
@@ -75,8 +59,6 @@ class TestADeploymentThatHasNotSaid:
         assert session_backend() == backend
 
     def test_a_backend_this_app_does_not_serve_is_refused(self, monkeypatch, deployed):
-        """flask-session raises on a backend it does not recognize, so the alternative to refusing
-        here is the same refusal with a worse message and a stack trace."""
         monkeypatch.setenv(SESSION_TYPE_VAR, "redis")
 
         with pytest.raises(SessionStorageNotConfiguredError) as exc:
@@ -107,7 +89,6 @@ class TestInstallingIt:
         app.config["SECRET_KEY"] = "a-secret-the-signer-can-be-built-against"
 
         with warnings.catch_warnings():
-            # flask-session's own `filesystem` interface is deprecated, and said so on every run.
             warnings.simplefilter("error", DeprecationWarning)
             install_session_storage(app, ON_DISK)
 
@@ -116,10 +97,6 @@ class TestInstallingIt:
         assert (tmp_path / SESSION_FOLDER).is_dir()
 
     def test_the_cookie_only_store_installs_nothing(self, tmp_path, monkeypatch):
-        """flask-session has no `null` backend: handing it one raises `ValueError` at import, which
-        is what the deployment guide's `SESSION_TYPE=null` would have done. Flask's own session
-        interface already signs the session into the cookie, which is the whole of what a serverless
-        function can keep - so the right move is not to install a store at all."""
         monkeypatch.chdir(tmp_path)
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "a-secret-the-signer-can-be-built-against"
@@ -133,8 +110,6 @@ class TestInstallingIt:
         assert "SESSION_CACHELIB" not in app.config
 
     def test_the_cookie_only_store_touches_no_disk(self, tmp_path, monkeypatch):
-        """The failure this closes: `os.makedirs` on a read-only serverless filesystem, at import,
-        turning every request into a 500 that names nothing."""
         monkeypatch.chdir(tmp_path)
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "a-secret-the-signer-can-be-built-against"

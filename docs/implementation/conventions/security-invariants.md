@@ -50,6 +50,8 @@ The secure state is the one a forgetful operator gets; anything less secure has 
 
 The back end refuses to boot without its boot requirements, the variables its public surface rests on, all checked by [`check_public_endpoint_defenses()`](../../../back-end/app.py) and named together in one refusal, so an operator does not meet them one redeploy at a time.
 They are listed in one place, the deployment's checklist in [RELEASING.md](../../RELEASING.md#pre-deploy-required-production-environment): each variable, the module that reads it, what it is, and what an unset one would do.
+The refusal names `docs/RELEASING.md`, so an operator who meets it can find what it wants.
+Outside the hatch, a `FRONTEND_URL` that is not an https origin or a `FROM_EMAIL` that is not an address is refused with the value it holds, and Resend's shared sender is refused by name, so the operator is not sent looking for a missing variable.
 **Keep that table in step with the check**, because a deploy doc that is wrong is worse than one that is missing: it will be trusted.
 
 **The check is a check.**
@@ -85,6 +87,7 @@ The converse holds too: a value that turns on a feature and defends nothing is o
 **`ALLOW_INSECURE_LOCAL_DEV` is the only escape hatch for the boot requirements** ([`back-end/utils/deployment.py`](../../../back-end/utils/deployment.py)), and it defaults to off.
 Under it a missing value boots: a random signing key for the process's lifetime, loopback origins, sessions on disk, zero hops, no Turnstile secret, no mail key, and links to `http://127.0.0.1:5173` from `onboarding@resend.dev`; each is logged as a defense turned off.
 Those loopback origins are a pattern over every port, since each worktree's dev server takes its own, and still an origin list: an attacker's page is not served from the developer's loopback.
+A `SESSION_TYPE` that is set and is neither `null` nor `filesystem` is refused with or without the hatch, since those are the only two backends this app supports.
 `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)) or a fake connected app's document ([connected apps](../modules/connected-apps.md)).
 `DISABLE_USAGE_LIMITS` is the one local switch the hatch does not gate: it opens no way into an account, only lifts the quotas and daily caps of [usage limits](../modules/usage-limits.md) for the local stack and the E2E suite, so it is refused on a deployed host and warned of at every boot, and nothing more.
 The hatch never excuses a published secret ([ADR 0010](../../adr/0010-no-secret-has-a-fallback.md)).
@@ -95,6 +98,7 @@ A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, 
 The refusal is listed with every other problem the boot check finds, and is usually the only one a deployment carrying the hatch meets, since the hatch passes every check but the refusal of a published secret.
 A platform variable is used only to refuse, never to permit, so its absence turns nothing off; whether it is present is what `/healthz` reports as `deployed`, beside the hatch as `localDev`, and the Deploy workflow refuses a back end that does not answer `true` and `false` ([RELEASING.md](../../RELEASING.md#a-deployed-host-refuses-local-switches)).
 A test fails when the back end's source names a `DISABLE_*` or `*_FAKE` switch that is not in `LOCAL_SWITCHES`, so a new test switch cannot skip the refusal.
+It reads every string literal in the source and not only the arguments of `os.getenv`, so a switch whose name is held in a constant first is found too.
 
 **A stack under the hatch listens on `127.0.0.1` only.**
 Such a stack has fixed database credentials, mongo-express's `admin` / `admin`, no captcha and a random signing key, so it must not be on the local network: [`docker-compose.yml`](../../../docker-compose.yml) publishes every port on loopback, and so does the worktree overlay for every agent and `nm-test.sh` stack ([the treehouse runbook](../../../scripts/README-treehouse.md)).
@@ -373,6 +377,7 @@ A browser ignores it on plain HTTP, on an IP address and over a certificate it d
 The API answers JSON, a CSV export and floorplan images, never a page, so it sends no policy of its own.
 It is installed after the [error answers](an-exception-never-reaches-a-client.md), outside `configure_public_endpoint_defenses()`, because it depends on no configuration; it only adds headers, so it leaves the order of the defenses above, flask-cors's `after_request` among them, as it was.
 [`test_security_headers.py`](../../../back-end/tests/test_security_headers.py) reads all three on a JSON answer, a 401, a 404 and a preflight that CORS still answers; the Deploy workflow checks `/healthz` for all three on the staged back end before it is promoted, and on `api.conventioner.io` once it serves the new commit.
+`nosniff` keeps a browser from reading a JSON answer as something it can run, and `no-referrer` keeps an API address, which can carry a market's id, out of anything it links to.
 
 ## A mail carries a stranger's words only as words
 
@@ -388,6 +393,7 @@ The other four mails carry only the server's own values: a token, a code and the
 ## How it is enforced
 
 - One test module per requirement (`test_secret_key.py`, `test_cors.py`, `test_captcha.py`, `test_email.py`, `test_session_storage.py`, `test_proxy.py`), and `test_public_endpoint_defenses.py` for the refusal itself: it names every missing variable, `ALLOW_INSECURE_LOCAL_DEV` is the only waiver, a deployed host refuses each local switch, and the template boots.
+  `test_public_endpoint_defenses.py` asserts that the check configures nothing on the module's own `app`, since a throwaway app would pass whatever the check did to the running one.
   `test_proxy.py` asserts the type of the installed WSGI stack, never the identity of `app.wsgi_app`, a bound method handed out afresh on each access, so an identity comparison would pass whatever the install did.
 - [`test_the_remember_cookie.py`](../../../back-end/tests/test_the_remember_cookie.py) signs in through `/login` and `/login-otp`, reads both cookies' `Set-Cookie` settings and expiry, moves the server's clock past each length, sends a cookie and sessions of the shape before, and sends one request from another browser or without its User-Agent, which is refused while the browser that signed in stays signed in: in the store on disk too, with nobody reading the answer, and for a session made permanent.
 - [`test_the_request_origin_check.py`](../../../back-end/tests/test_the_request_origin_check.py) tables the decision for a production-shaped list and the loopback pattern, and sends publish-results, sign-out and a floorplan upload from another site (refused, nothing done) and from the app (done).

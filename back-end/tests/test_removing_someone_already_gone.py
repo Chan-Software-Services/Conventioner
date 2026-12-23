@@ -1,18 +1,3 @@
-"""Removing someone already removed elsewhere (T181, T167 rereview-3 note 6).
-
-Two organizers open Manage organization, or Manage market, at once; one removes a person, then the
-other confirms the same removal. The second removal finds the person already gone, and the server
-answers it with a 404 in the E38/F11 form, saying what is true now: "They are no longer in this
-organization." or "They no longer have a role on this market." It writes nothing and records
-nothing, before any write or when the write finds them gone under it. Manage organization and
-Manage market read that 404 as done, since the row the organizer wanted gone is gone.
-
-The owner, only-owner and Forbidden refusals are unchanged, and a caller who may remove no one is
-refused in one sentence, never told whether the person is still there, nor whether they are the
-market's only owner or an Admin.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -53,10 +38,6 @@ NO_LONGER_ON_THE_MARKET = {"error": "They no longer have a role on this market."
 
 
 class Markets(FakeMarketsCollection):
-    """The ``markets`` collection: one market document, its writes applied as Mongo applies them
-    (``FakeMarketsCollection``), each kept in ``writes``. ``gone_under`` names a person another
-    organizer takes the role of between this removal's read and its write."""
-
     def __init__(self, doc):
         super().__init__(doc)
         self.writes = []
@@ -157,7 +138,6 @@ class TestTheOrganization:
         assert len(organization_entries(history)) == 1, "only the first removal is recorded"
 
     def test_someone_removed_under_the_removal_is_not_found(self, organization, history):
-        # Another organizer removes them between this removal's read and its write.
         organization.before_write = lambda: organization.doc["people"].pop(MEMBER.id)
 
         response = signed_in_as(OWNER).delete(f"/organizations/{ORG_ID}/users/{MEMBER.id}")

@@ -1,16 +1,3 @@
-"""Every (allocation, event) pair, through the product (T316).
-
-Each case reaches its starting allocation through the product's own events: a pin is a placement
-by hand, a run is a real ``POST /markets/<id>/assignment`` over the solver, stale is a rule changed
-after the run, published is a real Publish results, and changed since published is a placement by
-hand after it. It then fires one event through its route and asserts the answer, taken or refused
-with which sentence, and the ``allocation`` the market read serves after it. After every taken
-write the stored ``state`` agrees with the stored rows and ``madeFrom``.
-
-"Input changes" is a change to the assignment rules (``PUT /markets/<id>/plan``): a vendor added by
-hand is seated by hand and never read by a run (``approved_solver_vendors``), so adding one changes
-nothing a run was made from.
-"""
 import copy
 from typing import NamedTuple, Optional
 
@@ -44,13 +31,11 @@ PINS_ONLY = (
     "assigns every other approved vendor, so each applicant is told whether they have a table.")
 RUN_REFUSED = PlacementsApi.RESULTS_PUBLISHED_REFUSAL
 RULES_REFUSED = MarketsApi.ASSIGNMENT_RULES_PUBLISHED
-#: Back to review's refusal, a blocker: its guard's id.
 NOT_BACK = "results_not_published"
 
 
 @pytest.fixture
 def table(world, runs, monkeypatch):
-    """A form market in Assignment with two approved vendors, Ana and Ben, and nothing allocated."""
     markets = world.install(_market(assignmentObject=stored_assignment("none")))
     world.applications.documents = [
         {**_application(), "id": "app-ana", "applicant_email": ANA},
@@ -66,12 +51,8 @@ class Answer(NamedTuple):
 
 
 class Table:
-    """The market and the routes an organizer fires at it."""
-
     def __init__(self, client, markets, run):
         self.client, self.markets, self._run = client, markets, run
-
-    # --- reading ----------------------------------------------------------------------------------
 
     def served(self):
         return self.client.get(f"/markets/{MARKET}").get_json()["market"]
@@ -88,8 +69,6 @@ class Table:
     def free_table(self):
         taken = {row["tableCode"] for row in self.rows() if row["date"] == DAY}
         return next(table for table in TABLES if table not in taken)
-
-    # --- the events -------------------------------------------------------------------------------
 
     @staticmethod
     def _answer(response):
@@ -117,7 +96,6 @@ class Table:
         return self._answer(self.client.post(f"/markets/{MARKET}/assignment"))
 
     def change_inputs(self):
-        """Change an assignment rule, which a run reads, through the plan's own save."""
         served = self.served()
         plan = copy.deepcopy(self.markets.doc["setupObject"])
         plan["assignmentOptions"] = {
@@ -133,8 +111,6 @@ class Table:
     def back_to_review(self):
         return self._answer(self.client.post(
             f"/markets/{MARKET}/transition", json={"toPhase": "applications"}))
-
-    # --- the starting allocations, reached by the product's events --------------------------------
 
     def reach(self, allocation):
         taken = Answer(200, None)
@@ -153,7 +129,6 @@ class Table:
 
 
 def assert_the_state_agrees(markets):
-    """The stored state is the one the stored rows and ``madeFrom`` give."""
     stored = markets.doc["assignmentObject"]
     model = AssignmentObject(**convert_keys_to_snake_case(
         {key: value for key, value in stored.items() if key != "madeFrom"}))
@@ -164,7 +139,6 @@ def assert_the_state_agrees(markets):
 
 TAKEN = Answer(200, None)
 
-#: (from, event) -> (the answer, the allocation after), the spec's table.
 CASES = {
     ("none", "place"): (TAKEN, "pinned"),
     ("none", "free"): (TAKEN, "none"),
@@ -217,8 +191,6 @@ CASES = {
 }
 
 ALLOCATIONS = [a.value for a in Lifecycle.Allocation]
-#: The spec's six columns; "place or swap" is both, and a swap needs two vendors seated, which
-#: nothing is in ``none``.
 EVENTS = ["place", "swap", "free", "run", "input changes", "publish", "back to review"]
 
 
@@ -251,7 +223,6 @@ def test_each_event_from_each_allocation(table, start, event):
     if answer.status == 200:
         assert_the_state_agrees(table.markets)
     if answer.status != 200 or (start, event) == ("none", "free"):
-        # Refused, or a free that freed nothing: nothing about the assignment was written.
         assert table.markets.doc["assignmentObject"] == before["assignmentObject"]
         assert table.markets.doc.get("resultsPublished") == before.get("resultsPublished")
 
@@ -293,9 +264,6 @@ def test_a_run_keeps_the_tables_assigned_by_hand(table):
     assert all(row["handPlaced"] for row in table.rows())
 
 
-# --- Going live: the three assignment invariants and the owner's conjunction --------------------
-
-#: The ``market_days`` entry invariants about the allocation; ``no_orphaned_pin`` is the plan's.
 ASSIGNMENT_INVARIANTS = {"assignment_computed", "assignment_after_review", "results_published"}
 
 
@@ -343,8 +311,6 @@ def test_publish_is_offered_exactly_when_the_owner_may_publish(table, start):
 
 
 def test_a_vendor_added_by_hand_leaves_a_run_current(table):
-    """A vendor added by hand is seated by hand, never by a run, so nothing a run was made from
-    changes: this is why the table's input change is a rule."""
     table.reach("current")
 
     response = table.client.post(f"/markets/{MARKET}/vendors", json={
