@@ -145,6 +145,7 @@ No state is stored itself, so no stored status changes its spelling:
 `ApplicationStatus` names eleven values, and five are written: `open`, `reviewer_approved`, `reviewer_rejected`, `needs_follow_up`, and `vendor_refused`, written only by `sweep_offers`, which moves every `assignment_sent` application to it and stands outside the table, since nothing enters the offers stage.
 The statuses of the old offers flow read as what it reached them from (decision 9.6 of T277's report): `unassigned`, `assigned`, `assignment_sent`, `vendor_accepted` and `vendor_refused` as the approval they carried, and `cancelled` as a person's rejection, as the table-share notice already counts it with the rejected as not taking part.
 A status no member names is refused, as reading the application would refuse it, and the table-driven test walks every member, so a status added later fails until it is placed.
+The application model requires a status (`Application` in [`datatypes.py`](../../../back-end/datatypes.py)), so no route serves an application without one: the table-driven test's old spellings leave that one out, and `test_no_status_reads_as_open` holds it on the pure function.
 `is_undecided` (open or follow-up), `is_decided` (the other four) and `is_judgeable` (open, or a rule's rejection) are read off the state, never off a list of statuses.
 Begin assignment's guard counts with `undecided_counts`, two counts filtered on the stored spellings `state_of` reads as open (a missing or empty status among them) and as a follow-up, walked off the rule, so no spelling is written twice and none passes the guard.
 Outside the owner, no back-end module names a status the review no longer writes (`under_review`, the old offers flow's, `cancelled`): the one-writer test's second check fails one, but for the offers stage's count of sent offers, which nothing enters and T277 ticket 14 removes.
@@ -260,6 +261,7 @@ Every move into open, an undo back into a follow-up, and a follow-up's hand-on m
 A follow-up a person gives, from open or as a change of verdict, keeps whatever mark it had; every other verdict, a rule's included, ends the wait.
 It marks whether or not reviewers are chosen and whoever its reviewer is: who may review is judged only by the deal holding the market, so a move landing after a change of reviewers read its pool is still marked, and that change deals it as it lets go.
 The write then asks for the deal, and a request ended between its move and that deal leaves the mark, which the next deal takes.
+No read deals, the applications list included: only a write asks for the deal.
 With no reviewers chosen nothing deals, and the marks wait for the deal a choice of reviewers makes.
 
 #### A deal holds the market
@@ -271,6 +273,7 @@ A change of reviewers waits up to about five seconds for another deal to let go,
 A move never waits: its application is marked before its write tries to hold the market, so it deals every marked application if it can hold the market, and if another deal holds it, that deal deals them, since every deal looks for marked applications after letting go.
 It looks again for as long as any wait, it can hold the market and its last round dealt or settled one, however long a burst of moves runs, and once more after a round that failed, before that round's error goes on.
 A lease nobody let go, from a deal the host ended, runs out on its own, and what it left marked is dealt by the next deal, which a reviewer's next card starts at the latest (`deal_waiting`).
+A reviewer's next card never waits for the market: while another deal holds it, the card is answered at once.
 
 #### What a deal writes
 

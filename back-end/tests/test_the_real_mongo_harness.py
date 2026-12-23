@@ -1,9 +1,3 @@
-"""The real-MongoDB suite's harness, without a server (``tests/real_mongo/harness.py``).
-
-Which server it runs on and which it refuses, before any connection; the walk that binds every
-back-end handle to a test's database; the boot's index list against ``app.py``'s boot; and the two
-ways it makes requests meet.
-"""
 import os
 import runpy
 import subprocess
@@ -82,15 +76,12 @@ class TestWhatIsRefused:
         assert "hunter22" not in refusal
 
     def test_the_primary_stack_is_the_database_modules_own(self):
-        # One parser decides what the primary stack is: the one `require_named_database` reads.
         assert db_config.uri_targets("mongodb://u:p@127.0.0.1,[::1]:27107/x?y=1") == [
             ("127.0.0.1", db_config.PRIMARY_STACK_PORT), ("::1", 27107)]
         assert db_config.uri_targets("mongodb+srv://cluster0.example.mongodb.net/") == []
 
 
 def _run_the_package(**environ):
-    """``pytest tests/real_mongo`` in a process of its own, with only ``environ`` of the suite's
-    two variables set."""
     env = {key: value for key, value in os.environ.items()
            if key not in (harness.URI_VARIABLE, harness.REQUIRED_VARIABLE)}
     env.update(environ)
@@ -101,8 +92,6 @@ def _run_the_package(**environ):
 
 
 class TestThePackageAnswersTheEnvironment:
-    """The whole package, run as a developer or CI would run it, without a server."""
-
     def test_unset_every_test_skips(self):
         run = _run_the_package()
         assert run.returncode == 0, run.stdout + run.stderr
@@ -116,7 +105,6 @@ class TestThePackageAnswersTheEnvironment:
         assert " passed" not in run.stdout and " skipped" not in run.stdout
 
     def test_a_refused_server_fails_every_test_before_any_connection(self):
-        # A client for this URI would look its name up in DNS as it is made; the refusal comes first.
         run = _run_the_package(REAL_MONGODB_URI="mongodb+srv://cluster0.nothing-here.invalid/")
         assert run.returncode == 1, run.stdout + run.stderr
         assert "a mongodb+srv:// URI names a hosted cluster" in run.stdout
@@ -136,7 +124,6 @@ class TestTheDatabaseName:
 
 @pytest.fixture
 def unreachable():
-    """A client that never connects: making handles over it does no I/O."""
     client = MongoClient("mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=100", connect=False)
     yield client
     client.close()
@@ -152,7 +139,7 @@ def _a_back_end_module(monkeypatch, name, relative_path, **attributes):
 
 
 class FakeHandle:
-    """A test's stand-in for a collection."""
+    pass
 
 
 class TestTheHandleWalk:
@@ -234,11 +221,6 @@ class TestTheHandleWalk:
 
 
 def _ensures_the_boot_calls(boot=os.path.join(BACK_END_DIR, "app.py")):
-    """Every back-end ``ensure_*`` function ``app.py``'s boot calls itself, as ``(module, function)``
-    of its definition (``app`` for one ``app.py`` defines): ``app.py`` run afresh, on the suite's
-    fakes, under a profile hook that records each call of a back-end ``ensure_*`` no other one
-    made, so one the boot reaches through a helper or defines itself is seen too, and an installed
-    package's ``ensure_*`` is not."""
     import app  # noqa: F401
 
     run_name = "app_boot_probe"
@@ -345,7 +327,6 @@ class TestRace:
         all_inside = threading.Barrier(n, timeout=10)
 
         def fn(i):
-            # Passes only when all n are inside fn at once: one at a time, the first waits alone.
             all_inside.wait()
             return threading.get_ident()
 
@@ -373,7 +354,6 @@ class TestWarm:
 
         class Collection:
             def find_one(self, query):
-                # Passes only when all n read at once: one at a time, the first waits alone.
                 all_inside.wait()
                 readers.append((threading.get_ident(), query))
 

@@ -1,9 +1,3 @@
-"""One endpoint writes one placement, and it is the only thing that may (E11/F01/S01).
-
-``assignmentObject.vendorAssignments`` decides where a vendor stands on the day, so what is
-pinned here is not only that the write works but that it derives every field it can from the
-market's own plan rather than believing the request.
-"""
 import pytest
 
 from conftest import (
@@ -54,16 +48,12 @@ def placement(**overrides) -> dict:
 
 @pytest.fixture
 def collection(monkeypatch):
-    # `assignment`, because that is the one phase the solver runs in (E10/F03/S02). Placements
-    # themselves are not phase-gated - admins edit without restriction - so the stories about
-    # them are unaffected by which phase this market sits in.
     fake = FakeMarketsCollection(
         stored_market(phase=MarketPhase.ASSIGNMENT, setupObject=SETUP_OBJECT)
     )
     monkeypatch.setattr(MarketsApi, "markets_collection", fake)
     monkeypatch.setattr(MarketWrite, "markets_collection", fake)
     monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_args, **_kwargs: True)
-    # Everyone these stories place has applied; whether they must is TestASeatGoesToAnApplicant's.
     monkeypatch.setattr(PlacementsApi, "has_applied", lambda _market_id, _address: True)
     return fake
 
@@ -73,8 +63,6 @@ def written_placements(collection) -> list:
 
 
 def already_placed(collection, *rows) -> None:
-    """Seed the stored assignment. The fake collection records writes without applying them, so
-    a test about what a write preserves has to say what was there before it."""
     collection.doc["assignmentObject"]["vendorAssignments"] = [
         {
             "email": email,
@@ -109,7 +97,6 @@ def test_a_placement_is_written(collection):
 
 
 def test_the_section_tier_and_location_come_from_the_plan_not_the_request(collection):
-    """Tier sets the price, so a request may not name one the organizer did not give that table."""
     PlacementsApi.write_placement(
         "market-123",
         placement(table_code="Garden 1", section="Hall A", tier="Gold", location="Elsewhere"),
@@ -125,7 +112,6 @@ def test_the_section_tier_and_location_come_from_the_plan_not_the_request(collec
 
 
 def test_a_second_placement_on_the_same_date_moves_the_vendor(collection):
-    """A vendor holds at most one seat per date, so placing them again moves them."""
     already_placed(collection, ("ana@example.com", "2026-08-01", "Hall A 1"))
 
     PlacementsApi.write_placement("market-123", placement(table_code="Hall A 2"), "user-1")
@@ -182,7 +168,6 @@ def test_a_placement_the_plan_cannot_hold_is_refused(collection, overrides, expe
 
 
 def test_every_seat_of_a_table_may_be_named(collection):
-    """A table holds two seats, so a placement always names a side."""
     for seat in PlacementsApi.TABLE_CHOICES:
         PlacementsApi.write_placement("market-123", placement(table_choice=seat), "user-1")
         assert written_placements(collection)[0]["tableChoice"] == seat
@@ -199,7 +184,6 @@ def test_a_market_with_no_plan_has_no_seats(monkeypatch):
 
 
 def test_a_viewer_is_refused_and_an_editor_is_not(monkeypatch):
-    """The same bar as every other market write - an EDITOR already owns the whole plan."""
     fake = FakeMarketsCollection(
         stored_market(phase=MarketPhase.ASSIGNMENT, setupObject=SETUP_OBJECT)
     )
@@ -235,12 +219,6 @@ def test_an_absent_market_is_not_found(monkeypatch):
 
 
 def test_a_solver_run_stores_what_it_produced(collection, monkeypatch):
-    """The write half of ``GET /markets/<id>/assignment``.
-
-    The browser used to store a run by PUTting the whole market back with the result it had been
-    handed. With ``assignmentObject`` server-owned that PUT stores nothing, so the run itself has
-    to persist - otherwise Assign computes an assignment and throws it away.
-    """
     from datatypes import AssignmentObject, VendorAssignmentResult
 
     produced = VendorAssignmentResult(
@@ -269,16 +247,10 @@ def test_a_solver_run_stores_what_it_produced(collection, monkeypatch):
     assert collection.last_update["$set"]["assignmentObject.assignmentDate"] == (
         "2026-07-01T00:00:00"
     )
-    # The same shape the GET returns, so a caller swapping to this one reads it the same way.
     assert result["assignmentObject"]["vendorAssignments"][0]["tableCode"] == "Hall A 1"
 
 
 def test_an_allocation_that_breaks_the_solvers_rules_is_never_stored(collection, monkeypatch):
-    """A solver defect is refused before the store, so nothing is written, recorded or charged.
-
-    The real ``assign_market`` runs, around a deliberately broken solver: after the double-seat
-    fix (T253) no real market breaks a rule, and this is about what happens when one does.
-    """
     import api.payments as PaymentsApi
     import history as History
     from assignment.assignment import MarketAssignment
@@ -319,7 +291,6 @@ def test_an_allocation_that_breaks_the_solvers_rules_is_never_stored(collection,
 
 
 def test_a_solver_run_over_nobody_is_refused_and_stores_nothing(collection, monkeypatch):
-    """A run over nobody produces a screen indistinguishable from a run that failed."""
     monkeypatch.setattr(PlacementsApi, "solver_vendors_for", lambda _market: [])
 
     result, status = PlacementsApi.run_assignment("market-123", "user-1")
@@ -372,7 +343,6 @@ def test_a_solver_run_needs_a_plan(monkeypatch):
 
 
 def test_a_solver_run_carries_the_organization_name(collection, monkeypatch):
-    """The browser replaces the market it holds with this response, and the summary card reads it."""
     collection.doc["organizationId"] = "org-1"
     monkeypatch.setattr(
         MarketsApi,
@@ -390,8 +360,6 @@ def test_a_solver_run_carries_the_organization_name(collection, monkeypatch):
 
 
 class TestASecondPinToAnOccupiedSeat:
-    """A contradiction, not a preference the solver can weigh - refused while both are visible."""
-
     def test_the_refusal_names_the_vendor_already_there(self, collection):
         already_placed(collection, ("ana@example.com", "2026-08-01", "Hall A 1"))
 
@@ -420,7 +388,6 @@ class TestASecondPinToAnOccupiedSeat:
         assert "on Saturday. Choose another seat" in str(refusal.value)
 
     def test_the_vendor_already_there_may_still_be_moved_within_their_own_seat(self, collection):
-        """Their own row is replaced, not collided with."""
         already_placed(collection, ("ana@example.com", "2026-08-01", "Hall A 1"))
 
         _result, status = PlacementsApi.write_placement(
@@ -481,8 +448,6 @@ class TestASecondPinToAnOccupiedSeat:
 
 
 class TestFreeingASeat:
-    """The operation every safe change is built on: no move displaces an occupant."""
-
     def test_a_placement_is_removed(self, collection):
         already_placed(
             collection,
@@ -498,7 +463,6 @@ class TestFreeingASeat:
         assert [row["email"] for row in written_placements(collection)] == ["ben@example.com"]
 
     def test_removing_a_seat_nobody_holds_is_not_an_error(self, collection):
-        """The caller asked for that seat to be empty, and it is."""
         result, status = PlacementsApi.remove_placement(
             "market-123", "nobody@example.com", "2026-08-01", "user-1"
         )
@@ -525,8 +489,6 @@ class TestFreeingASeat:
 
 
 class TestSwappingTwoVendors:
-    """One action, both rows, or neither (E11/F03/S01)."""
-
     def _two_seated(self, collection):
         collection.doc["assignmentObject"]["vendorAssignments"] = [
             {
@@ -555,7 +517,6 @@ class TestSwappingTwoVendors:
         assert seats["ben@example.com"] == ("Hall A 1", "Full Table", "Gold")
 
     def test_both_sides_of_a_swap_are_hand_placed(self, collection):
-        """A swap is two deliberate placements, so the solver must work around both."""
         self._two_seated(collection)
 
         PlacementsApi.swap_placements(
@@ -565,7 +526,6 @@ class TestSwappingTwoVendors:
         assert all(row["handPlaced"] for row in written_placements(collection))
 
     def test_a_vendor_holding_no_table_that_day_cannot_be_swapped(self, collection):
-        """Nothing is written, so there is no half-finished state to recover from."""
         self._two_seated(collection)
 
         with pytest.raises(PlacementsApi.PlacementError) as refusal:
@@ -614,9 +574,6 @@ class TestSwappingTwoVendors:
 
 
 class TestAssignRunsInItsPhaseAndNowhereElse:
-    """E10/F03/S02, unblocked by E11: a frozen solver strands nobody now that a placement can be
-    hand-changed from the Tables view."""
-
     def _market(self, monkeypatch, phase):
         fake = FakeMarketsCollection(stored_market(phase=phase, setupObject=SETUP_OBJECT))
         monkeypatch.setattr(MarketsApi, "markets_collection", fake)
@@ -631,10 +588,8 @@ class TestAssignRunsInItsPhaseAndNowhereElse:
         MarketPhase.APPLICATIONS,
         MarketPhase.OFFERS,
         MarketPhase.MARKET_DAYS,
-        # Not ARCHIVED: that refuses every write before the phase is asked (bug 30).
     ])
     def test_the_endpoint_refuses_outside_assignment(self, monkeypatch, phase):
-        """The endpoint is reachable directly, so a hidden button is not the rule."""
         fake = self._market(monkeypatch, phase)
 
         with pytest.raises(PlacementsApi.AssignPhaseError):
@@ -650,8 +605,6 @@ class TestAssignRunsInItsPhaseAndNowhereElse:
         assert status == 200
 
     def test_re_running_inside_assignment_is_allowed(self, monkeypatch):
-        """An organizer who changes the plan or approves a late application needs a fresh answer,
-        and there is nothing to protect yet."""
         self._market(monkeypatch, MarketPhase.ASSIGNMENT)
 
         first = PlacementsApi.run_assignment("market-123", "user-1")
@@ -669,8 +622,6 @@ class TestAssignRunsInItsPhaseAndNowhereElse:
         assert names in PlacementsApi.assign_phase_refusal(phase)
 
     @pytest.mark.parametrize("phase, untrue", [
-        # The walk (E30/F01/S02): closed applications were told to close them, and an archived
-        # market was sent to change a placement where nothing can be changed.
         (MarketPhase.APPLICATIONS, "still coming in"),
         (MarketPhase.ARCHIVED, "Assignments page"),
     ])
@@ -678,7 +629,6 @@ class TestAssignRunsInItsPhaseAndNowhereElse:
         assert untrue not in PlacementsApi.assign_phase_refusal(phase)
 
     def test_the_rule_does_not_repeat_the_guards_around_it(self):
-        """`_ALL_REVIEWED` and `_ASSIGNMENT_COMPUTED` are said once each, in guards.py."""
         import inspect
 
         source = inspect.getsource(PlacementsApi.assign_phase_refusal)
@@ -688,14 +638,11 @@ class TestAssignRunsInItsPhaseAndNowhereElse:
 
 @pytest.mark.parametrize("change", ["free", "swap"])
 def test_freeing_and_swapping_leave_what_the_run_was_made_from_alone(collection, change):
-    """A hand change is an edit to the result, never an input to it (E22/F03/S01)."""
     already_placed(
         collection,
         ("ana@example.com", "2026-08-01", "Hall A 1"),
         ("ben@example.com", "2026-08-01", "Hall A 2"),
     )
-    # A run that recorded what it was made from (T316): one stored with none, from before runs
-    # recorded it, is given the legacy marker by its first write.
     collection.doc["assignmentObject"].update(
         state="run", madeFrom={"rules": "r", "plan": "p", "applications": "a", "review": "1"})
 
@@ -711,9 +658,6 @@ def test_freeing_and_swapping_leave_what_the_run_was_made_from_alone(collection,
 
 
 class TestASeatGoesToAnApplicant:
-    """A seat goes only to someone the market has an application for (E36/F02/S01): a typed address
-    once took a seat with no name, no answers and nothing in the vendor drawer."""
-
     @pytest.fixture
     def applied(self, collection, monkeypatch):
         applicants = {"ana@example.com", "ben@example.com"}
@@ -746,12 +690,6 @@ class TestASeatGoesToAnApplicant:
 
 
 class AppliedMarketsCollection(FakeMarketsCollection):
-    """The shared markets fake, which lands a write only where its filter matches, as Mongo does.
-
-    ``between`` runs once, after the next write's request has read the market and before its write
-    reaches the collection, so a test can put a second organizer's change in that window.
-    """
-
     def __init__(self, doc):
         super().__init__(doc)
         self.between = None
@@ -764,10 +702,6 @@ class AppliedMarketsCollection(FakeMarketsCollection):
 
 
 class TestTwoChangesAtOnce:
-    """Two organizers changing the tables at the same moment: the second to write never undoes the
-    first. Each write reads the whole assignment and writes it back, so without a check the later
-    one stores the assignment as it was before the earlier one, and that change is lost."""
-
     @pytest.fixture
     def applied(self, monkeypatch):
         fake = AppliedMarketsCollection(
@@ -815,8 +749,6 @@ class TestTwoChangesAtOnce:
         assert self.seats(applied) == {"ana@example.com": "Hall A 1"}
 
     def test_a_free_refused_this_way_keeps_no_freed_line(self, applied, market_records):
-        """A free keeps the seat's line before it writes; refused, the seat is still held, so the
-        line it kept must go too, or it comes back as the line once that seat goes some other way."""
         applied.between = lambda: PlacementsApi.write_placement(
             "market-123", placement(email="ben@example.com", table_code="Garden 1"), "user-2")
 
@@ -833,8 +765,6 @@ class TestTwoChangesAtOnce:
 
     def test_a_free_refused_this_way_leaves_no_line_while_the_seat_is_held_and_others_stay(
             self, applied, market_records):
-        """The kept line goes only because the seat is still held: the free that kept it never
-        landed, and the line reads the held seat."""
         PlacementsApi.remove_placement("market-123", "ben@example.com", "2026-08-01", "user-3")
         applied.between = lambda: PlacementsApi.write_placement(
             "market-123", placement(email="cy@example.com", table_code="Garden 1"), "user-2")
@@ -848,8 +778,6 @@ class TestTwoChangesAtOnce:
     @pytest.mark.parametrize("deduct_owed", [False, True])
     def test_two_frees_of_one_seat_at_once_keep_the_line_the_free_that_landed_kept(
             self, applied, market_records, deduct_owed):
-        """Ana's seat is freed by one of them, so the line that free kept, and the $0 it set when
-        asked to remove what the seat cost, stay: a free changes neither amount by itself."""
         applied.between = lambda: PlacementsApi.remove_placement(
             "market-123", "ana@example.com", "2026-08-01", "user-2", deduct_owed=deduct_owed)
 
@@ -864,9 +792,6 @@ class TestTwoChangesAtOnce:
     @pytest.mark.parametrize("deducted_by", ["the other", "this one"])
     def test_a_free_that_landed_before_this_one_kept_its_line_gets_it_back(
             self, applied, market_records, monkeypatch, deducted_by):
-        """The other order: the free that lands does all of it before this one keeps its line, so
-        this one writes over that line, and its $0 when it asked one, and puts both back once
-        refused, as the free that landed left them."""
         import payments as Payments
 
         kept_by_both = Payments.owed_day_transition

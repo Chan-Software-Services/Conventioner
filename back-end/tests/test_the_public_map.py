@@ -1,12 +1,3 @@
-"""The public map's read and its image, for anyone (T422, ADR 0035).
-
-``GET /public/markets/<slug>/map`` answers an allowlist (D26): the market's name and dates, its
-table types, each laid-out location's sections and layout, and each seat with three of its vendor's
-answers, the ones the organizer chose, cleaned (D28) and read as the organizer reads them (D29).
-Nothing else of an application ever leaves: these tests seed every other part of one with a marker
-and look for it in the answer's text. Behind one gate (D30), a market whose map is closed answers
-byte for byte as a slug naming no market, and so does its image.
-"""
 import copy
 import json
 from types import SimpleNamespace
@@ -39,7 +30,6 @@ FORM = {"fields": [
 ON = {"enabled": True, "nameQuestion": "business_name", "websiteQuestion": "website",
       "instagramQuestion": "instagram"}
 
-#: Every part of an application the map must never send, each a marker found nowhere else.
 MARKERS = {
     "essential_full_name": "Zqfullname Marker",
     "essential_preferred_name": "Zqpreferred Marker",
@@ -82,7 +72,6 @@ def _layouts(image_id):
                    _table("t-b3", "sec-b", 3, 7000)],
         "zones": [], "sectionStyles": [], "startingCounts": [],
     }
-    # Laid out with no scale, so the map does not draw it.
     annex = {"id": "fp-annex", "locationId": ANNEX["id"], "revision": 1,
              "tables": [_table("t-r1", "sec-r", 1)]}
     return [north, south, annex]
@@ -118,8 +107,6 @@ SEATS = [
     _seat("ana@ember.test", DAY_ONE, "Aisle A 1"),
     _seat("ben@kiln.test", DAY_ONE, "Aisle A 3", "Half Table (Left)"),
     _seat("ana@ember.test", DAY_TWO, "Aisle A 2"),
-    # None of these is on the map: a table no layout has, a day that is no market date, a location
-    # whose layout is not drawn.
     _seat("ben@kiln.test", DAY_TWO, "Aisle A 9"),
     _seat("cleo@loom.test", "2099-09-09", "Aisle A 1"),
     _seat("dev@dough.test", DAY_TWO, "Annex row 1", section="Annex row", location="East Wing"),
@@ -137,7 +124,6 @@ def _application(email, answers, updates=None):
 
 @pytest.fixture
 def world(monkeypatch, applications, market_records):
-    """A market in its market days, its map on, two locations laid out, four vendors seated."""
     image_id = GridfsService.upload_image(b"\x89PNG north wing", "north.png", MARKET)
     doc = stored_market(
         MarketPhase.MARKET_DAYS, intakeMode="csv", applicationForm=copy.deepcopy(FORM),
@@ -289,7 +275,6 @@ class TestWhatItAnswers:
         ]
 
     def test_the_name_is_the_one_the_organizer_reads(self, client, world):
-        """An organizer's update of the public name ("Update info") is what the map answers."""
         seats = _map(client).get_json()["seats"]
 
         assert "Dev's Doughnuts" in [seat["name"] for seat in seats]
@@ -298,8 +283,6 @@ class TestWhatItAnswers:
     @pytest.mark.parametrize("main_first", [True, False], ids=["main-first", "waitlist-first"])
     def test_a_vendor_with_a_waitlist_application_too_is_named_by_the_main_one(
             self, client, world, applications, main_first):
-        """The unique index is the market, the address and the type, so a vendor may have a main
-        and a waitlist application; the map reads the main one's answers, whichever is read last."""
         email = "eve@glass.test"
         main = {**_application(email, {"business_name": "Eve's Glass"}), "id": "app-eve-main"}
         waitlist = {**_application(email, {}), "id": "app-eve-waitlist",
@@ -349,9 +332,6 @@ def _results_not_out(doc):
 
 
 def _a_form_markets_results_not_out(doc):
-    """A form market's vendor page opens before its results do, so the gate's own check of the
-    results is what keeps this one closed (D30): every other case is closed by the vendor page's
-    lookup too."""
     doc.update(phase=MarketPhase.ASSIGNMENT.value, intakeMode="form", resultsPublished=False,
                phaseHistory=[
                    {"phase": phase, "enteredAt": "2099-07-01T00:00:00+00:00",
@@ -360,7 +340,6 @@ def _a_form_markets_results_not_out(doc):
 
 
 def _archived(doc):
-    """An archived market that ran, whose vendor page is still open."""
     doc.update(phase=MarketPhase.ARCHIVED.value, resultsPublished=True, phaseHistory=[
         {"phase": phase, "enteredAt": "2099-07-01T00:00:00+00:00", "by": "owner@example.com"}
         for phase in ("draft", "applications", "assignment", "market_days", "archived")])
@@ -403,7 +382,6 @@ CLOSED = [_absent, _off, _results_not_out, _a_form_markets_results_not_out, _arc
 
 
 def _answer(response):
-    """The answer as a caller reads it: its status, its body and every header but its date."""
     headers = sorted((name, value) for name, value in response.headers.items() if name != "Date")
     return response.status_code, response.get_data(), headers
 
@@ -438,7 +416,6 @@ class TestTheGate:
 
 
 def _built_in(doc):
-    """The map takes its public name from the built-in business name."""
     doc["publicMap"]["nameQuestion"] = BUSINESS_NAME_KEY
 
 
@@ -448,9 +425,6 @@ def _name_of(client, table):
 
 
 class TestTheBuiltInBusinessName:
-    """A map whose public name is the built-in business name (T502, ADR 0042): open under the
-    same gate, each seat named by what the organizer reads, cleaned as any published name."""
-
     @pytest.fixture(autouse=True)
     def named_by_the_built_in(self, world, applications):
         _built_in(world.doc)
@@ -543,7 +517,6 @@ class TestTheImage:
         assert response.get_data() == _png()
         assert response.headers["Content-Type"] == "image/png"
         assert response.headers["Cache-Control"] == "public, max-age=300"
-        # Its tag would be the image's id, which this route never shows (T501).
         assert "ETag" not in response.headers
 
     @pytest.mark.parametrize("location", [SOUTH["id"], ANNEX["id"], "loc-nowhere", "fp-north"])
@@ -578,7 +551,6 @@ def _png():
 
 class TestTheRouteIsOneRead:
     def test_the_answer_is_json_of_plain_values(self, client, world):
-        """Built key by key, never a model's dump: it round-trips as JSON whole."""
         body = _map(client).get_json()
 
         assert json.loads(json.dumps(body)) == body
@@ -587,7 +559,6 @@ class TestTheRouteIsOneRead:
 class TestTheDoorIsNotOnTheMap:
     def test_a_check_in_and_a_check_out_change_nothing_it_answers(
             self, client, world, market_records):
-        """The map shows who sits where, never who came or who left (T496)."""
         before = _map(client)
         assert before.status_code == 200
         ana = {"market_id": MARKET, "vendor_email": "ana@ember.test", "date": DAY_ONE}

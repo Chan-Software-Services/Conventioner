@@ -1,13 +1,3 @@
-"""The next card deals the applications a dead deal left waiting (E38/F07, ADR 0020).
-
-An arrival that finds the market held marks its application as arriving and leaves it to the deal
-holding the market, which deals it as it lets go. A holder the host ended never lets go: its lease
-runs out, and nothing looked again until some later arrival, so the last applications before a
-quiet spell sat with no reviewer, and a chosen reviewer on "mine only" was told their share was
-empty. ``review/next`` now deals what waits before it claims, recorded under the write each
-application arrived by, never the reviewer who asked. No read deals: the applications list stays
-a pure read.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -26,14 +16,11 @@ DEAD_DEAL = "a-deal-the-host-ended"
 
 
 def _lease(world, *, seconds):
-    """The lease a deal took and never let go, running out ``seconds`` from now."""
     until = datetime.now(timezone.utc) + timedelta(seconds=seconds)
     world.markets.doc["reviewTeam"]["dealing"] = {"by": DEAD_DEAL, "until": until.isoformat()}
 
 
 def _arrive(world, name, day):
-    """An application arrives open and marked for the deal, as an applicant's save stores it and
-    deals it."""
     world.applications.documents.append(_application(
         name, day, arriving={"actor": f"{name}@vendor.test", "action": History.APPLY}))
     ReviewTeam.deal_arrivals(MarketsApi.market_from_document(world.markets.doc))
@@ -41,9 +28,6 @@ def _arrive(world, name, day):
 
 @pytest.fixture
 def stranded(world):
-    """Ana, Ben and Cat chosen over the seven open applications (the turn at 7), and every one of
-    them decided; then x and y arrive while a deal holds the market, and that deal dies: its lease
-    runs out with x and y still waiting, and nobody arrives after."""
     assert _choose([ANA, BEN, CAT]).status_code == 200
     for doc in world.applications.documents:
         if doc["status"] in ("open", "under_review"):
@@ -81,7 +65,6 @@ def _dealt_entries(world):
 
 class TestAChosenReviewersNextCard:
     def test_q24_a_deal_killed_while_holding_the_market(self, stranded):
-        # The turn stood at 7: x to Ben, y to Cat.
         assert _next(BEN) == "x"
 
         assert (_reviewer(stranded, "x"), _reviewer(stranded, "y")) == (BEN, CAT)
@@ -93,7 +76,6 @@ class TestAChosenReviewersNextCard:
     def test_the_card_says_how_many_its_deal_dealt(self, stranded):
         response = _client(BEN).post(f"/markets/{MARKET}/review/next", json={"mineOnly": True})
 
-        # x to Ben and y to Cat: the screen reads its list again to show Cat's.
         assert response.get_json()["dealt"] == 2
         again = _client(CAT).post(f"/markets/{MARKET}/review/next", json={"mineOnly": True})
         assert again.get_json()["dealt"] == 0
@@ -117,7 +99,6 @@ class TestAChosenReviewersNextCard:
 
         assert _next(BEN) is None
 
-        # Answered at once, never waiting on the market as a change of reviewers does.
         assert pauses == []
         assert _waiting(stranded) == ["app-x", "app-y"]
         assert _reviewer(stranded, "x") is None
@@ -135,8 +116,6 @@ class TestAChosenReviewersNextCard:
 
 
 class Spy:
-    """A collection that records every call made on it."""
-
     def __init__(self, inner):
         self.inner = inner
         self.calls = []

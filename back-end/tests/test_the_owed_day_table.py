@@ -1,16 +1,3 @@
-"""Every (state, event) of an owed table-day, through the routes (T335).
-
-An owed day is in one of four states: it follows its seat (no record), an Admin set its amount,
-its table was freed (with or without an Admin's amount standing), or it was freed and waived by
-the free's deduction (keeping the Admin's amount it replaced, if one stood). Each state below is
-reached the way an organizer reaches it, each event is sent as the screen sends it, and every
-cell asserts what the route answered, the vendor's Sunday line, the stored record and its mirror
-of the release before's fields, and what the market's history recorded of what Ana owes.
-
-Ana holds North Wing 1, a Gold full table at $35.00, on Saturday and Sunday; the Admin's amount
-is $10.00, set before the event, and $25.00, set by it. A seat on Sunday is at Landing 1, a Silver
-full table at $30.00; a run seats Ana on Saturday only, at Landing 2.
-"""
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import pytest
@@ -27,11 +14,8 @@ from test_changing_owed_and_paid import ADMIN, admin, holding  # noqa: E402,F401
 
 OWED = f"/markets/{MARKET}/payments/{ANA}/owed/{SUN}"
 PLACEMENTS = f"/markets/{MARKET}/placements"
-#: The history's kinds that say what a vendor owes.
 OWED_KINDS = ("owed_set", "owed_calculated", "owed_taken_back", "owed_dropped")
 
-
-# --- The states, each reached as an organizer reaches it ---------------------------------------
 
 def _an_admins_amount(client):
     assert client.put(OWED, json={"cents": 1000}).status_code == 200
@@ -77,7 +61,6 @@ STATES: Dict[str, Callable] = {
     "freed_waived(s, none)": freed_waived,
 }
 
-#: What each state stores: its kind, and the Admin's amount it holds (``before`` for a waiver).
 STORED = {
     "follows_seat": None,
     "set(a)": ("set", 1000),
@@ -87,8 +70,6 @@ STORED = {
     "freed_waived(s, none)": ("freed_waived", None),
 }
 
-
-# --- The events, each sent as the screen sends it ----------------------------------------------
 
 def seated(client, monkeypatch, market):  # noqa: F811
     return client.put(PLACEMENTS, json={
@@ -126,22 +107,16 @@ EVENTS: Dict[str, Callable] = {
 }
 
 
-# --- What each cell leaves ---------------------------------------------------------------------
-
-#: Sunday's line: (table, freed, owes, set by, owed by the free), or None for no line.
 Line = Optional[Tuple[str, bool, int, Optional[str], bool]]
 
 
 class Cell(NamedTuple):
-    #: The record after, as ``STORED`` names one, or ``"as before"`` for nothing written.
     stored: Any
     line: Line
-    #: The owed entries recorded, as (action, kind, owed before, owed after).
     recorded: List[Tuple[str, str, int, Optional[int]]] = []
 
 
 AS_BEFORE = "as before"
-#: A free of a day Ana holds no table on frees nothing, and says so.
 FREES_NOTHING = {"removed": 0}
 
 HELD = ("North Wing 1", False, 3500, None, False)
@@ -161,7 +136,6 @@ def calculated(before):
 
 
 TABLE: Dict[Tuple[str, str], Cell] = {
-    # Following its seat, on a held day.
     ("follows_seat", "seated"): Cell(AS_BEFORE, ("Landing 1", False, 3000, None, False)),
     ("follows_seat", "freed"): Cell(("freed", None), FREED_LINE),
     ("follows_seat", "freed_with_deduction"): Cell(
@@ -170,7 +144,6 @@ TABLE: Dict[Tuple[str, str], Cell] = {
     ("follows_seat", "admin_sets"): Cell(
         ("set", 2500), ("North Wing 1", False, 2500, ADMIN, False), [set_(3500)]),
     ("follows_seat", "admin_calculated"): Cell(AS_BEFORE, HELD),
-    # An Admin's amount, on a held day: a move keeps it, a run that drops the day drops it.
     ("set(a)", "seated"): Cell(AS_BEFORE, ("Landing 1", False, 1000, ADMIN, False)),
     ("set(a)", "freed"): Cell(("freed", 1000), FREED_A),
     ("set(a)", "freed_with_deduction"): Cell(
@@ -179,14 +152,12 @@ TABLE: Dict[Tuple[str, str], Cell] = {
     ("set(a)", "admin_sets"): Cell(
         ("set", 2500), ("North Wing 1", False, 2500, ADMIN, False), [set_(1000)]),
     ("set(a)", "admin_calculated"): Cell(None, HELD, [calculated(1000)]),
-    # Freed with an Admin's amount standing, on a day not held: seated again, it owes it (Q1).
     ("freed(s, a)", "seated"): Cell(("set", 1000), ("Landing 1", False, 1000, ADMIN, False)),
     ("freed(s, a)", "freed"): Cell(AS_BEFORE, FREED_A),
     ("freed(s, a)", "freed_with_deduction"): Cell(AS_BEFORE, FREED_A),
     ("freed(s, a)", "dropped_by_run"): Cell(AS_BEFORE, FREED_A),
     ("freed(s, a)", "admin_sets"): Cell(("freed", 2500), FREED_SET, [set_(1000)]),
     ("freed(s, a)", "admin_calculated"): Cell(("freed", None), FREED_LINE, [calculated(1000)]),
-    # Freed with nothing set: Free again with the deduction finishes an old free's deduction.
     ("freed(s, none)", "seated"): Cell(None, ("Landing 1", False, 3000, None, False)),
     ("freed(s, none)", "freed"): Cell(AS_BEFORE, FREED_LINE),
     ("freed(s, none)", "freed_with_deduction"): Cell(
@@ -194,7 +165,6 @@ TABLE: Dict[Tuple[str, str], Cell] = {
     ("freed(s, none)", "dropped_by_run"): Cell(AS_BEFORE, FREED_LINE),
     ("freed(s, none)", "admin_sets"): Cell(("freed", 2500), FREED_SET, [set_(3500)]),
     ("freed(s, none)", "admin_calculated"): Cell(AS_BEFORE, FREED_LINE),
-    # Freed and waived over an Admin's amount: seated again, the amount is back, and said so.
     ("freed_waived(s, b)", "seated"): Cell(
         ("set", 1000), ("Landing 1", False, 1000, ADMIN, False),
         [("assign", "owed_taken_back", 0, 1000)]),
@@ -202,11 +172,8 @@ TABLE: Dict[Tuple[str, str], Cell] = {
     ("freed_waived(s, b)", "freed_with_deduction"): Cell(AS_BEFORE, WAIVED),
     ("freed_waived(s, b)", "dropped_by_run"): Cell(AS_BEFORE, WAIVED),
     ("freed_waived(s, b)", "admin_sets"): Cell(("freed", 2500), FREED_SET, [set_(0)]),
-    # The calculated price is the freed seat's, and the Admin's amount the $0 replaced stays gone
-    # (Q2).
     ("freed_waived(s, b)", "admin_calculated"): Cell(
         ("freed", None), FREED_LINE, [calculated(0)]),
-    # Freed and waived with nothing set before: seated again, the day follows its new seat.
     ("freed_waived(s, none)", "seated"): Cell(
         None, ("Landing 1", False, 3000, None, False), [("assign", "owed_taken_back", 0, 3000)]),
     ("freed_waived(s, none)", "freed"): Cell(AS_BEFORE, WAIVED),
@@ -229,7 +196,6 @@ def sunday_record(stores) -> Optional[Dict[str, Any]]:  # noqa: F811
 
 
 def stored(doc: Optional[Dict[str, Any]]):
-    """A record as ``STORED`` names one."""
     if doc is None:
         return None
     state = Payments.owed_state_from_stored(doc["state"])
@@ -271,15 +237,12 @@ def test_each_state_takes_each_event_as_the_table_says(
     assert answer.status_code == 200, answer.get_json()
     after = sunday_record(stores)
     if expected.stored == AS_BEFORE:
-        # Taken, or refused, it wrote nothing: the record is exactly as it was read.
         assert after == before
         if event in ("freed", "freed_with_deduction") and state.startswith("freed"):
             assert answer.get_json() == FREES_NOTHING
     else:
         assert stored(after) == expected.stored
     if after is not None:
-        # The release before reads the record's legacy fields alone, so every write keeps them
-        # the mirror of its state.
         state_after = Payments.owed_state_from_stored(after["state"])
         assert {"freed": after.get("freed"), "set_by_hand": after.get("set_by_hand")} == (
             Payments.legacy_fields(state_after))
@@ -292,8 +255,6 @@ def test_each_state_takes_each_event_as_the_table_says(
 @pytest.mark.parametrize("event", ["admin_sets", "admin_calculated"])
 def test_an_admins_change_on_a_day_with_no_line_is_refused_and_writes_nothing(
         client, stores, market, monkeypatch, event):  # noqa: F811
-    """Following its seat on a day not held, the day has no line: an amount set there is one
-    nobody could see."""
     dropped_by_run(client, monkeypatch, market)
     recorded_before = owed_entries(stores)
 

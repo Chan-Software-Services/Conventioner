@@ -1,11 +1,3 @@
-"""The vendor's name, wherever the product names a vendor.
-
-The rule, from readable-journey ticket 02: **name primary, email secondary, never name instead of
-email.** Two vendors can share a name; the address is guaranteed unique and guaranteed present, it
-is what check-in matches on, and it is what ties a vendor back to their application. A vendor with
-no stored name falls back to the address and looks exactly like the product did before, which is
-what lets this ship without making any existing market look worse.
-"""
 import api.applications as ApplicationsApi
 import essential_fields as EF
 from assignment.csv_output import build_market_csv_rows
@@ -13,8 +5,6 @@ from conftest import FakeApplicationsCollection
 
 
 def _collection(docs):
-    """The shared fake, holding these applications in market-1: it applies the query and the
-    projection as Mongo does, so a read that fetches too little fails here too."""
     fake = FakeApplicationsCollection()
     fake.documents = [{"market_id": "market-1", **doc} for doc in docs]
     return fake
@@ -53,8 +43,6 @@ class TestReadingNamesOffTheApplications:
         assert names == {"nadia@ember.test": "Nadia O"}
 
     def test_the_key_is_lowercased_the_way_every_other_reader_matches(self, monkeypatch):
-        """``record_attendance`` normalizes and the importer lowercases on the way in, so a map
-        whose keys did not would miss the one vendor whose form capitalized their address."""
         names = self._names(monkeypatch, [
             {"applicant_email": "Nadia@Ember.Test", "form_data": {EF.FULL_NAME_KEY: "Nadia O"}},
         ])
@@ -62,7 +50,6 @@ class TestReadingNamesOffTheApplications:
         assert names == {"nadia@ember.test": "Nadia O"}
 
     def test_an_application_with_no_name_simply_has_no_entry(self, monkeypatch):
-        """Which is what lets every surface fall back to the address and render as it did before."""
         names = self._names(monkeypatch, [
             {"applicant_email": "legacy@ember.test", "form_data": {}},
             {"applicant_email": "blank@ember.test", "form_data": {EF.FULL_NAME_KEY: "  "}},
@@ -82,8 +69,6 @@ class TestTheAssignmentCsv:
         assert rows[0]["Email"] == "nadia@ember.test"
 
     def test_says_who_holds_a_seat_though_not_approved(self):
-        """A seat given by hand to someone the review left out is marked in the download too
-        (E36/F02/S03), and every other row is said to be approved."""
         fieldnames, rows = build_market_csv_rows(
             ASSIGNED_MARKET, {}, not_approved={"theo@thistle.test"},
         )
@@ -101,7 +86,6 @@ class TestTheAssignmentCsv:
         assert rows[0]["Email"] == "nadia@ember.test"
 
     def test_still_writes_a_file_when_nobody_has_a_name(self):
-        """The export predates names and must not start depending on them."""
         fieldnames, rows = build_market_csv_rows(ASSIGNED_MARKET)
 
         assert fieldnames[:3] == ["Name", "Full name", "Email"]
@@ -118,9 +102,6 @@ class TestTheAssignmentCsv:
 
 
 class TestTheFullNameInTheDownload:
-    """The download carries the full name (E35/F03/S02): the organizers asked for it beside the name
-    each vendor chose, which is what Name holds."""
-
     def test_both_names_in_that_order(self):
         fieldnames, rows = build_market_csv_rows(
             ASSIGNED_MARKET, {"nadia@ember.test": "Nadia O"},

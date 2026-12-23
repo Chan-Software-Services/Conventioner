@@ -1,10 +1,3 @@
-"""The organization's history (E40/F02/S01).
-
-An organization's own changes - its people, its name, ownership transferred, a market created in it,
-and (E39/F02/S01) its default rows - are recorded in the one history every market change records
-into, keyed by the organization, and read in Manage organization by its owner, admins and members.
-Deleting the organization deletes its history; the deletion trail still records the deletion.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -38,8 +31,6 @@ PEOPLE = (OWNER, ADMIN, MEMBER, NEWCOMER, OUTSIDER)
 
 
 class History_(PagedHistory):
-    """The ``history`` collection, read a page at a time and deleted by a filter."""
-
     def delete_many(self, query):
         gone = [doc for doc in self.docs if _matches(doc, query)]
         self.docs = [doc for doc in self.docs if doc not in gone]
@@ -72,9 +63,6 @@ def entries(history):
 
 
 def accepted(person, place, inviter=OWNER):
-    """``inviter`` invites ``person`` to ``place`` and ``person`` accepts, the one way into an
-    organization. The invitation is written as the invite writes it, without the invite's own
-    entry, so the history holds only the place given."""
     sent = Invitations.invite(Invitations.ORGANIZATION, ORG, person.email, place, inviter.id,
                               inviter.email, Invitations.now())
     OrganizationPeople.place_by_invitation(Invitations.addressed(sent["id"], person.email), person)
@@ -355,7 +343,6 @@ class TestTheRoute:
                 session["_fresh"] = True
             return client
 
-        # A signed-in account, as the session loads it by its address.
         accounts = {person.email: SimpleNamespace(
             **vars(person), is_active=True, is_authenticated=True, is_anonymous=False,
             get_id=lambda email=person.email: email) for person in PEOPLE}
@@ -378,34 +365,27 @@ class TestTheRoute:
         assert response.status_code == 403
 
     def test_the_organization_itself_is_its_peoples_alone(self, client):
-        """``GET /organizations/:id`` answered anyone signed in, whose id they had."""
         assert client(MEMBER).get(f"/organizations/{ORG}").status_code == 200
         assert client(OUTSIDER).get(f"/organizations/{ORG}").status_code == 403
         assert client(OWNER).get("/organizations/org-gone").status_code == 404
 
 
-#: The organization's write routes that record nothing, and why.
 NOT_RECORDED = {
     ("DELETE", "/organizations/<org_id>"):
         "deletes the history with the organization; the deletion trail records it",
 }
 
-#: The organization's write routes that record, each the change ``TestWhatIsRecorded`` makes
-#: through the function the route calls.
 RECORDED = {
     ("POST", "/organizations"): "a site admin's organization approved as it is made",
     ("PUT", "/organizations/<org_id>"): "a rename",
     ("DELETE", "/organizations/<org_id>/users/<user_id>"): "a person removed",
     ("PUT", "/organizations/<org_id>/users/<user_id>"): "a person's place changed",
     ("POST", "/organizations/<org_id>/transfer"): "ownership transferred",
-    # Sent in ``test_the_organizations_default.py`` (E39/F02/S01).
     ("PUT", "/organizations/<org_id>/default-permissions/<action_id>"): "a default row set",
     ("DELETE", "/organizations/<org_id>/default-permissions/<action_id>"): "a default row reset",
     ("DELETE", "/organizations/<org_id>/default-permissions"): "every default row reset",
-    # Sent in ``test_inviting_someone_to_an_organization.py`` (T538).
     ("POST", "/organizations/<org_id>/invitations"): "an address invited",
     ("DELETE", "/organizations/<org_id>/invitations/<invitation_id>"): "an invitation withdrawn",
-    # Sent in ``test_floorplan_template_access.py``; one of no organization records nothing.
     ("POST", "/floorplans/templates"): "a template added",
     ("PUT", "/floorplans/templates/<template_id>"): "a template changed",
     ("DELETE", "/floorplans/templates/<template_id>"): "a template removed",
@@ -415,8 +395,6 @@ RECORDED = {
 
 
 def test_every_organization_write_route_records_or_says_why_not():
-    """A write added to an organization or its templates fails here until it records, or this
-    says why not."""
     skip_without_real_dependencies()
     import app as app_module
 
@@ -433,8 +411,6 @@ def test_every_organization_write_route_records_or_says_why_not():
 
 class TestAMarketDeleted:
     def test_deleting_a_market_is_recorded_in_its_organization_once(self, org, history, monkeypatch):
-        """A deletion cut before the market goes is sent again, and records that it went once:
-        the entry is written under the deletion's trail id."""
         markets = FakeMarketsCollection(stored_market(id="m-9", name="Winter Fair", organizationId=ORG))
         monkeypatch.setattr(MarketsApi, "markets_collection", markets)
         monkeypatch.setattr(MarketsApi.Actions, "refusal", lambda *_a: None)

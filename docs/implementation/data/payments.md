@@ -103,6 +103,7 @@ A freed line says where its number came from: the seat, and that it was freed an
 Every write also stores the record's `freed` and `set_by_hand` as the release before T335 writes them (`legacy_fields(state)`), so a rollback past it reads every line as this release does: `set(a)` is `set_by_hand` `a`; `freed(s, a)` is `freed` (the seat's fields, and who freed it and when) with `set_by_hand` `a` where one stands; `waived(s, b)` is `freed` with `set_by_hand` `{cents: 0, by, at, by_free: true}`, the free's, and `replaced: b` where `b` stood.
 A rolled-back release writes only those fields, so `state_of` trusts the stored `state` only while they equal `legacy_fields(state)`: on the roll-forward, a record that release wrote is read from what it wrote, and its next write, or the migration run again, stores its state again.
 `derive_from_legacy` is `legacy_fields` read backwards, the two inverses over every state; a free's $0 with no freed seat (a free of the release before that stopped on a held day) reads as the Admin's amount it replaced, or as following the seat.
+The release before T335 cleared the fields of a day it seated again and kept the record, which reads as following the seat, so a write that leaves the day following the seat deletes it.
 Dropping the mirror is a later task's, once a release with this code has run.
 
 ### The one writer

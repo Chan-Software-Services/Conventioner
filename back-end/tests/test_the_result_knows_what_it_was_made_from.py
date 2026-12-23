@@ -1,14 +1,3 @@
-"""The result knows what it was made from (E22/F03/S01).
-
-Editing the rules, the plan or the approved applications never changes a stored assignment - only
-running it again does. So each run records a fingerprint of each of the three things the solver
-read, and the market says which of them has changed since. Hand placements are not an input: they
-are edits to the result, so they never make it out of date.
-
-A fourth group, ``review`` (T207, ADR 0021), is how many times the market has entered the review
-stage: Back to review makes the stored run out of date until the next one, whether or not a verdict
-changed.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, stored_market
@@ -63,17 +52,15 @@ def entries(*phases):
     return [PhaseEntry(phase=phase, entered_at="2026-01-01T00:00:00Z") for phase in phases]
 
 
-#: A market that entered the review stage once and then Assignment, as a run in Assignment reads it.
 ONCE = ("draft", "applications", "assignment")
+APPLICATIONS_FINGERPRINT_COMPUTED_BEFORE_E27 = (
+    "fe3cddcf1025e300d75e0147bf2c4d3412d04d3388c1187b8e417b83a07b093e")
 
 
 def prints(setup=None, vendors=None, history=ONCE):
     return MadeFrom.fingerprint(
         setup or plan(), vendors if vendors is not None else [vendor()], entries(*history)
     )
-
-
-# --- The fingerprint: one per group, and only its own group moves ---------------------------
 
 
 def test_the_same_inputs_are_the_same_fingerprint():
@@ -119,11 +106,8 @@ def test_a_change_to_the_approved_applications_moves_only_that_group(vendors):
 @pytest.mark.parametrize(
     "history",
     [
-        # Back to review, then Begin assignment again.
         ("draft", "applications", "assignment", "applications", "assignment"),
-        # Back to review, still in the stage.
         ("draft", "applications", "assignment", "applications"),
-        # Reopened for editing before assignment, then into the stage again.
         ("draft", "applications", "draft", "applications", "assignment"),
     ],
 )
@@ -135,13 +119,10 @@ def test_entering_the_review_again_moves_only_the_review_group(history):
 @pytest.mark.parametrize(
     "history",
     [
-        # Moves that never enter the stage again.
         ("draft", "applications", "assignment", "market_days"),
         ("draft", "applications", "assignment", "offers", "market_days", "archived"),
-        # An old stage name is the stage, and walking through the old stage's phases is one entry.
         ("draft", "applications_open", "applications_closed", "review", "assignment"),
         ("draft", "review", "assignment"),
-        # A record begun partway through: its first entry is the phase the market was already in.
         ("applications", "assignment"),
     ],
 )
@@ -155,20 +136,14 @@ def test_a_record_begun_in_assignment_has_not_entered_the_review():
 
 
 def test_the_order_things_arrive_in_is_not_a_change():
-    """Dates are a set of days and vendors a set of people; neither is changed by being re-read."""
     reordered_dates = plan(marketDates=[{"date": "2026-08-02"}, {"date": "2026-08-01"}])
     assert prints(setup=reordered_dates) == prints()
     two = [vendor(), vendor("app-2")]
     assert prints(vendors=two) == prints(vendors=list(reversed(two)))
 
 
-# --- What the market says ---------------------------------------------------------------------
-
-
 @pytest.fixture
 def market_with(monkeypatch):
-    """A market in `assignment` with a stored assignment, and the approved vendors it now has."""
-
     def build(made_from, setup=PLAN, vendors=None, history=ONCE):
         doc = stored_market(
             phase=MarketPhase.ASSIGNMENT,
@@ -233,7 +208,6 @@ def test_a_run_after_the_review_reopened_is_up_to_date(market_with):
 
 
 def test_a_run_recorded_without_the_review_is_not_out_of_date_by_it(market_with):
-    """Runs before the group existed record three groups; the review is not known to have moved."""
     before_the_group = {group: value for group, value in prints().items() if group != "review"}
     market = market_with(before_the_group, history=ONCE + ("applications", "assignment"))
     assert MadeFrom.changed_since_run(market) == []
@@ -241,7 +215,6 @@ def test_a_run_recorded_without_the_review_is_not_out_of_date_by_it(market_with)
 
 
 def test_whether_the_review_reopened_reads_no_application(market_with, monkeypatch):
-    """The go-live guard asks it, so it reads the phase record and the run's record of it only."""
     market = market_with(prints(), history=ONCE + ("applications", "assignment"))
 
     def refuse(*_args):
@@ -252,11 +225,7 @@ def test_whether_the_review_reopened_reads_no_application(market_with, monkeypat
 
 
 def test_an_assignment_from_before_fingerprints_is_not_known_to_be_out_of_date(market_with):
-    """A notice on every existing market would teach organizers to ignore it."""
     assert MadeFrom.changed_since_run(market_with(None, setup={**PLAN, "priority": []})) == []
-
-
-# --- The run records it -----------------------------------------------------------------------
 
 
 def test_a_run_records_what_it_was_made_from(monkeypatch):
@@ -311,14 +280,7 @@ def test_a_hand_placement_leaves_what_the_run_was_made_from_alone(monkeypatch):
 
 
 def test_a_run_made_before_extra_share_addresses_existed_still_matches():
-    """E27 gave the solver's input the further addresses a table-share answer names. A vendor who
-    named none fingerprints exactly as before, or every stored assignment would read as out of date.
-
-    The literal is what the build before E27 computed for this vendor.
-    """
-    assert prints()["applications"] == (
-        "fe3cddcf1025e300d75e0147bf2c4d3412d04d3388c1187b8e417b83a07b093e"
-    )
+    assert prints()["applications"] == APPLICATIONS_FINGERPRINT_COMPUTED_BEFORE_E27
 
 
 def test_further_share_addresses_are_part_of_what_a_run_was_made_from():

@@ -212,7 +212,7 @@ Only wrong tries pile up, so an organizer who signs in all day is never held bac
 **Past the caller's or the pair's limit `/login` and `/login-otp` answer 429** with `SIGN_IN_TOO_MANY`, "Too many sign-in attempts. Try again in {wait}, or reset your password.", under `message` on `/login` and `msg` on `/login-otp`, and the seconds left of the window in `Retry-After`.
 `{wait}` is those seconds in whole minutes, rounded up (`wait_in_words`).
 The password form puts "Forgot password?" beside it, as it does beside `SIGN_IN_DOES_NOT_MATCH` (`refusedSignIn` in `front-end/src/utils/signInNotice.ts`); the code form shows it alone.
-Only a caller's own tries at an address meet it, so no one else's wrong tries refuse an organizer's right password or code.
+Only the caller's own tries, at that address or over every address, meet it, so another caller's wrong tries never answer an organizer's right password or code with it.
 
 **Past the address's own count a try asks the human check** (action `sign-in`) rather than refusing: with no token, or one that does not pass, `/login` and `/login-otp` answer 403 "Confirm you're a person, then try again." with `captcha: required`, under `message` and `msg`, the same for every address, and the try is taken back from the pair and the address; with a passing token the try goes on to the password or the code.
 Only many callers together reach it, and a person passes the check, so the organizer still signs in ([ADR 0046](../../adr/0046-a-sign-in-limit-never-shuts-out-the-person-it-protects.md)).

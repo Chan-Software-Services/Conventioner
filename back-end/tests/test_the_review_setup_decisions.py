@@ -1,12 +1,3 @@
-"""What a reviewer reads first, and the automatic rejections, are each decided, "none" included
-(T206, T191/F15).
-
-An empty list and an absent one both mean "nothing is marked", and every stored market has one or
-the other, so neither can say an organizer chose nothing. Each decision is a flag of its own beside
-its list - ``nothingLeadsTheCard`` beside ``reviewHighlights``, ``noAutomaticRejections`` beside
-``rejectionRules`` - written only by that list's own write, true only while the list holds nothing,
-and recorded in the market's history with the list.
-"""
 import pytest
 
 import api.markets as MarketsApi
@@ -122,8 +113,6 @@ class TestNoAutomaticRejections:
 
     @pytest.mark.parametrize("answers", [["No"], []])
     def test_it_is_refused_beside_a_rule(self, client, world, answers):
-        # A rule with no answer yet rejects nothing, but it is a rule the organizer is building,
-        # which "none" would silently discard.
         _draft(world)
 
         response = _rules(client, {
