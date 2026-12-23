@@ -19,7 +19,7 @@ describes:
 
 An organizer who may give a role on a market, or a place in an organization, invites an address to it, and only accepting it gives the role or the place ([a person accepts before they join](../rules/a-person-accepts-before-they-join.md)); on a market that is Manage market's "Invite someone", which lists what waits under "Invited" until it is accepted or withdrawn ([L3](ending-and-managing-a-market.md#l3-manage-who-has-access)), through the same [`invitations.ts`](../../../front-end/src/utils/invitations.ts).
 The Invitations page ([`InvitationsView.vue`](../../../front-end/src/views/InvitationsView.vue)) lists every invitation waiting for the signed-in address, newest first, each a row ([`InvitationRow.vue`](../../../front-end/src/components/InvitationRow.vue)) answered in place; its words are [`invitations.ts`](../../../front-end/src/utils/invitations.ts)'s.
-The page, the Markets list, Manage market and Manage organization all send and read invitations through that one module, so a screen's test mocks one import.
+The page, the Markets list, Manage market and Manage organization all reach invitations through that one module, so a screen's test mocks one import.
 The routes it reads and answers through are [the invitations module](../../implementation/modules/invitations.md#answering-an-invitation)'s.
 Only invitations to the signed-in address are listed, so a forwarded email lets nobody else answer one.
 The page fits a phone, as the Markets list does: nothing scrolls sideways, and each button is a 44px target ([the design language](../../design-system.md#layout)).
