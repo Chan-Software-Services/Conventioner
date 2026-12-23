@@ -215,6 +215,28 @@ describe('where the copy rules apply', () => {
       ),
     ).toEqual([]);
   });
+
+  it('passes a tell with a reasoned disable above its line in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          '<!-- eslint-disable-next-line smells/no-copy-tell -- the quoted vendor wrote this -->\n<p>Saving...</p>',
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('passes a tell between a reasoned disable and its enable in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          '<!-- eslint-disable smells/no-copy-tell -- the quoted vendor wrote this -->\n<p\n  class="quote"\n>\n  Saving...\n</p>\n<!-- eslint-enable smells/no-copy-tell -->',
+        ),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('the decorative icon and the eyebrow class', () => {
@@ -229,7 +251,7 @@ describe('the decorative icon and the eyebrow class', () => {
   ])('refuses %s', async (line) => {
     const found = await refusals('src/views/Page.vue', view('<p>Fine</p>', line));
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatch(/No sparkle, magic or wand icon/);
+    expect(found[0]).toMatch(/No sparkle, magic, wand or AI icon/);
   });
 
   it('refuses a dynamic import of one', async () => {
@@ -238,7 +260,7 @@ describe('the decorative icon and the eyebrow class', () => {
       "export const icon = () => import('@/components/icons/IconSparkle.vue');\n",
     );
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatch(/No sparkle, magic or wand icon/);
+    expect(found[0]).toMatch(/No sparkle, magic, wand or AI icon/);
   });
 
   it('refuses a file named for such an icon', async () => {
@@ -319,6 +341,28 @@ describe('Title Case that is not a proper name', () => {
       await refusals(
         'src/utils/label.ts',
         "// eslint-disable-next-line smells/sentence-case -- the vendor's own product name\nexport const label = 'Save Form';\n",
+      ),
+    ).toEqual([]);
+  });
+
+  it('passes a run with a reasoned disable above its line in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          "<!-- eslint-disable-next-line smells/sentence-case -- the vendor's own product name -->\n<h2>Tier Setup</h2>",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('passes a run between a reasoned disable and its enable in a template', async () => {
+    expect(
+      await refusals(
+        'src/views/Page.vue',
+        view(
+          '<!-- eslint-disable smells/sentence-case -- the vendor\'s own product name -->\n<h2\n  class="name"\n>\n  Tier Setup\n</h2>\n<!-- eslint-enable smells/sentence-case -->',
+        ),
       ),
     ).toEqual([]);
   });

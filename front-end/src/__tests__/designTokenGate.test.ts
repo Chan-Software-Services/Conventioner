@@ -29,7 +29,7 @@ describe('a colour is a token', () => {
     'background: none',
     'background: transparent',
     'background: currentColor',
-    'background: linear-gradient(to bottom, var(--scroll-box-shade), transparent)',
+    'background: linear-gradient(to bottom, var(--edge-shade), transparent)',
     'background-image: linear-gradient(to left, var(--mm-green), var(--mm-blue))',
     'background-color: color-mix(in srgb, var(--mm-text-muted-on-dark) 20%, transparent)',
     'border: 1px solid var(--mm-border)',
@@ -37,7 +37,7 @@ describe('a colour is a token', () => {
     'border: 2px dashed var(--mm-border)',
     'border: 0',
     'border: none',
-    'border-left: 3px solid transparent',
+    'border-left: 1px solid transparent',
     'border-bottom: 1px solid color-mix(in srgb, currentColor 60%, transparent)',
     'border-color: var(--mm-border) var(--mm-green)',
     'border-top-color: var(--mm-red)',
@@ -55,7 +55,7 @@ describe('a colour is a token', () => {
     'background: inherit',
     'color: var(--mm-black) !important',
   ])('allows %s', async (declaration) => {
-    expect(await ruleFindings(declaration, ALLOWED_LIST)).toEqual([]);
+    expect(await refusals(declaration)).toEqual([]);
   });
 
   it.each([
