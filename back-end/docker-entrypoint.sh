@@ -7,8 +7,8 @@ uid_map="${UID_MAP_FILE:-/proc/self/uid_map}"
 owner="$(stat -c %u "$app_dir")"
 group="$(stat -c %g "$app_dir")"
 
-machine_uid_of_root="$(awk '$1 == 0 { print $2 }' "$uid_map" 2>/dev/null || true)"
-if [ "$owner" = 0 ] && [ "${machine_uid_of_root:-0}" = 0 ]; then
+ordinary_user_behind_root="$(awk '$1 == 0 && $2 ~ /^[0-9]+$/ && $2 > 0 { print $2 }' "$uid_map" 2>/dev/null || true)"
+if [ "$owner" = 0 ] && [ -z "$ordinary_user_behind_root" ]; then
     owner="$(id -u appuser)"
     group="$(id -g appuser)"
 fi

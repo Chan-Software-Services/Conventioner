@@ -106,6 +106,16 @@ user of the machine, as under rootless Docker.
 Otherwise, and with no folder mounted, they run as the image's `appuser`.
 A `docker compose exec` runs as root in either service, so `docker-compose.yml` keeps the back end's
 Python cache in the container's `/tmp` (`PYTHONPYCACHEPREFIX`), out of the checkout.
+On ordinary Docker, any other new file such a command makes under `/app` belongs to root, for example one an npm command makes in the front end.
+To have it belong to the checkout's owner, run the command as that owner, from their own shell.
+This opens a shell that way in the front end; name `backend` for the back end, or put your own command in place of `sh`:
+
+```bash
+docker compose exec -u "$(id -u):$(id -g)" -e HOME=/tmp frontend sh
+```
+
+`HOME=/tmp` gives the command a home folder it can write to, which npm needs.
+Under rootless Docker, leave `-u` out: the container's root is already your own user.
 
 **One exception, and only for a clone you already had.**
 If the back end crash-loops saying the market-document migration has not been applied, your MongoDB
