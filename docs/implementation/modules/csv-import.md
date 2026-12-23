@@ -95,7 +95,7 @@ An unmapped required target imports nothing, and neither does an unsettled value
 A file that would bring the market past 2,000 applications is refused whole, 400, before the mapping is saved or any row written: the addresses it would add are the new distinct ones among its rows that are not refused, and a re-import's applicants already held do not count.
 A market that fills while the rows are written skips each later new row with the market's own sentence, and the rows already written stay.
 A text answer past 10,000 characters is a row's reason, so the row is skipped with its sentence like any other ([usage limits](usage-limits.md)).
-Every refusal is decided before anything is written: creating first and validating after left an empty application behind for every row the preview had promised to skip (bug 5), which the form lock counted and the all-reviewed guard waited on.
+Every row the preview promises to skip is decided before anything is written: creating first and validating after left an empty application behind for each of them (bug 5), which the form lock counted and the all-reviewed guard waited on.
 
 **One row per applicant.**
 A Google Form keeps every submission, so a vendor who applied twice is two rows; they are one application, judged on the latest row and dated by the first (`_latest_rows`), and the earlier rows are reported as repeats (bug 34).
