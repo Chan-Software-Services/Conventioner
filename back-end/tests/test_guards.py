@@ -1,4 +1,3 @@
-"""Unit tests for the guard registry and phase transition evaluation (PR 2)."""
 import ast
 import os
 import pathlib
@@ -39,7 +38,6 @@ from guards import (
 
 
 def _make_market(**overrides):
-    """Build a minimal valid Market for guard testing."""
     kwargs = {
         "name": "Test Market",
         "creation_date": "2025-01-01",
@@ -52,7 +50,6 @@ def _make_market(**overrides):
 
 
 def _setup(dates=(), tiers=(), sections=()):
-    """A market plan offering exactly what is named, and nothing else."""
     return SetupObject(
         priority=[],
         market_dates=[MarketDateObject(date=d) for d in dates],
@@ -85,7 +82,6 @@ class TestPreconditionResult:
         assert r.resolution_action == "change-setup"
 
     def test_a_link_carries_the_words_for_it(self):
-        """The rail draws the fix as its main button (E32/F01/S02), so a link needs a name."""
         with pytest.raises(ValueError, match="resolution_label"):
             PreconditionResult(
                 id="test", passed=False, message="No.", resolution_link="setup",
@@ -97,8 +93,6 @@ class TestPreconditionResult:
             PreconditionResult(id="test", passed=False, message="No.", resolution_label="Fix it")
 
     def test_a_link_names_the_action_it_takes(self):
-        """The rail offers a remedy only to someone the table lets take it (T142), so a link says
-        which row of the table that is."""
         with pytest.raises(ValueError, match="resolution_action"):
             PreconditionResult(
                 id="test", passed=False, message="No.", resolution_link="setup",
@@ -121,14 +115,6 @@ class TestPreconditionResult:
 
 
 class TestFormHasFieldsGuard:
-    """The guard asks whether the form asks the applicant anything at all.
-
-    Custom fields are one way to ask; the essential questions are the other, and they are
-    deliberately not members of ``ApplicationForm.fields`` -- they are purpose-built components
-    whose offering comes from the market plan. A form that asks every question the solver reads
-    and no custom ones is a complete form, and used to be judged empty.
-    """
-
     def test_passes_when_form_has_a_custom_field(self):
         market = _make_market(
             application_form=ApplicationForm(
@@ -179,7 +165,6 @@ class TestFormHasFieldsGuard:
         assert result.passed is True
 
     def test_one_section_alone_is_not_a_question(self):
-        """Ranking a list of one has exactly one order, so it is not asked (``asks_ranking``)."""
         market = _make_market(
             application_form=ApplicationForm(fields=[]),
             setup_object=_setup(sections=["North"]),
@@ -193,11 +178,6 @@ class TestFormHasFieldsGuard:
         assert result.passed is False
 
     def test_offers_no_link_because_its_two_remedies_sit_in_two_tabs(self):
-        """Add dates to the plan is Market Setup; add a custom field is Application Form.
-
-        A link can only name one of the two, which would quietly recommend it over the other. The
-        message names both instead (E14/F01/S03).
-        """
         market = _make_market(application_form=None, setup_object=None)
         result = FormHasFieldsGuard().evaluate(market, None)
         assert result.resolution_link is None
@@ -209,17 +189,11 @@ class TestFormHasFieldsGuard:
         assert result.passed is False
 
     def test_the_blocker_does_not_name_a_custom_field_as_the_only_remedy(self):
-        """The old message said "add at least one field", which was the workaround, not the fix.
-
-        An organizer whose form asks nothing usually has an unconfigured market plan, and adding
-        a custom field they do not want was the only way the old guard could be satisfied.
-        """
         market = _make_market(application_form=None, setup_object=None)
         message = FormHasFieldsGuard().evaluate(market, None).message.lower()
         assert "date" in message
 
     def test_a_frozen_offering_is_what_counts_once_it_exists(self):
-        """The market plan stops speaking for the form the moment an applicant has saved one."""
         market = _make_market(
             application_form=ApplicationForm(
                 fields=[],
@@ -232,13 +206,6 @@ class TestFormHasFieldsGuard:
 
 
 class TestReviewHighlightsDecidedGuard:
-    """A draft enters Review only once its organizer has decided what a reviewer reads first (T206).
-
-    Decided is a mark on an answer the market asks, or "Nothing leads the card" chosen. An empty
-    list is nobody having asked, and a mark on a question the form no longer asks leads the card
-    with nothing.
-    """
-
     @staticmethod
     def _market(highlights=None, nothing_leads=False, fields=("stall",), dates=()):
         return _make_market(
@@ -273,7 +240,6 @@ class TestReviewHighlightsDecidedGuard:
         assert result.passed is True
 
     def test_a_mark_on_an_essential_question_the_plan_does_not_ask_is_no_decision(self):
-        """No dates, so nobody is asked which dates they can do."""
         assert self._verdict(highlights=["essential_available_dates"]).passed is False
 
     def test_marks_on_questions_the_form_no_longer_asks_are_no_decision(self):
@@ -295,8 +261,6 @@ class TestReviewHighlightsDecidedGuard:
         assert ids.index("review_highlights_decided") < ids.index("responses_imported")
 
     def test_it_is_no_entry_invariant_so_no_other_way_into_review_meets_it(self):
-        """T207 adds a way back into Review from Assignment, for markets that left draft before
-        this guard existed."""
         assert "review_highlights_decided" not in {
             guard.id for invariants in PHASE_ENTRY_INVARIANTS.values() for guard in invariants
         }
@@ -328,13 +292,6 @@ class TestReviewHighlightsDecidedGuard:
 
 
 class TestRejectionRulesDecidedGuard:
-    """A draft enters Review only once its organizer has decided the automatic rejections (T206).
-
-    Decided is a rule that names an answer, as the rules stand against the current form, or "No
-    automatic rejections" chosen. No rules is nobody having asked, a rule with no answer ticked
-    rejects nothing, and a rule on a question the form no longer asks judges nothing.
-    """
-
     @staticmethod
     def _market(rules=None, no_rejections=False, fields=("stall",)):
         return _make_market(
@@ -366,7 +323,6 @@ class TestRejectionRulesDecidedGuard:
         assert self._verdict(rules=[{"key": "stall", "answers": ["No"]}]).passed is True
 
     def test_a_rule_with_no_answer_ticked_is_no_decision(self):
-        """The organizer picked the question and stopped: it rejects nothing."""
         assert self._verdict(rules=[{"key": "stall", "answers": []}]).passed is False
 
     def test_a_rule_on_a_question_the_form_no_longer_asks_is_no_decision(self):
@@ -430,7 +386,6 @@ class TestRejectionRulesDecidedGuard:
 
 class TestEvaluateTransition:
     def test_returns_blockers_when_guard_fails(self):
-        # No plan and no form: the form asks nothing, and the setup is incomplete (E31/F01/S01).
         market = _make_market(phase=MarketPhase.DRAFT, application_form=None)
         blockers = evaluate_transition(market, "applications", None)
         assert "form_has_fields" in [b.id for b in blockers]
@@ -455,7 +410,6 @@ class TestEvaluateTransition:
         assert blockers == []
 
     def test_a_guard_the_caller_satisfies_itself_is_left_out(self):
-        """A Google Form market's first import judges the move before writing what it waits on."""
         market = _make_market(
             phase=MarketPhase.DRAFT,
             setup_object=complete_setup(),
@@ -480,7 +434,6 @@ class TestEvaluateTransition:
 
 class TestValidTransitions:
     def test_the_stage_is_entered_from_draft_and_left_for_assignment(self):
-        """One stage where applications arrive and are reviewed (E38/F04/S01)."""
         assert ("draft", "applications") in VALID_TRANSITIONS
         assert ("applications", "draft") in VALID_TRANSITIONS
         assert ("applications", "assignment") in VALID_TRANSITIONS
@@ -494,20 +447,11 @@ class TestValidTransitions:
         assert ("market_days", "archived") in VALID_TRANSITIONS
 
     def test_only_the_stage_may_return_to_draft(self):
-        """The reverse edge exists now (E03/F04), and only from the phase right after draft.
-
-        This used to assert no edge returned to draft at all. That made the application form
-        unfixable: it is editable only in draft, importing is permitted only once applications are
-        open, so every custom field had to be anticipated before the organizer had seen their own
-        columns. The edge is guarded on no application existing, which is what keeps D9 intact -
-        see tests/test_returning_to_draft.py.
-        """
         into_draft = {frm for frm, to in VALID_TRANSITIONS if to == "draft"}
 
         assert into_draft == {"applications"}
 
     def test_the_stage_is_entered_from_draft_and_back_from_assignment(self):
-        """Back to review (T207): the one way back past the stage, and none from later on."""
         into_the_stage = {frm for frm, to in VALID_TRANSITIONS if to == "applications"}
 
         assert into_the_stage == {"draft", "assignment"}
@@ -533,7 +477,6 @@ class TestTransitionGuards:
         assert ("applications", "archived") not in TRANSITION_GUARDS
 
     def test_every_edge_into_the_stage_is_guarded(self):
-        """The form invariant belongs to the target phase, so no edge may skip it."""
         inbound = [t for t in VALID_TRANSITIONS if t[1] == "applications"]
         assert inbound
         for transition in inbound:
@@ -544,8 +487,6 @@ class TestTransitionGuards:
 
 
 class TestRegistrySelfCheck:
-    """The registry has to catch every way a one-file edit can silently drop a guard."""
-
     BOTH_INBOUND_EDGES = {
         ("draft", "applications"),
         ("assignment", "applications"),
@@ -566,7 +507,6 @@ class TestRegistrySelfCheck:
         guards._validate_registry()
 
     def test_guard_on_a_nonexistent_edge_is_rejected(self, monkeypatch):
-        """A typo'd key would otherwise park the guard on an edge nobody can take."""
         with pytest.raises(RuntimeError, match="not in VALID_TRANSITIONS"):
             self._validate(
                 monkeypatch,
@@ -575,7 +515,6 @@ class TestRegistrySelfCheck:
             )
 
     def test_inbound_edge_missing_an_entry_invariant_is_rejected(self, monkeypatch):
-        """This is the reopen-edge hole: one route into a phase skipping its precondition."""
         with pytest.raises(RuntimeError, match="does not enforce the entry invariants"):
             self._validate(
                 monkeypatch,
@@ -594,8 +533,6 @@ class TestRegistrySelfCheck:
         )
 
     def test_invariant_declared_for_a_misspelled_phase_is_rejected(self, monkeypatch):
-        """The lookup is by phase string, so a typo there drops the invariant as quietly as a
-        typo'd edge does: every inbound edge passes a floor of nothing."""
         with pytest.raises(RuntimeError, match="no transition enters"):
             self._validate(
                 monkeypatch,
@@ -617,11 +554,6 @@ class TestRegistrySelfCheck:
             )
 
     def test_edge_specific_guard_beyond_the_invariant_is_allowed(self, monkeypatch):
-        """Entry invariants are a floor, not a ceiling: a route may demand more of its own.
-
-        A rule about one route into a phase is meaningless on another, so the check must not
-        insist both edges carry an identical guard list.
-        """
         class _ReopenOnlyGuard:
             id = "assignments_not_published"
             description = "Assignments have not been published"
@@ -649,9 +581,6 @@ class TestGuardDesignProperties:
         assert len(guard.description) > 0
 
     def test_adding_guard_is_only_a_dict_entry(self):
-        # The five parts of a complete setup (E31/F01/S01, E43/F01/S02, T257), the form, what a
-        # reviewer reads first and the automatic rejections (T206), and a Google Form market's
-        # import (E38/F04/S01): nine list entries.
         guards = TRANSITION_GUARDS[("draft", "applications")]
         assert len(guards) == 9
 
@@ -688,7 +617,6 @@ class TestAllApplicationsReviewedGuard:
         self._patch(monkeypatch, total=3, unreviewed=1)
         result = AllApplicationsReviewedGuard().evaluate(self._market(), None)
         assert result.passed is False
-        # The patch counts every status alike, so the follow-ups are named beside the open ones.
         assert result.message.startswith(
             "1 application is still open and 1 application needs a follow-up. "
         )
@@ -705,12 +633,10 @@ class TestAllApplicationsReviewedGuard:
         result = AllApplicationsReviewedGuard().evaluate(self._market(), None)
         assert result.passed is False
 
-    #: Its message for one open application, word for word as before the owner counted it.
     ONE_OPEN = ("1 application is still open. Every application must be approved or rejected "
                 "before the market can enter Assignment.")
 
     def _stored(self, applications, *statuses):
-        """The market's applications as stored, one per status, a missing status by ``None``."""
         market = self._market()
         applications.documents = [
             {"id": f"app-{index}", "market_id": market.id, "applicant_email": f"v{index}@x.test",
@@ -726,8 +652,6 @@ class TestAllApplicationsReviewedGuard:
         assert (result.passed, result.message) == (False, self.ONE_OPEN)
 
     def test_counts_one_stored_with_no_status_as_open(self, applications):
-        """Stored with no status, it is open, as every reader reads it; the guard used to count
-        only ``open`` and ``under_review``, so it let Begin assignment through."""
         market = self._stored(applications, None, "reviewer_rejected")
 
         result = AllApplicationsReviewedGuard().evaluate(market, None)
@@ -799,9 +723,6 @@ class TestNoApprovedApplicationsGuard:
 
 
 class TestAssignmentEntryInvariants:
-    """Every edge into assignment (currently only applications -> assignment) must carry the
-    reviewed-every-application guard, and the no-guaranteed-rejections one (E12/F03/S02)."""
-
     def test_the_stage_to_assignment_is_guarded(self):
         guards = TRANSITION_GUARDS.get(("applications", "assignment"), [])
         kinds = {type(guard) for guard in guards}
@@ -811,8 +732,6 @@ class TestAssignmentEntryInvariants:
 
 
 class TestBackToReview:
-    """``assignment -> applications`` (T207): the review reopens until results are published."""
-
     MESSAGE = (
         "Results are published: applicants have read whether they have a table, so the review "
         "cannot reopen. To change who has a table, place or free a seat on Assignments."
@@ -836,7 +755,6 @@ class TestBackToReview:
         assert not result.passed
         assert result.id == "results_not_published"
         assert result.message == self.MESSAGE
-        # No page reopens the review, so the refusal names none.
         assert (result.resolution_link, result.resolution_label, result.resolution_action) == (
             None, None, None)
 
@@ -853,7 +771,6 @@ class TestBackToReview:
         assert result.passed
 
     def test_a_google_form_market_published_is_refused_too(self):
-        """Its vendors have read their results on its vendor page (ADR 0022)."""
         result = ResultsNotPublishedGuard().evaluate(
             _make_market(intake_mode=IntakeMode.CSV, results_published=True), None)
 
@@ -868,12 +785,6 @@ class TestBackToReview:
 
 
 class TestAssignmentComputedGuard:
-    """A market goes live only on a table allocation that placed someone (T316, T277 ticket 03).
-
-    Tables assigned by hand alone are no allocation: going live on them told every other approved
-    vendor they had no table, though the solver never ran.
-    """
-
     NOTHING = (
         "No tables have been allocated for this market, so its vendor page could not tell anyone "
         "where to stand. Allocate tables first."
@@ -933,8 +844,6 @@ class TestAssignmentComputedGuard:
         AssignmentObject(),
     ], ids=["a run", "a market published before T316"])
     def test_every_seat_freed_after_results_points_at_assigning_by_hand(self, assignment):
-        """The server refuses a run once results are out, so Allocate tables would be refused:
-        the remedy is the grid, where a seat is still given by hand (T316)."""
         result = self._evaluate(assignment, results_published=True)
 
         assert not result.passed
@@ -955,8 +864,6 @@ class TestAssignmentComputedGuard:
     ], ids=["nothing stored", "a run freed down to nobody"])
     def test_a_market_left_in_offers_with_nobody_seated_points_at_assigning_by_hand(
             self, assignment):
-        """A run is refused outside Assignment, so Allocate tables would be refused in Offers: the
-        sentence is the owner's, which knows the phase, and the remedy is the grid (T316)."""
         result = AssignmentComputedGuard().evaluate(_make_market(
             phase=MarketPhase.OFFERS, assignment_object=assignment), None)
 
@@ -967,7 +874,6 @@ class TestAssignmentComputedGuard:
             "assignments", "Assign tables", "assign")
 
     def test_its_sentence_is_the_lifecycle_owners(self):
-        """The guard passes on the owner's refusal, so the phase is read in one place (T316)."""
         market = _make_market(phase=MarketPhase.OFFERS, assignment_object=assignment_object("none"))
 
         refusal = Lifecycle.unallocated_refusal(market)
@@ -980,13 +886,11 @@ class TestAssignmentComputedGuard:
         )) is None
 
     def test_a_market_published_before_runs_recorded_their_state_passes(self):
-        """Published on tables assigned by hand before T316: nothing in a running market moves."""
         published = AssignmentObject(vendor_assignments=[self._seat(hand_placed=True)])
 
         assert self._evaluate(published, results_published=True).passed
 
     def test_it_reads_no_application(self, monkeypatch):
-        """Whether the run is out of date is not its question, so it asks the owner without it."""
         import assignment.made_from as MadeFrom
 
         def refuse(*_args):
@@ -998,12 +902,6 @@ class TestAssignmentComputedGuard:
 
 
 class TestAssignmentNotBeforeReviewGuard:
-    """A market does not go live on a run made before its review reopened (T207, ADR 0021).
-
-    Publish results already waits on any out-of-date run; a Google Form market has no Publish
-    results, so without this a vendor rejected in the reopened review could keep the run's seat.
-    """
-
     MESSAGE = (
         "The review was reopened after tables were allocated. Allocate tables again before the "
         "market goes live."
@@ -1047,14 +945,12 @@ class TestAssignmentNotBeforeReviewGuard:
         assert AssignmentNotBeforeReviewGuard().evaluate(self._market(self.ONCE), None).passed
 
     def test_a_run_recorded_without_the_group_passes(self):
-        """Not known to be out of date by it, as the read says."""
         result = AssignmentNotBeforeReviewGuard().evaluate(
             self._market(self.AGAIN, recorded=None), None)
 
         assert result.passed
 
     def test_it_reads_no_application(self, monkeypatch):
-        """Only the review group: a plan or rule edit after publishing never refuses going live."""
         import assignment.made_from as MadeFrom
 
         def refuse(*_args):
@@ -1079,9 +975,6 @@ class TestAssignmentNotBeforeReviewGuard:
 
 
 class TestOffersEntryInvariants:
-    """Every edge into offers (currently only assignment -> offers) must carry the
-    no-more-approved guard."""
-
     def test_assignment_to_offers_is_guarded(self):
         guards = TRANSITION_GUARDS.get(("assignment", "offers"), [])
         assert len(guards) == 1
@@ -1089,13 +982,6 @@ class TestOffersEntryInvariants:
 
 
 class TestNoAskedForTierWithoutTablesGuard:
-    """A tier the plan gives no tables to, that an approved applicant is waiting on.
-
-    This is the finding E12 answers, caught before the run rather than explained after it: two
-    vendors unplaced beside nineteen free tables, because both had asked for a tier the market had
-    no sections at. Without this the organizer presses Assign and learns it from the payoff screen.
-    """
-
     def _market(self, tiers=("Gold", "Silver"), sections=(("Front", "Gold", 2),)):
         return _make_market(
             phase=MarketPhase.APPLICATIONS,
@@ -1146,8 +1032,6 @@ class TestNoAskedForTierWithoutTablesGuard:
         assert "theo@thistle.test" in message
 
     def test_an_empty_tier_nobody_asked_for_does_not_block(self, monkeypatch):
-        """A tier the organizer declared and has not built out is harmless; the plan editor
-        marks it, and that is the right weight for it."""
         self._approved(monkeypatch, [
             self._application("nadia@ember.test", {"2026-08-01": ["Gold"]}),
         ])
@@ -1165,7 +1049,6 @@ class TestNoAskedForTierWithoutTablesGuard:
         assert NoAskedForTierWithoutTablesGuard().evaluate(market, None).passed is True
 
     def test_rejecting_those_applications_clears_it(self, monkeypatch):
-        """Only approved applications are read, which is what the solver reads too."""
         self._approved(monkeypatch, [])
 
         result = NoAskedForTierWithoutTablesGuard().evaluate(self._market(), None)
@@ -1181,7 +1064,6 @@ class TestNoAskedForTierWithoutTablesGuard:
         assert NoAskedForTierWithoutTablesGuard().evaluate(market, None).passed is False
 
     def test_a_tier_named_on_any_date_counts(self, monkeypatch):
-        """The answer is stored per date, and a tier with no tables is a problem on every one."""
         self._approved(monkeypatch, [
             self._application(
                 "nadia@ember.test", {"2026-08-01": ["Gold"], "2026-08-08": ["Silver"]},
@@ -1201,13 +1083,6 @@ class TestNoAskedForTierWithoutTablesGuard:
 
 
 class TestEveryTierHasTablesGuard:
-    """A draft's tier without tables is sent where its tables come from (T315).
-
-    A laid-out location's sections count the layout's tables (``layout.derive_counts``), so Market
-    Setup shows such a section's count read-only: the fix for a tier whose section is there is its
-    layout, and the blocker says so and leads there, one laid-out tier at a time.
-    """
-
     UPPER = LocationObject(id="loc-upper", name="Upper Hall")
     LOWER = LocationObject(id="loc-lower", name="Lower Hall")
     GOLD = TierObject(id=1, name="Gold")
@@ -1215,8 +1090,6 @@ class TestEveryTierHasTablesGuard:
     BRONZE = TierObject(id=3, name="Bronze")
 
     def _market(self, tiers, sections, laid_out=("loc-upper",), tables=None, follows=()):
-        """``tables`` gives a laid-out location's count of tables in no section; ``follows`` names
-        the locations whose layouts follow the plan."""
         tables = tables or {}
         return _make_market(setup_object=SetupObject(
             priority=[],
@@ -1260,7 +1133,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_action == "change-setup"
 
     def test_its_first_section_on_a_layout_is_the_one_named(self):
-        """A tier's typed section comes first in the plan; its laid-out one is the one named."""
         market = self._market(tiers=(self.GOLD, self.SILVER), sections=(
             self._section("Gold corner", self.GOLD, 0, self.LOWER),
             self._section("Gold row", self.GOLD, 0, self.UPPER),
@@ -1311,8 +1183,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_link == "layout/loc-upper"
 
     def test_two_bare_tiers_whose_second_is_laid_out_name_only_the_first_on_market_setup(self):
-        """The Market Setup line never names a tier whose fix is a layout; that one is said once
-        the first is fixed."""
         market = self._market(tiers=(self.GOLD, self.SILVER, self.BRONZE), sections=(
             self._section("Gold corner", self.GOLD, 0, self.LOWER),
             self._section("Silver row", self.SILVER, 0, self.UPPER),
@@ -1366,8 +1236,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_label == "Add tables"
 
     def test_tables_in_no_section_on_a_layout_with_sections_lead_to_that_layout(self):
-        """Tables laid out in no section are not "no tables" (T422): what they lack is a section,
-        and the fix is the layout that holds both."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
         ), tables={"loc-upper": 3})
@@ -1382,8 +1250,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_action == "change-setup"
 
     def test_the_layout_named_is_one_that_holds_tables(self):
-        """The plan's first laid-out section may be on a layout with no table; the layout named is
-        the first whose tables wait for its sections."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
             self._section("Gold corner", self.GOLD, 0, self.LOWER),
@@ -1396,8 +1262,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_link == "layout/loc-lower"
 
     def test_tables_on_a_layout_with_no_section_are_sent_to_section_setup(self):
-        """No section is on the layout, so its tables have none to go in: the sections come first,
-        on Market Setup."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold corner", self.GOLD, 0, self.LOWER),
         ), tables={"loc-upper": 3})
@@ -1413,8 +1277,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_action == "change-setup"
 
     def test_tables_on_a_layout_of_no_section_beside_a_bare_layout_are_sent_to_section_setup(self):
-        """A section on a layout with no table is not where the tables are: the layout holding
-        them has no section to put them in."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
         ), laid_out=("loc-upper", "loc-lower"), tables={"loc-lower": 2})
@@ -1426,7 +1288,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_label == "Add sections"
 
     def test_a_floorplan_of_no_location_is_not_a_layout(self):
-        """A beta floorplan, of no location, leaves its section's count typed."""
         market = self._market(tiers=(self.GOLD, self.SILVER), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
             self._section("Bronze corner", self.SILVER, 4, self.LOWER),
@@ -1436,8 +1297,6 @@ class TestEveryTierHasTablesGuard:
         assert self._evaluate(market).resolution_link == "setup"
 
     def test_a_bare_tier_on_a_layout_that_follows_the_plan_is_sent_to_section_setup(self):
-        """A layout that follows the plan takes its sections' counts from Section setup (D46): a
-        market back in Draft holding one types the bare tier's count there, never on the layout."""
         market = self._market(tiers=(self.GOLD, self.SILVER), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
             self._section("Bronze corner", self.SILVER, 4, self.LOWER),
@@ -1452,9 +1311,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_label == "Give every tier tables"
 
     def test_a_tier_on_a_layout_that_follows_the_plan_is_typed_beside_one_on_a_layout(self):
-        """Only a layout that decides its counts is where a tier's tables are put (D46): the tier
-        on a layout that follows the plan is typed, and the Market Setup line leaves out the tier
-        whose fix is the other layout."""
         market = self._market(tiers=(self.GOLD, self.SILVER, self.BRONZE), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
             self._section("Silver corner", self.SILVER, 0, self.LOWER),
@@ -1469,8 +1325,6 @@ class TestEveryTierHasTablesGuard:
         assert result.resolution_link == "setup"
 
     def test_no_tables_on_a_layout_that_follows_the_plan_are_sent_to_market_setup(self):
-        """With every count 0 the plan has no table to place, so even tables of no section on a
-        layout that follows the plan wait on Section setup's counts first (D46)."""
         market = self._market(tiers=(self.GOLD,), sections=(
             self._section("Gold row", self.GOLD, 0, self.UPPER),
         ), tables={"loc-upper": 3}, follows=("loc-upper",))
@@ -1492,17 +1346,7 @@ class TestEveryTierHasTablesGuard:
 
 
 class TestNoOrphanedPinGuard:
-    """A pin outlives the plan that held it, and the reckoning is deferred to here (E11/F02/S02).
-
-    Deleting the section a pinned seat belongs to, or dropping the section's count below it,
-    leaves the pin in place rather than deleting it. Silent deletion loses a deliberate
-    guarantee; refusing the plan edit makes pins a lock on the floor plan.
-    """
-
     def test_it_guards_publishing_too(self):
-        """A market already in assignment need not re-enter it before it goes live, so a seat
-        dropped from the plan after the run met no guard and was published with a vendor sent to
-        it (bug 31)."""
         for edge in (("assignment", "market_days"), ("offers", "market_days")):
             assert "no_orphaned_pin" in {g.id for g in guards.TRANSITION_GUARDS[edge]}, edge
         assert "no_orphaned_pin" in {g.id for g in guards.PHASE_ENTRY_INVARIANTS["market_days"]}
@@ -1552,7 +1396,6 @@ class TestNoOrphanedPinGuard:
         assert result.id == "no_orphaned_pin"
 
     def test_the_message_names_the_vendor_and_the_seat(self):
-        """Both ways out are things the organizer does to a named thing."""
         market = self._market([self._placement("Front 9")], count=1)
 
         message = NoOrphanedPinGuard().evaluate(market, None).message
@@ -1562,7 +1405,6 @@ class TestNoOrphanedPinGuard:
         assert "2026-08-01" in message
 
     def test_a_solver_placement_at_a_vanished_seat_does_not_block(self):
-        """Only a pin is a promise; stale solver output is recomputed by the next run."""
         market = self._market([self._placement("Front 9", hand_placed=False)], count=1)
 
         assert NoOrphanedPinGuard().evaluate(market, None).passed is True
@@ -1578,12 +1420,6 @@ class TestNoOrphanedPinGuard:
         assert NoOrphanedPinGuard().evaluate(self._market([], count=1), None).passed is True
 
     def test_it_points_nowhere_because_its_two_remedies_are_in_two_places(self):
-        """Restore the seat is the plan; move the vendor is the Tables view (E14/F01/S03).
-
-        The Tables view is routed by market id, so no fixed string in this file could name it even
-        if there were only one remedy. It used to say ``?tab=assignment``, which holds neither -
-        that tab reports the assignment rather than editing it.
-        """
         result = NoOrphanedPinGuard().evaluate(self._market([self._placement("Front 9")], count=1), None)
 
         assert result.passed is False
@@ -1600,45 +1436,18 @@ class TestNoOrphanedPinGuard:
 
 
 class TestEveryResolutionLinkPointsAtItsFix:
-    """A blocker's "Fix this" must go somewhere, and somewhere specific (E14/F01/S03).
-
-    The rail carries ``BlockerPanel`` onto four organizer screens, so a bare ``/market-setup`` is
-    usually the page the blocker is already displayed on: the link rendered as a control and did
-    nothing when clicked. Every link that exists must therefore name the TAB holding the remedy.
-
-    Read out of the source with ``ast`` rather than by evaluating each guard, so the rule covers
-    the next guard someone writes without that guard needing a test of its own - which is how the
-    original ``/market-setup`` spread to four call sites. It is a test rather than a check in
-    ``PreconditionResult.__post_init__`` because a guard builds its result while answering a
-    transition request: a raise there would turn a mistyped link into a 500 for the organizer,
-    where this turns it into a red build for whoever typed it.
-    """
-
-    #: Routes a link may name, relative to the market's own screens: its pages, each of which has
-    #: its own address since E22/F04/S02, so a link to one is never the page it is read from unless
-    #: it truly is that page.
     ALLOWED = {
         "setup",
         "form",
-        # The Application Form tab's Review setup step, which has its own address (T206).
         "form?step=review",
         "applications",
-        # The Assignment tab's Settings and Assignments, named Assignment and Result until
-        # E38/F08/S01; the old names redirect, so a link naming one is refused below.
         "settings",
         "assignments",
         "vendors",
         "attendance",
-        # The import flow, which has its own address (E32/F02/S01: the fix for an empty review).
         "import",
     }
-    #: A location's layout, `layout/<location id>` (T257): the one link that names which of a
-    #: market's pages of a kind it leads to, so it is written with the id and read here by what it
-    #: begins with. The market's bare `layout` redirects to its first location's and is refused.
     ALLOWED_WITH_AN_ID = {"layout/"}
-    #: A redirect (the panel cannot follow a hop - the ``?tab=`` pages and ``tables`` are the old
-    #: addresses), or an absolute path (a link is relative to the market's own screens; the id-less
-    #: paths redirect).
     REFUSED = {
         "setup?tab=applications",
         "setup?tab=assignment",
@@ -1653,8 +1462,9 @@ class TestEveryResolutionLinkPointsAtItsFix:
         "layout",
     }
 
+    RESOLUTION_LINK_FIELD = 3
+
     def _link_nodes(self):
-        """Every ``resolution_link`` argument in the module, keyword or positional."""
         source = pathlib.Path(guards.__file__).read_text()
         found = []
         for node in ast.walk(ast.parse(source)):
@@ -1664,18 +1474,14 @@ class TestEveryResolutionLinkPointsAtItsFix:
             for kw in node.keywords:
                 if kw.arg == "resolution_link":
                     found.append(kw.value)
-            # ``resolution_link`` is the fourth field, so a positional call reaches it at index 3.
-            # None exists today; catching it keeps the scan from quietly skipping the first one.
-            if called == "PreconditionResult" and len(node.args) >= 4:
-                found.append(node.args[3])
+            if called == "PreconditionResult" and len(node.args) > self.RESOLUTION_LINK_FIELD:
+                found.append(node.args[self.RESOLUTION_LINK_FIELD])
         return found
 
     def _links(self):
         return [n.value for n in self._link_nodes() if isinstance(n, ast.Constant)]
 
     def _a_page_with_an_id(self, node) -> bool:
-        """Whether a link is one of ``ALLOWED_WITH_AN_ID``'s pages followed by one value and nothing
-        else, as ``f"layout/{...}"`` is."""
         if not (isinstance(node, ast.JoinedStr) and len(node.values) == 2):
             return False
         page, value = node.values
@@ -1683,12 +1489,9 @@ class TestEveryResolutionLinkPointsAtItsFix:
                 and isinstance(value, ast.FormattedValue))
 
     def test_the_guards_declare_some_links(self):
-        """Guards against the scan silently finding nothing and passing everything below."""
         assert len([link for link in self._links() if link is not None]) >= 2
 
     def test_every_link_is_a_literal_this_test_can_read(self):
-        """A computed link would slip past the scan, so it is refused rather than skipped: all but
-        a page that takes an id, whose page is still a literal."""
         unreadable = [
             ast.dump(n) for n in self._link_nodes()
             if not isinstance(n, ast.Constant) and not self._a_page_with_an_id(n)
@@ -1717,15 +1520,6 @@ class TestEveryResolutionLinkPointsAtItsFix:
 
 
 class TestEveryRemedyNamesTheActionItTakes:
-    """A remedy is offered only to someone who may take it (T142): the rail asks the table's answer
-    for the row the remedy takes, so every guard that leads somewhere names that row.
-
-    Read out of the source as the links are, and for the same reason: a row the table no longer
-    holds would hide the remedy from everyone, and a raise at construction would turn that into a
-    500 for the organizer rather than a red build.
-    """
-
-    #: What each remedy does, by the words it is offered under: the spec's table.
     ACTION_OF = {
         "Pick market dates": "change-setup",
         "Change the dates": "change-setup",
@@ -1745,7 +1539,6 @@ class TestEveryRemedyNamesTheActionItTakes:
     }
 
     def _remedies(self):
-        """Every ``PreconditionResult(...)`` in the module that leads somewhere, as its keywords."""
         source = pathlib.Path(guards.__file__).read_text()
         found = []
         for node in ast.walk(ast.parse(source)):
@@ -1760,7 +1553,6 @@ class TestEveryRemedyNamesTheActionItTakes:
         return found
 
     def test_the_scan_finds_every_remedy(self):
-        """Guards against the scan silently finding nothing and passing everything below."""
         assert len(self._remedies()) >= len(self.ACTION_OF)
 
     def test_every_remedy_names_a_row_of_the_table(self):
@@ -1785,10 +1577,6 @@ class TestEveryRemedyNamesTheActionItTakes:
 
 
 def test_no_guard_reads_the_phase():
-    """A move is judged against the market as it stands, and a Google Form market's first import
-    judges the move into Review before it writes (``first_import_blockers``). That is sound only
-    while no guard's verdict depends on the phase it is asked on, so a guard that reads it is
-    refused here."""
     source = pathlib.Path(guards.__file__).read_text()
     readers = []
     for cls in ast.walk(ast.parse(source)):

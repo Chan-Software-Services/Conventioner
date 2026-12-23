@@ -1,13 +1,3 @@
-"""Inviting someone to an organization gives one answer for every address (T538, ADR 0047).
-
-An organization's owner invites an admin or a member, and an admin a member: whether or not the
-address has an account, the invite answers the same status and body, sends the same email and
-records the same entry, whose subject is the address alone. Nobody is placed by being invited: the
-invitation waits in ``invitations`` until someone signed in with that address accepts it. The owner
-and the admins list the organization's waiting invitations, and withdraw one.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -34,9 +24,7 @@ ORG_ID = "org-1"
 OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 MEMBER = SimpleNamespace(id="user-member", email="member@example.com")
-#: An account holding no place in the organization.
 ACCOUNT = SimpleNamespace(id="user-account", email="has-an-account@example.com")
-#: An address no account has.
 NO_ACCOUNT = "no-account@example.com"
 PEOPLE = (OWNER, ADMIN, MEMBER, ACCOUNT)
 PLACES = {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"}
@@ -64,7 +52,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The invitations' clock, held at ``SENT_AT`` until a test moves it."""
     held = SimpleNamespace(now=SENT_AT)
     monkeypatch.setattr(Invitations, "now", lambda: held.now)
     return held
@@ -72,7 +59,6 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def mail(monkeypatch):
-    """Every email sent, as ``send_mail`` was asked to send it; ``fails`` makes each send fail."""
     sent = SimpleNamespace(messages=[], fails=False)
 
     def send(kind, email, subject, html, text):
@@ -240,7 +226,6 @@ class TestSomeoneAlreadyInIt:
     def test_the_limits_come_before_whether_they_are_in_it(
         self, organization, invitations, monkeypatch,
     ):
-        """Refused alike for every address: one already in it is counted, and told the limit."""
         monkeypatch.setattr(sign_in_limits, "INVITATION_PER_INVITER", sign_in_limits.SignInLimit(
             "invitation:inviter", attempts=1, window=timedelta(minutes=15)))
         assert invite(OWNER, NO_ACCOUNT).status_code == 200
@@ -545,8 +530,6 @@ class TestWithdrawing:
     def test_a_re_invitation_to_another_place_meanwhile_is_not_withdrawn_unseen(
         self, organization, invitations, history, monkeypatch,
     ):
-        """The withdrawal holds the place it asked about: an invitation made an admin one
-        between its read and its delete is left, and the admin is told it changed."""
         invitation = invite(OWNER, NO_ACCOUNT).get_json()["invitation"]
         read = Invitations.waiting
 
@@ -576,8 +559,6 @@ class TestAnOrganizationDeletedMeanwhile:
     def test_an_invitation_landing_as_its_organization_is_deleted_is_taken_back(
         self, organization, invitations, history, mail, monkeypatch, gone,
     ):
-        """The invite read the organization live, and the deletion swept its invitations before
-        the write: the write is taken back, nothing is recorded or sent, and it answers 404."""
         upsert = invitations.find_one_and_update
 
         def deleted_meanwhile(*args, **kwargs):
@@ -601,8 +582,6 @@ class TestAnOrganizationDeletedMeanwhile:
     def test_one_landing_while_a_deletion_may_still_be_refused_is_kept(
         self, organization, invitations, monkeypatch,
     ):
-        """A tombstone with no trail yet: that deletion sweeps after this write, or is refused and
-        the organization lives on with its invitation."""
         upsert = invitations.find_one_and_update
 
         def deleting_meanwhile(*args, **kwargs):

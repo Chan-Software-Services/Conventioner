@@ -48,6 +48,7 @@ A row that chose "None" on every earlier day of a tier grid is given one of the 
 355 of `four-day-grid.csv`'s 361 rows import: one applicant chose None on every day, three rows are an applicant sending the form a second time, and the last two are the team's own, a checkbox column filled in beside no response.
 277 of `days-as-one-question.csv`'s 294 rows import: seven are blank lines the sheet kept, and ten are an applicant sending the form a second or third time.
 `tests/test_google_forms_corpus.py` pins each file's row count, header row and table-size answer counts, and that the folder holds exactly the generator's files.
+Each header row is pinned by a hash of its cells, since it is long and, in every file but `days-as-one-question.csv`, spans lines.
 
 ### Why the shapes matter
 

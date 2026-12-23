@@ -1,19 +1,3 @@
-"""Every read and write of a market or an organization asks for a live one, or says why not.
-
-A market or an organization being deleted carries a tombstone (``tombstone``), and reads as absent
-while it does: a request that found it would serve, or write to, something already half gone. So
-each call with a filter on the markets or the organizations collection passes its filter through
-``tombstone.live``: written as ``live(...)`` in the call, or as a name the same function assigned
-from ``live(...)``. This walks every ``.py`` file under ``back-end/`` but ``tests/`` by AST, as the
-market write's guard does (``test_every_market_write_holds_what_it_read``), and finds each such
-call on a receiver it can name as either collection. Each must ask for a live target or be in
-``EXCEPTIONS``, keyed by module and function, with its reason: the deletions themselves, which
-read their target whatever its state, and the reads that must still see one being deleted.
-
-A receiver the walk cannot name (``collection`` in ``market_by_slug``, a variable naming the
-collection in an operator script) is not judged, since most such calls are on other collections;
-``market_by_slug`` asks for a live market all the same.
-"""
 import ast
 import re
 from pathlib import Path
@@ -24,7 +8,6 @@ from test_every_market_write_holds_what_it_read import _module, _named, _to_mark
 
 BACK_END_DIR = Path(conftest.BACK_END_DIR)
 
-#: Every collection method whose first argument is a filter.
 FILTERED_METHODS = frozenset({
     "find", "find_one", "count_documents", "update_one", "update_many", "find_one_and_update",
     "find_one_and_replace", "replace_one", "delete_one", "delete_many",
@@ -33,7 +16,6 @@ FILTERED_METHODS = frozenset({
 _A_MIGRATION = "a one-time migration an operator runs outside any request, over every document"
 _THE_DELETION = "the deletion reads and writes its target whatever its state, to resume from it"
 
-#: Each call that need not ask for a live target, by (module, function), and why.
 EXCEPTIONS: Dict[Tuple[str, str], str] = {
     ("market_deletion", "mark_deleting"): _THE_DELETION,
     ("market_deletion", "delete_market_and_records"): _THE_DELETION,
@@ -94,8 +76,6 @@ _A_TICKET = re.compile(r"\bticket\b", re.IGNORECASE)
 
 
 class Site(NamedTuple):
-    """One filtered call on the markets or organizations collection, and whether it asks for a
-    live target."""
     path: Path
     line: int
     module: str
@@ -120,7 +100,6 @@ def _is_live_call(node: Optional[ast.expr]) -> bool:
 
 
 def sites(root: Path) -> Iterator[Site]:
-    """Every filtered call on either collection in the back end's own ``.py`` files."""
     for path in sorted(root.rglob("*.py")):
         if not _walked(path.relative_to(root).parts):
             continue
@@ -170,7 +149,6 @@ class _Walk(ast.NodeVisitor):
 
 
 def unexcused(root: Path, exceptions: Dict[Tuple[str, str], str]) -> List[str]:
-    """Each call that asks for any target, live or not, outside the exceptions, by file and line."""
     return [
         f"{site.path.relative_to(root)}:{site.line}: {site.method} on the {site.collection} "
         f"collection in {site.function} does not ask for a live one; pass its filter through "
@@ -185,7 +163,6 @@ def test_every_read_and_write_of_a_market_or_an_organization_asks_for_a_live_one
 
 
 def test_every_exception_names_a_site_that_still_asks_for_any():
-    """An exception whose call now asks for a live target, or went, leaves the list with it."""
     standing = {(site.module, site.function) for site in sites(BACK_END_DIR) if not site.asks_live}
     assert set(EXCEPTIONS) - standing == set()
 
@@ -196,7 +173,6 @@ def test_every_exception_is_permanent_and_says_why():
 
 
 def test_the_walk_sees_the_live_reads():
-    """It finds the loaders' own reads, so it would find one that forgot."""
     found = {(site.module, site.function) for site in sites(BACK_END_DIR) if site.asks_live}
     assert ("api.markets", "load_market_context") in found
     assert ("api.organizations", "get_organization") in found

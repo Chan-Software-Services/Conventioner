@@ -1,19 +1,3 @@
-"""The test map's pytest plugin (T349), and its tests.
-
-`scripts/test_map.py endpoints` loads this module with `-p test_map_plugin`, under `coverage run`,
-for the pytest pass of CI's `test-map` job; nothing else loads it as a plugin, so the suite's own
-runs collect only its tests below. As a plugin it:
-
-- names the coverage context of each test its node id, and, while the app handles a request,
-  `<node id>|<METHOD> <rule>` (`Flask.full_dispatch_request`, so the request's `before_request` and
-  `after_request` handlers and its error handlers count with its view), so the data says which
-  back-end functions each endpoint runs across the whole suite;
-- writes the app's URL rules, with their methods, to the file `TEST_MAP_RULES` names, as the session
-  ends, so the map's build can match a logged path to its rule.
-
-A request no rule matches (a 404) stays in its test's context.
-"""
-
 import functools
 import inspect
 import json
@@ -34,8 +18,6 @@ def _switch(context):
 
 
 def in_endpoint_contexts(full_dispatch_request):
-    """Wrap `Flask.full_dispatch_request` to run each request in its endpoint's context."""
-
     @functools.wraps(full_dispatch_request)
     def dispatch(self):
         rule = flask.request.url_rule
@@ -51,7 +33,6 @@ def in_endpoint_contexts(full_dispatch_request):
 
 
 def url_rules(app):
-    """Each rule of the app and the methods it allows, HEAD and OPTIONS aside, as Flask adds both."""
     return sorted(
         [rule.rule, sorted(m for m in rule.methods if m not in ("HEAD", "OPTIONS"))]
         for rule in app.url_map.iter_rules()
@@ -90,7 +71,6 @@ class FakeCoverage:
 
 @pytest.fixture
 def contexts(monkeypatch):
-    """The contexts the plugin switches to, on a stand-in for the coverage measuring the run."""
     fake = FakeCoverage()
     monkeypatch.setattr(coverage.Coverage, "current", staticmethod(lambda: fake))
     monkeypatch.setitem(_test, "id", "tests/test_x.py::test_y")
@@ -100,7 +80,6 @@ def contexts(monkeypatch):
 @pytest.fixture
 def app(monkeypatch):
     app = flask.Flask("a_test_map_app")
-    # Flask's own, under the wrap this module puts on it when it is loaded as the plugin.
     unwrapped = inspect.unwrap(flask.Flask.full_dispatch_request)
     monkeypatch.setattr(flask.Flask, "full_dispatch_request", in_endpoint_contexts(unwrapped))
     seen = {}

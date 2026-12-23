@@ -164,6 +164,7 @@ The statistics serve the list as `overriddenPlacements`, and it is the second of
 **A pin the plan can no longer hold is orphaned, never deleted.**
 Deleting the section a pinned seat belongs to, or dropping its table count below the pin, leaves the row in place (`orphaned_pins` in [`back-end/placement_reasons.py`](../../../back-end/placement_reasons.py)).
 Only the seat is judged: a pin whose vendor has withdrawn is another problem, and reporting it as the plan's would send the organizer to the plan editor for something that is not wrong there.
+A solver row at a seat the plan no longer holds is not orphaned: the next run recomputes it.
 `NoOrphanedPinGuard` in [`back-end/guards.py`](../../../back-end/guards.py) refuses the moves into `assignment` and into `market_days` until the seat is restored to the plan or the vendor is moved or freed, naming each vendor and seat.
 Deleting the pin would lose the guarantee with nobody told, and refusing the plan edit would make pins a lock on the floor plan that an organizer rearranging their room should not meet, so the pin is orphaned and the reckoning waits for the next move into assignment, the moment they were going to look anyway.
 The market read serves the same list as `orphanedPins`, for the Assignments page and the vendor's panel to mark (bug 31).
