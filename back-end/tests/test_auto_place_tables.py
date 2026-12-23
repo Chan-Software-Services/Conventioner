@@ -1,14 +1,3 @@
-"""Auto-Place fills the floor plan it was given (bug 38, E26/F09/S01).
-
-With no walls drawn, the room was a fixed 10 m square centred on the origin whatever floor plan was
-uploaded: a 55 m hall had a 49 m² placement zone, and every table landed off the image, up and to
-the left of it. And the solver's time limit wrapped the call from outside, so the request ran on
-past the moment the browser gave up.
-
-These run the real solver - the placement is pure geometry, with no model call to stub - and each
-placement case runs twice: once on the solver, and once on the grid placement with the solver's
-import blocked, which is production's state, since production has no ``pyckingsolver`` wheel (T272).
-"""
 import itertools
 import math
 import sys
@@ -26,8 +15,6 @@ HALL = {"width_mm": 40000, "height_mm": 30000}
 
 @pytest.fixture(params=["solver", "grid"])
 def engine(request, monkeypatch):
-    """Which placement runs: the solver, with the grid made to fail so a fallback cannot pass for
-    it, or the grid, with ``pyckingsolver`` unimportable as it is in production."""
     if request.param == "solver":
         import pyckingsolver  # noqa: F401 - the solver case needs the solver installed, as CI has it
 
@@ -48,7 +35,6 @@ def place(count, room_mm=HALL, walls=()):
 
 
 def _footprint(table):
-    """A placed table's rectangle on the plan, as (min x, min y, max x, max y) in millimetres."""
     half_w, half_h = table["width_mm"] / 2, table["height_mm"] / 2
     if table["rotation"] in (90, -90, 270):
         half_w, half_h = half_h, half_w
@@ -64,7 +50,6 @@ def test_it_places_as_many_as_it_is_asked_when_they_fit(engine):
 
 
 def test_every_table_is_on_the_floor_plan_and_clear_of_its_edges(engine):
-    """Tables are drawn from the image's top-left corner; none may sit off the plan."""
     wall_buffer = 1500
     for table in place(20).placed:
         half_w, half_h = table["width_mm"] / 2, table["height_mm"] / 2
@@ -77,7 +62,6 @@ def test_every_table_is_on_the_floor_plan_and_clear_of_its_edges(engine):
 
 
 def test_a_small_room_holds_fewer_and_says_so_by_placing_fewer(engine):
-    """A full room is not a slow one: it places fewer and does not say it ran out of time."""
     result = place(50, room_mm={"width_mm": 9000, "height_mm": 9000})
 
     assert 0 < len(result.placed) < 50
@@ -86,12 +70,10 @@ def test_a_small_room_holds_fewer_and_says_so_by_placing_fewer(engine):
 
 @pytest.fixture
 def grid(monkeypatch):
-    """The grid placement alone: ``pyckingsolver`` unimportable, as in production."""
     monkeypatch.setitem(sys.modules, "pyckingsolver", None)
 
 
 def test_the_grid_places_a_real_hall_within_its_time(grid):
-    """About 60 six-foot tables in a 40 m by 30 m hall: the size of a real market (T272)."""
     result = place(59)
 
     assert len(result.placed) == 59
@@ -99,10 +81,6 @@ def test_the_grid_places_a_real_hall_within_its_time(grid):
 
 
 def test_every_two_tables_keep_the_spacing_and_stay_in_the_zone(grid):
-    """The default 1200 mm aisle between tables, and the 1500 mm wall buffer, on a hall it fills.
-
-    The grid tests a position by its distance to the placed tables, not by their buffers.
-    """
     spacing, wall_buffer = 1200, 1500
     room = {"width_mm": 20000, "height_mm": 15000}
     footprints = [_footprint(table) for table in place(60, room_mm=room).placed]
@@ -119,11 +97,6 @@ def test_every_two_tables_keep_the_spacing_and_stay_in_the_zone(grid):
 
 
 def test_the_grid_stops_at_its_own_time_limit_and_says_so(grid, monkeypatch):
-    """Asked for more than it can place in its time, it answers what it placed by then (T272).
-
-    The grid had no deadline: 200 tables took 49 s to 85 s, past the browser's 30 s, and the request
-    ran on after the browser had given up.
-    """
     monkeypatch.setattr(Placement, "GRID_TIME_LIMIT_S", 0.5)
     started = time.monotonic()
 
@@ -141,7 +114,6 @@ def _square(side_mm):
 
 
 def test_walls_drawn_more_than_500_m_apart_are_no_room_to_place_in(engine):
-    """The request's own size is bounded by the route; the room its walls enclose is bounded here."""
     with pytest.raises(BadRequestError, match="at most 500 m on each side"):
         place(1, room_mm=None, walls=_square(500_001))
 
@@ -178,8 +150,6 @@ def test_the_solver_stops_at_its_own_time_limit(monkeypatch):
     assert time.monotonic() - started < 8
 
 
-# ── Fill an area (T257): a box or a drawn shape, packed in rows ──────────────
-
 AREA_HALL = {"width_mm": 30000, "height_mm": 20000}
 AISLE = {"wall_buffer_mm": 0, "table_spacing_mm": 1200}
 
@@ -195,7 +165,6 @@ def fill(count, *, area_mm=None, area_polygon_mm=None, obstacles=(), existing_mm
 
 
 def _rows_of(footprints):
-    """The footprints by the row they stand in: their top edge, then left to right."""
     rows = {}
     for footprint in footprints:
         rows.setdefault(round(footprint[1]), []).append(footprint)
@@ -204,8 +173,6 @@ def _rows_of(footprints):
 
 @pytest.fixture(params=["with the solver installed", "without it"])
 def either_install(request, monkeypatch):
-    """An area is packed by the rows of this module wherever it runs: with ``pyckingsolver``
-    installed, as on a developer's machine and in CI, and without it, as in production."""
     if request.param == "without it":
         monkeypatch.setitem(sys.modules, "pyckingsolver", None)
     return request.param
@@ -228,7 +195,6 @@ class TestFillingABox:
     ):
         rows = _rows_of([_footprint(table) for table in fill(30, area_mm=[2000, 3000, 20000, 12000]).placed])
 
-        # 20 m holds eleven 1.8 m tables end to end; thirty are two rows of eleven and one of eight.
         assert [len(row) for row in rows] == [11, 11, 8]
         for row in rows:
             for left, right in zip(row, row[1:]):
@@ -245,7 +211,6 @@ class TestFillingABox:
     def test_asked_for_more_than_fit_it_fills_the_box_and_does_not_say_it_ran_out_of_time(
         self, either_install,
     ):
-        # 10 m by 5 m: three rows (0, 1.95 m and 3.9 m down) of five.
         result = fill(500, area_mm=[0, 0, 10000, 5000])
 
         assert len(result.placed) == 15
@@ -259,8 +224,6 @@ class TestFillingABox:
         assert sorted({round(table["x_mm"]) for table in placed}) == [375, 2325, 4275]
 
     def test_a_wall_buffer_is_not_kept_inside_an_area(self, either_install):
-        """An area is where the organizer said the tables go: a wall buffer, asked for a whole
-        room, keeps nothing clear inside it, nor along the floorplan's edge."""
         buffered = {**AISLE, "wall_buffer_mm": 1500}
 
         inside = [_footprint(table) for table in
@@ -282,11 +245,9 @@ class TestFillingABox:
         assert result.placed
         for min_x, _min_y, max_x, _max_y in map(_footprint, result.placed):
             assert max_x <= 6000 + 0.01 or min_x >= 9000 - 0.01
-        # A row goes on past the zone, from its far edge.
         assert any(_footprint(table)[0] == pytest.approx(9000, abs=0.01) for table in result.placed)
 
     def test_every_table_keeps_the_aisle_from_a_table_already_placed(self, either_install):
-        # A table already standing in the middle of the box, turned 30 degrees.
         standing = [[9000, 2600], [10585, 3515], [10205, 4173], [8620, 3258]]
 
         result = fill(500, area_mm=[0, 0, 20000, 6000], existing_mm=[standing])
@@ -331,17 +292,11 @@ class TestFillingABox:
 
 
 class TestFillingInGroups:
-    """Fill an area's grouping (T422, the QC walk's item 15): each row's tables stand in groups of
-    ``size``, end to end, with ``spacer_mm`` of floor before the next group, along each stretch of
-    the row that is clear."""
-
     PAIRS = {"size": 2, "spacer_mm": 1200}
 
     def test_a_row_across_stands_in_pairs_with_the_spacer_between(self, either_install):
         placed = fill(500, area_mm=[0, 0, 12000, 750], grouping=self.PAIRS).placed
 
-        # 1.8 m tables: a pair at 0 and 1.8 m, 1.2 m of floor, the next pair at 4.8 and 6.6 m, then
-        # 9.6 m; a sixth table at 11.4 m would run past the box's 12 m.
         assert [_footprint(table)[0] for table in placed] == pytest.approx(
             [0, 1800, 4800, 6600, 9600], abs=0.01,
         )
@@ -363,8 +318,6 @@ class TestFillingInGroups:
         ).placed
 
         rows = _rows_of([_footprint(table) for table in placed])
-        # Pairs in 9 m, where five would stand end to end: 0 and 1.8 m, 0.5 m, 4.1 and 5.9 m; the
-        # second row the same, its own first pair at its start.
         assert len(rows) == 2
         for row in rows:
             assert [footprint[0] for footprint in row] == pytest.approx(
@@ -406,7 +359,6 @@ class TestFillingADrawnShape:
 
         result = fill(500, area_polygon_mm=self.L_SHAPE)
 
-        # Rows 0 and 1.95 m down run the L's whole width (six tables); the four below, its arm (two).
         assert len(result.placed) == 2 * 6 + 4 * 2
         for table in result.placed:
             assert shape.buffer(0.01).contains(box(*_footprint(table)))
@@ -432,7 +384,6 @@ class TestAFillsTime:
         assert len(result.placed) < 30
 
     def test_a_hall_of_five_hundred_among_a_thousand_standing_is_filled_within_its_time(self):
-        """The largest request the route lets through: 500 asked, 1,000 tables standing."""
         standing = [
             [[x, y], [x + 1800, y], [x + 1800, y + 750], [x, y + 750]]
             for x in range(0, 100_000, 2000) for y in range(100_000, 140_000, 2000)

@@ -1,9 +1,3 @@
-"""An operator creates an organizer account by hand, or verifies one that is stuck.
-
-Sign-up needs the captcha and a delivered verification email; when either is the problem, or an
-account is wanted before its owner can click a link, an operator makes it directly. The account
-must be the shape sign-up makes, or it is a second kind of user the rest of the app never met.
-"""
 import uuid
 
 import pytest
@@ -15,8 +9,6 @@ from sign_in_secrets import OLD_SIGN_IN_FIELDS, live_verification_link
 
 
 class _Users:
-    """The users collection on the suite's shared matcher and update."""
-
     def __init__(self, *docs):
         self.docs = [dict(d) for d in docs]
 
@@ -42,8 +34,6 @@ def test_an_account_is_made_verified_in_the_shape_sign_up_makes():
     assert doc["password"] != "a long passphrase"
     assert CreateAccount.bcrypt.check_password_hash(doc["password"], "a long passphrase")
     assert "organizations" not in doc
-    # No sign-in secret is written at all: each lives in ``secrets`` once asked for, and the
-    # account is verified, so it is never mailed a verification link.
     assert not {*OLD_SIGN_IN_FIELDS, "secrets"} & set(doc)
 
 

@@ -262,6 +262,8 @@ The server writes the rest itself: a new `id`, `roles` holding the creator alone
 It is persisted and indexed (`market_slug`, **unique** over non-empty slugs) so the public slug lookup (`market_by_slug`, beneath the vendor page's and applying's gates) is one indexed query rather than a decode of every market on every unauthenticated request.
 It is never independently writable: no request body can name it, and every write recomputes it from the name.
 The stored slug narrows the query but does not decide it: `market_by_slug` re-checks each candidate's name against `market_name_slug`.
+`market_by_slug` decides on the one read of each candidate, so a market changed between two reads is never served by a decision made about its earlier version.
+It does not find a document that holds no stored slug, and no read-time fallback may, since that would put a decode of every market back on the path of a miss, which anyone can take without signing in.
 
 **One address, one market.**
 Creation and rename both ask `public_address_refusal()` (`api/markets.py`), so "Cafe Market" is refused beside "Café Market"; uniqueness on the exact name alone let two markets share a public URL.

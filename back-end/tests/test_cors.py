@@ -1,12 +1,3 @@
-"""Which websites may spend an organizer's session cookie, and what happens when nobody has said.
-
-The browser attaches the session cookie (``SameSite=Lax``) to XHR from any page on the API's site,
-and a vendor's remember cookie (``SameSite=None``) to cross-site XHR too, and the API answers with
-``Access-Control-Allow-Credentials: true``. The origin list decides which of those pages may read
-the answers: with no list, flask-cors reflects the caller's own ``Origin`` back at it, and every
-page the cookies ride from can read and write the API as whoever is signed in.
-"""
-
 import re
 
 import pytest
@@ -30,20 +21,17 @@ EVIL = "https://evil.example.com"
 
 @pytest.fixture
 def local_dev(monkeypatch):
-    """A process that has said, explicitly, that it is a local development one."""
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
     monkeypatch.delenv(CORS_ALLOWED_ORIGINS_VAR, raising=False)
 
 
 @pytest.fixture
 def deployed(monkeypatch):
-    """Anything that has not said so - which is every deployment, and the default."""
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR, raising=False)
     monkeypatch.delenv(CORS_ALLOWED_ORIGINS_VAR, raising=False)
 
 
 def _allow_origin_for(origin, monkeypatch, **env):
-    """The Access-Control-Allow-Origin a request from `origin` is answered with, through flask-cors."""
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     app = Flask(__name__)
@@ -60,8 +48,6 @@ def _allow_origin_for(origin, monkeypatch, **env):
 
 class TestTheOriginList:
     def test_a_deployment_refuses_to_guess(self, deployed):
-        """Unset is not "allow everyone", it is "nobody has said" - and the reflect-any-origin
-        reading of that is the API handed to every page its cookies ride from."""
         with pytest.raises(CorsConfigError) as exc:
             allowed_origins()
 
@@ -70,9 +56,6 @@ class TestTheOriginList:
 
     @pytest.mark.parametrize("flask_env", ["development", "production", ""])
     def test_the_refusal_does_not_depend_on_flask_env(self, monkeypatch, deployed, flask_env):
-        """This check used to be `FLASK_ENV != "production"`, and the image ships
-        FLASK_ENV=development with nothing overriding it - so every deployment built from our own
-        image ran the reflect-any-origin branch."""
         monkeypatch.setenv("FLASK_ENV", flask_env)
 
         with pytest.raises(CorsConfigError):
@@ -86,8 +69,6 @@ class TestTheOriginList:
         assert allowed_origins() == ["https://app.example.com", "https://admin.example.com"]
 
     def test_a_credentialed_wildcard_is_refused_even_when_asked_for(self, monkeypatch, deployed):
-        """A wildcard here is not a permissive policy, it is the absence of one, so an operator
-        cannot configure their way into it either."""
         monkeypatch.setenv(CORS_ALLOWED_ORIGINS_VAR, "https://app.example.com, *")
 
         with pytest.raises(CorsConfigError) as exc:
@@ -99,16 +80,12 @@ class TestTheOriginList:
         "value", ["https://app.example.com/", "app.example.com", "https://app.example.com/apply"],
     )
     def test_an_entry_that_is_not_an_origin_is_refused(self, monkeypatch, deployed, value):
-        """A browser sends `scheme://host[:port]`, so an entry in any other shape silently matches
-        nothing - the origin it was meant to allow is refused, at the browser, with no server log."""
         monkeypatch.setenv(CORS_ALLOWED_ORIGINS_VAR, value)
 
         with pytest.raises(CorsConfigError):
             allowed_origins()
 
     def test_an_opted_in_local_dev_machine_falls_back_to_loopback_only(self, local_dev):
-        """The dev stack's port moves per worktree, so the fallback is a pattern - but it is still
-        an origin list, and an attacker's page is not served from the developer's loopback."""
         origins = allowed_origins()
 
         assert [isinstance(origin, re.Pattern) for origin in origins] == [True]
@@ -122,8 +99,6 @@ class TestTheOriginList:
 
 
 class TestTheHeaderTheBrowserIsAnsweredWith:
-    """Driven through flask-cors, because what the policy *is* only matters as what it answers."""
-
     def test_a_configured_origin_is_allowed(self, monkeypatch, deployed):
         allowed = _allow_origin_for(
             "https://app.example.com",
@@ -145,12 +120,6 @@ class TestTheHeaderTheBrowserIsAnsweredWith:
         assert _allow_origin_for(EVIL, monkeypatch) is None
 
     def test_a_public_website_is_not_let_into_the_private_network(self, monkeypatch, deployed):
-        """A preflight asking to reach a private-network address is not answered "allowed".
-
-        flask-cors 4 answered every one with ``Access-Control-Allow-Private-Network: true`` by
-        default, which tells a browser a public website may send requests to this API on a private
-        network. Nothing here asks for that, so it must not be granted by default.
-        """
         monkeypatch.setenv(CORS_ALLOWED_ORIGINS_VAR, "https://app.example.com")
         app = Flask(__name__)
 

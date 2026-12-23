@@ -1,9 +1,3 @@
-"""What a table allocation must hold, and the solver held to it (T253).
-
-``allocation_breaches`` is pure, so each rule is tested here on a hand-built plan and hand-built
-rows, with no solver run: after the double-seat fix no real market breaks a rule, and every rule
-still needs a case that breaks it.
-"""
 import random
 
 import pytest
@@ -53,13 +47,10 @@ FULL = "Full Table"
 LEFT = "Half Table (Left)"
 RIGHT = "Half Table (Right)"
 
-# What the plan says of each of its tables' sections: Hall A is Gold in the Main Hall, the Garden
-# has neither a tier nor a location, which the solver writes as "".
 DESCRIBED = {"Hall A": ("Hall A", "Gold", "Main Hall"), "Garden": ("Garden", "", "")}
 
 
 def plan(ceiling=None) -> SetupObject:
-    """Two dates; Hall A 1 and 2 (Gold, Main Hall), and Garden 1, with no tier or location."""
     gold = TierObject(id=1, name="Gold")
     hall = LocationObject(name="Main Hall")
     return SetupObject(
@@ -76,7 +67,6 @@ def plan(ceiling=None) -> SetupObject:
 
 
 def vendor(name, **overrides) -> SolverVendor:
-    """``app-<name>`` at ``<name>@example.com``: both dates, Gold on each, either table, no limit."""
     fields = dict(
         application_id=f"app-{name}",
         email=f"{name}@example.com",
@@ -93,7 +83,6 @@ def vendor(name, **overrides) -> SolverVendor:
 
 
 def row(name, table_code="Hall A 1", table_choice=FULL, date=DATE, **overrides):
-    """One assignment of ``<name>@example.com``, describing its table as the plan does."""
     section, tier, location = DESCRIBED[table_code.rsplit(" ", 1)[0]]
     fields = dict(
         email=f"{name}@example.com",
@@ -349,18 +338,12 @@ class TestTheRefusal:
         assert not issubclass(BrokenAllocationError, ValueError)
 
 
-# The seeded random markets. Everything a market is made of comes from its own
-# ``random.Random(seed)``: no global ``random``, no clock, and every draw is from a list, never a
-# set, so a seed builds the same market on every machine and under every ``PYTHONHASHSEED``.
 RANDOM_SEEDS = range(1000)
 RANDOM_TIERS = ("Gold", "Silver", "Bronze")
 RANDOM_LOCATION = "Hall"
 
 
 def random_market(rng) -> Market:
-    """1 to 3 dates; sections ``S0`` to ``S2`` of 1 to 8 tables, each Gold, Silver, Bronze or
-    untiered (about 1 in 6); a half-table share of 0, 30, 100 or unset; a ceiling of unset, 1 or 2;
-    in half the markets a rule on a ``club`` answer, then first come."""
     tiers = {name: TierObject(id=n, name=name) for n, name in enumerate(RANDOM_TIERS)}
     hall = LocationObject(name=RANDOM_LOCATION)
     sections = [
@@ -402,10 +385,6 @@ def random_market(rng) -> Market:
 
 
 def random_vendors(rng, market) -> list:
-    """1 to 40 vendors ``v00000@example.com`` upward, as ``app-<n>``, each answering at random:
-    a non-empty subset of the dates, a non-empty subset of the plan's tiers on each, full, half or
-    either at 5:2:3, a partner for 30% of the non-full ones, a section ranking for half, no limit
-    for 30% (else 1 to the date count), a ``club`` answer, and an arrival in January 2099."""
     dates = [market_date.date for market_date in market.setup_object.market_dates]
     tiers = [tier.name for tier in market.setup_object.tiers]
     sections = [section.name for section in market.setup_object.sections]
@@ -439,7 +418,6 @@ def random_vendors(rng, market) -> list:
 
 
 def described(section, table_code, date, email, hand_placed=True) -> VendorAssignmentResult:
-    """A whole table at ``table_code``, describing its section as the plan does."""
     return VendorAssignmentResult(
         email=email,
         date=date,
@@ -453,7 +431,6 @@ def described(section, table_code, date, email, hand_placed=True) -> VendorAssig
 
 
 def a_held_vendor(seed, date, section) -> SolverVendor:
-    """An applicant outside the run, who holds a pin and nothing else."""
     tiers = frozenset({section.tier.name}) if section.tier else frozenset()
     return SolverVendor(
         application_id=f"held-{seed}",
@@ -469,16 +446,12 @@ def a_held_vendor(seed, date, section) -> SolverVendor:
 
 
 def run(market, vendors, pins=(), held=()):
-    """``assign_market`` from a stored allocation of ``pins`` alone; its rows."""
     fresh = market.model_copy(deep=True)
     fresh.assignment_object = AssignmentObject(vendor_assignments=list(pins))
     return assign_market(fresh, vendors, held=list(held)).assignment_object.vendor_assignments
 
 
 def second_run(seed, market, vendors, first):
-    """The same market again, around every 4th row of the first result kept by hand; in every
-    5th market a pin for an applicant outside the run, on a table the first result left empty;
-    in every 7th a pin on a table past ``S0``'s count, which the solver cannot seat."""
     setup = market.setup_object
     first_date = setup.market_dates[0].date
     pins = [row.model_copy(update={"hand_placed": True}) for n, row in enumerate(first)
@@ -507,13 +480,6 @@ def second_run(seed, market, vendors, first):
 
 
 class TestEveryRandomMarket:
-    """The solver over 1,000 seeded markets, each run again around hand-placed assignments.
-
-    ``assign_market`` checks every allocation it produces, with the orphaned pins only it holds,
-    so a run that breaks one of the solver's rules raises ``BrokenAllocationError`` here, and the
-    failure names the seed to run again.
-    """
-
     def test_no_seeded_market_breaks_the_solvers_rules(self):
         refused = []
         for seed in RANDOM_SEEDS:

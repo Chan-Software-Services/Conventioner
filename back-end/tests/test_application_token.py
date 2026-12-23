@@ -1,8 +1,3 @@
-"""The token an applicant holds after signing in: who they are, and where (E26/F07/S01).
-
-It named an application, and was issued only to an address that already had one, so a vendor who
-had never applied could prove their address and still be turned away (bug 6).
-"""
 import time
 
 import jwt
@@ -49,8 +44,6 @@ def test_a_token_signed_with_another_key_is_refused():
 
 @pytest.mark.parametrize("key", ["the secret itself", "the organizer session key"])
 def test_a_token_signed_with_any_key_but_its_own_is_refused(key):
-    """Its key is derived from ``SECRET_KEY`` for vendor tokens alone, so neither the secret nor the
-    key an organizer's session is signed with makes one."""
     signer = SECRET if key == "the secret itself" else derived_key(SECRET, ORGANIZER_SESSIONS)
     claims = {"market_id": "market-1", "email": "v@example.com", "exp": int(time.time()) + 60}
 

@@ -327,6 +327,7 @@ A rule's verdict is not an entry of its own: the write that judged counts it in 
 **`(market_id, applicant_email, application_type)` identifies an application, and the database enforces it:** the unique index `market_applicant_type_unique`, built by `ensure_application_indexes()`.
 Creating one is a read-then-insert on a public endpoint, so two concurrent saves for a new address would otherwise both insert, leaving an orphan that sits on the organizer's list and double-counts through review, assignment and the form lock.
 `arrive()` and `add()` (in `application_status.py`, since the document they create holds the review state) are one conditional upsert against that index: `arrive` returns the winner's document when it loses the race, and `add` answers None, so adding never writes over an application; an applicant's first valid save creates theirs through `arrive` ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md)), and so does an import row.
+A pair of calls in sequence never meets that race, so [`test_applicant_identity_indexes.py`](../../../back-end/tests/test_applicant_identity_indexes.py) drives it by making the first write raise `DuplicateKeyError`.
 Both go through `_upsert`, which refuses a new application with `MarketFull`, a 409, once the market holds 2,000, while an application already held still saves ([usage limits](../modules/usage-limits.md)).
 `app.py` builds the index at boot and refuses to start when it cannot (`verify_application_indexes`); the likeliest cause is duplicates already stored, which the refusal names by application id, never by address, and which have to be merged by hand ([Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot)).
 A build that fails raises, and the caller fails with it: the index is the whole guarantee, not a decoration on one the code keeps anyway, and serving without it would leave `arrive` and `add` a read-then-insert with nothing behind it, which is what the market-key migration and the public-endpoint configuration refuse for the same reason: an unknown state is not a safe one.
@@ -335,6 +336,7 @@ The build is lazy rather than at import, since it is a network call and tooling 
 The index's `market_id` prefix serves every read of a market's applications; `id` is a [lookup index](lookup-indexes.md).
 
 [`migrations/create_applications_collection.py`](../../../back-end/migrations/create_applications_collection.py) creates the collection, a `market_id` index and the identity index on an older deployed database, and with `--dry-run` names any applicant holding two applications.
+It builds no identity index while a duplicate stands, and stops with their ids, since which of them is the applicant's is the organizer's call.
 `mongo-init.js` creates the collection and the `market_id` index on a fresh volume.
 Two migrations reshape stored answers for the essential questions: `migrate_tier_preference_per_date.py` and `migrate_table_share_answer.py`.
 

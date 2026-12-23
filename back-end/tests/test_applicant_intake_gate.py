@@ -1,12 +1,3 @@
-"""A CSV market's applicant surface answers exactly as a market that does not exist.
-
-Intake mode (E03/F02/S01) says how vendors reach a market. This is the gate it feeds: applying, the
-public form and the save, serves form-intake markets only, and before its results a CSV market's
-sign-in and vendor read answer as absent too; the check-in endpoints serve every published market
-regardless, because how a vendor entered a market has no bearing on whether they can scan in on the
-day. A CSV market's vendor page once its results are out (published, or its market days reached
-unpublished) is `test_a_google_form_markets_page`.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -24,12 +15,6 @@ TOKEN = {"application_id": "app-1", "market_id": "market-123", "email": "vendor@
 
 
 def _market(intake_mode="form", phase=MarketPhase.APPLICATIONS, **overrides):
-    """A market whose applicant surface is live.
-
-    That is the stage, `applications`, not "any non-draft phase": each public surface names its own
-    phases, and intake stops when the organizer stops it or the market moves to assignment. Check-in serves `market_days`, so the
-    two tests about it pass that explicitly.
-    """
     doc = stored_market(phase=phase, **overrides)
     if intake_mode is not None:
         doc["intakeMode"] = intake_mode
@@ -46,7 +31,6 @@ class TestTheLookupItself:
         assert applicant_intake_market_by_slug(collection, SLUG) is None
 
     def test_a_market_naming_no_intake_mode_is_not(self):
-        """Absence means csv, so the public applicant surface fails closed."""
         collection = FakeSlugMarketsCollection(_market(intake_mode=None))
         assert applicant_intake_market_by_slug(collection, SLUG) is None
 
@@ -55,7 +39,6 @@ class TestTheLookupItself:
         assert applicant_intake_market_by_slug(collection, "no-such-market") is None
 
     def test_a_draft_form_market_is_not(self):
-        """The phase gate is not weakened by the intake gate; both have to pass."""
         draft = _market("form")
         draft["phase"] = "draft"
         draft["isDraft"] = True
@@ -70,20 +53,17 @@ class TestTheLookupItself:
         )
 
     def test_the_caller_still_gets_only_the_fields_it_named(self):
-        """The projection bounds the decoded document; this lookup must not unbound it."""
         collection = FakeSlugMarketsCollection(_market("form", resultsPublished=True))
         applicant_intake_market_by_slug(collection, SLUG, fields=("id", "resultsPublished"))
         assert "setupObject" not in (collection.last_projection or {})
         assert "assignmentObject" not in (collection.last_projection or {})
 
     def test_intake_mode_is_projected_even_when_the_caller_does_not_name_it(self):
-        """A market with no intake mode in hand reads as csv, so every form market would be gated."""
         collection = FakeSlugMarketsCollection(_market("form"))
         found = applicant_intake_market_by_slug(collection, SLUG, fields=("id",))
         assert found is not None
 
     def test_the_vendor_page_still_serves_a_csv_market_on_its_days(self):
-        """The vendor page has its own gate, which is why the requirement could not live inside it."""
         collection = FakeSlugMarketsCollection(
             _market("csv", phase=MarketPhase.MARKET_DAYS),
         )
@@ -92,7 +72,6 @@ class TestTheLookupItself:
 
 @pytest.fixture
 def applicant_markets(monkeypatch):
-    """The markets collection behind the three ``api.applicants`` endpoints."""
     holder = SimpleNamespace(collection=None)
 
     class _Db(dict):
@@ -110,8 +89,6 @@ def applicant_markets(monkeypatch):
 
 
 class TestTheThreeApplicationEndpoints:
-    """The public form, and the applicant's own application read and save."""
-
     @pytest.mark.parametrize("intake_mode", ["csv", None])
     def test_the_public_form_is_not_served_for_a_csv_market(self, applicant_markets, intake_mode):
         applicant_markets(_market(intake_mode=intake_mode))
@@ -168,7 +145,6 @@ class TestTheThreeApplicationEndpoints:
 
 @pytest.fixture
 def auth_markets(monkeypatch):
-    """The markets collection behind the two applicant-login endpoints."""
     holder = SimpleNamespace(collection=None)
 
     class _Db(dict):
@@ -187,13 +163,6 @@ def auth_markets(monkeypatch):
 
 
 class TestTheTwoLoginEndpoints:
-    """Login already answers uniformly, so gating here means taking the unknown-market branch.
-
-    These two endpoints never answered 404: they return one response whether the market, the
-    applicant, or the code is unknown, so nothing about who has applied can be read off them. A
-    CSV market joins that set rather than getting a distinguishable answer of its own.
-    """
-
     def _request_code(self, slug):
         app = Flask(__name__)
         with app.test_request_context(
@@ -224,7 +193,6 @@ class TestTheTwoLoginEndpoints:
         assert gated == absent
 
     def test_requesting_a_code_for_a_csv_market_stores_no_challenge(self, auth_markets, monkeypatch):
-        """The market is never resolved, so nothing downstream of the lookup runs."""
         stored = []
         monkeypatch.setattr(ApplicantAuthApi, "_store_challenge",
                             lambda *args, **kwargs: stored.append(args))
@@ -241,9 +209,6 @@ class TestTheTwoLoginEndpoints:
 
 
 class TestCheckInIsNotGated:
-    """A CSV market's vendors still check in on the day, on its vendor page (ADR 0022). Gating
-    this would break them for nothing."""
-
     @pytest.mark.parametrize("intake_mode", ["csv", "form", None])
     def test_the_vendor_page_serves_a_market_on_its_days_in_any_intake_mode(self, intake_mode):
         collection = FakeSlugMarketsCollection(

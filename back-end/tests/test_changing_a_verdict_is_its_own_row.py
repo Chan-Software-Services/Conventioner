@@ -1,13 +1,3 @@
-"""Giving a verdict and changing one are two rows of the table (E38/F06/S01).
-
-One gate covered both, Editor and above, so an Editor could turn an approval into a rejection, or
-overturn an automatic rejection, as freely as they gave a first verdict. A verdict is approved or
-rejected. Giving one to an open application or a follow-up stays the row "Give verdicts and
-follow-ups" (default Editor); any reviewer's write on an application already approved or rejected -
-the other verdict, back to needs follow-up - and a write that returns a rule's rejection to open
-is the row "Change a verdict, or overturn an automatic rejection" (default Admin), refused with the
-row's sentence.
-"""
 import os
 import sys
 from types import SimpleNamespace
@@ -30,8 +20,6 @@ from conftest import (  # noqa: E402
 from datatypes import (  # noqa: E402
     ApplicationForm, ApplicationStatus, MarketPhase, MarketRole, RejectionRule, VerdictGiver)
 
-#: The form a stubbed form write prepares, and what the stubbed write answers: these tests read
-#: what the rules decide as a form lands; the write itself is tested on a real server.
 EMPTY_FORM = {"fields": [], "unaskedEssentials": []}
 
 
@@ -49,7 +37,6 @@ ROLES = {"user-owner": "owner", "user-admin": "admin", "user-editor": "editor",
          "user-viewer": "viewer"}
 RULE = {"kind": "rule", "user_id": None, "email": None, "rule": "no_shows"}
 KAI = {"kind": "person", "user_id": "user-kai", "email": "kai@market.test", "rule": None}
-#: The write whose rules judge here, which marks for the deal what they return to open.
 BY = ReviewState.Arrival("kai@market.test", "change-form")
 
 OPEN = ApplicationStatus.OPEN
@@ -162,12 +149,10 @@ class TestTheRow:
                 row: {"role": role, "source": "market"} for row, role in rows.items()})
             return next(r["whoMay"] for r in Actions.table(market) if r["id"] == "change-verdicts")
 
-        # Set below the giving row, the change row still takes a reviewer: never a Viewer.
         assert who(**{"change-verdicts": "viewer"}) == "an Editor, an Admin or the owner"
         assert who(**{"change-verdicts": "viewer", "give-verdicts": "admin"}) == (
             "an Admin or the owner")
         assert who(**{"give-verdicts": "owner"}) == "the market's owner"
-        # The giving row itself names only its own role.
         giving = next(r for r in Actions.table(client_market(permissions={
             "change-verdicts": {"role": "viewer", "source": "market"}})) if r["id"] == "give-verdicts")
         assert giving["whoMay"] == "an Editor, an Admin or the owner"
@@ -186,7 +171,6 @@ class TestTheRow:
             refusals = MarketsApi.role_action_refusals(role, MarketPhase.APPLICATIONS, {})
             rows[role] = refusals["change-verdicts"]
 
-        # A Viewer is refused the giving row first, in its words: a change takes both.
         assert rows == {
             MarketRole.VIEWER:
                 "Only an Editor, an Admin or the owner may give verdicts and follow-ups on this market.",
@@ -342,10 +326,6 @@ class TestTheHistory:
     def test_a_verdict_read_decided_after_it_was_seen_open_is_refused_and_records_nothing(
         self, client, market_records, monkeypatch,
     ):
-        """An editor saw it open; another reviewer's verdict was read as it reached their request,
-        then undone before their write. The write is held to the application as read, which is not
-        what they saw, so it is refused and records nothing: never an entry under the change row
-        they may not take (review of T352's phase 2, finding 1)."""
         _as(client, "editor@market.test")
         seen = _seen(client.stored["open"])
         read_decided = {**client.stored["open"], "status": APPROVED.value, "verdict_by": KAI,
@@ -374,8 +354,6 @@ class TestTheHistory:
             "give-verdicts", "change-verdicts"]
 
 
-# --- Overturning an automatic rejection by judging again ------------------------------------
-
 NOT_TICKED = Rules.NOT_TICKED
 FIELDS = [{"key": "no_shows", "label": "I understand that no-shows", "type": "checkbox"}]
 NO_SHOW_RULE = RejectionRule(key="no_shows", answers=[NOT_TICKED])
@@ -395,7 +373,6 @@ def ruled_out(applications):
 
 @pytest.fixture
 def holding(monkeypatch):
-    """The person saving holds this role on the market, resolved as every check resolves it."""
     def hold(role):
         monkeypatch.setattr(PermissionsApi, "get_user_market_role", lambda *_a, **_k: role)
     return hold
@@ -425,14 +402,10 @@ class TestJudgingAgain:
 
 
 class TestAWriteThatJudgesAgain:
-    """An Editor who narrows or removes a rule, or a question, leaves what the rules already
-    rejected standing; an Admin or the owner returns it to open, as the rules always did."""
-
     @pytest.fixture(autouse=True)
     def market(self, monkeypatch):
         monkeypatch.setattr(MarketsApi, "_market_change",
                             a_change_of(lambda: _rules_market(NO_SHOW_RULE)))
-        # The rules' own write: a market built here has no stored document to hold.
         monkeypatch.setattr(MarketsApi, "write_market", lambda *_a, **_k: None)
 
     @pytest.mark.parametrize("role,status", [
@@ -477,8 +450,6 @@ class TestAWriteThatJudgesAgain:
     def test_none_overturns_for_someone_the_giving_row_refuses_though_the_change_row_allows(
         self, ruled_out, holding, monkeypatch, write,
     ):
-        """A change takes both rows: with the change row set below the giving row, an Editor the
-        giving row refuses overturns nothing by any write that judges the rules again."""
         rows = {"give-verdicts": {"role": "admin", "source": "market"},
                 "change-verdicts": {"role": "editor", "source": "market"}}
         market = _rules_market(NO_SHOW_RULE).model_copy(update={"permissions": rows})
@@ -507,12 +478,11 @@ class TestAWriteThatJudgesAgain:
                 MarketPerson(user_id="user-someone", email="someone@market.test"))
         else:
             assert not Actions.may(Actions.CHANGE_VERDICTS, "someone@market.test", market, None)
-            return  # the import asks the same ``may_overturn``, pinned in ``TestAnImport``
+            return
 
         assert ruled_out["status"] == REJECTED.value
 
     def test_an_applicants_own_change_still_returns_it(self, ruled_out):
-        """The applicant changed the answer the rule read; nobody overturned a decision."""
         ruled_out["form_data"] = {"no_shows": True}
 
         Rules.judge(Rules.Rulebook(_rules_market(NO_SHOW_RULE)), "market-1", "ruled-out",
@@ -524,8 +494,6 @@ class TestAWriteThatJudgesAgain:
 def test_a_selection_skips_one_decided_since_it_was_seen_with_the_change_rows_sentence(
     applications,
 ):
-    """Seen open, but approved by now: for someone who may not change it, the reason is the row's,
-    since even unchanged it would not be theirs to decide."""
     applications.documents = [_application("approved", APPROVED)]
 
     body, _ = ApplicantsApi.review_selection(
@@ -551,9 +519,6 @@ def test_the_selection_function_skips_decided_ones_with_the_reason_given(applica
 
 
 class TestAnImport:
-    """An import judges the rules again: a rule's rejection no rule meets any longer returns to open
-    only for an importer the change row allows."""
-
     @pytest.fixture
     def imported(self, applications, monkeypatch):
         import csv_import as CsvImport
@@ -589,9 +554,6 @@ class TestAnImport:
 
 
 class TestASeenNoStateNames:
-    """A ``seen`` whose status no state names is nothing a reviewer could have seen: the write held
-    on it matches nothing, as any stale ``seen`` does, and never fails the request."""
-
     @pytest.mark.parametrize("who", ["editor@market.test", "admin@market.test"])
     def test_a_verdict_on_it_is_refused_as_changed_since_and_nothing_is_written(self, client, who):
         _as(client, who)
@@ -630,15 +592,10 @@ class TestASeenNoStateNames:
         assert entry["subject"] == {"application_ids": ["open", "follow-up"]}
 
 
-#: Values of every JSON type but a string, for a time a reviewer saw.
 NOT_A_TIME = [{"$ne": None}, ["2026-10-01T00:00:00Z"], 20261001, True]
 
 
 class TestASeenTimeIsAStringOrNull:
-    """The times a ``seen`` names, ``verdictAt`` and ``updatedAt``, are read as a string or null
-    only: a value of any other type is nothing a reviewer could have seen, so the verdict held on
-    it matches nothing, as a ``seen`` whose status no state names does."""
-
     @pytest.mark.parametrize("value", NOT_A_TIME)
     @pytest.mark.parametrize("field", ["updatedAt", "verdictAt"])
     def test_a_verdict_naming_one_is_refused_and_nothing_is_written(self, client, field, value):
