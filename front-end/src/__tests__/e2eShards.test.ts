@@ -54,8 +54,8 @@ import {
   trustedRun,
 } from '../../scripts/e2e-shards';
 
-const A_NODE_PROCESS_ON_A_BUSY_MACHINE = 30_000;
-vi.setConfig({ testTimeout: A_NODE_PROCESS_ON_A_BUSY_MACHINE });
+const NODE_PROCESS_TEST_TIMEOUT_MS = 30_000;
+vi.setConfig({ testTimeout: NODE_PROCESS_TEST_TIMEOUT_MS });
 
 const FILES = Array.from({ length: 40 }, (_, n) => `spec-${String(n).padStart(2, '0')}.spec.ts`);
 /** Uneven, as the suite is: a few heavy files and many light ones. */
