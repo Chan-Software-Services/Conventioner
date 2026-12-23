@@ -610,8 +610,9 @@ A stack that is OOM-killed shows `OOMKilled: true` in `docker inspect`; raise it
 - **Worktree and `nm-test.sh` stacks share their images**: every slot stack and `nm-test.sh` run with the same
   dependencies runs the same `conventioner/backend:<tag>` and `conventioner/frontend:<tag>`, each
   tag a hash of the files its image is built from (`scripts/image-tags.sh`: the back end's
-  Dockerfile, entrypoint and two requirements files; the front end's Dockerfile, `package.json`
-  and `package-lock.json`), and the source reaches the containers through the bind mounts.
+  Dockerfile, entrypoint and two requirements files; the front end's Dockerfile, entrypoint,
+  `package.json` and `package-lock.json`), and the source reaches the containers through the bind
+  mounts.
   So a change to the source needs no build, `up` (`team-stack up` runs `scripts/th-compose.sh up -d`) builds an image only
   when none has its tag yet, and `scripts/th-compose.sh build` rebuilds one anyway (say for a
   newer base image). After the front end's dependencies change, a stack keeps its old

@@ -49,5 +49,5 @@ ENV PYTHONUNBUFFERED=1
 # Set entrypoint
 ENTRYPOINT ["/docker-entrypoint.sh"]
 
-# Run Flask with HTTPS (entrypoint will switch to appuser)
+# Run Flask with HTTPS
 CMD ["flask", "run", "--host=0.0.0.0", "--port=5001", "--cert=adhoc"]

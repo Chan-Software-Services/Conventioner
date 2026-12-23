@@ -9,7 +9,12 @@ BACKEND_INPUTS = (
     "back-end/requirements.txt",
     "back-end/requirements-floorplan-solver.txt",
 )
-FRONTEND_INPUTS = ("front-end/Dockerfile", "front-end/package.json", "front-end/package-lock.json")
+FRONTEND_INPUTS = (
+    "front-end/Dockerfile",
+    "front-end/docker-entrypoint.sh",
+    "front-end/package.json",
+    "front-end/package-lock.json",
+)
 
 
 def copy_build_inputs(worktree):

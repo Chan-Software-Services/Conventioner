@@ -3,8 +3,10 @@ layer: implementation
 kind: runbook
 describes:
   - back-end/.env.example
+  - back-end/docker-entrypoint.sh
   - docker-compose.yml
   - front-end/.env.example
+  - front-end/docker-entrypoint.sh
 ---
 
 # Conventioner - Development Startup Guide
@@ -91,6 +93,19 @@ sets the local-development escape hatch (`ALLOW_INSECURE_LOCAL_DEV`) and its fro
 It says so in the log on every boot.
 The `.env` copies described below belong to the without-Docker path, and to running the tooling
 directly.
+
+**The back end and the front end run as whoever owns the checkout**, so the back end reads a
+`back-end/.env` that only its owner can read.
+Each image's entrypoint ([back end](../back-end/docker-entrypoint.sh),
+[front end](../front-end/docker-entrypoint.sh)) takes the user and group of the folder mounted at
+`/app`.
+Unless they are root, the front end's also gives its `node_modules` volume to them when another
+user owns it.
+Where root owns that folder, the services stay root only if the container's root is an ordinary
+user of the machine, as under rootless Docker.
+Otherwise, and with no folder mounted, they run as the image's `appuser`.
+A `docker compose exec` runs as root in either service, so `docker-compose.yml` keeps the back end's
+Python cache in the container's `/tmp` (`PYTHONPYCACHEPREFIX`), out of the checkout.
 
 **One exception, and only for a clone you already had.**
 If the back end crash-loops saying the market-document migration has not been applied, your MongoDB
