@@ -1,12 +1,3 @@
-"""An organizer checks a vendor out at the door, and undoes it (T496).
-
-A market day recorded that a vendor came and nothing recorded that they left. A check-out is three
-fields on the day's one attendance record, beside the check-in's: when, by whom and by which way.
-It needs only the record, so a vendor here with no table that day is checked out too, and nothing
-else reads it: a checked-out vendor still came.
-
-Each is sent through the Flask client, as the screen sends it.
-"""
 import pytest
 
 from conftest import at_the_door, skip_without_real_dependencies
@@ -41,7 +32,6 @@ def kinds(world):
 
 @pytest.fixture
 def here(client, world):
-    """The market in its days, the vendor seated and checked in by the organizer."""
     on_its_days(world, VENDOR, BEN)
     assert check_in(client).status_code == 200
     world.history.documents.clear()
@@ -62,7 +52,6 @@ class TestACheckOut:
             "checkedOutBy": OWNER, "checkedOutVia": None}
         assert record["checked_out_by"] == OWNER
         assert record["checked_out_via"] is None
-        # The check-in is as it was: one record for the vendor's day.
         assert {key: record[key] for key in before} == before
 
     def test_the_roster_row_carries_it(self, client, here):
@@ -91,7 +80,6 @@ class TestACheckOut:
         assert row["state"] == "here"
         assert (row["checkedOutAt"], row["checkedOutBy"], row["checkedOutVia"]) == (
             None, None, None)
-        # And it is checked out as any other.
         assert check_out(client).status_code == 200
 
     def test_the_history_says_who_checked_them_out(self, client, here):
@@ -133,8 +121,6 @@ class TestASecondCheckOut:
         assert kinds(here) == [History.CHECKED_OUT]
 
     def test_after_another_organizers_it_answers_who_made_the_stored_one(self, client, here):
-        """The row shows the answer at once, so a check-out made after another organizer's says
-        theirs, never "by you"."""
         stored, _status = AttendanceApi.record_check_out(
             at_the_door(MARKET, "door@example.com"), VENDOR, DATE)
 
@@ -149,7 +135,6 @@ class TestASecondCheckOut:
         assert kinds(here) == [History.CHECKED_OUT]
 
     def test_after_the_vendors_own_it_answers_the_door_code(self, client, here):
-        """The vendor scanned out first: the row reads "Scanned out at <time>", by nobody."""
         stored, _status = AttendanceApi.record_check_out(
             at_the_door(MARKET), VENDOR, DATE, via=AttendanceApi.VIA_DOOR_CODE)
 
@@ -174,9 +159,6 @@ class TestASecondCheckOut:
         assert kinds(here) == [History.CHECKED_OUT]
 
     def test_one_undone_before_the_second_reads_it_is_written_by_the_second(self, here):
-        """Another check-out held the record when this one's write looked, and was undone before
-        this one read the day: the vendor is not checked out, so "Checked out" with no time would
-        be untrue. The second writes."""
         write = here.attendance.find_one_and_update
         missed = []
 
@@ -382,9 +364,6 @@ class TestTheDoorHoldsThePhase:
 
 
 def everything_else(client, world):
-    """What the door, the Stats tab, Payments and the placement doors read of the day, each as its
-    own reader gives it, less the roster row's three check-out fields. The public map's read is
-    held in its own world (``test_the_public_map.py``)."""
     roster = client.get(ATTENDANCE)
     payments = client.get(f"/markets/{MARKET}/payments")
     assert roster.status_code == payments.status_code == 200, (
@@ -406,9 +385,6 @@ def everything_else(client, world):
 
 
 class TestNothingElseReadsIt:
-    """A checked-out vendor still came: every state, count and read but the roster row's three
-    fields and the vendor's own seat is the same before a check-out, after it and after its undo."""
-
     def test_the_door_the_counts_and_the_owed_days_read_as_before(self, client, here):
         before = everything_else(client, here)
         assert [row["state"] for row in before["roster"]] == ["here", "expected"]

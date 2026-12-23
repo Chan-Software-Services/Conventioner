@@ -1,15 +1,3 @@
-"""Freeing, moving or swapping a vendor who has checked in that day asks first (T318).
-
-A free, a move or a swap of a vendor already at their table went ahead with no question, so an
-organizer could take the table from someone set up at it by mistake, and a second organizer whose
-screen had not caught up with the door had nothing to warn them (T277 report section 4.9). Now
-each door reads the vendor's check-in for that date, and without ``whileHere: true`` refuses with
-a 409 coded ``vendor_is_here`` whose sentence names who checked in, where and for which day,
-writing nothing. Asked again with ``whileHere: true`` the change goes ahead, the check-in stays
-where it was made, and the market's history says the change was made while they were here.
-
-Each is sent through the Flask client, as the placement dialog sends it.
-"""
 import copy
 
 import pytest
@@ -34,20 +22,15 @@ SWAP = f"{PLACEMENTS}/swap"
 BEN = "ben@example.com"
 CARA = "cara@example.com"
 HERE_CODE = "vendor_is_here"
-#: The placement tests' plan with a second hall, Hall B 1 and 2, to move a vendor to.
 SETUP = {**SETUP_OBJECT, "sections": [*SETUP_OBJECT["sections"], {
     "name": "Hall B", "location": {"name": "Main Hall"}, "tier": {"id": 1, "name": "Gold"},
     "count": 2,
 }]}
-# "table <code>" is one run joined by no-break spaces, so a narrow dialog never leaves the code's
-# last word on a line alone, as the door's status does.
 ANA_HERE = ("Ana checked in at table\u00a0Hall\u00a0A\u00a01 for Aug 1, 2026. "
             "Their check-in stays recorded there.")
 
 
 def on_its_days(world, *emails):
-    """The market in its days, ``emails`` seated at Hall A 1, Hall A 2, ... on ``DATE``, each with
-    an application, and the first one named Ana, the second Ben."""
     world.market(MarketPhase.MARKET_DAYS, setupObject=SETUP,
                  assignmentObject=_seated(*emails))
     names = {VENDOR: "Ana", BEN: "Ben"}
@@ -84,13 +67,10 @@ def placement_entries(world):
 
 @pytest.fixture
 def owed(market_records):
-    """What each vendor owes, the free's line among them."""
     return market_records.amounts_owed
 
 
 class TestOnTheBaseNothingAsked:
-    """The reproduction: on the base each answered 200 with no question."""
-
     @pytest.mark.parametrize("change", [free, move, swap], ids=["free", "move", "swap"])
     def test_a_change_to_a_vendor_who_is_here_asks_first(self, client, world, change):
         on_its_days(world, VENDOR, BEN)
@@ -179,7 +159,6 @@ class TestWithoutWhileHereNothingIsWritten:
             "Their check-in stays recorded there.")
 
     def test_the_table_named_is_the_one_they_checked_in_at(self, client, world):
-        # Moved while here once already: the record says Hall A 1, the seat Hall B 1.
         on_its_days(world, VENDOR, BEN)
         check_in(client)
         assert move(client, whileHere=True).status_code == 200
@@ -302,8 +281,6 @@ class TestAVendorNotHereIsNeverAsked:
         assert free(client).status_code == 200
 
     def test_seating_a_vendor_here_with_no_table_asks_nothing(self, client, world):
-        # Freed while here, they are "here, with no table": giving them a table again moves
-        # nobody, and is what the roster asks for.
         on_its_days(world, VENDOR, BEN)
         check_in(client)
         assert free(client, whileHere=True).status_code == 200

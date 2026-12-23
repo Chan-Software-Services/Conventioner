@@ -1,9 +1,3 @@
-"""A verdict is written only on what the reviewer saw (E34/F03/S01).
-
-Two reviewers at once: the last verdict silently won. A verdict now carries the status the reviewer
-saw, and is written only if the application still has it; otherwise nothing is written and the
-reviewer is told who changed it and to what, with the application as it now stands.
-"""
 import os
 import sys
 
@@ -46,7 +40,6 @@ def test_two_verdicts_on_what_both_saw_the_first_is_written_the_second_refused(s
     assert stored[0]["status"] == "reviewer_approved"
     assert stored[0]["verdict_by"]["email"] == "alex@market.test"
     assert second["error"] == "alex@market.test approved this application since you opened it."
-    # As it now stands, so the reviewer can decide again on what is really there.
     assert second["application"]["status"] == "reviewer_approved"
     assert second["application"]["verdictBy"]["email"] == "alex@market.test"
 
@@ -79,7 +72,6 @@ def test_a_change_nobody_gave_is_said_plainly(stored):
 
 
 def test_answers_changed_since_it_was_opened_refuse_the_verdict(stored):
-    """An applicant's edit, or a re-import, between opening the card and deciding it."""
     stored[0]["updated_at"] = "2026-10-05T00:00:00Z"
     seen = ApplicantsApi.seen_from(
         {"status": "open", "verdictAt": None, "updatedAt": "2026-10-01T00:00:00Z"})

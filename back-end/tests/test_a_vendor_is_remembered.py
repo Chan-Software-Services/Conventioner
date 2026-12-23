@@ -1,12 +1,3 @@
-"""Remember me on the vendor page (T202, ADR 0022), at the HTTP seam a browser and an attacker meet.
-
-A vendor who ticks "Remember me on this device" when they enter their code is given a cookie,
-``__Host-vendor_remember_<market id>``, holding a random secret; the server keeps only the secret's
-SHA-256, with the market, the address and when it ends. On their next visit the page asks
-``applicant-login/resume``, which answers as a right code does while the cookie is live. It ends at
-the earlier of the market's last date and 120 days, use never moves it, and Sign out ends it on the
-server, so a copy of the cookie stops working too.
-"""
 import hashlib
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -32,8 +23,7 @@ OTHER_ID = "market-456"
 OTHER_COOKIE = f"__Host-vendor_remember_{OTHER_ID}"
 VENDOR = "vendor@example.com"
 CODE = "123456"
-# The market's dates are 2099-08-01 and 2099-08-02; its last date has ended everywhere at noon UTC
-# on the day after.
+LENGTH_OF_32_BYTES_IN_BASE64URL = 43
 LAST_DATE_ENDS = datetime(2099, 8, 3, 12, 0, tzinfo=timezone.utc)
 A_MONTH_BEFORE = datetime(2099, 7, 1, 9, 30, tzinfo=timezone.utc)
 HALF_A_YEAR_BEFORE = datetime(2099, 2, 1, 9, 30, tzinfo=timezone.utc)
@@ -51,8 +41,6 @@ def _market(market_id=MARKET_ID, name="Test Market", phase=MarketPhase.APPLICATI
 
 
 class Clock:
-    """The server's clock for Remember me, which a test moves on instead of waiting."""
-
     def __init__(self, at):
         self.at = at
 
@@ -72,7 +60,6 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def markets(monkeypatch):
-    """The markets the sign-in endpoints read: this one and another, both form markets."""
     collection = FakeSlugMarketsCollection(
         [_market(), _market(OTHER_ID, "Other Market")],
     )
@@ -88,7 +75,6 @@ def markets(monkeypatch):
 
 @pytest.fixture
 def signing_in(monkeypatch, markets, clock):
-    """Codes asked for and tried against a challenges collection kept the way Mongo keeps it."""
     monkeypatch.setattr(ApplicantAuthApi, "challenges_collection", FakeChallengesCollection())
     monkeypatch.setattr(ApplicantAuthApi, "_generate_code", lambda: CODE)
     monkeypatch.setattr(ApplicantAuthApi, "_send_code_email", lambda *_a, **_k: True)
@@ -96,7 +82,6 @@ def signing_in(monkeypatch, markets, clock):
 
 @pytest.fixture
 def remembered(market_records):
-    """The ``vendor_remembered_sign_ins`` collection (conftest's fake)."""
     return market_records.remembered
 
 
@@ -131,7 +116,6 @@ def _set_cookies(response, name=COOKIE):
 
 
 def _set_cookie(response, name=COOKIE):
-    """The value and the lower-cased attributes of the one ``Set-Cookie`` for ``name``."""
     headers = _set_cookies(response, name)
     assert len(headers) == 1, f"expected one {name} cookie, got {headers}"
     value, *attributes = [part.strip() for part in headers[0].split(";")]
@@ -145,7 +129,6 @@ def _expires(response, name=COOKIE):
 
 
 def _holds_the_host_prefix(attributes):
-    """A browser refuses a ``__Host-`` cookie without ``Secure`` and ``Path=/``, or with a ``Domain``."""
     return (
         "secure" in attributes
         and "path=/" in attributes
@@ -154,11 +137,6 @@ def _holds_the_host_prefix(attributes):
 
 
 def _cleared(response, name=COOKIE):
-    """Whether the answer tells the browser to drop the cookie now.
-
-    A browser refuses a ``__Host-`` cookie that breaks the prefix's terms, a clearing one too, and
-    would keep the live one, so every way of clearing is held to them here.
-    """
     headers = _set_cookies(response, name)
     if len(headers) != 1:
         return False
@@ -174,7 +152,6 @@ def _held(client, name=COOKIE):
 
 
 def _on_another_device(value, name=COOKIE):
-    """A browser that holds only this cookie, as a copy of it would be."""
     fresh = app_module.app.test_client()
     fresh.set_cookie(name, value)
     return fresh
@@ -195,8 +172,6 @@ class TestTickingRememberMe:
         assert "path=/" in attributes
 
     def test_its_name_has_the_host_prefix_a_subdomain_cannot_overwrite(self, client, signing_in):
-        """OWASP's Session Management Cheat Sheet: the browser holds a ``__Host-`` cookie to this
-        one host, so a subdomain cannot set or shadow it."""
         response = _sign_in(client, remember=True)
 
         assert RememberedSignIns.cookie_name(MARKET_ID) == f"__Host-vendor_remember_{MARKET_ID}"
@@ -253,12 +228,11 @@ class TestTickingRememberMe:
         second, _ = _set_cookie(_sign_in(client, remember=True))
 
         assert first != second
-        assert len(first) >= 43  # 32 bytes, base64url
+        assert len(first) >= LENGTH_OF_32_BYTES_IN_BASE64URL
 
     def test_signing_in_again_unticked_ends_the_one_this_device_held(
         self, client, signing_in, remembered,
     ):
-        """Someone else signing in on a shared device leaves it remembering nobody."""
         _sign_in(client, remember=True)
         kept = _held(client)
 
@@ -326,8 +300,6 @@ class TestResuming:
 
 
 class TestEveryRefusalIsOne:
-    """A cookie that cannot sign in answers one 401, whatever was wrong with it, and is cleared."""
-
     def _refusal(self, response):
         assert response.status_code == 401
         return response.get_data()
@@ -349,11 +321,9 @@ class TestEveryRefusalIsOne:
         return _resume(_on_another_device(kept))
 
     def _another_markets(self, client):
-        """This market's secret, sent under the other market's name."""
         return _resume(_on_another_device(_held(client), name=OTHER_COOKIE), OTHER_SLUG)
 
     def _gated(self, client):
-        """The market taken back to draft: its page answers as absent, and so does its cookie."""
         ApplicantAuthApi.db["markets"].docs[0].update({"phase": "draft", "isDraft": True})
         return _resume(client)
 

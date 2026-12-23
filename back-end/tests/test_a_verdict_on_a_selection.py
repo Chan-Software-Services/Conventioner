@@ -1,9 +1,3 @@
-"""A verdict on a selection (E34/F04/S02).
-
-In the All view a reviewer ticks applications and gives one verdict to them. Each is written as a
-single verdict is - only on what the reviewer saw (F03/S01) - and one another reviewer holds is not
-written at all; the answer says how many were written and, for each skipped, why.
-"""
 import os
 import sys
 from datetime import datetime, timedelta, timezone

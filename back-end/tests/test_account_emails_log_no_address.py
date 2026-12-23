@@ -1,14 +1,3 @@
-"""What the mails write to the log: what was sent, and never to whom.
-
-An account's verification link, password reset link and sign-in code, the email telling an
-account's owner that someone signed up with its address, and an invitation, each go to the address
-an organizer typed, and a vendor's sign-in code to the address a vendor typed. All six go through
-one ``send_mail``.
-The log needs to know what was sent and whether it went, not where, so it names the email's kind,
-an exception's type alone and the provider's status code, and never the address, an exception's
-text or the provider's response body, which can each carry the address back.
-"""
-
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -48,7 +37,6 @@ SENDS = [
 
 
 def _refused_naming_to(payload):
-    """A provider's refusal whose message and response body carry the address it was sent to."""
     error = ResendError(
         code=422, error_type="validation_error",
         message=f"provider refused {payload['to'][0]}", suggested_action="",

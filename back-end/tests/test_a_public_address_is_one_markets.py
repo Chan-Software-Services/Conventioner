@@ -1,14 +1,3 @@
-"""No two markets answer the same public address (E21/F03/S03).
-
-A market's slug, derived from its name, is the unauthenticated address its vendor page is served
-under, from applying to checking in. Uniqueness used to be checked on the exact NAME, and only at
-creation, so both of these were accepted - reproduced on a running stack:
-
-- renaming a market onto another market's exact name (200, and both then stored one slug);
-- creating "Cafe Market" beside "Café Market", two names ``market_name_slug`` folds into one.
-
-Either way a stranger following a public link could land on the wrong market.
-"""
 import pytest
 
 from conftest import FakeSlugMarketsCollection, stored_market
@@ -117,8 +106,6 @@ class TestTheIndex:
 
         index = db[MARKETS_COLLECTION].indexes[MARKET_SLUG_INDEX]
         assert index["unique"] is True
-        # A name with nothing sluggable in it has no public address, and many markets may share
-        # that absence - so the empty slug is outside the index rather than one address they clash on.
         assert index["partialFilterExpression"] == {"slug": {"$gt": ""}}
 
     def test_an_older_non_unique_index_is_replaced(self):
@@ -149,7 +136,6 @@ class TestTheIndex:
         assert MARKET_SLUG_INDEX not in db[MARKETS_COLLECTION].indexes
 
     def test_the_unique_address_is_its_own_marker(self):
-        """A database migrated before this existed must be refused until it is migrated again."""
         assert "market_slugs_unique" in MARKET_MIGRATION_IDS
 
 
@@ -168,10 +154,6 @@ def test_a_dry_run_names_the_clashes_without_stopping(capsys):
 
 
 class TestTheRaceTheIndexCatches:
-    """Two writes can both pass the check and race to the insert; the unique index refuses the
-    second. That refusal must read as the same address clash the check gives, not as a raw database
-    error or a 500 (code review of E21)."""
-
     @pytest.fixture
     def racing(self, monkeypatch):
         from pymongo.errors import DuplicateKeyError

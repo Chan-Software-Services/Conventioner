@@ -1,15 +1,3 @@
-"""An exception never reaches a client: what a client reads when a route refuses or fails.
-
-A refusal meant for the client is a client error, answered with its own status and the copy our
-code wrote. Anything else is the server's fault: logged once by its type and its frames, never its
-message, and answered ``{"error": "Internal server error"}``, 500, with nothing of the exception
-in it. Flask's own answers (an unknown URL, a wrong method, Flask-Login's 401) pass through
-untouched.
-
-Pinned through the test client against the real app: the assignment reads, the organization and
-market role routes, the market setup routes, the application form and phase routes, the
-assignment and placement routes, and the applicant, review, import and door routes.
-"""
 import logging
 from types import SimpleNamespace
 
@@ -75,8 +63,6 @@ from utils.request_body import NO_DATA_PROVIDED, NOT_AN_OBJECT
 OWNER_EMAIL = "owner@example.com"
 OWNER_ID = "user-1"
 
-# Shaped like what a failing library writes into its message: a host and a password. A client must
-# never read it, and the log must.
 SECRET = "authentication failed on db-primary.test:27017 with password hunter2-s3cr3t"
 
 ASSIGNMENT_READS = [
@@ -89,7 +75,6 @@ ASSIGNMENT_READS = [
 
 @pytest.fixture
 def client(monkeypatch):
-    """Signed in as the market's owner, through the session as in production."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -119,7 +104,6 @@ def fail_with(exception):
 
 
 def assert_logged_without_message(record, error_type, message):
-    """A 500's log record names the exception's type and where it was raised, and never its message."""
     assert record.exc_info is None
     assert f"\n{error_type.__name__}\n" in f"{record.getMessage()}\n"
     assert 'in _raise\n    raise exception' in record.getMessage()
@@ -127,8 +111,6 @@ def assert_logged_without_message(record, error_type, message):
 
 
 class TestTheTypes:
-    """What a raise site gets to say, and that a refusal is never mistaken for a builtin one."""
-
     def test_each_type_carries_its_status_and_its_copy(self):
         for error_type, status in (
             (BadRequestError, 400), (ForbiddenError, 403), (NotFoundError, 404), (ConflictError, 409),
@@ -167,9 +149,6 @@ class TestTheTypes:
 
 
 class TestAMarketsApiRefusal:
-    """A refusal the markets API decides is answered with its status and copy, even by a route whose
-    own ladder never caught it."""
-
     def test_an_unreadable_market_refuses_the_vendor_notes_in_our_words(
         self, client, monkeypatch, caplog,
     ):
@@ -199,7 +178,6 @@ class FakeOrganizationMarkets:
 
 @pytest.fixture
 def organization(monkeypatch):
-    """One organization, owned by whoever ``owner`` names, holding the markets given."""
     def install(owner=OWNER_ID, markets=()):
         install_organizations(monkeypatch, FakeOrganizations({
             "_id": "org-object-id", "id": ORG_ID, "name": ORG_NAME, "people": {owner: "owner"},
@@ -209,7 +187,6 @@ def organization(monkeypatch):
 
 
 def refusals_raised_by(monkeypatch, owner, name):
-    """Every client error the real function raises, kept as it passes to the route."""
     raised = []
     real = getattr(owner, name)
 
@@ -224,18 +201,12 @@ def refusals_raised_by(monkeypatch, owner, name):
 
 
 def assert_answered_as_raised(response, raised):
-    """The route answers exactly what the client error says it will, so the migration that lets it
-    reach the handler changes nothing a client reads."""
     [refusal] = raised
     assert response.status_code == refusal.status
     assert response.get_json() == refusal.body()
 
 
 class TestEveryOtherModulesRefusals:
-    """A refusal decided outside the markets API carries the status and body its route answers today.
-
-    Each is raised for real where it can be reached through a route, and spied on as it passes."""
-
     def test_a_placement_that_names_no_vendor(self, client, monkeypatch):
         raised = refusals_raised_by(monkeypatch, PlacementsApi, "write_placement")
 
@@ -396,8 +367,6 @@ class TestEveryOtherModulesRefusals:
             )
 
 
-# Each organization and market role route, with a body it accepts and the API function it answers
-# through. The list of a user's organizations has no refusal of its own, so it is here only to fail.
 ORGANIZATION_AND_ROLE_ROUTES = [
     ("get", "/organizations", None, OrgsApi, "get_organizations_for_user"),
     ("post", "/organizations", {"name": "Spring Collective"}, OrgsApi, "create_organization"),
@@ -444,9 +413,6 @@ def call(client, method, path, body=None):
 
 
 class TestTheOrganizationAndRoleRoutes:
-    """The organization and market role routes answer through the handler: each refusal with the
-    status and copy an organizer reads, and anything else as the generic 500."""
-
     def test_an_organization_needs_a_name(self, client):
         response = client.post("/organizations", json={"name": "   "})
 
@@ -487,7 +453,6 @@ class TestTheOrganizationAndRoleRoutes:
         organization()
         stored = OrgsApi.organizations_collection
         stored.doc["people"]["user-member"] = "member"
-        # The owner's own place changes between the read and the write.
         stored.before_write = lambda: stored.doc.update(people={"someone-else": "owner"})
         raised = refusals_raised_by(monkeypatch, OrgsApi, "change_org_place")
 
@@ -566,13 +531,10 @@ class TestTheOrganizationAndRoleRoutes:
         assert "example.com" not in caplog.text
 
 
-# A new market's body the model takes, in an organization its creator owns.
 NEW_MARKET = {
     "name": "Spring Market", "creationDate": "2026-01-01T00:00:00Z", "organizationId": ORG_ID,
 }
 
-# Each market setup route, with a body it accepts and the markets API function it answers through.
-# The list of a user's markets has no refusal a signed-in user can reach, so it is here only to fail.
 MARKET_SETUP_ROUTES = [
     ("get", "/markets/market-123", None, "get_market_for_user"),
     ("get", "/markets", None, "get_markets_for_user"),
@@ -599,10 +561,6 @@ MARKET_SETUP_ROUTES = [
 
 
 class TestTheMarketSetupRoutes:
-    """Reading, creating, renaming, planning and deleting a market, and its notes, highlights and
-    rejection rules, answer through the handler: each refusal with the status and copy an organizer
-    reads, and anything else as the generic 500."""
-
     def test_a_market_the_user_cannot_see_is_not_found(self, client):
         response = client.get("/markets/market-missing")
 
@@ -742,8 +700,6 @@ class TestTheMarketSetupRoutes:
         assert "example.com" not in caplog.text
 
 
-# Each application form and phase route, with a body it accepts and the function it answers
-# through.
 FORM_AND_PHASE_ROUTES = [
     ("put", "/markets/market-123/application-form", {"fields": []},
      MarketsApi, "save_application_form"),
@@ -757,10 +713,6 @@ FORM_AND_PHASE_ROUTES = [
 
 
 class TestTheFormAndPhaseRoutes:
-    """Reading and saving the application form, moving the phase, stopping applications and
-    counting the pending offers answer through the handler: each refusal with the status and copy an organizer
-    reads, and anything else as the generic 500."""
-
     def test_a_form_past_draft_is_locked(self, client, monkeypatch):
         raised = refusals_raised_by(monkeypatch, MarketsApi, "save_application_form")
 
@@ -809,8 +761,6 @@ class TestTheFormAndPhaseRoutes:
         assert "example.com" not in caplog.text
 
 
-# Each assignment write and placement route, with a body it accepts and the function it answers
-# through.
 ASSIGNMENT_AND_PLACEMENT_ROUTES = [
     ("post", "/markets/market-123/assignment", None, PlacementsApi, "run_assignment"),
     ("post", "/markets/market-123/vendors", {"name": "Ana", "email": "ana@example.com"},
@@ -829,10 +779,6 @@ ASSIGNMENT_AND_PLACEMENT_ROUTES = [
 
 
 class TestTheAssignmentAndPlacementRoutes:
-    """Running the assignment, adding a vendor, and writing, swapping and freeing a placement, and
-    reading their history, answer through the handler: each refusal with the status and copy an
-    organizer reads, and anything else as the generic 500."""
-
     def test_an_assignment_run_on_a_market_that_does_not_exist(self, client):
         response = client.post("/markets/market-missing/assignment")
 
@@ -987,12 +933,8 @@ CSV = "Timestamp,Email Address,Full Name\n1/5/2026 9:00:00,p1@mail.test,Wren Oka
 APPLICANT_SESSION_EXPIRED = (
     "Authentication required. Your session may have expired. Please sign in again."
 )
-# A save as the vendor's page sends it, carrying the form version it read (T507), so a refusal
-# pinned before the version's own is that refusal and not the version's.
 APPLICANT_SAVE = {"formData": {}, "formVersion": "the version the page read"}
 
-# Each applicant, review, import and door route, with a body it accepts, the function it answers
-# through, and the view argument its failure is logged with.
 APPLICANT_REVIEW_IMPORT_AND_DOOR_ROUTES = [
     ("post", f"/public/markets/{SLUG}/vendor/check-in",
      {"date": "2099-08-01", "doorCode": "K7M4QP"}, VendorCheckInApi, "check_in", SLUG),
@@ -1064,13 +1006,6 @@ APPLICANT_REVIEW_IMPORT_AND_DOOR_ROUTES = [
 
 
 class TestTheApplicantReviewImportAndDoorRoutes:
-    """The public applicant and check-in routes, the application list and review routes, the CSV
-    start and the application import, Publish results, attendance and the organizer's door answer
-    through the handler: each refusal with the status and copy its reader reads, and anything else
-    as the generic 500."""
-
-    # Public
-
     @pytest.mark.parametrize("method", ["post", "delete"])
     def test_a_vendor_checking_in_signed_out_is_asked_to_sign_in_again(self, method):
         response = call(
@@ -1108,8 +1043,6 @@ class TestTheApplicantReviewImportAndDoorRoutes:
 
         assert "market-123" in str(raised.value)
         assert "example.com" not in str(raised.value)
-
-    # Review
 
     def test_a_verdict_that_names_no_status(self, client, monkeypatch):
         use_market(monkeypatch, stored_market(phase=MarketPhase.APPLICATIONS, setupObject=COMPLETE_PLAN))
@@ -1195,8 +1128,6 @@ class TestTheApplicantReviewImportAndDoorRoutes:
         assert response.status_code == 404
         assert response.get_json() == {"error": "Market not found"}
 
-    # The CSV start and the import
-
     def test_a_start_confirmed_past_draft_is_refused_in_its_words(self, client):
         response = client.post(
             "/markets/market-123/csv-proposal/confirm", json={"csvContent": CSV, "year": 2026},
@@ -1262,8 +1193,6 @@ class TestTheApplicantReviewImportAndDoorRoutes:
         assert response.status_code == 400
         assert response.get_json() == {"error": "csvContent is required"}
 
-    # The door
-
     def test_a_check_in_at_a_market_that_does_not_exist(self, client):
         response = client.post(
             "/markets/market-missing/attendance",
@@ -1312,7 +1241,6 @@ class TestTheApplicantReviewImportAndDoorRoutes:
     def test_an_unexpected_failure_answers_only_internal_server_error(
         self, client, monkeypatch, caplog, method, path, body, api, function, logged_as,
     ):
-        # The attendance read finds the market's document through its own module's collection.
         monkeypatch.setattr(AttendanceApi, "markets_collection", MarketsApi.markets_collection)
         monkeypatch.setattr(api, function, fail_with(RuntimeError(SECRET)))
 
@@ -1331,9 +1259,6 @@ class TestTheApplicantReviewImportAndDoorRoutes:
         assert "example.com" not in caplog.text
 
 
-# Every route in app.py that reads a JSON body, by its rule, with the phase its market must be in
-# for the route to reach its body. A body is read with `json_object`: a required one refuses no body
-# as `NO_DATA_PROVIDED`, and an optional one reads it as `{}`.
 REQUIRED_BODIES = [
     ("post", "/organizations", None),
     ("put", "/organizations/<org_id>", None),
@@ -1403,8 +1328,6 @@ OPTIONAL_BODIES = [
 HANDED_ON = ({"handed_on": True}, 200)
 DELETED = SimpleNamespace(deleted_count=1)
 
-# Each write route in app.py that takes no body, with what to stub so its view runs to its success
-# answer: a body read anywhere on that path is then caught.
 READS_NO_BODY = [
     ("post", "/logout", []),
     ("post", "/logout-everywhere", []),
@@ -1461,9 +1384,6 @@ READS_NO_BODY = [
      [(ApplicantAuthApi, "sign_out", HANDED_ON)]),
     ("post", "/markets/<market_id>/door-code", [(DoorApi, "make_door_code", HANDED_ON)]),
 ]
-# Each write route in app.py with a body another module reads: the account API in api/users.py
-# reads it with `json_object`, or the applicant sign-in in api/applicant_auth.py reads it for its
-# uniform answers. Each with the module and function its view hands on to.
 BODY_READ_ELSEWHERE = [
     ("post", "/login", UsersApi, "login"),
     ("post", "/register", UsersApi, "register_user_with_captcha"),
@@ -1486,11 +1406,9 @@ BODY_VIEW_ARGS = {
     "<date>": "2026-08-01", "<payment_id>": "payment-1",
 }
 NOT_OBJECTS = [["Autumn Market"], [], "Autumn Market", "", 7, 0, True, False]
-# The account routes in api/users.py, whose bodies that module reads.
 ACCOUNT_ROUTES = [
     (method, rule) for method, rule, api, _function in BODY_READ_ELSEWHERE if api is UsersApi
 ]
-# A request carrying no JSON: no body at all, a body of another type, and JSON that does not parse.
 NO_JSON_BODIES = [
     {},
     {"data": "email=owner@example.com", "content_type": "text/plain"},
@@ -1507,9 +1425,6 @@ def path_for(rule):
 
 
 def body_reads(monkeypatch):
-    """Every read of the request's body while a route answers: `get_json` (and `request.json`),
-    `get_data` (and `request.data`), the form parser (and `request.form`, `.values`, `.files`) and
-    `request.stream` each record their name and raise."""
     reads = []
 
     def reader(name):
@@ -1520,15 +1435,11 @@ def body_reads(monkeypatch):
 
     for name in ("get_json", "get_data", "_load_form_data"):
         monkeypatch.setattr(flask.Request, name, reader(name))
-    # Werkzeug's `stream` is a cached property, so it is replaced by a property that reads as a call.
     monkeypatch.setattr(flask.Request, "stream", property(reader("stream")))
     return reads
 
 
 def send_body(client, monkeypatch, method, rule, phase, **kwargs):
-    """``kwargs`` sent to the route at ``rule``, on a market in ``phase``, by an applicant signed in
-    where the route is theirs; an organization's route finds no organization, nor a vendor's own
-    check-in its vendor page."""
     install_organizations(monkeypatch, FakeOrganizations())
     use_market(monkeypatch, stored_market(
         phase=phase or MarketPhase.APPLICATIONS, setupObject=COMPLETE_PLAN,
@@ -1545,12 +1456,6 @@ def send_body(client, monkeypatch, method, rule, phase, **kwargs):
 
 
 class TestABodyThatIsNotAnObject:
-    """Every write route in app.py is classified once, by `app.url_map`, as reading a required or an
-    optional body in its view, as taking no body, or as having a body another module reads; each
-    body route refuses a body that is not a JSON object in the same words, 400: never Werkzeug's
-    HTML 415, a model's own words, or the generic 500 of an ``AttributeError``; and no other view
-    reads the body on its way to its success answer."""
-
     def test_every_write_route_is_classified(self):
         groups = {
             "required": {(method, rule) for method, rule, _phase in REQUIRED_BODIES},
@@ -1725,7 +1630,7 @@ class TestAClientError:
 
 
 class LibraryFailure(Exception):
-    """An exception of a library's own type, logged by its module and name."""
+    pass
 
 
 class TestAnUnexpectedFailure:
@@ -1762,8 +1667,6 @@ class TestAnUnexpectedFailure:
     def test_never_logs_the_message_of_the_exception_or_of_any_cause(
         self, client, monkeypatch, caplog,
     ):
-        """A library's message can quote what it was given, an applicant's address with it: the log
-        holds each exception's qualified type and frames, the way a traceback reads, and no message."""
         address = "ana.vendor@example.com"
         duplicate, not_saved = f"duplicate key: {address}", f"could not save {address}"
 
@@ -1840,8 +1743,6 @@ class TestAnUnexpectedFailure:
         assert "ana.vendor@example.com" not in caplog.text
 
     def test_inside_the_api_function_answers_the_same(self, client, monkeypatch, caplog):
-        """What the four API functions caught and echoed now reaches the handler unanswered."""
-        # The preview reads the vendors as a run does, and the other three as a read does.
         monkeypatch.setattr(MarketsApi, "solver_vendors_for", fail_with(KeyError(SECRET)))
         monkeypatch.setattr(MarketsApi, "vendors_to_show", fail_with(KeyError(SECRET)))
 
@@ -1884,8 +1785,6 @@ class TestAnUnexpectedFailure:
         assert "corner table" not in caplog.text
 
 
-# What a parser's message carries besides the field and what was wrong: the input, the error's type,
-# a link to the library's docs. A refusal names the field and says what was wrong, and no more.
 PARSER_DETAIL = ("errors.pydantic.dev", "input_value", "input_type", "int_parsing", "type=")
 
 
@@ -1903,9 +1802,6 @@ def assert_no_parser_detail(response, *inputs):
 
 
 class TestTheCopyIsOurs:
-    """A refusal that comes of a failed parse is in our words: the parser's message is logged, not
-    answered, and the log holds nothing an applicant wrote."""
-
     def test_a_number_question_answered_in_words_says_so_and_no_more(
         self, monkeypatch, applications, caplog,
     ):
@@ -1939,7 +1835,6 @@ class TestTheCopyIsOurs:
 
     def test_a_file_that_is_not_csv_says_so_and_logs_why(self, client, monkeypatch, caplog):
         use_market(monkeypatch, stored_market(phase=MarketPhase.APPLICATIONS))
-        # One answer longer than Python's reader allows a field to be.
         oversized = 'Name,Notes\n"Ana Rivera","' + "x" * 200_000 + '"\n'
 
         with caplog.at_level(logging.WARNING):
@@ -2049,16 +1944,11 @@ class TestTheCopyIsOurs:
         assert "unreadable-markets" not in caplog.text
 
 
-# A library's message quoting what it was given: the stranger's address, and a word of theirs.
 STRANGERS_ADDRESS = "stranger.vendor@example.com"
 LIBRARY_MESSAGE = f"550 mailbox {STRANGERS_ADDRESS} refused: 'Ember & Ash'"
 
 
 class TestAFailureARouteSurvivesIsLoggedWithoutItsMessage:
-    """A failure a route goes on past, and answers as a success, is logged once by its type and its
-    frames, naming the market, the way a 500 is: never by its message, and never with ``exc_info``,
-    whose formatter would print the message under the frames."""
-
     def test_a_code_that_could_not_be_sent(self, monkeypatch, caplog):
         from test_applicant_auth import FakeDatabase, _published_market_doc
 
