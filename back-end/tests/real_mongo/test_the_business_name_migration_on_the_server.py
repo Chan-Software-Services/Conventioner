@@ -1,9 +1,3 @@
-"""``migrations/migrate_business_name.py`` on the server, run as an operator runs it: on the
-configured database, its per-application writes held to the answers they read, its one market
-write through ``write_market`` holding sub-documents as the server stores them, its history entry,
-a run cut after each step and finished by a second, and the file the mapping was saved from
-imported again through the route after a run. The hermetic fakes only model those conditions.
-"""
 import copy
 
 import pytest
@@ -49,9 +43,6 @@ def _applications():
 
 @pytest.fixture
 def market(real_db):
-    """A market in its market days whose public map names its own business name question, which
-    a review highlight marks and its saved mapping maps; its stored run was made from its
-    applications as they stand."""
     real_db["applications"].insert_many(_applications())
     doc = stored_market(
         MarketPhase.MARKET_DAYS, id=MARKET, intakeMode="csv", applicationForm=copy.deepcopy(FORM),
@@ -63,8 +54,6 @@ def market(real_db):
         exampleColumns=[{"headers": ["Business Name"], "key": KEY, "label": "Business name",
                          "type": "text", "question": True}],
     )
-    # Made from the applications as the market's read compares them, those it would refuse as
-    # incomplete among them.
     as_read = market_from_document(copy.deepcopy(doc))
     made_from = {**made_from_now(copy.deepcopy(doc)),
                  "applications": MadeFrom.applications_now(as_read)}
@@ -76,7 +65,6 @@ def market(real_db):
 
 
 def reads_as_changed(real_db):
-    """What the market's read says changed since the stored run."""
     return MadeFrom.changed_since_run(market_from_document(stored(real_db)))
 
 
@@ -96,7 +84,6 @@ def public_names():
 
 
 def assert_moved(real_db, before_apps):
-    """Every vendor's business name under the built-in key alone, and the market moved with it."""
     after = applications(real_db)
     assert {app_id: (doc["form_data"].get(BUILT_IN), KEY in doc["form_data"],
                      KEY in (doc.get("answer_updates") or {}))
@@ -121,7 +108,6 @@ def assert_moved(real_db, before_apps):
     assert market["importMapping"]["targets"] == {
         "applicant_email": ["Email Address"], BUILT_IN: ["Business Name"]}
     assert market["exampleColumns"] == []
-    # The stored run still reads as made from the applications as they stand.
     assert reads_as_changed(real_db) == []
     assert (market["assignmentObject"]["revision"],
             market["assignmentObject"]["publishedRevision"]) == (6, 6)
@@ -204,7 +190,6 @@ def test_a_run_cut_after_step_one_is_finished_by_a_second(real_db, market, monke
         patch.setattr(Script, "write_market", _cut)
         with pytest.raises(_Cut):
             migrate(MARKET, KEY)
-    # Each vendor holds both copies, and the market is as it was.
     assert applications(real_db)["app-ana"]["form_data"][KEY] == "  Ember   Ceramics "
     assert applications(real_db)["app-ana"]["form_data"][BUILT_IN] == "Ember   Ceramics"
     assert KEY in [field["key"] for field in stored(real_db)["applicationForm"]["fields"]]
@@ -229,7 +214,6 @@ def test_a_run_cut_after_step_two_is_finished_by_a_second(real_db, market, monke
 
     assert "finishing a run" in capsys.readouterr().out
     assert_moved(real_db, before_apps)
-    # The finishing run records nothing of its own.
     assert form_changes(real_db) == [(None, "change-form", "form")]
 
 
@@ -261,7 +245,6 @@ def test_the_file_the_mapping_was_saved_from_imported_again_changes_no_applicati
     targets = real_db["markets"].find_one({"id": imported["id"]})["importMapping"]["targets"]
     assert KEY not in targets
 
-    # As the import's screen opens the same file: each target at the column its saved header names.
     body = import_it({target: HEADERS.index(headers[0]) for target, headers in targets.items()})
 
     assert (body["unchanged"], body["updated"], body["returnedToReview"]) == (3, 0, 0)

@@ -1,7 +1,3 @@
-"""``migrations/migrate_application_status.py`` on the server, run as an operator runs it: on the
-configured database, through writes held on the application as read, whose conditions on absent
-and null fields and on whole sub-documents the hermetic fakes only model.
-"""
 import pytest
 
 import migrate_application_status as Migration
@@ -79,9 +75,7 @@ def test_a_dry_run_writes_nothing_then_a_run_then_a_second_that_changes_nothing(
     assert stored["removed"]["arriving"] == MARK
     assert stored["sent"]["verdict_by"] == A_PERSON
     assert "arriving" not in stored["settled"]
-    # The market being deleted is left whole.
     assert "origin" not in stored["left"]
-    # The migration records nothing itself: the deal that takes a mark does.
     assert list(real_db["history"].find({})) == []
     after_first = without_ids(applications)
 
@@ -114,9 +108,6 @@ def test_a_run_stopped_after_its_first_write_finishes_when_run_again(real_db, mo
 
 
 def test_a_write_interleaved_between_the_read_and_the_write_is_read_again(real_db, monkeypatch):
-    """Another request lands on the application between the migration's read and its write: the
-    held write matches nothing, so it reads the application again and writes over what it reads
-    now, never over the change."""
     markets, applications = real_db["markets"], real_db["applications"]
     store_market(markets, "m1")
     plant(applications, "m1", "dealt-meanwhile", status="under_review", reviewer=None)
@@ -133,7 +124,6 @@ def test_a_write_interleaved_between_the_read_and_the_write_is_read_again(real_d
     assert migrate() == 1
 
     doc = applications.find_one({"id": "dealt-meanwhile"})
-    # Read again, it is in Ana's share: stored open, and not marked.
     assert (doc["status"], doc["reviewer"], "arriving" in doc) == ("open", ANA, False)
 
 
@@ -178,7 +168,6 @@ def test_a_write_holds_each_field_as_read_absent_null_or_whole(real_db):
     applications.replace_one({"id": "held"}, as_read)
     applications.update_one({"id": "held"}, {"$set": {"reviewer": ANA}})
     with_reviewer = applications.find_one({"id": "held"})
-    # A whole sub-document held: one of its fields changed refuses the write too.
     applications.update_one({"id": "held"}, {"$set": {"reviewer.email": "other@example.com"}})
     assert Migration.written(applications, with_reviewer, {"status": "open"}) is False
 

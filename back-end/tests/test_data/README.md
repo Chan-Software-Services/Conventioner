@@ -40,6 +40,8 @@ Every header is written for the file, the people come from the generator's pools
 An upload keeps the Google Drive host, with an invented file id, because the proposal knows an upload by that host.
 The organization is "Example College", the market "Example Makers Fair", the venue "Example Hall" with its "North Wing" and "South Wing", and the clubs "Example College <craft> Society"; `four-day-grid.csv` and `days-as-one-question.csv` also offer the invented abbreviation "ECVAS" as a club.
 Each column states its counts exactly, never as weights, so a file's column kinds, options and import outcome are fixed by its description, whatever its seed draws.
+The second pool of given names is drawn on only by a form too large for the first, which keeps the smaller forms' applicants who they were.
+A row that chose "None" on every earlier day of a tier grid is given one of the last day's tiers, since nobody applies to a market they cannot come to; a form's description may keep a few who answered "None" every day all the same, and the import refuses them.
 236 of `five-day-grid.csv`'s 237 rows import, and the one refused has no full name.
 245 of `team-status-column.csv`'s 250 rows import: one has no full name, one gave a timestamp for its email address, two applicants stopped after the first page, and the last row is the organizer's `TEST` submission.
 235 of `no-timestamp.csv`'s 237 rows import, and the two refused gave something other than an address as their email: a name alone, and a name before their address.

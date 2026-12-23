@@ -1,11 +1,3 @@
-"""The market side's concurrency guarantees, each run on a real server with real threads.
-
-Each guarantee here is one write conditional on what its request read: the phase move holds the
-phase, Back to review and Publish results hold each other's fact, an assignment write holds its
-revision, and a deal holds the market by a lease. The hermetic suite proves each one's logic through
-fakes; these run the losing branch, the one each guarantee exists for, where it lives: every
-racing thread stands on the same read, so their writes meet on the server.
-"""
 import threading
 from datetime import datetime, timedelta, timezone
 
@@ -25,9 +17,7 @@ from real_mongo import harness
 
 OWNER = "race-owner@example.com"
 ENTERED = "2026-11-01T09:00:00+00:00"
-#: Publish results' judgment, as the module holds it before any test wraps it.
 JUDGE_PUBLISH = ApplicantsApi.publish_results_refusal
-#: How long a racing thread waits for the other at a meeting point, so a bug fails, not hangs.
 MEETING_TIMEOUT_SECONDS = 20
 
 
@@ -46,8 +36,6 @@ def _row(email, table_code):
 
 
 def _outcomes(answered, refusal):
-    """Which threads landed (answered None) and which were refused by ``refusal``; any other
-    answer fails the test with it."""
     unexpected = [a for a in answered if a is not None and not isinstance(a, refusal)]
     assert unexpected == []
     return ([i for i, a in enumerate(answered) if a is None],
@@ -83,14 +71,8 @@ class TestTwoPhaseMovesFromOnePhaseLandOne:
 
 
 class TestBackToReviewAgainstPublishResults:
-    """Back to review is refused once results are published, and Publish results only in
-    Assignment, so each write holds what the other changes: one of two in flight together is
-    refused, and the market never stands in the review with its results published (T207)."""
-
     @pytest.fixture
     def publishable(self, real_db, signed_in, market_in, allocated):
-        """A market in Assignment whose allocation Publish results takes, and its document as
-        both requests read it."""
         signed_in(OWNER)
 
         def make():
@@ -106,8 +88,6 @@ class TestBackToReviewAgainstPublishResults:
         return make
 
     def _race(self, monkeypatch, race, market_id, as_read, first=None):
-        """Back to review (thread 0) and Publish results (thread 1), each writing only once both
-        have read; with ``first`` named, the other writes only once that one's write returned."""
         both_read = threading.Barrier(2, timeout=MEETING_TIMEOUT_SECONDS)
         written = {"back": threading.Event(), "publish": threading.Event()}
         other = {"back": "publish", "publish": "back"}
@@ -121,8 +101,6 @@ class TestBackToReviewAgainstPublishResults:
 
         def publish_refusal_then_meet(market, **kwargs):
             refusal = JUDGE_PUBLISH(market, **kwargs)
-            # Publish's own judgment only: a refused move asks it again, after its write, and by
-            # then Publish has judged.
             if not judged:
                 judged.append(True)
                 meet("publish")
@@ -173,7 +151,6 @@ class TestBackToReviewAgainstPublishResults:
                 assert published == ({"results_published": True}, 200)
                 assert stored["phase"] == MarketPhase.ASSIGNMENT.value
                 assert stored["resultsPublished"] is True
-                # On the revision the allocation it judged stood at (T316).
                 assert stored["assignmentObject"]["publishedRevision"] == 1
                 assert first in (None, "publish")
 
@@ -211,8 +188,6 @@ class TestTwoAssignmentWritesFromOneRevisionLandOne:
 
 
 class _Clock:
-    """``review_team``'s clock, set by the test, so a lease's expiry is reached without a wait."""
-
     def __init__(self, monkeypatch):
         self.now = datetime(2026, 11, 10, 9, 0, tzinfo=timezone.utc)
         clock = self
@@ -238,7 +213,6 @@ class TestTheDealingLease:
         return lambda **overrides: market_in(MarketPhase.APPLICATIONS, **overrides)["id"]
 
     def _take(self, race, prefix):
-        """``N`` deals trying to hold the market at once; answers which of them hold it."""
         return [i for i, held in enumerate(race(self.N, lambda i: ReviewTeam._hold(
             self.market_id, f"{prefix}-{i}"))) if held is True]
 

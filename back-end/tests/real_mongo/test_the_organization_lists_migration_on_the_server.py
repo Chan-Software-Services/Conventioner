@@ -1,7 +1,3 @@
-"""``migrations/migrate_drop_organization_lists.py`` on the server, run as an operator runs it: on a
-database holding every index the boot builds and the three list indexes the release before built,
-whose ``$type`` filter, ``$unset`` and index listing and drops the hermetic fake only models.
-"""
 import pytest
 
 from migrate_drop_organization_lists import migrate
@@ -11,10 +7,6 @@ LIST_INDEXES = ["owner_1", "admins_1", "members_1"]
 
 @pytest.fixture
 def organizations(boot_indexes):
-    """The organizations collection with the boot's indexes and the three list indexes, built by
-    hand as the release before built them, so this holds whether or not the boot still builds
-    them; and two organizations holding their map and their mirror, one holding its map alone and
-    one being deleted, holding both."""
     collection = boot_indexes["organizations"]
     for field in ("owner", "admins", "members"):
         collection.create_index([(field, 1)])
@@ -81,9 +73,6 @@ def test_a_refused_run_changes_neither_the_documents_nor_the_indexes(organizatio
 
 
 def test_what_the_release_before_puts_back_is_cleared_by_a_second_run(organizations):
-    # Rolled back to the release before after a run, its boot builds a list index again and its
-    # writes put a partial list back beside the map, as adding an admin does there; after the roll
-    # forward, a second run clears both.
     migrate(organizations.database)
     organizations.create_index([("owner", 1)])
     organizations.update_one({"id": "org-3"}, {"$set": {"people.u-new": "admin"},

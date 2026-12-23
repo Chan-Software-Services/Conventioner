@@ -1,13 +1,3 @@
-"""A chosen reviewer, a Viewer included, decides (E38/F07/S03, ADR 0020).
-
-An Admin or the owner could not put a Viewer - a volunteer, a helper from the organization - to work
-on the review: a Viewer decided nothing. Being chosen is now a privilege of the market's table: an
-eligible chosen reviewer takes the "Give verdicts and follow-ups" row whatever their role, so they
-approve, reject and mark follow-ups, hand a follow-up on, claim a card and are handed the next one.
-Who may be chosen is the table's own row, "Be chosen as a reviewer, and then give verdicts and
-follow-ups" (default Viewer); the owner raising it takes the privilege back. A chosen Viewer still
-changes no verdict already given: that is the change row's, refused in its own words.
-"""
 import pytest
 
 from conftest import seen_as_stored
@@ -20,7 +10,6 @@ import api.organizations as OrgsApi
 from datatypes import MarketPhase, MarketRole
 
 ORG_ID = "org-1"
-#: Dee holds no role on the market itself: the organization's membership makes them a Viewer.
 MEMBER = DEE
 GIVING_REFUSED = "Only an Editor, an Admin or the owner may give verdicts and follow-ups on this market."
 CHANGE_REFUSED = (
@@ -31,8 +20,6 @@ CHOSEN_ROW_AT_EDITOR = {"review-when-chosen": {"role": "editor", "source": "mark
 
 @pytest.fixture
 def organization(world, monkeypatch):
-    """The market belongs to an organization the Admin runs and Dee is a member of, and Dee holds
-    no role on the market itself."""
     stored = {"id": ORG_ID, "name": "Org",
               "people": {"user-owner": "owner", "user-admin": "admin", "user-dee": "member"},
               "markets": [MARKET]}
@@ -51,8 +38,6 @@ def _choose_ok(addresses):
 def _doc(world, app_id):
     return next(d for d in world.applications.documents if d["id"] == app_id)
 
-
-# Each review write, as its route takes it: what it answers.
 
 def _verdict(who, app_id="app-v1", status="reviewer_approved"):
     return _client(who).put(f"/markets/{MARKET}/applications/{app_id}/review",
@@ -87,7 +72,6 @@ WRITES = {
     "its hand-on": _hand_on, "a claim": _claim, "review/next": _next,
 }
 
-#: Each person, and whether their role alone gives verdicts.
 EVERYONE = [(OWNER, True), (ADMIN, True), (EDITOR, True), (VIEWER, False), (MEMBER, False)]
 
 
@@ -250,9 +234,6 @@ class TestTheMarketRead:
 
 
 class TestTheActionsModule:
-    """Being chosen passes the giving row in the one module that compares roles, for a write that
-    reads it off the market's team and for the read that passes it."""
-
     def test_a_resolved_viewer_passes_the_giving_row_only_when_chosen(self):
         def refused(chosen, rows=None):
             return Actions.role_refusal(
@@ -269,7 +250,6 @@ class TestTheActionsModule:
             for role in (None, MarketRole.VIEWER):
                 refused = Actions.role_refusal(row, role, {}, chosen=True)
                 if row.on_top_of is Actions.GIVE_VERDICTS and role is not None:
-                    # Asked on top of the giving row, which being chosen passes: its own words.
                     assert refused == Actions.refusal_sentence(row), row.id
                 else:
                     assert refused == Actions.role_refusal(row, role, {}), row.id

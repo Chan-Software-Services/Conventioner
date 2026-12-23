@@ -1,14 +1,8 @@
-"""Every index the boot builds, on a real server: built twice over one database without error, as a
-deploy over an existing database builds them again; and each unique one refusing to build over the
-duplicates it forbids, with the error the boot turns into "Refusing to start"."""
 import logging
 from typing import NamedTuple, Tuple
 
 import pytest
 
-# At collection, as the suite imports it, so its boot builds against the suite's stand-ins: imported
-# inside a test, the boot would build every unique index on that test's database before it plants
-# the duplicates, and the first case run alone would fail at its insert.
 import app as app_module
 from real_mongo import harness
 
@@ -16,7 +10,6 @@ DUPLICATE_ADDRESS = "planted-duplicate@example.com"
 
 
 def _every_index(db) -> dict:
-    """Every index on the database, by collection, as the server describes it."""
     return {name: db[name].index_information() for name in sorted(db.list_collection_names())}
 
 
@@ -27,13 +20,11 @@ def _unique_indexes(db) -> set:
 
 
 class Duplicates(NamedTuple):
-    """Two documents a unique boot index forbids together, and the boot check that refuses them."""
-
     collection: str
     index: str
     documents: Tuple[dict, ...]
-    boot_check: str  # the ``app`` function that refuses to start
-    error: str  # ``module.Class`` the build raises and the boot check lets stop the boot
+    boot_check: str
+    error: str
 
 
 DUPLICATES = (
@@ -93,7 +84,6 @@ def _class(dotted: str):
 
 
 def _unbuilt(monkeypatch):
-    """A process that has not built its indexes yet, as every process is at its boot."""
     import importlib
 
     for module_name, flag in harness._BUILT_ONCE_FLAGS:
@@ -120,7 +110,6 @@ class TestEveryBootIndexBuildsTwice:
 
 class TestEachUniqueBootIndexRefusesOverDuplicates:
     def test_every_unique_index_the_boot_builds_has_its_case_here(self, real_db, monkeypatch):
-        """A unique index added to the boot without a case of duplicates fails here."""
         harness.build_boot_indexes(monkeypatch)
 
         assert _unique_indexes(real_db) == {(case.collection, case.index) for case in DUPLICATES}
@@ -138,7 +127,6 @@ class TestEachUniqueBootIndexRefusesOverDuplicates:
         assert any(record.getMessage().startswith("Refusing to start: ")
                    for record in caplog.records)
         assert case.index not in real_db[case.collection].index_information()
-        # The server's duplicate key error quotes the address; the refusal never does.
         assert DUPLICATE_ADDRESS not in str(refusal.value)
         assert refusal.value.__cause__ is None
         assert all(DUPLICATE_ADDRESS not in record.getMessage() for record in caplog.records)
@@ -157,7 +145,6 @@ class TestTheOrganizerSessionIndexes:
             self, real_db, monkeypatch, caplog):
         import organizer_sessions as OrganizerSessions
 
-        # The same key, built without the expiry: the server refuses the TTL index beside it.
         real_db["organizer_sessions"].create_index([("expires_at", 1)], name="fixture_no_ttl")
 
         with caplog.at_level(logging.CRITICAL), \

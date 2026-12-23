@@ -1,7 +1,3 @@
-"""Every filter case of ``tests/mongo_cases.py`` on the server: the document stored, the case's
-filter sent with ``find``, and the answer the table writes down, for every case, the ones the
-shared matcher refuses included. This is what makes the table the server's word, and so what
-makes the hermetic check of the shared matcher against it mean anything."""
 import copy
 
 import pytest

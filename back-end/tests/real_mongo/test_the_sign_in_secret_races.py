@@ -1,10 +1,3 @@
-"""An organizer's sign-in code, reset link and verification link each hold one state on a real
-server, with requests on real threads.
-
-Every guarantee rests on a write conditional on the state it moves from (``account_secrets``): the
-hermetic suite proves the table through fakes; these run the losing branch where it lives. Each
-request goes through the route on a test client of its own.
-"""
 import time
 from datetime import datetime, timezone
 
@@ -28,7 +21,6 @@ def account(boot_indexes, sign_in_attempts):
 
 @pytest.fixture
 def mailed(monkeypatch):
-    """Every code mailed, in order; each send is taken by the provider."""
     codes = []
 
     def send(to, code):
@@ -68,7 +60,6 @@ def test_five_code_requests_at_once_mail_one_code_and_it_is_the_stored_one(
 
 def test_five_right_codes_at_once_sign_in_once(
         account, mailed, race, sign_in_attempts, monkeypatch):
-    # The limits' clock held still, so every try is counted in one window.
     now = time.time()
     monkeypatch.setattr(UsersApi, "_now", lambda: now)
     [asked] = _clients(1)
@@ -83,7 +74,6 @@ def test_five_right_codes_at_once_sign_in_once(
     assert sorted(answer.status_code for answer in answered) == [200, 401, 401, 401, 401]
     stored = _stored_code()
     assert (stored["state"], stored["next_allowed_at"]) == (account_secrets.USED, None)
-    # The try that signed in is taken back from all three counts; the four that lost stay.
     at = datetime.fromtimestamp(now, tz=timezone.utc)
     caller = "127.0.0.1"
     counted = {
@@ -105,7 +95,6 @@ def _count(attempts, limit, subject, at):
 
 @pytest.fixture
 def mailed_links(monkeypatch):
-    """Every reset link mailed, in order; each send is taken by the provider."""
     links = []
 
     def send(to, link):
@@ -141,7 +130,6 @@ def test_five_uses_of_one_reset_link_at_once_reset_once(account, mailed_links, r
 
 @pytest.fixture
 def mailed_verification_links(monkeypatch):
-    """Every verification link mailed, in order; each send is taken by the provider."""
     links = []
 
     def send(to, link):

@@ -1,15 +1,3 @@
-"""A plan save lands only on the plan it was judged on, and never after the market left draft.
-
-The plan write reads the market, judges the plan against it (the setup settles on leaving draft,
-the assignment rules on Publish results), and then writes the plan whole. Each test lands a second
-change between that read and the write (``interleave``): Open applications, Publish results, or
-another save of the plan. Each asserts what a person and a later reader see: the 409 and its
-sentence, and the stored plan as the other change left it. The other writers of the plan, the CSV
-start, a location's layout save and the table types write, count the revision, so a Market Setup
-page read before them is refused, and each holds the revision it read, so none puts back what
-another wrote between its read and its write. The last tests run the other way round: a plan save landing inside Open applications'
-window refuses the move.
-"""
 import copy
 
 import api.floorplans_save as FloorplansSave
@@ -24,14 +12,12 @@ from test_csv_proposal_api import CSV as START_CSV
 
 ORGANIZER = "fixture-organizer@example.com"
 CHANGED = {"error": MARKET_CHANGED, "code": "market_changed"}
-#: A form market a draft may open applications on: a form, and the review setup decided.
 OPENABLE = {
     "intakeMode": "form", "nothingLeadsTheCard": True, "noAutomaticRejections": True,
     "applicationForm": {"fields": [{"key": "shop_name", "label": "Shop name", "type": "text",
                                     "required": False, "options": [], "order": 0}],
                         "publishedAt": None, "essentialOptions": None, "unaskedEssentials": []},
 }
-#: The fixture's own market day, and one more an organizer adds on Market Setup.
 FIRST_DAY = COMPLETE_PLAN["marketDates"][0]["date"]
 ANOTHER_DAY = "2099-08-02"
 
@@ -50,7 +36,6 @@ def _with_a_renamed_section():
     return plan
 
 
-#: Two halls, each with its id: the fixture's sections stand in Main Hall, Lower Hall has none.
 MAIN = {"id": "loc-main", "name": "Main Hall"}
 LOWER = {"id": "loc-lower", "name": "Lower Hall"}
 SIX_FOOT = {"id": "tt-six", "name": "Standard 6 ft", "widthMm": 1830, "depthMm": 760}
@@ -58,7 +43,6 @@ SQUARE = {"id": "tt-square", "name": "Square 4 ft", "widthMm": 1220, "depthMm": 
 
 
 def _two_halls(floorplans=(), **changes):
-    """The fixture's plan in two halls, with one table type, holding ``floorplans``."""
     plan = _plan(**changes)
     plan["locations"] = [dict(MAIN), dict(LOWER)]
     for section in plan["sections"]:
@@ -69,7 +53,6 @@ def _two_halls(floorplans=(), **changes):
 
 
 def _layout(floorplan_id, location_id, **changes):
-    """A location's layout as the editor sends it: a floorplan 8 m across, no image, no table."""
     return {"id": floorplan_id, "locationId": location_id, "revision": 1, "imageWidth": 800,
             "imageHeight": 600, "scalePxPerUnit": 0.1, "tables": [], "zones": [],
             "sectionStyles": [], "startingCounts": [], **changes}
@@ -99,8 +82,6 @@ def _served_revision(client, market):
 class TestAPlanSaveCrossingOpenApplications:
     def test_is_refused_and_leaves_the_plan_as_it_opened(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The setup settles on leaving draft: a date judged editable in draft, landing after the
-        market opened, would move a day applicants were already choosing."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, **OPENABLE)
         interleave("api.markets._market_change",
@@ -119,8 +100,6 @@ class TestAPlanSaveCrossingOpenApplications:
 class TestAPlanSaveCrossingPublishResults:
     def test_is_refused_and_leaves_the_rules_as_published(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The assignment rules settle on Publish results, which moves no phase, so only the flag
-        held tells the save it crossed it."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.ASSIGNMENT)
         interleave("api.markets._market_change",
@@ -141,8 +120,6 @@ class TestAPlanSaveCrossingPublishResults:
 class TestTwoSavesOfOnePlan:
     def test_the_save_from_the_older_copy_is_refused_and_the_first_stands(
             self, signed_in, market_in, real_db, market_records):
-        """Two pages opened on one draft: the first adds a day, the second, read before it,
-        renames a section from its older copy, which would put the day back as it was."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT)
         assert _served_revision(client, market) == 0
@@ -180,8 +157,6 @@ class TestTwoSavesOfOnePlan:
 class TestTheOtherWritersOfThePlan:
     def test_the_csv_start_counts_the_revision_so_a_setup_page_open_from_before_is_refused(
             self, signed_in, market_in, real_db):
-        """The start writes the plan from its file, and no page sent it a revision: a Market Setup
-        page read before it is told the market changed rather than storing its copy over it."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, applicationForm={"fields": []})
         read = _served_revision(client, market)
@@ -198,8 +173,6 @@ class TestTheOtherWritersOfThePlan:
 
     def test_the_csv_start_is_refused_over_a_plan_saved_while_it_read_its_file(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The start builds the plan from the one it read: a plan saved meanwhile would be
-        written over, so the start holds the revision as it read it."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, applicationForm={"fields": []})
         interleave("csv_start.confirmed_update", lambda: MarketsApi.save_plan(
@@ -235,9 +208,6 @@ class TestTheOtherWritersOfThePlan:
 
     def test_the_layout_save_is_refused_over_a_plan_that_dropped_its_location_meanwhile(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The layout save builds the plan from the one it read: a plan saved meanwhile that took
-        Lower Hall away, and its layout with it, would be written back over, the location and a
-        layout naming an image already deleted. It holds the plan's revision as read instead."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT,
                            setupObject=_two_halls(floorplans=[_layout("fp-lower", "loc-lower")]))
@@ -259,8 +229,6 @@ class TestTheOtherWritersOfThePlan:
 
     def test_the_csv_start_is_refused_over_a_layout_saved_while_it_read_its_file(
             self, signed_in, market_in, interleave, real_db):
-        """The start writes the whole plan from the one it read, the layouts with it: a layout
-        saved meanwhile would be put back, so the start holds the plan's revision as read."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, applicationForm={"fields": []},
                            setupObject=_two_halls())
@@ -278,8 +246,6 @@ class TestTheOtherWritersOfThePlan:
 
     def test_the_csv_start_is_refused_over_table_types_written_while_it_read_its_file(
             self, signed_in, market_in, interleave, real_db):
-        """The table types have a write of their own, which counts the plan's revision as every
-        writer of the plan does, so a start that read the types before it is refused."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, applicationForm={"fields": []},
                            setupObject=_two_halls())
@@ -316,7 +282,6 @@ class TestTheOtherWritersOfThePlan:
 
 class TestWhatDoesNotCountTheRevision:
     def test_a_phase_move_does_not_count_it(self, signed_in, market_in, real_db):
-        """A move changes no part of the plan, so it counts nothing."""
         signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, planRevision=3, **OPENABLE)
 
@@ -330,8 +295,6 @@ class TestWhatDoesNotCountTheRevision:
 class TestTheRevisionTheBodyCarries:
     def test_a_save_carrying_none_is_told_the_market_changed(
             self, signed_in, market_in, real_db, market_records):
-        """The page from before the revision existed, still open after a deploy, is told to
-        reload rather than storing its copy over whatever was saved since."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT)
 
@@ -358,8 +321,6 @@ class TestTheRevisionTheBodyCarries:
 class TestOpenApplicationsCrossingAPlanSave:
     def test_is_refused_with_the_market_changed_and_the_market_stays_a_draft(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The move judged the plan as read: a plan saved in its window would open a market on
-        dates its guards never read, so the move is refused, and the rail says why."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, **OPENABLE)
         interleave("api.markets.evaluate_transition", lambda: MarketsApi.save_plan(

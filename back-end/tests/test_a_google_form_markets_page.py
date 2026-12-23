@@ -1,10 +1,3 @@
-"""A Google Form market's vendor page opens with its results (T202 ticket 05, ADR 0022).
-
-A market that imports its vendors from the organizer's Google Form has a vendor page too, without
-an application: from the moment its results are published, or from its market days for one that
-went live before it could publish them. Before that, `/<slug>/vendor` and every vendor endpoint
-answer for it exactly as for a slug that names nothing. Applying itself stays a form market's alone.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -61,14 +54,12 @@ class TestTheGate:
         assert _found(_csv(MarketPhase.ASSIGNMENT, intake_mode=intake_mode, resultsPublished=True))
 
     def test_one_in_its_market_days_without_published_results(self):
-        """A Google Form market that went live before it could publish results stays open."""
         assert _found(_csv(MarketPhase.MARKET_DAYS))
 
     def test_one_archived_after_it_ran(self):
         assert _found(_csv(MarketPhase.ARCHIVED, reached=RAN))
 
     def test_one_archived_after_it_ran_with_a_record_that_began_late(self, market_records):
-        """A partial record is proved by a check-in, as everywhere else that asks if it ran."""
         market_records.attendance.insert_one({"market_id": "market-123", "vendor_email": VENDOR})
 
         assert _found(_csv(MarketPhase.ARCHIVED, reached=["archived"]))
@@ -83,7 +74,6 @@ class TestTheGate:
         assert not _found(_csv(MarketPhase.DRAFT, reached=["draft"], resultsPublished=True))
 
     def test_the_caller_needs_not_name_what_the_gate_reads(self):
-        """A projection naming only the caller's fields still answers the gate's own question."""
         collection = FakeSlugMarketsCollection(_csv(MarketPhase.ASSIGNMENT, resultsPublished=True))
 
         found = vendor_page_market_by_slug(collection, SLUG, fields=("id",))
@@ -106,7 +96,6 @@ class TestTheGate:
 
 @pytest.fixture
 def markets(monkeypatch):
-    """The markets collection every vendor endpoint reads, one document at a time."""
     holder = SimpleNamespace(collection=FakeSlugMarketsCollection([]))
 
     class _Db(dict):
@@ -127,7 +116,6 @@ def client():
     return app_module.app.test_client()
 
 
-# Every vendor endpoint a stranger can reach without a token, as (method, path, body).
 PUBLIC_VENDOR_ENDPOINTS = [
     ("get", "/public/markets/{slug}/vendor-page", None),
     ("get", "/public/markets/{slug}/application-form", None),
@@ -257,9 +245,6 @@ class TestOnceItsResultsArePublished:
 
 
 class TestOneLiveBeforeItCouldPublish:
-    """A Google Form market that went live before it could publish results (story 36): its vendors
-    read their tables and check in, as if its results were published, since they are out."""
-
     def _import(self, applications):
         TestOnceItsResultsArePublished._import(None, applications)
 

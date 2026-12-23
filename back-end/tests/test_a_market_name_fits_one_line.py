@@ -1,10 +1,3 @@
-"""A market's name is at most 100 characters, on one line (T273, R14).
-
-The name is the market's heading on every screen and its words in the vendor's sign-in code mail.
-It had no rule: reproduced on a worktree stack through the routes, a create with a 300-character
-name answered 201 and a rename to "Spring\\nFair" answered 200, and both were stored.
-Only a create or a rename is judged; a name stored before the rule keeps loading and listing.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -28,8 +21,6 @@ BLANK = "A market needs a name."
 
 
 class CapturingMarkets(FakeSlugMarketsCollection):
-    """The markets collection, keeping each document a create inserts."""
-
     def __init__(self, docs):
         super().__init__(docs)
         self.inserted = []
@@ -41,7 +32,6 @@ class CapturingMarkets(FakeSlugMarketsCollection):
 
 @pytest.fixture
 def markets(client, organization, monkeypatch):  # noqa: F811
-    """A signed-in owner's organization and its one draft market, "Spring Market"."""
     organization()
     collection = CapturingMarkets([stored_market(name="Spring Market", id="market-123")])
     monkeypatch.setattr(MarketsApi, "markets_collection", collection)

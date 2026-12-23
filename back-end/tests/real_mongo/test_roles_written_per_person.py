@@ -1,14 +1,3 @@
-"""Two role changes at once each land on the person they name, and never undo one another.
-
-Giving a market role, by accepting an invitation, and changing and taking one each read the market,
-judge the right of whoever gives, changes or takes it (an accept judges its inviter's) and the
-person's role, and then write. Each test lands a second role change between that read and the write
-(``interleave``), the invitee's accept through ``Invitees.accept`` or another organizer's change
-through its own module function, and asserts what a person and a later reader see: each answer, the
-roles as stored, and a history whose role entries, replayed over the roles the market started with,
-give the roles stored. An accept landing after its inviter's own role changed is
-``test_answering_an_invitation_on_the_server.py``'s.
-"""
 import pytest
 
 import api.invitees as Invitees
@@ -35,8 +24,6 @@ def mail(monkeypatch):
 
 @pytest.fixture
 def people(boot_indexes, signed_in, market_in, mail):
-    """An owner, an admin, an editor, and a newcomer with an account and no role, each signed in,
-    on a market in Applications holding the first three."""
     owner, admin, editor, newcomer = (signed_in(email) for email in (OWNER, ADMIN, EDITOR, NEWCOMER))
     market = market_in(MarketPhase.APPLICATIONS, roles={
         owner.account_id: "owner", admin.account_id: "admin", editor.account_id: "editor"})
@@ -48,8 +35,6 @@ def _take(client, market, person):
 
 
 def _invite(client, market, person, role="editor"):
-    """``client``'s invitation of ``person`` to ``role``, sent before any race is set up, since the
-    invite reads the market too; its id."""
     response = client.post(f"/markets/{market['id']}/invitations",
                            json={"email": person.email, "role": role})
     assert response.status_code == 200, response.get_json()
@@ -65,8 +50,6 @@ def _change(client, market, person, role):
 
 
 def _accepts(person, invitation):
-    """``person`` accepting an invitation another organizer sent them, landed by ``interleave``
-    through the accept's own module function, as a request inside the one interleaved cannot be."""
     return lambda: Invitees.accept(invitation, person.email)
 
 
@@ -75,7 +58,6 @@ def _takes(by, market, person):
 
 
 def _replayed(market, market_records):
-    """The roles the market started with, with every role entry in its history applied in order."""
     roles = dict(market["roles"])
     for entry in sorted(_role_entries(market_records, market), key=lambda entry: entry["at"]):
         person, after = entry["subject"]["user_id"], entry["detail"]["after"]["role"]
@@ -87,7 +69,6 @@ def _replayed(market, market_records):
 
 
 def _role_entries(market_records, market):
-    """The history's role entries, without the invitations that set up the race."""
     return [entry for entry in _history(market_records, market) if entry["kind"] in ROLE_KINDS]
 
 

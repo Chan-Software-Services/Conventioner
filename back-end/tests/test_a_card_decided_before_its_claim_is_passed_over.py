@@ -1,11 +1,3 @@
-"""A card decided between the queue's read and its claim is passed over (T277 P4).
-
-``review/next`` reads the market's applications, picks the next undecided one in arrival order, and
-claims it. The claim held only who held the card, so a verdict another reviewer gave between that
-read and the claim was not seen: the reviewer was handed a card decided a moment before, and
-reviewed it as if it were open. The claim now holds the status the queue read, so a card decided
-meanwhile is passed over and the next undecided one is handed.
-"""
 from test_choosing_reviewers_deals_the_open_applications import (  # noqa: F401  (the fixture)
     ADMIN, EDITOR, MARKET, _client, world,
 )
@@ -18,8 +10,6 @@ def _doc(world, app_id):
 
 
 def _a_verdict_lands_after_the_read(monkeypatch, world, app_id):
-    """The Editor approves ``app_id`` through the review route as soon as the next card's queue has
-    been read, before its claim is written."""
     read = ApplicationsApi.list_applications_for_market
     landed = []
 

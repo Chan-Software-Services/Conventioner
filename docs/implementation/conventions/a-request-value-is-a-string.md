@@ -51,6 +51,7 @@ A new account starts in no organization, whatever its registration body says, an
 An organization's update renames it and changes nothing else, since its people and markets change only through their own writes ([the organization document](../data/organization-document.md)).
 A floorplan template's create and update (`back-end/api/floorplans_templates.py`) take its `name`, a string that is not blank, its `tableTypes`, a list of objects, its `aisles`, an object, and its `organizationId`, and answer 400 for any of them of another type; they read the body with `json_object()`.
 [`test_a_body_sets_only_its_fields.py`](../../../back-end/tests/test_a_body_sets_only_its_fields.py) sends each of these writes keys it does not take, values of the wrong type and bodies that are not an object, a literal `null` among them, and checks nothing beyond its fields is written.
+It also holds the removed `/register-user` route to a 404, so an account registered over HTTP is made through the sign-up that asks for a captcha; it spells that path in two pieces, so a search for the whole path finds only the docs.
 
 ## How it is enforced
 

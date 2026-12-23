@@ -1,5 +1,3 @@
-"""An organizer's sign-ins kept on a real server (ADR 0029): signing out ends one, so a copy of the
-browser's cookies is refused, and a password reset ends every one of the account's."""
 import hashlib
 
 import pytest
@@ -30,7 +28,6 @@ def _secret_of(client):
 
 @pytest.fixture
 def remembered(boot_indexes, signed_in):
-    """A browser signed in with "Remember me", and a copy of its cookies."""
     browser = signed_in(ORGANIZER)
     response = browser.post("/login", json={"email": ORGANIZER, "password": "fixture-password-1",
                                             "remember": True})

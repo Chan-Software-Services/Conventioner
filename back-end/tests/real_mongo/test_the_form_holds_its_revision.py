@@ -1,12 +1,3 @@
-"""A form save lands only on the form it was judged on, and never erases what it does not write.
-
-The form write reads the market, judges the form against it, and then writes the questions. Each
-test lands a second change between that read and the write (``interleave``): Open applications,
-which stamps the form published, the first application, which freezes what the essential questions
-offer, or another save of the form. Each asserts what a person and a later reader see: the 409 and
-its sentence, and the stored form as the other change left it. The last tests run the other way
-round: a form save landing inside Open applications' window refuses the move.
-"""
 import api.markets as MarketsApi
 import essential_fields as EssentialFields
 from datatypes import MarketPhase
@@ -24,7 +15,6 @@ WEBSITE = {"key": "website", "label": "Website", "type": "text", "required": Fal
            "options": [], "order": 1}
 INSTAGRAM = {"key": "instagram", "label": "Instagram", "type": "text", "required": False,
              "options": [], "order": 1}
-#: A form market a draft may open applications on: a form, and the review setup decided.
 OPENABLE = {"intakeMode": "form", "nothingLeadsTheCard": True, "noAutomaticRejections": True}
 
 
@@ -38,8 +28,6 @@ def _a_form_market(market_in, **overrides):
 
 
 def _first_application_freezes(real_db, market):
-    """The freeze the first application makes before its answers are stored: what the essential
-    questions offer, as the market stands then."""
     def freeze():
         stored = _stored(real_db, market)
         EssentialFields.freeze_and_effective_essential_options(
@@ -93,8 +81,6 @@ class TestAFormSaveCrossingTheFirstApplication:
 
     def test_on_a_draft_whose_first_row_was_imported_is_refused_and_leaves_the_frozen_offering(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """A market whose vendors arrive by import takes its first row in draft, so only the
-        frozen offering tells the save it crossed it: the phase never moved."""
         client = signed_in(ORGANIZER)
         market = _a_form_market(market_in, intakeMode="csv")
         interleave("api.markets._market_change", _first_application_freezes(real_db, market))
@@ -152,8 +138,6 @@ class TestTwoSavesOfOneForm:
 
     def test_a_save_writes_the_questions_and_never_the_published_stamp_or_the_offering(
             self, signed_in, market_in, real_db):
-        """The save writes only what it carries: a stamp and an offering it was never sent stay as
-        stored, whatever the body says of them."""
         client = signed_in(ORGANIZER)
         market = _a_form_market(market_in, intakeMode="csv")
         _first_application_freezes(real_db, market)()
@@ -189,8 +173,6 @@ class TestTwoSavesOfOneForm:
 class TestTheCsvStart:
     def test_counts_the_revision_so_a_form_tab_open_from_before_is_refused(
             self, signed_in, market_in, real_db, market_records):
-        """The start writes the questions from its file, and no page sent it a revision: a form
-        tab read before it is told the form changed rather than storing its copy over them."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.DRAFT, applicationForm={"fields": []})
         read = client.get(f"/markets/{market['id']}/application-form").get_json()
@@ -213,7 +195,6 @@ class TestTheCsvStart:
 class TestWhatDoesNotCountTheRevision:
     def test_neither_open_applications_nor_the_first_application_counts_it(
             self, signed_in, market_in, real_db):
-        """Neither changes a question, so neither counts the revision."""
         signed_in(ORGANIZER)
         market = _a_form_market(market_in, formRevision=3)
 
@@ -229,8 +210,6 @@ class TestWhatDoesNotCountTheRevision:
 class TestTheRevisionTheBodyCarries:
     def test_a_save_carrying_none_is_told_the_market_changed(
             self, signed_in, market_in, real_db, market_records):
-        """The page from before the revision existed, still open after a deploy, is told to
-        reload rather than storing its copy over whatever was saved since."""
         client = signed_in(ORGANIZER)
         market = _a_form_market(market_in)
 
