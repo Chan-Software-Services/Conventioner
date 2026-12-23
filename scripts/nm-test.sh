@@ -28,7 +28,7 @@
 # branch to a public repository and CI's own check comes only after that, while CI's required jobs
 # run every suite (docs/implementation/testing/ci-and-the-gate.md).
 #
-# Requires: comment-check at the version .github/workflows/test.yml pins (agent-team's release; bin/lib/tools.lock on a team machine; not with --real-data-only), Docker (not with either switch), Node.js 24.22.1 (.nvmrc; not with --real-data-only), Python 3.12 (back-end/.python-version; or set PYTHON_CMD).
+# Requires: comment-check (agent-team's release; CI runs the version .github/workflows/test.yml pins; not with --real-data-only), Docker (not with either switch), Node.js 24.22.1 (.nvmrc; not with --real-data-only), Python 3.12 (back-end/.python-version; or set PYTHON_CMD).
 #
 set -euo pipefail
 

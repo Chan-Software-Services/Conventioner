@@ -41,9 +41,9 @@
 # front end.
 #
 # Requires: Node.js 24.22.1 (.nvmrc): the one on PATH, else nvm's, else it fails; and, without
-# --prepare, comment-check at the version .github/workflows/test.yml pins (agent-team's release;
-# bin/lib/tools.lock on a team machine); and, for the back end's ruff gate, uv or a python3 that has
-# the pinned ruff.
+# --prepare, comment-check (agent-team's release; CI runs the version .github/workflows/test.yml
+# pins, and another version only warns here); and, for the back end's ruff gate, uv or a python3
+# that has the pinned ruff.
 #
 set -euo pipefail
 
