@@ -25,7 +25,7 @@ sources:
 
 # When an organization may be deleted
 
-Deleting an organization deletes the drafts and archived markets it holds, with all their records, and is refused while it holds any market mid-lifecycle; the refusal names each such market.
+Deleting an organization deletes the drafts and archived markets it holds, with all their records, and is refused while it holds any market mid-lifecycle; the refusal names each such market, so the organizer is not left to guess which.
 No market is ever left belonging to nothing.
 
 **Serves:** [The door on market day](../intents/the-door-on-market-day.md).
@@ -36,7 +36,6 @@ Deleting an organization used to set each of its markets' `organizationId` to nu
 That update is **gone outright**, not kept as a fallback, since a fallback would preserve the exact state the rule exists to prevent.
 
 A market in `applications`, `assignment`, `offers` or `market_days` has someone applying, being reviewed, being placed, or trading today; deleting it destroys work in progress, so the organizer archives or deletes it first.
-The refusal names each such market, since one that does not say which would leave the organizer to guess.
 A draft is a plan nobody else has seen, and an archived market is finished, so both may go.
 
 **An archived market that ran is a record, and deleting it destroys one** ([an archived market that ran stays a record](an-archived-market-that-ran-stays-a-record.md)).

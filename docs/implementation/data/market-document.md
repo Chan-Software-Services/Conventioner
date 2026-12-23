@@ -296,6 +296,7 @@ It is kept only because it is the fallback `phase_from_market_document()` drops 
 **Do not delete `is_draft` from the model, and do not make it writable again.**
 The two endpoints that serve a raw document rather than a parsed `Market`, the market read and the market list, re-stamp `isDraft` from the effective phase before responding (`_stamp_effective_market_state`).
 They stamp `phase` and `intakeMode` the same way, so a document that names no intake mode, or one this build does not recognize, is served `csv`, never verbatim.
+Served as stored, an unrecognized mode would come back in a client's next plan save, which refuses it with a 400 even when the edit was to something else.
 
 **No Mongo condition can answer "is this market published?"**
 `{"phase": {"$ne": "draft"}}` also matches a document with no `phase`, which is exactly what a legacy draft looks like, so a filter like that would put an unpublished market on a public check-in URL.
