@@ -97,6 +97,7 @@ The freeze is one conditional update, first writer wins (`freeze_and_effective_e
 A stored application's `form_data` takes the custom answers first and the essential answers last, so no custom answer can shadow an essential one.
 The form save never writes the snapshot: it sets the questions and the unasked essentials alone and holds `essentialOptions` as it read it, so a save crossing the first answer is refused rather than erasing the offering ([the form's revision](market-write.md#the-forms-revision)); a first save on a market with no form writes it with `essentialOptions: null`, so the freeze filter matches null-or-missing (`None` in a Mongo filter), never `$exists`.
 The plan itself settles earlier still, on leaving draft.
+The camelCase plan in `test_essential_fields.py` (`SETUP_CAMEL`) holds more than the offering reads, since the organizer's form endpoint (`get_application_form`) parses the whole market, and a thinner plan would not load.
 
 ## A form is custom fields plus asked essentials
 

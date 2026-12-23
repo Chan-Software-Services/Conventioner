@@ -99,6 +99,7 @@ Every row the preview promises to skip is decided before anything is written: cr
 
 **One row per applicant.**
 A Google Form keeps every submission, so a vendor who applied twice is two rows; they are one application, judged on the latest row and dated by the first (`_latest_rows`), and the earlier rows are reported as repeats (bug 34).
+A latest row that is refused is skipped and named, never replaced by an earlier one, since importing the vendor's older answers would be a guess.
 A re-import updates each applicant's main application by the market and the address, keeps every organizer's [update of an answer](../../business/rules/an-update-is-kept-beside-the-vendors-answer.md), which it never writes over, writes nothing for an unchanged applicant, compared after normalising both sides (`_unchanged`), and leaves an application absent from the file exactly as it is ([ADR 0011](../../adr/0011-re-import-upserts-on-market-and-email.md)).
 What a changed row does to its verdict is the review state's, not the import's: [the transition table](../data/application-document.md#the-transition-table)'s answers-changed column, the same for an applicant's own save (decision 9.1).
 
@@ -151,7 +152,6 @@ None has a `findKey`, since the words last as long as the step.
 The samples are not a frame: they are a few rows, with the first open.
 
 **A grid is never split; one column is split where the comma is not inside an option.**
-A lone bracketed column is no grid, since `column_groups` groups two columns or more.
 A grid carries its option in each column's heading, so a cell is never cut up; a checkbox question in one column holds its chosen options joined by commas, and an option may hold a comma of its own.
 `split_options` takes every known option (what the question offers, and every value already matched) whole wherever its pieces appear, the longest first, comparing whole pieces only, so "Gold" never matches inside "Gold Plus"; otherwise a comma inside parentheses, or after a weekday that a day of the month follows, belongs to the option (bug 27).
 `comma_bearing_targets` looks at questions that take several answers only, since a single-answer question takes the whole cell, and never names the dates, which are matched against the stored day and so hold no comma, however long the application form spells them.
@@ -159,7 +159,6 @@ What no reader can settle is an option made of others ("Prints, Cards" offered b
 It warns and does not refuse: any value still unmatched must be settled by hand before the preview, so nothing wrong is imported either way, and refusing would strand an organizer whose only copy of the answers is that file; their real fixes are a grid, or renamed options.
 
 **There is one mapping format**, `mapping_payload`: targets by header TEXT, never position, with the file's headers, the resolutions, when, and who made it (`madeBy`: the import, or the start from a CSV).
-A saved target some of whose headings the file lacks is not restored at all, so a grid is never half restored, which would look answered (`restore_mapping`).
 The import saves it on the market's `importMapping` on every import (`save_mapping`), once every refusal is decided and before any row is written, through [the market write](market-write.md): it holds the market's phase and its `importMapping` as the import read them, so an import meeting a market that moved, or another import's mapping saved since, answers the one 409 with [its sentence](market-write.md#what-it-answers), and writes no application; the next `inspect` restores it with `restore_mapping`; a target whose headers are not all present is reported as missing rather than half-restored, because a partly mapped grid looks answered.
 A saved target the form lacks is skipped, which is how the start's left-out columns wait under their would-be keys ([the CSV proposal and start](csv-proposal-and-start.md)); the targets that are not questions (`RESERVED_TARGETS`: who applied, when, the sheet's note) are never a question's key: the start's `key_for` passes over them and the form's save refuses them.
 The start from a CSV writes the same format, so the first import of a later export opens with every column restored and every value matched ([the CSV proposal and start](csv-proposal-and-start.md)); do not give anything a mapping shape of its own.

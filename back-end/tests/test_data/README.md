@@ -40,6 +40,7 @@ Every header is written for the file, the people come from the generator's pools
 An upload keeps the Google Drive host, with an invented file id, because the proposal knows an upload by that host.
 The organization is "Example College", the market "Example Makers Fair", the venue "Example Hall" with its "North Wing" and "South Wing", and the clubs "Example College <craft> Society"; `four-day-grid.csv` and `days-as-one-question.csv` also offer the invented abbreviation "ECVAS" as a club.
 Each column states its counts exactly, never as weights, so a file's column kinds, options and import outcome are fixed by its description, whatever its seed draws.
+Change a count with care: the proposal's rules decide by counts and shares of answers (`SHARED_BY`, `NEARLY_ALL` and `MOSTLY_DIFFERENT` in `csv_proposal.py`), so a changed count can change what a column is proposed as, and the answer key in `tests/test_csv_proposal.py` is held to what these files' counts give.
 The second pool of given names is drawn on only by a form too large for the first, which keeps the smaller forms' applicants who they were.
 A row that chose "None" on every earlier day of a tier grid is given one of the last day's tiers, since nobody applies to a market they cannot come to; a form's description may keep a few who answered "None" every day all the same, and the import refuses them.
 236 of `five-day-grid.csv`'s 237 rows import, and the one refused has no full name.
@@ -66,6 +67,8 @@ So the generator writes what a Google Form writes, and `tests/test_form_export_s
 - **Free-text answers that do not match the contract's vocabulary**: `Full table`, `Half table`, `Either` against `full` / `half` / `either`.
 - **Duplicate column headers**, and organizer columns first and last.
 - **A market's number of rows**, so scale behaviour is exercised.
+
+A new test that needs one of these shapes belongs in `tests/test_form_export_shapes.py`, over a generated file, never over a header written by hand.
 
 ### Regenerating them
 

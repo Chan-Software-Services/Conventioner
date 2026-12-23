@@ -137,6 +137,7 @@ A vendor who never applied is first [added by hand](../../business/rules/adding-
 
 A placement's section and tier are read from the plan (`_seat_section`), never taken from the request, so a placement can never name a tier the organizer did not give that table: the tier sets the price.
 The seat a placement names is taken when anyone else holds it: a whole table needs both seats, so any occupant is in the way, a half needs the side it names, and the vendor's own row never counts, since a placement replaces whatever they held that date.
+A market an old run stored may hold two rows for one vendor on one date, and a placement leaves that vendor one.
 Two vendors pinned to the same seat on the same date are a contradiction rather than a preference the solver can weigh, so the moment to refuse it is the pin, while the organizer can see both, and the refusal names the occupant, since "that seat is taken" leaves them hunting.
 `PlacementError` is a type of its own and not a `ValueError`, because anything else escaping a placement write is a bug, and reporting a bug to the client as a bad request would hide it; `SeatTakenError` and `AssignPhaseError` are conflicts rather than malformed requests, since the seat describes a real seat that would have been written a moment earlier and the run is right one transition earlier or later.
 Freeing a seat nobody holds is not an error, since the caller asked for the seat to be empty and it is; it is also how an orphaned pin is cleared when the organizer decides not to re-place it.

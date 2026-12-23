@@ -140,6 +140,7 @@ Its entry invariant is the warning `AssignmentComputedGuard` heeds: a guard must
 
 **The assignment's guards ask its lifecycle owner.**
 `AssignmentComputedGuard` asks the assignment's lifecycle owner ([`back-end/assignment/lifecycle.py`](../../../back-end/assignment/lifecycle.py), [the assignment's lifecycle](assignment-lifecycle.md)) where the allocation stands, as `ResultsPublishedGuard` and `ResultsNotPublishedGuard` ask it whether results are out, without judging whether a run is out of date, so no guard reads the phase: it refuses nothing allocated, tables assigned by hand alone, and an allocation with no row (T316).
+A market published before T316 on tables assigned by hand alone still passes while it holds a row, since `allocation` reads its results as out whatever made its rows, so the rule moved nothing in a running market.
 With no row where a run is refused, once results are out or in a market left in Offers, its remedy is "Assign tables" on `assignments`, where a seat is still given by hand.
 Its words and remedy are the lifecycle owner's (`assignment/lifecycle.py#unallocated_refusal`), which reads the phase so that no guard does; its verdict is the same in every phase.
 The three entry invariants on `market_days` about the assignment (`assignment_computed`, `assignment_after_review`, `results_published`) stay one guard per condition, so the rail names the one that stands; together they pass exactly when the owner's `may_go_live` holds, which `back-end/tests/test_the_allocation_table.py` checks over every allocation.

@@ -127,7 +127,7 @@ The organizer's own questions take their keys first, since only theirs are ever 
 A slug is made of the form's key characters by construction, so the reserved essential prefix is the one thing it could still collide with, and the form's validator judges the key again on confirm.
 Renaming a question in the form builder keeps its key, and the key of a question of a column is read-only there ([the Questions tab](../../business/flows/form-tab.md#f2-custom-questions)), so the mapping survives; a hand-added question's edited key or a deleted question leaves a saved target the import's restore skips, and that column asks for a mapping like a new one, because a whole-form save cannot tell a rename from a delete and an add.
 
-A column that mostly repeats each row's address is left out as a duplicate, as the asked one is beside Google's collected one, so either of the two may be who applied.
+The first column whose answers are nearly all addresses is who applied (`_applicant_column`), and another column that mostly repeats it row by row is left out as a duplicate, as the asked address is beside Google's collected one.
 
 **The rules read values, never header words**, except the words Google itself writes (`Timestamp`), the review columns organizers add beside a form ("Status", "Notes") and the two headings below: header wording is what the next organizer changes, and value rules survived that where keyword rules did not.
 A column of bare numbers is the number of dates wanted only when its heading asks how many days (`DAY_COUNT_QUESTION`).
@@ -147,6 +147,7 @@ Past the cap `_ask_typesafe` asks nothing: each row it would have asked about an
 A choice nearly everyone gave is a checkbox only when no other answer the privacy view holds is anything but an unticked word (`_a_choice_nearly_everyone_gave`, over the import's own `UNTICKED`), so a team's "Review" column of "Accepted" and a few "Rejected", added back with "Add from your file", is a Select of both, which the import stores as each row's verdict rather than all ticked ([the same rule](../../business/rules/no-question-is-inferred-required.md#where-it-is-kept)).
 
 **The rules are held to the hand-written answer key on the five corpus exports** ([`back-end/tests/test_csv_proposal.py`](../../../back-end/tests/test_csv_proposal.py), over [the Google Form corpus](../../../back-end/tests/test_data/README.md)): every column's kind, and every own question's type and options, written before any rule existed, and each file's grid read as one group, every other column alone, so one row each of the ledger.
+The key names each column by a prefix of its header and each option by the form's own words, and holds no row value.
 Change a rule against that, not beside it; `test_csv_proposal_plan.py` does the same for the plan, and `test_csv_start.py` pins confirm.
 
 **The start records one entry in [the market's history](../data/history.md)**, `started` with its row, column and question counts rather than the plan and the form it wrote whole; the proposal keeps nothing and records nothing.
