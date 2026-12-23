@@ -98,7 +98,9 @@ directly.
 `back-end/.env` that only its owner can read.
 Each image's entrypoint ([back end](../back-end/docker-entrypoint.sh),
 [front end](../front-end/docker-entrypoint.sh)) takes the user and group of the folder mounted at
-`/app`, and the front end's gives its `node_modules` volume to them.
+`/app`.
+Unless they are root, the front end's also gives its `node_modules` volume to them when another
+user owns it.
 Where root owns that folder, the services stay root only if the container's root is an ordinary
 user of the machine, as under rootless Docker.
 Otherwise, and with no folder mounted, they run as the image's `appuser`.
