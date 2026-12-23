@@ -227,15 +227,15 @@ describe('where the copy rules apply', () => {
     ).toEqual([]);
   });
 
-  it('passes a tell between a reasoned disable and its enable in a template', async () => {
-    expect(
-      await refusals(
-        'src/views/Page.vue',
-        view(
-          '<!-- eslint-disable smells/no-copy-tell -- the quoted vendor wrote this -->\n<p\n  class="quote"\n>\n  Saving...\n</p>\n<!-- eslint-enable smells/no-copy-tell -->',
-        ),
+  it('passes a tell between a reasoned disable and its enable in a template, and refuses one after it', async () => {
+    const found = await refusals(
+      'src/views/Page.vue',
+      view(
+        '<!-- eslint-disable smells/no-copy-tell -- the quoted vendor wrote this -->\n<p\n  class="quote"\n>\n  Saving...\n</p>\n<!-- eslint-enable smells/no-copy-tell -->\n<p>Saved successfully</p>',
       ),
-    ).toEqual([]);
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/successfully/);
   });
 });
 
@@ -356,14 +356,14 @@ describe('Title Case that is not a proper name', () => {
     ).toEqual([]);
   });
 
-  it('passes a run between a reasoned disable and its enable in a template', async () => {
-    expect(
-      await refusals(
-        'src/views/Page.vue',
-        view(
-          '<!-- eslint-disable smells/sentence-case -- the vendor\'s own product name -->\n<h2\n  class="name"\n>\n  Tier Setup\n</h2>\n<!-- eslint-enable smells/sentence-case -->',
-        ),
+  it('passes a run between a reasoned disable and its enable in a template, and refuses one after it', async () => {
+    const found = await refusals(
+      'src/views/Page.vue',
+      view(
+        '<!-- eslint-disable smells/sentence-case -- the vendor\'s own product name -->\n<h2\n  class="name"\n>\n  Tier Setup\n</h2>\n<!-- eslint-enable smells/sentence-case -->\n<h2>Save Form</h2>',
       ),
-    ).toEqual([]);
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/"Save Form" is in Title Case/);
   });
 });
