@@ -1,14 +1,3 @@
-"""The shared application-write path.
-
-``record_application_answers`` is the one sequence that turns an applicant's answers into a
-stored application: validate, freeze the essential offering, persist, and status. The applicant
-endpoint calls it, and the CSV importer will call the same function rather than reimplementing
-it - which is what stops an imported application and a form-submitted one from drifting into two
-different kinds of document.
-
-These tests exercise it directly, with plain documents and no HTTP request or applicant session,
-because that is the property the importer depends on.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, stored_market
@@ -45,7 +34,6 @@ ANSWERS = {
     "essential_full_name": "Ana Rivera",
     "essential_available_dates": ["2026-08-08", "2026-08-01"],
     "essential_max_dates": 2,
-    # Per date (E01/F05): the same tiers on both dates this applicant can attend.
     "essential_tier_preference": {"2026-08-08": ["Gold"], "2026-08-01": ["Gold"]},
     "essential_table_choice": "half",
     "essential_table_share_email": "buddy@example.com",
@@ -77,8 +65,6 @@ APPLICANT = ReviewState.Arrival("vendor@example.com", "apply")
 
 
 def _record(markets, market_doc, read, answers, imported=False):
-    """Record ``answers`` as the applicant's own save, or an import row's, and answer what the
-    save refused and the application it stored."""
     recorded = record_application_answers(
         markets, market_doc, read, answers,
         source=ReviewState.Source.IMPORT if imported else ReviewState.Source.APPLICANT,
@@ -93,7 +79,6 @@ def markets():
 
 class TestRecordApplicationAnswers:
     def test_it_runs_without_a_request_or_a_session(self, markets, applications):
-        """The property the CSV importer depends on: plain documents in, application out."""
         applications.insert_one(_app_doc())
 
         error, app = _record(
@@ -105,7 +90,6 @@ class TestRecordApplicationAnswers:
         assert app.form_data["business_name"] == "Vermilion Ceramics"
 
     def test_answers_are_normalised_into_their_stored_shapes(self, markets, applications):
-        """Not merely persisted: dates and accepted tiers come back in plan order."""
         applications.insert_one(_app_doc())
 
         _, app = _record(markets, markets.doc, _app_doc(), ANSWERS)
@@ -120,7 +104,6 @@ class TestRecordApplicationAnswers:
     def test_both_doors_read_the_partners_address_out_of_the_answer(
         self, markets, applications, imported,
     ):
-        """E27/F01/S01: the CSV import and the online save store one shape from one answer."""
         applications.insert_one(_app_doc())
         answers = {**ANSWERS, "essential_table_share_email": "Share with Buddy@Example.com!"}
 
@@ -132,7 +115,6 @@ class TestRecordApplicationAnswers:
         assert app.form_data["essential_table_share_answer"] == "Share with Buddy@Example.com!"
 
     def test_an_application_with_no_status_becomes_open(self, markets, applications):
-        """What puts an imported row in front of a reviewer."""
         applications.insert_one(_app_doc())
 
         _record(markets, markets.doc, _app_doc(), ANSWERS)
@@ -143,7 +125,6 @@ class TestRecordApplicationAnswers:
     def test_changed_answers_send_a_persons_approval_back_to_open(
         self, markets, applications, imported,
     ):
-        """Decision 9.1 of T277: answers nobody judged carry no verdict, whoever changed them."""
         approved = _app_doc(status=ApplicationStatus.REVIEWER_APPROVED.value,
                             verdict_by={"kind": "person", "email": "alex@market.test"},
                             verdict_at="2026-07-01T10:00:00+00:00")
@@ -182,7 +163,6 @@ class TestRecordApplicationAnswers:
     def test_a_held_write_on_a_verdict_given_since_writes_nothing(
         self, markets, applications, imported,
     ):
-        """T270: every save holds its write to the application as it read it."""
         applications.insert_one(_app_doc(status=ApplicationStatus.REVIEWER_APPROVED.value,
                                          verdict_at="2026-07-01T10:00:00+00:00"))
 
@@ -197,7 +177,6 @@ class TestRecordApplicationAnswers:
         assert stored["status"] == ApplicationStatus.REVIEWER_APPROVED.value
 
     def test_the_offering_is_frozen_before_the_answers_are_written(self, markets, applications):
-        """The ordering that stops a later plan edit moving a question under a recorded answer."""
         applications.insert_one(_app_doc())
 
         _record(markets, markets.doc, _app_doc(), ANSWERS)
@@ -226,8 +205,6 @@ class TestRecordApplicationAnswers:
         assert app is None
 
     def test_an_online_applicant_must_say_how_many_dates_they_want(self, markets, applications):
-        """Only an import may carry no personal limit (bug 24): the online form asks, so an
-        applicant who leaves it out is refused there."""
         applications.insert_one(_app_doc())
         no_limit = {k: v for k, v in ANSWERS.items() if k != "essential_max_dates"}
 
@@ -242,7 +219,6 @@ class TestRecordApplicationAnswers:
         assert validate_application_answers(markets.doc, no_limit, imported=True) is None
 
     def test_a_frozen_offering_governs_over_the_live_plan(self, applications):
-        """An answer is validated against what the form actually offered, not what it offers now."""
         applications.insert_one(_app_doc())
         doc = stored_market(
             setupObject=SETUP_CAMEL,
@@ -262,16 +238,6 @@ class TestRecordApplicationAnswers:
 
 
 class TestAMarketThatAsksOnlyTheEssentialQuestions:
-    """A form made entirely of the essential questions is a form.
-
-    ``FormHasFieldsGuard`` says so: a market whose plan has dates, tiers or two sections may leave
-    ``draft`` and open applications with no custom field at all (E03/F01/S01). The write path used
-    to disagree, refusing every such application with "does not have an application form
-    configured" - so that market could open applications and then never receive one, by import or
-    by an applicant. The refusal keyed on the custom fields alone, which is the one half of the
-    form that E01 stopped being the whole of it.
-    """
-
     def _essential_only_market(self):
         return stored_market(
             setupObject=SETUP_CAMEL,
@@ -291,8 +257,6 @@ class TestAMarketThatAsksOnlyTheEssentialQuestions:
         assert app.status == ApplicationStatus.OPEN
 
     def test_the_dry_run_agrees_with_the_save(self, applications):
-        """The importer previews with this; a preview that refused what the save accepts is worse
-        than either being wrong on its own."""
         doc = self._essential_only_market()
 
         assert validate_application_answers(doc, ANSWERS) is None
@@ -308,8 +272,6 @@ class TestAMarketThatAsksOnlyTheEssentialQuestions:
         assert app is not None
 
     def test_a_market_that_asks_nothing_at_all_is_still_refused(self, applications):
-        """The refusal has a job: a plan with no dates, no tiers and fewer than two sections asks
-        no essential question either, so there is genuinely no form to answer."""
         applications.insert_one(_app_doc())
         doc = stored_market(
             setupObject={
@@ -327,7 +289,6 @@ class TestAMarketThatAsksOnlyTheEssentialQuestions:
         assert app is None
 
     def test_a_custom_field_is_still_validated_when_there_is_one(self, markets, applications):
-        """The relaxation is about an EMPTY field list, not about skipping validation."""
         applications.insert_one(_app_doc())
         missing = {key: value for key, value in ANSWERS.items() if key != "business_name"}
 

@@ -1,15 +1,3 @@
-"""The component library's fixture is exactly what its deriver makes, at a real market's sizes.
-
-``tests/fixtures/component_library_fixture.py`` reads the committed synthetic Google Form exports
-with the product's own readers and writes ``front-end/src/dev/library/fixture.json``, which the
-development-only component library draws every entry from. The JSON is never edited by hand: one
-that differs from the deriver's output by a byte fails here, and the fix is to change the deriver
-and run it again.
-
-The counts are pinned because they are the point: the library exists to judge each large-list
-pattern at the size Daniel's markets reach (T191's F12 survey), so a fixture that shrank would let
-a pattern look fine where it would not be.
-"""
 import collections
 import importlib.util
 import json
@@ -48,9 +36,6 @@ def test_the_applications_are_every_named_applicant_of_the_four_day_grid():
 
 
 def test_each_application_carries_the_review_state_the_server_serves_it():
-    """The library reads each application's state as the screens do, from the served ``review``,
-    written by the server's own reader: each dealt to one of the 12 chosen reviewers, its share
-    theirs, a follow-up owned by its reviewer, so nothing waits for the deal."""
     applications = FIXTURE["applications"]
     email = {person["id"]: person["email"].lower() for person in FIXTURE["people"]}
     assert collections.Counter(a["review"]["state"] for a in applications) == {
@@ -62,8 +47,6 @@ def test_each_application_carries_the_review_state_the_server_serves_it():
 
 
 def test_each_application_arrived_when_the_file_says_over_17_days():
-    """The Stats tab's column chart is judged on these: each time read from the file's Timestamp
-    column as the import stores it, spread over 17 days with none empty."""
     times = [a["submittedAt"] for a in FIXTURE["applications"]]
     assert all(times)
     assert min(times) == "2024-02-25T09:28:56"
@@ -137,8 +120,6 @@ def test_the_export_offers_the_products_columns_in_its_groups():
     assert len(columns) == 43
     assert collections.Counter(c["group"] for c in columns) == {
         "vendor": 5, "answers": 14, "assignment": 17, "payment": 4, "discord": 3}
-    # The file's "Business Name" column is the built-in business name's (T502), a vendor column,
-    # where it was a question of the market's own among the answers.
     assert [c["id"] for c in columns[:5]] == [
         "name", "preferredName", "businessName", "email", "status"]
 
@@ -172,7 +153,6 @@ def test_a_seats_tier_is_its_sections():
 
 
 def test_the_room_is_the_stats_tabs_for_the_plan_of_both_sections():
-    # Both sections on each of the four dates; the plan offers three tiers and seats only two.
     assert FIXTURE["room"] == {
         "dates": [
             {"date": "2024-04-22", "asked": 190, "tables": 59},
@@ -186,13 +166,11 @@ def test_the_room_is_the_stats_tabs_for_the_plan_of_both_sections():
             {"tier": "Bronze", "asked": 232, "tables": 0},
         ],
     }
-    # Asked by the applications the review has not rejected, none more than once a date.
     asking = sum(1 for a in FIXTURE["applications"] if a["status"] != "reviewer_rejected")
     assert all(day["asked"] <= asking for day in FIXTURE["room"]["dates"])
 
 
 def test_how_full_is_the_stats_tabs_for_the_seats_on_that_plan():
-    # Every table of both sections is held on each of the four dates.
     dates = ["2024-04-22", "2024-04-23", "2024-04-24", "2024-04-25"]
     assert FIXTURE["fill"] == {
         "dates": dates,
@@ -219,10 +197,7 @@ def test_each_vendor_answers_the_markets_questions_as_the_import_reads_them():
         for vendor in vendors:
             answer = vendor["answers"].get(question["key"], [])
             held.update(answer if isinstance(answer, list) else [answer])
-        # A file's cell the form does not offer is kept, as an import may keep it, and is found by
-        # no filter; an option nobody chose, a box nobody left unticked, finds nobody.
         assert set(question["options"]) & set(held), question["label"]
-    # Every answer kept is someone's, so C11's filter finds a vendor by any of the 228.
     selling = {option for v in vendors for option in v["answers"]["what_kinds_of_work_will_you_sell"]}
     assert {o["label"] for o in FIXTURE["question"]["options"]} <= selling
 

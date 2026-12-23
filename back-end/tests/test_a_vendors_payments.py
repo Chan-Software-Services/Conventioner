@@ -1,10 +1,3 @@
-"""A vendor's payments: what they owe for each table-day, and what they have paid (E44/F01/S01).
-
-The amount owed is kept per table-day: the pricing calculates it from the seat the vendor holds,
-and follows the seat while nobody has set it by hand (Daniel, T92 Q26). The amount paid is the sum
-of the payments an Editor records, each with who recorded it and when (Q15, Q7b). Freeing a table
-never changes either amount by itself: the table-day's line stays, marked freed, still owed (Q26).
-"""
 import copy
 from types import SimpleNamespace
 
@@ -47,7 +40,6 @@ PLAN = {
 
 @pytest.fixture
 def market(monkeypatch, applications):
-    """A priced market in market days, Ana holding a Gold full table on both days."""
     live = FakeMarketsCollection(stored_market(phase=MarketPhase.MARKET_DAYS, setupObject=copy.deepcopy(PLAN)))
     monkeypatch.setattr(MarketsApi, "markets_collection", live)
     monkeypatch.setattr(MarketWrite, "markets_collection", live)
@@ -69,8 +61,6 @@ def stores(monkeypatch, market_records):
 
 
 def plant_amount_owed(market_id, vendor_email, date, cents, by):
-    """An Admin's amount on a vendor's day, stored as the release before wrote it: the legacy
-    ``set_by_hand`` and no state, so a test planting one reads it through ``state_of``'s rule."""
     Payments.amounts_owed_collection.insert_one({
         "market_id": market_id, "vendor_email": vendor_email, "date": date,
         "set_by_hand": {"cents": cents, "by": by, "at": "2099-04-01T10:00:00+00:00"}})
@@ -127,8 +117,6 @@ class TestTheAmountOwed:
     def test_a_vendor_in_a_price_group_owes_the_groups_price_and_the_line_names_it(
         self, market, applications,
     ):
-        """E43/F01/S02: the line is priced as the date card is, by the groups their answers put
-        them in."""
         from test_price_groups import FIELDS, STUDENT, EXAMPLE_TABLE
 
         market.doc["applicationForm"] = {"fields": FIELDS}
@@ -177,15 +165,12 @@ class TestFreeingATable:
         assert owed(account()["lines"])[1] == (SUN, "Landing 1", 3000, False)
 
     def test_seating_a_freed_day_again_forgets_its_freed_line(self, market, stores):
-        """Review 1's note 3: a freed record left behind would come back as the line if the new
-        seat went some other way than a free."""
         PlacementsApi.remove_placement(MARKET, ANA, SUN, EDITOR)
         assert stores.owed.documents[0]["freed"]
 
         PlacementsApi.write_placement(MARKET, {"email": ANA, "date": SUN, "table_code": "Landing 1",
                                                "table_choice": "Full Table"}, EDITOR)
 
-        # Following its new seat, the day keeps no record at all.
         assert stores.owed.documents == []
         market.doc["assignmentObject"]["vendorAssignments"] = [
             seat for seat in market.doc["assignmentObject"]["vendorAssignments"]
@@ -193,8 +178,6 @@ class TestFreeingATable:
         assert [line["date"] for line in account()["lines"]] == [SAT]
 
     def test_a_run_that_seats_a_freed_day_forgets_its_freed_line(self, market, stores, monkeypatch):
-        """The run's own call (review 3, note 14): a run seats the days it seats, so a freed line
-        on one of them goes, and one on a day it leaves empty stays."""
         PlacementsApi.remove_placement(MARKET, ANA, SUN, EDITOR, deduct_owed=True)
         PlacementsApi.remove_placement(MARKET, ANA, SAT, EDITOR)
         market.doc["phase"] = MarketPhase.ASSIGNMENT.value
@@ -217,7 +200,6 @@ class TestFreeingATable:
         assert SUN not in kept and kept[SAT]
         assert owed(account()["lines"]) == [(SAT, "North Wing 1", 3500, True),
                                             (SUN, "Landing 1", 3000, False)]
-        # The deduction the run took back is recorded, by whoever ran it (review, note 18).
         [taken_back] = [entry for entry in stores.history.documents
                         if entry["kind"] == History.OWED_TAKEN_BACK]
         assert (taken_back["actor"], taken_back["subject"]["date"]) == (EDITOR, SUN)

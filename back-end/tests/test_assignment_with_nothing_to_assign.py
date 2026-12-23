@@ -1,13 +1,3 @@
-"""Asking for an assignment on a market with no approved applications says so.
-
-It used to run the solver over nobody and produce a screen that looked exactly like a completed
-run: 0 assignments, 0 of 24 tables, 0 of 0 vendors, 0.0%. An organizer cannot tell that from a
-market whose assignment failed.
-
-Only the *ask* is refused. The read-only views of an assignment - the statistics, the tables grid,
-the CSV - are right to show an empty market's empty picture, which is why the check lives at the
-endpoint rather than inside the solver.
-"""
 import api.markets as MarketsApi
 from assignment.assignment import NOTHING_TO_ASSIGN
 

@@ -1,16 +1,3 @@
-"""What the solver actually does, pinned before its input is swapped.
-
-Written for E02/F01/S02. The solver had no behavioural tests of its own: ``assign_market`` is
-monkeypatched away in the assignment-statistics tests, and the only module that really runs it
-exists to test column mapping, which E02/F04 deletes. So there was nothing to prove the swap
-from CSV rows to ``Application`` records preserved placement, and a diff that moves assignment
-output with no witness to the old behaviour is unreviewable.
-
-A scenario here is described once, in terms of what a vendor actually wants, and then fed to the
-solver through whichever input path is under test. That is the point: the same scenario, the same
-assertions, two inputs. Equivalence is then a property the tests can state rather than a claim
-the commit message makes.
-"""
 import pytest
 
 from assignment.assignment import assign_market, describe_stored_assignment
@@ -38,15 +25,6 @@ SILVER = "Silver"
 
 
 class VendorWant:
-    """One vendor's ask, in the domain's terms rather than any input format's.
-
-    ``available`` is which dates they can attend and ``tiers`` which tiers they accept - the
-    split E02 makes explicit and the CSV encoding conflated into one answer per date.
-
-    ``tiers`` may be a flat list, meaning the same tiers on every available date (the common case),
-    or a ``{date: [tier]}`` mapping when a test is about tiers differing per day (E01/F05).
-    """
-
     def __init__(self, email, available, tiers, table_choice="full",
                  share_with="", max_days=None, sections=(), share_also=()):
         self.email = email
@@ -59,7 +37,6 @@ class VendorWant:
         self.share_also = tuple(share_also)
 
     def tiers_by_date(self):
-        """Tier is answered per date. A flat list means the same answer on every available date."""
         if isinstance(self.tiers, dict):
             return {date: frozenset(names) for date, names in self.tiers.items()}
         return {date: frozenset(self.tiers) for date in self.available}
@@ -81,7 +58,6 @@ class VendorWant:
 
 def market_for(wants, *, section_counts=((GOLD, 2), (SILVER, 2)), max_per_vendor=4,
                half_proportion=100, dates=None):
-    """A market plan for ``wants``. The plan no longer describes any spreadsheet."""
     dates = list(dates or DATES)
     tiers = {GOLD: TierObject(id=1, name=GOLD), SILVER: TierObject(id=2, name=SILVER)}
     location = LocationObject(name="Main Hall")
@@ -112,7 +88,6 @@ def market_for(wants, *, section_counts=((GOLD, 2), (SILVER, 2)), max_per_vendor
 
 
 def placements(market):
-    """Every placement as ``(email, date, table_code, table_choice, section, tier)``."""
     assignment = market.assignment_object
     return [
         (r.email, r.date, r.table_code, r.table_choice, r.section, r.tier)
@@ -132,7 +107,6 @@ def assign(wants, pins=(), held=(), **kwargs):
 
 def pin(email, date, table_code, table_choice="Full Table",
         section=f"Section {GOLD}", tier=GOLD):
-    """A hand-placed row on the market's stored assignment - which is all a pin is."""
     return VendorAssignmentResult(
         email=email,
         date=date,
@@ -146,7 +120,6 @@ def pin(email, date, table_code, table_choice="Full Table",
 
 
 def seat_of(market, email, date):
-    """Where one vendor sits on one date, as ``(table_code, table_choice)``, or None."""
     for placement in market.assignment_object.vendor_assignments or []:
         if placement.email == email and placement.date == date:
             return (placement.table_code, placement.table_choice)
@@ -165,10 +138,6 @@ SEATS_TAKEN = {
 
 
 def seats_held_twice(market):
-    """Every seat held by more than one vendor, as ``(date, table_code, seat, [emails])``.
-
-    A whole table holds both of its seats, so a "Full Table" beside a half is a seat held twice.
-    """
     holders = {}
     for p in market.assignment_object.vendor_assignments or []:
         for seat in SEATS_TAKEN[p.table_choice]:
@@ -218,9 +187,6 @@ class TestAVendorOnlyGetsWhatTheyAskedFor:
 
 
 class TestTierIsAFilterOnlyWhenAsked:
-    """A plan whose sections have no tier failed every run with a 500, and a market that added a
-    tier after its form froze placed nobody (bug 23)."""
-
     @staticmethod
     def _untiered(wants):
         market = market_for(wants)
@@ -241,7 +207,6 @@ class TestTierIsAFilterOnlyWhenAsked:
         assert "" not in (market.assignment_object.assignment_statistics.assignments_per_tier or {})
 
     def test_a_vendor_never_asked_about_tiers_takes_any_tier(self):
-        """Their answer is empty because the form froze before the market had tiers."""
         market = assign([VendorWant("unasked@example.com", available=DATES, tiers={})])
 
         assert len(dates_for(market, "unasked@example.com")) == len(DATES)
@@ -307,13 +272,6 @@ class TestHowATableIsOccupied:
         assert by_email["asker@example.com"] == by_email["partner@example.com"]
 
     def test_a_vendor_given_a_whole_table_holds_both_seats(self):
-        """A Half chooser nobody may share with is given the whole table, and sits there alone.
-
-        Ana comes first and finds nobody free to share with, since Ben is promised to Cal, so she
-        is given the one table whole. That table used to be recorded as holding one vendor, so its
-        "free" half went to Ben, beside a vendor holding the whole table, and Ben's pair with Cal
-        was split (T253). Ben and Cal are now left unassigned together.
-        """
         wants = [
             VendorWant("ana@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="half"),
@@ -355,13 +313,6 @@ class TestHowATableIsOccupied:
 
 
 class TestATableShareRequest:
-    """Who sits with whom, by the rule decided in the November 2026 dry-run map, ticket 08.
-
-    A pair needs both applicants to exist and both to accept a half table. One-way is enough, and a
-    person's own request outranks someone else's request about them. With no other rule, the
-    solver reaches vendors in address order, which these scenarios name to set who goes first.
-    """
-
     def test_a_partner_who_wants_a_whole_table_is_never_put_on_half_of_one(self):
         market = assign([
             VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD],
@@ -377,7 +328,6 @@ class TestATableShareRequest:
                 == seat_of(market, "c-half@example.com", DATES[0])[0])
 
     def test_one_way_is_enough_even_when_the_named_partner_is_reached_first(self):
-        """The partner named nobody and is placed before the one who asked for them."""
         market = assign([
             VendorWant("a-named@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="half"),
@@ -405,7 +355,6 @@ class TestATableShareRequest:
                 == seat_of(market, "b-filler@example.com", DATES[0])[0])
 
     def test_a_persons_own_request_outranks_a_request_about_them(self):
-        """A names B and B names C: B sits with C, and A is matched as any half table is."""
         market = assign([
             VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="half", share_with="b-named@example.com"),
@@ -434,7 +383,6 @@ class TestATableShareRequest:
                 == seat_of(market, "b-half@example.com", DATES[0])[0])
 
     def test_a_pair_is_seated_at_a_tier_both_of_them_accept(self):
-        """The asker would take Gold, the one named only Silver: they meet at Silver."""
         market = assign([
             VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD, SILVER],
                        table_choice="half", share_with="b-named@example.com"),
@@ -449,7 +397,6 @@ class TestATableShareRequest:
         assert all(p[5] == SILVER for p in placements(market) if p[0] != "c-gold@example.com")
 
     def test_a_pair_never_puts_either_of_them_where_their_own_answers_rule_out(self):
-        """Paired on the date both can come; on the date only one can, the other is not dragged in."""
         market = assign([
             VendorWant("a-asker@example.com", available=DATES, tiers=[GOLD],
                        table_choice="half", share_with="b-named@example.com"),
@@ -474,7 +421,6 @@ class TestATableShareRequest:
                     == seat_of(market, "b-named@example.com", date)[0])
 
     def test_the_open_half_of_a_pinned_table_does_not_split_a_pair(self):
-        """A stranger is pinned to half a table; the pair takes a table of their own."""
         market = assign(
             [
                 VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD],
@@ -492,11 +438,9 @@ class TestATableShareRequest:
                 == seat_of(market, "b-named@example.com", DATES[0])[0])
 
     def test_a_request_stands_when_the_one_it_names_cannot_have_their_own(self):
-        """A names B, B names C, C names D: C's stands, so B's cannot, so A's does."""
         market = assign([
             VendorWant(f"{a}@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="half", share_with=f"{b}@example.com" if b else "")
-            # "aa" is reached right after "a": a stranger who would take the open half.
             for a, b in (("a", "b"), ("aa", ""), ("b", "c"), ("c", "d"), ("d", ""))
         ], section_counts=((GOLD, 3),))
 
@@ -514,7 +458,6 @@ class TestATableShareRequest:
         assert len(set(tables)) == 2, "two of the three share a table"
 
     def test_two_who_name_the_same_person_do_not_take_turns_with_them(self):
-        """Whoever sits with B on one date sits with B on every date."""
         market = assign([
             VendorWant("a-asker@example.com", available=DATES, tiers=[GOLD],
                        table_choice="half", share_with="b-named@example.com"),
@@ -531,7 +474,6 @@ class TestATableShareRequest:
         assert len(partners) == 1
 
     def test_of_several_addresses_the_first_that_belongs_to_an_applicant_is_the_partner(self):
-        """A personal address nobody applied with, then the partner's own: the partner is found."""
         market = assign([
             VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="half", share_with="personal@example.com",
@@ -560,8 +502,6 @@ class TestATableShareRequest:
                 == seat_of(market, "d-first@example.com", DATES[0])[0])
 
     def test_a_pair_of_either_choosers_shares_in_a_section_still_under_the_half_table_share(self):
-        """Found on the November 2026 rehearsal: Gold had used its half tables, so the first of the
-        pair took a whole Gold table and the second ended up beside a stranger."""
         market = assign([
             VendorWant("a-half@example.com", available=[DATES[0]], tiers=[GOLD], table_choice="half"),
             VendorWant("b-half@example.com", available=[DATES[0]], tiers=[GOLD], table_choice="half"),
@@ -575,9 +515,6 @@ class TestATableShareRequest:
                 == seat_of(market, "d-either@example.com", DATES[0])[0])
 
     def test_a_half_chooser_and_the_either_chooser_they_named_share_whoever_is_reached_first(self):
-        """Found on the November 2026 rehearsal. A half chooser is always seated on a half, so their
-        table is split whatever the half-table share says; reaching the either chooser first must
-        not give them a whole table and leave the half chooser beside a stranger."""
         market = assign([
             VendorWant("a-half@example.com", available=[DATES[0]], tiers=[GOLD], table_choice="half"),
             VendorWant("b-half@example.com", available=[DATES[0]], tiers=[GOLD], table_choice="half"),
@@ -592,8 +529,6 @@ class TestATableShareRequest:
                 == seat_of(market, "d-half@example.com", DATES[0])[0])
 
     def test_the_half_table_share_never_stops_a_pair_from_sharing(self):
-        """A pair is an exception to the share (the user's ruling during the November 2026
-        rehearsal): with no half tables allowed at all, two who asked to share still do."""
         market = assign([
             VendorWant("a-asker@example.com", available=[DATES[0]], tiers=[GOLD],
                        table_choice="either", share_with="b-named@example.com"),
@@ -607,7 +542,6 @@ class TestATableShareRequest:
 
         assert (seat_of(market, "a-asker@example.com", DATES[0])[0]
                 == seat_of(market, "b-named@example.com", DATES[0])[0])
-        # Everyone else still keeps to it.
         assert seat_of(market, "c-either@example.com", DATES[0])[1] == "Full Table"
         assert seat_of(market, "d-either@example.com", DATES[0])[1] == "Full Table"
 
@@ -648,9 +582,6 @@ class TestCapacity:
 
 
 class TestALaidOutMarket:
-    """A laid-out location's sections count its layout's tables (T257): the plan write stores the
-    counts ``layout.derive_counts`` gives, and the solver seats exactly those, by name, as ever."""
-
     def _laid_out(self, wants, gold_tables, typed_gold=13):
         market = market_for(wants, section_counts=((GOLD, typed_gold), (SILVER, 2)))
         setup = market.setup_object
@@ -679,7 +610,6 @@ class TestALaidOutMarket:
         assert seated == [f"Section {GOLD} 1", f"Section {GOLD} 2", f"Section {GOLD} 3"]
 
     def test_the_statistics_count_the_layouts_tables(self):
-        """Silver is in the same hall with no table on its layout, so it counts none."""
         market = self._laid_out([VendorWant("a@example.com", available=DATES, tiers=[GOLD])],
                                 gold_tables=3)
 
@@ -710,11 +640,6 @@ class TestTheStatisticsTheOrganizerSees:
         assert statistics.total_vendors == 1
 
     def test_a_tier_that_took_nobody_is_reported_at_zero(self):
-        """The row that explains a failed run was the row that was missing.
-
-        "Silver: 0" says the run placed nobody who wanted Silver; no Silver row at all says
-        nothing, and the organizer cannot tell it from a market with no Silver in it.
-        """
         market = assign([VendorWant("a@example.com", available=[DATES[0]], tiers=[GOLD])])
 
         statistics = market.assignment_object.assignment_statistics
@@ -734,7 +659,6 @@ class TestTheStatisticsTheOrganizerSees:
         assert statistics.assignments_per_date[DATES[1]] == 0
 
     def test_the_counts_are_of_the_plan_not_of_what_landed(self):
-        """Every tier and section the plan declares appears, whatever the run did."""
         market = assign([VendorWant("a@example.com", available=[DATES[0]], tiers=[GOLD])])
 
         statistics = market.assignment_object.assignment_statistics
@@ -743,12 +667,6 @@ class TestTheStatisticsTheOrganizerSees:
 
 
 class TestTheSatisfactionScore:
-    """How much of what the vendors asked for they got.
-
-    It used to be 0.0 when there was nobody to score, so an empty run reported "0.0%" - which
-    reads as a run that satisfied nobody rather than a run with nothing to satisfy.
-    """
-
     def test_a_vendor_who_got_everything_they_asked_for_scores_one(self):
         market = assign([VendorWant("a@example.com", available=[DATES[0]], tiers=[GOLD])])
 
@@ -764,8 +682,6 @@ class TestTheSatisfactionScore:
             section_counts=((GOLD, 1),),
         )
 
-        # One Gold table per date. On DATES[0] one of the three is placed; on DATES[1] only "a"
-        # is available, so "a" takes it.
         assert 0 < market.assignment_object.assignment_statistics.satisfaction_score < 1
 
     def test_a_run_with_no_vendors_has_no_score_rather_than_a_score_of_zero(self):
@@ -774,8 +690,6 @@ class TestTheSatisfactionScore:
         assert market.assignment_object.assignment_statistics.satisfaction_score is None
 
     def test_a_vendor_who_could_attend_no_date_is_left_out_of_the_average(self):
-        """They asked for nothing this market could give, so the solver neither satisfied nor
-        failed them. Counting them as a zero understated every real run they appeared in."""
         market = assign([
             VendorWant("placed@example.com", available=[DATES[0]], tiers=[GOLD]),
             VendorWant("elsewhere@example.com", available=["2099-01-01"], tiers=[GOLD]),
@@ -790,12 +704,6 @@ class TestTheSatisfactionScore:
 
 
 class TestAssigningFromTheMarketsOwnApplications:
-    """The end of the facade: a market reaches assignment through its applications.
-
-    Nothing fetches a spreadsheet first, which is what makes an application-intake market
-    assignable at all.
-    """
-
     def _approve(self, applications, market, wants):
         import essential_fields as EF
         from datatypes import Application, ApplicationStatus
@@ -809,7 +717,6 @@ class TestAssigningFromTheMarketsOwnApplications:
                 form_data={
                     EF.AVAILABLE_DATES_KEY: want.available,
                     EF.MAX_DATES_KEY: want.max_days or len(DATES),
-                    # Stored per date (E01/F05); a flat `tiers` means the same answer every day.
                     EF.TIER_PREFERENCE_KEY: {d: list(t) for d, t in want.tiers_by_date().items()},
                     EF.TABLE_CHOICE_KEY: want.table_choice,
                     EF.TABLE_SHARE_EMAIL_KEY: want.share_with,
@@ -860,17 +767,6 @@ class TestAssigningFromTheMarketsOwnApplications:
 
 
 class TestNoVendorIsStrandedBehindATableTheyCouldNotTake:
-    """The defect the loop inversion fixes.
-
-    The table-driven loop broke out the moment one table could not be filled, but validity is
-    answered per table: a vendor who accepts only Silver is not valid for a Gold table. An
-    unfillable table early in the list therefore ended the date and left every later table empty,
-    stranding everyone whose tier sorted second.
-
-    Pinned as a known defect by E02/F01/S02 so the input swap's diff stayed free of placement
-    changes. Fixed here.
-    """
-
     def test_a_vendor_is_placed_at_a_table_further_down_the_list(self):
         market = assign([
             VendorWant("gold@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -893,12 +789,6 @@ class TestNoVendorIsStrandedBehindATableTheyCouldNotTake:
 
 
 class TestAnIncompleteApplicationStopsTheRun:
-    """Refusing the whole run is the design, not a limitation.
-
-    Skipping the offending vendors would hand back an assignment that looks complete with
-    someone silently missing from it, and nobody would have any reason to look.
-    """
-
     def _store_incomplete(self, applications, market, email):
         import essential_fields as EF
         from datatypes import Application, ApplicationStatus
@@ -942,9 +832,6 @@ class TestAnIncompleteApplicationStopsTheRun:
         assert "broken@example.com" in str(raised.value)
 
     def test_the_refusal_counts_in_words_and_says_where_each_one_is(self, applications):
-        """"1 approved application(s)" read as a form letter, and a name with nothing to follow
-        left the organizer to go and find it (bug 42). Each applicant comes back with the id the
-        page links to, and what their application lacks."""
         from assignment.assignment import IncompleteApplicationsError
 
         market = market_for([])
@@ -987,13 +874,6 @@ MANY_DATES = [f"2025-04-{day:02d}" for day in range(1, 7)]
 
 
 class TestTheOrganizersCapOnAssignmentsPerVendor:
-    """The setting existed, was rendered, was clamped, was persisted - and was never read.
-
-    An organizer could set it to six, watch it save, and get four, because a hard-coded
-    four-day constant won everywhere. This is not new configuration; it is connecting a control
-    that was lying.
-    """
-
     def test_a_vendor_may_take_more_than_four_dates_when_the_organizer_allows_it(self):
         market = assign(
             [VendorWant("keen@example.com", available=MANY_DATES, tiers=[GOLD], max_days=6)],
@@ -1037,7 +917,6 @@ class TestTheOrganizersCapOnAssignmentsPerVendor:
         assert len(dates_for(market, "modest@example.com")) == 2
 
     def test_an_unset_cap_leaves_the_vendors_own_answer_to_bound_them(self):
-        """Documented, not accidental: no setting means the organizer set no ceiling."""
         market = assign(
             [VendorWant("keen@example.com", available=MANY_DATES, tiers=[GOLD], max_days=6)],
             dates=MANY_DATES,
@@ -1047,7 +926,6 @@ class TestTheOrganizersCapOnAssignmentsPerVendor:
         assert len(dates_for(market, "keen@example.com")) == 6
 
     def test_no_personal_limit_is_bounded_by_the_market_cap(self):
-        """An applicant imported from a form that never asked how many dates (bug 24)."""
         market = assign(
             [VendorWant("imported@example.com", available=MANY_DATES, tiers=[GOLD])],
             dates=MANY_DATES,
@@ -1067,7 +945,6 @@ class TestTheOrganizersCapOnAssignmentsPerVendor:
         assert dates_for(market, "imported@example.com") == sorted(available)
 
     def test_a_vendor_wanting_twelve_dates_is_not_capped_at_one(self):
-        """The CSV era read one character of the answer, so twelve became one."""
         market = assign(
             [VendorWant("twelve@example.com", available=MANY_DATES, tiers=[GOLD], max_days=12)],
             dates=MANY_DATES,
@@ -1078,13 +955,6 @@ class TestTheOrganizersCapOnAssignmentsPerVendor:
 
 
 class TestFewestDatesSoFarGoFirst:
-    """The dates are shared out before anyone gets a second one, above the organizer's own rules.
-
-    The solver's first ordering key: a vendor with fewer dates so far is placed first, so the
-    organizer's rule decides who is placed first among vendors with the same number of dates, and
-    never gives one vendor every date while another has none.
-    """
-
     def test_a_second_date_goes_to_whoever_has_none_yet(self):
         from datatypes import PriorityObject
 
@@ -1116,13 +986,6 @@ class TestFewestDatesSoFarGoFirst:
 
 
 class TestTheOrganizersPriorityRules:
-    """A rule an organizer configures actually changes who is placed first.
-
-    The old scheme scored on one case only: an enumerated ordering looked up by column index.
-    Anything else - a rule marked as a number, ascending - scored every vendor identically and
-    did nothing, with no error and no warning. These tests would fail under that behaviour.
-    """
-
     def _one_table_market(self, wants, rules):
         from datatypes import PriorityObject
 
@@ -1167,7 +1030,6 @@ class TestTheOrganizersPriorityRules:
         assert [p[0] for p in placements(market)] == ["returning@example.com"]
 
     def test_reversing_the_ordering_reverses_who_is_placed(self):
-        """The sharpest proof the rule is read: only the ordering differs between the two runs."""
         market = self._assign_with(
             self._contenders(),
             [("returning_vendor", ["no", "yes"])],
@@ -1230,7 +1092,6 @@ class TestTheOrganizersPriorityRules:
         assert [p[0] for p in placements(market)] == ["newcomer@example.com"]
 
     def test_a_half_built_rule_does_not_break_the_run(self):
-        """An organizer mid-edit has a rule with no target yet. That is not an error."""
         market = self._assign_with(
             self._contenders(),
             [(None, [])],
@@ -1242,27 +1103,21 @@ class TestTheOrganizersPriorityRules:
 
         assert len(placements(market)) == 1
 
-    # The real market's clubs question (E34/F05/S01): a multi-select, and one answer that means none.
-    CLUBS = ["Club A", "<All others>", "I am not part of any of these clubs"]
+    REAL_MARKET_CLUB_ANSWERS = ["Club A", "<All others>", "I am not part of any of these clubs"]
 
     def test_a_multi_select_answer_is_placed_by_its_best_choice(self):
-        """It was scored by the first choice the applicant ticked, so "Club B, Club A" ranked as
-        Club B - an "All others" - level with every vendor in no listed club at all."""
         market = self._assign_with(
             self._contenders(),
-            [("clubs", self.CLUBS)],
+            [("clubs", self.REAL_MARKET_CLUB_ANSWERS)],
             {
                 "returning@example.com": {"clubs": ["Club B", "Club A"]},
                 "newcomer@example.com": {"clubs": ["Club B"]},
             },
         )
 
-        # Against the tie-breaks, which favour the newcomer: only the best choice can decide it.
         assert [p[0] for p in placements(market)] == ["returning@example.com"]
 
     def test_a_blank_answer_sorts_behind_every_placed_one_all_others_included(self):
-        """A blank joined "All others", so on the clubs rule an applicant who answered nothing ranked
-        level with every club member, and ahead of one who said they belonged to none."""
         market = self._assign_with(
             self._contenders(),
             [("clubs", ["<All others>", "I am not part of any of these clubs"])],
@@ -1288,12 +1143,6 @@ class TestTheOrganizersPriorityRules:
 
 
 class TestPrioritisingByWhenTheApplicationArrived:
-    """First come, first served: probably the most common tiebreaker there is.
-
-    No form question can supply it - it lives on the application itself - so a field-only design
-    would have forced organizers to fake it with a "what time is it" question.
-    """
-
     def _race(self, rules, attributes):
         from datatypes import PriorityObject
 
@@ -1325,7 +1174,6 @@ class TestPrioritisingByWhenTheApplicationArrived:
         assert [p[0] for p in placements(market)] == ["early@example.com"]
 
     def test_descending_gives_it_to_the_later_application_instead(self):
-        """Only the direction differs from the previous test."""
         market = self._race(
             [{"target": "application.submitted_at", "direction": "descending"}],
             {
@@ -1350,7 +1198,6 @@ class TestPrioritisingByWhenTheApplicationArrived:
         )
 
     def test_every_applicant_sharing_one_timestamp_leaves_the_rule_deciding_nothing(self):
-        """The trap behind the constraint that submission time be REAL, not import time."""
         market = self._race(
             [{"target": "application.submitted_at", "direction": "ascending"}],
             {
@@ -1374,14 +1221,7 @@ class TestPrioritisingByWhenTheApplicationArrived:
 
 
 class TestTheMostConstrainedGoFirstAmongEquals:
-    """After the organizer's rules, the vendor with fewer choices is placed first: fewer available
-    days, then fewer tiers across those days (Gold and Silver on three days is 6; Gold on one day
-    is 1). Decided with the user after the November 2026 rehearsal, where Gold-only vendors were
-    left out while vendors who would also take Silver held Gold and Silver tables sat empty.
-    """
-
     def test_of_two_otherwise_equal_vendors_the_one_with_fewer_tiers_is_placed_first(self):
-        """One Gold table and one Silver: placing the Gold-only vendor first seats both."""
         market = assign([
             VendorWant("a-flexible@example.com", available=[DATES[0]], tiers=[GOLD, SILVER]),
             VendorWant("b-gold-only@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -1391,8 +1231,6 @@ class TestTheMostConstrainedGoFirstAmongEquals:
         assert seat_of(market, "a-flexible@example.com", DATES[0])[0] == f"Section {SILVER} 1"
 
     def test_tiers_are_counted_across_the_days_they_were_chosen_for(self):
-        """Gold on both days (2) goes before Gold and Silver on one day (also 2)? No: days come
-        first, so the one-day vendor leads; tiers only separate vendors with as many days."""
         market = assign([
             VendorWant("a-two-days@example.com", available=DATES, tiers=[GOLD], max_days=1),
             VendorWant("b-one-day@example.com", available=[DATES[0]], tiers=[GOLD, SILVER]),
@@ -1401,7 +1239,6 @@ class TestTheMostConstrainedGoFirstAmongEquals:
         assert seat_of(market, "b-one-day@example.com", DATES[0]) is not None
 
     def test_the_organizers_rules_still_come_first(self):
-        """The tie-break only separates vendors the rules leave equal: a later rule is still a rule."""
         from dataclasses import replace
         from datatypes import PriorityObject
 
@@ -1517,14 +1354,6 @@ class TestOrderingByMagnitude:
 
 
 class TestSectionPreference:
-    """A vendor's ranked section preference decides which table they reach.
-
-    Honoured as a placement preference: not an optimisation objective, and not a tie-break. A
-    ranking is a permutation of the whole offering, so it excludes nothing and cannot act as a
-    filter - which is what separates it from tier, a hard filter, where the tier decides what the
-    applicant pays.
-    """
-
     SECTIONS = (f"Section {GOLD}", f"Section {SILVER}")
 
     def test_a_vendor_gets_the_section_they_ranked_first(self):
@@ -1536,7 +1365,6 @@ class TestSectionPreference:
         assert [p[4] for p in placements(market)] == [f"Section {SILVER}"]
 
     def test_the_opposite_ranking_sends_them_to_the_other_section(self):
-        """Only the ranking differs between this and the previous test."""
         market = assign([
             VendorWant("picky@example.com", available=[DATES[0]], tiers=[GOLD, SILVER],
                        sections=(f"Section {GOLD}", f"Section {SILVER}")),
@@ -1608,12 +1436,6 @@ class TestSectionPreference:
 
 
 class TestTheSameMarketAssignsTheSameWayTwice:
-    """Determinism matters to an organizer who re-runs assignment and compares.
-
-    Vendor order used to fall through to whatever the database returned once priority and
-    flexibility had nothing left to say.
-    """
-
     def _contenders(self):
         return [
             VendorWant("later@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -1641,7 +1463,6 @@ class TestTheSameMarketAssignsTheSameWayTwice:
         assert [p[0] for p in placements(market)] == ["earlier@example.com"]
 
     def test_the_input_order_does_not_decide_it(self):
-        """The same two vendors, handed over in the opposite order, place the same person."""
         submitted = {
             "earlier@example.com": "2025-01-01T09:00:00",
             "later@example.com": "2025-02-01T09:00:00",
@@ -1661,12 +1482,6 @@ class TestTheSameMarketAssignsTheSameWayTwice:
 
 
 class TestTheSolverWorksAroundPins:
-    """A pin is a guarantee, not a preference (E11/F02/S01).
-
-    A hand-placed row survives a re-run untouched, and everyone else is placed around it as
-    though that seat were simply occupied.
-    """
-
     def test_a_pinned_placement_survives_a_re_run_unchanged(self):
         market = assign(
             [
@@ -1682,7 +1497,6 @@ class TestTheSolverWorksAroundPins:
         )
 
     def test_a_pin_is_still_a_pin_after_the_run(self):
-        """The flag has to survive, or the next re-run treats the seat as the solver's to move."""
         market = assign(
             [VendorWant("pinned@example.com", available=DATES, tiers=[GOLD])],
             pins=[pin("pinned@example.com", DATES[0], f"Section {GOLD} 1")],
@@ -1698,7 +1512,6 @@ class TestTheSolverWorksAroundPins:
         ]
 
     def test_nobody_else_is_given_the_pinned_seat(self):
-        """Two vendors, one Gold table on the day: the pin takes it and the other goes elsewhere."""
         market = assign(
             [
                 VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -1718,11 +1531,6 @@ class TestTheSolverWorksAroundPins:
         )
 
     def test_everyone_else_is_placed_as_if_the_seat_were_simply_occupied(self):
-        """The pin's only effect is availability - no special case beyond that.
-
-        Pinning the vendor the solver would have placed there anyway must produce exactly the
-        assignment the solver produces on its own.
-        """
         wants = [
             VendorWant("a@example.com", available=DATES, tiers=[GOLD, SILVER]),
             VendorWant("b@example.com", available=DATES, tiers=[GOLD, SILVER]),
@@ -1743,7 +1551,6 @@ class TestTheSolverWorksAroundPins:
         assert sorted(placements(pinned)) == sorted(placements(unpinned))
 
     def test_a_pinned_vendor_counts_against_their_own_ceiling(self):
-        """The pinned date is a date they took, so a one-date ceiling is already spent."""
         market = assign(
             [VendorWant("pinned@example.com", available=DATES, tiers=[GOLD], max_days=1)],
             pins=[pin("pinned@example.com", DATES[0], f"Section {GOLD} 1")],
@@ -1752,12 +1559,6 @@ class TestTheSolverWorksAroundPins:
         assert dates_for(market, "pinned@example.com") == [DATES[0]]
 
     def test_a_half_table_pin_counts_against_the_sections_half_table_proportion(self):
-        """A pinned half is a real half on a real date, so the cap has to see it.
-
-        Three tables at a 30% share: the pinned half alone is a third of them, so the cap is met.
-        The first "either" vendor takes the pin's open half, which splits no new table; the other
-        two would share a table under a looser cap, and here each gets a whole one.
-        """
         market = assign(
             [
                 VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD],
@@ -1781,12 +1582,6 @@ class TestTheSolverWorksAroundPins:
         assert seat_of(market, "either-3@example.com", DATES[0])[1] == "Full Table"
 
     def test_the_open_half_of_a_pinned_table_can_still_be_filled(self):
-        """A pin takes one seat, not the table. The other half must stay usable.
-
-        The ordinary loop fills both halves of a table in one step, so before pins existed a
-        half-occupied table never occurred; leaving it out of consideration would strand the
-        open half of every half-table pin for the whole run.
-        """
         market = assign(
             [
                 VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD],
@@ -1825,7 +1620,6 @@ class TestTheSolverWorksAroundPins:
         )
 
     def test_pinning_before_any_solver_run_produces_a_valid_assignment(self):
-        """Pinning with nothing assigned yet is just writing a row early - no extra machinery."""
         market = assign(
             [
                 VendorWant("early@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -1843,7 +1637,6 @@ class TestTheSolverWorksAroundPins:
         ])
 
     def test_a_pin_the_plan_can_no_longer_hold_is_kept_rather_than_dropped(self):
-        """Dropping the section a pin sits in orphans it; it is not deleted (E11/F02/S02)."""
         market = assign(
             [VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD])],
             pins=[pin("pinned@example.com", DATES[0], f"Section {GOLD} 9")],
@@ -1856,7 +1649,6 @@ class TestTheSolverWorksAroundPins:
         )
 
     def test_a_vendor_whose_pin_is_orphaned_is_not_quietly_moved_elsewhere(self):
-        """One date, one row. Re-placing them would answer the orphan's question by itself."""
         market = assign(
             [VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD])],
             pins=[pin("pinned@example.com", DATES[0], f"Section {GOLD} 9")],
@@ -1879,10 +1671,6 @@ class TestTheSolverWorksAroundPins:
         )
 
     def test_two_pins_for_one_vendor_on_one_date_refuse_the_run(self):
-        """The one contradiction among pins the run refuses (T253): a vendor holds one seat a
-        date, so the solver keeps one of the two pins and the check finds the other lost. No
-        placement write makes such a pair, since a second placement on a date moves the
-        vendor; before the check, the first pin vanished in silence."""
         with pytest.raises(BrokenAllocationError) as refused:
             assign(
                 [VendorWant("pinned@example.com", available=[DATES[0]], tiers=[GOLD])],
@@ -1897,10 +1685,6 @@ class TestTheSolverWorksAroundPins:
 
 
 class TestASeatHeldByHand:
-    """An applicant outside the run, seated by hand (E36/F02/S02): a rejected one, or a vendor added
-    on the day. Their pin is a seat they hold, so nobody else is put in it, and the run places
-    them nowhere else - the review and the rules govern the run, never the organizer's hand."""
-
     def test_they_keep_the_seat_and_nobody_else_is_put_in_it(self):
         market = assign(
             [VendorWant("approved@example.com", available=[DATES[0]], tiers=[GOLD])],
@@ -1939,14 +1723,6 @@ class TestASeatHeldByHand:
 
 
 class TestDescribingWhatIsStored:
-    """Read-only views describe the STORED assignment, never a fresh run (E11/F03/S01).
-
-    Every one of them used to run the solver again. That was harmless while the browser stored
-    whatever it had been handed; it is not harmless once an organizer edits one seat at a time,
-    because a grid drawn from a fresh run is a picture of what WOULD happen if they pressed
-    Assign, and every seat they moved a vendor into would be a seat they had never seen.
-    """
-
     def _market_with(self, wants, placements, **kwargs):
         market = market_for(wants, **kwargs)
         market.assignment_object = AssignmentObject(vendor_assignments=list(placements))
@@ -1964,7 +1740,6 @@ class TestDescribingWhatIsStored:
         assert described.assignment_object.vendor_assignments == [stored]
 
     def test_the_solver_is_not_run(self):
-        """A vendor the solver would have placed stays unplaced if the stored run did not."""
         wants = [
             VendorWant("ana@example.com", available=[DATES[0]], tiers=[GOLD]),
             VendorWant("ben@example.com", available=[DATES[0]], tiers=[GOLD]),
@@ -1997,8 +1772,6 @@ class TestDescribingWhatIsStored:
         assert stats.unassigned_vendors == ["ben@example.com"]
 
     def test_with_nothing_stored_nothing_is_shown_as_assigned(self):
-        """E31/F03/S05: Result and Vendors drew the solver's unstored preview as the result - "197 of
-        197 vendors assigned" before anyone had pressed Assign. With nothing stored, nobody is."""
         import api.markets as MarketsApi
 
         wants = [VendorWant("ana@example.com", available=[DATES[0]], tiers=[GOLD])]
@@ -2012,7 +1785,6 @@ class TestDescribingWhatIsStored:
         assert stats.unassigned_vendors == ["ana@example.com"]
 
     def test_a_stored_assignment_survives_a_plan_that_shrank_under_it(self):
-        """Shrinking the plan does not unassign anybody: only assigning again does that."""
         wants = [VendorWant("ana@example.com", available=[DATES[0]], tiers=[GOLD])]
         stored = pin("ana@example.com", DATES[0], f"Section {GOLD} 2")
         market = self._market_with(

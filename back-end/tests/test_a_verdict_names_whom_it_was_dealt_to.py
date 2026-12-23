@@ -1,10 +1,3 @@
-"""A verdict's history names whom the application was dealt to (E38/F07/S02, ADR 0020).
-
-An application keeps its reviewer after it is decided, and the verdict's entry in the market's
-history records it beside who decided it, so "who had this one, and who decided it" has one answer
-in the vendor's History tab, help and mistakes told apart. With no reviewer nothing is added, and
-every verdict, follow-up, hand-on and change is still recorded either way.
-"""
 import pytest
 
 from conftest import seen_as_stored
@@ -59,7 +52,6 @@ class TestWithNoReviewersChosen:
 class TestWithReviewersChosen:
     @pytest.fixture(autouse=True)
     def dealt(self, world):
-        # v1 to Ana, v2 to Ben, v3 to Cat, v4 to Ana, v5 to Ben.
         _choose([ANA, BEN, CAT])
         world.history.documents.clear()
 

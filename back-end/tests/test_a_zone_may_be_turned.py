@@ -1,11 +1,3 @@
-"""A no-table zone may be turned (T422, the QC walk of 2026-11-16, item 19; D16): the layout page
-adds a zone turned about its centre, the save stores the turn from 0 up to 360, and the layout's
-history counts a turn as a changed zone, as any other change to it.
-
-A turn that is no finite number is refused with the floorplan's bounds sentence
-(``test_a_layouts_stored_shapes.py``). Every save goes through the Flask client as the layout page
-sends it.
-"""
 import pytest
 
 from conftest import skip_without_real_dependencies
@@ -26,7 +18,6 @@ def _stage(rotation, **overrides):
 
 @pytest.fixture
 def laid_out(client, market, market_records):
-    """Hall A's layout saved with a stage turned 30°, its history then cleared."""
     _with_plan(market)
     response = _save(client, _floorplan("fp-1", zones=[_stage(30)]))
     assert response.status_code == 200, response.get_json()

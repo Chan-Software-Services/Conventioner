@@ -1,25 +1,16 @@
-"""A re-import's "back to review" lands with the answers (T270).
-
-A re-import that changes an approved vendor's solver answers sends them back to review. It did so in
-a second write after the answers, so a request the host ended between the two left the vendor
-approved on answers nobody saw, and importing the file again found the answers already stored and
-nothing to do. The answers and the status are now one update, held to the status and the verdict's
-time the import read, so a verdict given between the read and the write is never written under.
-"""
 import pytest
 
 import csv_import as CsvImport
 from datatypes import ApplicationStatus
 from test_csv_import import GOOD_ROW, MAPPING, _csv, markets  # noqa: F401 (the fixture)
 
-# Was available on both dates, two of them; now one date only, which the solver reads.
 CHANGED_ROW = GOOD_ROW.replace('"2026-08-01, 2026-08-08",2', '2026-08-01,1')
 ADDRESS = "nadia@ember.test"
 APPROVER = {"kind": "person", "user_id": "u-reviewer", "email": "reviewer@example.com"}
 
 
 class Stopped(Exception):
-    """The host ending the request."""
+    pass
 
 
 def _approve(applications, verdict_at="2026-07-01T10:00:00+00:00"):
@@ -36,7 +27,6 @@ def _imported_and_approved(markets, applications):  # noqa: F811 (the fixture)
 
 
 def _before_each_answers_write(monkeypatch, applications, step):
-    """Run ``step`` just before each write that stores an application's answers."""
     original = applications.update_one
     calls = []
 
@@ -62,7 +52,7 @@ class TestARequestCutShortAfterTheAnswers:
             result = original(query, update)
             if "form_data" in (update.get("$set") or {}) and not stops:
                 stops.append(query)
-                raise Stopped()  # the answers landed; nothing after them did
+                raise Stopped()
             return result
 
         monkeypatch.setattr(applications, "update_one", update_one)
@@ -103,12 +93,10 @@ class TestAVerdictBetweenTheReadAndTheWrite:
     def test_a_verdict_cleared_first_is_not_counted_as_returned(
         self, monkeypatch, markets, applications,  # noqa: F811 (the fixture)
     ):
-        """Decided again on what is stored: an approval taken back before the write leaves nothing
-        to send back, so the row is an update and no more."""
         stored = _imported_and_approved(markets, applications)
 
         def a_reviewer_reopens(call):
-            if call == 1:  # their undo, as it stores the application open again
+            if call == 1:
                 applications.update_one({"id": stored["id"]}, {
                     "$set": {"status": ApplicationStatus.OPEN.value},
                     "$unset": {"verdict_by": "", "verdict_at": ""}})
@@ -186,7 +174,6 @@ class TestTheRowsNothingRaces:
         body, _ = CsvImport.import_applications(markets, markets.doc, _csv(CHANGED_ROW), MAPPING)
 
         assert body["returnedToReview"] == 1
-        # One write to the application, holding both.
         assert statuses == [ApplicationStatus.OPEN.value]
         assert applications.find_one({"id": stored["id"]})["status"] == (
             ApplicationStatus.OPEN.value

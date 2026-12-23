@@ -51,6 +51,7 @@ A stranger applying to a closed market stays wrong, so the save refuses otherwis
 - The words are [`front-end/src/utils/applicantOutcome.ts`](../../../front-end/src/utils/applicantOutcome.ts), which only words what the server decided.
 - The save's phase refusal is `save_applicant_application`, behind [the gate](a-gated-market-answers-as-absent.md) that serves a form market in every phase but draft.
 - `back-end/tests/test_applicant_publication_gate.py`, `front-end/e2e/vendors-see-their-application-after-close.spec.ts` and `front-end/e2e/results-wait-for-the-allocation.spec.ts` pin it.
+  Its check that publishing sends no email turns mail on with a mailer ready, so any send would reach Resend and be seen.
 
 ## Superseded
 

@@ -1,10 +1,3 @@
-"""A reviewer holds the application they are looking at (E34/F03/S02).
-
-Two reviewers starting together walked the same cards in the same order. Now the next card is the
-server's to hand out: the next undecided application nobody else holds, claimed for the reviewer
-as it is handed over. A claim is renewed while the card stays open, released on a verdict or on
-moving on, and lapses five minutes after its holder stops. It never refuses a verdict.
-"""
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -63,15 +56,15 @@ class TestTwoReviewersWalkDifferentCards:
         assert _next(SAM) == "first"
 
     def test_the_walk_goes_round_past_cards_others_hold(self, stored):
-        _next(ALEX)                       # first
-        _next(SAM)                        # second
+        _next(ALEX)
+        _next(SAM)
 
         assert _next(ALEX, after="first") == "third"
         assert _next(ALEX, after="third") == "first"
 
     def test_a_card_decided_on_moving_on_keeps_its_place_in_the_walk(self, stored):
         _next(ALEX)
-        _next(ALEX, after="first")        # second
+        _next(ALEX, after="first")
         stored["second"]["status"] = "reviewer_approved"
 
         assert _next(ALEX, after="second") == "third"
@@ -145,7 +138,7 @@ class TestOneAskedForByName:
         assert doc["id"] == "third"
 
     def test_is_not_when_someone_else_holds_it(self, stored):
-        _next(SAM)  # first
+        _next(SAM)
 
         doc = ApplicationsApi.claim_next_for_review(
             "market-1", ALEX, None, False, now=NOW, want="first")

@@ -1,19 +1,3 @@
-"""Changed answers are one event, whoever changes them (Daniel's decision 9.1, T277 ticket 02).
-
-The applicant's own edit, a re-import and an organizer's update each treated changed answers
-their own way: a re-import sent an approval back to review when an answer the solver reads moved,
-the applicant's edit kept every verdict, and nothing said which change undid which. Now one event
-of the review state writes the answers and what they do to the verdict, in one update: a change by
-the applicant or an import sends a person's approval or rejection back to open, marked for the
-deal; an added vendor stays approved, and in any state becomes an applicant; a rule's rejection is
-the rules' to judge again; and an organizer's own update keeps every verdict, since they made both.
-
-The applicant's save now holds the application as it read it, as the import's rows do: a verdict
-landing inside it is read again and the save lands on what is stored then, three times, and then
-the applicant is asked to save again.
-
-Driven through the routes, as an applicant and an organizer reach them.
-"""
 import pytest
 
 from conftest import a_review_view, applicant_form_version_now, seen_as_stored
@@ -45,7 +29,6 @@ def _verdict(app_id, status):
 
 
 def _decided(world, status, **answers):
-    """``VENDOR`` applied, and an Admin gave ``status``."""
     _submit(world, VENDOR, **answers)
     app_id = _id_of(world, VENDOR)
     _verdict(app_id, status)
@@ -53,7 +36,6 @@ def _decided(world, status, **answers):
 
 
 def _save(world, **answers):
-    """``VENDOR`` saves their application again, as their page sends it."""
     world.vendor = VENDOR
     from test_essential_fields import VALID_ANSWERS
 
@@ -88,7 +70,6 @@ class TestTheApplicantsSave:
         assert doc["status"] == ApplicationStatus.OPEN.value
         assert not doc.get("verdict_by") and not doc.get("verdict_at")
         assert doc["form_data"]["business_name"] == CHANGED
-        # Marked for the deal by the applicant's save; no reviewer is chosen, so it waits.
         assert doc[ApplicationsApi.ARRIVING_FIELD] == {"actor": VENDOR, "action": History.APPLY}
         [entry] = _edits(world, app_id)
         assert entry["detail"]["returned_to_review"] is True
@@ -117,10 +98,8 @@ class TestTheApplicantsSave:
         app_id = _id_of(world, VENDOR)
         assert ReviewState.state_of(_doc(world, app_id)) is ReviewState.State.REJECTED_BY_A_RULE
 
-        # Still a student: still the rule's.
         assert _save(world, student="Yes", business_name=CHANGED).status_code == 200
         assert ReviewState.state_of(_doc(world, app_id)) is ReviewState.State.REJECTED_BY_A_RULE
-        # No longer: the rules return it.
         assert _save(world, student="No").status_code == 200
         assert _doc(world, app_id)["status"] == ApplicationStatus.OPEN.value
 
@@ -160,7 +139,6 @@ class TestTheOrganizersUpdate:
         after = _doc(world, app_id)
         assert ReviewState.state_of(after) is ReviewState.state_of(before)
         assert (after["status"], after.get("verdict_at")) == (status, before.get("verdict_at"))
-        # Nothing marked for the deal by the update: no state moved.
         assert after.get(ApplicationsApi.ARRIVING_FIELD) == before.get(
             ApplicationsApi.ARRIVING_FIELD)
         assert after["answer_updates"]["business_name"]["value"] == CHANGED
@@ -219,7 +197,6 @@ class TestAReImport:
 
 
 def _before_each_answers_write(monkeypatch, applications, step):
-    """Run ``step`` just before each write that stores an application's answers."""
     original = applications.update_one
     calls = []
 
@@ -234,7 +211,6 @@ def _before_each_answers_write(monkeypatch, applications, step):
 
 
 def _approve_directly(world, app_id, at):
-    """A reviewer's approval, landing as its own write does, between the save's read and write."""
     world.applications.update_one({"id": app_id}, {"$set": {
         "status": ApplicationStatus.REVIEWER_APPROVED.value, "verdict_at": at,
         "verdict_by": {"kind": "person", "user_id": "user-admin", "email": ADMIN}}})
@@ -255,7 +231,6 @@ class TestAVerdictInsideTheSave:
         assert response.status_code == 200, response.get_json()
         assert len(writes) == 2
         doc = _doc(world, app_id)
-        # The approval landed first, on answers nobody judged since: back to open, with them.
         assert doc["form_data"]["business_name"] == CHANGED
         assert doc["status"] == ApplicationStatus.OPEN.value
         assert _edits(world, app_id)[-1]["detail"]["returned_to_review"] is True
@@ -281,7 +256,7 @@ class TestAVerdictInsideTheSave:
 
 
 class Stopped(Exception):
-    """The host ending the request: the route answers it as any failure, a 500 with no detail."""
+    pass
 
 
 class TestASaveCutShort:
@@ -294,7 +269,7 @@ class TestASaveCutShort:
         def update_one(query, update, **kwargs):
             result = original(query, update, **kwargs)
             if "form_data" in (update.get("$set") or {}):
-                raise Stopped()  # the event's write landed; nothing after it did
+                raise Stopped()
             return result
 
         monkeypatch.setattr(world.applications, "update_one", update_one)

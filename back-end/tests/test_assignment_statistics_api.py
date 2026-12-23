@@ -101,8 +101,6 @@ def test_get_assignment_statistics_returns_derived_statistics(monkeypatch):
             assignment_statistics=DummyStats(), vendor_assignments=[]
         ),
     )
-    # The vendors are read once and handed to both the solver and the reason derivation
-    # (E12/F01/S01), so the two can never disagree about who applied.
     monkeypatch.setattr(MarketsApi, "vendors_to_show", lambda market: [])
     monkeypatch.setattr(MarketsApi, "describe_stored_assignment", lambda market, vendors: assigned_market)
     monkeypatch.setattr(
@@ -278,14 +276,10 @@ def test_get_market_tables_returns_camel_case_rows(monkeypatch):
     assert rows[0]["tableCode"] == "A1"
     assert rows[1]["assignment"] == []
     assert rows[1]["tableCode"] == "A2"
-    # The grid and its occupants' names arrive together, so they can never be a request apart.
     assert result["vendorNames"] == {"a@example.com": "Ana Rivera"}
 
 
 def test_get_market_tables_sends_every_answer_a_hand_change_can_override(monkeypatch):
-    """The place and swap dialogs warn before a change, so they need the answers it would cross:
-    the tiers accepted on each date and the vendor's own limit, beside availability and table
-    choice (bugs 18 and 32, E26/F05/S03)."""
     from assignment.vendor_input import SolverVendor
 
     monkeypatch.setattr(
@@ -330,8 +324,6 @@ def test_get_market_tables_sends_every_answer_a_hand_change_can_override(monkeyp
 
 
 def test_get_market_tables_offers_every_applicant_saying_who_is_not_approved(monkeypatch):
-    """The place dialog lists every applicant (E36/F02/S02): one outside the run comes with why,
-    so the warning can say who rejected them, or the rule's reason."""
     from assignment.vendor_input import SolverVendor
     from datatypes import Application, ApplicationStatus
 
@@ -381,9 +373,6 @@ def test_get_market_tables_offers_every_applicant_saying_who_is_not_approved(mon
 ])
 def test_a_not_approved_applicant_says_whether_the_review_left_them_undecided(
         monkeypatch, status, undecided):
-    """The place dialog's warning names a verdict's giver only for a decided applicant, and reads
-    whether one is decided off the server's review state, never off the stored status: a follow-up
-    carries who marked it, which is no verdict."""
     from assignment.vendor_input import SolverVendor
     from datatypes import Application
 
@@ -567,7 +556,6 @@ def test_derive_market_table_rows_builds_half_table_assignments():
 
 
 def _a_fresh_draft(monkeypatch):
-    """A market as the create dialog leaves it: a name and an organization, no plan (E30/F01/S01)."""
     monkeypatch.setattr(MarketsApi.markets_collection, "find_one", lambda query: _sample_market_doc())
     monkeypatch.setattr(MarketsApi.PermissionsApi, "user_has_permission", lambda *args, **kwargs: True)
     monkeypatch.setattr(MarketsApi, "vendors_to_show", lambda _market: [])

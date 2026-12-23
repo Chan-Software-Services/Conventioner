@@ -1,15 +1,3 @@
-"""A sign-in that checks a secret counts its wrong tries per caller and address, so another caller's
-tries never refuse the person's right one.
-
-A try is counted per caller and address together (10 wrong in 15 minutes), which bounds one
-caller's guesses at one address and leaves every other caller's tries at it as they were. It is
-also counted per address alone (50 wrong in 15 minutes, which only many callers together reach),
-and past that count the sign-in asks the human check instead of refusing: a person passes it and
-signs in. A right secret takes its try back from every count, so only wrong tries pile up.
-
-Driven at the routes a browser posts to, from callers named by ``REMOTE_ADDR``, on a clock held at
-the start of a window (``sign_in_limits``' windows are aligned to the clock).
-"""
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -25,7 +13,6 @@ import sign_in_limits
 from market_documents import market_name_slug
 from test_applicant_auth import FakeDatabase, _application_doc, _published_market_doc
 
-# The start of a quarter of an hour, so every try falls in one window.
 WINDOW_STARTS = datetime(2026, 11, 9, 12, 0, 0, tzinfo=timezone.utc)
 
 VENDOR_ADDRESS = "applicant@example.com"
@@ -36,7 +23,6 @@ TOKEN = "test-human-check"
 
 CALLER_A = "198.51.100.1"
 CALLER_B = "198.51.100.2"
-# Five callers' ten wrong tries each fill the address's count; the sixth caller is past it.
 FIVE_CALLERS = [f"203.0.113.{n}" for n in range(1, 6)]
 SIXTH_CALLER = "203.0.113.6"
 
@@ -56,7 +42,6 @@ def client():
 
 @pytest.fixture
 def vendor(monkeypatch):
-    """A published market with one applicant, every code it is sent the right one."""
     db = FakeDatabase(markets=[_published_market_doc()], applications=[_application_doc()])
     monkeypatch.setattr(ApplicantAuthApi, "db", db)
     monkeypatch.setattr(ApplicantAuthApi, "challenges_collection", db["applicant_login_challenges"])
@@ -112,7 +97,6 @@ class TestAVendorsRightCodeIsNeverRefusedForOthersTries:
         _ask_code(client, CALLER_A)
 
         assert _answer(_try_code(client, CALLER_A, RIGHT_CODE, TOKEN)) == REFUSED
-        # The refused try never reached the code, which another caller may still use.
         assert _try_code(client, CALLER_B, RIGHT_CODE, TOKEN).status_code == 200
 
     def test_past_fifty_wrong_codes_a_right_code_with_no_token_is_asked_the_human_check(
@@ -137,9 +121,6 @@ class TestAVendorsRightCodeIsNeverRefusedForOthersTries:
         signed_in = _try_code(client, SIXTH_CALLER, RIGHT_CODE, TOKEN)
 
         assert signed_in.status_code == 200
-        # Only the fifty wrong codes are counted on the address and the pair: the try refused for
-        # want of the check, and the right code, were each taken back. The caller keeps the
-        # refused try, as it keeps every try that checked no secret.
         assert _count(sign_in_attempts, sign_in_limits.VERIFY_CODE_PER_ADDRESS_CEILING,
                       VENDOR_ADDRESS) == 50
         assert _count(sign_in_attempts, sign_in_limits.VERIFY_CODE_PER_CALLER_AND_ADDRESS,
@@ -158,7 +139,6 @@ class TestAVendorsRightCodeIsNeverRefusedForOthersTries:
         assert _try_code(client, SIXTH_CALLER, RIGHT_CODE, TOKEN).status_code == 200
 
     def test_past_fifty_the_check_is_asked_alike_for_every_market(self, client, vendor):
-        """Asked before the market is looked up, so it says nothing of which markets exist."""
         for caller in FIVE_CALLERS:
             _wrong_tries(client, caller, 10)
 
@@ -179,15 +159,12 @@ class TestAVendorsRightCodeIsNeverRefusedForOthersTries:
         assert human_check.actions[asked_before:] == []
 
     def test_a_vendor_who_signs_in_all_day_is_never_held_back(self, client, vendor):
-        """A right code is taken back, so only wrong ones pile up: twelve tries, nine wrong."""
         for _ in range(3):
             _ask_code(client, CALLER_A)
             for _ in range(3):
                 assert _try_code(client, CALLER_A, WRONG_CODE, TOKEN).status_code == 401
             assert _try_code(client, CALLER_A, RIGHT_CODE, TOKEN).status_code == 200
 
-
-# The organizer's password and code sign-ins, bounded the same way.
 
 ORGANIZER_ADDRESS = "fixture-organizer@example.com"
 UNVERIFIED_ADDRESS = "fixture-unverified@example.com"
@@ -209,7 +186,6 @@ VERIFY_FIRST = (403, {"message": "Verify your email address first: we sent you a
 
 @pytest.fixture
 def organizers(monkeypatch):
-    """A verified and an unverified organizer, on the clock held at the start of the window."""
     from test_the_organizer_sign_in_is_bounded import Users, _account
     import account_secrets
     import api.users as UsersApi
@@ -234,7 +210,6 @@ def _wrong_passwords(client, caller, tries, address=ORGANIZER_ADDRESS):
 
 
 def _issue_organizer_code(users, address=ORGANIZER_ADDRESS):
-    """A code mailed to ``address``, live for five minutes from the start of the window."""
     from datetime import timedelta
     from sign_in_secrets import live_code
 
@@ -250,8 +225,6 @@ def _enter_code(client, caller, code, token=None, address=ORGANIZER_ADDRESS):
 
 
 def _wrong_codes(client, caller, tries):
-    # Each code takes five tries before it is discarded, so the tries meet the sign-in limits, not
-    # the code's own: an address with no account is tried, where no code is ever live.
     for _ in range(tries):
         assert _enter_code(client, caller, WRONG_ORGANIZER_CODE, TOKEN,
                            NO_ACCOUNT_ADDRESS).status_code == 401
@@ -295,8 +268,6 @@ class TestAnOrganizersRightPasswordIsNeverRefusedForOthersTries:
         assert _sign_in(client, SIXTH_CALLER, PASSWORD).status_code == 403
 
         assert _sign_in(client, SIXTH_CALLER, PASSWORD, TOKEN).status_code == 200
-        # Only the fifty wrong passwords stay counted: the try refused for want of the check, and
-        # the right password, were each taken back from the pair and the address.
         assert _count(sign_in_attempts, sign_in_limits.PASSWORD_PER_ADDRESS_CEILING,
                       ORGANIZER_ADDRESS) == 50
         assert _count(sign_in_attempts, sign_in_limits.PASSWORD_PER_CALLER_AND_ADDRESS,
@@ -328,7 +299,6 @@ class TestAnOrganizersRightPasswordIsNeverRefusedForOthersTries:
     def test_past_fifty_the_check_is_asked_alike_with_an_account_or_without(
         self, client, organizers,
     ):
-        """Asked before the account is looked up, so it says nothing of who has one."""
         for address in (ORGANIZER_ADDRESS, NO_ACCOUNT_ADDRESS):
             for caller in FIVE_CALLERS:
                 _wrong_passwords(client, caller, 10, address)
@@ -352,10 +322,6 @@ class TestAnOrganizersRightPasswordIsNeverRefusedForOthersTries:
 
 
 class TestAnOrganizersRightCodeIsNeverRefusedForOthersTries:
-    """Tried at an address with no account, the wrong codes meet only the sign-in limits; then
-    the organizer's own address is filled the same way, with a code of its own issued for the
-    right try."""
-
     def test_after_caller_as_eleven_wrong_codes_caller_bs_right_code_signs_in(
         self, client, organizers,
     ):
@@ -383,7 +349,6 @@ class TestAnOrganizersRightCodeIsNeverRefusedForOthersTries:
 
         assert _answer(_enter_code(client, SIXTH_CALLER, ORGANIZER_CODE)) == CODE_CHECK_NEEDED
         assert human_check.actions[asked_before:] == ["sign-in"]
-        # The refused try never reached the code.
         assert organizers.account(ORGANIZER_ADDRESS)["secrets"]["code"]["tries"] == 0
 
     def test_past_fifty_wrong_codes_a_right_one_with_a_passing_token_signs_in(
@@ -417,8 +382,6 @@ class TestAnOrganizersRightCodeIsNeverRefusedForOthersTries:
 
 
 def _fill_with_wrong_codes(client, users):
-    """Five callers' ten wrong codes each at the organizer's address, a code issued every five
-    tries as the organizer would ask again, and a live code left for the right try."""
     for caller in FIVE_CALLERS:
         for _ in range(2):
             _issue_organizer_code(users)
@@ -429,7 +392,6 @@ def _fill_with_wrong_codes(client, users):
 
 @pytest.fixture
 def password_checks(monkeypatch):
-    """Every bcrypt check the password sign-in makes."""
     checked = []
     check = app_module.bcrypt.check_password_hash
 

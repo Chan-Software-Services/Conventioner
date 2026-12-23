@@ -1,15 +1,3 @@
-"""A request that mails a code or a link counts per caller and address, and per address by the hour.
-
-Five requests that mail, the vendor's code request and the organizer's code, reset link,
-verification link and sign-up, are each counted three more times, after their caller, before anything is looked up or mailed:
-per caller and address together by the quarter (5 in 15 minutes) and by the hour (10), so one
-caller's requests for an address leave every other caller's requests for it at least half the
-address's hour, and per address alone (20 in an hour), so one inbox's mail stays bounded whoever
-asks. A request the pair refused is not counted on the address.
-
-Driven at the routes a browser posts to, from callers named by ``REMOTE_ADDR``, on a clock held at
-the start of an hour (``sign_in_limits``' windows are aligned to the clock).
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -30,7 +18,6 @@ from test_the_organizer_sign_in_is_bounded import (  # noqa: F401  (the fixtures
     _account, _answer, client,
 )
 
-# The start of an hour, so the hour's window and its first quarter start together.
 HOUR_STARTS = datetime(2026, 11, 9, 12, 0, 0, tzinfo=timezone.utc)
 
 VENDOR_ADDRESS = "applicant@example.com"
@@ -41,8 +28,6 @@ CALLER_B = "198.51.100.2"
 
 
 class Asked:
-    """One request that mails, the address it mails, and what it says past a limit."""
-
     def __init__(self, name, path, sends_to, key, sentence, extra=None):
         self.name = name
         self.path = path
@@ -59,14 +44,12 @@ class Asked:
                            environ_base={"REMOTE_ADDR": caller})
 
     def limited(self, answer):
-        """Whether ``answer`` is this route's refusal past a limit, whatever its wait."""
         status, body, _retry_after = answer
         said = (body or {}).get(self.key, "")
         before, after = self.sentence.split("{wait}")
         return status == 429 and said.startswith(before) and said.endswith(after)
 
     def refused(self, seconds):
-        """The 429 that says to wait ``seconds``, in this route's words, under its key."""
         minutes = -(-seconds // 60)
         wait = "1 minute" if minutes == 1 else f"{minutes} minutes"
         return 429, {self.key: self.sentence.format(wait=wait)}, str(seconds)
@@ -88,8 +71,6 @@ REQUESTS = [
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The server's clock, the vendor's and the organizer's limits' and the organizer's secrets'
-    alike, held at the start of an hour until a test moves it."""
     now = {"at": HOUR_STARTS}
     monkeypatch.setattr(UsersApi, "_now", lambda: now["at"].timestamp())
     monkeypatch.setattr(account_secrets, "now", lambda: now["at"])
@@ -99,7 +80,6 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def outbox(monkeypatch):
-    """Every mail sent, by the address it went to; while ``failing``, the provider refuses each."""
     box = SimpleNamespace(sent=[], failing=False)
 
     def sender(to, *_rest, **_kwargs):
@@ -117,7 +97,6 @@ def outbox(monkeypatch):
 
 @pytest.fixture
 def world(monkeypatch, clock, outbox):
-    """A published market with one applicant, and the organizer's accounts."""
     db = FakeDatabase(markets=[_published_market_doc()], applications=[_application_doc()])
     monkeypatch.setattr(ApplicantAuthApi, "db", db)
     monkeypatch.setattr(ApplicantAuthApi, "challenges_collection", db["applicant_login_challenges"])
@@ -130,8 +109,6 @@ def world(monkeypatch, clock, outbox):
 @pytest.mark.parametrize("asked", REQUESTS, ids=repr)
 class TestOneCallersRequestsLeaveAnothersAsTheyWere:
     def test_after_caller_as_five_requests_caller_bs_request_mails(self, client, world, asked):
-        # The provider refuses A's mail, so each leaves the address free to be mailed again (a code
-        # and a reset link are mailed one at a time): what is left between A and B is the limits.
         world.outbox.failing = True
         for _ in range(5):
             assert not asked.limited(_answer(asked.ask(client, CALLER_A)))
@@ -146,7 +123,6 @@ class TestOneCallersRequestsLeaveAnothersAsTheyWere:
             asked.ask(client, CALLER_A)
         world.outbox.sent.clear()
 
-        # A's 25 refused requests left the address 15 of its hour's 20.
         answers = [_answer(asked.ask(client, f"198.51.100.{10 + n // 5}")) for n in range(15)]
 
         assert not any(asked.limited(answer) for answer in answers)

@@ -25,6 +25,8 @@ The glossary concepts: [Assignment](../../business/concepts/assignment.md) and [
 - `market_for` builds the plan (two dates, a Gold and a Silver section of two tables each, a ceiling of four, a half-table share of 100% unless a case says otherwise), and `assign(wants, pins=, held=, ...)` runs `assign_market` over it.
 - `pin` writes a hand-placed row, which is all a pin is; `placements`, `seat_of` and `dates_for` read the result, and `seats_held_twice` names every seat two vendors hold, a "Full Table" counting as both seats.
 - A case about the market's own applications appends documents to the `applications` fixture of `tests/conftest.py`, the fake collection the default back-end suite runs on, rather than reaching Mongo (`tests/real_mongo/` puts the real collection in its place).
+- With no other rule the solver reaches vendors in address order, which a table-share case names them to use: `aa` is reached right after `a`, as a stranger who would take the open half.
+- A case that pins how an answer ranks can expect the vendor that address order reaches last, as the best-choice case of a multi-select does (`returning@` over `newcomer@`), so only the rule can decide it.
 
 ## What it pins
 
@@ -43,6 +45,7 @@ Together they keep what a real market's result is judged by, the five criteria o
 - [`back-end/tests/test_assignment_invariants.py`](../../../back-end/tests/test_assignment_invariants.py) tests the solver's own check ([the assignment solver](../modules/assignment-solver.md#sharp-edges)): each of its rules on hand-built rows with no solver run, and `TestEveryRandomMarket`, which runs `assign_market` over 1,000 markets built from `random.Random(seed)` alone, seeds 0 to 999, and fails naming each seed whose run the check refused.
   Each market is run from an empty allocation, then again with every 4th row of the first result pinned; every 5th market adds a pin for an applicant outside the run on a table the first result left empty, and every 7th a pin past the first section's count, which the solver orphans.
   It draws only from lists, never a set, and reads no clock, so a seed builds the same market on every machine and under every `PYTHONHASHSEED`; it runs in under two seconds.
+  The check is pure, so its hand-built cases are how each rule is broken: no real market breaks one since the double-seat fix, and every rule still needs a case that does.
 - `test_table_share_notice.py` pins the review screen's side of table sharing; `test_the_result_knows_what_it_was_made_from.py` the fingerprints ([made from](../modules/made-from.md)); `test_essential_fields.py` the contract ([essential fields](../modules/essential-fields.md)).
 
 ## Sharp edges

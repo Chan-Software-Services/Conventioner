@@ -7,7 +7,6 @@ from market_documents import market_by_slug, market_name_slug
 
 
 def running_market_at(slug):
-    """The public slug lookup, asked for a market in its days."""
     return market_by_slug(AttendanceApi.markets_collection, slug, (MarketPhase.MARKET_DAYS,))
 
 
@@ -107,14 +106,6 @@ def test_get_attendance_for_market_returns_camel_case_records(monkeypatch):
 
 
 def _mongo_matches(doc, query):
-    """Evaluate a Mongo filter the way the server does.
-
-    `$ne`, `$exists` and `$nor` are modelled exactly, because the distinction is the whole point
-    of these tests: Mongo matches `{"$ne": "draft"}` against a document that has no such field at
-    all, so a filter cannot tell a published market from a market written before `phase` existed.
-    `$nor` is how the lookup prunes the documents that are unambiguously drafts without asking a
-    filter to decide the question.
-    """
     for key, condition in (query or {}).items():
         if key == "$nor":
             if any(_mongo_matches(doc, clause) for clause in condition):
@@ -132,13 +123,6 @@ def _mongo_matches(doc, query):
 
 
 class FakeSlugMarketsCollection:
-    """Stand-in for the markets collection the slug lookup queries.
-
-    `find` matches the filter the way the server does, and records the filters it was handed, so
-    a lookup that asks Mongo for more documents than it should -- every published market, say --
-    fails here rather than passing on a query no index can serve.
-    """
-
     def __init__(self, docs):
         self.docs = docs
         self.scanned = []
@@ -160,18 +144,12 @@ class FakeSlugMarketsCollection:
 
 
 def _slug_market(name, **overrides):
-    """A market document as it is stored: with the slug the migration and every write stamp on it."""
     doc = {"id": name, "name": name, "slug": market_name_slug(name)}
     doc.update(overrides)
     return doc
 
 
 def test_the_slug_lookup_skips_legacy_draft_without_phase(monkeypatch):
-    """A draft written before the phase field existed must not be publicly reachable.
-
-    Regression: the lookup filtered on `phase != draft` in Mongo, and `$ne` also matches a
-    document with no `phase` key at all -- which put every legacy draft on a check-in URL.
-    """
     fake = FakeSlugMarketsCollection([_slug_market("Legacy Draft", isDraft=True)])
     monkeypatch.setattr(AttendanceApi, "markets_collection", fake)
 
@@ -179,13 +157,6 @@ def test_the_slug_lookup_skips_legacy_draft_without_phase(monkeypatch):
 
 
 def test_a_legacy_published_market_is_not_served_until_it_is_migrated(monkeypatch):
-    """The other half of the legacy mapping: no phase + isDraft false maps to ARCHIVED.
-
-    Since E03/F03 that is "finished", not "live", so check-in does not serve it. The fix is the
-    migration, not a redefined fallback: `migrate_phase.py` gives a legacy document a phase and
-    `migrate_publishing_to_market_days.py` moves a published one to `market_days`. Failing here is
-    loud - the check-in URL 404s - which is why this is not a boot-refusing migration.
-    """
     fake = FakeSlugMarketsCollection([_slug_market("Legacy Published", isDraft=False)])
     monkeypatch.setattr(AttendanceApi, "markets_collection", fake)
 
@@ -212,13 +183,6 @@ def test_the_slug_lookup_finds_a_running_market(monkeypatch):
 
 
 class TestSlugLookupPrunesInMongo:
-    """The lookup runs on unauthenticated public endpoints, and a market document carries the
-    whole setupObject and assignmentObject, so it must not decode the collection to answer.
-
-    Mongo prunes only the documents that are unambiguously drafts; the Python test still decides
-    what counts as published, so pruning can never be what publishes or hides a market.
-    """
-
     def test_unambiguous_drafts_are_never_decoded(self, monkeypatch):
         fake = FakeSlugMarketsCollection([
             _slug_market("Phase Draft", phase="draft", isDraft=True),
@@ -232,7 +196,6 @@ class TestSlugLookupPrunesInMongo:
         assert fake.scanned == ["Live Market"]
 
     def test_a_draft_the_prune_cannot_rule_out_is_still_rejected_in_python(self, monkeypatch):
-        """No phase and no isDraft maps to draft, but no filter can see that -- Python must."""
         fake = FakeSlugMarketsCollection([_slug_market("Bare Market")])
         monkeypatch.setattr(AttendanceApi, "markets_collection", fake)
 
@@ -249,14 +212,6 @@ class TestSlugLookupPrunesInMongo:
         ],
     )
     def test_the_prune_never_hides_a_market_python_must_judge(self, monkeypatch, overrides):
-        """The prefilter prunes; it does not judge.
-
-        Every encoding here is one a Mongo filter cannot resolve on its own, so the document has to
-        REACH the Python decision. Whether it is then served is a separate question - since
-        E03/F03 check-in serves `market_days` only - and that decision is
-        `phase_from_market_document`'s to make, which it cannot make on a document the filter
-        already dropped.
-        """
         fake = FakeSlugMarketsCollection([_slug_market("Live Market", **overrides)])
         monkeypatch.setattr(AttendanceApi, "markets_collection", fake)
 
@@ -266,16 +221,6 @@ class TestSlugLookupPrunesInMongo:
 
 
 class TestSlugLookupQueriesTheStoredSlug:
-    """The lookup asks Mongo for the market with this slug, not for every published market.
-
-    It runs on unauthenticated endpoints -- check-in, the application form, applicant sign-in --
-    and a market document carries the whole setupObject and assignmentObject, so a lookup that
-    fetched every published market and slugified their names in Python would be an O(markets)
-    decode that any stranger could drive by typing a URL, with a slug that matches nothing costing
-    exactly as much as one that matches. The slug is stored and indexed so the question goes to the
-    index.
-    """
-
     def _fake(self, monkeypatch, *docs):
         fake = FakeSlugMarketsCollection(list(docs))
         monkeypatch.setattr(AttendanceApi, "markets_collection", fake)
@@ -303,7 +248,6 @@ class TestSlugLookupQueriesTheStoredSlug:
         assert fake.scanned == [], "a miss must not cost a pass over the collection"
 
     def test_the_match_is_returned_whole(self, monkeypatch):
-        """One query, and it is the market itself: no projection, no second fetch."""
         self._fake(
             monkeypatch,
             _slug_market(
@@ -321,13 +265,6 @@ class TestSlugLookupQueriesTheStoredSlug:
         assert found["assignmentObject"] == {"vendorAssignments": []}
 
     def test_a_market_with_no_stored_slug_is_not_reachable(self, monkeypatch):
-        """The migration's contract, stated as a test.
-
-        A document the slug backfill has not reached is invisible to every public URL, which is
-        exactly why the app refuses to boot until the migration is recorded
-        (``assert_market_key_migration_recorded``). Softening this into a read-time fallback would
-        put the O(markets) scan back on the miss path, where an attacker lives.
-        """
         doc = _slug_market("Live Market", phase="market_days", isDraft=False)
         del doc["slug"]
         self._fake(monkeypatch, doc)
@@ -335,12 +272,6 @@ class TestSlugLookupQueriesTheStoredSlug:
         assert running_market_at("live-market") is None
 
     def test_a_stored_slug_that_contradicts_the_name_serves_nothing(self, monkeypatch):
-        """The stored slug narrows the query; the name is what decides.
-
-        Nothing in this codebase can write the two out of step -- ``Market.slug`` is computed from
-        the name -- and this is what keeps a hand-edited document from putting a market on a URL
-        its name does not spell.
-        """
         self._fake(
             monkeypatch,
             _slug_market("Live Market", phase="market_days", isDraft=False, slug="other-market"),
@@ -349,12 +280,6 @@ class TestSlugLookupQueriesTheStoredSlug:
         assert running_market_at("other-market") is None
 
     def test_the_document_returned_is_the_one_the_draft_test_ran_on(self, monkeypatch):
-        """One read, so there is no second version of the market to disagree with the first.
-
-        The lookup used to match on a projected pass and then re-fetch the winner, which left a
-        window: a market unpublished between the two reads would be served on a public URL by a
-        decision made about the version before it. The window is gone because the read is one.
-        """
         fake = self._fake(
             monkeypatch, _slug_market("Live Market", phase="market_days", isDraft=False)
         )
@@ -366,13 +291,10 @@ class TestSlugLookupQueriesTheStoredSlug:
 
 
 class TestUndoingACheckInOnTheWrongDay:
-    """A two-day market offered an identical button per date and no way back from a mis-tap."""
-
     def _collection(self, monkeypatch, docs):
         collection = FakeApplicationsCollection()
         collection.documents.extend(docs)
         monkeypatch.setattr(AttendanceApi, "attendance_collection", collection)
-        # The undo reads the market's phase, before it deletes and after.
         monkeypatch.setattr(AttendanceApi.markets_collection, "find_one",
                             lambda *_a: _market_with_assignment())
         return collection

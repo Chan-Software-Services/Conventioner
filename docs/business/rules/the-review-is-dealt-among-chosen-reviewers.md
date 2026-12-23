@@ -33,6 +33,7 @@ A team of four starting on 200 applications had no way to say "these 50 are your
 Dealing the open applications divides the work before anyone starts, and the record of whose share each was answers the question afterwards.
 
 **The deal is round robin, in the order the applications arrived**, to the reviewers in the order their addresses sort, so the deal is the same whoever chose them and the team can predict it.
+[`test_choosing_reviewers_deals_the_open_applications.py`](../../../back-end/tests/test_choosing_reviewers_deals_the_open_applications.py) stores its applications out of arrival order, so the deal is seen to sort them.
 It never counts what each reviewer has left open: being quick earns nobody more (Daniel: "we don't want to punish our viewer for being fast").
 Seven open applications among three reviewers deal three, two and two, the extra one to the first in address order.
 
