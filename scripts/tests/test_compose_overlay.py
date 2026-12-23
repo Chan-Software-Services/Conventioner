@@ -308,6 +308,13 @@ def test_the_primary_stack_names_its_own_images():
     }
 
 
+def test_the_back_end_keeps_pythons_cache_out_of_the_checkout(worktree_and_env):
+    worktree, env = worktree_and_env
+
+    for config in (render(worktree, **env), primary_config()):
+        assert config["services"]["backend"]["environment"]["PYTHONPYCACHEPREFIX"] == "/tmp/pycache"
+
+
 def test_the_back_end_reloads_on_a_change_to_its_code(worktree_and_env):
     worktree, env = worktree_and_env
 

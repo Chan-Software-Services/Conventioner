@@ -35,6 +35,6 @@ tag() {
 }
 
 backend="$(tag back-end/Dockerfile back-end/docker-entrypoint.sh back-end/requirements.txt back-end/requirements-floorplan-solver.txt)"
-frontend="$(tag front-end/Dockerfile front-end/package.json front-end/package-lock.json)"
+frontend="$(tag front-end/Dockerfile front-end/docker-entrypoint.sh front-end/package.json front-end/package-lock.json)"
 echo "TH_BACKEND_TAG=$backend"
 echo "TH_FRONTEND_TAG=$frontend"

@@ -1,12 +1,26 @@
-#!/bin/bash
+#!/bin/sh
 set -e
 
-# Fix permissions for volumes mounted as root
-# This is needed because Docker volumes are created with root ownership
-if [ -d "/app/flask_session" ]; then
-    chown -R appuser:appuser /app/flask_session 2>/dev/null || true
-    chmod -R 755 /app/flask_session 2>/dev/null || true
+app_dir="${APP_DIR:-/app}"
+uid_map="${UID_MAP_FILE:-/proc/self/uid_map}"
+
+owner="$(stat -c %u "$app_dir")"
+group="$(stat -c %g "$app_dir")"
+
+machine_uid_of_root="$(awk '$1 == 0 { print $2 }' "$uid_map" 2>/dev/null || true)"
+if [ "$owner" = 0 ] && [ "${machine_uid_of_root:-0}" = 0 ]; then
+    owner="$(id -u appuser)"
+    group="$(id -g appuser)"
 fi
 
-# Switch to non-root user and execute the command
-exec gosu appuser "$@"
+if [ -d "$app_dir/flask_session" ]; then
+    chown -R "$owner:$group" "$app_dir/flask_session" 2>/dev/null || true
+    chmod -R 755 "$app_dir/flask_session" 2>/dev/null || true
+fi
+
+if [ "$owner" = 0 ]; then
+    exec "$@"
+fi
+
+getent passwd "$owner" >/dev/null || set -- env HOME=/tmp "$@"
+exec gosu "$owner:$group" "$@"

@@ -42,6 +42,7 @@ services:
     restart: unless-stopped
     environment:
       - FLASK_APP=app.py
+      - PYTHONPYCACHEPREFIX=/tmp/pycache
       # No FLASK_ENV: nothing reads it, and the last two things that did read `development` here on
       # every deployment built from this image. See back-end/Dockerfile.
       #
