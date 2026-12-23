@@ -158,7 +158,11 @@ def test_a_root_owned_checkout_under_rootless_docker_runs_the_command_as_root(tm
     assert started.command() == "ran HOME=/root --flag"
 
 
-@pytest.mark.parametrize("uid_map", [ORDINARY_DOCKER, "", None], ids=["ordinary", "empty", "absent"])
+@pytest.mark.parametrize(
+    "uid_map",
+    [ORDINARY_DOCKER, "0 odd 1\n", "", None],
+    ids=["ordinary", "not-a-number", "empty", "absent"],
+)
 def test_a_root_owned_checkout_never_runs_the_command_as_the_machines_root(tmp_path, image, uid_map):
     started = start(tmp_path, image, owner=0, uid_map=uid_map)
 
