@@ -1,10 +1,3 @@
-"""What a Google Form's responses say about the market plan (E24/F02/S02).
-
-The dates, the tiers best first and the ceiling on days per vendor, held to the answers written by
-hand for the form-started-from-a-CSV map (ticket 03) on the five Google Form exports, and the year
-the stated weekdays fit. Where the plan already has dates or tiers, the file's are matched against
-them and a difference comes back to settle: the organizer's plan wins and is never added to.
-"""
 import csv
 import os
 
@@ -62,7 +55,6 @@ def test_the_ceiling_is_read_from_the_headers_prose(name):
         assert ceiling is None
     else:
         assert ceiling["days"] == want
-        # The sentence it came from, and not the whole header around it.
         assert CsvProposal.CEILING.search(ceiling["sentence"])
         assert len(ceiling["sentence"]) < 300
 
@@ -82,7 +74,6 @@ def _tier_file(days, tiers_per_row):
 
 
 def test_weekdays_that_fit_no_year_propose_none():
-    # The same weekday on two consecutive days: no calendar has it.
     headers, rows = _tier_file(["Monday, March 17", "Monday, March 18"], ["Gold"] * 5)
     assert _proposal(headers, rows)["year"] is None
 
@@ -126,7 +117,6 @@ def test_the_plans_dates_are_matched_by_month_and_day():
 
 
 def test_a_plan_date_whose_weekday_disagrees_is_not_the_files_day():
-    # 8 March 2025 was a Saturday; the file says Sunday.
     headers, rows = _tier_file(["Sunday, March 8"], ["Gold"] * 5)
     plan = _proposal(headers, rows, _market_with(dates=["2025-03-08"]))
     assert plan["dates"][0]["matches"] is None

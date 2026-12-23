@@ -1,18 +1,3 @@
-"""Every write to the markets collection goes through ``market_write.write_market``, or says why not.
-
-A write judged on a market and made by id alone lands over whatever changed since the request
-read it; ``write_market`` holds what the request read (ADR 0024). This walks every ``.py`` file
-under ``back-end/`` but ``tests/`` by AST and finds each call of a write method whose receiver is
-the markets collection: a name or attribute ending in ``markets_collection`` or ``markets``, or a
-subscript of ``"markets"`` or ``MARKETS_COLLECTION``. Each must be in ``market_write.py`` or in
-``EXCEPTIONS``, keyed by module and function, with its reason. A receiver the walk cannot name (a
-call's result, a subscript of a variable) may be the markets collection too, so it must be listed
-the same way, and fails naming its file and line until it is.
-
-Every exception is permanent: a write that keeps no rule of the market as read, or a lease or
-script of its own. A write waiting to move onto the helper is no reason to stay outside it, so a
-reason naming a ticket fails the list.
-"""
 import ast
 import re
 from pathlib import Path
@@ -27,12 +12,10 @@ WRITE_METHODS = frozenset({
     "find_one_and_update", "find_one_and_replace", "delete_one", "delete_many", "bulk_write",
 })
 
-#: The one module whose writes to the markets collection need no reason.
 HELPER = "market_write"
 
 _A_MIGRATION = "a one-time migration an operator runs outside any request, so nothing was read to hold"
 
-#: Each write to the markets collection outside the helper, by (module, function), and why.
 EXCEPTIONS: Dict[Tuple[str, str], str] = {
     ("api.markets", "create_market"): (
         "the market's creation, an insert: there is no market as read to hold, and the unique "
@@ -73,13 +56,10 @@ EXCEPTIONS: Dict[Tuple[str, str], str] = {
         "variable the walk cannot read"),
 }
 
-#: A reason that names a ticket is a write waiting to move onto the helper, not a reason.
 _A_TICKET = re.compile(r"\bticket\b", re.IGNORECASE)
 
 
 class Site(NamedTuple):
-    """One write call: where it is, and whether its receiver is the markets collection (None when
-    the walk cannot tell)."""
     path: Path
     line: int
     module: str
@@ -97,7 +77,6 @@ def _named(node: ast.expr) -> Optional[str]:
 
 
 def _to_markets(receiver: ast.expr) -> Optional[bool]:
-    """Whether ``receiver`` is the markets collection, by its name; None when it has none."""
     name = _named(receiver)
     if name is not None:
         return name.endswith("markets_collection") or name.endswith("markets")
@@ -116,14 +95,11 @@ def _module(path: Path, root: Path) -> str:
 
 
 def _walked(relative: Tuple[str, ...]) -> bool:
-    """A file of the back end's own: not a test's, and not under a hidden directory or in an
-    installed package (a virtual environment kept under ``back-end/``)."""
     return (relative[0] != "tests" and "site-packages" not in relative
             and not any(part.startswith(".") or part == "__pycache__" for part in relative))
 
 
 def write_sites(root: Path) -> Iterator[Site]:
-    """Every call of a write method in the back end's own ``.py`` files under ``root``."""
     for path in sorted(root.rglob("*.py")):
         if not _walked(path.relative_to(root).parts):
             continue
@@ -158,8 +134,6 @@ class _Walk(ast.NodeVisitor):
 
 
 def unexcused(root: Path, exceptions: Dict[Tuple[str, str], str]) -> List[str]:
-    """What fails the guard: each write to the markets collection, or to a receiver the walk cannot
-    name, outside the helper and the exceptions, by file and line."""
     failures = []
     for site in write_sites(root):
         if site.to_markets is False or site.module == HELPER:
@@ -188,12 +162,10 @@ def test_every_write_to_the_markets_collection_holds_what_it_read_or_says_why_no
 
 
 def test_every_exception_names_a_site_that_still_writes():
-    """An exception whose write moved onto the helper, or went, leaves the list with it."""
     assert set(EXCEPTIONS) - _excused_sites(BACK_END_DIR) == set()
 
 
 def unexplained(exceptions: Dict[Tuple[str, str], str]) -> List[Tuple[str, str]]:
-    """Each exception with no reason of its own: none, a word or two, or one naming a ticket."""
     return [site for site, reason in exceptions.items()
             if len(reason.split()) < 4 or _A_TICKET.search(reason)]
 
@@ -203,7 +175,6 @@ def test_every_exception_is_permanent_and_says_why():
 
 
 def test_the_helper_writes_the_markets_collection():
-    """The walk sees the helper's own write, so it would see one written anywhere else."""
     assert any(site.module == HELPER and site.to_markets
                for site in write_sites(BACK_END_DIR))
 

@@ -1,8 +1,3 @@
-"""Conventioner's one Discord bot, asked over REST (E46/F01/S02).
-
-Discord is never called here: ``requests`` is replaced by a fake that answers each URL as Discord's
-documentation says it answers, so these pin what is sent and how each answer is read.
-"""
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
@@ -32,8 +27,6 @@ def _answer(status, body=None, headers=None):
 
 
 class FakeDiscord:
-    """Discord's REST API as the docs describe it, keyed by method and path."""
-
     def __init__(self):
         self.answers = {}
         self.sent = []
@@ -242,9 +235,6 @@ def _member(user_id, username, roles=(), global_name=None, nick=None, bot=False)
 
 
 class PagedMembers(FakeDiscord):
-    """List Guild Members as Discord pages it: ``limit`` members whose id is above ``after``,
-    in id order (https://docs.discord.com/developers/resources/guild#list-guild-members)."""
-
     def __init__(self, members):
         super().__init__()
         self.members = sorted(members, key=lambda member: int(member["user"]["id"]))
@@ -286,8 +276,6 @@ class TestTheServersMembers:
         ]
 
     def test_a_member_is_their_username_and_roles_with_their_names_beside(self, set_up, paged):
-        """The display name and the server nickname are kept for offering a possible match
-        (E46/F01/S05), never for matching: anyone may set them to anything."""
         paged([_member("1001", "maple.crafts", roles=["r-vendor"], global_name="Maple",
                        nick="Maple Crafts"),
                _member("1002", "oak")])
@@ -371,8 +359,6 @@ GIVE = f"/guilds/{GUILD}/members/{MEMBER}/roles/{ROLE}"
 
 
 class FakeClock:
-    """The client's clock, which a test moves on as time passes."""
-
     def __init__(self):
         self.now = 1000.0
 
@@ -382,7 +368,6 @@ class FakeClock:
 
 @pytest.fixture
 def clock(monkeypatch, discord):
-    """A clock the client reads, which each wait moves on, as ``time.sleep`` would."""
     fake = FakeClock()
     monkeypatch.setattr(Discord, "clock", fake)
 
@@ -398,16 +383,12 @@ REASON = "Conventioner: Give roles, Test Market"
 
 
 def _grants(deadline=None):
-    """One run's grants of the role, as ``give_roles`` makes them: an hour to spare by default."""
     return Discord.RoleGrants(Discord.credentials(), GUILD, ROLE, "Vendor Nov 2026",
                               reason=REASON, deadline=deadline if deadline is not None else
                               Discord.clock() + 3600)
 
 
 class TestGivingARole:
-    """Add Guild Member Role (https://docs.discord.com/developers/resources/guild): a 204 when it is
-    given, and each refusal said in words, never Discord's."""
-
     def test_the_role_is_given_with_a_put_as_the_bot(self, set_up, discord):
         discord.answer("PUT", GIVE, 204)
 
@@ -421,9 +402,6 @@ class TestGivingARole:
     def test_each_grant_names_conventioner_and_the_run_in_the_servers_audit_log(
         self, set_up, discord,
     ):
-        """``X-Audit-Log-Reason``, URL-encoded as Discord asks
-        (https://docs.discord.com/developers/resources/audit-log), so a server's moderators can
-        tell a run's grants from a role given by hand."""
         discord.answer("PUT", GIVE, 204)
 
         _grants().give(MEMBER)
@@ -439,8 +417,6 @@ class TestGivingARole:
         assert not reason.endswith("%C3")
 
     def test_a_role_above_the_bots_is_said_by_its_name(self, set_up, discord):
-        """Discord's 50013, Missing Permissions: the role sits at or above the bot's own, or the
-        bot lacks Manage Roles. Every grant of the run would fail alike."""
         discord.answer("PUT", GIVE, 403, {"message": "Missing Permissions", "code": 50013})
 
         with pytest.raises(Discord.DiscordRefused) as refused:
@@ -452,7 +428,6 @@ class TestGivingARole:
 
     @pytest.mark.parametrize("code", [10007, 10013])
     def test_a_member_who_left_is_that_members_alone(self, set_up, discord, code):
-        """Unknown Member or Unknown User: they left the server after the list was read."""
         discord.answer("PUT", GIVE, 404, {"message": "Unknown Member", "code": code})
 
         with pytest.raises(Discord.MemberGone) as gone:
@@ -498,9 +473,6 @@ class TestGivingARole:
 
 
 class TestARunsTime:
-    """A run's grants stop at its deadline rather than wait past it: the back end is a function
-    that its host ends at its time limit, and a run cut off there would record nothing."""
-
     def test_a_429_whose_wait_would_pass_the_deadline_is_not_waited(self, set_up, discord, clock):
         discord.answer("PUT", GIVE, 429, {"retry_after": 8, "global": False})
 
@@ -520,7 +492,6 @@ class TestARunsTime:
         assert discord.waits == [2]
 
     def test_a_long_429_still_says_slow_down(self, set_up, discord, clock):
-        """A wait longer than any run holds is Discord's limit, said as any call says it."""
         discord.answer("PUT", GIVE, 429, {"retry_after": 600, "global": True})
 
         with pytest.raises(Discord.DiscordUnavailable) as refused:
@@ -549,7 +520,6 @@ class TestARunsTime:
         assert sent.timeout == pytest.approx(1.5)
 
     def test_a_request_the_time_left_cut_short_is_out_of_time(self, set_up, discord, clock):
-        """The grant may have landed: a second run finds the role held and asks nothing."""
         def timed_out(*_a, **_k):
             raise Discord.requests.Timeout()
 
@@ -573,11 +543,6 @@ class TestARunsTime:
 
 
 class TestPacing:
-    """Discord says with each answer how many requests the route has left and when it refills
-    (``X-RateLimit-Remaining``, ``X-RateLimit-Reset-After``,
-    https://docs.discord.com/developers/topics/rate-limits): the next grant waits for the refill
-    rather than meet a 429."""
-
     def _exhausted(self, reset_after):
         return _answer(204, None, {"X-RateLimit-Remaining": "0",
                                    "X-RateLimit-Reset-After": str(reset_after)})

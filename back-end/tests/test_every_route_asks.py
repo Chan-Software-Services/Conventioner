@@ -140,7 +140,6 @@ LISTS = {
     "BODY_NAMES_THE_MARKET": BODY_NAMES_THE_MARKET,
 }
 
-# The image every ``gridfs_id`` names, in the rule and in the body.
 IMAGE_ID = ObjectId()
 
 PATH_VALUES = {
@@ -153,14 +152,11 @@ PATH_VALUES = {
     "application_id": "app-1",
     "payment_id": "pay-1",
     "action_id": "move-phase",
-    # A viewer, so the role routes walk the caller's role check: the owner's role never changes.
     "user_id": "user-viewer",
     "date": "2026-11-01",
     "location_id": "loc-main-hall",
 }
 
-# What every request but a GET sends, unless ``BODIES`` gives the route-method its own: one value
-# for each name a route reads its market, organization or person by.
 DEFAULT_BODY = {
     "market_id": MARKET_ID,
     "floorplan": {"sections": []},
@@ -183,8 +179,6 @@ def _png():
     return out.getvalue()
 
 
-# The smallest body that passes a route's shape check, for each route that checks the shape before
-# the caller's role: with the default body it would answer 400 and never reach the role check.
 BODIES = {
     ("POST", "/markets/<market_id>/applications-stopped"): {"json": {"stopped": True}},
     ("POST", "/markets/<market_id>/hand-on"): {"json": {"userId": "user-someone"}},
@@ -208,7 +202,6 @@ BODIES = {
 
 
 def _route_methods():
-    """Each (method, rule) the app serves, with its rule, in a stable order."""
     return sorted(
         ((method, rule) for rule in app_module.app.url_map.iter_rules()
          if rule.endpoint != "static" for method in rule.methods - {"HEAD", "OPTIONS"}),
@@ -221,8 +214,6 @@ def _names(route_methods):
 
 
 def _classes(method, rule):
-    """The classes a route-method is in: each list that names it, and scoped by its rule when the
-    rule names what it acts on."""
     classes = [name for name, entries in LISTS.items() if (method, rule.rule) in entries]
     named = sorted(SCOPING_ARGUMENTS & set(rule.arguments))
     if named and (method, rule.rule) not in SITE_ADMIN:
@@ -231,7 +222,6 @@ def _classes(method, rule):
 
 
 def _scoped():
-    """The route-methods a stranger is sent: those scoped by their rule or by their body."""
     return [
         (method, rule) for method, rule in _route_methods()
         if any(name not in ("PUBLIC", "CALLERS_OWN", "SITE_ADMIN") for name in _classes(method, rule))
@@ -352,13 +342,9 @@ class TestASignedInStranger:
         walked.assert_unchanged()
 
     def test_the_stranger_is_signed_in(self, stranger):
-        """The refusals above are a stranger's, not a missing session's."""
         response = stranger.get("/check-session")
 
         assert response.status_code == 200
-
-
-# ── The market, organization, image and template the walk names ──────────────
 
 
 def _account(email):
@@ -372,9 +358,6 @@ def _account(email):
 
 @pytest.fixture
 def walked(monkeypatch):
-    """The one market, organization, image and template every request names, owned by
-    ``user-owner`` (the market has a viewer too), and a check that the walk left them as they
-    were."""
     markets = FakeMarketsCollection(stored_market(
         MarketPhase.APPLICATIONS, roles={"user-owner": "owner", "user-viewer": "viewer"},
         organizationId=ORG_ID))
@@ -403,7 +386,6 @@ def walked(monkeypatch):
         return {
             "market": markets.doc, "organization": organizations.docs, "image": images.files,
             "template": templates.docs,
-            # The fake markets collection keeps its one document and records each write beside it.
             "market write": (markets.last_update, markets.inserted),
         }
 
@@ -419,8 +401,6 @@ def walked(monkeypatch):
 
 @pytest.fixture
 def stranger(monkeypatch):
-    """A client signed in as an account with no role on the market and no place in the
-    organization (the suite's origin list is the loopback pattern)."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)

@@ -69,6 +69,7 @@ Its first job, `suite` ([`scripts/ci_suite.py`](../../../scripts/ci_suite.py)), 
    The log adds no spec's endpoint to the map: the build audits it, in step 4, for the request lines no test recorded.
 3. **The back end's suite runs once under coverage.**
    `test_map.py endpoints` runs `pytest tests/` in `back-end/` under `coverage run` with branch coverage of the back end's own code (not `tests/`, not `migrations/`), and loads [`back-end/tests/test_map_plugin.py`](../../../back-end/tests/test_map_plugin.py) as a plugin (`-p`), which names each test's coverage context by its node id and, while the app handles a request (`Flask.full_dispatch_request`), `<node id>|<METHOD> <rule>`.
+   A request no rule matches stays in its test's context, and the rules the plugin writes leave out `HEAD` and `OPTIONS`, which Flask adds itself.
    The plugin also writes the app's URL rules as the session ends.
    `endpoints.json` holds `{"rules": [[rule, [methods]], ...], "endpoints": {"METHOD rule": {file: [functions]}}}`.
    The pass reads coverage.py's own SQLite tables (`file`, `context`, `arc`), which the dev lock's version pins; a covered line is either end of an arc, the negative ends being a code object's entry and exit, and each is laid against the functions' bodies.

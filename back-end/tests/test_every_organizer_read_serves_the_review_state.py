@@ -1,18 +1,3 @@
-"""Every application an organizer reads is served its review state (T277 ticket 02, phase 2).
-
-Each screen used to work an application's review state out again from its stored status, each by its
-own list of statuses, so they disagreed with the server and with each other: an application stored
-with no status passed Begin assignment, and a card warned "This application is dealt to ..." for one
-in nobody's share, its reviewer removed before the deal marked every move. The server now reads it
-once, by the owner's rule, and serves it beside ``origin`` as ``review``: its state, whether it
-awaits a verdict, whose share it is in (reviewer first) and whether it waits for the deal. The list,
-the next card, a verdict's answer, an undo's, a follow-up's hand-on and an update of a vendor's
-answers each serve it, over one view of the market read once per request.
-
-Each case is set up through the routes, as an organizer reaches it, but for the shapes no route
-writes any more (an application whose reviewer was removed before every move was marked), which are
-stored as an older release left them.
-"""
 import pytest
 
 from conftest import FakeOrganizations, install_organizations, seen_as_stored
@@ -28,8 +13,6 @@ import application_status as ReviewState
 import review_team as ReviewTeam
 from datatypes import MarketPerson, MarketPhase
 
-#: The market's "Be chosen as a reviewer" row raised to Editor: a Viewer then holds a role here,
-#: and may own a follow-up, but may not be chosen to review.
 CHOSEN_ROW_AT_EDITOR = {"review-when-chosen": {"role": "editor", "source": "market"}}
 
 ANA_PERSON = {"user_id": "user-ana", "email": ANA}
@@ -44,7 +27,6 @@ def _review(open_=True, share=(), waiting=False, state=None):
 
 
 def _listed(who=VIEWER):
-    """Each application as the organizer's list serves it, by id."""
     response = _client(who).get(f"/markets/{MARKET}/applications")
     assert response.status_code == 200, response.get_json()
     return {row["id"]: row for row in response.get_json()["applications"]}
@@ -55,7 +37,6 @@ def _doc(world, app_id):
 
 
 def _store(world, app_id, **fields):
-    """An application as an older release stored it, no route writing it so today."""
     doc = _doc(world, app_id)
     for key, value in fields.items():
         if value is None:
@@ -102,10 +83,9 @@ class TestWithNoReviewersChosen:
             "app-v3": _review(state="approved"),
             "app-v4": _review(state="rejected"),
             "app-v5": _review(),
-            "app-v6": _review(),  # open as it arrived
+            "app-v6": _review(),
             "app-v7": _review(state="rejected"),
         }
-        # The stored spelling stays served beside it, for its label.
         assert listed["app-v5"]["status"] == "under_review"
 
 
@@ -119,16 +99,12 @@ class TestAnOpenApplication:
         assert listed["app-v2"]["review"] == _review(share=[BEN])
 
     def test_with_a_chosen_reviewer_who_may_no_longer_review_stays_theirs(self, world):
-        """A chosen reviewer who may no longer review here keeps their share until an Admin
-        removes them, as the dealing rule says; the reviewers panel marks them unable."""
         _choose([ANA, BEN])
         world.markets.doc["permissions"] = CHOSEN_ROW_AT_EDITOR
 
         assert _listed()["app-v1"]["review"] == _review(share=[ANA])
 
     def test_with_a_removed_reviewer_is_in_no_share_and_waits(self, world):
-        """Its reviewer removed before every move was marked for the deal (T277 P2): stored so,
-        nothing dealt it again, and the card warned it was dealt to them."""
         _choose([ANA, BEN])
         _store(world, "app-v1", reviewer=CAT_PERSON)
 
@@ -228,7 +204,6 @@ class TestEveryAnswerServesIt:
 
         card = _next(BEN, want="app-v1")
 
-        # The turn stood at 7, Ben's: the deal before the card handed it to him.
         assert card["id"] == "app-v1"
         assert card["review"] == _review(share=[BEN])
 
@@ -329,8 +304,6 @@ class TestTheViewIsReadOncePerRequest:
 
 
 def _in_each_state():
-    """An application in each state of the transition table, dealt to and owned by each of the
-    reviewers asked about, Cat holding a role but not chosen."""
     states = {
         ReviewState.State.OPEN: {"status": "open"},
         ReviewState.State.FOLLOW_UP: {"status": "needs_follow_up"},
@@ -354,9 +327,6 @@ def _in_each_state():
 class TestTheClaimReadsTheServedShare:
     @pytest.mark.parametrize("state,doc", list(_in_each_state()))
     def test_a_chosen_askers_share_is_the_served_one(self, state, doc):
-        """The claim hands a chosen reviewer their share first by the stored reviewer and owner
-        (``api/applications.py`` cannot read the view, which imports it); for every chosen
-        reviewer who may ask, that is exactly whether the served share holds them."""
         view = ReviewTeam.ReviewView(chosen=frozenset({ANA, BEN}),
                                      may_own=frozenset({"user-ana", "user-ben", "user-cat"}),
                                      intake=None)

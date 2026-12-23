@@ -1,10 +1,3 @@
-"""A floorplan template is its creator's, and one filed under an organization is filed by someone in it.
-
-Creating or updating a template reads ``organizationId`` as a string: any other type is refused,
-an organization nobody has answers 404, and one the caller is not in (as owner, admin or member)
-answers 403, as listing an organization's templates does. A template whose stored ``organizationId``
-is not a string is treated as filed under no organization, so only its creator reaches it.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -83,7 +76,6 @@ def _account(email):
 
 @pytest.fixture
 def sign_in(monkeypatch):
-    """A client signed in as one of the accounts."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)
@@ -294,9 +286,6 @@ class TestListingAnOrganizationsTemplates:
 
 
 class TestAnOrganizationsTemplateIsInItsHistory:
-    """A template filed under an organization is the organization's: adding, changing and removing
-    it record into its history (E40/F02/S01); a template of no organization records nothing."""
-
     @pytest.fixture
     def history(self, market_records):
         import history as History
@@ -333,7 +322,6 @@ class TestAnOrganizationsTemplateIsInItsHistory:
         [entry] = history()
         assert entry["kind"] == History.TEMPLATE_CHANGED
         assert entry["subject"] == {"template_id": TEMPLATE_ID, "name": "Renamed"}
-        # By the names the history words them with, and never the organization's id.
         assert entry["detail"] == {
             "before": {"name": "Main hall", "aisles": {}, "table_types": []},
             "after": {"name": "Renamed", "aisles": {"wallBufferMm": 900.0},
@@ -355,7 +343,6 @@ class TestAnOrganizationsTemplateIsInItsHistory:
         assert (left["organization_id"], left["kind"]) == (ORG_ID, History.TEMPLATE_MOVED_OUT)
         assert (arrived["organization_id"], arrived["kind"]) == (
             "org-456", History.TEMPLATE_MOVED_IN)
-        # Its name is its subject; no organization's id is in either, nor the other's name.
         assert left["detail"] == arrived["detail"] == {}
         assert left["subject"] == {"template_id": TEMPLATE_ID, "name": "Main hall"}
 

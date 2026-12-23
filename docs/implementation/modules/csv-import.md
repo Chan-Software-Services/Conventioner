@@ -95,10 +95,11 @@ An unmapped required target imports nothing, and neither does an unsettled value
 A file that would bring the market past 2,000 applications is refused whole, 400, before the mapping is saved or any row written: the addresses it would add are the new distinct ones among its rows that are not refused, and a re-import's applicants already held do not count.
 A market that fills while the rows are written skips each later new row with the market's own sentence, and the rows already written stay.
 A text answer past 10,000 characters is a row's reason, so the row is skipped with its sentence like any other ([usage limits](usage-limits.md)).
-Every refusal is decided before anything is written: creating first and validating after left an empty application behind for every row the preview had promised to skip (bug 5).
+Every row the preview promises to skip is decided before anything is written: creating first and validating after left an empty application behind for each of them (bug 5), which the form lock counted and the all-reviewed guard waited on.
 
 **One row per applicant.**
 A Google Form keeps every submission, so a vendor who applied twice is two rows; they are one application, judged on the latest row and dated by the first (`_latest_rows`), and the earlier rows are reported as repeats (bug 34).
+A latest row that is refused is skipped and named, never replaced by an earlier one, since importing the vendor's older answers would be a guess.
 A re-import updates each applicant's main application by the market and the address, keeps every organizer's [update of an answer](../../business/rules/an-update-is-kept-beside-the-vendors-answer.md), which it never writes over, writes nothing for an unchanged applicant, compared after normalising both sides (`_unchanged`), and leaves an application absent from the file exactly as it is ([ADR 0011](../../adr/0011-re-import-upserts-on-market-and-email.md)).
 What a changed row does to its verdict is the review state's, not the import's: [the transition table](../data/application-document.md#the-transition-table)'s answers-changed column, the same for an applicant's own save (decision 9.1).
 
@@ -153,6 +154,7 @@ The samples are not a frame: they are a few rows, with the first open.
 **A grid is never split; one column is split where the comma is not inside an option.**
 A grid carries its option in each column's heading, so a cell is never cut up; a checkbox question in one column holds its chosen options joined by commas, and an option may hold a comma of its own.
 `split_options` takes every known option (what the question offers, and every value already matched) whole wherever its pieces appear, the longest first, comparing whole pieces only, so "Gold" never matches inside "Gold Plus"; otherwise a comma inside parentheses, or after a weekday that a day of the month follows, belongs to the option (bug 27).
+`comma_bearing_targets` looks at questions that take several answers only, since a single-answer question takes the whole cell, and never names the dates, which are matched against the stored day and so hold no comma, however long the application form spells them.
 What no reader can settle is an option made of others ("Prints, Cards" offered beside "Prints" and "Cards"): `comma_bearing_targets` names such targets, and the mapping step warns when one column is mapped to one ("One column cannot answer … reliably"), since Google threw away which commas separated answers.
 It warns and does not refuse: any value still unmatched must be settled by hand before the preview, so nothing wrong is imported either way, and refusing would strand an organizer whose only copy of the answers is that file; their real fixes are a grid, or renamed options.
 
@@ -233,6 +235,7 @@ A row a rule rejects is listed with its reason, so the two lists check different
 Row-by-row validity is shown only once the mapping is complete and every value settled, since before that every row would fail for the same reason and the list would say nothing the mapping rail does not.
 Judging uses the same validators the write runs (`_answers_as_stored`), the preview's move is read as the import's with no mark stored (`_PREVIEWED`, `_row_move`), which no state refuses, and both the preview and the write are decided before a row is written, so the import writes what the preview promised.
 `_merge_shape` counts "updated" only for applications whose answers change: it counted every matching row, so a re-export in which four answers moved said 272 updated (bug 40); the absent count is taken before the writes, so it means already here and not in this file and is not confused by the rows this run adds.
+A row that will not import does not put its applicant in the file, so an application only such rows name counts as absent.
 The mapping is saved before any row, holding the market as it was read, so an import that met a market moved, or another import's mapping saved since, writes no row at all, and the next import opens ready to confirm instead of asking for a dozen decisions already made.
 A row whose application moves under it `ROW_TRIES` times running is left out (T270) as an applicant's own save is refused after as many, and a row that would write nothing is no update; a created application that cannot be written, because the offering froze differently between the check and the write, is not left behind.
 The import is how each row it creates or sends back to review arrives for the deal (`arrival`), and the rules then judge what it wrote, after any verdict it sent back to open and anything else undecided (E33/F03/S02), returning a rule's rejection to open only for an importer who may overturn one (E38/F06/S01).

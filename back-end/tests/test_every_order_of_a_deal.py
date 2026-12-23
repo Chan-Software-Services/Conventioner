@@ -1,18 +1,3 @@
-"""A change of reviewers and an arrival are dealt right in every order (E38/F07, ADR 0020).
-
-Four rounds of review each found one more order of a change of reviewers against an arrival that
-dealt an application twice or skipped a reviewer. Every deal now holds the market while it reads and
-writes the turn, so the orders are not picked by hand here: each test lands the other deal before
-every step, every read and write of the markets and applications, that the first one takes, and
-checks after each that the shares are even, the turn is where the next arrival expects it, nothing
-is left waiting or held, and no open application sits outside every share while an able reviewer
-exists.
-
-A return to open (an undo, a rule's return, a re-import's back to review) is a move into open like
-an arrival, marked for the deal in its own write (T277 ticket 02, its ticket 03): it lands at every
-step of a change of reviewers that removes the reviewer it was dealt to, and the change at every
-step of it.
-"""
 import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -34,9 +19,6 @@ from datatypes import VerdictGiver
 
 
 class Clock:
-    """Counts the steps a deal takes, every call on a collection, and before the one it was set
-    to land at runs the other deal once. The other deal's own steps are not counted."""
-
     def __init__(self, land_at, then):
         self.steps = 0
         self.land_at = land_at
@@ -58,8 +40,6 @@ class Clock:
 
 
 class Counted:
-    """A collection whose every call is a step on the clock, one call at a time across threads."""
-
     lock = threading.RLock()
 
     def __init__(self, inner, clock):
@@ -79,13 +59,10 @@ class Counted:
 
 
 def _market(world):
-    """The market as stored now. Every read and write of the world here is a collection's own
-    call, so the same cases run over the real collections (``real_mongo/``)."""
     return world.markets.find_one({"id": MARKET})
 
 
 def _dealt_seven(world):
-    """Ana, Ben and Cat chosen over the seven open applications: 3, 2 and 2, the turn at 7."""
     world.market()
     world.applications.delete_many({})
     for v in OPEN:
@@ -95,14 +72,11 @@ def _dealt_seven(world):
 
 
 def _held_by(world, deal, until):
-    """Another deal's lease on the market, as ``_hold`` stores one."""
     world.markets.update_one(
         {"id": MARKET}, {"$set": {"reviewTeam.dealing": {"by": deal, "until": until}}})
 
 
 def _arrive(world, name, day):
-    """An application arrives open and marked for the deal, and is dealt, as an applicant's save
-    stores it and deals it."""
     world.applications.insert_one(_application(
         name, day, arriving={"actor": f"{name}@vendor.test", "action": History.APPLY}))
     ReviewTeam.deal_arrivals(MarketsApi.market_from_document(_market(world)))
@@ -110,7 +84,6 @@ def _arrive(world, name, day):
 
 @contextmanager
 def _counting(world, clock):
-    """Every call on the markets and the applications a step on ``clock``, while it lasts."""
     places = [(ReviewTeam, "markets_collection", world.markets),
               (MarketsApi, "markets_collection", world.markets),
               (ApplicationsApi, "applications_collection", world.applications)]
@@ -125,7 +98,6 @@ def _counting(world, clock):
 
 
 def _steps_of(world, run):
-    """How many steps ``run`` takes, counted on a market dealt seven."""
     _dealt_seven(world)
     with _counting(world, Clock(land_at=None, then=None)) as clock:
         run()
@@ -142,8 +114,6 @@ def _nothing_held(world):
 
 
 def _no_open_outside_every_share(world):
-    """While a chosen reviewer may review, every open application is in an able reviewer's share,
-    and nothing waits for the deal: no application is left for nobody."""
     market = MarketsApi.market_from_document(_market(world))
     able = {person.email for person in ReviewTeam.eligible(market, None)}
     if not able:
@@ -161,16 +131,12 @@ def _nothing_left_waiting_or_held(world):
 
 
 def _first_come_first_served(world, land_at):
-    """With no reviewers chosen: nothing held, nobody dealt anything; an arrival may wait for the
-    deal a choice of reviewers makes."""
     _nothing_held(world)
     assert set(_reviewer_of(world).values()) == {None}, land_at
     assert _market(world)["reviewTeam"]["reviewers"] == []
 
 
 def _assert_even_and_next(world, names, team, turn):
-    """Each of ``names`` dealt to ``team``, as evenly as round robin deals, the turn at ``turn``,
-    and the next arrival to the reviewer that turn names: nobody skipped."""
     dealt = _reviewer_of(world)
     counts = {person: [dealt[n] for n in names].count(person) for person in team}
     assert sorted(counts.values(), reverse=True) == [
@@ -214,10 +180,6 @@ class TestAnArrivalAtEveryStepOfAChange:
 
 
 class TestAChangeAtEveryStepOfAnArrival:
-    """The orders notes 10, 13 and 14 found: a change landing as an arrival takes its turn, and
-    after. The change waits for the arrival to let go of the market, so it runs on a thread of its
-    own, as a second request would."""
-
     @pytest.mark.parametrize("team", [[BEN, CAT], []], ids=["a new team", "no team"])
     def test_the_change_deals_after_the_arrival_and_skips_no_one(self, world, monkeypatch, team):
         monkeypatch.setattr(ReviewTeam, "HOLD_PAUSE_SECONDS", 0.001)
@@ -249,7 +211,6 @@ class TestTwoArrivalsAtOnce:
                 arrival()
             _nothing_left_waiting_or_held(world)
             dealt = _reviewer_of(world)
-            # Ana, Ben, Cat, Ana, Ben, Cat, Ana: the eighth and ninth are Ben's and Cat's.
             assert sorted([dealt["x"], dealt["y"]]) == [BEN, CAT], land_at
             _assert_even_and_next(world, [*OPEN, "x", "y"], [ANA, BEN, CAT], turn=9)
 
@@ -289,9 +250,6 @@ class TestTheMarketsHold:
 
 
 class TestEveryLetGoLooksAgain:
-    """An arrival that finds the market held leaves its application to the holder, so whoever lets
-    go of the market looks again: however long a burst runs, and when the holding deal fails."""
-
     def test_a_burst_of_arrivals_each_landing_while_the_last_is_dealt_is_all_dealt(
             self, world, monkeypatch):
         _dealt_seven(world)
@@ -335,9 +293,6 @@ class TestEveryLetGoLooksAgain:
                               let_in(Actions.CHOOSE_REVIEWERS, _market(world)["id"], ANA))
         monkeypatch.setattr(ReviewState, "deal", real)
 
-        # The change stays unfinished, its pool still Ana's, until the same choice again finishes
-        # it (``test_a_retried_change_of_reviewers_finishes_its_deal.py``); what arrived meanwhile
-        # was dealt.
         assert not any(doc.get(ApplicationsApi.ARRIVING_FIELD)
                        for doc in world.applications.find({}))
         _nothing_held(world)
@@ -361,23 +316,16 @@ class TestEveryLetGoLooksAgain:
             _arrive(world, "x", 21)
         monkeypatch.setattr(ReviewState, "deal", real)
 
-        # Looking again dealt both: x, still waiting, then y.
         dealt = _reviewer_of(world)
         assert (dealt["x"], dealt["y"]) == (BEN, CAT)
         _nothing_left_waiting_or_held(world)
 
 
-# --- A return to open, against a change of reviewers ----------------------------------------------
-
 ANA_GIVER = VerdictGiver(kind="person", user_id="user-ana", email=ANA)
-#: ``r`` arrived after the seven and before any arrival here, so the deal reads it in that place.
-RETURNED_DAY = 20
+DAY_AFTER_THE_SEVEN_BEFORE_ARRIVALS = 20
 
 
 def _decided_by_ana(world, how):
-    """The seven dealt, then ``r``, dealt to Ana, decided as ``how`` returns it from: Ana's own
-    approval a moment ago, kept what it found for her undo; a rule's rejection; or an approval of
-    answers a re-import then changes."""
     _dealt_seven(world)
     now = datetime.now(timezone.utc).isoformat()
     ana = {"user_id": "user-ana", "email": ANA}
@@ -391,12 +339,10 @@ def _decided_by_ana(world, how):
         "re-import": {"status": "reviewer_approved", "verdict_by": ANA_GIVER.model_dump()},
     }[how]
     world.applications.insert_one(_application(
-        "r", RETURNED_DAY, reviewer=ana, **{**verdict, "verdict_at": now}))
+        "r", DAY_AFTER_THE_SEVEN_BEFORE_ARRIVALS, reviewer=ana, **{**verdict, "verdict_at": now}))
 
 
 def _return(world, how):
-    """``r`` returns to open, as its write does: read, moved held on what was read and marked for
-    the deal by the write it came by, then dealt."""
     read = ApplicationsApi.find_application_by_id("app-r")
     if how == "undo":
         written = ReviewState.undo(
@@ -418,8 +364,6 @@ RETURNS = ["undo", "rule", "re-import"]
 
 
 def _returned_and_dealt_to_the_team_left(world, land_at):
-    """``r`` is open, dealt with the seven between Ben and Cat as evenly as round robin deals,
-    nothing waits or is held, and the next arrival takes the turn after the eighth."""
     doc = world.applications.find_one({"id": "app-r"})
     assert ReviewState.state_of(doc) is ReviewState.State.OPEN, land_at
     _nothing_left_waiting_or_held(world)
@@ -428,9 +372,6 @@ def _returned_and_dealt_to_the_team_left(world, land_at):
 
 
 class TestAReturnAtEveryStepOfAChange:
-    """Ana is removed while an application dealt to her returns to open: the return lands before
-    every step the change takes, and after its last."""
-
     @pytest.mark.parametrize("how", RETURNS)
     def test_it_is_dealt_to_a_reviewer_still_chosen(self, world, how):
         change = lambda: _choose([BEN, CAT])  # noqa: E731
@@ -449,9 +390,6 @@ class TestAReturnAtEveryStepOfAChange:
 
 
 class TestAChangeAtEveryStepOfAReturn:
-    """The change lands before every step a return takes. It waits for the return's deal to let
-    go of the market, so it runs on a thread of its own, as a second request would."""
-
     @pytest.mark.parametrize("how", RETURNS)
     def test_the_return_is_dealt_to_a_reviewer_still_chosen(self, world, monkeypatch, how):
         monkeypatch.setattr(ReviewTeam, "HOLD_PAUSE_SECONDS", 0.001)

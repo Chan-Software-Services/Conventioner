@@ -1,13 +1,3 @@
-"""Each new application is dealt to the next reviewer as it arrives (E38/F07/S03, ADR 0020).
-
-Choosing reviewers deals the applications already open; one that arrives after is dealt to the next
-reviewer in turn, whatever each has left open: an applicant's submission, an import, and a write
-whose automatic rejections return an application to open (saving the rules, updating a vendor's
-info). Each records one ``dealt`` entry under its own action and actor. An application a rule
-rejects on arrival is decided and is not dealt, until the rules return it to open. Two arriving at
-once take different turns.
-"""
-
 import pytest
 
 from conftest import (
@@ -36,8 +26,8 @@ STUDENT = {"key": "student", "label": "Are you a student?", "type": "select",
 BUSINESS = {"key": "business_name", "label": "Business Name", "type": "text", "required": True,
             "options": [], "order": 0}
 NO_STUDENTS = [{"key": "student", "answers": ["Yes"]}]
-#: The open applications dealt before anyone arrives, 3, 2 and 2 among Ana, Ben and Cat.
 DEALT = [f"v{n}" for n in range(1, 8)]
+OUT_OF_ARRIVAL_ORDER = (3, 1, 4, 2)
 
 
 @pytest.fixture
@@ -153,7 +143,6 @@ class TestOneWhoCanNoLongerReview:
 
         _submit(world, "v8@vendor.test")
 
-        # Ben's turn, the eighth, goes to the able two in turn.
         assert _reviewers(world)["v8"] == CAT
 
     def test_with_no_reviewer_able_an_arrival_is_not_dealt(self, world):
@@ -201,8 +190,7 @@ class TestAnImport:
         rows = [
             f'2026/10/2{n} 9:14:03,new{n}@ember.test,Nadia Okonkwo,Ember Ceramics {n},'
             f'"2026-08-01, 2026-08-08",2,Gold,half,,"Garden, Main Hall"'
-            # Out of arrival order in the file, so the deal is seen to follow arrival.
-            for n in (3, 1, 4, 2)
+            for n in OUT_OF_ARRIVAL_ORDER
         ]
 
         response = _client().post(f"/markets/{MARKET}/applications/import",
@@ -214,7 +202,6 @@ class TestAnImport:
         [entry] = _arrivals(world)
         assert (entry["actor"], entry["action"]) == (ADMIN, "import-applications")
         assert entry["vendors"] == [f"new{n}@ember.test" for n in (1, 2, 3, 4)]
-        # After the import's own entry, so the history reads the import first.
         kinds = [e["kind"] for e in world.history.documents]
         assert kinds.index(History.IMPORTED) < kinds.index(History.DEALT, kinds.index(
             History.IMPORTED))
@@ -223,14 +210,12 @@ class TestAnImport:
 class TestAnApplicantsSave:
     def test_records_only_their_own_application_as_theirs(self, world):
         _choose([ANA, BEN, CAT])
-        # Waiting for the deal from a time when nobody chosen could review here.
         world.applications.documents.append(_application(
             "left-over", 21, arriving={"actor": "left-over@vendor.test", "action": History.APPLY}))
 
         _submit(world, "v8@vendor.test")
 
         dealt = _reviewers(world)
-        # The left-over arrived first, so it takes the eighth turn and the save the ninth.
         assert (dealt["left-over"], dealt["v8"]) == (BEN, CAT)
         assert [(e["actor"], e["vendors"]) for e in _arrivals(world)] == [
             ("left-over@vendor.test", ["left-over@vendor.test"]),
@@ -253,7 +238,6 @@ class TestAnApplicantsSave:
 
 
 def test_a_market_with_no_team_is_not_read_for_a_deal(world, monkeypatch):
-    """No reviewers chosen is the state before this feature, and costs it nothing."""
     def untouched(*_a, **_k):
         raise AssertionError("dealt with no reviewers")
 

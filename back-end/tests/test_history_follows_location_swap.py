@@ -1,13 +1,3 @@
-"""After two locations trade names, each older layout line of the market's history names its place.
-
-``swap_location_names.py`` trades two locations' names on the market's document, and the history
-keeps each name as it was when its entry was recorded: so a layout's save recorded before the swap
-names its location by the name that now means the other place. ``history_follows_location_swap.py``
-renames those lines, each to the name its layout's location has now. These tests read the history
-as Manage market reads it (``MarketsApi.get_history``) before and after, and hold the script to
-what it must leave alone: a change on Market Setup, a layout removed with its location, a line of
-another location, and every other market's history.
-"""
 import copy
 
 import pytest
@@ -29,15 +19,11 @@ SOUTH = {"id": "loc-south", "name": "South Wing"}
 EAST = {"id": "loc-east", "name": "East Wing"}
 GOLD = {"id": 0, "name": "Gold"}
 OWNER = "owner@example.com"
-#: Before any swap these tests make (the history stamps a swap's entry with the time it ran).
-EARLIER = "2026-07-01T00:00:00+00:00"
-#: After any swap these tests make.
-LATER = "2999-01-01T00:00:00+00:00"
+BEFORE_ANY_SWAP = "2026-07-01T00:00:00+00:00"
+AFTER_ANY_SWAP = "2999-01-01T00:00:00+00:00"
 
 
 def plan(*locations):
-    """A plan past draft with a section and a layout in each location, the layout's id
-    ``fp-<location id>``."""
     places = [copy.deepcopy(place) for place in (locations or (NORTH, SOUTH, EAST))]
     return {
         "priority": [], "marketDates": [{"date": "2099-08-01"}], "tiers": [GOLD],
@@ -58,12 +44,9 @@ def settled_market(*locations):
 
 @pytest.fixture
 def database(monkeypatch, market_records):
-    """The market given, in the collection ``write_market`` writes and Manage market reads, and
-    the history ``market_records`` holds; read as a viewer of the market."""
     monkeypatch.setattr(PermissionsApi, "get_user_market_role",
                         lambda *_a, **_k: MarketRole.VIEWER)
     monkeypatch.setattr(MarketsApi.ApplicationsApi, "vendor_names_for_market", lambda _id: {})
-    # Who changed something, which the first page offers its filter: not what these tests read.
     monkeypatch.setattr(History, "actors", lambda _market_id: [])
 
     def make(document):
@@ -82,10 +65,7 @@ def database(monkeypatch, market_records):
     return make
 
 
-def line(history, number, kind, location, floorplan, at=EARLIER, market_id=MARKET):
-    """A layout's line as the layout's save (``floorplan``) or a plan write that drops a location
-    with its layout (``floorplan_removed``) records it: the layout's id, and its location's name
-    as it was then."""
+def line(history, number, kind, location, floorplan, at=BEFORE_ANY_SWAP, market_id=MARKET):
     history.insert_one({
         "id": f"h-{number:02d}", "market_id": market_id, "actor": OWNER, "at": at,
         "action": "change-setup", "kind": kind, "vendors": [],
@@ -95,9 +75,7 @@ def line(history, number, kind, location, floorplan, at=EARLIER, market_id=MARKE
     })
 
 
-def plan_change(history, number, before, after, at=EARLIER, actor=OWNER):
-    """A change on Market Setup that renamed locations, its lists whole as a plan save holds
-    them."""
+def plan_change(history, number, before, after, at=BEFORE_ANY_SWAP, actor=OWNER):
     history.insert_one({
         "id": f"h-{number:02d}", "market_id": MARKET, "actor": actor, "at": at,
         "action": "change-setup", "kind": "plan", "vendors": [], "subject": {},
@@ -107,8 +85,6 @@ def plan_change(history, number, before, after, at=EARLIER, actor=OWNER):
 
 
 def read(market_records):
-    """Each entry of the market's history as Manage market is sent it: the line's kind and the
-    location its sentence names, or a plan change's names before and after, oldest first."""
     body, status = MarketsApi.get_history(MARKET, "viewer@example.com", {})
     assert status == 200
     shown = []
@@ -126,23 +102,17 @@ def without_plan_lines(shown):
     return [each for each in shown if each[0] != "plan"]
 
 
-# --- the lines follow the swap -------------------------------------------------------------------
-
 def test_each_older_layout_line_names_the_place_it_was_about(database, market_records, capsys):
     db = database(settled_market())
     history = market_records.history
     line(history, 1, "floorplan", "North Wing", "fp-loc-north")
     line(history, 2, "floorplan", "South Wing", "fp-loc-south")
     line(history, 3, "floorplan", "East Wing", "fp-loc-east")
-    # A layout removed with its location, another market's line, and the line of a layout no
-    # longer in the plan.
     line(history, 4, "floorplan_removed", "West Wing", "fp-loc-west")
     line(history, 5, "floorplan", "North Wing", "fp-loc-north", market_id="market-other")
     line(history, 6, "floorplan", "West Wing", "fp-loc-west")
     swap(MARKET, "North Wing", "South Wing", db)
-    # Saved after the swap, so named as the place is called now: the North Wing's layout, under
-    # the South Wing's old name.
-    line(history, 7, "floorplan", "South Wing", "fp-loc-north", at=LATER)
+    line(history, 7, "floorplan", "South Wing", "fp-loc-north", at=AFTER_ANY_SWAP)
     assert without_plan_lines(read(market_records)) == [
         ("floorplan", "North Wing"), ("floorplan", "South Wing"), ("floorplan", "East Wing"),
         ("floorplan_removed", "West Wing"), ("floorplan", "West Wing"),
@@ -156,7 +126,6 @@ def test_each_older_layout_line_names_the_place_it_was_about(database, market_re
         ("floorplan", "South Wing"), ("floorplan", "North Wing"), ("floorplan", "East Wing"),
         ("floorplan_removed", "West Wing"), ("floorplan", "West Wing"),
         ("floorplan", "South Wing")]
-    # The swap's own change on Market Setup is left as written.
     assert [each for each in read(market_records) if each[0] == "plan"] == plans
     other = next(entry for entry in history.documents if entry["market_id"] == "market-other")
     assert other["subject"] == {"floorplan_id": "fp-loc-north", "location": "North Wing"}
@@ -177,11 +146,10 @@ def test_a_renamed_line_keeps_the_name_it_was_recorded_under(database, market_re
         "floorplan_id": "fp-loc-north", "location": "South Wing",
         "location_as_recorded": "North Wing"}
     assert entry["detail"] == {"started": True}
-    assert (entry["actor"], entry["at"]) == (OWNER, EARLIER)
+    assert (entry["actor"], entry["at"]) == (OWNER, BEFORE_ANY_SWAP)
 
 
 def test_a_change_on_market_setup_is_left_as_written(database, market_records):
-    """A plan line is the record of what the plan said when it was saved: it is not renamed."""
     db = database(settled_market())
     renamed_wing = {**NORTH, "name": "Old North"}
     plan_change(market_records.history, 1, [renamed_wing, SOUTH, EAST], [NORTH, SOUTH, EAST])
@@ -220,7 +188,6 @@ def test_a_swap_back_puts_each_line_back_under_its_recorded_name(
     monkeypatch.setattr(History, "_now", lambda: "2026-08-01T00:00:00+00:00")
     swap(MARKET, "North Wing", "South Wing", db)
     follow(MARKET, "North Wing", "South Wing", db)
-    # Saved between the swap and the swap back, under the name the North Wing then had.
     line(market_records.history, 2, "floorplan", "South Wing", "fp-loc-north",
          at="2026-08-02T00:00:00+00:00")
     monkeypatch.setattr(History, "_now", lambda: "2026-08-03T00:00:00+00:00")
@@ -234,8 +201,6 @@ def test_a_swap_back_puts_each_line_back_under_its_recorded_name(
 
 def test_a_swap_with_a_third_location_is_followed_by_the_layouts_location(
         database, market_records, monkeypatch):
-    """The North Wing traded names with the South Wing, then with the East Wing: its layout's line
-    names it as it is called now after each follow-up, whichever pair it was run for."""
     db = database(settled_market())
     line(market_records.history, 1, "floorplan", "North Wing", "fp-loc-north")
     monkeypatch.setattr(History, "_now", lambda: "2026-08-01T00:00:00+00:00")
@@ -253,8 +218,6 @@ def test_a_swap_with_a_third_location_is_followed_by_the_layouts_location(
 
 
 def test_a_layout_removed_with_its_location_is_left_as_written(database, market_records):
-    """A layout is removed only with its location, so its line is about a location no longer in
-    the plan, though another location took its name in the same save."""
     db = database(settled_market())
     plan_change(market_records.history, 1,
                 [{"id": "loc-gone", "name": "North Wing"}, SOUTH, EAST], [NORTH, SOUTH, EAST])
@@ -269,8 +232,6 @@ def test_a_layout_removed_with_its_location_is_left_as_written(database, market_
 
 def test_a_line_before_an_ordinary_rename_takes_the_name_its_location_has_now(
         database, market_records, monkeypatch):
-    """A line names its layout's location as it is called now, also after a rename of it, past
-    draft by an operator's script, that was no trade."""
     db = database(settled_market())
     line(market_records.history, 1, "floorplan", "North Wing", "fp-loc-north")
     monkeypatch.setattr(History, "_now", lambda: "2026-08-01T00:00:00+00:00")
@@ -289,8 +250,6 @@ def test_a_line_before_an_ordinary_rename_takes_the_name_its_location_has_now(
 
 
 def test_an_organizers_trade_of_the_two_names_is_followed_too(database, market_records):
-    """A trade of the two names saved on Market Setup in draft makes the lines before it read as
-    about the other place, as the operator's swap does."""
     traded = [{**NORTH, "name": "South Wing"}, {**SOUTH, "name": "North Wing"}, EAST]
     db = database(settled_market(*traded))
     line(market_records.history, 1, "floorplan", "North Wing", "fp-loc-north")
@@ -322,8 +281,6 @@ def test_a_dry_run_writes_nothing_and_prints_counts_only(database, market_record
         "  - layouts removed with their location, and changes on Market Setup: left as written\n"
         "\nwould rename 2 line(s).\n")
 
-
-# --- refusals ------------------------------------------------------------------------------------
 
 def _missing_market(db, history):
     db["markets"].docs.clear()
@@ -388,8 +345,6 @@ def test_a_line_changed_between_the_read_and_the_write_is_left_for_a_second_run(
     assert without_plan_lines(read(market_records)) == [
         ("floorplan", "South Wing"), ("floorplan", "North Wing")]
 
-
-# --- the command ---------------------------------------------------------------------------------
 
 def test_the_command_renames_and_exits_zero(database, market_records):
     db = database(settled_market())

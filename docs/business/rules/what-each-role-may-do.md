@@ -212,6 +212,7 @@ See [the organization document](../../implementation/data/organization-document.
 Verdicts were an admin action, served on a reason that also stood for moving the phase; they and follow-ups drop to an Editor, and phase moves stay an Admin's (brain-dump/2026-10-19#22, E34/F01/S01).
 One row covered giving a verdict and changing one, so an Editor could turn an approval into a rejection or overturn an automatic rejection as freely as they gave a first verdict; changing one became its own row, default Admin (E38/F06/S01).
 The screens read five role-shaped reasons, each standing for several rows, and Manage market and the markets list compared the person's role; each screen now asks its own row's answer (E39/F01/S02).
+Under those reasons an Editor was refused the import in the words of "Move the phase", and every Editor write was offered on the Market Setup row's answer.
 Every market answered by the built-in table alike; a market now keeps the rows its owner changed (E39/F01/S03).
 A Viewer decided nothing, so putting a helper to work on the review meant making them an Editor; being chosen as a reviewer now lets them decide (E38/F07/S03).
 Organization membership gave only Viewer on its markets, even to its owner and admins, and a role on the market replaced the organization's rather than adding to it; an organization's owner and admins became Admin, and the higher role counts (T15, decision/2026-10-20).

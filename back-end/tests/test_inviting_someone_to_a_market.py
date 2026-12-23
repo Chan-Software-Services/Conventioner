@@ -1,13 +1,3 @@
-"""Inviting someone to a market gives one answer for every address (T538, ADR 0047).
-
-An organizer who may give a role on a market invites an address to it: whether or not the address
-has an account, the invite answers the same status and body, sends the same email and records the
-same entry, whose subject is the address alone. Nobody gains a role by being invited: the
-invitation waits in ``invitations`` until someone signed in with that address accepts it. The
-organizer lists the market's waiting invitations, and withdraws one.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -38,9 +28,7 @@ OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 EDITOR = SimpleNamespace(id="user-editor", email="editor@example.com")
 VIEWER = SimpleNamespace(id="user-viewer", email="viewer@example.com")
-#: An account holding no role on the market.
 ACCOUNT = SimpleNamespace(id="user-account", email="has-an-account@example.com")
-#: An address no account has.
 NO_ACCOUNT = "no-account@example.com"
 PEOPLE = (OWNER, ADMIN, EDITOR, VIEWER, ACCOUNT)
 ROLES = {OWNER.id: "owner", ADMIN.id: "admin", EDITOR.id: "editor", VIEWER.id: "viewer"}
@@ -72,7 +60,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The invitations' clock, held at ``SENT_AT`` until a test moves it."""
     held = SimpleNamespace(now=SENT_AT)
     monkeypatch.setattr(Invitations, "now", lambda: held.now)
     return held
@@ -80,7 +67,6 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def mail(monkeypatch):
-    """Every email sent, as ``send_mail`` was asked to send it; ``fails`` makes each send fail."""
     sent = SimpleNamespace(messages=[], fails=False)
 
     def send(kind, email, subject, html, text):
@@ -330,8 +316,6 @@ class TestInvitingAgain:
             {"role": "viewer"}, {"role": "editor"}]
 
     def test_two_invitations_racing_leave_one(self, market, invitations, monkeypatch):
-        """The unique index refuses the second of two upserts that both matched nothing; it is
-        sent once more, and then finds the first's invitation and replaces it."""
         invite(OWNER, NO_ACCOUNT)
         [first] = invitations.documents
         upsert = invitations.find_one_and_update
@@ -563,8 +547,6 @@ class TestWithdrawing:
     def test_a_re_invitation_to_another_role_meanwhile_is_not_withdrawn_unseen(
         self, market, invitations, history, monkeypatch,
     ):
-        """The withdrawal holds the role it asked the row of: an invitation made an Admin one
-        between its read and its delete is left, and the organizer is told it changed."""
         invitation = invite(OWNER, NO_ACCOUNT).get_json()["invitation"]
         read = Invitations.waiting
 
@@ -602,8 +584,6 @@ class TestDeletingTheMarket:
     def test_an_invitation_landing_as_its_market_is_deleted_is_taken_back(
         self, market, invitations, history, mail, monkeypatch,
     ):
-        """The invite read its market live, and the deletion swept before its write: the write is
-        taken back, nothing is recorded or sent, and it answers as the market's loader would."""
         monkeypatch.setattr(MarketDeletion, "deletion_decided", lambda *_args: True)
 
         response = invite(OWNER, NO_ACCOUNT)
@@ -624,9 +604,6 @@ class TestDeletingTheMarket:
 
 
 class IndexesThatFail:
-    """An invitations collection whose index builds the server refuses, quoting an address as a
-    driver's message can; ``refusing`` names the index refused, or every one when None."""
-
     def __init__(self, refusing=None):
         self.refusing = refusing
         self.built = []

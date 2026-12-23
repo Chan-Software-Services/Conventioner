@@ -1,9 +1,3 @@
-"""Every floorplan action is checked against the role the caller holds on the floorplan's market.
-
-A floorplan image belongs to the market it was uploaded for: the upload names the market, needs an
-editor of it on a market that can still change, and the stored image remembers the market in its
-GridFS metadata, so every later action on the image can be checked against that market.
-"""
 import dataclasses
 import io
 import json
@@ -50,12 +44,17 @@ ROLES = {"user-owner": "owner", "user-editor": "editor", "user-viewer": "viewer"
 
 PNG = b"\x89PNG\r\n\x1a\n"
 
-# A plan of sections, locations and floorplans alone, which the market's model refuses.
+A4_WIDTH_POINTS = 595
+A4_HEIGHT_POINTS = 842
+OUTLINE_LEFT_POINTS = 72
+POINTS_PER_INCH = 72
+CONVERTER_DPI = 200
+A4_MEDIA_BOX = b"0 0 %d %d" % (A4_WIDTH_POINTS, A4_HEIGHT_POINTS)
+
 UNREADABLE_SETUP = {"sections": [], "locations": [], "floorplans": []}
 
 
 def _hall_png():
-    """A small real image, read back as the PNG it is."""
     out = io.BytesIO()
     Image.new("RGB", (400, 300), "white").save(out, format="PNG")
     return out.getvalue()
@@ -70,7 +69,6 @@ def images(monkeypatch):
 
 @pytest.fixture
 def market(monkeypatch):
-    """The market every request names; a test changes its phase through ``.doc``."""
     markets = FakeMarketsCollection(stored_market(MarketPhase.DRAFT, roles=dict(ROLES)))
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
     return markets
@@ -87,7 +85,6 @@ def _account(email):
 
 @pytest.fixture
 def sign_in(monkeypatch):
-    """A client signed in as one of the accounts (the suite's origin list is the loopback pattern)."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)
@@ -112,16 +109,11 @@ def _upload(client, *, market_id=MARKET_ID, file=None, headers=None):
 
 
 def _one_page_pdf() -> bytes:
-    """A real one-page PDF, a plan's outline drawn as one rectangle, built here so the suite holds
-    no binary fixture."""
     return _pdf(pages=1)
 
 
-def _pdf(*, pages: int, media_box: bytes = b"0 0 595 842") -> bytes:
-    """A real PDF of ``pages`` pages, each a plan's outline drawn as one rectangle. Its
-    cross-reference table is written with each object's true offset, so a strict reader takes it
-    as it is."""
-    content = b"4 w 72 72 451 698 re S"
+def _pdf(*, pages: int, media_box: bytes = A4_MEDIA_BOX) -> bytes:
+    content = b"4 w %d 72 451 698 re S" % OUTLINE_LEFT_POINTS
     kids = b" ".join(b"%d 0 R" % (4 + page) for page in range(pages))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
@@ -171,9 +163,6 @@ class TestUploadingAnImage:
             assert images.metadata_of(page["gridfs_id"]) == {"marketId": MARKET_ID}
 
     def test_a_real_pdf_is_drawn_as_its_page_and_stored(self, sign_in, market, images, monkeypatch):
-        """The zone offers PDF, so a real one is converted, with nothing stood in for the conversion
-        and no program on the PATH: production's Vercel function has no system package to run, and
-        a converter that ran poppler's tools answered every PDF there with a 500."""
         monkeypatch.setenv("PATH", "")
         response = _upload(
             sign_in("owner@example.com"),
@@ -183,14 +172,12 @@ class TestUploadingAnImage:
         assert response.status_code == 201, response.get_json()
         (page,) = response.get_json()["pages"]
         assert images.metadata_of(page["gridfs_id"]) == {"marketId": MARKET_ID}
-        # A4 (595 by 842 points) at the converter's 200 dpi, within a pixel of the exact edge.
-        assert abs(page["width"] - 595 * 200 / 72) <= 1
-        assert abs(page["height"] - 842 * 200 / 72) <= 1
-        # The page is drawn, not just sized: white paper, with the outline's left edge (72 points
-        # in, 200 pixels at 200 dpi) black.
+        assert abs(page["width"] - A4_WIDTH_POINTS * CONVERTER_DPI / POINTS_PER_INCH) <= 1
+        assert abs(page["height"] - A4_HEIGHT_POINTS * CONVERTER_DPI / POINTS_PER_INCH) <= 1
+        outline_left_pixel = OUTLINE_LEFT_POINTS * CONVERTER_DPI // POINTS_PER_INCH
         drawn = Image.open(io.BytesIO(images.files[ObjectId(page["gridfs_id"])]["data"]))
         assert drawn.convert("RGB").getpixel((800, 1000)) == (255, 255, 255)
-        assert drawn.convert("RGB").getpixel((200, 1000)) == (0, 0, 0)
+        assert drawn.convert("RGB").getpixel((outline_left_pixel, 1000)) == (0, 0, 0)
 
     @pytest.mark.parametrize("email,error", [
         ("outsider@example.com", Actions.refusal_sentence(Actions.CHANGE_SETUP)),
@@ -243,7 +230,6 @@ class TestUploadingAnImage:
         assert images.files == {}
 
     def test_the_market_is_checked_before_the_file(self, sign_in, market, images):
-        """A caller with no role on the market learns nothing about what the route accepts."""
         response = _upload(
             sign_in("outsider@example.com"),
             file=(io.BytesIO(b"text"), "notes.txt", "text/plain"),
@@ -259,7 +245,6 @@ class TestUploadingAnImage:
 
 
 def _hall_image(format: str) -> bytes:
-    """A small real image in ``format``, as PIL writes it."""
     out = io.BytesIO()
     Image.new("RGB", (400, 300), "white").save(out, format=format)
     return out.getvalue()
@@ -269,10 +254,6 @@ NOT_A_FLOORPLAN = "This file is not a PNG, JPG, WebP or PDF."
 
 
 class TestAnUploadIsReadByItsOwnBytes:
-    """An upload's type is read from its own first bytes, never from the type or the name the
-    client sent with it: those choose only the words of a refusal, and the name is kept as the
-    stored file's name."""
-
     @pytest.mark.parametrize("data,expected", [
         (b"\x89PNG\r\n\x1a\n", "image/png"),
         (b"\xff\xd8\xff\xe0", "image/jpeg"),
@@ -367,9 +348,6 @@ class TestAnUploadIsReadByItsOwnBytes:
 
 
 class TestAnUploadIsHeldToItsLimits:
-    """An upload larger than production's functions take, a PDF of too many pages, and a PDF that
-    cannot be read are each refused with a sentence the organizer can act on (T257), never a 500."""
-
     def test_a_file_larger_than_the_limit_is_refused_by_its_length_before_it_is_read(
         self, sign_in, market, images, monkeypatch,
     ):
@@ -388,8 +366,6 @@ class TestAnUploadIsHeldToItsLimits:
         assert images.files == {}
 
     def test_a_file_just_over_the_limit_is_refused_once_read(self, sign_in, market, images):
-        """Within the form's allowance the length cannot tell the file's bytes from the form's, so
-        the file's own length refuses it."""
         over = b"\x89PNG\r\n\x1a\n" + b"\0" * (Limits.MAX_UPLOAD_BYTES - 7)
 
         response = _upload(
@@ -401,7 +377,6 @@ class TestAnUploadIsHeldToItsLimits:
         assert images.files == {}
 
     def test_a_file_at_the_limit_is_taken(self, sign_in, market, images):
-        """The limit is the file's: the form's own bytes around it are not held against it."""
         exact = b"\x89PNG\r\n\x1a\n" + b"\0" * (Limits.MAX_UPLOAD_BYTES - 8)
 
         response = _upload(
@@ -450,8 +425,6 @@ class TestAnUploadIsHeldToItsLimits:
     def test_the_refusal_is_logged_by_pdfiums_error_type_never_its_message(
         self, sign_in, market, images, monkeypatch, caplog,
     ):
-        # The log line becomes an error tracker breadcrumb, so PDFium's words, which our code did
-        # not write, are never in it (ADR 0049).
         said = "Failed to load document (PDFium: alice@example.com)"
 
         def will_not_open(_data, *_args, **_kwargs):
@@ -507,9 +480,6 @@ class TestAnUploadIsHeldToItsLimits:
 
 
 class TestThePdfConverter:
-    """The converter says why a PDF gave no pages rather than answering an empty list, which the
-    route could only read as a server error."""
-
     def test_a_pdf_it_cannot_open_raises(self):
         with pytest.raises(PdfConverter.UnreadablePdf):
             PdfConverter.pdf_to_images(b"%PDF-1.4 broken")
@@ -543,8 +513,6 @@ class TestThePdfConverter:
 
 
 class TestAnImagesMarket:
-    """What the store says about the market an image belongs to."""
-
     def test_an_unknown_or_malformed_id_names_no_market(self, images):
         assert GridfsService.get_image_market_id(str(ObjectId())) is None
         assert GridfsService.get_image_market_id("not-an-object-id") is None
@@ -556,12 +524,8 @@ class TestAnImagesMarket:
         assert GridfsService.get_image_market_id(str(file_id)) is None
 
 
-# ── The routes that take an image id ─────────────────────────────────────────
-
-
 @pytest.fixture
 def hall(images):
-    """The id of the market's floorplan image, uploaded for it."""
     return str(images.put(_hall_png(), filename="hall.png", metadata={"marketId": MARKET_ID}))
 
 
@@ -573,9 +537,6 @@ EDITING_ROUTES = {"delete": _delete}
 
 
 class TestTheRoutesThatTakeAnImage:
-    """Deleting the image is an editor's work. The layout's PNG is drawn by the browser and its scale
-    is the editor's arithmetic (T257), so the server's export and calibration are gone."""
-
     def test_the_organizer_deletes_the_image(self, sign_in, market, hall, images):
         response = _delete(sign_in("owner@example.com"), hall)
 
@@ -584,7 +545,6 @@ class TestTheRoutesThatTakeAnImage:
 
     @pytest.mark.parametrize("gone", ["export", "calibrate"])
     def test_no_route_draws_or_measures_the_image(self, sign_in, market, hall, gone):
-        """Their address is now an image id's, which is read and deleted, so a POST is not allowed."""
         response = sign_in("owner@example.com").post(f"/floorplans/{gone}", json={"gridfs_id": hall})
 
         served = {(method, rule.rule) for method, rule in _floorplan_routes()}
@@ -675,9 +635,6 @@ class TestTheRoutesThatTakeAnImage:
 
 
 class TestTheCheckHandsItsAskingToTheWrite:
-    """A floorplan route's check is the asking of its row (T105-9): let in, it answers the asking,
-    and the route records its change through that, never under a row it names by hand."""
-
     @pytest.fixture
     def asking_as(self, monkeypatch):
         monkeypatch.setattr(UsersApi, "get_user", _account)
@@ -728,7 +685,6 @@ class TestTheCheckHandsItsAskingToTheWrite:
 
     def test_deleting_the_image_names_no_row_by_hand(
             self, sign_in, market, hall, history, monkeypatch):
-        """The row is the check's: handed another row's asking, the delete records under it."""
         check = FloorplansApi.image_asking
 
         def asked_another_row(*args, **kwargs):
@@ -748,9 +704,6 @@ def _read(client, gridfs_id):
 
 
 class TestReadingTheImage:
-    """The image is read on the market it was uploaded for: anyone with a role on it reads the
-    bytes, an archived market's too, and to anyone else the image is not there."""
-
     @pytest.mark.parametrize("email", [
         "owner@example.com", "editor@example.com", "viewer@example.com",
     ])
@@ -808,10 +761,7 @@ class TestReadingTheImage:
 
 
 class TestNoModelReadsAFloorplan:
-    """The vision endpoint, which sent a floorplan image to a hosted model, is gone: no screen called it."""
-
     def test_an_editors_analysis_request_is_not_served(self, sign_in, market, hall):
-        """The address now reads as an image id, whose route takes no POST, so it answers 405."""
         response = sign_in("editor@example.com").post(
             "/floorplans/analyze", json={"gridfs_id": hall},
         )
@@ -822,12 +772,8 @@ class TestNoModelReadsAFloorplan:
         assert "floorplans_analysis" not in app_module.app.blueprints
 
 
-# ── Auto-Place, which names its market ───────────────────────────────────────
-
-
 @pytest.fixture
 def placements(monkeypatch):
-    """The placement service's calls, faked: each places one table of the first type."""
     calls = []
 
     def placed(**geometry):
@@ -859,8 +805,6 @@ def _place(client, *, market_id=MARKET_ID):
 
 
 class TestPlacingTables:
-    """Auto-Place is an editor's work on the market it names, while the market can still change."""
-
     @pytest.mark.parametrize("email", ["owner@example.com", "editor@example.com"])
     def test_an_editor_places_tables(self, sign_in, market, placements, email):
         response = _place(sign_in(email))
@@ -871,7 +815,6 @@ class TestPlacingTables:
         assert len(placements) == 1
 
     def test_the_answer_says_when_the_grid_ran_out_of_time(self, sign_in, market, monkeypatch):
-        """On production's path, with no time to place anything, it answers so rather than blame the room."""
         monkeypatch.setitem(sys.modules, "pyckingsolver", None)
         monkeypatch.setattr(Placement, "GRID_TIME_LIMIT_S", 0.0)
 
@@ -915,7 +858,6 @@ class TestPlacingTables:
         assert placements == []
 
     def test_the_market_is_checked_before_the_geometry(self, sign_in, market, placements):
-        """A caller with no role on the market learns nothing about what the route accepts."""
         response = sign_in("outsider@example.com").post(
             "/floorplans/place-tables", json={"market_id": MARKET_ID},
         )
@@ -958,7 +900,6 @@ def _place_body(client, body):
 
 
 def _place_raw(client, text):
-    """Send a body as text, since no JSON library writes ``NaN`` or ``Infinity``, though Flask reads them."""
     return client.post("/floorplans/place-tables", data=text, content_type="application/json")
 
 
@@ -979,13 +920,6 @@ def _zone(points):
 
 
 class TestAPlacementRequestIsBounded:
-    """Auto-Place parses its body and holds it to ``floorplan_limits``' bounds before it places (T272).
-
-    It read the body field by field and handed it to the service, so a wall missing its thickness or
-    walls enclosing nothing answered "Internal server error", and any number of tables in any size of
-    room held an instance for as long as the grid took.
-    """
-
     @pytest.mark.parametrize("changes, sentence", [
         ({"counts": {"type_6ft": 501}}, TOO_MANY_TABLES),
         ({"table_types": [dict(SIX_FOOT), dict(SIX_FOOT, id="type_8ft")],
@@ -1031,7 +965,6 @@ class TestAPlacementRequestIsBounded:
     def test_a_table_type_left_out_of_the_counts_is_one_table_toward_the_bound(
         self, sign_in, market, placements,
     ):
-        """The service places one of a type the counts do not name, so the bound counts it too."""
         body = _placement_body(
             table_types=[dict(SIX_FOOT), dict(SIX_FOOT, id="type_8ft")], counts={"type_6ft": 500},
         )
@@ -1141,8 +1074,6 @@ class TestAPlacementRequestIsBounded:
         assert response.status_code == 400
         assert placements == []
 
-    # The real service from here: what it refuses reaches the organizer as its sentence.
-
     def test_walls_that_enclose_nothing_say_so(self, sign_in, market):
         walls = [
             {"start": [0, 0], "end": [10000, 0], "thickness_mm": 200},
@@ -1173,7 +1104,6 @@ class TestAPlacementRequestIsBounded:
         assert len(response.get_json()["placed_tables"]) == 1
 
     def test_the_organizers_wall_buffer_is_the_one_kept(self, sign_in, market, monkeypatch):
-        """The wizard sends the aisle values camel-cased, and the service reads them, not its defaults."""
         monkeypatch.setitem(sys.modules, "pyckingsolver", None)
         body = _placement_body(
             room_mm={"width_mm": 20000, "height_mm": 20000}, counts={"type_6ft": 3},
@@ -1193,8 +1123,6 @@ class TestAPlacementRequestIsBounded:
             assert 5000 - 1 <= table["y_mm"] - half_h and table["y_mm"] + half_h <= 15000 + 1
 
 
-# ── Fill an area: a box or a drawn shape of a layout (T257) ──────────────────
-
 AREA_SHAPE = "An area is drawn with 3 to 50 corners that do not cross."
 ONE_AREA = "An area is a box or a drawn shape, not both."
 AREA_TOO_LARGE = "An area must be at most 500 m on each side."
@@ -1205,12 +1133,10 @@ NO_ROOM_SIZE = (
 
 
 def _standing(n):
-    """A table already placed, by its four corners."""
     return [[n, 0], [n + 1800, 0], [n + 1800, 900], [n, 900]]
 
 
 def _ring(corners):
-    """A drawn shape of that many corners that do not cross: points round a circle."""
     import math
     return [
         [10000 + 5000 * math.cos(2 * math.pi * i / corners),
@@ -1230,9 +1156,6 @@ def _fill_body(**changes):
 
 
 class TestFillingAnArea:
-    """Fill an area sends the same request with an area, a box or a drawn shape, the tables
-    already placed and the way the rows run; each is held to its bound before anything is placed."""
-
     def test_a_box_the_standing_tables_and_the_direction_reach_the_placement(
         self, sign_in, market, placements,
     ):
@@ -1281,10 +1204,8 @@ class TestFillingAnArea:
     @pytest.mark.parametrize("changes, sentence", [
         ({"area_mm": None, "area_polygon_mm": [[0, 0], [5000, 0]]}, AREA_SHAPE),
         ({"area_mm": None, "area_polygon_mm": _ring(51)}, AREA_SHAPE),
-        # A bow tie: its second and fourth sides cross.
         ({"area_mm": None, "area_polygon_mm": [[0, 0], [8000, 0], [0, 6000], [8000, 6000]]},
          AREA_SHAPE),
-        # Three corners in a line enclose nothing.
         ({"area_mm": None, "area_polygon_mm": [[0, 0], [4000, 0], [8000, 0]]}, AREA_SHAPE),
         ({"area_polygon_mm": _ring(4)}, ONE_AREA),
         ({"area_mm": [0, 0, 500001, 5000]}, AREA_TOO_LARGE),
@@ -1373,8 +1294,6 @@ class TestFillingAnArea:
         assert response.get_json()["error"].startswith(f"Invalid placement request: {named}: ")
         assert placements == []
 
-    # The real service from here.
-
     @pytest.mark.parametrize("solver", ["installed", "absent"])
     def test_an_l_is_filled_inside_the_l_in_rows_with_centres_in_the_answer(
         self, sign_in, market, monkeypatch, solver,
@@ -1390,7 +1309,6 @@ class TestFillingAnArea:
         answer = response.get_json()
         assert answer["timed_out"] is False
         placed = answer["placed_tables"]
-        # Tables 1.8 m by 0.9 m, rows 2.1 m apart: two rows of six across the L, four of two down it.
         assert len(placed) == 2 * 6 + 4 * 2
         assert placed[0] == {
             "x_mm": 900.0, "y_mm": 450.0, "rotation": 0.0, "width_mm": 1800, "height_mm": 900,
@@ -1428,15 +1346,12 @@ class TestFillingAnArea:
             assert footprint.intersection(Polygon(zone)).area < 0.01
 
 
-# ── Every floorplan route needs a sign-in ────────────────────────────────────
-
 FLOORPLAN_BLUEPRINTS = {
     "floorplans", "floorplans_placement", "floorplans_templates", "floorplans_save",
 }
 
 
 def _floorplan_routes():
-    """Each (method, rule) the floorplan blueprints register, as the app serves them."""
     return sorted(
         ((method, rule) for rule in app_module.app.url_map.iter_rules()
          if rule.endpoint.partition(".")[0] in FLOORPLAN_BLUEPRINTS
@@ -1446,12 +1361,6 @@ def _floorplan_routes():
 
 
 class TestEveryFloorplanRouteNeedsASignIn:
-    """The regression guard: a floorplan route without ``@login_required`` fails here, new or old.
-
-    It asks each registered route without a session, so it also catches a decorator in the wrong
-    order, which a route's source would still show.
-    """
-
     def test_the_floorplan_blueprints_are_all_registered(self):
         registered = {endpoint.partition(".")[0] for endpoint in app_module.app.view_functions}
 
@@ -1472,7 +1381,6 @@ class TestEveryFloorplanRouteNeedsASignIn:
         )
 
     def test_the_table_types_write_asks_for_a_sign_in(self, market):
-        # Not a floorplan blueprint's: it stands in app.py beside the plan write (T257).
         response = app_module.app.test_client().put(
             f"/markets/{MARKET_ID}/table-types", json={"tableTypes": []})
 
