@@ -1,10 +1,3 @@
-"""Every verdict says who gave it, and a reviewer gives one at EDITOR (E34/F01/S01).
-
-With a team reviewing, "who decided this" had no answer: a verdict was an unconditional write that
-recorded nobody, and giving one needed ADMIN, which also moves the market's phase. A verdict now
-stores its giver and time beside the status, and an EDITOR may give one; moving the phase stays
-ADMIN.
-"""
 import os
 import sys
 from types import SimpleNamespace
@@ -25,7 +18,6 @@ from conftest import (  # noqa: E402
 )
 from datatypes import ApplicationStatus, MarketPhase, VerdictGiver  # noqa: E402
 
-#: Why the review is closed, as the spec words each case (T207).
 ALLOCATING = (
     "The review is closed while tables are allocated. To change a verdict, choose Back to review "
     "under More… on the phase rail; tables are then allocated again.")
@@ -85,7 +77,6 @@ class TestTheGiverIsStored:
             reviewing=reviewing("market-1", ALEX.email), view=a_review_view(),
             seen=seen_as_read("app-1"))
 
-        # Answers that changed send an approval back to review (the import, E32/F02/S02).
         assert ReviewState.answers_changed(
             dict(stored[0]), ReviewState.Source.IMPORT,
             {"form_data": {"changed": True}, "updated_at": "2026-10-02T00:00:00Z"},
@@ -170,22 +161,15 @@ class TestAnEditorGivesVerdicts:
 
 
 def _verdict_refusal(market):
-    """Why a reviewer is refused a verdict on ``market``, asked as the review routes ask it."""
     return MarketsApi.verdict_refusal(
         Actions.ask(Actions.GIVE_VERDICTS, "e@x.test", market, None), market)
 
 
 class TestWhenAVerdictMayChange:
-    """While Assignment still lies ahead of the market (E36/F01/S01, T207): in Assignment and on, a
-    verdict is the review's record, and a mistake is fixed with Back to review until results are
-    published, or with a seat placed or freed by hand."""
-
     OPEN = (MarketPhase.DRAFT, MarketPhase.APPLICATIONS)
 
     @pytest.mark.parametrize("phase", list(MarketPhase))
     def test_the_review_is_open_only_before_assignment(self, phase):
-        """Derived from the table: the way back from Assignment opens the review only once the
-        market is back in the stage, never in Assignment itself."""
         assert MarketsApi.review_is_open(phase) is (phase in self.OPEN)
 
     @pytest.mark.parametrize("phase", OPEN)
@@ -208,9 +192,6 @@ class TestWhenAVerdictMayChange:
     def test_a_closed_review_says_why_and_what_to_do_instead(
         self, phase, published, words, monkeypatch,
     ):
-        """Why it closed, in the words of where the market stands (T207): Back to review while
-        tables are allocated, a seat on Assignments once applicants have read their results or the
-        market went live, and the archived refusal on the record."""
         monkeypatch.setattr(Actions, "refusal", lambda *_a: None)
         from conftest import client_market
 
@@ -250,7 +231,6 @@ class TestWhenAVerdictMayChange:
     def test_the_verdicts_and_the_automatic_rejections_settle_together(
         self, phase, published, monkeypatch,
     ):
-        """One rule, not two that agree today: a rule and a reviewer judge the same applications."""
         monkeypatch.setattr(Actions, "refusal", lambda *_a: None)
         from conftest import client_market
 

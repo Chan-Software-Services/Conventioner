@@ -73,6 +73,8 @@ The rows for following the seat and set are a held day's, and the rows for the t
 - **An Admin's change on a day with no line is refused**: `admin_sets` and `admin_calculated` on following the seat with the day not held raise `OwedEventRefused`, since an Admin's amount on a day nobody holds is a line nobody sees, and the owner never writes one.
   The routes refuse such a day before the owner, 404, "That vendor holds no table that day, so nothing is owed for it." (`NO_LINE`), and answer a refused cell the same.
 - **A free needs a held day**: `freed` on a day not held is refused; `freed_with_deduction` on a day not held is Free pressed again ([freeing a table asks](#freeing-a-table-asks)), taken only from `freed(s)`.
+- **Seating a freed day again forgets its freed line**: a freed record left behind would come back as the line if the new seat went some other way than a free.
+  A seating reads only the market's records holding a freed line and those of the dates it newly seats someone on or drops someone from.
 - **Seated again, a freed day's Admin's amount is set again**, `freed(s, a)` to `set(a)`, as a waiver's `b` is: the amount belongs to the vendor's day (T335's question 1, Daniel's choice).
 - **"Use the calculated price" on a free's $0 owes the freed seat's price again**, `waived(s, b)` to `freed(s)`, and does not put `b` back: the control does what its words say, and an Admin who wants their amount back sets it (T335's question 2, Daniel's choice).
 - **An Admin's amount set on a freed line stays a freed line** owing that amount, kept with its seat, so the line still says where it came from.
@@ -171,6 +173,7 @@ An entry is a payment, or a refund: money given back, recorded once it is given 
 The app never proposes a refund (Q20), and there is no "refund due" state: paid more than owed, "Paid $15.00 more than owed", is the sign one is to be issued.
 
 **An edit or a removal keeps the entry's own history**: an edit sets the entry's fields and pushes what it read before onto its `changes`, with who and when; a removal marks it `removed_by` and `removed_at`, pushes the same, and leaves it listed, its amount struck, out of the amount paid.
+An edit's entry in [the market's history](history.md) records only the fields it changed, so whether it was a payment or a refund rides in its subject (`payment_kind`) for the history to word it.
 Either way the entry still reads "Recorded by …", with "Edited by …" or "Removed by …" under it.
 A removed entry is changed no more.
 

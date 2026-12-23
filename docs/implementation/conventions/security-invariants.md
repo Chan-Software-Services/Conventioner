@@ -72,6 +72,7 @@ Unset or empty it names no site admin, so every `/site-admin/` route refuses eve
 A route answers a failed check with `human_check_needed(key)`: one 403, `{"<key>": "Confirm you're a person, then try again.", "captcha": "required"}`, for an absent token, a refused one and a mismatched action alike.
 When Cloudflare cannot be reached (a connection or a read past 3 seconds, `SITEVERIFY_TIMEOUT_SECONDS`, a connection error, a 5xx, a body that is not JSON, or its own `internal-error`) the request is let through under the sign-in limits, and one warning names the kind of outage, never the token, the address or Cloudflare's words.
 A token longer than the 2048 characters Cloudflare issues is no Turnstile token: it is refused and never sent, so only a check that was sent can be let through ([`test_captcha.py`](../../../back-end/tests/test_captcha.py)).
+A process with no usable secret that is not a local development one refuses every token, which only an entrypoint that skipped the boot check reaches.
 A request with no token is refused everywhere, the local stack included, so a screen that forgets the token fails in E2E rather than in production.
 Cloudflare's published test secrets (`1x0000...AA` and its kin, which pass or fail every token) are refused at boot, hatch or not, by a shape in [`configured_secret`](../../../back-end/utils/configured_secret.py).
 The converse holds too: a value that turns on a feature and defends nothing is optional, read through `configured_secret` when asked for, and never a boot requirement: `TYPESAFE_API_KEY`, and the three Discord values, without which the Discord card says Discord is not set up ([the Discord connection](../modules/discord.md)), and `API_URL`, without which connected apps are off, and which when set must be an `https://` origin with no path, refused at boot otherwise ([connected apps](../modules/connected-apps.md)).
@@ -81,6 +82,7 @@ The converse holds too: a value that turns on a feature and defends nothing is o
 
 **`ALLOW_INSECURE_LOCAL_DEV` is the only escape hatch for the boot requirements** ([`back-end/utils/deployment.py`](../../../back-end/utils/deployment.py)), and it defaults to off.
 Under it a missing value boots: a random signing key for the process's lifetime, loopback origins, sessions on disk, zero hops, no Turnstile secret, no mail key, and links to `http://127.0.0.1:5173` from `onboarding@resend.dev`; each is logged as a defense turned off.
+Those loopback origins are a pattern over every port, since each worktree's dev server takes its own, and still an origin list: an attacker's page is not served from the developer's loopback.
 `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)) or a fake connected app's document ([connected apps](../modules/connected-apps.md)).
 `DISABLE_USAGE_LIMITS` is the one local switch the hatch does not gate: it opens no way into an account, only lifts the quotas and daily caps of [usage limits](../modules/usage-limits.md) for the local stack and the E2E suite, so it is refused on a deployed host and warned of at every boot, and nothing more.
 The hatch never excuses a published secret ([ADR 0010](../../adr/0010-no-secret-has-a-fallback.md)).
@@ -307,6 +309,9 @@ The decision is OWASP's Fetch Metadata check with its `Origin` fallback, in [`ut
 `configure_public_endpoint_defenses()` installs it right after CORS, as a `before_request` on the app, so a route added later is covered without doing anything.
 Production's app calls its API on a sibling host, which the browser calls `same-site`, with an origin in the list; local development and the E2E stack reach the API through Vite's `/api` proxy, which the browser calls `same-origin`.
 A 403 with these words on a deployment means the page's origin is not in `CORS_ALLOWED_ORIGINS` ([OPERATIONS.md](../../OPERATIONS.md#incidents)).
+
+**A preflight asking to reach a private network is not granted.**
+flask-cors 4 answered every such preflight `Access-Control-Allow-Private-Network: true` by default, which tells a browser a public website may send requests to this API on a private network, and nothing here asks for that.
 
 ## Each request
 

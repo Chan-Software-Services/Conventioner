@@ -1,10 +1,3 @@
-"""A search on the results (E35/F02/S01).
-
-The Assignments page finds a vendor's tables by what identifies them: the names they gave, their address,
-and their answers to the form's text and email questions - a business name, a business email, a
-handle. The page has the addresses already; the server serves the rest beside the grid, keyed by
-address, so the search reads the same applications every other surface does.
-"""
 import os
 import sys
 
@@ -84,7 +77,6 @@ def test_another_markets_applications_are_not_read(monkeypatch):
 
 
 def test_only_the_vendors_at_a_table_are_served(monkeypatch):
-    """The search finds tables; a vendor at none has nothing for it to find."""
     terms = _terms(monkeypatch, [
         {"applicant_email": "nadia@ember.test", "form_data": {EF.FULL_NAME_KEY: "Nadia"}},
         {"applicant_email": "theo@thistle.test", "form_data": {EF.FULL_NAME_KEY: "Theo"}},
@@ -104,8 +96,6 @@ def test_a_long_answer_is_a_description_not_what_identifies_them(monkeypatch):
 
 
 def test_the_vendors_the_place_dialog_offers_are_served_too(monkeypatch):
-    """The placement dialog's "Who sits here" is searched by the same terms (E38/F08/S03), and
-    offers vendors at no table that day, or at none, so they are served beside the seated."""
     import api.markets as MarketsApi
     from assignment.vendor_input import SolverVendor
     from datatypes import Application, ApplicationStatus, MarketTableRow

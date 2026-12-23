@@ -1,9 +1,3 @@
-"""The applications collection and its indexes must reach already-deployed databases.
-
-mongo-init.js only runs on a fresh data volume, so the D9 lock's per-market application count
-would otherwise be an unindexed scan in production - and the applicant identity, which is what stops
-one address from holding two applications, would not be enforced at all.
-"""
 import pytest
 
 from create_applications_collection import DuplicateApplicantsError, migrate
@@ -41,8 +35,6 @@ class FakeCollection:
         return index_name
 
     def aggregate(self, _pipeline):
-        """The one pipeline the migration runs: group by applicant identity, keep the groups that
-        hold more than one document."""
         groups = {}
         for doc in self.documents:
             key = (
@@ -118,8 +110,6 @@ def test_dry_run_writes_nothing():
 
 
 def test_existing_duplicates_are_named_rather_than_indexed_over():
-    """A unique index cannot be built over a duplicate, and which of the two documents is the
-    applicant's is the organizer's call, not this script's. So it stops, and says which they are."""
     db = FakeDatabase(
         ["markets", APPLICATIONS_COLLECTION],
         applications=[

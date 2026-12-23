@@ -1,10 +1,3 @@
-"""The human check on the server (``utils.captcha``): Cloudflare Turnstile's siteverify, driven as a
-route drives it, with Cloudflare stood in for by a fake ``requests.post``.
-
-Every test but those of a module marked ``real_human_check`` runs with the ``human_check`` stand-in
-from ``conftest.py``; this module is marked, so it meets the real function.
-"""
-
 import logging
 import os
 import sys
@@ -34,7 +27,6 @@ TOKEN = "fixture-turnstile-token-value"
 CALLER = "203.0.113.9"
 ADDRESS = "stranger.vendor@example.com"
 
-#: Cloudflare's published test secrets: always passes, always fails, always "token already spent".
 CLOUDFLARE_TEST_SECRETS = (
     "1x0000000000000000000000000000000AA",
     "2x0000000000000000000000000000000AA",
@@ -44,11 +36,6 @@ CLOUDFLARE_TEST_SECRETS = (
 
 @pytest.fixture(autouse=True)
 def no_secret(monkeypatch):
-    """A process holding no Turnstile secret and no bypass, unless the test says otherwise.
-
-    The environment, because that is what the module reads, on every call: a real key in a
-    developer's shell cannot decide what this file tests.
-    """
     monkeypatch.delenv(TURNSTILE_SECRET_KEY_VAR, raising=False)
     monkeypatch.delenv("RECAPTCHA_SECRET_KEY", raising=False)
     monkeypatch.delenv("DISABLE_CAPTCHA", raising=False)
@@ -56,13 +43,11 @@ def no_secret(monkeypatch):
 
 @pytest.fixture
 def local_dev(monkeypatch):
-    """A process that has said, explicitly, that it is a local development one."""
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
 
 
 @pytest.fixture
 def deployed(monkeypatch):
-    """Anything that has not said so, which is every deployment, and the default."""
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR, raising=False)
 
 
@@ -80,8 +65,6 @@ class FakeAnswer:
 
 @pytest.fixture
 def cloudflare(monkeypatch, deployed):
-    """Cloudflare's siteverify, answering what the test sets, and every post it was sent."""
-
     class Cloudflare:
         def __init__(self):
             self.posts = []
@@ -102,7 +85,6 @@ def cloudflare(monkeypatch, deployed):
 
 @pytest.fixture
 def a_request():
-    """A request the caller sent, with its address as ProxyFix settled it."""
     app = Flask(__name__)
     with app.test_request_context("/register", environ_base={"REMOTE_ADDR": CALLER}):
         yield
@@ -160,7 +142,6 @@ class TestTheCheckAsksCloudflare:
         assert cloudflare.posts == []
 
     def test_a_token_longer_than_cloudflares_maximum_is_refused_without_asking(self, cloudflare):
-        # Only a token Cloudflare could have issued is sent, even while it cannot be reached.
         cloudflare.raises = requests.ConnectionError("connection reset")
 
         assert captcha_passes("t" * 2049, "sign-up") is False
@@ -179,9 +160,6 @@ class TestTheCheckAsksCloudflare:
 
 
 class TestAnUnreachableCheckLetsTheRequestThrough:
-    """When the server cannot reach Cloudflare, the request goes on under the sign-in limits, and
-    one warning names the kind of outage, never the token, the caller or Cloudflare's words."""
-
     @pytest.mark.parametrize("failure, kind", [
         (requests.Timeout("timed out reaching for " + TOKEN), "Timeout"),
         (requests.ConnectTimeout("connect timed out for " + ADDRESS), "ConnectTimeout"),
@@ -279,9 +257,6 @@ class TestARefusalIsLoggedWithoutTheCaller:
 
 
 class TestTheLocalStack:
-    """The local stack signs up with the front end's placeholder token, and a screen that forgets
-    the token fails there as it would in production."""
-
     @pytest.mark.parametrize("switch", ["true", "1"])
     def test_disable_captcha_passes_any_token(self, monkeypatch, local_dev, switch):
         monkeypatch.setenv("DISABLE_CAPTCHA", switch)
@@ -305,7 +280,6 @@ class TestTheLocalStack:
     def test_disable_captcha_is_ignored_by_anything_that_is_not_local_dev(
         self, monkeypatch, cloudflare,
     ):
-        """A deployment that inherited DISABLE_CAPTCHA from a copied .env has no live bypass on it."""
         monkeypatch.setenv("DISABLE_CAPTCHA", "true")
         cloudflare.answer = FakeAnswer(body={"success": False, "error-codes": []})
 
@@ -313,7 +287,6 @@ class TestTheLocalStack:
         assert len(cloudflare.posts) == 1
 
     def test_a_deployment_with_no_secret_refuses(self, monkeypatch, deployed):
-        """Belt and braces for an entrypoint that skipped the boot check."""
         monkeypatch.setenv("DISABLE_CAPTCHA", "true")
         monkeypatch.setattr(captcha.requests, "post", _never_posted)
 
@@ -360,9 +333,6 @@ class TestTheBootCheck:
 
 
 class TestATestSecretIsNotASecret:
-    """Cloudflare publishes secrets that pass, or fail, every token. A deployment holding one checks
-    nothing, so each is refused at boot, hatch or not, and no token is ever sent against one."""
-
     @pytest.mark.parametrize("secret", CLOUDFLARE_TEST_SECRETS)
     def test_boot_refuses_it(self, monkeypatch, deployed, secret):
         monkeypatch.setenv(TURNSTILE_SECRET_KEY_VAR, secret)

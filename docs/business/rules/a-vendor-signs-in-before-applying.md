@@ -78,6 +78,8 @@ Telling the person who just read the code whether they have applied leaks nothin
   The save is open only while the market is in `applications` and taking applications ([an applicant never reads a verdict early](an-applicant-never-reads-a-verdict-early.md)).
   Their first save, and each edit that changes an answer, is recorded in [the market's history](../../implementation/data/history.md) with their address as the actor.
 - A market's outstanding codes and remembered sign-ins are deleted with it ([market deletion](../../implementation/modules/market-deletion.md)).
+- [`test_applicant_auth.py`](../../../back-end/tests/test_applicant_auth.py) compares an applicant's answer and a stranger's byte for byte, to a code request and to a wrong code, and every way a code cannot pass, since an account oracle lives in the difference between two answers, not in a status code.
+  Its stand-in for the challenges collection holds a lock on each write, as MongoDB applies one write to one document atomically, so a test that races two requests never races them inside a write.
 
 ## Sign-in is bounded
 

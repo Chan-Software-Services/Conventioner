@@ -1,17 +1,3 @@
-"""A vendor's save from a page drawn from an older form is refused (T507).
-
-The vendor's page reads, with the form, the form's version as the page draws it: its own questions
-and what the essential questions offer. Every save carries that version, and a save whose version
-is not the form's version now is answered 409 ``form_changed`` before any answer is judged or
-anything written, so no answer lands against a form the vendor never saw, and a reload brings them
-the form as it now asks.
-
-The world's market already holds applications, so the form lock refuses its form route: each test
-changes the stored market document in place (``world.markets.doc``), as a trip back to draft would
-leave it; the form's write and its lock are their own tests'.
-
-Driven through the routes, as the vendor's page reaches them.
-"""
 import copy
 
 import pytest
@@ -33,17 +19,14 @@ WEBSITE = {"key": "website", "label": "Website", "type": "text", "required": Fal
 
 
 def _read_version():
-    """The form version the vendor's page reads with the form."""
     return applicant_form_version_now(SLUG)
 
 
 def _save(world, form_version, **answers):
-    """``VENDOR`` saves, as their page sends it, carrying ``form_version``."""
     return _send(world, {"formVersion": form_version}, answers)
 
 
 def _save_from_an_old_tab(world, **answers):
-    """``VENDOR`` saves from a tab opened before the form version existed, which names none."""
     return _send(world, {}, answers)
 
 
@@ -64,7 +47,6 @@ def _form(world):
 
 
 def _a_question_added_and_one_taken_away(world):
-    """The organizer, back in draft, took the student question away and asked a website."""
     _form(world)["fields"] = [BUSINESS, WEBSITE]
     world.markets.doc["formRevision"] = world.markets.doc.get("formRevision", 0) + 1
 
@@ -78,7 +60,6 @@ def _refused(response):
 
 
 def _approved(world):
-    """``VENDOR`` applied from the form as it is and an Admin approved them."""
     assert _save(world, _read_version(), student="No").status_code == 200
     [doc] = _theirs(world)
     response = _client(ADMIN).put(
@@ -190,8 +171,6 @@ class TestWhatTheVendorCannotSee:
     def test_a_form_saved_unchanged_and_a_layout_saved_leave_the_version_and_a_save_is_taken(
             self, world):
         version = _read_version()
-        # A form save that changed nothing counts the form's revision; a layout save past draft
-        # counts the plan's and moves its tables, which no question offers.
         world.markets.doc["formRevision"] = world.markets.doc.get("formRevision", 0) + 1
         world.markets.doc["planRevision"] = world.markets.doc.get("planRevision", 0) + 1
         floorplan = world.markets.doc["setupObject"]["floorplans"][1]
@@ -204,8 +183,6 @@ class TestWhatTheVendorCannotSee:
 
     def test_the_first_application_freezing_the_offering_leaves_the_version_and_a_save_is_taken(
             self, world):
-        # Every page opened before a market's first application saves after it: were the freeze
-        # to move the version, each of them would be told the form changed.
         version = _read_version()
         assert _form(world).get("essentialOptions") is None
         world.vendor = "first@vendor.test"
@@ -231,8 +208,6 @@ def _version(doc):
 
 
 class TestWhatTheVersionCovers:
-    """One part the vendor sees at a time, through the function the save calls, built on the read's helpers."""
-
     @pytest.fixture
     def doc(self, world):
         return copy.deepcopy(world.markets.doc)

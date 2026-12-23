@@ -1,9 +1,3 @@
-"""An archived market's read-only screens give the archived reason (E30/F01/S02).
-
-The walk found an archived market's form saying it "can only be edited while the market is in
-draft phase", and its assignment rules sending the organizer to change a placement - neither of
-which an archived market can do. Archived is the reason, so it is the one given.
-"""
 import pytest
 
 import api.markets as MarketsApi

@@ -1,9 +1,3 @@
-"""An archived market is the record of what happened, so nothing in it can change (bug 30).
-
-E26/F06/S01. On the usage run an archived market still saved a plan date (`PUT /plan` answered
-200), and "Free this seat" removed a vendor from a market that had already run. Neither the plan
-write nor the placement writes asked the phase; only the solver run did.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -62,7 +56,6 @@ def test_every_write_is_refused_and_nothing_is_written(archived, write):
 
 
 def test_the_refusal_is_a_forbidden_error_so_every_route_answers_403():
-    """The error handler answers a ``ForbiddenError`` 403 with its own words, on every route."""
     assert issubclass(MarketsApi.MarketArchivedError, ForbiddenError)
     assert MarketsApi.MarketArchivedError.status == 403
 
@@ -76,7 +69,6 @@ def test_only_an_archived_market_is_refused_for_being_archived(phase):
 
 @pytest.fixture
 def client(monkeypatch, archived):
-    """The archived market's owner, signed in."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -94,8 +86,6 @@ def client(monkeypatch, archived):
 
 
 class TestTheRoutesThatLoadTheirOwnMarket:
-    """Some write routes load the market themselves rather than through the write loader."""
-
     @pytest.mark.parametrize("method,path,body", [
         ("put", "/markets/market-123/applications/app-1/review", {"status": "reviewer_rejected"}),
         ("post", "/markets/market-123/publish-results", {}),
@@ -112,9 +102,6 @@ class TestTheRoutesThatLoadTheirOwnMarket:
         assert archived.last_update is None
 
 
-#: One write of each row of the table, by its route (E39/F01/S03, from T101's review): an archived
-#: market refuses each row outside ``ARCHIVED_STILL_TAKES`` in the archived rule's words, and no row
-#: inside it, so the set the screens are served from says what the routes do.
 ROW_WRITES = {
     "read": ("get", "/markets/market-123", None),
     "read-history": ("get", "/markets/market-123/history", None),
@@ -128,7 +115,6 @@ ROW_WRITES = {
     "change-verdicts": ("put", "/markets/market-123/applications/app-1/review",
                         {"status": "reviewer_approved"}),
     "choose-reviewers": ("put", "/markets/market-123/reviewers", {"reviewers": []}),
-    # A chosen reviewer takes this row through the giving row's write: a verdict.
     "review-when-chosen": ("put", "/markets/market-123/applications/app-1/review",
                            {"status": "reviewer_rejected"}),
     "move-phase": ("post", "/markets/market-123/transition", {"toPhase": "draft"}),
@@ -162,8 +148,6 @@ ROW_WRITES = {
     "publish-map": ("put", "/markets/market-123/public-map", {"enabled": False}),
 }
 
-#: A row's other writes, met the same way: resetting one row, or the whole table, is the table's row
-#: as setting one is (E39/F01/S04), and so is copying the organization's default again (E39/F02/S01).
 MORE_ROW_WRITES = [
     ("change-the-table", ("delete", "/markets/market-123/permissions/check-in", None)),
     ("change-the-table", ("delete", "/markets/market-123/permissions", None)),
@@ -171,7 +155,6 @@ MORE_ROW_WRITES = [
 ]
 
 
-#: The Discord card's writes, every one of the row's (E46/F01/S02): ``ROW_WRITES`` sends one.
 DISCORD_WRITES = [
     ("post", "/markets/market-123/discord/authorization", None),
     ("post", "/markets/market-123/discord/connection", {"code": "c", "state": "s"}),
@@ -201,10 +184,8 @@ class TestEveryRowOfTheTable:
     def test_an_archived_market_refuses_exactly_the_rows_it_does_not_still_take(
         self, client, monkeypatch, action_id, write,
     ):
-        # Deleting would reach the market's other collections; only the refusal matters here.
         monkeypatch.setattr(MarketsApi.MarketDeletion, "delete_market_and_records",
                             lambda *_a, **_k: SimpleNamespace(deleted_count=1))
-        # The roles rows' write is an invitation, whose email goes nowhere here.
         monkeypatch.setattr(Email, "send_mail", lambda *_a: True)
         method, path, body = write
 
@@ -214,7 +195,6 @@ class TestEveryRowOfTheTable:
         if Actions.ACTIONS[action_id] in MarketsApi.ARCHIVED_STILL_TAKES:
             assert answer != MarketsApi.ARCHIVED_REFUSAL
         elif action_id == Actions.MOVE_PHASE.id:
-            # No move leaves archived, so the transition table refuses it before the rule would.
             assert response.status_code == 400
             assert not [move for move in VALID_TRANSITIONS if move[0] == MarketPhase.ARCHIVED.value]
         else:
