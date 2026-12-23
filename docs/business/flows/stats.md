@@ -114,6 +114,7 @@ Covered by:
 2. Each cell reads "28/30", the section's tables used that day of its tables, a table with anyone at it used, half held included, so the cells add up to the strip's table-days used, and their tables left to the Assignments grid's "Empty" count.
    The server counts it from the same stored rows as the strip's table-days used, the Assignments page's tables grid's ([placements](../../implementation/modules/placements.md#what-a-read-shows)), and sections and dates stand in the plan's order.
 3. A cell is shaded by how full it is, in five steps: empty, the card's white with its edge drawn; up to a third; up to two thirds; past that but short of full; and full, each a step darker green ([the design language](../../design-system.md#the-contrast-contract)).
+   A step is compared in whole numbers, so 10 of 30 is a third exactly and never a float's hair past it.
    The shade is never the only carrier: the figures are hidden from a screen reader, which hears each cell as "28 of 30 used, more than two thirds full".
 4. A table wider than its card, more days than a phone holds, scrolls sideways in its own box with the section names held at the left, the one sideways scroll on the page; the page itself stays inside the window.
 

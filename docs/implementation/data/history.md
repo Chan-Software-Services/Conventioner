@@ -454,6 +454,25 @@ The failure is logged by the error's type, the kind and the market's id only, ne
 **Recording who** attaches an organizer's identity to a market that may be exported, shared or handed to a successor organizer.
 That was weighed and accepted for the placements when the trail was decided, and widened to every change on Daniel's word (Q23).
 
+## How the readers word an entry
+
+Each area of the history has a file of its own under [`historyReaders/`](../../../front-end/src/utils/historyReaders/), and [`historyReaders/index.ts`](../../../front-end/src/utils/historyReaders/index.ts) merges their tables, refusing a key two areas both define, so a split cannot silently change which words an entry gets.
+Only `index.ts`, and its test after loading it, imports the areas: each area imports `shared.ts`, which reads the merged tables, so an area imported before `index.ts` would be merged before it had loaded, and `shared.ts` reads those tables only inside its functions, never as it loads.
+An entry's readers are asked in `readerKeys`' order: `assign/<kind>` for a placement kind, then `*/<kind>`, a kind worded alike under any action, then `<action>/<kind>`, then `<action>/*`.
+The first reader with words words the sentence and the first with rows gives the rows, and an entry with neither reads as a plain sentence and a plain before and after.
+A phase is named by the market's path, and a screen that gives no path words it as a Google Form market's, as `intakeModeOf` reads a market with none ([ADR 0006](../../adr/0006-intake-mode-fails-closed.md)).
+
+- A vendor is a part of their own in a sentence, so the screen draws their address beside their name, which tells two vendors of one name apart, and as a link to their drawer; the vendor is named last where a possessive would follow, since the address drawn after the name cannot carry one.
+- A follow-up's owner reads "Follow-up owner", the one spelling the screens use.
+- A value longer than `LONGEST_VALUE` is cut with "…", since a whole plan is a page of JSON.
+- A table type's size and an aisle's width are joined by non-breaking spaces, so a size never breaks across lines, where "915 ×" over "760 mm" would read as two values.
+- The further table-share addresses are read out of the vendor's words, so they never change alone, and a row that reads the same before and after is left out.
+- A floorplan save records `layout_digest`, which differs whenever a table, a wall, a zone, a type, the scale or the image does and is never shown: it says the layout moved, which no count does.
+- A section left or joined is renumbered to close the gap or to follow on, which the tables added and removed already say, so a renumbering is said on its own only when a save added and removed none.
+- `in no section` is the key `layout.describe_change` counts the tables of no section under (`IN_NO_SECTION`).
+- The pricing fields a change set are listed in the Pricing card's order (`PRICING_FIELDS`), which is not the order `pricing_fields` in [`back-end/pricing.py`](../../../back-end/pricing.py) stores them in.
+- A change of currency writes each side's prices in its own currency.
+
 ## Reading it
 
 **Every reader asks the row "Read the market's history"** (`read-history`, Viewer by default, [the market's actions](../modules/market-actions.md)): by default, anyone who may read the market may read who changed it.

@@ -16,7 +16,6 @@ import {
   type HistoryReaders,
 } from './shared';
 
-/** A floorplan template's aisle settings, in the order its layout reads them. */
 const AISLES: Array<[string, string]> = [
   ['wallBufferMm', 'wall buffer'],
   ['tableSpacingMm', 'table spacing'],
@@ -172,14 +171,11 @@ export const readers: HistoryReaders = {
   },
 };
 
-/** The stored values that are lists or objects, in words rather than JSON: a floorplan template's
- * table types, each its name and size, and its aisles. */
 export const wordedValues: HistoryArea['wordedValues'] = {
   table_types: (value) =>
     Array.isArray(value) && value.length
       ? value
           .map(asDetail)
-          // A size never breaks across lines: "915 ×" over "760 mm" reads as two values.
           .map((type) => `${str(type.name)} ${str(type.widthMm)} × ${str(type.heightMm)} mm`)
           .join(', ')
       : 'none',

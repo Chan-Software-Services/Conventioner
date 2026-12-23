@@ -1,11 +1,3 @@
-/**
- * The Lifecycle group's words: the phase, taking applications, and the results.
- *
- * Reads:
- * - `move-phase/`
- * - `stop-applications/`
- * - `publish-results/`
- */
 import { pathPhaseLabel } from '@/utils/marketGuide';
 import { plural } from '@/utils/utils';
 import { sentence, str, type HistoryReaders } from './shared';

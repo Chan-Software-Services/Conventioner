@@ -1,21 +1,3 @@
-/**
- * The Payments group's words (E44/F01): a vendor's payments, refunds and what they owe, what they
- * owed taken back when the assignment seats them again, and an amount an Admin set dropped with a
- * day a run left them without a table on (T335).
- *
- * Reads:
- * - `record-payment/`
- * - `record-payment/*`, the rows of any kind
- * - `adjust-paid/refund_recorded`
- * - `adjust-paid/payment_edited`
- * - `adjust-paid/payment_removed`
- * - `adjust-paid/*`, the rows of any kind
- * - `change-owed/owed_set`
- * - `change-owed/owed_calculated`
- * - `change-owed/*`, the rows of any kind
- * - `assign/owed_taken_back`, its sentence and its rows
- * - `assign/owed_dropped`, its sentence and its rows
- */
 import type { MarketHistoryEntry } from '@/utils/marketHistory';
 import { formatPrice } from '@/utils/pricing';
 import { getShortDate } from '@/utils/utils';
@@ -29,14 +11,12 @@ import {
   type HistoryReaders,
 } from './shared';
 
-/** An amount of a payment entry, in the currency its subject names: "$35.00", or "-$15.00" for a refund. */
 function entryMoney(entry: MarketHistoryEntry, cents: unknown): string {
   const amount = Number(cents);
   const money = formatPrice(Math.abs(amount), str(entry.subject.currency) || 'CAD');
   return amount < 0 ? `-${money}` : money;
 }
 
-/** A payment entry's fields, as the Payment tab names them (E44/F01). */
 const PAYMENT_FIELDS: Record<string, string> = {
   cents: 'Amount',
   owed_cents: 'Amount owed',
@@ -45,7 +25,6 @@ const PAYMENT_FIELDS: Record<string, string> = {
   note: 'Note',
 };
 
-/** A payment entry's field as the Payment tab writes it: money, a method, a day, or a note. */
 function paymentValue(entry: MarketHistoryEntry, key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'none';
   if (key === 'cents' || key === 'owed_cents') return entryMoney(entry, value);
@@ -54,13 +33,10 @@ function paymentValue(entry: MarketHistoryEntry, key: string, value: unknown): s
   return valueText(value);
 }
 
-/** Whether an entry is about a refund: its subject says, since an edit records only the fields
- * it changed, and a refund's note changed alone carries no amount. */
 function isRefund(entry: MarketHistoryEntry): boolean {
   return entry.subject.payment_kind === 'refund';
 }
 
-/** A payment entry's rows: each field the Payment tab names that it set, and the day it is for. */
 function paymentChanges(entry: MarketHistoryEntry): EntryChanges {
   const detail = asDetail(entry.detail);
   const before = asDetail(detail.before);
@@ -76,7 +52,6 @@ function paymentChanges(entry: MarketHistoryEntry): EntryChanges {
   };
 }
 
-// A vendor's payments (E44/F01): the vendor last where a possessive would follow them.
 export const readers: HistoryReaders = {
   'record-payment/': {
     parts(entry, context) {
@@ -157,13 +132,10 @@ export const readers: HistoryReaders = {
   'assign/owed_dropped': {
     parts(entry, context) {
       const { actor, text, vendor, before, onDay } = sentence(entry, context);
-      // An amount stored without who set it says so by leaving them out.
       const setBy = str(entry.subject.set_by);
       const dropped =
         `, so the ${entryMoney(entry, before.owed_cents)}${setBy ? ` ${setBy}` : ''} ` +
         'set for that day was dropped';
-      // The day was found holding no table: by the migration, which no one asked, or by a
-      // seating that met an amount no line had shown (`held_no_table`), which no one dropped.
       if (entry.subject.by_migration || entry.subject.held_no_table) {
         return [vendor, text(` held no table${onDay(entry.subject.date)}${dropped}`)];
       }

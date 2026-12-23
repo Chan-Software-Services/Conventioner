@@ -160,6 +160,12 @@ The code holds no comment saying so, so each rule that its keys, lists and valid
   Availability is its own answer, so the two must agree, every available date needing tiers and no other date carrying any; disagreement is refused, not reconciled, since either reconciliation invents an answer, dropping a date the applicant ticked or adding one they did not.
 - **A hard filter's answer is an accepted subset, a preference's a total ranking** (`_validate_accepted_subset`, `_validate_ranking`): accepting a subset is a complete answer, and what the applicant leaves out, they refuse; membership is exact over an explicit list of offered names, which the solver's old substring test over an answer string was not.
   An accepted subset, and each date's tiers, are stored in the plan's order, so every consumer reads one canonical ordering, and the per-date copies are fresh lists, since one shared list is one edit from changing every day at once.
+- **What an application answered is rendered once** (`applicationAnswerRows`), for the applicant's dashboard and the organizer's review card, which order the rows differently, so ordering stays with each caller: two copies drifted within one change, a table choice reading back as `half` and a ranking losing its numbering.
+  A blank answer is dropped, an answer whose question the form no longer names is shown under its key, and no number of dates on an application with available dates reads "No personal limit", an answer a reviewer needs rather than a blank.
+  The table-share row reads the applicant's own words where they were kept, the address read out of them being no second answer.
+  A ranking is listed numbered and a date's tiers unnumbered, a checkbox answer reads "Yes" or "No", `false` included since it is an answer, and a list's items are joined with a middot, not a comma, since a formatted date carries two commas of its own.
+  A date shows in the product's one date format with nothing added to it (`formattedEssentialDate`): a second year was once appended to it.
+  `askedEssentialAnswers`, what an organizer marks a highlight from, is built from the order the review card renders, so the two lists are the same list.
 
 ## The generated schema
 
