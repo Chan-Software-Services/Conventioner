@@ -1,20 +1,3 @@
-"""Tier preference is answered per date, because tier sets the price.
-
-E01/F05, decided by wayfinder ticket 02.
-
-A real form asks tiers per day - for each day, every table tier the applicant would take - and
-promises, in writing, the best of the chosen tiers that is free *on that day*. The contract stored
-one flat set for the whole application, so the cheap fix would have been to union the days together.
-
-The union was rejected because ``accepts_tier`` is a HARD filter and a tier sets what the vendor
-pays. Under a union, someone who offered Gold on Monday and Bronze on Friday can be placed at Gold
-on Friday and charged for it, or at Bronze on Monday when Monday was the day they wanted. That is
-the behaviour these tests pin.
-
-Availability stays its own answer: "who could come on Tuesday" is a planning question that survives
-a market having no tiers at all, which ``asked_essential_keys`` already treats as legitimate.
-Validation refuses a ticked date with no tiers, so the two can never disagree.
-"""
 import os
 import sys
 
@@ -73,8 +56,6 @@ class TestTheStoredShape:
 
 
 class TestAvailabilityAndTierMustAgree:
-    """Two answers, one truth. Neither may contradict the other."""
-
     def test_an_available_date_with_no_tiers_is_refused(self):
         error, _ = EF.validated_essential_answers(
             _answers({MON: ["Gold"], TUE: [], FRI: ["Bronze"]}), _options(),
@@ -101,8 +82,6 @@ class TestAvailabilityAndTierMustAgree:
 
 
 class TestAMarketWithNoTiers:
-    """The tier question is not asked, so it must not become a way to refuse an application."""
-
     def test_no_tiers_offered_means_no_tier_answer_required(self):
         options = _options(tiers=[])
         answers = _answers({}, dates=[MON])
@@ -118,8 +97,6 @@ class TestAMarketWithNoTiers:
 
 
 class TestTheSolverFiltersPerDate:
-    """The behaviour the whole change exists for: nobody is priced into a tier they refused."""
-
     def _vendor(self, tier_preference, dates=(MON, FRI)):
         from assignment.vendor_input import _solver_vendor
         from datatypes import Application, ApplicationStatus
@@ -142,7 +119,6 @@ class TestTheSolverFiltersPerDate:
         return vendor
 
     def test_a_tier_offered_on_one_day_is_not_accepted_on_another(self):
-        """Gold on Monday, Bronze on Friday: Gold on FRIDAY must be refused."""
         vendor = self._vendor({MON: ["Gold"], FRI: ["Bronze"]})
 
         assert vendor.accepts_tier_on(MON, "Gold")

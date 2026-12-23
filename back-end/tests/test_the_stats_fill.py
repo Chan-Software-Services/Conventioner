@@ -1,11 +1,3 @@
-"""The Stats tab's How full: each section's tables used on each market day, of its tables (T201).
-
-Counted from the stored assignment's rows as the Assignments page counts them
-(``counted_assignment``), one row per table and date, a table with anyone at it used, half held
-included, as the "table-days free" figure counts it, so the grid's cells add up to the headlines'
-table-days used, and its empty cells to the table-days free. ``None`` until an assignment is
-stored, as the placements headlines are.
-"""
 import copy
 
 from test_the_stats_headlines import (
@@ -25,7 +17,6 @@ def stats():
 
 
 def cells(fill):
-    """Each section's row as (section, tier, [(date, used, tables), ...])."""
     return [
         (row["section"], row["tier"],
          [(cell["date"], cell["used"], cell["tables"]) for cell in row["cells"]])
@@ -42,8 +33,6 @@ class TestHowFull:
     def test_each_section_on_each_day_counts_its_tables_used_of_its_tables(
             self, applied, market_records):
         applied(_live())
-        # Ana holds North Wing 1 both days, Ben Landing 1 on Saturday, Cy the left half of North
-        # Wing 2 on Sunday.
         _seat_and_pay()
 
         fill = stats()["fill"]
@@ -85,7 +74,6 @@ class TestHowFull:
         figures = stats()
         placements = figures["headlines"]["placements"]
 
-        # Fay on Saturday's and Gus on Sunday's Landing 2.
         assert cells(figures["fill"])[1] == ("Landing", "Silver", [(SAT, 2, 2), (SUN, 1, 2)])
         every = [cell for row in figures["fill"]["sections"] for cell in row["cells"]]
         assert sum(cell["used"] for cell in every) == placements["tableDaysUsed"] == 6

@@ -1,14 +1,3 @@
-"""``/register``, ``/resend-verification`` and ``/verify-email`` answer as they always have
-(ADR 0028).
-
-The verification link is one record of ``account_secrets`` now, kept as its hash; what an organizer
-reads of each route is unchanged, status and words, but for two answers to cases the record made
-new: a resend while another request's link is being mailed mails none and answers as sent, since
-one link is on its way, and a link used meanwhile is answered as one that is not there. The bounds
-are held in ``test_the_organizer_sign_in_is_bounded.py``; a refused mail, in
-``test_a_failed_mail_leaves_no_wait_armed.py``; a taken address, in
-``test_one_account_per_address.py``.
-"""
 import copy
 from datetime import timedelta
 

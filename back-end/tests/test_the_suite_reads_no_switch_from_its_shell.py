@@ -1,13 +1,3 @@
-"""No test's result depends on the test switches of the shell that runs the suite.
-
-A shell that exported a stack's switches (to bring the primary checkout's stack up, say) may hold
-``DISABLE_CAPTCHA``, ``DISABLE_EMAIL`` or ``DISCORD_FAKE``. The suite turns the escape hatch on for
-every run, which honours each, so an exported ``DISCORD_FAKE=true`` handed Discord's credentials and
-requests to the fake, and most Discord connection tests failed there while passing in CI, whose
-``backend`` job sets none.
-``conftest.py`` therefore clears each switch before any test runs, and a test that needs one sets it
-itself. This is what keeps that true.
-"""
 import json
 import os
 import subprocess
@@ -17,10 +7,8 @@ from utils.deployment import INSECURE_LOCAL_DEV_VAR, LOCAL_SWITCHES
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 
-#: The switches the hatch honours: every local switch but the hatch itself.
 TEST_SWITCHES = tuple(name for name in LOCAL_SWITCHES if name != INSECURE_LOCAL_DEV_VAR)
 
-#: Run in a process of its own, as pytest starts: load conftest, then read what a test would.
 _PROBE = f"""
 import json, os, sys
 sys.path.insert(0, {TESTS_DIR!r})
@@ -31,7 +19,6 @@ print(json.dumps({{name: switch_on(name) for name in {list(LOCAL_SWITCHES)!r}}})
 
 
 def _switches_a_test_sees(environment):
-    """What each local switch reads as to a test, when the suite is run with ``environment``."""
     done = subprocess.run(
         [sys.executable, "-c", _PROBE],
         env=environment,
@@ -62,5 +49,4 @@ def test_a_shell_that_exported_none_sees_none():
 
 
 def test_the_hatch_stays_on_for_the_tests_that_set_a_switch():
-    """A test that sets a switch with ``monkeypatch.setenv`` still finds it honoured."""
     assert _switches_a_test_sees(_shell(**{name: "true" for name in TEST_SWITCHES}))[INSECURE_LOCAL_DEV_VAR]

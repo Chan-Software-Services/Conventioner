@@ -1,15 +1,3 @@
-"""The shared markets fakes write as MongoDB does: ``FakeMarketsCollection`` and
-``FakeSlugMarketsCollection`` apply the filter an ``update_one`` is given and the update it
-carries, and answer the server's matched and modified counts.
-
-A market write that holds what it read (the phase move's stored phase, Publish results' phase) is
-refused by the server when the stored market no longer holds it. A fake that answered every write
-``matched_count=1`` and left its document alone let a test of such a write pass whether or not the
-write would have landed, and let a test read a stored market no write had changed. The filter is
-read by ``mongo_matches`` and the update applied by ``mongo_update``, both checked against the
-server by ``tests/mongo_cases.py``'s tables; the update table runs through both markets fakes
-here too, every case but the upserts, which no market write makes.
-"""
 import copy
 
 import pytest
@@ -29,7 +17,6 @@ REFUSED = [case for case in MARKET_UPDATES if case.fake_refuses is not None]
 
 
 def _fakes(doc):
-    """Each shared markets fake holding ``doc``, the slug fake beside a market of another id."""
     return [
         FakeMarketsCollection(doc),
         FakeSlugMarketsCollection([stored_market(id="other-market", name="Other"), doc]),
@@ -37,7 +24,6 @@ def _fakes(doc):
 
 
 def _stored(fake) -> dict:
-    """The market ``market-123`` as the fake stores it."""
     if isinstance(fake, FakeMarketsCollection):
         return fake.doc
     return next(doc for doc in fake.docs if doc["id"] == "market-123")
@@ -47,7 +33,6 @@ FAKE_IDS = ["FakeMarketsCollection", "FakeSlugMarketsCollection"]
 
 
 def _holding(make, document):
-    """The fake ``make`` names, holding ``document`` (``None`` for nothing stored) alone."""
     document = copy.deepcopy(document)
     if make == 0:
         return FakeMarketsCollection(document)
@@ -85,8 +70,6 @@ def test_an_update_case_it_does_not_model_is_refused_and_stores_nothing(case, ma
 @pytest.mark.parametrize("make", [0, 1], ids=FAKE_IDS)
 @pytest.mark.parametrize("case", ANSWERED, ids=[case.name for case in ANSWERED])
 def test_an_update_case_through_find_one_and_update_answers_as_the_server(case, make):
-    """``market_write.write_market`` writes by ``find_one_and_update``; the table runs through it
-    as through ``update_one``: the document after it, or None when nothing matched."""
     fake = _holding(make, case.document)
 
     after = fake.find_one_and_update(case.the_filter, case.update, return_document=True)
@@ -139,9 +122,6 @@ class TestFindOneAndUpdate:
 
 
 class TestThePhaseMove:
-    """The reproduction: the phase move holds the stored phase it read, so a move judged on a
-    draft that another request already opened is refused, as the server refuses it."""
-
     def test_a_move_over_a_market_that_moved_on_is_refused(self, monkeypatch):
         as_read = stored_market(MarketPhase.DRAFT)
         fake = FakeMarketsCollection(stored_market(MarketPhase.APPLICATIONS))

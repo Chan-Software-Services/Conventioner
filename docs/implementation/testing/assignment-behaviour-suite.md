@@ -46,6 +46,7 @@ Together they keep what a real market's result is judged by, the five criteria o
   Each market is run from an empty allocation, then again with every 4th row of the first result pinned; every 5th market adds a pin for an applicant outside the run on a table the first result left empty, and every 7th a pin past the first section's count, which the solver orphans.
   It draws only from lists, never a set, and reads no clock, so a seed builds the same market on every machine and under every `PYTHONHASHSEED`; it runs in under two seconds.
   The check is pure, so its hand-built cases are how each rule is broken: no real market breaks one since the double-seat fix, and every rule still needs a case that does.
+  For the same reason `test_the_placement_endpoint.py` replaces `MarketAssignment.assign` with one that seats two vendors at one table, to show a refused run stores nothing.
 - `test_table_share_notice.py` pins the review screen's side of table sharing; `test_the_result_knows_what_it_was_made_from.py` the fingerprints ([made from](../modules/made-from.md)); `test_essential_fields.py` the contract ([essential fields](../modules/essential-fields.md)).
 
 ## Sharp edges

@@ -64,6 +64,7 @@ A requirement with nothing behind it teaches operators to work around the check.
 The sign-in limits count each caller by the same address (`sign_in_limits.caller()`, [a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)), so a wrong hop count would put every applicant, and every organizer, behind one caller's limit.
 Only the hops the deployment owns are read off `X-Forwarded-For`: the caller writes that header, and a trusted proxy appends the address it saw on the right, so one trusted hop reads exactly that one, however many addresses the caller put to its left.
 Outside an opted-in local development process, an unset value is refused rather than guessed, since zero behind a proxy counts every caller as the ingress, and one with nothing in front keys the count on a header the caller writes.
+With zero hops nothing is wrapped in `ProxyFix`, so no forwarded header is read where no proxy is entitled to have set one.
 Make a requirement follow its caller, not the module it was first written for.
 
 **`SITE_ADMIN_EMAILS` is optional, but a bad entry stops the boot.**
@@ -78,6 +79,7 @@ When Cloudflare cannot be reached (a connection or a read past 3 seconds, `SITEV
 A token longer than the 2048 characters Cloudflare issues is no Turnstile token: it is refused and never sent, so only a check that was sent can be let through ([`test_captcha.py`](../../../back-end/tests/test_captcha.py)).
 A process with no usable secret that is not a local development one refuses every token, which only an entrypoint that skipped the boot check reaches.
 A request with no token is refused everywhere, the local stack included, so a screen that forgets the token fails in E2E rather than in production.
+A request to Cloudflare that does not complete is logged by its exception's type alone, since a `requests` error's message can quote what it was sent, and the missing secret's log writes the variable's name into its words rather than passing it as an argument, since CodeQL reads an argument named for a secret as the secret itself.
 Cloudflare's published test secrets (`1x0000...AA` and its kin, which pass or fail every token) are refused at boot, hatch or not, by a shape in [`configured_secret`](../../../back-end/utils/configured_secret.py).
 The converse holds too: a value that turns on a feature and defends nothing is optional, read through `configured_secret` when asked for, and never a boot requirement: `TYPESAFE_API_KEY`, and the three Discord values, without which the Discord card says Discord is not set up ([the Discord connection](../modules/discord.md)), and `API_URL`, without which connected apps are off, and which when set must be an `https://` origin with no path, refused at boot otherwise ([connected apps](../modules/connected-apps.md)).
 `SENTRY_DSN` is optional too, though read once at boot, by the error tracker: none means the SDK is never imported, and a DSN Sentry cannot read logs one warning and leaves tracking off rather than stopping the boot ([error tracking](../modules/error-tracking.md), [ADR 0049](../../adr/0049-what-may-be-sent-to-the-error-tracker.md)).
@@ -87,6 +89,7 @@ The converse holds too: a value that turns on a feature and defends nothing is o
 **`ALLOW_INSECURE_LOCAL_DEV` is the only escape hatch for the boot requirements** ([`back-end/utils/deployment.py`](../../../back-end/utils/deployment.py)), and it defaults to off.
 Under it a missing value boots: a random signing key for the process's lifetime, loopback origins, sessions on disk, zero hops, no Turnstile secret, no mail key, and links to `http://127.0.0.1:5173` from `onboarding@resend.dev`; each is logged as a defense turned off.
 Those loopback origins are a pattern over every port, since each worktree's dev server takes its own, and still an origin list: an attacker's page is not served from the developer's loopback.
+The origin list never holds a wildcard, hatch or not: a credentialed wildcard is no control at all, and flask-cors given no list reflects any `Origin` back with credentials allowed.
 A `SESSION_TYPE` that is set and is neither `null` nor `filesystem` is refused with or without the hatch, since those are the only two backends this app supports.
 `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` are honoured only under the hatch, so a deployment that inherited any of them from a copied env file is not silently unprotected, nor answered by a fake Discord ([a fake Discord](../../TESTING.md#a-fake-discord)) or a fake connected app's document ([connected apps](../modules/connected-apps.md)).
 `DISABLE_USAGE_LIMITS` is the one local switch the hatch does not gate: it opens no way into an account, only lifts the quotas and daily caps of [usage limits](../modules/usage-limits.md) for the local stack and the E2E suite, so it is refused on a deployed host and warned of at every boot, and nothing more.
@@ -97,6 +100,7 @@ The hatch never excuses a published secret ([ADR 0010](../../adr/0010-no-secret-
 A back end that sees a variable only the platform sets (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION` or `AWS_LAMBDA_FUNCTION_NAME`, by `deployed_host()`) refuses to boot with any of `LOCAL_SWITCHES` on: the hatch, `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` and `DISABLE_USAGE_LIMITS`, each read by the one `switch_on()`.
 The refusal is listed with every other problem the boot check finds, and is usually the only one a deployment carrying the hatch meets, since the hatch passes every check but the refusal of a published secret.
 A platform variable is used only to refuse, never to permit, so its absence turns nothing off; whether it is present is what `/healthz` reports as `deployed`, beside the hatch as `localDev`, and the Deploy workflow refuses a back end that does not answer `true` and `false` ([RELEASING.md](../../RELEASING.md#a-deployed-host-refuses-local-switches)).
+Whether Vercel's Python runtime sets `AWS_LAMBDA_FUNCTION_NAME` is unproven: it is a second signal, and the Deploy workflow's `/healthz` check settles whether any is present.
 A test fails when the back end's source names a `DISABLE_*` or `*_FAKE` switch that is not in `LOCAL_SWITCHES`, so a new test switch cannot skip the refusal.
 It reads every string literal in the source and not only the arguments of `os.getenv`, so a switch whose name is held in a constant first is found too.
 
@@ -113,6 +117,7 @@ The image used to export `development`, so anything keyed on it read the same on
 flask-session has no `null` backend and raises on one; Flask's own interface signs the session into the cookie, the only store a serverless function has.
 Do not "fix" a `null` deployment by handing it to `Session(app)`.
 `filesystem` is served through cachelib's file cache handed to flask-session directly, since flask-session's own `filesystem` interface is deprecated.
+The cache keeps its files readable by their owner only (mode `0o600`).
 It is that cache with its eviction taken out: cachelib deletes the files that expire soonest once the folder holds more than 500, live sign-ins among them, so a sign-in could end because others signed in ([`test_session_storage.py`](../../../back-end/tests/test_session_storage.py) holds a session through 650 later sign-ins).
 A session on disk ends when it expires, or its browser signs out or signs in again, never because another browser signed in.
 What bounds the folder is one sweep of expired files, the store's own: at most once a minute, and only above 500 files.
@@ -125,6 +130,7 @@ Two of them once read their key into a module global, and that cost three bugs: 
 Do not reintroduce a module-level `os.getenv` for a secret.
 
 **`back-end/.env` is read by [`utils/env_file.py`](../../../back-end/utils/env_file.py), called before anything else in `app.py`**, before the imports below it build their Mongo clients.
+Its path is anchored to that module's own file, not to the working directory, so `flask run` from `back-end/` and an import of `app` from anywhere read the same file.
 Nothing loaded that file until the boot check existed, and a developer who followed [STARTUP.md](../../STARTUP.md) met a refusal naming the variable they had just set.
 The real environment wins (`override=False`): the Docker stack bind-mounts `back-end/` into the container, so a stray `.env` must never hand a process an escape hatch or a signing key it did not choose.
 **The test suite reads no `.env` at all**: [`back-end/tests/conftest.py`](../../../back-end/tests/conftest.py) points `utils.env_file.ENV_FILE` at a path that does not exist, because a suite whose result depends on an untracked file is green in CI and red on the laptop of anyone whose `.env` still carries what an old template printed.
@@ -386,6 +392,7 @@ So the disabled path, the missing key, the log that names a mail's kind and neve
 Resend's client gives up after `MAIL_TIMEOUT_SECONDS`, 10, set once at import as `resend.default_http_client`, in place of the library's 30; a send that times out returns False like any other failed send.
 
 **A value someone other than the server made is escaped in a mail's HTML and put on one line in its subject and text.**
+A bare link in a mail's text has no full stop after it, since a mail client can read the full stop as part of the link.
 The one such value today is the market's name in the vendor's code mail ([a vendor signs in before they have applied](../../business/rules/a-vendor-signs-in-before-applying.md)): anyone can register, name a market, and ask for a code to any address, so an unescaped name holding a link sent that link, in a stranger's words, from the product's own sender.
 The HTML holds `html.escape(name, quote=True)` and the subject and text `one_line(name)`, which reads each run of whitespace or control characters as one space and trims the ends.
 The other four mails carry only the server's own values: a token, a code and the configured `FRONTEND_URL`.

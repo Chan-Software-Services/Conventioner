@@ -1,8 +1,3 @@
-"""What each person may do to a market, served so the screens agree with the writes (bug 37).
-
-E26/F08/S01. A Viewer was shown every editing control, and each edit appeared to work until its
-save failed with a 403. The reasons are asked through the same permission check every write asks.
-"""
 import pytest
 
 from conftest import stored_market
@@ -23,7 +18,6 @@ def market(phase=MarketPhase.ASSIGNMENT):
 
 
 def told(market_, user="u@x"):
-    """Why this person may change nothing here, and what they are told of moving the phase."""
     role = PermissionsApi.get_user_market_role(user, market_, None)
     refusals = MarketsApi.role_action_refusals(role, market_.phase, {})
     return MarketsApi.read_only_reason(market_, refusals), refusals["move-phase"]

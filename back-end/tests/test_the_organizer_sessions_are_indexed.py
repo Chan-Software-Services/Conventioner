@@ -1,6 +1,3 @@
-"""The boot builds the indexes an organizer's sign-ins rest on, and refuses to start without them
-(ADR 0029): a TTL index that removes a sign-in once it has ended, and an index by account, which
-ending every sign-in of an account reads by."""
 import logging
 
 import pytest
@@ -16,8 +13,6 @@ import organizer_sessions as OrganizerSessions
 
 
 class Indexes:
-    """A collection that records the indexes built on it, or refuses to build them."""
-
     def __init__(self, build_fails=False):
         self.built = []
         self.build_fails = build_fails

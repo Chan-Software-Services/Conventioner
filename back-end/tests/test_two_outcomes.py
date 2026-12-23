@@ -1,11 +1,3 @@
-"""Once the results are out, an applicant reads one of two outcomes (E36/F05/S02).
-
-The results are out once published, or once the market reached its market days unpublished.
-
-"You have a table", with each table and date, or "You did not get assigned" - worked out from the
-stored seats on every read, never from the verdict: a rejected vendor seated by hand has a table,
-and an approved one whose seat was freed has none. No verdict or reason is ever served.
-"""
 import pytest
 
 import api.applicants as ApplicantsApi

@@ -1,11 +1,3 @@
-"""An Admin updates an answer the assignment reads (E41/F01/S02).
-
-The essential answers - the dates, how many of them, the tiers on each, the table choice, the
-table-share partner and the rankings - are updated in the same place as any other answer, kept
-beside the vendor's own, and behind a row of their own, "Update info the assignment or price
-reads", Admin by default. The solver reads the updated answer, so the next run uses it, and an
-update after a run marks the assignment out of date.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, a_review_view, stored_market
@@ -63,7 +55,6 @@ SILVER_ON_THURSDAY = {
 
 @pytest.fixture
 def market(monkeypatch, applications):
-    """A market in ``phase`` with one approved vendor on it, the asker holding ``role``."""
     def at(phase=MarketPhase.ASSIGNMENT, role=MarketRole.ADMIN, answers=None, **overrides):
         monkeypatch.setattr(MarketsApi, "markets_collection", FakeMarketsCollection(stored_market(
             phase, **{"setupObject": PLAN, **overrides}, applicationForm={
@@ -109,7 +100,6 @@ class TestTheAssignmentReadsTheUpdate:
         assert status == 200
         stored = _stored(applications)
         assert stored["form_data"] == ANSWERS
-        # The dates did not change, so only the tiers carry an update.
         assert set(stored["answer_updates"]) == {EF.TIER_PREFERENCE_KEY}
         assert stored["answer_updates"][EF.TIER_PREFERENCE_KEY]["over"] == ANSWERS[
             EF.TIER_PREFERENCE_KEY]
@@ -168,7 +158,6 @@ class TestTheAssignmentReadsTheUpdate:
                                               "address": "ana@example.com"}
 
     def test_the_empty_tier_check_reads_the_update(self, market):
-        """Allocating is refused while an approved vendor waits on a tier with no tables."""
         market(setupObject={**PLAN, "sections": [PLAN["sections"][0]]})
         guard = Guards.NoAskedForTierWithoutTablesGuard()
         assert guard.evaluate(_market(), None).passed is False
@@ -229,8 +218,6 @@ class TestItIsValidatedAsTheFormValidatesIt:
 
     def test_an_imported_vendor_with_no_limit_keeps_none_while_another_answer_is_updated(
             self, market):
-        """A row from a form that never asked how many dates holds no limit (bug 24); updating its
-        tiers does not demand one."""
         applications = market(answers={**ANSWERS, EF.MAX_DATES_KEY: None})
 
         _update(SILVER_ON_THURSDAY)
@@ -238,8 +225,6 @@ class TestItIsValidatedAsTheFormValidatesIt:
         assert EF.MAX_DATES_KEY not in _stored(applications)["answer_updates"]
 
     def test_a_number_put_over_no_limit_can_be_set_back_to_none(self, market):
-        """The empty "Number of dates you want" stays where the vendor's own answer was empty, so
-        putting a number over an imported no-limit row does not make the limit required."""
         applications = market(answers={**ANSWERS, EF.MAX_DATES_KEY: None})
 
         _update({EF.MAX_DATES_KEY: 2})
@@ -251,8 +236,6 @@ class TestItIsValidatedAsTheFormValidatesIt:
         assert EF.MAX_DATES_KEY not in _stored(applications)["answer_updates"]
 
     def test_a_preferred_name_alone_stores_even_without_a_stored_full_name(self, market):
-        """A row written before the name existed has no full name; a preferred-name-only update is
-        judged on its own and stores the preferred name."""
         legacy = {k: v for k, v in ANSWERS.items()
                   if k not in (EF.FULL_NAME_KEY, EF.PREFERRED_NAME_KEY)}
         applications = market(answers=legacy)
@@ -349,7 +332,6 @@ class TestWhoMay:
         assert set(_stored(applications)["answer_updates"]) == set(answers)
 
     def test_the_markets_own_row_governs_it(self, market):
-        """An Editor may where the market's own row asks for an Editor (E39/F01/S03)."""
         market(role=MarketRole.EDITOR, permissions={
             "update-assignment-or-price-info": {"role": "editor", "source": "market"}})
 

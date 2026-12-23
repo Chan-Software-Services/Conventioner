@@ -1,10 +1,3 @@
-"""The plan saves only the plan (E21/F03/S02).
-
-The plan's autosave used to send the whole market to ``PUT /markets/:id``, which stored the client's
-entire copy and survived that only by re-applying every field the server owns. Under the back end
-as the only source of truth, a write names what it changes: this one carries the plan and the
-intake mode, and refuses anything else rather than re-applying over it.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, stored_market
@@ -27,7 +20,6 @@ PLAN = {
 
 @pytest.fixture
 def market(monkeypatch):
-    """A market, and a record of the role the write was checked against."""
     checked = {}
 
     def permission(_user, _market, role, *_args, **_kwargs):
@@ -92,7 +84,6 @@ def test_a_body_without_the_plan_is_refused(market):
 
 
 @pytest.mark.parametrize(
-    # Archived refuses the whole write first (bug 30).
     "phase", [p for p in MarketPhase if p not in (MarketPhase.DRAFT, MarketPhase.ARCHIVED)]
 )
 def test_the_intake_mode_cannot_change_after_draft(market, phase):
@@ -107,8 +98,6 @@ def test_the_intake_mode_cannot_change_after_draft(market, phase):
 
 
 def test_restating_the_intake_mode_after_draft_is_not_a_change(market):
-    """The plan saves as the organizer types in every phase, and says what intake mode it holds."""
-    # The stored plan is the one restated: after draft the setup is settled (E31/F01/S02).
     collection = market(phase=MarketPhase.APPLICATIONS, intakeMode=IntakeMode.CSV.value, setupObject=PLAN)
 
     MarketsApi.save_plan(
@@ -155,14 +144,8 @@ def test_a_half_table_proportion_in_range_or_blank_saves(market, share):
     assert written["maxHalfTableProportionPerSection"] == share
 
 
-# The assignment rules close with the assignment (E22/F02/S01). A rule only takes effect when the
-# assignment runs, and once a market has left `assignment` it can never run again - so a changed
-# rule there would change nothing while reading as though it had. Listed here rather than derived,
-# so the test is an independent statement of which phases those are.
 SETTLED = [MarketPhase.OFFERS, MarketPhase.MARKET_DAYS, MarketPhase.ARCHIVED]
 OPEN = [phase for phase in MarketPhase if phase not in SETTLED]
-# An archived market refuses every write before the rules are asked (bug 30), so the plan's own
-# refusals are tested where a plan can still be written: `test_an_archive_is_read_only.py` has it.
 WRITABLE_SETTLED = [phase for phase in SETTLED if phase is not MarketPhase.ARCHIVED]
 
 STORED_RULES = {
@@ -193,10 +176,8 @@ def test_after_the_assignment_a_rule_cannot_change(market, phase, change):
 
 @pytest.mark.parametrize("phase", WRITABLE_SETTLED)
 def test_after_the_assignment_restating_the_rules_is_not_a_change(market, phase):
-    """The plan saves as the organizer types, in every phase, and always carries the rules it holds."""
     collection = market(phase=phase, setupObject=STORED_RULES)
 
-    # Restated whole: the setup beside the rules is settled too after draft (E31/F01/S02).
     MarketsApi.save_plan("market-123", {"planRevision": 0, "setupObject": STORED_RULES}, "user-1")
 
     assert collection.last_update is not None
@@ -213,10 +194,6 @@ def test_up_to_and_including_the_assignment_the_rules_save(market, phase):
 
 
 class TestTheAssignmentRowIsAskedOnlyOfAChange:
-    """The rules ride in the plan and are the Assignment row's (E39/F01/S01). A market with no
-    setup yet holds the default rules, so a first plan that keeps them asks only Market Setup."""
-
-    #: The rules a new plan starts with, as Market Setup's first save carries them.
     DEFAULT_RULES = {
         "priority": [],
         "assignmentOptions": {"maxAssignmentsPerVendor": None, "maxHalfTableProportionPerSection": None},
@@ -224,8 +201,6 @@ class TestTheAssignmentRowIsAskedOnlyOfAChange:
 
     @pytest.fixture
     def an_editor_the_assignment_row_refuses(self, monkeypatch):
-        """A market whose Assign row asks an Admin, read by an Editor, whom Market Setup lets in.
-        Returns the markets collection and every organization read."""
         reads = []
 
         def organization(org_id):

@@ -1,10 +1,3 @@
-"""Vendor notes (E31/F04): what the organizer knows and did about a vendor.
-
-Two kinds are kept apart (map ticket 03). The vendor's own request is an answer on their
-application; this is the organizer's side: one shared note per vendor, a "From your sheet" line an
-import replaces, and the mark that a vendor's request has been handled. The collection is the
-organizer's alone - no applicant endpoint reads it - and goes with the market.
-"""
 import pytest
 
 import vendor_notes as VendorNotes
@@ -72,8 +65,6 @@ def test_a_blank_note_is_no_note():
 
 
 class TestWhoMayReadAndWrite:
-    """Every role reads; EDITOR and up write; an archived market is a record (E31/F04/S02)."""
-
     @pytest.fixture
     def market(self, monkeypatch):
         from conftest import FakeMarketsCollection, stored_market
@@ -143,7 +134,6 @@ def test_deleting_a_market_deletes_its_notes():
 
 
 def test_no_applicant_endpoint_reads_the_notes():
-    """The vendor never sees them: nothing that serves an applicant imports this module."""
     import pathlib
 
     root = pathlib.Path(__file__).resolve().parent.parent
@@ -153,7 +143,6 @@ def test_no_applicant_endpoint_reads_the_notes():
 
 def test_the_read_carries_each_vendors_own_request_beside_the_organizers_note(monkeypatch,
                                                                               applications):
-    """Both kinds from one read, each under its own key (E31/F04/S04)."""
     from conftest import FakeMarketsCollection, stored_market
     import api.markets as MarketsApi
     import api.permissions as PermissionsApi

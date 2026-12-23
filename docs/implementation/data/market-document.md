@@ -114,7 +114,7 @@ Lengths are millimetres, angles degrees clockwise, positions from the floorplan 
 
 - every location and section has an `id`, a UUID string stable across renames, since a layout names its location and a table its section by it; every other reader, the solver and the form's offering among them, still matches sections and locations by name
   - Section setup and Location setup mint one as they add a row (`crypto.randomUUID()`), and every parse of a plan fills a missing one (`fill_plan_ids` in `datatypes.py`), so the CSV start and the seeds need nothing of their own
-  - a missing id is derived from the row's names and its place among rows of the same names (a UUID version 5 in `PLAN_ID_NAMESPACE`), never drawn at random, so a market stored before ids reads with the same ids on every read and a Market Setup tab writes back the ids it read
+  - a missing id is derived from the row's names and its place among rows of the same names (a UUID version 5 in `PLAN_ID_NAMESPACE`), never drawn at random, so a market stored before ids parses with the same ids every time; a Market Setup tab is served such rows with no id and writes them back so, and the write derives the same id for each whose names and place are unchanged
   - a section's copy of its location carries that location's id: its own, when it names one of the plan's locations by id, else the id of the location of its name, set on every parse
   - a plan write sending a row with no id, as a page of the bundle before ids does, is refused (409, `PAGE_FROM_BEFORE_IDS` in `api/markets.py`) on a market with a layout when that row would read with an id the market does not hold, since the layout's location or a table's section would be written away
 - a floorplan (`FloorplanObject`): its `id`, `locationId`, `revision`, the image (`imageGridfsId`, `imageWidth`, `imageHeight`, `pdfPage`), the scale (`scalePxPerUnit`, image pixels per millimetre, and the reference line it was drawn from), and:
@@ -213,7 +213,7 @@ The `owner` entry of `roles` changes only by transferring the market's ownership
 - **A location's and a section's `id` is stable across renames**: a layout names its location by it, and a layout's table names its section by it (T257).
   Every other reader, the solver and the form's offering among them, still matches sections by name.
   A section's copy of its location that names a location by its id keeps that location, whatever name the copy still carries (two locations' names swapped); one with no such id is matched by its name.
-  `fill_plan_ids` derives a missing id in the fixed namespace `PLAN_ID_NAMESPACE`, so a market stored before ids reads with the same id on every read until a write stores it.
+  `fill_plan_ids` derives a missing id in the fixed namespace `PLAN_ID_NAMESPACE`, so a market stored before ids parses with the same id every time until a write stores it.
 - **A table's name is `table_code_for(section, n)`, the one function**: the solver and the tables endpoint each built `section.name + str(n)`, which reads "Front Row1" wherever a table is named, and the code is the key the two sides match on, so a separator changed in one place would silently unassign every table.
   `table_code_sort_key` orders codes the way a person counts: a trailing number sorts as a number (so table 2 comes before 10), and a code with no number sorts by its text, ahead of any numbered code with that same text, rather than raising.
   The digits are split off the end of the code, so "Hall 2 10" is table 10 of "Hall 2".

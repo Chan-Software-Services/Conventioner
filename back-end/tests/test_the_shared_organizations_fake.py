@@ -1,13 +1,3 @@
-"""The shared organizations fake writes as MongoDB does (T283).
-
-``FakeOrganizations`` in ``tests/conftest.py`` applies the filter a write is given and the update
-it carries, and answers the server's matched and modified counts, so a write that holds what it
-read is refused here when the stored organization no longer holds it, as the server refuses it.
-Several of the organization tests' own fakes ignored their filter and stored a dotted ``$set`` key
-literally, passing a write the server would refuse. The update table of ``tests/mongo_cases.py``
-runs through it here, every case but the upserts, which no organization write makes; its
-between-read-and-write hook and its cut are pinned too.
-"""
 import pytest
 
 from conftest import FakeOrganizations, UnmodelledQuery, WriteCut

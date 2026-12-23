@@ -1,11 +1,3 @@
-"""Leaving draft requires a complete setup (E31/F01/S01).
-
-The setup settles when the market leaves draft, so a setup that leaves incomplete can never be
-completed. Each part of it is its own blocker line, naming what is missing and pointing at Market
-Setup: dates, none of them already passed; a location; and tables at every tier. The walk's CSV
-market left draft with three tiers and no tables, and first heard of it in review, as a blocker
-listing 90 addresses.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -33,7 +25,6 @@ def _market(dates=(SOON,), tiers=(GOLD,), locations=(HALL,), sections=None):
     return Market(
         name="Test Market", creation_date="2026-01-01", roles={"owner-1": MarketRole.OWNER},
         modification_list=[], assignment_object=AssignmentObject(), phase=MarketPhase.DRAFT,
-        # Vendors apply on its page: the setup is all that stands between it and opening.
         intake_mode=IntakeMode.FORM,
         application_form=ApplicationForm(fields=[FormField(
             key="what", label="What do you sell?", type="text", required=False, options=[],
@@ -43,7 +34,6 @@ def _market(dates=(SOON,), tiers=(GOLD,), locations=(HALL,), sections=None):
             tiers=list(tiers), locations=list(locations), sections=list(sections),
             assignment_options=AssignmentOptionObject(),
         ),
-        # Its review setup decided (T206): the setup is what these lines are about.
         **review_setup_decided(),
     )
 
@@ -61,14 +51,10 @@ def test_a_market_dated_today_is_not_over():
 
 
 @pytest.mark.parametrize("utc_now, over", [
-    # Five in the morning in London is still the evening of the 20th across the Pacific.
     ("2026-11-21T05:00:00+00:00", False),
-    # By one in the afternoon, the 20th is over everywhere.
     ("2026-11-21T13:00:00+00:00", True),
 ])
 def test_a_date_has_passed_once_it_has_passed_everywhere(monkeypatch, utc_now, over):
-    """The server cannot know where a market is, so it never calls a date over that is still today
-    for an organizer somewhere; any viewer's own calendar then agrees with every refusal."""
     monkeypatch.setattr(guards, "_utc_now", lambda: datetime.fromisoformat(utc_now))
 
     assert bool(_blockers(_market(dates=("2026-11-20",)))) is over
@@ -84,7 +70,6 @@ def test_each_missing_part_is_its_own_line_pointing_at_market_setup(market, name
     assert len(blockers) == 1
     assert names in blockers[0].message
     assert blockers[0].resolution_link == "setup"
-    # The rail's main button while the move waits on it (E32/F01/S02).
     assert blockers[0].resolution_label == fix
 
 
@@ -101,7 +86,6 @@ def test_dates_that_have_passed_are_named():
 
 
 def test_a_tier_with_no_tables_is_named_not_its_applicants():
-    """The CSV start's shape: tiers, no sections. Said in draft, by tier, never by applicant."""
     blockers = _blockers(_market(tiers=(GOLD, SILVER)))
     assert len(blockers) == 1
     assert "Silver" in blockers[0].message
@@ -116,14 +100,11 @@ def test_a_section_with_no_tables_does_not_count():
 
 
 def test_only_leaving_draft_asks_it():
-    """Reopening closed applications re-enters the same phase, but the setup settled long ago."""
     for edge, guard_list in guards.TRANSITION_GUARDS.items():
         ids = {guard.id for guard in guard_list}
         complete = {"setup_has_dates", "setup_has_a_location", "every_tier_has_tables"}
         assert (complete <= ids) == (edge == ("draft", "applications")), edge
 
-
-# ── A layout's tables are each in a section (T257) ────────────────────────────
 
 UPPER = LocationObject(id="loc-upper", name="Upper Hall")
 LOWER = LocationObject(id="loc-lower", name="Lower Hall")
@@ -180,7 +161,6 @@ def test_its_fix_leads_to_that_locations_layout_under_the_market_setup_action():
 
 
 def test_a_table_of_a_section_that_is_gone_is_in_no_section():
-    """Removing a section on Section setup leaves its tables on the layout, still naming it."""
     market = _market_with(
         _laid_out(_table("sec-gold", 1), _table("sec-removed", 1), _table("sec-removed", 2)))
     assert "2 tables in no section" in _blockers(market)[0].message
@@ -203,7 +183,6 @@ def test_the_first_layout_in_the_way_is_the_one_named():
 
 
 def test_a_floorplan_of_no_location_is_not_a_layout():
-    """A beta floorplan, of no location, is ignored until the migration removes it."""
     beta = FloorplanObject(id="fp-beta", location_id=None, tables=[_table(None, None)])
     assert _blockers(_market_with(beta)) == []
 

@@ -1,9 +1,3 @@
-"""Endpoint tests for POST /markets/<id>/transition (PR 2).
-
-These exercise the route through the Flask test client so the wire contract
--- status codes and the camelCase blocker payload the frontend binds to --
-is covered, not just guards.py in isolation.
-"""
 import os
 import sys
 from types import SimpleNamespace
@@ -35,12 +29,6 @@ def response_ok(response):
 
 
 def _market_doc(phase="draft", fields=None, is_draft=True, plan=COMPLETE_PLAN, intake="form"):
-    """A market document as it is stored in Mongo (camelCase keys), whose vendors apply on its page
-    unless ``intake`` says otherwise: a Google Form market's way into the stage is its import.
-
-    ``phase=None`` models a market created before the phase field existed and never
-    touched by migrations/migrate_phase.py -- the document simply has no phase key.
-    """
     doc = {
         "id": "market-1",
         "name": "Test Market",
@@ -50,10 +38,8 @@ def _market_doc(phase="draft", fields=None, is_draft=True, plan=COMPLETE_PLAN, i
         "assignmentObject": {},
         "isDraft": is_draft,
         "applicationForm": {"fields": fields if fields is not None else []},
-        # Complete, so leaving draft is judged on the form alone here (E31/F01/S01)...
         "setupObject": plan,
         "intakeMode": intake,
-        # ...and its review setup decided (T206), for the same reason.
         **REVIEW_SETUP_DECIDED,
     }
     if phase is not None:
@@ -62,10 +48,6 @@ def _market_doc(phase="draft", fields=None, is_draft=True, plan=COMPLETE_PLAN, i
 
 
 class FakeMarketsCollection(SharedFakeMarketsCollection):
-    """The shared markets fake, which lands a write only where its filter matches and applies it as
-    Mongo does, so compare-and-set is testable; each write's filter and update are kept for a test
-    to read."""
-
     def __init__(self, doc):
         super().__init__(doc)
         self.updates = []
@@ -77,13 +59,6 @@ class FakeMarketsCollection(SharedFakeMarketsCollection):
 
 @pytest.fixture
 def client(monkeypatch):
-    """Signed in as the owner, for real.
-
-    This used to set ``LOGIN_DISABLED`` and pass the caller's identity in an ``X-Owner-Email``
-    header, which is exactly the hole E07/F01/S02 closed: the header is not an authorization input
-    any more, so a test that supplies identity that way is testing nothing. The session is the
-    identity here as it is in production.
-    """
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -111,7 +86,6 @@ def markets(monkeypatch):
 
 
 def _post(client, body, email=OWNER_EMAIL):
-    """Post as whoever the session says; ``email`` re-signs the client when it is someone else."""
     if email != OWNER_EMAIL:
         with client.session_transaction() as session:
             session["_user_id"] = email
@@ -120,7 +94,6 @@ def _post(client, body, email=OWNER_EMAIL):
 
 
 def _spy_on_the_conflict(monkeypatch):
-    """Every ``PhaseChangedUnderRequest`` the move raises, kept as it passes to the route."""
     raised = []
     take_move = MarketsApi.take_move
 
@@ -145,7 +118,6 @@ class TestTransitionSuccess:
         assert collection.doc["phase"] == "applications"
 
     def test_the_move_is_recorded_with_who_made_it_in_the_same_update(self, client, markets):
-        """The market's phase history (E26/F06/S03) is written by the phase writer, atomically."""
         collection = markets(_market_doc(fields=[{"key": "name", "label": "Name", "type": "text"}]))
 
         assert response_ok(_post(client, {"toPhase": "applications"}))
@@ -157,11 +129,6 @@ class TestTransitionSuccess:
         assert update["$set"]["phase"] == "applications"
 
     def test_opening_applications_stamps_the_form_in_the_same_update(self, client, markets):
-        """Leaving draft IS finalizing (E18/F03/S01), and the stamp lands atomically with the phase.
-
-        The field was designed for this, threaded through the market API and read by two front-end
-        components - and nothing ever assigned it.
-        """
         collection = markets(_market_doc(fields=[{"key": "name", "label": "Name", "type": "text"}]))
 
         assert response_ok(_post(client, {"toPhase": "applications"}))
@@ -179,8 +146,6 @@ class TestTransitionSuccess:
         assert collection.doc["applicationForm"]["publishedAt"] is None
 
     def test_publishing_straight_from_draft_does_not_stamp(self, client, markets):
-        """What keeps the field from being a restatement of `phase != draft`: a market published by
-        this route never opened its form to anybody."""
         collection = markets(_market_doc())
 
         assert response_ok(_post(client, {"toPhase": "archived"}))
@@ -241,7 +206,6 @@ class TestTransitionSuccess:
                                             "planRevision": {"$exists": False}}
 
     def test_draft_to_archived_publishes_without_form(self, client, markets):
-        """CSV publish path: no form guard needed for draft -> archived."""
         collection = markets(_market_doc(fields=[]))
 
         response = _post(client, {"toPhase": "archived"})
@@ -252,7 +216,6 @@ class TestTransitionSuccess:
         assert collection.doc["isDraft"] is False
 
     def test_draft_to_archived_sets_is_draft_to_false(self, client, markets):
-        """Publishing via transition must keep isDraft in sync with phase."""
         collection = markets(_market_doc())
 
         response = _post(client, {"toPhase": "archived"})
@@ -263,7 +226,6 @@ class TestTransitionSuccess:
 
 class TestTransitionBlocked:
     def test_empty_form_blocks_publish_with_camel_case_payload(self, client, markets):
-        # No plan either: a complete setup always gives the form something to ask (E31/F01/S01).
         collection = markets(_market_doc(fields=[], plan=None))
 
         response = _post(client, {"toPhase": "applications"})
@@ -277,17 +239,12 @@ class TestTransitionBlocked:
         blocker = next(b for b in body["blockers"] if b["id"] == "form_has_fields")
         assert blocker["passed"] is False
         assert blocker["message"]
-        # The key is on the wire and camelCased, which is what this test is named for. Its value is
-        # null because this guard's two remedies sit in two different tabs, so there is no one
-        # place to send the organizer (E14/F01/S03).
         assert "resolutionLink" in blocker
         assert "resolution_link" not in blocker
         assert blocker["resolutionLink"] is None
         assert blocker["resolutionLabel"] is None
         assert blocker["resolutionAction"] is None
 
-        # No plan, so the setup's guard refuses too, and its remedy names the row of the table it
-        # takes (T142): the rail's panel offers the link only to someone that row lets take it.
         dates = next(b for b in body["blockers"] if b["id"] == "setup_has_dates")
         assert dates["resolutionLink"] == "setup"
         assert dates["resolutionAction"] == "change-setup"
@@ -317,7 +274,6 @@ class TestTransitionBlocked:
     def test_the_conflict_raised_carries_the_answer_the_route_gives(
         self, client, markets, monkeypatch,
     ):
-        """The conflict can answer for itself once a route stops building its payload."""
         raised = _spy_on_the_conflict(monkeypatch)
         collection = markets(_market_doc(fields=[{"key": "name", "label": "Name", "type": "text"}]))
         original_write = collection.find_one_and_update
@@ -422,8 +378,6 @@ class TestTransitionRejected:
 
 
 class TestTheGoogleFormPath:
-    """A Google Form market enters Review by its first import, never by a bare move (E38/F04/S01)."""
-
     @pytest.fixture
     def imported(self, monkeypatch):
         import api.applications as ApplicationsApi
@@ -448,7 +402,6 @@ class TestTheGoogleFormPath:
         assert collection.updates == []
 
     def test_a_draft_holding_imported_responses_may_enter_review(self, client, markets, imported):
-        """What the import's own move meets once its rows are written."""
         imported(2)
         collection = markets(_market_doc(
             fields=[{"key": "name", "label": "Name", "type": "text"}], intake="csv",

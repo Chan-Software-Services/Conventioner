@@ -1,10 +1,3 @@
-"""``/request-password-reset`` and ``/reset-password`` answer as they always have (ADR 0028).
-
-The reset link is one record of ``account_secrets`` now, kept as its hash; what an organizer reads
-of either route is unchanged, status and words. The waits, a failed send and the bounds are held in
-``test_a_failed_mail_leaves_no_wait_armed.py`` and ``test_the_organizer_sign_in_is_bounded.py``;
-the states a reset settles, in ``test_the_sign_in_secrets_hold_one_state.py``.
-"""
 import copy
 from datetime import timedelta
 

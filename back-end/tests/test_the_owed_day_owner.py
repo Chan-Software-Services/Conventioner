@@ -1,12 +1,3 @@
-"""An owed table-day stores its state, and one owner writes it (T335).
-
-Each ``amounts_owed`` record keeps one of four states: it follows the seat (no record at all), an
-Admin set an amount, its table was freed, or it was freed and waived by the free's deduction.
-``payments.next_owed_state`` is the one table of what each event makes of each state, and
-``payments.owed_day_transition`` the one writer, holding the record's ``revision``. The legacy
-fields the release before reads are kept beside the state as a mirror, trusted only while they
-agree with it.
-"""
 import logging
 
 import pytest
@@ -32,7 +23,6 @@ A = HandAmount(1000, ADMIN, AT)
 B = HandAmount(500, "other-admin@example.com", AT)
 FREED = FreedSeat(SEAT, EDITOR, AT)
 
-#: Every state a stored day may be in, by name.
 STATES = {
     "follows_seat": FollowsSeat(),
     "set(a)": SetByHand(A),
@@ -49,8 +39,6 @@ def _set(cents):
     return SetByHand(HandAmount(cents, ADMIN, NOW))
 
 
-#: The spec's table, (state, event) -> what the event makes of it, for the held-ness the row is
-#: about: follows_seat and set on a held day, the freed rows on a day not held.
 TABLE = {
     ("follows_seat", OwedEvent.SEATED): FollowsSeat(),
     ("follows_seat", OwedEvent.FREED): Freed(FreedSeat(NEW_SEAT, ADMIN, NOW), None),
@@ -119,8 +107,6 @@ class TestTheTable:
     @pytest.mark.parametrize("event", [OwedEvent.ADMIN_SETS, OwedEvent.ADMIN_CALCULATED,
                                        OwedEvent.FREED, OwedEvent.FREED_WITH_DEDUCTION])
     def test_an_amount_or_a_free_on_a_day_with_no_line_is_refused(self, event):
-        """An Admin's amount on a day not held is the hidden state, so the owner never writes it;
-        a free needs a held seat, and the repair a freed line."""
         with pytest.raises(OwedEventRefused):
             _fire(FollowsSeat(), event, held=False)
 
@@ -129,8 +115,6 @@ class TestTheTable:
         assert _fire(FollowsSeat(), event, held=False) == FollowsSeat()
 
     def test_a_set_on_a_day_not_held_reads_as_following_the_seat_first(self):
-        """A set left by a rolled-back release on a day not held is no line, so seating it again
-        follows the new seat and an Admin's amount on it is refused."""
         assert _fire(SetByHand(A), OwedEvent.SEATED, held=False) == FollowsSeat()
         with pytest.raises(OwedEventRefused):
             _fire(SetByHand(A), OwedEvent.ADMIN_SETS, held=False)
@@ -138,9 +122,6 @@ class TestTheTable:
     @pytest.mark.parametrize("name", ["freed(s, a)", "freed(s, none)", "freed_waived(s, b)",
                                       "freed_waived(s, none)"])
     def test_an_admins_amount_on_a_freed_record_of_a_held_day_keeps_the_freed_seat(self, name):
-        """The Admin's request read the seat held, and a free in flight has written its record
-        before its seat goes: the amount is kept with the freed seat, which reads as set while the
-        seat is held (``on_day``) and as the freed line's once the free lands."""
         assert _fire(STATES[name], OwedEvent.ADMIN_SETS, held=True) == Freed(
             FREED, HandAmount(2000, ADMIN, NOW))
         assert Payments.on_day(Freed(FREED, HandAmount(2000, ADMIN, NOW)), True) == _set(2000)
@@ -180,8 +161,6 @@ class TestOnDay:
         ("freed_waived(s, none)", False, FreedWaived(FREED, EDITOR, AT, None)),
     ])
     def test_each_state_held_and_not(self, name, held, expected):
-        """A freed record on a held day is a free that stopped before its seat went, or a
-        seating that stopped before it tidied the day: a held seat always wins (T270)."""
         assert Payments.on_day(STATES[name], held) == expected
 
 
@@ -193,7 +172,6 @@ def _stored(state, revision=1):
     return _record(state=state.to_stored(), **Payments.legacy_fields(state), revision=revision)
 
 
-#: Each shape the release before wrote, with no state, and the state it is read as.
 LEGACY_SHAPES = [
     pytest.param({}, FollowsSeat(), id="nothing"),
     pytest.param({"freed": None, "set_by_hand": None}, FollowsSeat(), id="cleared"),
@@ -234,7 +212,6 @@ class TestStateOf:
         assert caplog.records == []
 
     def test_a_state_its_mirror_disagrees_with_is_read_from_the_mirror_and_logged(self, caplog):
-        """A rolled-back release writes only the legacy fields: what it wrote is the day's."""
         doc = _stored(Freed(FREED, A))
         doc["set_by_hand"] = None
         doc["freed"] = None
@@ -274,8 +251,6 @@ class TestTheMirror:
 
 
 class TestTheLines:
-    """``lines`` is a projection of the day's state and the held seat, on the unchanged wire."""
-
     def lines(self, held, state):
         seats = {DAY: NEW_SEAT} if held else {}
         kept = {} if state == FollowsSeat() else {DAY: _stored(state)}
@@ -328,9 +303,6 @@ class TestTheLines:
 
 
 class TestARolledBackReleasesWrites:
-    """The release before writes only the legacy fields; each of its writes over a record this
-    release stored reads back as the line that release meant (``state_of`` trusts the mirror)."""
-
     def line(self, doc, held):
         return Payments.lines({DAY: NEW_SEAT} if held else {}, {DAY: doc})
 
@@ -371,8 +343,6 @@ class TestARolledBackReleasesWrites:
             FREED, HandAmount(700, ADMIN, stored["state"]["amount"]["at"]))
         assert stored["revision"] == 5
 
-
-# --- The one writer -------------------------------------------------------------------------------
 
 @pytest.fixture
 def owed(market_records):
@@ -440,7 +410,6 @@ class TestTheOwner:
     @pytest.mark.parametrize("name", ["freed(s, a)", "freed(s, none)", "freed_waived(s, b)",
                                       "freed_waived(s, none)"])
     def test_seating_a_freed_day_again_changes_what_it_reads(self, owed, name):
-        """A freed line becomes the held seat's line, so what the day reads as changed."""
         owed.insert_one(_stored(STATES[name]))
 
         moved = Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.SEATED, held=None,
@@ -457,8 +426,6 @@ class TestTheOwner:
         assert (moved.wrote, moved.changed) == (False, False)
 
     def test_a_cleared_legacy_record_reading_as_the_seat_is_taken_away(self, owed):
-        """The release before cleared a seated-again day's fields and kept the record: it reads
-        as following the seat, which is no record, so the next event on it deletes it."""
         owed.insert_one(_record(freed=None, set_by_hand=None))
 
         moved = Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.ADMIN_CALCULATED,
@@ -501,8 +468,6 @@ class TestTheOwner:
         assert _the_record(owed)["revision"] == 1
 
     def test_a_revision_missed_reads_the_day_again(self, owed, monkeypatch):
-        """Another write lands between the owner's read and its write: the write misses, and the
-        owner reads again and applies the event to what the other wrote."""
         owed.insert_one(_stored(SetByHand(A)))
         read = owed.find_one
 
@@ -524,7 +489,6 @@ class TestTheOwner:
         assert _the_record(owed)["revision"] == 3
 
     def test_a_first_record_created_since_the_read_reads_the_day_again(self, owed, monkeypatch):
-        """The unique index refuses an insert on a day given a record since the read."""
         insert = owed.insert_one
 
         def another_lands_first(document):
@@ -597,7 +561,6 @@ class TestUndo:
         assert doc["set_by_hand"] == A.to_stored()
 
     def test_it_lands_only_on_its_own_revision(self, owed):
-        """A write that landed since owns the day: nothing is put back, and the undo says so."""
         moved = Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.FREED, held=SEAT,
                                              seat=SEAT, by=EDITOR)
         Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.ADMIN_SETS, held=None,
@@ -609,8 +572,6 @@ class TestUndo:
         assert (doc["state"]["amount"]["cents"], doc["revision"]) == (900, 2)
 
     def test_it_leaves_a_record_made_since_at_the_revision_it_wrote(self, owed):
-        """A run's tidy deleted the record this Admin's amount made, and another Admin's amount
-        made a new one, at revision 1 too: that record is another write's, and stays."""
         moved = Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.ADMIN_SETS, held=SEAT,
                                              by=ADMIN, cents=0)
         Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.DROPPED_BY_RUN, held=SEAT,
@@ -633,9 +594,6 @@ class TestUndo:
         assert _the_record(owed)["revision"] == 1
 
     def test_one_that_deleted_the_record_is_not_undone(self, owed):
-        """Neither caller undoes a write that ends in following the seat, so one that did is a
-        caller's mistake, said out loud rather than putting back a record a write may have made
-        since."""
         owed.insert_one(_stored(SetByHand(A)))
         moved = Payments.owed_day_transition(MARKET, ANA, DAY, OwedEvent.ADMIN_CALCULATED,
                                              held=SEAT, by=ADMIN)

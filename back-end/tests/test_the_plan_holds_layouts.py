@@ -1,10 +1,3 @@
-"""The plan holds layouts (T257 ticket 01), as Market Setup's plan write meets them.
-
-Every section and location carries a stable id; the plan write keeps the stored layouts and table
-types whatever its body carries, so Market Setup's autosave never erases a layout saved in between;
-a laid-out location's sections count its tables; a location removed takes its layout and the
-layout's image; and a floorplan the beta saved, of no location, reads and is ignored.
-"""
 import copy
 import re
 from types import SimpleNamespace
@@ -39,7 +32,6 @@ SIX_FOOT = {"id": "tt-six", "name": "Standard 6 ft", "widthMm": 1830, "depthMm":
 
 
 def _plan(**overrides):
-    """A plan as Market Setup stores it, with ids: Gold row in Upper Hall, Blue row in Lower Hall."""
     plan = {
         "priority": [], "marketDates": [{"date": "2099-08-01"}],
         "tiers": [{"id": 0, "name": "Gold"}],
@@ -62,7 +54,6 @@ def _table(table_id, number, section="sec-gold", x=1000.0):
 
 
 def _layout(tables=3, location="loc-upper", floorplan_id="fp-upper", image="img-upper"):
-    """A stored layout: a calibrated floorplan 30 m across holding ``tables`` Gold row tables."""
     return {
         "id": floorplan_id, "locationId": location, "revision": 2, "imageGridfsId": image,
         "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 800 / 30_000,
@@ -71,7 +62,6 @@ def _layout(tables=3, location="loc-upper", floorplan_id="fp-upper", image="img-
     }
 
 
-#: A floorplan as the beta's wizard saved it: no location, and the beta's own fields.
 BETA_FLOORPLAN = {
     "id": "fp-beta", "imageGridfsId": "img-beta", "scalePxPerUnit": 0.1, "scaleUnit": "mm",
     "tableTypes": [{"id": "tt-1", "name": "6ft Table", "widthMm": 1800, "heightMm": 900,
@@ -103,7 +93,6 @@ def market(monkeypatch):
     return markets
 
 
-#: The market fixture's collection, so a plan write names the revision stored by default.
 _THE_MARKET: dict = {}
 
 
@@ -120,14 +109,12 @@ def client(monkeypatch):
 
 
 def _put(client, plan):
-    """A plan write from a page that read the plan as now stored."""
     revision = (_THE_MARKET["markets"].doc or {}).get("planRevision") or 0
     return client.put(f"/markets/{MARKET_ID}/plan",
                       json={"setupObject": plan, "planRevision": revision})
 
 
 def _stored(market):
-    """The plan as stored, camelCase, as the next reader finds it."""
     return market.doc["setupObject"]
 
 
@@ -206,10 +193,6 @@ class TestEverySectionAndLocationHasAnId:
 
 
 class TestAPageFromBeforeIds:
-    """A tab still on the bundle before ids sends its locations and sections without them, which
-    read with ids derived from their names: where the stored ids are not those, the write would
-    drop a layout and delete its image, so it is refused whole; where they are, it lands."""
-
     def _laid_out_with_minted_ids(self, market):
         plan = _plan()
         plan["floorplans"] = [_layout(tables=2)]
@@ -238,8 +221,6 @@ class TestAPageFromBeforeIds:
 
     def test_this_page_on_a_market_before_ids_writes_on_after_adding_a_location(
             self, client, market):
-        """A page of this bundle reads a market stored before ids as stored, its rows with none,
-        and mints an id only for a row it adds: its writes after the first carry both."""
         read = _without_ids(_plan())
         added = {"id": "loc-minted", "name": "Annex"}
         first = copy.deepcopy(read)
@@ -333,11 +314,6 @@ class TestThePlanWriteKeepsTheStoredLayouts:
 
 
 class TestTypesWrittenBetweenTheReadAndTheWrite:
-    """The plan write ignores the body's table types and keeps the stored ones, so types written
-    by their own write between its read and its write would be put back: that write counts the
-    plan's revision, as every writer of the plan does, and the plan write holds the revision its
-    page read, so it is refused instead (T274)."""
-
     def test_the_plan_write_is_refused_and_the_types_kept(
             self, client, market, market_records, monkeypatch):
         market.doc["setupObject"] = _plan(tableTypes=[SIX_FOOT])
@@ -443,8 +419,6 @@ class TestALocationRemovedTakesItsLayout:
 
 
 class TestABetaFloorplan:
-    """A floorplan the beta saved has no location: it reads, is ignored, and goes with nothing."""
-
     def test_it_reads_as_a_floorplan_of_no_location(self, market):
         market.doc["setupObject"] = _plan(floorplans=[copy.deepcopy(BETA_FLOORPLAN)])
 
@@ -507,8 +481,6 @@ def _model(plan):
 
 
 class TestWhatSettlesOnLeavingDraft:
-    """``setup_part`` compares the layouts' seats and the table types, not whole floorplans."""
-
     def test_restating_the_seats_and_types_is_not_a_change(self):
         plan = _plan(floorplans=[_layout(3)], tableTypes=[SIX_FOOT])
 
@@ -542,7 +514,6 @@ class TestWhatSettlesOnLeavingDraft:
         )
         market.doc["setupObject"]["sections"][0]["count"] = 3
 
-        # The working copy as Market Setup read it, carrying a count typed before the layout.
         response = _put(client, _plan(floorplans=[_layout(3)], tableTypes=[SIX_FOOT]))
 
         assert response.status_code == 200, response.get_json()

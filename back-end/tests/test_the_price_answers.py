@@ -1,13 +1,3 @@
-"""Adding a vendor asks the price answers; updating them is an Admin's (E43/F01/S03).
-
-A vendor added by hand is asked every question a price group reads, each required, so they are
-priced like any other (Daniel, T92 Q14); a market whose card has no group asks nothing more. The
-answers a price group reads are updated behind the same row as the assignment's, "Update info the
-assignment or price reads", Admin by default. Each write is recorded in the market's history with
-who, when and the answers before and after.
-
-The Example College table is one configuration of it: no question is named by the code.
-"""
 import copy
 import re
 
@@ -45,7 +35,6 @@ def _document(phase, pricing=EXAMPLE_TABLE, fields=FORM_FIELDS, **overrides):
 
 @pytest.fixture
 def adding(monkeypatch):
-    """A market in market days with the Example College card, and the applications added to it."""
     written = []
     add = AddedVendors.ReviewState.add
 
@@ -96,7 +85,6 @@ class TestAddingAVendorAsksThePriceAnswers:
         ({"affiliation": [ALUMNI], "clubs": []}, "Do you belong to any of these clubs?"),
     ])
     def test_each_question_a_group_reads_is_required(self, adding, answers, missing):
-        """Though the form leaves it optional: an added vendor is priced by it."""
         written = adding()
 
         with pytest.raises(AddedVendors.AddVendorInvalid, match=re.escape(f"'{missing}' is required.")):
@@ -127,7 +115,6 @@ class TestAddingAVendorAsksThePriceAnswers:
         assert written == []
 
     def test_a_checkbox_left_unticked_is_an_answer(self, adding):
-        """"Not ticked" is one of a checkbox's two answers, so it is never missing."""
         written = adding({**EXAMPLE_TABLE, "groups": [{
             "name": "Volunteers", "conditions": [{"key": "volunteer", "answers": ["ticked"]}],
             "prices": [{"tier": "Gold", "cents": 500}]}]})
@@ -149,7 +136,6 @@ class TestAddingAVendorAsksThePriceAnswers:
         assert written[0].form_data == {EF.FULL_NAME_KEY: "Walk-in Wares"}
 
     def test_a_condition_on_a_question_the_form_no_longer_asks_asks_nothing(self, adding):
-        """A broken condition prices nobody (E43/F01/S02), so there is nothing to ask for it."""
         written = adding({**EXAMPLE_TABLE, "groups": [{
             "name": "First years", "conditions": [{"key": "year_of_study", "answers": ["First"]}],
             "prices": [{"tier": "Gold", "cents": 1000}]}]})
@@ -172,7 +158,6 @@ class TestAddingAVendorAsksThePriceAnswers:
         assert entry["actor"] == "editor@market.test"
         assert entry["at"]
         assert entry["action"] == "add-vendor"
-        # The vendor's drawer reads the entries that name them.
         assert entry["vendors"] == ["walk.in@example.com"]
         assert entry["detail"]["before"] == {"name": None, "status": None, "answers": None}
         assert entry["detail"]["after"] == {
@@ -180,7 +165,6 @@ class TestAddingAVendorAsksThePriceAnswers:
             "answers": STUDENT_IN_A_CLUB}
 
     def test_a_price_answer_keyed_status_keeps_the_real_status(self, adding, market_records):
-        """A group may read a question the form keys `status`; the entry keeps both apart."""
         fields = [{"key": "status", "label": "Student or staff?", "type": "select",
                    "options": ["Student", "Staff"], "order": 0}]
         pricing = {**EXAMPLE_TABLE, "groups": [{
@@ -199,7 +183,6 @@ class TestAddingAVendorAsksThePriceAnswers:
 
 @pytest.fixture
 def updating(monkeypatch, applications):
-    """A market with the Example College card and one approved vendor, the asker holding ``role``."""
     def at(role=MarketRole.ADMIN, phase=MarketPhase.ASSIGNMENT, **overrides):
         monkeypatch.setattr(
             MarketsApi, "markets_collection", FakeMarketsCollection(_document(phase, **overrides)))
@@ -224,7 +207,6 @@ class TestUpdatingAPriceAnswerIsAnAdmins:
         {"affiliation": [STUDENT]},
         {"clubs": CLUBS},
         {"affiliation": [STUDENT], "business": "Ember & Co"},
-        # Refused before it is judged: told the row, not what is wrong with the answer.
         {"affiliation": ["Visiting scholar"]},
         {"business": "Ember & Co", "clubs": "not a list"},
     ])
@@ -265,7 +247,6 @@ class TestUpdatingAPriceAnswerIsAnAdmins:
         assert entry["detail"]["after"] == {"affiliation": [STUDENT], "clubs": ["Craft Club"]}
 
     def test_the_markets_own_row_governs_it(self, updating):
-        """An Editor may where the market's own row asks for an Editor (E39/F01/S03)."""
         updating(MarketRole.EDITOR, permissions={
             "update-assignment-or-price-info": {"role": "editor", "source": "market"}})
 

@@ -1,10 +1,3 @@
-"""The setup refuses changes once the market has left draft (E31/F01/S02).
-
-Everything on Market Setup saved in every phase but archived, so a date could be removed after
-vendors chose it and a section emptied after they were placed in it. The setup now settles when the
-market leaves draft: the plan write and the floorplan save refuse a change to it from then on, while
-the assignment rules - which ride in the same object and are not setup - keep their own lock.
-"""
 import copy
 
 import pytest
@@ -68,7 +61,6 @@ def test_in_draft_each_change_saves(market, what):
 
 @pytest.mark.parametrize("phase", AFTER_DRAFT)
 def test_restating_the_stored_setup_is_not_a_change(market, phase):
-    """The plan saves as the organizer types, in every phase, and always carries the whole setup."""
     collection = market(phase)
 
     MarketsApi.save_plan("market-123", {"planRevision": 0, "setupObject": COMPLETE_PLAN}, "user-1")
@@ -118,7 +110,6 @@ def test_the_way_back_names_the_move_on_either_path(applications, intake_mode):
     ("csv", "once its responses have been imported"),
 ])
 def test_the_reason_speaks_of_the_markets_own_path(applications, intake_mode, words):
-    """A CSV market never opens applications: it collects on its Google Form (E31/F01/S03)."""
     market = MarketsApi.market_from_document(stored_market(
         phase=MarketPhase.APPLICATIONS, setupObject=COMPLETE_PLAN, intakeMode=intake_mode))
 

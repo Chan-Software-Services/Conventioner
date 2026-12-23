@@ -1,16 +1,3 @@
-"""
-Email service integration using Resend for every mail this product sends; what each is, and so what
-``RESEND_API_KEY`` delivers, is listed in ``docs/RELEASING.md``'s required environment.
-
-Every value this module needs is read from the environment when it is used, never captured into a
-module global on the way up. The key used to be read at import and the client initialized there, and
-that made this module's answer a function of *when it was imported* rather than of the environment:
-the boot check could not be asked a question without knowing the import order, a ``.env`` loaded
-afterwards was a ``.env`` nobody saw, and a test that cleared ``RESEND_API_KEY`` cleared nothing -
-it had to know to patch a module attribute instead, which is a test passing for a reason unrelated
-to what it claims. ``utils.secret_key`` and ``utils.captcha`` read on call for the same reason.
-"""
-
 import html
 import os
 import logging
@@ -29,7 +16,6 @@ from utils.deployment import (
     warn_insecure_local_dev,
 )
 
-# Set up logging
 logger = logging.getLogger(__name__)
 
 RESEND_API_KEY_VAR = "RESEND_API_KEY"
@@ -37,67 +23,42 @@ FRONTEND_URL_VAR = "FRONTEND_URL"
 FROM_EMAIL_VAR = "FROM_EMAIL"
 
 DEFAULT_FRONTEND_URL = "http://127.0.0.1:5173"
-#: Resend's shared sender, which delivers only to the Resend account's own address.
 SHARED_SENDER = "onboarding@resend.dev"
 DEFAULT_FROM_EMAIL = SHARED_SENDER
 
-#: How long a send waits on Resend before it gives up and counts as failed. The library's own
-#: client waits 30 seconds, which held a request, and a vendor or organizer behind it, that long.
 MAIL_TIMEOUT_SECONDS = 10
 
-# Resend 2.50.0 sends through the client in ``resend.default_http_client``; this one is the
-# library's own ``requests`` client with the shorter timeout. It depends on no variable, so it is
-# set once, here.
 resend.default_http_client = resend.RequestsClient(timeout=MAIL_TIMEOUT_SECONDS)
 
 
 def one_line(text: str) -> str:
-    """``text`` on one line: every run of whitespace or control characters is one space, ends trimmed.
-
-    For a value someone else typed that goes into a mail's subject or text part, where a line break
-    could start a header line or a paragraph in their words.
-    """
     spaced = "".join(" " if unicodedata.category(c) == "Cc" else c for c in text)
     return " ".join(spaced.split())
 
 
 def configured_value() -> str:
-    """What ``RESEND_API_KEY`` holds right now, whatever it holds."""
     return os.getenv(RESEND_API_KEY_VAR, "")
 
 
 def sendable_key() -> str:
-    """The key Resend can actually send with, or ``""`` when there is not one.
-
-    A blank value is not a key, and neither is a placeholder this repository has published:
-    ``re_xxxxx`` is *truthy*, so initializing the client on it would report a configured mailer to
-    the boot check and then have Resend reject every send - one 500 per signup, with the new account
-    rolled back behind it and nothing naming the variable. The check and the client ask this one
-    question, so a deployment cannot pass the first and fail the second.
-    """
     return configured_secret(configured_value())
 
 
 def frontend_url() -> str:
-    """The origin every link this product mails points back at, with no trailing ``/``.
-
-    One trailing ``/`` is dropped, so ``https://conventioner.io/`` makes no ``//verify-email``.
-    """
     url = os.getenv(FRONTEND_URL_VAR, "").strip() or DEFAULT_FRONTEND_URL
     return url[:-1] if url.endswith("/") else url
 
 
 def from_email() -> str:
-    """The address this product's mail is sent from."""
     return os.getenv(FROM_EMAIL_VAR, "").strip() or DEFAULT_FROM_EMAIL
 
 
 class MailLinksNotConfiguredError(RuntimeError):
-    """``FRONTEND_URL`` is unset or not an https origin, so every mailed link points elsewhere."""
+    pass
 
 
 class SenderNotConfiguredError(RuntimeError):
-    """``FROM_EMAIL`` is unset or Resend's shared sender, so no mail reaches anybody."""
+    pass
 
 
 def _an_https_origin(url: str) -> bool:
@@ -116,15 +77,6 @@ def _an_https_origin(url: str) -> bool:
 
 
 def assert_mail_links_configured() -> None:
-    """Refuse a deployment whose mailed links would point at a laptop, or at no origin at all.
-
-    Under the hatch an unset one keeps ``DEFAULT_FRONTEND_URL`` with a warning, and a set one is
-    used as given, ``http://`` included.
-
-    Raises:
-        MailLinksNotConfiguredError: outside the hatch, when it is blank or not an ``https://``
-            address with a host and no path past ``/``.
-    """
     value = os.getenv(FRONTEND_URL_VAR, "").strip()
     if insecure_local_dev():
         if not value:
@@ -151,15 +103,6 @@ def assert_mail_links_configured() -> None:
 
 
 def assert_sender_configured() -> None:
-    """Refuse a deployment whose mail would go from an address that delivers to nobody.
-
-    A display-name form such as ``Conventioner <registration@conventioner.io>`` passes. Under the
-    hatch an unset one keeps ``DEFAULT_FROM_EMAIL`` with a warning, and a set one is used as given.
-
-    Raises:
-        SenderNotConfiguredError: outside the hatch, when it is blank, holds no ``@``, or holds
-            Resend's shared sender.
-    """
     value = os.getenv(FROM_EMAIL_VAR, "").strip()
     if insecure_local_dev():
         if not value:
@@ -190,11 +133,6 @@ def assert_sender_configured() -> None:
 
 
 def ready_mailer() -> bool:
-    """Point the Resend client at this process's key, and say whether there was one to point it at.
-
-    Called on the way into every send rather than once at import, so the key a send uses is the key
-    the boot check passed on.
-    """
     key = sendable_key()
     if not key:
         return False
@@ -203,29 +141,10 @@ def ready_mailer() -> bool:
 
 
 class MailerNotConfiguredError(RuntimeError):
-    """There is no mail key, so nothing this product sends would be delivered."""
+    pass
 
 
 def assert_mailer_configured() -> None:
-    """Refuse to serve endpoints whose whole purpose is the mail they cannot send.
-
-    Every route into an organizer account runs through this key (what it delivers is listed in
-    ``docs/RELEASING.md``). Registration rolls the new user back and answers 500 when the
-    verification mail does not go out; an account that is never verified cannot log in; and the
-    password-reset and OTP endpoints answer 500 as well. So a deployment that forgot this variable
-    does not degrade - it cannot onboard a single organizer, and it says so one failed signup at a
-    time, in a 500 that names nothing.
-
-    That is the mirror image of the three defenses beside it, whose absence is never reported at
-    all, and it wants the same answer: name the variable once, at boot, where an operator is
-    looking, instead of leaving it to be inferred from the wreckage.
-
-    Raises:
-        MailerNotConfiguredError: when no key is configured and this is not an opted-in local
-            development process, or when the configured value is a placeholder this repository has
-            published - which holds everywhere, escape hatch or not, the same way it does for the
-            signing key.
-    """
     if is_published(configured_value()):
         raise MailerNotConfiguredError(
             f"{RESEND_API_KEY_VAR} is set to a placeholder this repository has printed, not to a "
@@ -254,30 +173,12 @@ def assert_mailer_configured() -> None:
 
 
 def _email_disabled() -> bool:
-    """Return True when email sending is explicitly disabled for testing.
-
-    Honored only by a process that has declared itself a local development one, and activated by the
-    DISABLE_EMAIL env var. It used to be scoped by ``FLASK_ENV != "production"``, which scoped it to
-    nothing: the Dockerfile exported ``FLASK_ENV=development`` and nothing overrode it, so a deployment
-    that inherited ``DISABLE_EMAIL=true`` from a copied env file would silently send no mail at all
-    -- while reporting every verification link and reset link as delivered. See ``utils.deployment``.
-    """
     if not insecure_local_dev():
         return False
     return switch_on("DISABLE_EMAIL")
 
 
 def send_mail(kind: str, email: str, subject: str, html: str, text: str) -> bool:
-    """Send one email; True when the provider accepted it (or email is disabled in dev).
-
-    Every mail this product sends goes through here, so the disabled path, the missing key, the log
-    and the timeout are one code path. A send that gives up after ``MAIL_TIMEOUT_SECONDS`` reaches
-    here as a ``ResendError`` and returns False like any other failure.
-
-    The log names the email's ``kind`` and never the address, nor an exception's text or the
-    provider's response body, which can each carry the address back: a failed send logs the
-    exception's type and, for the provider's own refusal, its status code.
-    """
     if _email_disabled():
         logger.info("DISABLE_EMAIL is enabled - skipping %s email", kind)
         return True
@@ -309,15 +210,6 @@ def send_mail(kind: str, email: str, subject: str, html: str, text: str) -> bool
 
 
 def send_verification_email(email: str, token: str) -> bool:
-    """Send email verification link to user.
-
-    Args:
-        email: User's email address
-        token: Verification token
-
-    Returns:
-        True if email sent successfully, False otherwise
-    """
     verification_url = f"{frontend_url()}/verify-email?token={token}"
 
     html_content = f"""
@@ -358,19 +250,6 @@ def send_verification_email(email: str, token: str) -> bool:
 
 
 def send_account_exists_email(email: str) -> bool:
-    """Tell an account's owner that someone signed up with its address, and how to get back in.
-
-    A sign-up for an address that has an account sends this in place of a verification link, and
-    answers as a new address's sign-up does, so the answer says nothing of which addresses have an
-    account. It carries no token: the links are the sign-in page and the page that asks for a reset
-    link, and nothing about the account changes.
-
-    Args:
-        email: The account's address
-
-    Returns:
-        True if email sent successfully, False otherwise
-    """
     sign_in_url = f"{frontend_url()}/login"
     reset_url = f"{frontend_url()}/reset-password-request"
     subject = "You already have a Conventioner account"
@@ -393,8 +272,6 @@ def send_account_exists_email(email: str) -> bool:
     </html>
     """
 
-    # The bare links below have no full stop after them on purpose: a mail client can read a full
-    # stop as part of the link.
     text_content = f"""
     {subject}
 
@@ -410,7 +287,6 @@ def send_account_exists_email(email: str) -> bool:
     return send_mail("existing account", email, subject, html_content, text_content)
 
 
-#: What an invitation offers, by what it is to and its role, in the sentence its email says.
 _INVITED_AS = {
     "market": {"admin": "as an Admin", "editor": "as an Editor", "viewer": "as a Viewer"},
     "organization": {"admin": "as an admin", "member": "as a member"},
@@ -420,33 +296,11 @@ _INVITED_AS = {
 def send_invitation_email(
     email: str, inviter_email: str, target_name: str, kind: str, role: str, ends_at: datetime,
 ) -> bool:
-    """Tell an address who invited it, to which market or organization, as what and until when.
-
-    Every invitation sends it, whether or not the address has an account, with the same words: the
-    invitation is answered on the Invitations page, signed in with that address, and a person with
-    no account is told to create one first. It carries no token and no one-click link (ADR 0047):
-    only a person signed in with the address accepts. The market's or the organization's name, and
-    the inviter's address, are typed by someone else, so the HTML escapes them, and the subject and
-    the text part read them on one line (``one_line``).
-
-    Args:
-        email: The invited address
-        inviter_email: The inviter's address
-        target_name: The market's or the organization's name
-        kind: ``"market"`` or ``"organization"``
-        role: The role or place it offers
-        ends_at: When the invitation ends
-
-    Returns:
-        True if email sent successfully, False otherwise
-    """
     inviter = one_line(inviter_email)
     name = one_line(target_name)
     joining = name if kind == "market" else f"the organization {name}"
     invited = f"{inviter} invited you to join {joining} {_INVITED_AS[kind][role]} on Conventioner."
     invitations_url = f"{frontend_url()}/invitations"
-    # The moment it ends, with its zone: the server knows no reader's zone, and the Invitations page
-    # names the same moment in the reader's own.
     ends_utc = ends_at.astimezone(timezone.utc)
     ends = f"It ends on {ends_utc.day} {ends_utc:%B %Y} at {ends_utc:%H:%M} UTC."
     subject = f"{inviter} invited you to {name}"
@@ -470,8 +324,6 @@ def send_invitation_email(
     </html>
     """
 
-    # The bare link below has no full stop after it on purpose: a mail client can read a full stop
-    # as part of the link.
     text_content = f"""
     {subject}
 
@@ -490,15 +342,6 @@ def send_invitation_email(
 
 
 def send_password_reset_email(email: str, token: str) -> bool:
-    """Send password reset link to user.
-
-    Args:
-        email: User's email address
-        token: Password reset token
-
-    Returns:
-        True if email sent successfully, False otherwise
-    """
     reset_url = f"{frontend_url()}/reset-password?token={token}"
 
     html_content = f"""
@@ -539,15 +382,6 @@ def send_password_reset_email(email: str, token: str) -> bool:
 
 
 def send_otp_email(email: str, otp: str) -> bool:
-    """Send OTP code for passwordless login.
-
-    Args:
-        email: User's email address
-        otp: 6-digit OTP code
-
-    Returns:
-        True if email sent successfully, False otherwise
-    """
     html_content = f"""
     <!DOCTYPE html>
     <html>

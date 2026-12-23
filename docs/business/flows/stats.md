@@ -190,6 +190,7 @@ The stored assignment is counted once (`_counted`) for the placements and How fu
 - **The room** reads each application leniently, as the solver reads a stored assignment: an answer missing refuses nothing here, it only asks for nothing.
   It counts in halves, so a sum is exact, and shows a count of halves as a whole number where it is one: "42", not "42.0".
 - **Who applied** counts a status no review state reads in the whole and in no state, as the organizer's list leaves such an application out.
+- **The headlines** count and price every seat the pages they link to count, a seat of an applicant the review did not approve, placed by hand, among them.
 - **When applications opened and closed** read an entry of the phase record that still names a phase E38/F04 folded into the stage as the stage.
 - **What they answered** counts a checkbox's two answers as "Yes" and "No", and reads each applicant's answers as the organizer reads them, an update in its place.
 
