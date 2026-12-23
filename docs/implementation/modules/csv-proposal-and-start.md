@@ -67,7 +67,15 @@ The proposal asks only the import's row, since it writes nothing.
 **The plan's own values win**: the file's dates (in the year the organizer confirms) and tiers fill a plan that has none, and its ceiling a plan with none set.
 
 **The file is sent twice and stored never; what the start keeps of it is filtered.**
-Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the organizer's choices for each ledger row are the only thing the request adds, and the browser sends one for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
+Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the organizer's choices for each ledger row, the settled plan values and the ceiling are the only things the request adds, and the browser sends a choice for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
+
+**The browser holds a working copy of the proposal** ([`csvProposal.ts`](../../../front-end/src/utils/csvProposal.ts)), which the server, deciding every row, never sees until confirm.
+A grid's consecutive columns are one row, and a column merely named like the grid's stem does not join it.
+The options kept are held per reading, one choice and several, so switching a question's type and back loses no tick.
+Who applied, when, and each essential question can each be only one column, as in the import.
+A row moved to another fate drops the proposal's reason, which would be untrue there.
+A ceiling the plan already has wins over the file's and leaves nothing to check; `null` is no limit.
+A date's weekday counts Monday as 0, as the server does, where JavaScript counts from Sunday.
 
 **An option is ticked by default only when it is neither rare nor names someone** (`_options`, T352).
 Each proposed option carries `rare`, true when fewer than `SHARED_BY` applicants chose it or, for a multi-select, under `OPTION_SHARE` of the answers, and `namesSomeone`, which `_names_someone` decides, the start's own filter for what it keeps, never the rules' `_identifying`; `keep` is true only when neither is.

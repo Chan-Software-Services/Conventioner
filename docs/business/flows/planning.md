@@ -4,6 +4,7 @@ kind: flow
 describes:
   - front-end/src/components/elements/ElementPricing.vue
   - front-end/src/components/market/MarketPlanTab.vue
+  - front-end/src/utils/calendarMonth.ts
 sources:
   - wayfinding/the-order-of-the-work/02
   - wayfinding/the-order-of-the-work/03
@@ -62,7 +63,9 @@ Covered by:
 3. Remove a day with its "×" or by clicking it again; a month's name in the list shows that month on the calendar, and the month on show is marked in the list.
 
 The calendar sits on the left at 360px and the list beside it takes the rest of the card; with too little room the list goes under the calendar.
-The list grows by months, a heading per month with its days a row each, flowing in columns no taller than the calendar, so twenty dates fill the room beside it rather than running below it, and every year stays in view where a market crosses one.
+The calendar always shows six weeks, the most any month spans, so stepping through months moves nothing under it (E28/F01/S01).
+The list grows by months, a heading per month with its days a row each, flowing in columns as tall as the calendar, so twenty dates fill the room beside it rather than running below it, and every year stays in view where a market crosses one.
+A month's heading never ends a column, which therefore holds at least two lines, and dates that need more columns than fit across make the columns grow taller rather than run off the card ([`calendarMonth.ts`](../../../front-end/src/utils/calendarMonth.ts)).
 
 Dates are a calendar with the market's days marked because it reads the same for a two-day market and a twelve-day one, and leaves no native date input whose popup has to be placed.
 Dates are calendar days and must show as the same day in every time zone; a calendar does month arithmetic, the likeliest place to read a day as an instant, which `date-display-timezone.spec.ts` guards.

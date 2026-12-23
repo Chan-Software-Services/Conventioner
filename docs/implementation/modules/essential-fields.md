@@ -109,6 +109,8 @@ The applicant's form reads its front-end mirror, `planDerivedAskedKeys`, so a ma
 A custom question counts as answered by its own type's test (`_is_answered`), never by being present in the body: an unticked mandatory consent checkbox arrives as `False` and an untouched mandatory multi-select as `[]`, both non-null, non-blank values that a null-or-blank test would wave through.
 An empty list of custom fields is no error in `validate_application_answers`, since a market whose form is exactly the essential questions asks no custom question; whether the market asks anything at all is `_asks_nothing`'s question, since only it sees both halves.
 `_normalized_application_form` stores a form with no custom fields ([the market document](../data/market-document.md#the-fields-that-matter)).
+The form builder holds Save with a sentence of its own: an added field still empty is guidance, not an error (`applicationFormHint` in [`applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts)), Save is never disabled without that hint or an error that says why, and with no custom field there is nothing for Save to write, though the form is still a form.
+The applicant's page checks the answers before it sends them (`formValidationErrors`), mirroring the back end's `form_data_errors`.
 
 ## The reserved prefix
 

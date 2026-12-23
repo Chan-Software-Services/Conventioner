@@ -7,6 +7,7 @@ describes:
   - front-end/src/utils/answerCounts.ts
   - front-end/src/utils/applicantStats.ts
   - front-end/src/utils/appliedOverTime.ts
+  - front-end/src/utils/barLedger.ts
   - front-end/src/utils/checkInRows.ts
   - front-end/src/utils/fillGrid.ts
   - front-end/src/utils/marketStats.ts
@@ -26,7 +27,7 @@ sources:
 **Who:** anyone who can read the market, a Viewer included; the page changes nothing ([what each role may do](../rules/what-each-role-may-do.md)).
 **Where they start:** the Stats tab, last on the market bar, at `/markets/<id>/stats`, open in every phase from draft to the archive.
 
-The Stats page ([`StatsView.vue`](../../../front-end/src/views/StatsView.vue)) reads the market's figures as charts drawn in the app's own HTML and CSS ([`components/charts/`](../../../front-end/src/components/charts/)), each with its figures as text, rather than a chart library: applications over time as columns, the review as one split bar, the room as a meter bar a day and a tier, how full as a table of sections against days, the money and each day's check-in as meter bars, and the answers as cards of bars, each row an answer with its count, its share of the whole and a bar against the largest in its card.
+The Stats page ([`StatsView.vue`](../../../front-end/src/views/StatsView.vue)) reads the market's figures as charts drawn in the app's own HTML and CSS ([`components/charts/`](../../../front-end/src/components/charts/)), each with its figures as text, rather than a chart library: applications over time as columns, the review as one split bar, the room as a meter bar a day and a tier, how full as a table of sections against days, the money and each day's check-in as meter bars, and the answers as cards of bars, each row an answer with its count, its share of the whole and a bar against the largest in its card, the ledger of bars the Assignments page's statistics draw too ([`BarLedger.vue`](../../../front-end/src/components/BarLedger.vue) over [`barLedger.ts`](../../../front-end/src/utils/barLedger.ts)).
 Before anyone applies it says "Nobody has applied yet." and shows the room alone, so a draft already shows its capacity.
 Every figure is counted on the server and read in one small answer (`GET /markets/<id>/stats`, [`back-end/market_stats.py`](../../../back-end/market_stats.py), read by [`marketStats.ts`](../../../front-end/src/utils/marketStats.ts)), so the page never downloads the applications to count them, however many applied.
 A jump through history from one market's Stats to another's keeps the page, so the first market's figures go at once: none of them is drawn under the next market's name while it counts, or if its read fails (`the-stats-tab.spec.ts`).
@@ -68,8 +69,8 @@ Covered by:
    Once that span passes 42 days a column is a week, Monday to Sunday, so the columns stay readable on a phone.
    A line at the top marks the largest count, and the first and last column are named under the axis.
    The chart is one image named by a sentence, "6 applications from Aug 31 to Sep 5, 2026, most on Sep 3: 3", and "Numbers by day" (or by week) opens a table of every day, the empty ones included.
-   A vendor added by hand never applied, so is on no day; with nobody applied with a time there is no chart.
-3. The days are the reader's own calendar: the server keeps no time zone for a market, so it sends only the time each applied, never who, and the page makes the days.
+   A vendor added by hand never applied, so is counted apart and is on no day; with nobody applied with a time there is no chart.
+3. The days are the reader's own calendar: the server keeps no time zone for a market, so it sends only the time each applied, never who, and the page makes the days, carried as `YYYY-MM-DD` with UTC arithmetic so no instant shifts them again.
    When applications opened and closed come from the market's [phase record](../../implementation/modules/phase-record.md): the first entry into applications, and the first entry into assignment after it, so a market reopened or sent back to review keeps its first opening; while a market sent back takes applications again, the chart runs to today, so the quiet days since show.
    A market out of applications whose record holds no close, one that predates the record, ends at its last response; a response after the close is still drawn.
 4. "Where the review stands" is one bar of every application split by its review state, in the Applications tab's All view's order: Open, Needs follow-up, Approved and Rejected, each its own fill, set apart by a white gap.
@@ -165,7 +166,7 @@ Covered by:
 2. Each option the question offers is a row, one nobody chose included, at zero; a multi-select counts every option ticked, so its shares add up to more than 100%; a checkbox reads "Yes" and "No".
    A card lists its rows most chosen first, a tie in the form's order, and shows the first 8; "N more answers" unfolds the rest in place and becomes "Show fewer" ([the design language](../../design-system.md#the-primitive-layer)), so a question of 230 options does not bury the page.
    In a card wider than 32rem, as each is in a window 1280px wide or more, a row is one line: the answer, its bar, then its count and share; in a narrower one the bar stands under the answer and its figures.
-3. Every answer the question does not offer, written in under "Other" on a Google Form or an option since taken off, is one row, "Other", counting each applicant once however many they wrote; those who gave no answer are a row, "No answer". Either is left out when nobody is in it.
+3. Every answer the question does not offer, written in under "Other" on a Google Form or an option since taken off, is one row, "Other", counting each applicant once however many they wrote; those who gave no answer are a row, "No answer". Either is left out when nobody is in it, and both are kept apart from an option the organizer may have named "Other" or "No answer".
 4. A switch, "All", "Approved" and "Assigned", narrows every card at once, with "N of M" beside it; the choice is kept in the address (`?among=approved`, `?among=assigned`), so a reload or a shared link opens on it.
    Approved is the All view's Approved, those added by hand among them; Assigned is everyone with an assignment, a table on any date, whatever their verdict, as the outcome they are told is read.
    A share is of the group chosen.
