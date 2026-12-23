@@ -1,5 +1,3 @@
-"""The health check the Deploy workflow and the uptime check read."""
-
 import time
 
 import pytest
@@ -36,7 +34,6 @@ class _Collection:
 
 @pytest.fixture
 def client(monkeypatch):
-    """The suite's own process: the hatch on, and no platform variable set."""
     for signal in PLATFORM_SIGNALS:
         monkeypatch.delenv(signal, raising=False)
     monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")
@@ -44,7 +41,6 @@ def client(monkeypatch):
 
 
 def _local(body):
-    """What this suite's process answers beside the given keys."""
     return {**body, "deployed": False, "localDev": True}
 
 
@@ -130,7 +126,6 @@ def test_the_commit_is_read_at_each_answer(client, monkeypatch, database_answers
 @pytest.mark.parametrize("signal", PLATFORM_SIGNALS)
 @pytest.mark.parametrize("database", ["database_answers", "database_does_not_answer"])
 def test_a_deployed_host_says_so_with_the_hatch_off(client, monkeypatch, request, signal, database):
-    """What production answers: `deployed` true by any platform variable, `localDev` false."""
     request.getfixturevalue(database)
     monkeypatch.setenv(signal, "1")
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR)
@@ -161,8 +156,6 @@ def test_a_blank_platform_variable_is_not_deployed(client, monkeypatch, database
 
 
 def test_the_ping_is_bounded_at_five_seconds(client, database_answers):
-    """A server that is found but does not answer still fails the check within about 5 seconds,
-    read as the driver's own deadline while the ping runs."""
     client.get("/healthz")
 
     deadlines = MarketsApi.markets_collection.database.deadlines
@@ -172,7 +165,6 @@ def test_the_ping_is_bounded_at_five_seconds(client, database_answers):
 
 @pytest.fixture
 def a_database_at_a_closed_port(monkeypatch):
-    """The real driver, as the app builds it, pointed at a loopback port nothing listens on."""
     monkeypatch.setenv("MONGODB_URI", "mongodb://127.0.0.1:1/")
     real = db_config.get_mongodb_client()
     monkeypatch.setattr(MarketsApi, "markets_collection", real["conventioner"]["markets"])

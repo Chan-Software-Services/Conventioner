@@ -1,11 +1,3 @@
-"""The five Google Form exports in ``tests/test_data/google_forms/``, asserted as shapes.
-
-All five are synthetic, made by ``tests/fixtures/synthetic_form_exports.py``, which
-``tests/test_synthetic_form_exports.py`` holds to the byte; none comes from a real export.
-``tests/test_data/README.md`` says what each one is. This is what stands between a regenerated or
-hand-edited copy and a fixture that silently stopped looking like a Google Form's export: the row
-count, the header row exactly as the form wrote it, and how often the table-size answers occur.
-"""
 import csv
 import hashlib
 import importlib.util
@@ -23,8 +15,6 @@ _spec = importlib.util.spec_from_file_location(
 generator = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(generator)
 
-# name: (rows, columns, sha256 of the header row as JSON, table-size column, its answer counts)
-# The header is pinned by hash because it is long and multi-line, and must survive byte for byte.
 SHAPES = {
     "days-as-one-question": (294, 12, "8c65f977205563ba", 6, {"Full table": 170, "Half table": 117}),
     "four-day-grid": (361, 30, "2f3edddd593cd11b", 22,
@@ -45,7 +35,6 @@ def _read(name):
 
 
 def test_the_corpus_is_exactly_the_generators_files():
-    """A file the generator does not write was put there by hand, so it is refused."""
     made = sorted(form.file for form in generator.FORMS)
     assert sorted(os.listdir(CORPUS)) == made
     assert sorted(f"{name}.csv" for name in SHAPES) == made

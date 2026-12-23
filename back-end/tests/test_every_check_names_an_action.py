@@ -1,10 +1,3 @@
-"""Every permission check on a market asks a named action (E39/F01/S01).
-
-Each check used to name its own role threshold, about twenty of them across the routes, so what a
-role may do was spread over every module that wrote a market. Each now asks one row of the table
-in ``api/market_actions.py``: the row says the lowest role that may take the action, and a refusal
-is the row's own sentence. The built-in defaults are the rules each check held before.
-"""
 import ast
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,9 +22,6 @@ from datatypes import MarketPerson, MarketPhase, MarketRole
 
 BACK_END = Path(__file__).resolve().parent.parent
 
-#: The epic's table (E39), with E38/F04's stop row, E38/F06/S01's change row, E38/F07's reviewers
-#: rows and E44/F01's payment rows, and without the form amendment's, which E38/F04 removed (the
-#: amendment's walk is gone): (id, group, label, default, fixed).
 THE_TABLE = [
     ("read", "Reading", "Read the market: its applications, assignments, statistics, attendance "
      "and floorplan export", MarketRole.VIEWER, True),
@@ -77,13 +67,11 @@ THE_TABLE = [
     ("change-the-table", "People", "Change this table", MarketRole.OWNER, True),
 ]
 
-#: Lowest first: the role a row's default is compared against, and the one just below it.
 LADDER = [None, MarketRole.VIEWER, MarketRole.EDITOR, MarketRole.ADMIN, MarketRole.OWNER]
 
 
 @pytest.fixture
 def holding(monkeypatch):
-    """The asker holds this role on the market, resolved as every check resolves it."""
     def hold(role):
         monkeypatch.setattr(PermissionsApi, "get_user_market_role", lambda *_a, **_k: role)
     return hold
@@ -154,7 +142,6 @@ class TestARefusalIsASentence:
         )
 
 
-#: Each write and read that loads its market through the loaders, and the row it asks.
 EACH_LOAD_ASKS = [
     (lambda: MarketsApi.rename_market("market-123", "Spring Market", "u@x.test"),
      Actions.CHANGE_SETUP),
@@ -216,7 +203,6 @@ def test_each_load_asks_its_row_and_refuses_in_its_words(call, row, monkeypatch)
 
 
 def test_stopping_applications_asks_its_row(monkeypatch):
-    """The route asks the table's Stop taking applications row, and refuses in its words."""
     import app as app_module
     import api.users as UsersApi
     from conftest import sessions_load_through_get_user
@@ -245,7 +231,6 @@ def test_stopping_applications_asks_its_row(monkeypatch):
 
 
 def test_the_market_read_asks_the_read_row(monkeypatch):
-    """A person the Read row refuses is served no market at all, as if it were not there."""
     asked = []
     monkeypatch.setattr(MarketsApi.PermissionsApi, "get_user_market_role", lambda *_a, **_k: None)
     monkeypatch.setattr(
@@ -258,16 +243,12 @@ def test_the_market_read_asks_the_read_row(monkeypatch):
 
 
 class TestThePlanWrite:
-    """The assignment rules ride in the plan, and are the Assignment row's: a plan write asks
-    Market Setup, and Assignment too when it changes them."""
-
     @pytest.fixture
     def asked(self, monkeypatch):
         rows = []
         stored = stored_market(MarketPhase.DRAFT, setupObject=COMPLETE_PLAN)
         monkeypatch.setattr(MarketsApi, "_market_change",
                             a_change_of(MarketsApi.market_from_document(stored)))
-        # No markets collection here, so the write itself is stubbed: what is asked is the test.
         monkeypatch.setattr(MarketsApi, "write_market",
                             lambda *_a, **_k: MarketWrite.Written({"planRevision": 1}))
         monkeypatch.setattr(Actions, "refusal", lambda action, *_a: rows.append(action))
@@ -290,8 +271,6 @@ class TestThePlanWrite:
         assert rows == [Actions.ASSIGN]
 
 
-#: Dev's rule for giving and taking roles, before the table (``can_manage_roles``): the owner gives
-#: and takes every role, an Admin only Editor and Viewer ones, and nobody else any.
 def _managed_before_the_table(requester, *roles):
     if requester is MarketRole.OWNER:
         return True
@@ -299,19 +278,12 @@ def _managed_before_the_table(requester, *roles):
         role in (MarketRole.EDITOR, MarketRole.VIEWER) for role in roles)
 
 
-#: The roles Manage market gives, takes and changes; the one Owner is never one of them.
 _GIVEN = [MarketRole.ADMIN, MarketRole.EDITOR, MarketRole.VIEWER]
 
 
 class TestRolesAskTheirRows:
-    """Giving a role by invitation, taking and changing one asks ``roles_row`` of each role
-    involved, and answers every requester as ``can_manage_roles`` did before the table, the yes
-    cases as the no."""
-
     @pytest.fixture
     def market_holding(self, monkeypatch, holding):
-        """A market whose person ``target`` holds ``target_role``, asked by one holding ``asker``.
-        Returns the roles as the last write left them, and the rows asked."""
         def make(asker, target_role=None):
             holding(asker)
             roles = {"user-1": "owner"}
@@ -339,7 +311,6 @@ class TestRolesAskTheirRows:
     @pytest.mark.parametrize("asker", LADDER, ids=str)
     @pytest.mark.parametrize("role", _GIVEN, ids=str)
     def test_giving_by_invitation(self, monkeypatch, market_holding, asker, role):
-        """The invitation asks the row, and so does its accept, as the inviter's act."""
         monkeypatch.setattr(Email, "send_mail", lambda *_a: True)
         roles, asked = market_holding(asker)
 
@@ -370,8 +341,6 @@ class TestRolesAskTheirRows:
             with pytest.raises(ForbiddenError):
                 MarketsApi.remove_market_role("market-123", "target", "u@x.test")
             assert roles()["target"] == role.value
-        # Both roles rows first, so a requester who may take no role learns nothing of what the
-        # person holds (T181); then, for anyone either row lets in, the row of the role taken.
         either = [Actions.MANAGE_EDITORS_AND_VIEWERS, Actions.MANAGE_ADMINS]
         assert asked[:2] == either
         assert asked[2:] in ([], [Actions.roles_row(role)])
@@ -402,7 +371,6 @@ class TestRolesAskTheirRows:
 
 
 def _sources():
-    """Every server source but the tests and the two modules that own roles."""
     owners = {BACK_END / "api" / "market_actions.py", BACK_END / "api" / "permissions.py"}
     for path in sorted(BACK_END.rglob("*.py")):
         relative = path.relative_to(BACK_END).parts
@@ -411,30 +379,19 @@ def _sources():
         yield path.relative_to(BACK_END).as_posix(), ast.parse(path.read_text(), filename=str(path))
 
 
-#: What only the two role modules use: the old permission calls and the rank table.
 _RANKING = ("user_has_permission", "can_manage_roles", "ROLE_RANK")
 
-#: The resolvers of a person's role. Holding a role is how a check would compare one, so only the
-#: role modules call them, and the functions below, which serve the role itself to the client:
-#: each by its module and its name, so a function of the same name elsewhere is searched.
 _RESOLVERS = ("get_user_market_role", "organization_market_role", "higher_role")
 _SERVE_THE_ROLE = {("api/markets.py", "get_market_for_user")}
 
 
 def _named(node: ast.AST) -> str:
-    """The name a reference uses, ``PermissionsApi.higher_role`` and ``higher_role`` alike."""
     if isinstance(node, ast.Attribute):
         return node.attr
     return getattr(node, "id", "")
 
 
 def _role_thresholds(tree: ast.AST, module: str, function: str = ""):
-    """Where a source could ask a role threshold itself: any use of the ranking, any use of a
-    role resolver outside the functions that serve the role to the client, and any import of one
-    by name, which an alias would hide from the rest (``import ROLE_RANK as R``).
-
-    Searching for the resolvers rather than for comparisons catches every way of comparing what
-    they return - inline, against a tuple, through an annotated name or an attribute."""
     for node in ast.iter_child_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             yield from _role_thresholds(node, module, node.name)
@@ -453,7 +410,6 @@ def _role_thresholds(tree: ast.AST, module: str, function: str = ""):
 
 
 def test_no_check_outside_the_actions_module_names_a_role():
-    """A check that names a role of its own is a rule the table cannot change."""
     found = [
         f"{module}:{line} {what}"
         for module, tree in _sources() for line, what in _role_thresholds(tree, module)
@@ -463,7 +419,6 @@ def test_no_check_outside_the_actions_module_names_a_role():
 
 
 def test_the_search_finds_a_check_that_names_a_role():
-    """The search above is only as good as what it catches: each way a check could compare a role."""
     tree = ast.parse(
         "def inline(user, market):\n"
         "    return PermissionsApi.get_user_market_role(user, market) != MarketRole.OWNER\n"

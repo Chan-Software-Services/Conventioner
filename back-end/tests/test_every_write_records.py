@@ -1,16 +1,3 @@
-"""Every write that changes a market records one entry in its history (E40/F01/S02).
-
-Each write route is sent once, through the Flask client as the screen sends it, and leaves exactly
-one entry: who made the change, the table's action it was (``api.market_actions``), what it was
-about, and the changed fields before and after - or, for an import or a run, its counts. A write
-route this file does not send fails ``test_every_write_route_records_or_says_why_not``, and an
-action no write records fails ``test_every_action_in_the_table_records_or_says_why_not``, so a new
-write cannot be permitted without being recorded unless someone says here why it is not a change.
-
-Each entry is also tied to the asking (T105-9): a spy on ``Actions.refusal`` collects the rows each
-write asked and was let in by, and every entry it records must be under one of them, the
-applicant's own save, or one of ``UNASKED``, the records no request asks, each with its reason.
-"""
 import copy
 import importlib
 import inspect
@@ -86,7 +73,6 @@ _ABSENT = object()
 
 
 def _matches(doc: Dict[str, Any], query: Dict[str, Any]) -> bool:
-    """Mongo's filter over one document, dotted paths and the operators the writes use."""
     for key, condition in (query or {}).items():
         if key in ("$and", "$or", "$nor"):
             met = [_matches(doc, branch) for branch in condition]
@@ -112,16 +98,10 @@ def _matches(doc: Dict[str, Any], query: Dict[str, Any]) -> bool:
 
 
 class LiveMarkets:
-    """The markets collection holding one market, applying each write the way Mongo does, so a
-    write that reads its market again - a walk of phases, the form judged after it is saved - reads
-    what the write before it left."""
-
     def __init__(self):
         self.doc: Optional[Dict[str, Any]] = None
 
     def find_one(self, query, projection=None):
-        """A copy of the market, nested documents and all, as the server hands a reader its own:
-        a write after the read never changes what was read."""
         if self.doc is None or not _matches(self.doc, query):
             return None
         return mongo_project(copy.deepcopy(self.doc), projection)
@@ -139,8 +119,6 @@ class LiveMarkets:
             target = self.doc
             for part in parents:
                 if part in target and target[part] is None:
-                    # Mongo refuses to create a field under an explicit null parent, which is how
-                    # a product-created market stores ``discord`` until it is first connected.
                     raise ValueError(
                         f"Cannot create field '{last}' in element {{{part}: null}}")
                 target = target.setdefault(part, {})
@@ -163,7 +141,6 @@ class LiveMarkets:
             held = target.setdefault(last, [])
             if value not in held:
                 held.append(value)
-        # A count a write keeps (the form's revision), from 0 when it has none, as the server counts.
         for key, value in (update.get("$inc") or {}).items():
             *parents, last = key.split(".")
             target = self.doc
@@ -173,8 +150,6 @@ class LiveMarkets:
         return SimpleNamespace(matched_count=1, modified_count=1, upserted_id=None)
 
     def find_one_and_update(self, query, update, projection=None, return_document=False):
-        """``update_one``, answering the market before it, or after it when ``return_document`` is
-        the driver's ``ReturnDocument.AFTER`` (``True``), as ``market_write`` asks."""
         before = copy.deepcopy(self.doc)
         if not self.update_one(query, update).matched_count:
             return None
@@ -182,8 +157,6 @@ class LiveMarkets:
 
 
 class Attendance(FakeApplicationsCollection):
-    """The check-ins, written by an upsert keyed by vendor and date."""
-
     def update_one(self, query, update, upsert=False):
         result = super().update_one(query, update)
         if not result.matched_count and upsert:
@@ -210,7 +183,6 @@ def world(monkeypatch, applications, market_records):
     accounts_by_id(monkeypatch, lambda user_id: _account(f"{user_id[len('user-'):]}@example.com"))
 
     def market(phase: MarketPhase, **overrides) -> Dict[str, Any]:
-        # A copy, as a write reaches into the document it holds, and a plan here is a shared one.
         markets.doc = copy.deepcopy(stored_market(phase, **overrides))
         return markets.doc
 
@@ -253,30 +225,22 @@ def _seated(*emails: str) -> Dict[str, Any]:
 
 @dataclass(frozen=True)
 class Write:
-    """One write route, sent as the screen sends it, and the entry it must leave."""
-
     name: str
     method: str
     rule: str
-    #: The table's row the entry names, or ``History.APPLY`` for the applicant's own.
     action: Any
     kind: Optional[str]
     send: Callable[[Any, Any], Any]
-    #: None for a vendor's own check-in, which names them among its vendors.
     actor: Optional[str] = OWNER
     vendors: Tuple[str, ...] = ()
     subject: Dict[str, Any] = None
-    #: False for an entry of counts - an import, a run - rather than fields before and after.
     before_after: bool = True
-    #: Keys the detail must hold, beyond before and after.
     detail_keys: Tuple[str, ...] = ()
 
     @property
     def action_id(self) -> str:
         return self.action if isinstance(self.action, str) else self.action.id
 
-
-# --- Market Setup ---------------------------------------------------------------------------------
 
 def _rename(client, world):
     world.market(MarketPhase.DRAFT)
@@ -314,8 +278,6 @@ def _delete_floorplan_image(client, world):
     return client.delete("/floorplans/img-1")
 
 
-# --- The form ---------------------------------------------------------------------------------------
-
 def _save_form(client, world):
     world.market(MarketPhase.DRAFT, setupObject=COMPLETE_PLAN)
     return client.put(f"/markets/{MARKET}/application-form",
@@ -333,9 +295,6 @@ def _rejection_rules(client, world):
     return client.put(f"/markets/{MARKET}/rejection-rules", json={"rules": []})
 
 
-# --- Vendors coming in ------------------------------------------------------------------------------
-
-#: More rows than any market takes, so one entry cannot pass for one per row.
 ROWS = 212
 
 
@@ -367,7 +326,6 @@ def _applicant(first: bool):
         world.patch(ApplicantsApi, "authenticate_request",
                     lambda _header: {"market_id": MARKET, "email": VENDOR})
         if not first:
-            # Their application as their first save left it, and only the edit's entry after it.
             assert apply(client, "Acme").status_code == 200
             world.history.documents.clear()
         return apply(client, "Ember Ceramics")
@@ -379,8 +337,6 @@ def _add_vendor(client, world):
     return client.post(f"/markets/{MARKET}/vendors",
                        json={"name": "Wren Okafor", "email": "wren@example.com"})
 
-
-# --- The review -------------------------------------------------------------------------------------
 
 def _verdict(client, world):
     world.market(MarketPhase.APPLICATIONS)
@@ -409,8 +365,6 @@ def _changed_verdict(client, world):
 
 
 def _just_given(app_id, email):
-    """An application the signed-in owner rejected a moment ago, theirs to undo (E38/F10/S01): the
-    verdict kept that it was open."""
     return _application(app_id, email, status="reviewer_rejected",
                         verdict_at=datetime.now(timezone.utc).isoformat(),
                         verdict_by={"kind": "person", "user_id": "user-owner", "email": OWNER},
@@ -448,7 +402,6 @@ def _follow_up_owner(client, world):
 
 
 def _choose_reviewers(client, world):
-    # No application open, so the choice deals nothing and records its one entry.
     world.market(MarketPhase.APPLICATIONS, roles={"user-owner": "owner"})
     return client.put(f"/markets/{MARKET}/reviewers", json={"reviewers": [OWNER]})
 
@@ -459,8 +412,6 @@ def _update_info(client, world):
     return client.put(f"/markets/{MARKET}/applications/app-1/answers",
                       json={"answers": {"shop": "Ember Ceramics"}})
 
-
-# --- The market's life ------------------------------------------------------------------------------
 
 def _move_phase(client, world):
     world.market(MarketPhase.DRAFT, setupObject=COMPLETE_PLAN, applicationForm=FORM_WITH_A_FIELD)
@@ -490,8 +441,6 @@ def _request_handled(client, world):
     return client.put(f"/markets/{MARKET}/vendor-notes/{VENDOR}/request-handled",
                       json={"handled": True})
 
-
-# --- The assignment ---------------------------------------------------------------------------------
 
 def _seats(*emails: str):
     def seat(world):
@@ -523,8 +472,6 @@ def _free(client, world):
     _seats(VENDOR)(world)
     return client.delete(f"/markets/{MARKET}/placements", json={"email": VENDOR, "date": DATE})
 
-
-# --- Payments ---------------------------------------------------------------------------------------
 
 def _record_payment(client, world):
     _seats(VENDOR)(world)
@@ -573,16 +520,11 @@ def _remove_payment(client, world):
     return client.delete(f"/markets/{MARKET}/payment-entries/{_an_entry(world)}")
 
 
-# --- The door ---------------------------------------------------------------------------------------
-
 DOOR_CODE = "K7M4QP"
 
 
 def _door(organizer: bool, undo: bool, out: bool = False):
-    """A check-in or, with ``out``, a check-out, or the undo of it, at the organizer's door or
-    the vendor's own."""
     def send(client, world):
-        # The market lets its vendors check themselves in and out (T496): off unless set.
         world.market(MarketPhase.MARKET_DAYS, assignmentObject=_seated(VENDOR),
                      doorCode={"code": DOOR_CODE, "madeAt": "x", "madeBy": OWNER},
                      vendorSelfCheckIn=True)
@@ -594,7 +536,6 @@ def _door(organizer: bool, undo: bool, out: bool = False):
         if organizer:
             return send(f"/markets/{MARKET}/attendance{'/check-out' if out else ''}",
                         json={"vendorEmail": VENDOR, "date": DATE})
-        # The vendor's own, on their vendor page: signed in, with the door code (ADR 0022).
         world.patch(AttendanceApi, "today", lambda: date.fromisoformat(DATE))
         return send(f"/public/markets/test-market/vendor/{'check-out' if out else 'check-in'}",
                     json={"date": DATE, "doorCode": DOOR_CODE},
@@ -612,8 +553,6 @@ def _door_code(client, world):
     world.market(MarketPhase.MARKET_DAYS)
     return client.post(f"/markets/{MARKET}/door-code")
 
-
-# --- Discord ----------------------------------------------------------------------------------------
 
 DISCORD_SERVER = {"guildId": "2909267986263572999", "guildName": "Market Vendors"}
 
@@ -658,8 +597,6 @@ def _check_discord(client, world):
 
 
 class _GrantsThatGive:
-    """Discord giving every role asked."""
-
     def __init__(self, *_args, **_kwargs):
         pass
 
@@ -695,8 +632,6 @@ def _disconnect_discord(client, world):
     return client.delete(f"/markets/{MARKET}/discord/connection")
 
 
-# --- People -----------------------------------------------------------------------------------------
-
 def _invite(client, world):
     world.market(MarketPhase.APPLICATIONS)
     return client.post(f"/markets/{MARKET}/invitations", json={"email": SAM, "role": "editor"})
@@ -720,7 +655,6 @@ def _as(client, email):
 
 
 def _invited(world, invitation_id="invitation-1"):
-    """An invitation of Sam to the market as an Editor, from its owner, waiting."""
     sent = datetime.now(timezone.utc)
     Invitations.invitations_collection.insert_one({
         "id": invitation_id, "target_kind": Invitations.MARKET, "target_id": MARKET,
@@ -751,7 +685,6 @@ def _take_role(client, world):
 
 
 def _hand_on(client, world):
-    # An ``_id``, as a stored market has: the route answers the market as its read serves it.
     world.market(MarketPhase.APPLICATIONS, roles={"user-owner": "owner", "user-sam": "editor"},
                  _id="mongo-market")
     return client.post(f"/markets/{MARKET}/hand-on", json={"userId": "user-sam"})
@@ -961,7 +894,6 @@ WRITES = [
           History.PERMISSION_TABLE_COPIED, _copy_organization_default),
 ]
 
-#: The write routes that change nothing on a market's record, and why.
 NOT_A_CHANGE = {
     ("POST", "/markets"): "creates the market, whose history starts empty; its owner is its role",
     ("DELETE", M): "deletes the history with the market; its organization's history records it",
@@ -988,7 +920,6 @@ NOT_A_CHANGE = {
         "keeps a one-time state in the person's session; connecting, which records, spends it",
 }
 
-#: The table's rows no write records, and why.
 NOT_RECORDED = {
     Actions.READ.id: "a read changes nothing",
     Actions.READ_HISTORY.id: "a read changes nothing",
@@ -1004,10 +935,6 @@ NOT_RECORDED = {
 
 
 def _market_write_routes():
-    """Every route that writes, on a market, one of its floorplans, or an invitation to one; an
-    organization's floorplan
-    templates are no market's, but its own, and they and its other changes are guarded by
-    ``test_the_organizations_history.py``."""
     for rule in app_module.app.url_map.iter_rules():
         path = rule.rule
         if not path.startswith(("/markets", "/public/markets/", "/floorplans/", "/invitations/")) \
@@ -1026,7 +953,6 @@ def test_every_write_route_records_or_says_why_not():
 
 
 def test_every_action_in_the_table_records_or_says_why_not():
-    """A row added to the table fails here until a write records it, or this says why none does."""
     recorded = {write.action_id for write in WRITES}
 
     assert recorded.isdisjoint(NOT_RECORDED)
@@ -1046,8 +972,6 @@ def test_a_write_records_one_entry(write, client, world):
     assert entry["action"] == write.action_id
     assert entry["kind"] == write.kind
     assert entry["vendors"] == list(write.vendors)
-    # A document Mongo can store: a fake takes a ``date`` or a set that the driver refuses, and
-    # the store would then swallow every such entry.
     bson.encode(entry)
     for key, value in (write.subject or {}).items():
         assert key in entry["subject"]
@@ -1061,7 +985,6 @@ def test_a_write_records_one_entry(write, client, world):
     assert set(write.detail_keys) <= set(entry["detail"])
 
 
-#: What the entries' details are built from: each raising stands for a detail that cannot be built.
 DETAIL_BUILDERS = [
     (History, "changes"), (History, "placement_subject"), (MarketsApi, "form_changes"),
     (CsvImport, "import_counts"), (ApplicantsApi, "_verdict_state"), (UsersApi, "get_user_by_id"),
@@ -1071,8 +994,6 @@ DETAIL_BUILDERS = [
 
 @pytest.mark.parametrize("write", WRITES, ids=lambda write: write.name)
 def test_a_detail_that_cannot_be_built_never_fails_the_write(write, client, world):
-    """Built inside the store's guard, so it fails as the insert would: losing the entry, never
-    answering a change that landed with a 500."""
     def broken(*_args, **_kwargs):
         raise RuntimeError("the detail could not be built")
 
@@ -1096,30 +1017,19 @@ def test_a_store_that_fails_never_fails_the_write(write, client, world):
     assert response.status_code < 300, response.get_json()
 
 
-# --- Each entry under a row its request asked (T105-9) ---------------------------------------------
-
 @dataclass
 class Asking:
-    """What a sent write asked of the table and what it recorded, side by side."""
-
-    #: The rows the write asked and was let in by, each as its own asking: a row asked on top of
-    #: another asks that one inside its own asking, and ``Actions.may`` reads whether someone may,
-    #: which lets nobody in, so neither is the write's.
     rows: List[str] = field(default_factory=list)
-    #: Each entry the write recorded, with every function the call that recorded it ran through.
     recorded: List[Tuple[Dict[str, Any], FrozenSet[str]]] = field(default_factory=list)
 
 
 def _callers() -> FrozenSet[str]:
-    """Every function on the stack, by module and name."""
     return frozenset(f"{frame.f_globals.get('__name__')}.{frame.f_code.co_name}"
                      for frame in (info.frame for info in inspect.stack(context=0)))
 
 
 @pytest.fixture
 def asking(monkeypatch, world) -> Asking:
-    """A spy on the asking and the recording that changes neither: each row a write asks is
-    answered as the table answers it, and each entry is written as it is written."""
     seen = Asking()
     refusal, may, write = Actions.refusal, Actions.may, History._write
     depth = [0]
@@ -1154,22 +1064,14 @@ def asking(monkeypatch, world) -> Asking:
 
 @dataclass(frozen=True)
 class Unasked:
-    """An entry written under a row its request never asked: by the function ``by``, called on a
-    request through one of ``under`` (anywhere, when empty), under ``action``, or under whatever
-    action the write it stands for stored, when None. Its reason is kept once, in the constant the
-    guard's ``DOORS`` names beside the function that opens its door: this file keeps only what it
-    adds."""
-
     name: str
     by: str
     under: Tuple[str, ...]
     action: Optional[Actions.Action]
-    #: What this file adds to the door's reason, such as why no write here sends it.
     adds: str = ""
 
     @property
     def doors(self) -> Tuple[str, ...]:
-        """The guard's doors among its functions, each a function that opens the unasked door."""
         return tuple(door for door in (self.by, *self.under) if door in DOORS)
 
     def holds(self, entry: Dict[str, Any], callers: FrozenSet[str]) -> bool:
@@ -1177,7 +1079,6 @@ class Unasked:
                 and (self.action is None or entry["action"] == self.action.id))
 
 
-#: Why a record here is sent by no write: only an operator's script makes it.
 NO_ROUTE = "no route reaches it, so no write here sends it"
 
 FIRST_IMPORTS_MOVE = Unasked(
@@ -1213,11 +1114,9 @@ BUSINESS_NAMES_FORM_CHANGE = Unasked(
     "the business name migration's form change", "migrations.migrate_business_name.record_moved",
     (), Actions.CHANGE_FORM, NO_ROUTE)
 
-#: The records no request asks, each kept as it is, and why.
 UNASKED = (FIRST_IMPORTS_MOVE, STARTS_RELEASE, VENDORS_OWN_CHECK_IN, ARRIVALS_DEAL, SEEDERS_MOVES,
            MIGRATIONS_DROPS, SWAPS_PLAN_CHANGE, RENAMES_PLAN_CHANGE, BUSINESS_NAMES_FORM_CHANGE,
            INVITEES_DECLINE)
-#: The records here no route reaches, which only an operator's script makes.
 NO_ROUTE_REACHES = (SEEDERS_MOVES, MIGRATIONS_DROPS, SWAPS_PLAN_CHANGE, RENAMES_PLAN_CHANGE,
                     BUSINESS_NAMES_FORM_CHANGE)
 
@@ -1228,12 +1127,10 @@ def _named(qualified: str) -> Callable:
 
 
 def _the_applicants_own(entry: Dict[str, Any], callers: FrozenSet[str]) -> bool:
-    """A vendor's save of their application: they hold no role, and their sign-in is the check."""
     return entry["action"] == History.APPLY and "history.record_applicant" in callers
 
 
 def _unasked_records(asking: Asking):
-    """Each entry not under a row its write asked, with the record it is allowed as, or None."""
     for entry, callers in asking.recorded:
         if entry["action"] in asking.rows or _the_applicants_own(entry, callers):
             continue
@@ -1257,9 +1154,6 @@ def _a_free_that_deducts(client, world):
 
 
 def test_a_write_that_asks_two_rows_records_each_entry_under_its_own(client, world, asking):
-    """A free that also takes its amount off what the vendor owes asks Assign for the seat and
-    Change what is owed for the deduction, and records one entry under each: two entries, so it is
-    sent here rather than among ``WRITES``, each of which records one."""
     response = _a_free_that_deducts(client, world)
 
     assert response.status_code < 300, response.get_json()
@@ -1295,7 +1189,6 @@ def _the_next_card_after_an_arrival_waited(client, world):
     return client.post(f"/markets/{MARKET}/review/next", json={})
 
 
-#: A request that reaches each unasked record a route can reach, and the record it reaches.
 REACHING_THE_UNASKED = [
     pytest.param(_a_first_import, FIRST_IMPORTS_MOVE, id="a first import"),
     pytest.param(_a_start_that_drops_a_floorplan, STARTS_RELEASE,
@@ -1329,14 +1222,11 @@ def test_every_unasked_record_a_route_reaches_is_sent_here():
 
 @pytest.mark.parametrize("unasked", UNASKED, ids=lambda unasked: unasked.name)
 def test_an_unasked_record_names_functions_that_exist(unasked):
-    """A rename that moves the record fails here, rather than leaving a name nothing matches."""
     for qualified in (unasked.by, *unasked.under):
         assert callable(_named(qualified)), qualified
 
 
 def test_every_unasked_record_is_made_through_a_door_allowed_its_reason():
-    """Each record here is made under one of the guard's doors, and each door makes one: the
-    guard holds who may open the door, this file what each opening records."""
     named = {unasked.name: set(unasked.doors) for unasked in UNASKED}
 
     assert [name for name, doors in named.items() if not doors] == []
@@ -1354,7 +1244,6 @@ class TestWhatAnEntryHolds:
         assert entry["detail"]["returned_by_rules"] == 0
 
     def test_an_import_counts_the_automatic_rejection_it_returned(self, client, world):
-        """No rule meets the application a rule rejected any longer, so the import returns it."""
         world.markets.doc = copy.deepcopy(_market_doc(phase=MarketPhase.APPLICATIONS))
         world.applications.insert_one(_application(
             "app-1", VENDOR, status="reviewer_rejected", form_data={"student": "No"},
@@ -1405,7 +1294,6 @@ class TestWhatAnEntryHolds:
         }
 
     def test_a_plan_restated_records_nothing(self, client, world):
-        """The plan saves as the organizer types, and restating it changes nothing."""
         _plan({})(client, world)
 
         assert world.history.documents == []
@@ -1437,7 +1325,6 @@ class TestWhatAnEntryHolds:
         assert "business_name" not in entry["detail"]["after"]["questions"]
 
     def test_a_verdict_given_again_is_recorded_again(self, client, world):
-        """Each verdict is recorded, not only the latest."""
         _verdict(client, world)
         client.put(f"/markets/{MARKET}/applications/app-1/review",
                    json={"status": "reviewer_rejected", "seen": seen_as_stored("app-1")})
@@ -1494,7 +1381,6 @@ class TestWhatAnEntryHolds:
             "before": {"phase": "draft"}, "after": {"phase": "applications"}}
 
     def test_a_failed_entry_logs_its_ids_never_its_values(self, client, world, caplog):
-        """A driver's message can quote the document it refused, and an entry holds answers."""
         def refuse(_document):
             raise InvalidDocument("cannot encode object: 'Ember Ceramics'")
 
@@ -1506,7 +1392,6 @@ class TestWhatAnEntryHolds:
         assert "Ember" not in caplog.text and VENDOR not in caplog.text
 
     def test_a_hand_placement_moves_a_vendor_who_held_two_rows_that_date(self, client, world):
-        """One seat per vendor per date, even on a market that stored two (an old run)."""
         _seats(VENDOR)(world)
         rows = world.markets.doc["assignmentObject"]["vendorAssignments"]
         rows.append({**rows[0], "tableCode": "Hall A 3"})

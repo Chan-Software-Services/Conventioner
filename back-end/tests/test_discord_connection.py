@@ -1,10 +1,3 @@
-"""A market connected to a Discord server (E46/F01/S02).
-
-An Admin connects the market through Discord's approval screen, then picks the role to give and the
-question that holds each vendor's username; the card stays editable in every phase until the market
-is archived. Every write goes through the Flask client as the card sends it, with Discord's API
-replaced by fakes of ``discord_client``'s three calls.
-"""
 import copy
 import json
 from datetime import datetime, timedelta, timezone
@@ -33,8 +26,7 @@ from test_discord_client import FakeDiscord  # noqa: E402
 from test_every_write_records import LiveMarkets  # noqa: E402
 from test_price_groups import GOLD_AND_SILVER  # noqa: E402
 
-#: The client's own calls, before any test's fake stands in for them.
-LIST_MEMBERS = Discord.server_members
+CLIENTS_OWN_SERVER_MEMBERS = Discord.server_members
 ROLE_GRANTS = Discord.RoleGrants
 
 MARKET = "market-123"
@@ -86,11 +78,8 @@ def world(monkeypatch, market_records, applications):
 
     discord.given = []
     discord.asked = []
-    #: A refusal to raise when the role is given to a member, by the member's id.
     discord.refusals = {}
-    #: Each run's audit-log reason.
     discord.reasons = []
-    #: What happens meanwhile, after each role is given: called with the member's id.
     discord.on_give = lambda _member_id: None
 
     class RoleGrants:
@@ -113,11 +102,7 @@ def world(monkeypatch, market_records, applications):
         return markets.doc
 
     def applicant(email, username=None, updated=None, application_type="main"):
-        """A vendor's application, its username written as the form's text question took it, and
-        an organizer's update of it beside."""
         app_id = f"app-{email.split('@')[0]}"
-        # Applications are read newest first, so each one made is submitted a second before the
-        # one made before it: they are read, and so checked and given, in the order made.
         submitted = FIRST_SUBMITTED - timedelta(seconds=len(applications.documents))
         applications.insert_one({
             "id": app_id, "market_id": MARKET, "applicant_email": email,
@@ -184,8 +169,6 @@ class TestConnecting:
         assert world.discord.codes == [("a-code", "https://conventioner.io/discord/connected")]
 
     def test_a_market_created_with_a_null_discord_connects(self, client, world):
-        """A created market stores ``discord: null``, and Mongo refuses a dotted write under a
-        null parent: the first connection must write the whole sub-document."""
         world.market(discord=None)
 
         response = _connect(client)
@@ -211,7 +194,6 @@ class TestConnecting:
         assert world.discord.codes == []
 
     def test_a_state_another_person_started_is_refused(self, client, world):
-        """Two accounts on one browser: the second cannot finish what the first began."""
         world.market()
         state = _start(client)
         with client.session_transaction() as session:
@@ -327,7 +309,6 @@ class TestTheCardsChoices:
         assert _stored(world)["vendorStates"] == [{"applicationId": "app-maple", "state": "in_server"}]
 
     def test_a_role_above_the_bots_may_be_chosen(self, client, world):
-        """The organizer decides the role (Q11); the card says to move the bot's role above it."""
         world.market()
         _connect(client)
 
@@ -414,14 +395,11 @@ class TestTheCardsChoices:
 
 
 def _refusals_logged(caplog):
-    """What the Discord connection's own module logged at warning level, one line each."""
     return [record.getMessage() for record in caplog.records
             if record.name == "api.discord_connection" and record.levelname == "WARNING"]
 
 
 class TestARefusedSaveIsLogged:
-    """A 400 from the card says which refusal it was in the log, and never what was sent."""
-
     @pytest.mark.parametrize("body, sent, words", [
         ({"roleId": "sent-role-id-7"}, "sent-role-id-7",
          "That role is not one Conventioner can give in this server. Choose another."),
@@ -655,9 +633,6 @@ def _states(world):
 
 
 class TestCheckingWhoIsInTheServer:
-    """Check Discord (E46/F01/S03): each vendor's username, as the organizer reads it, matched to
-    the server's members by username alone."""
-
     def test_a_username_written_with_an_at_a_tag_or_spaces_matches_the_member(self, client, world):
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_member("1001", "riverside")]
@@ -672,7 +647,6 @@ class TestCheckingWhoIsInTheServer:
         assert world.discord.listed == [GUILD]
 
     def test_a_display_name_or_a_nickname_never_matches(self, client, world):
-        """Anyone may set their display name to anything: only the username is the person's."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_member("1001", "fern_studio_42")]
         fern = world.applicant("fern@example.com", "Fern Studio")
@@ -751,8 +725,6 @@ class TestCheckingWhoIsInTheServer:
         assert _stored(world)["inviteLink"] == "https://discord.gg/abc123"
 
     def _changed_while_listing(self, world, connection):
-        """The card written by another request while the members are read, which on a large
-        server, or under a 429, takes seconds."""
         def server_members(_values, guild, deadline=None):
             world.discord.listed.append(guild)
             world.markets.doc["discord"] = connection
@@ -783,7 +755,6 @@ class TestCheckingWhoIsInTheServer:
         assert world.history.documents == []
 
     def test_an_invite_link_saved_while_the_members_are_read_is_kept(self, client, world):
-        """The states are read against the server, its role and the username question only."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         maple = world.applicant("maple@example.com", "maple")
         self._changed_while_listing(world, {**CONNECTED, "inviteLink": "https://discord.gg/abc123"})
@@ -812,8 +783,6 @@ class TestCheckingWhoIsInTheServer:
         assert world.discord.listed == []
 
     def test_a_username_question_taken_off_the_form_asks_to_choose_it_again(self, client, world):
-        """The question is checked when the card saves it, and again here: a form changed since
-        may have taken it away (T113 rereview note 10)."""
         world.market(discord=CONNECTED, applicationForm={"fields": [SHOP_QUESTION]})
 
         response = _check(client)
@@ -835,7 +804,6 @@ class TestCheckingWhoIsInTheServer:
         assert "vendorStates" not in _stored(world) and "checkedAt" not in _stored(world)
 
     def test_choosing_another_username_question_forgets_the_check(self, client, world):
-        """The states were read against the old question's answers (T157 review note 3)."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.applicant("maple@example.com", "maple")
         _check(client)
@@ -857,7 +825,6 @@ class TestCheckingWhoIsInTheServer:
         assert _states(world) == {maple: "not_found"}
 
     def test_a_check_finishing_while_another_question_is_chosen_is_forgotten(self, client, world):
-        """The card's write must forget the check's fields whatever the connection it read held."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         maple = world.applicant("maple@example.com", "maple")
         load = MarketsApi._market_change
@@ -877,8 +844,6 @@ class TestCheckingWhoIsInTheServer:
         assert "vendorStates" not in _stored(world) and "checkedAt" not in _stored(world)
 
     def test_reconnecting_with_the_question_gone_forgets_the_check(self, client, world):
-        """Connecting again to the same server chooses a question afresh when the form lost the
-        old one, and the states read against the old one go with it."""
         world.market(discord={**CONNECTED, "usernameQuestion": "gone",
                               "checkedAt": "2026-10-31T12:00:00+00:00",
                               "vendorStates": [{"applicationId": "app-maple",
@@ -902,8 +867,6 @@ class TestCheckingWhoIsInTheServer:
     def test_a_first_check_finishing_while_another_server_connects_is_forgotten(
         self, client, world,
     ):
-        """The card's writes set only what they change, so the server's change must forget the
-        check's fields whatever the connection read before them held: here, never checked."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         maple = world.applicant("maple@example.com", "maple")
         state = _start(client)
@@ -940,11 +903,9 @@ class TestCheckingWhoIsInTheServer:
         assert _stored(world) == {"usernameQuestion": "discord_username"}
 
     def test_a_429_from_discord_is_waited_out_and_the_check_finishes(self, client, world):
-        """Discord itself faked, under ``discord_client``, so the wait is the client's own."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         maple = world.applicant("maple@example.com", "@Maple")
-        # The fake of the list stands aside for the client's own, so the wait is its own.
-        world.patch.setattr(Discord, "server_members", LIST_MEMBERS)
+        world.patch.setattr(Discord, "server_members", CLIENTS_OWN_SERVER_MEMBERS)
         answers = [
             SimpleNamespace(status_code=429, ok=False, headers={},
                             json=lambda: {"retry_after": 0.5, "global": False}),
@@ -963,12 +924,7 @@ class TestCheckingWhoIsInTheServer:
 
 
 def _a_paged_server_on_a_clock(world, pages, seconds_per_page, page_answer=None):
-    """Discord's own API faked under ``discord_client``, on a clock each request and each wait moves
-    on: ``pages`` full pages of members, ``member0`` onwards, and a last short one, each taking
-    ``seconds_per_page``, or the ``timeout`` it was given if that is shorter, as a slow Discord
-    would. ``page_answer(n)`` may answer the n-th page asked, from 1, instead. Each grant takes
-    ``PER_REQUEST`` and is given."""
-    world.patch.setattr(Discord, "server_members", LIST_MEMBERS)
+    world.patch.setattr(Discord, "server_members", CLIENTS_OWN_SERVER_MEMBERS)
     world.patch.setattr(Discord, "RoleGrants", ROLE_GRANTS)
     clock = SimpleNamespace(now=1000.0, started=1000.0, gets=0, waits=[], puts=[], read_by=None)
     world.patch.setattr(Discord, "clock", lambda: clock.now)
@@ -1004,23 +960,14 @@ def _a_paged_server_on_a_clock(world, pages, seconds_per_page, page_answer=None)
     return clock
 
 
-#: How long Discord takes to answer a page of members on a slow day, and how many full pages, of
-#: 1000 members each, are read within ``MEMBERS_READ_SECONDS`` at that pace (T155 rereview, note 6).
 SLOW_PAGE_SECONDS = 0.5
 PAGES_THAT_FIT = 29
 
 
 class TestACheckWithinItsTime:
-    """A check reads the members for ``MEMBERS_READ_SECONDS`` at most, as a run does, and a read
-    that runs out answers ``CHECK_TOO_SLOW`` with nothing written or recorded: the back end is a
-    function its host ends at a time limit, and a check cut off there answers in no words of its
-    own (T155 rereview, finding 5)."""
-
     def test_a_server_whose_pages_take_four_seconds_each_is_too_slow_to_check(
         self, client, world,
     ):
-        """The reviewer's plan, at the read's share: four seconds a page, which unbounded reads
-        the server's five pages for twenty seconds."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.applicant("maple@example.com", "maple")
         clock = _a_paged_server_on_a_clock(world, pages=4, seconds_per_page=4)
@@ -1099,8 +1046,6 @@ class TestTheChecksHistory:
         }
 
     def test_each_address_is_kept_by_application_id_when_one_has_none(self, client, world):
-        """The history leaves an empty address out of ``vendors``, so the entry says whose state
-        is whose by id, never by position (T137 review note 4)."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         nobody = world.applicant("nobody@example.com", "nobody")
         world.applications.documents[-1]["applicant_email"] = ""
@@ -1147,7 +1092,6 @@ class TestTheChecksHistory:
         world.applicant("oak@example.com", "oak")
         _check(client)
 
-        # What the drawer's History tab reads: the market's history narrowed to the vendor.
         mine, _after = History.entries_page(MARKET, vendor="Oak@example.com")
 
         [entry] = mine
@@ -1155,7 +1099,6 @@ class TestTheChecksHistory:
         assert entry["actor"] == ADMIN and entry["at"]
 
     def test_a_choice_of_the_question_records_its_label(self, client, world):
-        """The history names a question by its label, never its key (T127 review 6 note 30)."""
         world.market(discord={"guildId": GUILD, "guildName": "Market Vendors"}, **WITH_THE_FORM)
 
         client.put(f"/markets/{MARKET}/discord", json={"usernameQuestion": "discord_username"})
@@ -1173,7 +1116,6 @@ WITH_THE_ROLE = {**CONNECTED, "roleId": ROLE, "roleName": "Vendor Nov 2026"}
 
 
 def _seats(*emails, date="2026-11-18"):
-    """The stored assignment: each of ``emails`` holding a seat on ``date``."""
     return {"assignmentObject": {"vendorAssignments": [
         {"email": email, "date": date, "tableCode": f"A-{n + 1}", "tableChoice": "Full Table",
          "section": "A", "tier": "Gold", "location": "Atrium", "handPlaced": False}
@@ -1193,12 +1135,8 @@ def _outcomes(world):
 
 
 class TestGivingTheRole:
-    """Give roles (E46/F01/S04): the market's role to every assigned vendor in the server, in one
-    run, never taking one away."""
-
     def test_a_run_over_five_assigned_vendors_gives_exactly_two_roles(self, client, world):
-        """Discord's own API faked, under ``discord_client``: what is sent is what Discord gets."""
-        world.patch.setattr(Discord, "server_members", LIST_MEMBERS)
+        world.patch.setattr(Discord, "server_members", CLIENTS_OWN_SERVER_MEMBERS)
         world.patch.setattr(Discord, "RoleGrants", ROLE_GRANTS)
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats(
             "ana@example.com", "ben@example.com", "cy@example.com", "dee@example.com",
@@ -1208,7 +1146,6 @@ class TestGivingTheRole:
         cy = world.applicant("cy@example.com", "cy")
         dee = world.applicant("dee@example.com", "dee.crafts")
         eve = world.applicant("eve@example.com")
-        # In the server, but holding no seat: never given the role.
         world.applicant("fay@example.com", "fay")
         fake = FakeDiscord()
         fake.answer("GET", f"/guilds/{GUILD}/members", 200, [
@@ -1262,8 +1199,7 @@ class TestGivingTheRole:
         assert [member for _, member, _ in world.discord.given] == ["1001", "1002"]
 
     def test_a_vendor_who_lost_their_seat_keeps_the_role_after_another_run(self, client, world):
-        """A run only gives (Daniel, T92 Q19: "no" to taking a role away)."""
-        world.patch.setattr(Discord, "server_members", LIST_MEMBERS)
+        world.patch.setattr(Discord, "server_members", CLIENTS_OWN_SERVER_MEMBERS)
         world.patch.setattr(Discord, "RoleGrants", ROLE_GRANTS)
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ben@example.com"))
         ana = world.applicant("ana@example.com", "ana")
@@ -1285,8 +1221,6 @@ class TestGivingTheRole:
     def test_a_role_above_the_bots_fails_the_rest_with_its_reason_asking_once(
         self, client, world,
     ):
-        """Every grant would fail alike, so the run stops asking: 10,000 refused requests in ten
-        minutes block the address."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats(
             "ana@example.com", "ben@example.com"))
         world.discord.members = [_member("1001", "ana"), _member("1002", "ben")]
@@ -1446,8 +1380,6 @@ class TestGivingTheRole:
         assert _stored(world) == {"usernameQuestion": "discord_username"}
 
     def test_choosing_another_username_question_forgets_the_run(self, client, world):
-        """Its outcomes were read against the old question's answers, so the report would name
-        vendors as not found for a username they may since have given (T157 rereview finding 11)."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         world.applicant("ana@example.com", "ana")
         _give(client)
@@ -1469,7 +1401,6 @@ class TestGivingTheRole:
         assert _outcomes(world) == {ana: "not_found"}
 
     def test_a_run_finishing_while_another_question_is_chosen_is_forgotten(self, client, world):
-        """The card's write must forget the run's report whatever the connection it read held."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         ana = world.applicant("ana@example.com", "ana")
         load = MarketsApi._market_change
@@ -1503,8 +1434,6 @@ class TestGivingTheRole:
     def test_a_card_changed_meanwhile_keeps_it_and_still_records_the_roles_given(
         self, client, world,
     ):
-        """The roles are given in Discord before the market is written, so a card changed while
-        the run asked is kept, and what the run did is still in the history."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         world.discord.members = [_member("1001", "ana")]
         ana = world.applicant("ana@example.com", "ana")
@@ -1523,14 +1452,11 @@ class TestGivingTheRole:
         assert entry["vendors"] == ["ana@example.com"]
 
 
-#: How long the fake Discord takes to answer each request, on the fake clock.
 PER_REQUEST = 0.05
 
 
 def _discord_on_a_clock(world, members, put_answer):
-    """Discord's own API faked under ``discord_client``, on a clock that each request and each wait
-    moves on, as the back end's would. ``put_answer(n)`` answers the n-th grant asked, from 1."""
-    world.patch.setattr(Discord, "server_members", LIST_MEMBERS)
+    world.patch.setattr(Discord, "server_members", CLIENTS_OWN_SERVER_MEMBERS)
     world.patch.setattr(Discord, "RoleGrants", ROLE_GRANTS)
     clock = SimpleNamespace(now=1000.0, waits=[], puts=[], started=None)
     world.patch.setattr(Discord, "clock", lambda: clock.now)
@@ -1561,13 +1487,7 @@ def _given(_n):
 
 
 class TestARunWithinItsTime:
-    """A run asks Discord for ``ROLE_RUN_SECONDS`` at most, then reports the rest as not given yet
-    and records what it gave: the back end is a function its host ends at a time limit, and a run
-    cut off there would have given roles and recorded nothing (T155 review, finding 1)."""
-
     def test_the_back_end_keeps_fluid_computes_limit_well_past_the_run(self):
-        """The run's time is sized to Fluid compute's 300 seconds on the Hobby plan: without Fluid
-        the default is 10, and a run of ``ROLE_RUN_SECONDS`` would be ended mid-run."""
         config = json.loads((Path(__file__).resolve().parents[1] / "vercel.json").read_text())
 
         assert config.get("fluid") is True
@@ -1586,8 +1506,6 @@ class TestARunWithinItsTime:
     def test_every_tenth_grant_meeting_a_429_of_eight_seconds_ends_within_the_runs_time(
         self, client, world,
     ):
-        """The reviewer's plan: 54 assigned vendors in the server, every tenth grant answered with
-        a 429 asking eight seconds."""
         ids, members = self._fifty_four(world)
 
         def every_tenth_limited(n):
@@ -1616,8 +1534,6 @@ class TestARunWithinItsTime:
     def test_a_refill_later_than_the_runs_time_leaves_the_rest_not_given_yet(
         self, client, world,
     ):
-        """Discord says the route has no request left until after the run's time: the run stops
-        asking there, rather than wait or meet a 429."""
         ids, members = self._fifty_four(world)
 
         def exhausted_at_once(_n):
@@ -1639,8 +1555,6 @@ class TestARunWithinItsTime:
             "reason": DiscordConnection.NOT_GIVEN_YET}
 
     def test_the_pages_that_fit_at_a_slow_pace_are_read_and_the_role_given(self, client, world):
-        """A server of ``PAGES_THAT_FIT`` thousand members read at a slow pace leaves the grants
-        the rest of the run's time."""
         last = PAGES_THAT_FIT * Discord.MEMBERS_PAGE
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         ana = world.applicant("ana@example.com", f"member{last}")
@@ -1655,8 +1569,6 @@ class TestARunWithinItsTime:
         assert len(clock.puts) == 1
 
     def test_a_read_past_its_share_stops_there_not_at_the_runs_end(self, client, world):
-        """A read that runs out answers ``MEMBERS_TOO_SLOW``, with no grant, no write and no
-        history, at the end of its share rather than of the run."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         world.applicant("ana@example.com", "member0")
         clock = _a_paged_server_on_a_clock(world, pages=PAGES_THAT_FIT + 1,
@@ -1683,8 +1595,6 @@ class TestARunWithinItsTime:
         assert response.get_json()["counts"]["not_yet"] == 0
 
     def test_the_rate_limit_is_paced_rather_than_met(self, client, world):
-        """Discord says how many grants the route has left: at none, the next waits for the refill
-        within the run's time, and no 429 is met."""
         ids, members = self._fifty_four(world)
 
         def a_bucket_of_five(n):
@@ -1710,9 +1620,6 @@ class TestARunWithinItsTime:
 
 
 class TestACheckAndARunTogether:
-    """A check and a run that overlap: the run's states stand, since its grants are newer than any
-    member list read before them (T155 review, finding 3)."""
-
     def test_a_check_that_read_the_server_before_a_run_never_puts_back_its_states(
         self, client, world,
     ):
@@ -1726,7 +1633,6 @@ class TestACheckAndARunTogether:
             reads.append(_guild)
             members = list(world.discord.members)
             if len(reads) == 1:
-                # The run lands between the check's read of the members and its write.
                 runs.append(_give(client))
             return members
 
@@ -1790,8 +1696,6 @@ class TestTheRunsHistory:
         assert ben not in entry["detail"]["before"]
 
     def test_a_role_given_over_a_stale_has_the_role_is_still_named(self, client, world):
-        """Someone took the role away in Discord since the last check: the state reads the same
-        before and after, but the run gave it."""
         world.market(discord=WITH_THE_ROLE, **WITH_THE_FORM, **_seats("ana@example.com"))
         world.discord.members = [_member("1001", "ana", [ROLE])]
         ana = world.applicant("ana@example.com", "ana")
@@ -1828,7 +1732,6 @@ class TestTheRunsHistory:
 
         _give(client)
 
-        # What the drawer's History tab reads: the market's history narrowed to the vendor.
         mine, _after = History.entries_page(MARKET, vendor="Ben@example.com")
         [entry] = mine
         assert entry["kind"] == History.DISCORD_ROLES_GIVEN
@@ -1853,10 +1756,6 @@ def _decline(client, app_id, username):
 
 
 class TestPossibleMatches:
-    """A vendor "Not found" is offered the members whose name looks like the username on file, as
-    "Possible match: confirm?" (E46/F01/S05). An offer only: the organizer confirms it into an
-    update of the vendor's answer, never the check (Daniel, T92 Q19)."""
-
     def test_a_member_whose_display_name_looks_like_the_answer_is_offered(self, client, world):
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio"),
@@ -1902,7 +1801,6 @@ class TestPossibleMatches:
         assert _vendor_state(world, blank)["state"] == "no_username"
 
     def test_a_name_with_no_letter_or_digit_offers_nobody(self, client, world):
-        """Emoji and marks alone look like every other name made of them."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "sun.42", display_name="\N{SUN WITH FACE}")]
         sun = world.applicant("sun@example.com", "\N{SUN WITH FACE}!")
@@ -1924,7 +1822,6 @@ class TestPossibleMatches:
             "fern0", "fern1", "fern2", "fern3", "fern4"]
 
     def test_each_state_keeps_the_answer_it_was_read_for(self, client, world):
-        """So a page can tell a username updated since the check from one the check read."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         maple = world.applicant("maple@example.com", "maple", updated=" Maple.Crafts ")
         never = world.applicant("never@example.com")
@@ -1943,7 +1840,6 @@ class TestPossibleMatches:
         _check(client)
         [offered] = _vendor_state(world, fern)["possibleMatches"]
 
-        # Confirming is the ordinary update of the vendor's answer (E41/F01/S01).
         response = client.put(f"/markets/{MARKET}/applications/{fern}/answers",
                               json={"answers": {"discord_username": offered["username"]}})
         assert response.status_code == 200, response.get_json()
@@ -2041,8 +1937,6 @@ class TestPossibleMatches:
         assert response.status_code == 400
 
     def test_whoever_may_update_a_vendors_info_answers_an_offer(self, client, world):
-        """The offer is answered under the row "Update a vendor's info", as the update it confirms
-        into is (Editor by default), not the check's row."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio")]
         fern = world.applicant("fern@example.com", "Fern Studio")
@@ -2090,7 +1984,6 @@ class TestPossibleMatches:
         assert _stored(world) == {"usernameQuestion": "discord_username"}
 
     def test_a_check_keeps_what_was_declined_while_the_members_were_read(self, client, world):
-        """A check writes its own fields only: a decline landing meanwhile is not undone."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio")]
         fern = world.applicant("fern@example.com", "Fern Studio")
@@ -2106,8 +1999,6 @@ class TestPossibleMatches:
         assert _stored(world)["declinedMatches"] == {fern: ["fern_studio_42"]}
 
     def test_a_decline_landing_after_another_server_connected_is_refused(self, client, world):
-        """The declined members are about the server the offers came from: one connected meanwhile
-        never inherits them."""
         world.market(discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio")]
         fern = world.applicant("fern@example.com", "Fern Studio")
@@ -2128,9 +2019,6 @@ class TestPossibleMatches:
                     if e["kind"] == History.DISCORD_MATCH_DECLINED]
 
     def test_an_answer_a_price_reads_asks_that_row_to_decline_as_to_confirm(self, client, world):
-        """Declining asks what confirming asks: where a price group reads the username question,
-        the row "Update info the assignment or price reads" too (T156 review note 3). A price group
-        reads a choice question only, so this holds only once the question stopped being text."""
         offered = {"applicationId": "app-fern", "state": "not_found", "answer": "Fern",
                    "possibleMatches": [{"username": "fern_studio_42", "displayName": "Fern"}]}
         priced_question = {**DISCORD_QUESTION, "type": "select",
@@ -2158,22 +2046,15 @@ class TestPossibleMatches:
 
 
 def _shown(client):
-    """What the market read serves of each vendor's Discord state, by application id."""
     served = client.get(f"/markets/{MARKET}").get_json()["market"]["discordVendors"]
     return {vendor.pop("applicationId"): vendor for vendor in served}
 
 
 def _kept(*states):
-    """A check's states as an earlier check stored them."""
     return {**CONNECTED, "checkedAt": "2026-10-31T12:00:00+00:00", "vendorStates": list(states)}
 
 
 class TestWhatThePageShows:
-    """The market read serves each vendor as the page shows them (E46/F01/S05, T156 review note
-    1): the check's state, "Possible match" for a vendor not found with a member still offered, or
-    "Check again" for one whose username changed since the check read it. One rule, the back end's,
-    which the page and the export both read."""
-
     def test_a_vendor_not_found_with_a_member_offered_shows_possible_match(self, client, world):
         world.market(_id="mongo-market-123", discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio"),
@@ -2197,9 +2078,6 @@ class TestWhatThePageShows:
         }
 
     def test_a_give_roles_run_keeps_the_offers_and_what_was_declined(self, client, world):
-        """A run writes every vendor's state as a check does (E46/F01/S04), so it offers what a
-        check would: a vendor it gave the role reads "Has the role", not "Check again", and one
-        not found keeps the members offered, the declined left out."""
         world.market(_id="mongo-market-123", discord={**CONNECTED, "roleId": "r-vendor",
                                                       "roleName": "Vendor Test"},
                      **WITH_THE_FORM, **_seats("fern@example.com", "oak@example.com"))
@@ -2240,7 +2118,6 @@ class TestWhatThePageShows:
     def test_a_username_updated_since_the_check_shows_check_again_with_nothing_offered(
         self, client, world,
     ):
-        """T137 ticket 28's note: a corrected username kept its old state until the next check."""
         world.market(_id="mongo-market-123", discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "fern_studio_42", display_name="Fern Studio")]
         fern = world.applicant("fern@example.com", "Fern Studio")
@@ -2255,8 +2132,6 @@ class TestWhatThePageShows:
         assert _shown(client)[fern]["shown"] == "in_server"
 
     def test_a_match_updated_since_the_check_shows_check_again(self, client, world):
-        """The projected read keeps an organizer's update in its place: a matched vendor whose
-        username changed reads as changed, never as the check's old match."""
         world.market(_id="mongo-market-123", discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "maple")]
         maple = world.applicant("maple@example.com", "maple")
@@ -2269,8 +2144,6 @@ class TestWhatThePageShows:
                                          "possibleMatches": [], "moreMatches": 0}
 
     def test_an_update_the_check_reads_alike_keeps_the_state(self, client, world):
-        """Case, spaces, a leading @ and an old tag are tidied away before matching, so a change
-        of only those reads the same member and the state still holds."""
         world.market(_id="mongo-market-123", discord=CONNECTED, **WITH_THE_FORM)
         world.discord.members = [_alike("1001", "maple")]
         maple = world.applicant("maple@example.com", "maple")
@@ -2284,9 +2157,6 @@ class TestWhatThePageShows:
     def test_a_state_an_older_build_kept_reads_as_kept_unless_a_username_was_added(
         self, client, world,
     ):
-        """A state kept before the answer was kept beside it cannot tell a change, save "No
-        username": that one had nothing, so a username that tidies to something is new (T156
-        review note 2: " @ " still has none)."""
         world.market(_id="mongo-market-123", **WITH_THE_FORM, discord=_kept(
             {"applicationId": "app-blank", "state": "no_username"},
             {"applicationId": "app-added", "state": "no_username"},
@@ -2320,9 +2190,6 @@ class TestWhatThePageShows:
     def test_the_market_serves_the_vendors_once_as_the_page_shows_them(
         self, client, world,
     ):
-        """What the check stored and what was declined are the rule's inputs, never served beside
-        it (T156 rereview note 8): ``discordVendors`` is the one copy a page or the export reads,
-        on the market's own read and on the Markets list alike."""
         world.market(_id="mongo-market-123", roles={"user-1": "owner", "user-admin": "admin"},
                      **WITH_THE_FORM,
                      discord={**_kept({"applicationId": "app-fern", "state": "not_found",
@@ -2342,10 +2209,6 @@ class TestWhatThePageShows:
         assert world.markets.doc["discord"]["declinedMatches"] == {"app-fern": ["fern_studio_42"]}
 
     def test_the_market_contract_declares_what_the_read_serves(self, client, world):
-        """``docs/schema.d.ts``, generated from ``MarketSchemaContract``, is the market as the front
-        end receives it (T156 rereview note 9): its connection declares no field the read leaves
-        out, and ``discordVendors`` is declared as served. A "Give roles" run first, so its report
-        is served too."""
         from datatypes import MarketSchemaContract
 
         world.market(_id="mongo-market-123", discord={**CONNECTED, "roleId": "r-vendor",

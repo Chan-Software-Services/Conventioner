@@ -1,8 +1,3 @@
-"""The fake that answers for Discord on a local stack (T156 review note 6).
-
-The bot client is asked here exactly as the check, the card and connecting ask it, with ``requests``
-refusing every call, so each answer can only have come from the fake's servers.
-"""
 import copy
 from urllib.parse import parse_qs, urlparse
 
@@ -37,8 +32,6 @@ SERVER = {
 
 
 class Servers:
-    """The fake's collection: the servers a test wrote, oldest first."""
-
     def __init__(self, *servers):
         self.servers = list(servers)
 
@@ -47,8 +40,6 @@ class Servers:
                      if all(server.get(key) == value for key, value in query.items())), None)
 
     def update_one(self, query, update):
-        """A role given to one member, as the fake writes it: ``$addToSet`` on the member the
-        query names by ``members.user.id``."""
         server = self.find_one({"guildId": query["guildId"]})
         member = next(member for member in server["members"]
                       if member["user"]["id"] == query["members.user.id"])
@@ -147,9 +138,6 @@ class TestTheClientReadsTheFakeServers:
 
 
 class TestTheFakeGivesARole:
-    """"Give roles" (E46/F01/S04) against the fake: a grant lands on the member in the database, so
-    a check after it reads the role held, and is refused as Discord refuses one."""
-
     def _grants(self, role_id=VENDOR_ROLE, role_name="Vendor"):
         return Discord.RoleGrants(Discord.credentials(), GUILD, role_id, role_name,
                                   reason="Conventioner: Give roles for Riverside",

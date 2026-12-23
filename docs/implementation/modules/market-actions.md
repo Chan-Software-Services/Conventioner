@@ -55,6 +55,7 @@ sources:
 [`back-end/api/market_actions.py`](../../../back-end/api/market_actions.py) is the table of who may do what on a market: one row per action, each saying the lowest role that may take it.
 Every permission check on a market in the back end asks a row, and none names a role of its own.
 The rows are the rule [what each role may do](../../business/rules/what-each-role-may-do.md), and their built-in defaults are the thresholds each check held before the table existed (E39/F01/S01).
+`test_every_check_names_an_action.py` holds the table to an exact list of rows, E39's and later ones, among them E38/F04's stop row, E38/F06/S01's change row, E38/F07's reviewers rows and E44/F01's payment rows, and without the form amendment's, which E38/F04 removed.
 A market keeps the rows it differs on, and its owner changes them (E39/F01/S03, [ADR 0019](../../adr/0019-a-markets-permissions-are-a-table.md)).
 
 ## The interface
@@ -109,7 +110,7 @@ Each check keeps the order it had, so every route answers each person as it did 
 
 **A verdict on an application already approved or rejected asks two rows**: the giving row at `_reviewer_on`, and the change row of each application it writes (E38/F06/S01); what the reviewer saw (`seen`) says which: one they saw undecided gives, held on that status, so a verdict landing between their look and the write is the 409 it always was ([what each role may do](../../business/rules/what-each-role-may-do.md#where-it-is-kept)).
 
-**Taking a role asks both roles rows first**: `DELETE /markets/:id/roles/<user_id>` (`remove_market_role`) asks the Editor-and-Viewer row and the Admin row before it looks at the person, so someone both refuse reads the Editor-and-Viewer row's refusal whoever the person is; then it answers someone holding no role as gone, refuses taking the only owner, and asks the row of the role taken.
+**Taking a role asks both roles rows first**: `DELETE /markets/:id/roles/<user_id>` (`remove_market_role`) asks the Editor-and-Viewer row and the Admin row before it looks at the person, so someone both refuse reads the Editor-and-Viewer row's refusal whoever the person is, and learns nothing of what they hold (T181); then it answers someone holding no role as gone, refuses taking the only owner, and asks the row of the role taken.
 Each role write records through the asking of the row that gives the role (`_record_role`), among the rows its check asked: the Admin row when an Admin or Owner role is either side of the change.
 An accepted invitation records its `role_given` through the inviter's asking of the row that gives the role, asked again when it is accepted (`give_role_by_invitation`).
 

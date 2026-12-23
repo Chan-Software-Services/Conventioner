@@ -131,6 +131,7 @@ A 404, someone removed meanwhile, is read as done, with focus on the list their 
 
 **It imports `history` inside `_record_role`**: `history` reads `api.market_actions`, which reads `api.permissions`, which reads `of_person` here, so a module-level import is a cycle that stops the server at boot while the suite, importing in conftest's order, passes.
 [`test_every_module_imports_first.py`](../../../back-end/tests/test_every_module_imports_first.py) imports each top-level and `api/` module of the back end, `app` and the scripts apart, first in a fresh interpreter, and names any that cannot be.
+`app` is left out since importing it checks the database at boot, and the scripts since they act when run.
 
 **The organization tests write through one fake**: `FakeOrganizations` in [`back-end/tests/conftest.py`](../../../back-end/tests/conftest.py) filters with `mongo_matches` and writes with `mongo_update`, as the server does, with a hook that runs another request between a read and the next write and a cut at a chosen write; `install_organizations` makes it the collection of both `api/organizations.py` and this module.
 Its reads hand back copies, so a caller's change to what it read never reaches what is stored, and a cut write raises `WriteCut` with nothing of it stored.
