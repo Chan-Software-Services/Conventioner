@@ -134,7 +134,7 @@ The button is disabled with the reason; the server refuses too, in every phase b
 3. "Search" ("Name, business, email or table") keeps the tables whose label matches, or that seat a vendor matching by address, by either name, by their business name, or by a short answer (80 characters or fewer) to one of the form's text or email questions, such as a business name, a business email or a handle; a choice, a number or a date is shared by many and finds nobody.
    A whole address matches that vendor alone, and the search is kept in the address as typed (`?search=`).
    Filters by Date, Section, Tier and Table, shown as removable chips with "Clear all"; "N of M tables" and counts of assigned, partial and empty tables, each a filter of its own and each counting what the search and every filter but the status itself keep ([`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
-   The pages' search and the placement dialog's lists ask the same test of a vendor, so the same words find the same vendors on each.
+   The table search and the placement dialog's vendor lists ask the same test of a vendor (`vendorFound`), so the same words find the same vendors on each.
    There is no list of the free tables: the grid's empty filter shows them where they are.
 4. Tables by date then section; each seat shows its occupant's name, or "Vacant" (half a table) / "Unassigned" (a whole free table); a seat held by someone not approved is marked "Not approved".
    A seat is drawn on the side the server's read gives it, so a lone occupant of the right half is drawn on the right.
