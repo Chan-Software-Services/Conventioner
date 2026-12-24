@@ -154,16 +154,17 @@ The read serves none of them, nor the person's `user_role` ([the market's action
 ## Reads keyed by market
 
 The reads listed below are each one keyed read, [`useServerRead`](../../../front-end/src/utils/useServerRead.ts), so the screens on it never show one market's answer, or its refusal, under another market's name.
-Some reads keyed by the market are still read by hand, outside it: the review's own queue (`ApplicationMonitor.vue`) and the market's history (`MarketHistory.vue`, through `useHistoryPages`), which keep their own guards on an overtaken read, and the assignment statistics on Tables (`ResultSummary.vue`), the permission history (`MarketPermissions.vue`), the Discord roles (`MarketDiscordCard.vue`), the application form (`MarketFormTab.vue`), the door code (`DoorCodeScreen.vue`) and the import's form (`CsvImportView.vue`).
+Some reads keyed by the market are still read by hand, outside it: the review's own queue (`ApplicationMonitor.vue`) and the market's history (`MarketHistory.vue`, through `useHistoryPages`), which keep their own guards on an overtaken read, and the assignment statistics on Assignments (`ResultSummary.vue`), the permission history (`MarketPermissions.vue`), the Discord roles (`MarketDiscordCard.vue`), the application form (`MarketFormTab.vue`), the door code (`DoorCodeScreen.vue`) and the import's form (`CsvImportView.vue`).
 The rule for a new read and the test that holds it: [one market, from the server](../conventions/one-market-from-the-server.md#the-rules); the decision: [ADR 0036](../../adr/0036-a-market-keyed-read-is-one-keyed-read.md).
 The reads on it, each keyed by the market id unless it says otherwise:
 
 - The market store itself (`landed` sets the pointer below, `gone` forgets it).
 - Attendance's roster, whose check-ins and undos go through `holdWhile` ([attendance and the door](attendance-and-door.md#sharp-edges)).
-- The vendors' details ([`vendorDetails.ts`](../../../front-end/src/utils/vendorDetails.ts)), read on arriving by Vendors and Payments, and lazy where Attendance, Tables and the All view hold them for the drawer, read only when asked; and the vendor notes ([vendor notes](vendor-notes.md)).
+- The vendors' details ([`vendorDetails.ts`](../../../front-end/src/utils/vendorDetails.ts)), read on arriving by Vendors and Payments, and lazy where Attendance, Assignments and the All view hold them for the drawer, read only when asked; and the vendor notes ([vendor notes](vendor-notes.md)).
 - Payments' payments, beside the vendors' details ([`PaymentsView.vue`](../../../front-end/src/views/PaymentsView.vue)).
 - Stats' figures ([`StatsView.vue`](../../../front-end/src/views/StatsView.vue)).
-- Tables, keyed by the market id only while someone is signed in ([`ResultView.vue`](../../../front-end/src/views/ResultView.vue)).
+- The Assignments page's tables, keyed by the market id only while someone is signed in ([`ResultView.vue`](../../../front-end/src/views/ResultView.vue)).
+  Who is signed in is kept outside Vue, where nothing watches it, so the page's Try again moves a counter the key reads, and the key asks again who is signed in, as it does on each market.
 - The All view's list, whose verdicts, follow-ups and undos go through `holdWhile` and whose answers it adopts ([`ApplicationsAll.vue`](../../../front-end/src/components/application/ApplicationsAll.vue)).
 - Manage market's copy of the market, keyed by the market only while the dialog is open ([the market write](market-write.md)).
 - A vendor's Payment tab, keyed by the market and the vendor's address together, `[marketId, email]`, compared element by element ([payments](../data/payments.md)).

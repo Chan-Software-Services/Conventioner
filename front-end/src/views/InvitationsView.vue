@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * The Invitations page, `/invitations` (T538, ADR 0047): every invitation waiting for the signed-in
- * address, each accepted or declined in its own row. The invitation's email links here, and so does
- * the Markets list's line when any wait.
- *
- * Only invitations sent to the signed-in address are listed, so a forwarded email lets nobody else
- * answer one. A row answered keeps its place until the page is left or read again.
- */
 import { onMounted, ref } from 'vue';
 import type { Invitation } from '@/assets/types/datatypes';
 import { getApiErrorMessage } from '@/utils/api';
@@ -67,8 +59,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* The list column Markets and Organizations stand in, its gutter narrowing on a phone as theirs
-   does. */
 .invitations-view {
   display: flex;
   flex-direction: column;

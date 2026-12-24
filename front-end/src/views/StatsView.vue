@@ -1,41 +1,4 @@
 <script setup lang="ts">
-/**
- * The Stats tab (E45/F01/S01): the market's figures, from its first application to its archive,
- * open in every phase and to anyone who reads the market.
- *
- * Its top line is a strip of three or four tiles chosen by the market's phase (T201,
- * `utils/statsHeadlines.ts`), none in draft: each a figure drawn large over its words, the whole
- * tile a link to where that figure is worked on, with that page's filter, or to the Room section
- * below; a zero whose link would list nothing is told but not linked. A row at a desk, two to a row
- * on a phone.
- *
- * Every figure is counted on the server and read in one small answer (`utils/marketStats.ts`),
- * so the page never downloads the applications to count them. It starts with who applied: how many,
- * a column per day (or week) from the day applications opened to today or their close
- * (`ColumnChart`, `utils/appliedOverTime.ts`), and the review's state as one split bar, each status
- * counted as the Applications tab's All view filters it and linked to that filter (`SplitBar`,
- * `utils/applicantStats.ts`). Then the room, in every phase: whether the plan has room for those
- * asking, each market day's tables asked against its tables and, with two tiers or more, each
- * tier's table-days the same way (`MeterBar`, `utils/roomRows.ts`); before anyone applies, the
- * tables alone, so a draft shows its capacity. Then, once an assignment is stored, how full each
- * section is on each market day, a table of its tables used shaded by how full, with a total row
- * (`FillGrid`, `utils/fillGrid.ts`). Then the money, where the market sets prices and the Payments
- * page has someone to count: owed, paid and still owed, that page's figures, and one bar of paid
- * against owed (`MeterBar`, `utils/moneyCard.ts`). Then, from Market Days on, who has come: a row
- * per market day of its vendors checked in of those expected, as the door counts its day, and
- * beside it how many are not checked in, a link to Attendance on that day (`MeterBar`,
- * `utils/checkInRows.ts`). Then what they answered: a card per choice question of the form
- * (`utils/answerCounts.ts`), its answers most chosen first and folded past `ANSWERS_SHOWN` (T201),
- * narrowed by a switch, kept in the address as `among`, to the approved or the assigned
- * (E45/F01/S02). Stats reads; it changes nothing, so a Viewer sees all of it and nothing here is
- * disabled.
- *
- * Its sections keep one order, the market's life's (T201): who applied, the room, how full, the
- * money, check-in, then what they answered.
- * Their cards stand two to a row while the page's content is 48rem wide or more, one below it; a
- * chart that reads as one line of a whole, over time or across the review, spans the row, and the
- * How full card spans it up to its table's width, the whole column in one.
- */
 import { computed } from 'vue';
 import { useRoute, useRouter, type LocationQuery } from 'vue-router';
 import { applicantStats } from '@/utils/applicantStats';
@@ -61,15 +24,10 @@ const router = useRouter();
 const marketId = computed(() => String(route.params.marketId ?? ''));
 const { market } = useOpenMarket(marketId);
 
-// The figures are one keyed read (T421): a jump through history to another market's Stats keeps
-// this page, and the last market's figures go in the same tick, so none of them is drawn under the
-// next market's name while it counts, or if it fails. Only the newest read of the market open
-// lands, and the failure said is that read's.
 const figuresRead = useServerRead(() => marketId.value || null, fetchMarketStats, {
   failure: 'The figures could not be counted.',
 });
 const figures = figuresRead.data;
-/** The open market's count failed and nothing of it is held. */
 const errorMessage = computed(() =>
   figuresRead.phase.value === 'failed' ? figuresRead.sentence.value : '',
 );
@@ -77,7 +35,6 @@ const errorMessage = computed(() =>
 const stats = computed(() =>
   figures.value ? applicantStats(figures.value.applicants, marketId.value) : null,
 );
-/** Applications over time; none until someone applied with a time, or before the market is read. */
 const overTime = computed(() =>
   figures.value && market.value
     ? appliedOverTime(figures.value.applicants, market.value.phase ?? '')
@@ -86,32 +43,25 @@ const overTime = computed(() =>
 const overTimeColumns = computed(() =>
   (overTime.value?.buckets ?? []).map((bucket) => ({ ...bucket, key: bucket.start })),
 );
-/** The room's cards, the tables alone before anyone applies; none where the plan has no dates. */
 const room = computed(() =>
   figures.value ? roomCards(figures.value.room, figures.value.applicants.total > 0) : [],
 );
-/** How full each section is each day; none until an assignment is stored. */
 const fill = computed(() => (figures.value ? fillGrid(figures.value.fill) : null));
-/** Where the money stands; none where the market sets no prices or nobody is counted. */
 const moneyFigures = computed(() =>
   figures.value ? moneyCard(figures.value.headlines.money, marketId.value) : null,
 );
-/** Who has come each day; none before Market Days. */
 const checkIn = computed(() =>
   figures.value ? checkInRows(figures.value.checkIn, marketId.value) : null,
 );
 const answers = computed(() => figures.value?.answers ?? null);
-/** The strip's tiles, chosen by the phase; none in draft or before the market is read. */
 const headlines = computed(() =>
   figures.value && market.value
     ? statsHeadlines(market.value.phase ?? '', figures.value, marketId.value)
     : [],
 );
 
-/** The tiles whose figure is an amount, which a phone gives a row of its own. */
 const AMOUNTS = new Set(['stillOwed', 'paid']);
 
-/** A tile that leads to a section of this page brings it under the pinned bar, and reads from it. */
 function toSection(id: string): void {
   const section = document.getElementById(id);
   if (!section) return;
@@ -119,7 +69,6 @@ function toSection(id: string): void {
   section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 }
 
-/** Who the charts count, in the address beside the page. */
 const among = computed(() => answerGroup(route.query.among));
 const amongGroup = computed(() => ANSWER_GROUPS.find((group) => group.id === among.value)!);
 function narrowTo(group: string) {
@@ -129,9 +78,7 @@ function narrowTo(group: string) {
   void router.replace({ query });
 }
 const ledgers = computed(() => (answers.value ? questionLedgers(answers.value, among.value) : []));
-/** How many of a question's answers show before "N more answers" (Daniel, T201). */
 const ANSWERS_SHOWN = 8;
-/** Nobody in the group yet, said instead of charts of noughts. */
 const NOBODY: Record<string, string> = {
   approved: 'Nobody is approved yet.',
   assigned: 'Nobody is assigned yet.',
@@ -141,7 +88,6 @@ const NOBODY: Record<string, string> = {
 <template>
   <MarketFrame :market="market" @retry="figuresRead.reread()">
     <div class="stats">
-      <!-- A draft, or a phase whose figures are not counted yet: there is nothing to headline. -->
       <ul
         v-if="headlines.length"
         class="stats-strip"
@@ -349,7 +295,6 @@ const NOBODY: Record<string, string> = {
           </div>
         </div>
       </section>
-      <!-- Nobody applied: the section above says so, and a chart of noughts says nothing more. -->
       <section
         v-if="answers?.groups.all"
         class="stats-section"
@@ -412,8 +357,6 @@ const NOBODY: Record<string, string> = {
   color: var(--mm-black);
 }
 
-/* The strip (T201): a row of tiles at a desk, each one equal share of it, and two to a row on a
-   phone, so three or four figures take two rows rather than a line each. */
 .stats-strip {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -424,8 +367,6 @@ const NOBODY: Record<string, string> = {
   list-style: none;
 }
 
-/* A figure drawn large over the words that say what it counts, in the charts' card; the whole tile
-   is the link, so it fills its cell and the row's tiles stand as tall as the tallest. */
 .stats-tile {
   display: flex;
   flex-direction: column;
@@ -452,8 +393,6 @@ const NOBODY: Record<string, string> = {
   font-size: var(--text-sm);
 }
 
-/* A tile that leads somewhere: its figure in the link ink, no underline, the tile a step darker
-   under the pointer, as a secondary button is. */
 .stats-tile--link {
   text-decoration: none;
 }
@@ -470,7 +409,6 @@ const NOBODY: Record<string, string> = {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* A tile that leads here brings the section in under the pinned bar, not behind it. */
   scroll-margin-top: calc(var(--banner-h) + var(--market-frame-h) + var(--space-3));
 }
 
@@ -491,9 +429,6 @@ const NOBODY: Record<string, string> = {
   font-variant-numeric: tabular-nums;
 }
 
-/* Two equal columns while the page's content is 48rem wide or more, one below it (T201), so a lone
-   card stays half the page and no bar runs the frame's width, as one did at 1100px. The columns
-   follow the content's width, not the window's, and a 320px phone narrows its one card to fit. */
 .stats-ledgers {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -507,13 +442,10 @@ const NOBODY: Record<string, string> = {
   }
 }
 
-/* A chart of one whole, over time or across the review, spans the row. */
 .stats-wide {
   grid-column: 1 / -1;
 }
 
-/* How full: in one column it spans the column, as every card does; in two, it ends at its table,
-   so a few days leave no empty band beside them. */
 .stats .stats-fill-card {
   width: 100%;
 }
@@ -524,7 +456,6 @@ const NOBODY: Record<string, string> = {
   }
 }
 
-/* A card of rows, in the charts' look: white, bordered, its title small over them. */
 .stats-card {
   display: flex;
   flex-direction: column;
@@ -552,9 +483,6 @@ const NOBODY: Record<string, string> = {
   list-style: none;
 }
 
-/* The money's three figures, the Payments page's, in its look: each small label over its amount,
-   three side by side on a card wide enough for a large amount in each; on a narrower one, a phone's,
-   one to a line, the label at its start and the amount at its end, rather than two and one. */
 .stats-money-card {
   container: stats-money / inline-size;
 }
@@ -574,7 +502,6 @@ const NOBODY: Record<string, string> = {
   gap: 0 var(--space-3);
 }
 
-/* The label beside its amount on a line reads at the row's size; over it, small. */
 .stats-money-figure dt {
   font-size: var(--text-sm);
   color: var(--mm-text-muted);
@@ -602,7 +529,6 @@ const NOBODY: Record<string, string> = {
   }
 }
 
-/* A figure on a line of its own is a target, in the link ink, underlined under the pointer. */
 .stats-money-link {
   display: inline-flex;
   align-items: center;
@@ -615,7 +541,6 @@ const NOBODY: Record<string, string> = {
   text-decoration: underline;
 }
 
-/* Who is missing, after the day's figures, in their weight, not the label's. */
 .stats-missing {
   font-weight: 600;
 }
@@ -639,12 +564,10 @@ const NOBODY: Record<string, string> = {
   gap: var(--space-1);
 }
 
-/* "All" is a word wide, so the switch's buttons keep a target's width too. */
 .stats-among-switch .btn {
   min-width: var(--target-min);
 }
 
-/* Beside the switch, not at the frame's far edge: the cards under it may fill only its left. */
 .stats-among-count {
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
@@ -663,12 +586,6 @@ const NOBODY: Record<string, string> = {
   font-size: var(--text-sm);
 }
 
-/*
- * A phone (T180): how the day stands is read at the market, so the page fits the phone it is read
- * on (`meta.fitsAPhone`). The gutter is the door's, and the strip's tiles stand two to a row, each
- * figure a step smaller (T201). An amount takes a row of its own, since "$3,565.00" broke over two
- * lines in half a 320px window, and so does a tile it would leave alone on its row.
- */
 @media (width <= 640px) {
   .stats {
     padding: var(--space-4);

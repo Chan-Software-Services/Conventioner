@@ -84,7 +84,7 @@ Covered by:
 **Status:** Works (walked live; the seat's Change and View vendor read from the code as of E35/F01/S02; the action choice as of T208).
 "Change" on an occupied seat: "<name> holds this seat.", with "View vendor" beside it, which closes the dialog and opens the [drawer](vendor-drawer.md).
 "What to do with them" offers the taken seat's two actions, "Move to an empty seat" ([J19](#j19-move-a-vendor-to-an-empty-seat)) and "Swap with someone seated", the swap chosen already when no seat is empty that date; changing the action clears the other's choice.
-Swapping: "Swap them with" ("Search by name, business, email or table…") any other vendor seated that date, each named with where they sit, found by typing; "Swap seats"; both seats change at once.
+Swapping: "Swap them with" ("Search by name, business, email or table…") any other vendor seated that date, whatever the page's filters show, each named with where they sit, found by typing; "Swap seats"; both seats change at once.
 "Nobody else holds a table on this date, so there is nobody to trade with." when nobody else is seated.
 The same warnings as J6 apply to both vendors, including a change of table size (bugs 18 and 32).
 Covered by:
@@ -135,6 +135,7 @@ Covered by:
 In the same dialog, "Free this seat" ("Freeing this seat leaves them with no table on this date until they are assigned again.").
 Freeing never changes what they owe by itself: the day keeps its line on their [Payment tab](vendor-drawer.md), still owed.
 Whoever may change the amount owed is also asked, naming what the day's line owes, "Also remove its $15.00 from what Alice owes? (Cancelled before the deadline: a refund may be due.)", unticked, and not asked where it owes nothing; ticked, the day owes $0 once freed, so a vendor who paid reads paid more than owed (E44/F01/S02).
+The page reads what the line owes from the vendor's account as the seat's dialog opens; where that account cannot be read the question is not asked, so the free still frees and the line stays owed.
 Freeing a vendor who has checked in that day asks first (T318), whoever's screen it is, since the server asks: the dialog's choices give way to the server's sentence, "Alice checked in at table A3 for May 1, 2099. Their check-in stays recorded there.", with "Free anyway" beside Cancel, focus on Cancel, and nothing freed yet.
 "Free anyway" frees the seat, the deduction ticked included, and keeps the check-in, so the roster lists them under "Checked in, with no table on this date" ([the door](market-day-door.md)); Cancel closes the dialog, freeing nothing.
 Enter never answers the question.

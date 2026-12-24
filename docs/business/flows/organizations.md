@@ -52,9 +52,12 @@ An account owns at most 10 organizations, so the 11th is refused in the dialog: 
 While the organization is being made nothing closes the dialog and "Create" is disabled, so a second press makes no second organization; a refusal stands until the name changes, and the next opening starts without it (T411).
 
 Each organization's card says its name, your role in it, how many markets it holds and its owner.
+Its "Manage" is the secondary button a market's card has on Markets, where it was a solid black one here and an outlined one there (bug 43).
 An organization that is not approved to create markets says "Not approved to create markets" under your role, to all its people; an approved card says nothing more ([only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md), [D7](creating-a-market.md#d7-no-approved-organization)).
 The cards are a [list frame](../../design-system.md) (T223): a line counts them, "3 organizations", past 12 a field, "Find an organization", finds by any part of a name, capitals and accents aside, as Markets' search does, its words held in the address as `search`, and the list shows 50 at a time, "Showing 50 of 51" and "Show 1 more".
 It says "Loading organizations…" while it first reads, "No organizations found" with none, and a failed read says why with "Try again".
+"Try again" says "Loading organizations…" again, since a failed read leaves no card on screen.
+The read made after creating an organization, when Manage organization tells the list it changed something, or as it closes, keeps the cards on screen while it is out, and only the newest read asked is shown: an older read answering last once put back a list without the organization just made.
 The count is the organization read's `marketCount`, counted from the markets themselves, as is the count Remove's confirmation says from Manage organization's own read ([B3](#b3-remove-a-person)) (E38/F15/S01); [`OrganizationsView.test.ts`](../../../front-end/src/__tests__/OrganizationsView.test.ts) pins it.
 
 A person with no organization is told on the Markets list and in the create-market dialog to make one here first ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
@@ -73,6 +76,7 @@ Covered by:
    A first read that fails leaves the copy's people listed, with the failure said; an organization no longer among the reader's is shown no further, with "You are no longer in this organization, or it has been deleted.".
 2. Under Admins, "Invite admin", the owner's alone; under Members, "Invite member", the owner's and the admins'.
    Each adds a person by inviting them, since nobody joins an organization unasked ([a person accepts before they join](../rules/a-person-accepts-before-they-join.md), T538): the field "Email address", "Send invitation" and "Cancel" on one row, or on a phone the field on a line above the two buttons; under it, "They get an email, and join once they accept it signed in with this address.".
+   The row carries its own Cancel, as Manage market's "Invite someone" row does: the button that opened it used to turn into a Cancel, left above the row it cancelled (bug 43).
    Each opening of "Manage organization", on this organization or another, starts with both rows closed, their fields empty and nothing said under them, however the last one was left; "Cancel" does the same for its own row.
 3. Every address is answered alike, whether or not it has an account: the field empties, the row stays open for the next address, and "Invitation sent to <address>." is said beneath it, as a screen reader hears it; when the email could not be sent, "<address> is invited, but the email could not be sent. Invite them again to send it." is said in its place, in the warning's yellow rather than the sent line's green, since something was not done ([`InvitationSent.vue`](../../../front-end/src/components/InvitationSent.vue)).
    Inviting an address already invited replaces its invitation, with the place chosen, a new email and a new 14 days, so inviting again is how it is sent again.
@@ -81,6 +85,7 @@ Covered by:
    A member sees no "Invited", and their dialog makes no read of it once it knows they are a member.
    It is Manage market's "Invited" ([L3](ending-and-managing-a-market.md#l3-manage-who-has-access)): [`InvitationsWaiting.vue`](../../../front-end/src/components/InvitationsWaiting.vue) over [`useInvitationsWaiting`](../../../front-end/src/utils/useInvitationsWaiting.ts), in a section of its own that stays mounted, hidden, while nothing waits, so withdrawing the last invitation still closes its confirmation.
    Admins, Members and Invited are each a [list frame](../../design-system.md), so 150 members never push the sections below thousands of pixels down: Members says "Showing 50 of 150", draws 50 rows and "Show 50 more", and past 12 has a field, "Find in admins", "Find in members" or "Find in invited", that finds by any part of an address, capitals aside, since an account holds no name.
+   Admins' and Members' rows are cards, each with a border of its own, so they stand further apart than the frame sets its rows.
    The words last as long as the dialog and never reach the address.
    An address breaks before its "@" or a dot, never just after a hyphen, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
    The invitations are a read of their own, made as the dialog opens and again after each invitation and withdrawal; when the first read fails, "Could not read the invitations." with "Try again" stands in its place, a later read that fails says it above the list as last read, and the rest of the dialog works.
@@ -137,7 +142,7 @@ Covered by:
 
 **Status:** Works (T283, driven by `an-organizations-people-change-place.spec.ts`).
 The owner's alone: each admin's row has "Make member" and each member's "Make admin", before Remove, and an admin's or a member's Manage organization draws neither.
-Each asks first, in a confirmation that is not destructive, since another change undoes it:
+Each asks first, since one press would change what the person may do on every market of the organization, in a confirmation that is not destructive, since another change undoes it:
 
 - "Make admin@example.com a member?", "They will read every market of Seed Test Org instead of running it, unless a market gives them a role of its own.", confirmed by "Make member";
 - "Make member@example.com an admin?", "They will run every market of Seed Test Org as its Admin.", confirmed by "Make admin".
@@ -166,6 +171,8 @@ Covered by:
 ## B5. Delete an organization
 
 Manage, "Delete organization" opens a preview of what would be destroyed; confirm with "Delete it all".
+The preview is a dialog of its own (E20/F04/S01), since what it has to say is not one sentence: "Are you sure? This cannot be undone." was true and told the organizer nothing of the drafts and archived markets that go with the organization.
+Once the organization is deleted Manage organization closes too, what it managed being gone, and the list behind is told.
 A deletion record is written before anything is destroyed.
 While the deletion is out nothing closes the dialog and a second press sends nothing; a refusal is said under what it would destroy, and an answer that lands after the dialog was closed and opened again leaves the new opening alone (T411).
 Covered by:

@@ -60,6 +60,8 @@ A tab is a place to look and never a state: the market's state is its phase, on 
 **Every tab stays on the bar for the market's whole life**, Attendance included: `tabsFor()` returns all seven in every phase, and a tab out of its phase says when it matters rather than disappearing.
 Stats, last, has no phase of its own and no note: it reads the market from its first application to its archive, and says "Nobody has applied yet." until someone has.
 Tools, just left of it, has none either: it holds the manual tools an organizer runs whenever they choose, each a card of a `.card-grid` on the page's inset, two cards today: the [Discord card](discord.md), then the [Public map card](public-map.md#the-card) ([`ToolsView.vue`](../../../front-end/src/views/ToolsView.vue)).
+A tool is run in any phase until the market is archived, where a part of the plan settles on leaving draft; who may use one is its own row of the table, and someone the row refuses reads its card and can change nothing on it.
+A tool added later is one more card of the grid and decides nothing else ([the design language](../../design-system.md#layout)).
 
 [`front-end/src/utils/marketPage.ts`](../../../front-end/src/utils/marketPage.ts) says which tab holds which page (`TAB_PAGES`), which tab a flow stands under (import under Applications, start-from-CSV and a location's layout under Market Setup), and which page a route is (`pageOfRoute`), the one reading of it so the bar and the page row can never disagree.
 `hasAssignment` is the one statement of "an assignment is stored", read by the pages that ask whether there are rows to show: Assignments, Vendors, Payments, the run button on Settings and the Discord card.
@@ -71,6 +73,7 @@ The dot, the tab's page and the landing read the served `allocation` instead (`c
 The page gutter (on three sides; the card hangs from the app bar), the card's width, corners and white ground, and the loading, missing and failed states are the frame's own.
 Until the market is in hand the bar holds its place and [`MarketArrival`](../../../front-end/src/components/MarketArrival.vue) says "Loading market…", that the market could not be loaded with a retry, or the one message for a market that is missing or not this organizer's.
 A screen's content is rendered only once its market is in hand, and `@retry` lets a screen refetch its own data beside the market.
+`MarketSetupView` keeps its frame at the top of the page (`justify-content: flex-start` on its root), never centred down it: under `safe center` the whole card, bar and rail with it, floated to the middle of the window on a page shorter than the window, so the market's bar moved as the organizer changed tabs (E21/F01/S02).
 
 **A failed re-read of the market is said once, by the frame.**
 While [the market store](market-store.md#interface)'s `rereadFailed` holds (a re-read failed, other than a 404 or 403, and none has landed since, the next one's `refreshing` included), the card says "Could not update the market. It is shown as it was last read." with Try again, right under the pinned block and above the tab note or the read-only note, on every market screen (T421).
