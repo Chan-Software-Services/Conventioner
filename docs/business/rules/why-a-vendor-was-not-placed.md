@@ -51,6 +51,7 @@ A section at a tier they accept that has no tables counts as none: counting it w
 It offers "Assign them", which opens the Assignments page on that date searched for the vendor; every other reason is a report whose answer is in the plan or in their answers as the organizer reads them.
 
 **One card says what happened to a vendor on a date**, in one of three states: placed, placed against their answer as the organizer reads it (a hand placement at a tier, date or table size they did not ask for, or for someone not approved), or not placed and why.
+A hand placement's line names the review's verdict first, ahead of any answer, then the tier, which sets what the vendor pays, then the date and the table size.
 The mark on a placement that overrides an answer is that card's second state, not a feature of its own; it is in [placements](../../implementation/modules/placements.md#pins).
 
 **A tier with no tables never reaches the run.**

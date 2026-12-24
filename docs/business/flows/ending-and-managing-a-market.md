@@ -108,7 +108,7 @@ Covered by:
 2. A role that comes from the organization says where: "Admin, through <organization>" for its owner and admins, "Viewer, through <organization>" for a member, with no select and no Remove, since only Manage organization changes it.
    A person whose market role adds nothing beside the organization's (the organization's reaches it, a tie included) reads, under that, "Also Editor on this market: this adds nothing while they are an admin of <organization>." ("a member of" for a member), with a Remove that takes only the market role, to tidy it away.
 3. A market role that counts, the organization's being lower or none, is a dropdown of the roles the reader may give (Admin, Editor, Viewer); any other role, the owner's always, is stated as a word, not offered.
-   Its arrow keys open its list rather than step it ([`openInsteadOfStepping.ts`](../../../front-end/src/utils/openInsteadOfStepping.ts)), since each step would be a change to confirm.
+   Its arrow keys open its list rather than step it ([`openInsteadOfStepping.ts`](../../../front-end/src/utils/openInsteadOfStepping.ts)), since each step would be a change to confirm; where the browser refuses to open it for a key, Space and Alt+ArrowDown still open it.
    Choosing a role asks first, since one slip of the dropdown changed someone's access at once (T211): "Make e2e@example.com an Editor?", then "They are a Viewer on Spring Market now." and what the move changes, read from this market's own table.
    Moving up lists under "As an Editor they could also:" the rows above the role held, up to the role chosen; moving down lists under "As a Viewer they could no longer:" the rows above the role chosen, up to the role held; with no row between them it says "This market's permissions treat the two roles alike, so nothing they may do changes."
    It is not a destructive dialog, since another change undoes it, and only its body scrolls, so the question and "Change role" stay in sight above and below Viewer to Admin's list.
@@ -183,6 +183,7 @@ Covered by:
    Nothing closes a confirmation while its write is out, and a second press sends nothing (T411).
    Closing the dialog, whichever way, gives focus back to "Show", with Manage market as it was.
 
+A line elsewhere that says who may take an action, such as who may overturn an automatic rejection, words the market's own row, so it follows a row its owner changed.
 Beneath Permissions, "History", closed until opened, lists every change on the market, newest first, for whoever may read the market's history: [L6](reading-the-markets-history.md#l6-read-the-markets-history).
 
 A change reaches every screen at its next read of the market: the dialog and the section's line show the table the write answers, and the market open in the store, when it is this one, is re-read, as a rename re-reads it.

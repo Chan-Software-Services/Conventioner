@@ -8,6 +8,7 @@ describes:
   - front-end/src/components/ExportVendorsDialog.vue
   - front-end/src/components/ExportVendorsForm.vue
   - front-end/src/components/GiveRolesDialog.vue
+  - front-end/src/utils/resultFilters.ts
   - front-end/src/utils/vendorExport.ts
   - front-end/src/views/VendorsView.vue
 sources:
@@ -57,6 +58,7 @@ At 320 the longer "Checking Discord…" or "Giving roles…" takes the second bu
 3. Each row of a vendor who needs a table shows Assigned or Unassigned and "N of M dates", against the dates they could have had; a vendor added by hand needs a table on every market day, and shows "Added" beside it; a rejected applicant shows "Rejected".
    "Added" and every market day are read from where the vendor came from as the server serves it (`origin` `added`, [the application document](../../implementation/data/application-document.md#the-states-and-how-they-are-stored)), never from who added them: an added vendor whose answers arrived since, by an import or their own save, is an applicant, with no "Added" and their own dates within reach, while their drawer still says who added them (T277 P7).
 4. "Unassigned only" lists the vendors who need a table and hold none, and with a date chosen those with none that day, a vendor added by hand included (E38/F08/S02); it and "Rejected only", shown when anyone was rejected, narrow the list, each cleared with its "×"; the Assignments page's filters (Date, Section, Tier, Table) narrow it to where vendors are placed, and are kept across the two pages.
+   Section, Tier and Table must all hold of one placement, the chosen date's or any date's, and a vendor with no placement drops out; with "Unassigned only" only Date is offered, since the others describe a placement, and a filter not offered draws no picker and no chip (`filtersBeside` in [`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
    "Rejected only" reads the served review state (`review.state` `rejected`), so it lists every rejected application, a person's, a rule's and a stored spelling of the old offers flow alike, as the Applications tab's Rejected filter does; the chip's words stay the stored status's label.
 5. The Assignments page's "N unassigned" link, and the Stats tab's "N vendors unassigned" ([the market's statistics](stats.md)), open this list filtered, as "Unassigned only", and count the same vendors.
 6. The list draws 50 rows, with "Showing 50 of 120" above them while the cap leaves rows off and "Show 50 more" below, which hands the focus to the first new row ([a list frame](../../design-system.md#the-primitive-layer)).

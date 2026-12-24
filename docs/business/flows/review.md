@@ -10,6 +10,7 @@ describes:
   - front-end/src/components/market/MarketApplicationsTab.vue
   - front-end/src/components/market/ReviewerName.vue
   - front-end/src/components/market/ReviewersPanel.vue
+  - front-end/src/utils/reviewQueue.ts
   - front-end/src/utils/verdictUndo.ts
 sources:
   - wayfinding/v0-1-0/map
@@ -90,6 +91,7 @@ Every verdict records who gave it and when, and the review shows it: "Approved b
 The queue is triage: one application at a time, carrying every answer it holds, decided from the keyboard, with progress counted, so each verdict is given on a person rather than on a population.
 
 1. "1 of N open" (with no card up, "N open"), a tally ("N reviewed · A approved · R rejected") with "Show N reviewed" beside it ([I2](#i2-change-a-decision)), and one card at a time, in the order the applications arrived.
+   The queue walks them earliest first, though the server lists the newest first, one with no arrival time last ([`reviewQueue.ts`](../../../front-end/src/utils/reviewQueue.ts)).
    With the follow-ups taken in, the count takes its word from what it counts: "1 of N open or needing a follow-up" (with no card up, "N open or needing a follow-up"), or "1 of N needing a follow-up" once only follow-ups are left.
    A chosen reviewer is handed their own share first, counted as "1 of N in your share" ([dividing the review](#dividing-the-review)).
 2. A card's top line names the applicant (the name they chose, else the one on their identification) then their email, its status and submitted date; under it the highlighted answers first, then "N more answers" (or "This application carries no answers."); a web address in an answer is a link that opens in a new tab.
@@ -127,7 +129,7 @@ Someone who gives no verdicts walks the queue with Next and holds nothing, and i
 Next is disabled while a verdict, an undo or a follow-up is saving, and otherwise only when no other card is left to walk to.
 The card on screen is always the one the newest Next, verdict, refresh or load handed over, found by its id, even when the list read since does not hold it: an answer that comes back late, after a later one was asked for, never puts its card up (the Next race, E38/F07/S04), and a card decided between the server's read of the queue and its claim is never handed (T277 P4).
 Taking the follow-ups in or out while a hand-out is on its way asks again of the walk as it is now, so a card marked for follow-up and taken straight back in comes up again, not "Every application left is open with another reviewer." (T151).
-An advisory appears when the form asks only the essential questions, since every card then reads alike.
+An advisory appears when the form asks only the essential questions, since every card then reads alike; essential questions alone are still a form, so this is not the question of whether the market has one.
 Covered by:
 
 - `a-chosen-reviewer-decides.spec.ts`
@@ -200,6 +202,7 @@ Covered by:
    The list is a [list frame](../../design-system.md): 50 rows, then "Show 50 more", which hands the focus to the first new row, and a line saying how much is shown, "Showing 50 of 110 (359 in all)", or "110 of 359 applications" with every row drawn, small and 4px over the first row, reading as the list's; with no line of the open review's and no Select all over it, it stands 12px under the line's rule.
    A filter or new words fold it back to 50; a verdict, the half-minute re-read and Refresh hold the place.
 2. The statuses, one joined control named "Filter" for a screen reader: "Any status", "Open" (every application not decided yet, `?status=undecided` in the address), "Needs follow-up", "Approved", "Rejected"; then "Mine: the follow-ups I own"; what Open and Needs follow-up mean is the statuses' description, read by a screen reader, not shown.
+   Each filter but "Any status" is decided by the served review state alone, so the Stats tab counts them from the server's counts by state.
    With reviewers chosen, "Assigned to" beside them narrows the rows to one reviewer's share, decided applications included: "Me" (offered only to a chosen reviewer) and "Anyone" lead its list, and the other reviewers follow under "Reviewers", kept in the address as `?reviewer=me`, `anyone` or the address.
    It is a field that finds a reviewer by typing part of their address, "Me" by the reader's own address too, its list laid over the rows; words only search, so the rows stay the chosen share until another is taken, and the arrow keys move, Enter takes and Escape names the choice again.
    With none in the address it is "Me" for a chosen reviewer, who lands on their own share, and "Anyone" for everyone else, an Admin overseeing the review among them; an address naming nobody chosen reads as that default, and the reader's own address as "Me".

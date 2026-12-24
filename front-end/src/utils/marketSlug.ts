@@ -1,6 +1,3 @@
-/**
- * Single URL path segment from a market display name: lowercase kebab-case, URL-safe.
- */
 export function marketNameToKebabSlug(name: string): string {
   return name
     .trim()

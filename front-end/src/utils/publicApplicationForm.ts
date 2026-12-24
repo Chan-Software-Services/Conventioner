@@ -9,30 +9,11 @@ export interface PublicApplicationForm {
   essentialOptions: EssentialFormOptions;
   phaseLabel: string;
   isOpen: boolean;
-  /**
-   * The request did not answer. Distinct from a market that answered "not open": a caller that
-   * conflates them tells the applicant their market is closed when in truth we never asked it.
-   */
   failed: boolean;
-  /**
-   * The applicant surface answered, and has nothing at this slug: no such market, or one whose
-   * vendors are imported rather than applying. The two are deliberately indistinguishable.
-   *
-   * Distinct from `failed` for the same reason `failed` is distinct from "not open": a timeout on
-   * a bad connection is not a market that does not exist, and telling a visitor it is sends them
-   * away from a page that would have loaded on the next try.
-   */
   notFound: boolean;
-  /**
-   * The form version the read answered: a fingerprint of the form as the page draws it, its own
-   * questions and what the essential ones offer. Every save carries it, and the server refuses one
-   * from a page drawn from another version (T507). Null when the answer carries none, or the read
-   * failed.
-   */
   formVersion: string | null;
 }
 
-/** Fetch the market's public information for applicant screens. */
 export async function fetchPublicApplicationForm(
   marketSlug: string,
 ): Promise<PublicApplicationForm> {

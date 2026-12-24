@@ -10,6 +10,7 @@ describes:
   - front-end/src/utils/applicationForm.ts#applicationFormError
   - front-end/src/utils/applicationForm.ts#applicationFormRefusal
   - front-end/src/utils/essentialFields.ts
+  - front-end/src/utils/planGate.ts
 sources:
   - wayfinding/readable-journey/02
   - wayfinding/v0-1-0/map
@@ -106,6 +107,7 @@ Every layer that asks "does this market have a form?" counts the essential quest
 When `_asks_nothing` counted custom fields alone, a market could open applications and then refuse every application it received, by import and by applicant alike.
 Both read `plan_derived_asked_keys`, the asked questions less the name, preferred name, business name and request: those are asked unconditionally, so counting them would leave both unable to say no, and a market whose plan offers nothing to apply for is still refused.
 The applicant's form reads its front-end mirror, `planDerivedAskedKeys`, so a market asking the essential questions alone offers its form and its Save; it once told vendors it had no form.
+Market Setup's note under the plan (`plan-form-gate`) asks the same of the plan alone, before the organizer tries ([`planGate.ts`](../../../front-end/src/utils/planGate.ts)); like the server it counts neither the name, which is always asked, nor a custom field, or it could not say no.
 A custom question counts as answered by its own type's test (`_is_answered`), never by being present in the body: an unticked mandatory consent checkbox arrives as `False` and an untouched mandatory multi-select as `[]`, both non-null, non-blank values that a null-or-blank test would wave through.
 An empty list of custom fields is no error in `validate_application_answers`, since a market whose form is exactly the essential questions asks no custom question; whether the market asks anything at all is `_asks_nothing`'s question, since only it sees both halves.
 `_normalized_application_form` stores a form with no custom fields ([the market document](../data/market-document.md#the-fields-that-matter)).
