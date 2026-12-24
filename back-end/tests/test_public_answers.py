@@ -53,6 +53,7 @@ from public_answers import instagram_handle, public_name, public_website
     ("e\u0301", "e\u0301"),
     ("!!!", "!!!"),
     ("\U0001FAE9", "\U0001FAE9"),
+    ("\u0301" * 80 + "A", None),
 ])
 def test_a_public_name(raw, cleaned):
     assert public_name(raw) == cleaned
