@@ -60,7 +60,7 @@ A tab is a place to look and never a state: the market's state is its phase, on 
 **Every tab stays on the bar for the market's whole life**, Attendance included: `tabsFor()` returns all seven in every phase, and a tab out of its phase says when it matters rather than disappearing.
 Stats, last, has no phase of its own and no note: it reads the market from its first application to its archive, and says "Nobody has applied yet." until someone has.
 Tools, just left of it, has none either: it holds the manual tools an organizer runs whenever they choose, each a card of a `.card-grid` on the page's inset, two cards today: the [Discord card](discord.md), then the [Public map card](public-map.md#the-card) ([`ToolsView.vue`](../../../front-end/src/views/ToolsView.vue)).
-A tool is run in any phase until the market is archived, where a part of the plan settles on leaving draft; who may use one is its own row of the table, and someone the row refuses reads its card with no control they may use.
+A tool is run in any phase until the market is archived, where a part of the plan settles on leaving draft; who may use one is its own row of the table, and someone the row refuses reads its card and can change nothing on it.
 A tool added later is one more card of the grid and decides nothing else ([the design language](../../design-system.md#layout)).
 
 [`front-end/src/utils/marketPage.ts`](../../../front-end/src/utils/marketPage.ts) says which tab holds which page (`TAB_PAGES`), which tab a flow stands under (import under Applications, start-from-CSV and a location's layout under Market Setup), and which page a route is (`pageOfRoute`), the one reading of it so the bar and the page row can never disagree.
