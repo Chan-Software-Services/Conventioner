@@ -517,6 +517,7 @@ function updateOption(idx: number, value: string) {
   border: 1px dashed var(--mm-border);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
+  min-height: var(--target-min);
   cursor: pointer;
   font-size: var(--text-xs);
   color: var(--mm-black);

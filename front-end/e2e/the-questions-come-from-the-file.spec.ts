@@ -628,6 +628,30 @@ for (const width of [390, 1280]) {
       await add.click();
       await add.click();
 
+      const target = await page.evaluate(() =>
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--target-min')),
+      );
+      const wordsOffCentre = (button: Locator) =>
+        button.evaluate((node) => {
+          const words = document.createRange();
+          words.selectNodeContents(node);
+          const inner = words.getBoundingClientRect();
+          const outer = node.getBoundingClientRect();
+          return Math.abs(inner.top + inner.height / 2 - (outer.top + outer.height / 2));
+        });
+      for (const [name, button] of [
+        ['Remove', form.removeFieldButton(at)],
+        ['Add option', add],
+      ] as const) {
+        expect(
+          (await button.boundingBox())!.height,
+          `${name} is a target of the window's least size`,
+        ).toBeGreaterThanOrEqual(target);
+        expect(await wordsOffCentre(button), `${name} keeps its words centred`).toBeLessThanOrEqual(
+          1,
+        );
+      }
+
       const longest = sells.answers!.select.reduce((a, b) => (b.length > a.length ? b : a));
       expect(longest.length).toBeGreaterThan(50);
 
@@ -660,9 +684,6 @@ for (const width of [390, 1280]) {
       expect(longBox.x + longBox.width).toBeLessThanOrEqual(listBox.x + listBox.width);
       expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
       // A row is as tall as the window's own target, a thumb's on a phone.
-      const target = await page.evaluate(() =>
-        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--target-min')),
-      );
       expect(longBox.height).toBeGreaterThanOrEqual(target);
       // The rows below move down rather than being covered.
       expect(belowBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);

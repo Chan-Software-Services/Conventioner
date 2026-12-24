@@ -415,6 +415,7 @@ const fieldCount = computed(() => fields.value.length);
   color: var(--mm-red);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
+  min-height: var(--target-min);
   cursor: pointer;
   font-size: var(--text-xs);
 }
