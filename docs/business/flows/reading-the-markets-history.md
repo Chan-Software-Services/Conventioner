@@ -127,7 +127,7 @@ An archived market's history is still read: reading it is not a change ([an arch
 ## One vendor's history
 
 A vendor's drawer reads the same history narrowed to that vendor on its History tab: the same component given the vendor, so the same sentences, "Before and after" and paging, with no filters, and the vendor named by name alone ([the vendor drawer](vendor-drawer.md)).
-The drawer's own vendor is drawn there in bold text, not as a link, since the drawer's head names them with their address and a link would lead where the reader already is.
+The drawer's own vendor is drawn there as text, not as a link, their name in bold (a vendor with no name is drawn by their address, at the usual weight), since the drawer's head names them with their address and a link would lead where the reader already is.
 The list has no box of its own there: its entries scroll with the drawer's body, and the next 25 arrive as their end comes into view.
 There, on the Vendors page, another vendor a change names opens in the same drawer, as the page's own vendor would, rather than following the link, so one Back still closes the drawer (E38/F13/S01); on any other page, and opened in a new tab, it is the link to Vendors.
 The name stays a link there: a plain click is caught on its way down, before the link's own handler, and prevented, which the router's link does not follow, and a click with another button or a modifier key held is left to the link.

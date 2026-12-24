@@ -394,7 +394,7 @@ The QR code's box is a square the window's width that gives up height where the 
 The screen's column is `100dvh` tall, so the QR code has a height to give way to, and what still cannot fit a short window runs past it and scrolls in the `ScrollBox`.
 The poster centres its parts by `justify-content: safe center`, since in a window too short for them plain `center` overflows at the top too, over the controls, where nothing scrolls to.
 At 640px and below the instruction is `--text-md`, one line at 390, where `--text-lg` wrapped and left its last word on a line of its own.
-"Print" prints the same poster on one page: the print rules sit in the component's scoped block, since unscoped ones lost to the scoped screen rules and the poster printed as the fixed screen; only the rule that hides the app, a sibling of the screen under `body`, is global.
+"Print" prints the same poster on one page, sized to be read from across a doorway: the print rules sit in the component's scoped block, since unscoped ones lost to the scoped screen rules and the poster printed as the fixed screen; only the rule that hides the app, a sibling of the screen under `body`, is global.
 The controls row, the switch, who made the code and the screen's error line are not printed.
 [`the-door-code.spec.ts`](../../../front-end/e2e/the-door-code.spec.ts) holds the journey, the fit at 390 and 1280, a 14cm QR code on one Letter and one A4 page, a short window where the screen scrolls in a `ScrollBox` from its controls down and prints whole with no shade, and a Viewer offered nothing and refused the code; the layout sweep walks it before a code, full screen and at its confirmation.
 
