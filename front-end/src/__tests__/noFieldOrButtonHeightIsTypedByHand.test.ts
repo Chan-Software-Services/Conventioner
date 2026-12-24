@@ -413,6 +413,7 @@ describe('typedHeightsOf, on a component written for it', () => {
     '.picker ::v-deep(.field)',
     '.picker :deep(.row .own)',
     ':global(.field)',
+    ':slotted(.field)',
   ]) {
     it(`refuses a height on a rule that reaches the control inside a function: ${selector}`, () => {
       const source = sfc(
