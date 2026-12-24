@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import EssentialApplicationFields from '@/components/application/EssentialApplicationFields.vue';
+import FormPreview from '@/components/application/FormPreview.vue';
 import {
   AVAILABLE_DATES_KEY,
   SECTION_RANKING_KEY,
@@ -35,7 +36,7 @@ const ANSWERS = {
   [SECTION_RANKING_KEY]: ['South', 'North'],
 };
 
-function render(props: { locked?: string[]; disabled?: boolean }) {
+function render(props: { locked?: string[]; disabled?: boolean; compact?: boolean }) {
   return mount(EssentialApplicationFields, {
     props: { options: OPTIONS, modelValue: ANSWERS, prefix: 'update-info', ...props },
   });
@@ -140,5 +141,38 @@ describe('the Form preview, disabled and locking nothing', () => {
     expect(wrapper.get('[data-testid="update-info-essential-section-ranking"]').text()).toContain(
       'Use the arrows to order the sections',
     );
+  });
+});
+
+describe('the height of an essential field', () => {
+  const typedFields = (wrapper: Pick<VueWrapper, 'findAll'>) => wrapper.findAll('input.field');
+  const compact = (field: { classes: () => string[] }) =>
+    field.classes().includes('field--compact');
+
+  it("is the standard control's where a vendor answers and in Update info", () => {
+    for (const props of [{}, { locked: [TABLE_CHOICE_KEY] }, { disabled: true }]) {
+      const fields = typedFields(render(props));
+      expect(fields.length, JSON.stringify(props)).toBeGreaterThanOrEqual(4);
+      for (const field of fields) {
+        expect(compact(field), `${JSON.stringify(props)}: ${field.attributes('id')}`).toBe(false);
+      }
+    }
+  });
+
+  it("is the compact control's where it is asked for, and a long answer keeps its own", () => {
+    const wrapper = render({ disabled: true, compact: true });
+    const fields = typedFields(wrapper);
+    expect(fields.length).toBeGreaterThanOrEqual(4);
+    for (const field of fields) expect(compact(field), field.attributes('id')).toBe(true);
+    expect(compact(wrapper.get('textarea.field'))).toBe(false);
+  });
+
+  it("is the compact control's in the organizer's preview, as the questions under it", () => {
+    const wrapper = mount(FormPreview, {
+      props: { applicationForm: { fields: [] }, essentialOptions: OPTIONS },
+    });
+    const fields = typedFields(wrapper.get('[data-testid="form-preview-essential-fields"]'));
+    expect(fields.length).toBeGreaterThanOrEqual(4);
+    for (const field of fields) expect(compact(field), field.attributes('id')).toBe(true);
   });
 });

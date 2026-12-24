@@ -695,6 +695,39 @@ describe('an option on a question from the file (T213)', () => {
   });
 });
 
+describe("a question's fields", () => {
+  const choice = question({
+    key: 'what_do_you_sell',
+    label: 'What do you sell?',
+    type: 'select',
+    options: ['Prints', ''],
+  });
+  const fieldsOf = (wrapper: ReturnType<typeof mount>) =>
+    wrapper.findAll('.field').map((field) => ({
+      testid: field.attributes('data-testid'),
+      compact: field.classes().includes('field--compact'),
+    }));
+  const compact = (testid: string) => ({ testid, compact: true });
+
+  it("are each the primitive's compact field: label, key, type, options and help", () => {
+    const { wrapper } = mountWithParent({ fields: [choice] });
+    expect(fieldsOf(wrapper)).toEqual([
+      compact('form-field-label-input'),
+      compact('form-field-key-input'),
+      compact('form-field-type-select'),
+      compact('form-field-option-input'),
+      compact('form-field-option-input'),
+      compact('form-field-help-input'),
+    ]);
+  });
+
+  it('are compact too where an option is found among the answers of the file', () => {
+    const { wrapper } = mountWithParent({ fields: [choice] }, false, [SELLS]);
+    expect(wrapper.find('[data-testid="form-field-option"]').exists()).toBe(true);
+    expect(fieldsOf(wrapper).filter((field) => !field.compact)).toEqual([]);
+  });
+});
+
 describe('the Discord username question (E46/F01/S02)', () => {
   const ADD = '[data-testid="form-builder-add-discord-button"]';
 
