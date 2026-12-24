@@ -248,7 +248,7 @@ Add more component tests in `front-end/src/__tests__/`.
 A test that walks the app's files or its components' templates to hold a rule finds them through [`helpers/componentSources.ts`](../front-end/src/__tests__/helpers/componentSources.ts).
 `sourceFiles` lists every file under a folder that ends in one of the extensions it is given, `vueFiles` the components among them, and `elementsOf` every element of a component's template in the order it is written, by Vue's own parser, so a tag in a comment, a script or a style is no element.
 `TemplateNode` types as much of the parsed tree as those tests read: an element's tag, its source, its children and its attributes and bindings.
-A test that reads the app without its tests, or less the folders it names, keeps a walk of its own.
+Five tests keep a walk of their own, three that read the app without its tests (`noMarketInTheBrowser`, `noScreenComparesARole`, `noScreenSpellsAReviewStateOut`) and two that list a folder less the ones they name (`everyIconIsUsed`, `everyMarketReadIsKeyed`).
 
 A speed limit in the unit suite counts the work and never reads the clock, since elapsed time measures the machine's other work too and fails a run made beside other work.
 [`mathCalls`](../front-end/src/__tests__/support/mathCalls.ts) counts the calls a piece of geometry makes to `Math`'s functions, the same on any machine, and each limit is twice the count measured when it was written.

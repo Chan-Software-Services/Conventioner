@@ -633,8 +633,11 @@ for (const width of [390, 1280]) {
       );
       const wordsOffCentre = (button: Locator) =>
         button.evaluate((node) => {
+          const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          let written = text.nextNode();
+          while (written && !written.textContent!.trim()) written = text.nextNode();
           const words = document.createRange();
-          words.selectNodeContents(node);
+          words.selectNodeContents(written!);
           const inner = words.getBoundingClientRect();
           const outer = node.getBoundingClientRect();
           return Math.abs(inner.top + inner.height / 2 - (outer.top + outer.height / 2));
