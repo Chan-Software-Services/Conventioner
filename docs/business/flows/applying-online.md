@@ -163,7 +163,7 @@ A renewal names the vendor it renews, and another vendor's remembered sign-in is
 A renewal of the same vendor leaves `epoch` alone, so the request made again lands; where none is remembered, the first refusal stands as it came.
 A request whose sign-in ended in the tab before its 401 came asks for no renewal, and one whose sign-in ends while the renewal is out is not made again.
 `resume` notes `epoch` as it asks, and whether the tab holds a sign-in for this market: an answer that comes after `epoch` moved, or after a sign-in for this market came to stand where none stood, is false and held nowhere.
-So a vendor who signs out while a renewal is out stays signed out in that tab, whatever it answers, and a sign-in with a code that overtakes the page's own asking on load is the one kept.
+So a vendor who signs out while a renewal is out stays signed out in that tab, whatever it answers, and a sign-in with a code for this market that overtakes the page's own asking on load is the one kept.
 
 `fetchApplication` answers theirs, none or failed, and reports no failed read as none but a 401, which signs the tab out, since a vendor told they had not applied would save an empty form over their answers; one answering after the sign-out writes nothing.
 
