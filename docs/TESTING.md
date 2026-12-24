@@ -245,7 +245,7 @@ blockers - all without a line of guard-specific logic, which is the point of the
 registry ([`back-end/guards.py`](../back-end/guards.py)).
 Add more component tests in `front-end/src/__tests__/`.
 
-A test that holds a rule from the source reads the app's files through [`helpers/componentSources.ts`](../front-end/src/__tests__/helpers/componentSources.ts).
+A test that walks the app's files or its components' templates to hold a rule finds them through [`helpers/componentSources.ts`](../front-end/src/__tests__/helpers/componentSources.ts).
 `sourceFiles` lists every file under a folder that ends in one of the extensions it is given, `vueFiles` the components among them, and `elementsOf` every element of a component's template in the order it is written, by Vue's own parser, so a tag in a comment, a script or a style is no element.
 `TemplateNode` types as much of the parsed tree as those tests read: an element's tag, its source, its children and its attributes and bindings.
 A test that reads the app without its tests, or less the folders it names, keeps a walk of its own.

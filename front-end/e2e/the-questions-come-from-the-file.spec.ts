@@ -639,18 +639,21 @@ for (const width of [390, 1280]) {
           const outer = node.getBoundingClientRect();
           return Math.abs(inner.top + inner.height / 2 - (outer.top + outer.height / 2));
         });
-      for (const [name, button] of [
-        ['Remove', form.removeFieldButton(at)],
-        ['Add option', add],
-      ] as const) {
-        expect(
-          (await button.boundingBox())!.height,
-          `${name} is a target of the window's least size`,
-        ).toBeGreaterThanOrEqual(target);
-        expect(await wordsOffCentre(button), `${name} keeps its words centred`).toBeLessThanOrEqual(
-          1,
-        );
-      }
+      await test.step('Remove and Add option are targets of the least size, their words centred', async () => {
+        for (const [name, button] of [
+          ['Remove', form.removeFieldButton(at)],
+          ['Add option', add],
+        ] as const) {
+          expect(
+            (await button.boundingBox())!.height,
+            `${name} is a target of the window's least size`,
+          ).toBeGreaterThanOrEqual(target);
+          expect(
+            await wordsOffCentre(button),
+            `${name} keeps its words centred`,
+          ).toBeLessThanOrEqual(1);
+        }
+      });
 
       const longest = sells.answers!.select.reduce((a, b) => (b.length > a.length ? b : a));
       expect(longest.length).toBeGreaterThan(50);
