@@ -1006,7 +1006,7 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
    - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
    - a class a `:class` gives by a template string, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
-   - a rule or a media query nested in a rule;
+   - a height set straight in a media query nested in a rule, and a nested rule whose own selector names the control only by `&` (`&:hover`);
    - a control's `style` attribute, and a bound `:style`;
    - a sheet that is no component's.
 
