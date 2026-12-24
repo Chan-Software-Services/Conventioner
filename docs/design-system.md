@@ -798,7 +798,7 @@ A press anywhere else closes it; that press then moves the focus to what it land
 A choice gives the focus back to the button before the menu closes and `select` is emitted, so a dialog the choice opens returns the focus to the button when it closes.
 The `trigger` slot puts words on the button in place of the dots, with the same keys, presses and focus, as [the app bar](implementation/modules/app-bar.md)'s account menu does: the words then name the button and `label` names the open menu alone.
 `disabled` draws the dots as the one disabled state, `--mm-beige` inside a `--mm-border` line, for a row whose actions may not be taken now; the dots carry that line at rest, transparent, so nothing moves when it shows.
-A button with words draws no line, so its box is its words' own size: no screen disables one, and the contrast sweep fails a disabled box that draws no line.
+A button with words and no `buttonClass` draws no line, so its box is its words' own size: no screen disables one, and the contrast sweep fails a disabled box that draws no line.
 An item with `checked` is a choice that stays chosen, a `menuitemcheckbox` with its tick before its label: choosing it keeps the menu open with the focus on it, so the next choice is a key away, and a menu of them is a small card of ticks, as wide as its words.
 An item `disabled` is walked by the arrows, as a menu's disabled items are, and does nothing.
 `opens="above"` hangs the list above the button, for a menu at the foot of what it stands on, and `buttonClass` gives the button another look in place of the row's, as a toolbar's button.

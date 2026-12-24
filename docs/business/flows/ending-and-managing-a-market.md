@@ -202,7 +202,7 @@ Covered by:
 8. For anyone but the owner the dialog is read-only and says "Only the market's owner changes these."; on an archived market, the owner included, it says the archived words instead.
    A reader gets no foot, and with no control in the dialog focus lands on its body at each opening, so the arrow keys scroll the rows; the changes are read afresh each time, so their box comes after focus has landed.
 9. Reset and Copy are pinned at the dialog's foot for the owner, in reach from any row, and a change, a reset or a copy asks first over the dialog: Cancel, Escape and the backdrop close only the confirmation, and a confirm writes once and leaves the dialog open with the table and the changes read again.
-   The changes are read by a read of their own, as the dialog opens and after each change, never with the market, which every write reads again.
+   The changes are read by a read of their own, as the dialog opens and after each change, never with the market.
    Nothing closes a confirmation while its write is out, and a second press sends nothing (T411).
    Each confirmation writes through its own `useDialogSubmit` handle, keyed by what it was opened on, so its refusal is said in the opening it was sent from.
    A write that answers after its confirmation has gone still shows the table it wrote, and one refused then because the market changed still has the market read again.
