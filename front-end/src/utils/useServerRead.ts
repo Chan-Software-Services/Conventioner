@@ -1,39 +1,16 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, watch, type Ref } from 'vue';
 import { getApiErrorMessage } from '@/utils/api';
 
-/**
- * Where a screen's read of the server stands for the key it is open on (T277 ticket 11).
- *
- * Each screen held its own data, loading flag and error, read on a watch of the market id and
- * checked each answer by hand, so a screen moved from market A to market B could show A's answer,
- * or A's refusal, under B's name. One table now holds every such read.
- */
 export type ReadPhase =
-  /** No key, or a lazy read not asked yet. */
-  | 'empty'
-  /** A read of this key is out and nothing of it is held. */
-  | 'loading'
-  | 'ready'
-  /** A re-read is out; data is held. */
-  | 'refreshing'
-  /** The first read of this key failed; nothing held. */
-  | 'failed'
-  /** A re-read failed; data kept, as it was last read. */
-  | 'refresh_failed'
-  /** Only with `options.missing`: gone, or not this person's. */
-  | 'missing';
+  'empty' | 'loading' | 'ready' | 'refreshing' | 'failed' | 'refresh_failed' | 'missing';
 
 export interface ReadState<K, T> {
   key: K | null;
   phase: ReadPhase;
   data: T | null;
-  /** The failure said: in failed and refresh_failed, and in refreshing from refresh_failed. */
   sentence: string;
-  /** When the data held was read, in milliseconds; null with no data. */
   readAt: number | null;
-  /** The newest read asked: an answer to any other is dropped. */
   asked: number;
-  /** Writes out under holdWhile on this key. */
   holding: number;
 }
 
@@ -46,14 +23,12 @@ export type ReadEvent<K, T> =
   | { kind: 'release'; key: K }
   | { kind: 'adopt'; key: K; change: (data: T) => T };
 
-/** Keys are the same by `Object.is`, or element by element when both are arrays. */
 function sameKey(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   return a.every((one, i) => Object.is(one, b[i]));
 }
 
-/** `ask` from the phase held, with no write out: rows 5, 6, 9, 12, 13 and 14. */
 function asking<K, T>(state: ReadState<K, T>): ReadState<K, T> {
   const asked = state.asked + 1;
   switch (state.phase) {
@@ -62,26 +37,16 @@ function asking<K, T>(state: ReadState<K, T>): ReadState<K, T> {
     case 'ready':
       return { ...state, phase: 'refreshing', asked };
     case 'refresh_failed':
-      // The failure stays said while the next re-read is out, so it does not blink on a clock.
       return { ...state, phase: 'refreshing', asked };
     case 'failed':
     case 'missing':
       return { ...state, phase: 'loading', sentence: '', asked };
     case 'loading':
     case 'refreshing':
-      // The read out is overtaken.
       return { ...state, asked };
   }
 }
 
-/**
- * The next state; the same object when the event changes nothing.
- *
- * The rows are the spec's (T421): a key change empties the state in one step, so nothing of the
- * last key is held under the new one; only the newest read asked lands; a write held on the key
- * keeps every read asked before or during it from landing, since the server may have served it
- * before the write, and its release asks again; a write's own answer is adopted only for its key.
- */
 export function readStep<K, T>(state: ReadState<K, T>, event: ReadEvent<K, T>): ReadState<K, T> {
   switch (event.kind) {
     case 'key': {
@@ -127,7 +92,6 @@ export function readStep<K, T>(state: ReadState<K, T>, event: ReadEvent<K, T>): 
         return { ...state, data: event.change(state.data) };
       }
       if (state.phase === 'refreshing') {
-        // The read out was asked before the write's answer, unless a write still holds the key.
         const asked = state.holding === 0 ? state.asked + 1 : state.asked;
         return { ...state, data: event.change(state.data), asked };
       }
@@ -137,17 +101,11 @@ export function readStep<K, T>(state: ReadState<K, T>, event: ReadEvent<K, T>): 
 }
 
 export interface ServerReadOptions<T, K> {
-  /** getApiErrorMessage's fallback for a failed first read. */
   failure: string;
-  /** Said when a re-read fails with data held; by default the failure's own sentence. */
   refreshFailure?: string;
-  /** A failure that means the thing is gone for this person: the market store's 404 and 403. */
   missing?: (error: unknown) => boolean;
-  /** Read only when asked: a key change moves to empty, never loading (row 4). */
   lazy?: boolean;
-  /** Each answer that lands, with its key: the market store remembers the market last opened. */
   landed?: (data: T, key: K) => void;
-  /** A failure taken as missing, with its key: the market store forgets the pointer to it. */
   gone?: (key: K) => void;
 }
 
@@ -160,34 +118,12 @@ export interface ServerRead<K, T> {
   data: Readonly<Ref<T | null>>;
   sentence: Readonly<Ref<string>>;
   readAt: Readonly<Ref<number | null>>;
-  /** Ask again (Refresh, Try again, a clock); resolves when this read lands, fails or is dropped. */
   reread(): Promise<void>;
-  /** Resolves when the newest read out settles, at once with none out: the market store's `open`. */
   settled(): Promise<void>;
-  /** A write on the current key: reads asked before or during it never land, and it ends in a re-read. */
   holdWhile<R>(write: (key: K) => Promise<R>): Promise<WriteOutcome<R>>;
-  /** Take a write's own answer into the data, for the key it was made on (rows 20 to 23). */
   adopt(key: K, change: (data: T) => T): void;
 }
 
-/**
- * A screen's read of the server, keyed (T277 ticket 11): `readStep`'s table, with the reads it asks
- * for sent and their answers stepped in.
- *
- * The key is watched synchronously, so the state moves in the same tick as the key: nothing reads
- * the last key's data under the new one, not even for a frame. Each read is numbered, and only the
- * newest lands. Once the scope is gone (a component unmounted) nothing out lands, and no `landed`
- * or `gone` is called.
- *
- * A write goes through `holdWhile`: it is made on the key open when it starts, and answers `left`,
- * never `failed`, when the key moved before it answered, so another market's refusal is never
- * said. Adopt the write's answer inside the write, on the key it is handed: the key is still held
- * there, so the re-read its release asks is the only one. An adopt after the release, while that
- * re-read is out, overtakes it and reads once more (row 22).
- *
- * No timer and no retry of its own: a fetcher that needs a timeout gives one to axios, and a clock
- * is the screen's.
- */
 export function useServerRead<K, T>(
   key: () => K | null,
   fetcher: (key: K) => Promise<T>,
@@ -202,11 +138,8 @@ export function useServerRead<K, T>(
     asked: 0,
     holding: 0,
   });
-  /** The scope is gone: nothing out lands. */
   let gone = false;
-  /** Counts each change of key, so a write made on one opening of a key never releases another. */
   let opening = 0;
-  /** Each read out, by its number, settled once its answer was stepped in or dropped. */
   const out = new Map<number, Promise<void>>();
 
   function step(event: ReadEvent<K, T>): boolean {

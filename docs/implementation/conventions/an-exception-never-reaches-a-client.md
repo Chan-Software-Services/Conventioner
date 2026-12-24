@@ -101,6 +101,7 @@ describes:
   - front-end/src/utils/api.ts
   - front-end/src/utils/download.ts#downloadErrorMessage
   - front-end/src/utils/pageFailed.ts
+  - front-end/src/utils/routerReady.ts
   - front-end/src/utils/sessionEnded.ts
   - front-end/src/utils/signInNext.ts
 sources:
@@ -333,9 +334,9 @@ Applications (both views, `applications`), Markets (`markets`), Organizations (`
 A list the server pages shows it at the list's end for a page that failed, from [`PagedList.vue`](../../../front-end/src/components/PagedList.vue) (Manage market's History and a vendor's, `market-history`, and the organization's, `org-history`).
 Its button is a `.btn`, so it is 44px on a phone.
 
-**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from `main.ts` by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), takes the organizer to sign in again.
+**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from `main.ts` by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), which answers the function that removes it, takes the organizer to sign in again.
 It clears `localStorage` and the market store, as signing out does, and goes to `/login?next=<the page's full path>&ended=1`, where the sign-in page says "Your session has ended. Sign in again.".
-It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public.
+It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public, which has no organizer session to end (the sign-in page is one).
 The request still fails as it would have, so the screen's own catch runs too.
 `aSessionThatEnded.test.ts` holds each of those exemptions, the sign-in endpoints' included, though no screen sends them through `api` today.
 Sign out everywhere (`signOutEverywhere`, [the app bar](../modules/app-bar.md#sign-out-everywhere)) posts through `api`, so its 401 is a session that ended, told as one; done, it goes to `/login?everywhere=1`, where the sign-in page says "You are signed out on every device." in that line's place (`loginAddress`'s `everywhere` in [`signInNext.ts`](../../../front-end/src/utils/signInNext.ts)).
@@ -346,16 +347,21 @@ A second response interceptor, `installMarketChanged` in [`front-end/src/stores/
 **A vendor's save from a page drawn from an older form** answers 409 with `code: "form_changed"`, which `isFormChanged` in `api.ts` tells apart by its `code`; no interceptor reads it, since it is never `market_changed` and re-reads nothing.
 The vendor page's store marks it (`formChanged`), and the form shows the server's sentence where any refused save's shows, with Reload beside it ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md#on-the-page)).
 
+**The mount (`main.ts`) and the session probe (`App.vue`) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
+`router.isReady()` cannot serve both: when the first navigation fails (a lazy chunk a deploy replaced, or a guard that threw), vue-router rejects the promises it has handed out and stays not ready, so a later `isReady()` waits for another navigation that nothing need ever start, and the probe would never run, leaving an organizer on an empty shell, never sent to `/login`.
+So `routerSettled` asks once per router and gives every caller that one answer, and it logs a failure and resolves, so the mount goes on and the shell can say what happened.
+Its first call has to be made while the first navigation is in flight, so `main.ts` calls it in the same tick as `app.use(router)`, which starts that navigation.
+
 **The shell's session probe at load ends a session only on an answer that says so.**
 No answer, or a 5xx, says nothing of the session, so `keepsTheSession` keeps the stored user and the page, whose own read says what went wrong; any other failure goes to sign in carrying the page, with `ended=1` on a 401.
 An answer that arrives after the organizer has signed out under it counts for nothing, since it is about a session already over ([the app bar](../modules/app-bar.md#who-sees-what)).
 It used to sign the organizer out on any failure, so a dropped connection at load sent them to sign in, saying nothing.
 
 **A link opened signed out keeps its place**: `requireSignIn` in [`front-end/src/router/index.ts`](../../../front-end/src/router/index.ts) sends it to `/login?next=<its full path>`, and both ways of signing in, by password and by code, continue to `next`, else to `/markets`; so does a signed-in visit to `/login?next=`.
-`next` is honoured only when `safeNext` in [`front-end/src/utils/signInNext.ts`](../../../front-end/src/utils/signInNext.ts) finds it a path of this app: one leading `/` (not `//`, not `/\`), no backslash or control character, not the sign-in page itself in any spelling the router matches to it (`/Login`, `/login/`: the router ignores case and one trailing slash), and resolving to this origin; anything else is dropped for `/markets`.
+`next` is a value anyone can put in a link, so it is honoured only when `safeNext` in [`front-end/src/utils/signInNext.ts`](../../../front-end/src/utils/signInNext.ts) finds it a path of this app: one leading `/` (not `//`, not `/\`), no backslash or control character, not the sign-in page itself in any spelling the router matches to it (`/Login`, `/login/`: the router ignores case and one trailing slash), and resolving to this origin; anything else is dropped for `/markets`.
 `requireSignIn` tells the sign-in page by its route's name, not its path, for the same reason.
 
-**A page whose code could not be fetched says so**: a screen's code is fetched the first time it is opened, so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
+**A page whose code could not be fetched says so**: most screens' code is fetched the first time they are opened (sign-in, email verification and the two password pages come with the app), so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
 `watchPageFailed` in [`front-end/src/utils/pageFailed.ts`](../../../front-end/src/utils/pageFailed.ts), installed from `main.ts` before the router, catches any failed navigation, and `App.vue` shows a `ReadFailed` strip (`page-read-failed`, `page-retry`) under the app bar: the offline line when the browser is offline, else "The page could not be opened. Try again to load it.".
 Try again loads the page afresh, which fetches the files a deploy put in their place, and only where `safeNext` says it is a path of this app, as sign-in's `next` is; any other address, `//host` say, reloads the page the organizer is on instead.
 The strip goes once a page opens.

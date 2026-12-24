@@ -6,6 +6,7 @@ describes:
   - front-end/src/components/PlacementDialog.vue
   - front-end/src/components/SearchPicker.vue
   - front-end/src/utils/personChoice.ts
+  - front-end/src/utils/placementChange.ts
 sources:
   - brain-dump/2026-10-19#30
   - wayfinding/claims-and-room/05
@@ -39,9 +40,12 @@ Every seat on the Assignments page is a control: a free seat opens the placement
 "Change" shows at rest, not on hover, since it is the only way to a held seat's dialog and a touch has no hover; a seat on a market that can no longer change loses its box and its "Change", and a held one's name still opens the drawer.
 Before a run, where the server would take one (`assignRefusalReason`), the tables are drawn already, so a seat can be given first: "Anyone you assign below first keeps their table: allocating tables assigns everyone else around them."
 A hand placement warns about every answer it overrides and never blocks on one; what it may not do is seat someone with no application, or two people in one seat ([a seat only for an applicant](../rules/a-seat-only-for-an-applicant.md)).
+A placement never rewrites the answer it overrides, and the warning is said at the moment of the change; afterwards the vendor's date card in the drawer reports a date, a tier or a table size it overrode, and the seat itself is marked only "Not approved".
 **Every answer a hand change can cross is said before it is made, and the list is grouped, never filtered**, so overriding an answer is always one pick away; a search narrows each group and hides none.
 The two ceilings are separate sentences because they are separate promises: "This gives them 2 dates; they asked for at most 1." is the vendor's own answer, "…the market allows at most 1 per vendor." the organizer's rule for everyone.
 A tier is warned only on a date the vendor offered, since a date they never offered carries no tier answer; a swap or a move warns each vendor only about the new seat's tier and size, because changing tables on one date never changes whether they are there or how many dates they hold.
+Someone added by hand who offered no date answered nothing, so of their own answers there is none to warn about, and the dialog says so rather than that they did not offer the date; the market's ceiling and the review's verdict are still said.
+The warnings are worded by [`placementChange.ts`](../../../front-end/src/utils/placementChange.ts), which mirrors the server: its three seat names are `back-end/datatypes.py`'s, a vendor never asked for tiers accepts every one, as `SolverVendor.accepts_tier_on` reads them, and `seatWarnings` follows `placement_reasons._overrides_of` for tier and size.
 A vendor fits a seat when placing them overrides nothing, and a sharing vendor fits a wholly free table, since the organizer can give them half of it.
 The dialog's lists are searched by typing ([`SearchPicker.vue`](../../../front-end/src/components/SearchPicker.vue), E38/F08/S03): part of a name, a business or an address narrows its two vendor lists, by the same terms as the Assignments page's search, and "Swap them with" and "Seated elsewhere today" by the table the vendor sits at too, its code or its section; "Move them to" finds an empty seat by its table code, its section, its location or its tier (T208).
 A row of a vendor list names the vendor and their address ([`personChoice.ts`](../../../front-end/src/utils/personChoice.ts)), and a line narrower than the address breaks it only before its "@" or a dot, never at a hyphen (T223).
@@ -63,7 +67,7 @@ Every change goes through [the one writer of placements](../../implementation/mo
 2. "Who sits here" ("Search by name, business or email…"), grouped as "Fits this seat", "Would override their answers", "Not approved" and "Added by hand"; every applicant without a table on that date is offered; typing narrows each group, and one with nobody matching says "None match", and "Every vendor who applied already has a table on this date." when none is left.
    A last group, "Seated elsewhere today (moves them)", offers everyone seated at another table that date, which is a move ([J19](#j19-move-a-vendor-to-an-empty-seat)).
 3. For a half table with both halves free, "Which seat": left or right.
-4. Warnings name what the placement overrides: not available that date, asked for a whole table, a tier they did not accept ("…which sets their price."), their own date limit or the market's, and "Not approved: rejected." for someone not approved.
+4. Warnings name what the placement overrides: first "Not approved: rejected." for someone not approved, since that is the decision overridden above any answer, then not available that date, a tier they did not accept ("…which sets their price."), asked for a whole table, and their own date limit or the market's.
 5. "Assign them here", which reads "Move them here" for someone chosen from "Seated elsewhere today".
 
 A seat already taken is refused, naming its holder: "<email> already holds <table> (<size>) on <day>. Choose another seat, or swap the two vendors.", the day as the screens say it, "May 1, 2099" (bug 32).

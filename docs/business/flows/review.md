@@ -10,7 +10,10 @@ describes:
   - front-end/src/components/market/MarketApplicationsTab.vue
   - front-end/src/components/market/ReviewerName.vue
   - front-end/src/components/market/ReviewersPanel.vue
+  - front-end/src/utils/reviewQueue.ts
+  - front-end/src/utils/verdictActions.ts
   - front-end/src/utils/verdictUndo.ts
+  - front-end/src/utils/verdicts.ts
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/v0-1-0/08
@@ -79,7 +82,11 @@ A refresh is a re-read, not a reset: the All view keeps the ticks of rows still 
 The page fits a phone, in every phase it is shown in, as the plan, the form and Settings do not ([the design language](../../design-system.md#layout), T180): on a phone the All view's row reads down, the name and address, the leading answers, then the status lines, each row's tick a 44px square, and the vendor drawer and Update info open inside the window; One by one's card is the window less its gutters, its verdict buttons wrapping inside it, "Include the N follow-ups", "Show N reviewed" and "Choose what leads the card" are 44px targets, and the reviewed applications, what leads the card, the follow-up, reviewers, Open applications and Publish results dialogs open inside the window (`the-market-on-a-phone.spec.ts`).
 A first read that fails says what went wrong (the connection, the server, or the server's own reason), with "Try again" to read it once more ([`ReadFailed.vue`](../../../front-end/src/components/ReadFailed.vue)).
 Both views give verdicts and mark follow-ups through one composable ([`front-end/src/utils/verdictActions.ts`](../../../front-end/src/utils/verdictActions.ts)), so they cannot treat one differently.
-Every verdict records who gave it and when, and the review shows it: "Approved by <email>, <date and time>", or "Rejected automatically: <reason>" for one an [automatic rejection](form-tab.md#f3-what-a-reviewer-reads-first) gave as the application arrived.
+A verdict is written only on what the reviewer saw, and a written one, and one refused because the application changed since it was seen, are each followed by a re-read of the market, so the rail's count moves.
+The answer goes into the view's own list, or to an adopter called with the market the verdict was given on (`VerdictList`), as the All view's keyed read takes it, so there an answer landing after a move to another market changes nothing (T421).
+It is merged over the application's row rather than put in its place, since a single application's answer carries none of what only the list derives, such as the table-share notice, which is read against every other application (E27/F01/S03); `mergeApplication` returns a new list and leaves the one given as it was.
+Every verdict records who gave it and when, and the review shows it: "Approved by <email>, <date and time>", or "Rejected automatically: <reason>" for one an [automatic rejection](form-tab.md#f3-what-a-reviewer-reads-first) gave as the application arrived, the reason in the server's words, for a reviewer to weigh before overturning it.
+An application decided before verdicts recorded their giver shows no such line (`verdictGiverLine` in [`verdicts.ts`](../../../front-end/src/utils/verdicts.ts)).
 
 **Task:** "Go through the applications and decide who gets in."
 
@@ -90,6 +97,7 @@ Every verdict records who gave it and when, and the review shows it: "Approved b
 The queue is triage: one application at a time, carrying every answer it holds, decided from the keyboard, with progress counted, so each verdict is given on a person rather than on a population.
 
 1. "1 of N open" (with no card up, "N open"), a tally ("N reviewed · A approved · R rejected") with "Show N reviewed" beside it ([I2](#i2-change-a-decision)), and one card at a time, in the order the applications arrived.
+   The queue walks them earliest first, though the server lists the newest first, one with no arrival time last ([`reviewQueue.ts`](../../../front-end/src/utils/reviewQueue.ts)).
    With the follow-ups taken in, the count takes its word from what it counts: "1 of N open or needing a follow-up" (with no card up, "N open or needing a follow-up"), or "1 of N needing a follow-up" once only follow-ups are left.
    A chosen reviewer is handed their own share first, counted as "1 of N in your share" ([dividing the review](#dividing-the-review)).
 2. A card's top line names the applicant (the name they chose, else the one on their identification) then their email, its status and submitted date; under it the highlighted answers first, then "N more answers" (or "This application carries no answers."); a web address in an answer is a link that opens in a new tab.
@@ -109,6 +117,7 @@ The queue is triage: one application at a time, carrying every answer it holds, 
    Above them, on an open application or a follow-up dealt to another reviewer and not in the reader's share, so never on a follow-up the reader owns ([a follow-up is in its owner's share too](../rules/the-review-is-dealt-among-chosen-reviewers.md#why)), someone who may decide it reads "This application is dealt to <email>. If you decide it, its history will say you decided it for them."
 4. "Needs follow-up" opens "Needs a follow-up": "<email>'s application waits until someone reaches out.", "Who will follow up" (found by typing part of an address, anyone with a role on the market, the organization's owner, admins and members included, or, to a reviewer from outside the organization, only the people the market's roles name; the reviewer unless they choose another; nothing is sent to them) and, to someone who may write vendor notes, "Their notes: what is needed (optional)"; "Mark for follow-up".
    A chosen Viewer, who writes no notes, marks the follow-up without that box.
+   The box opens on the vendor's note as it stands, so what is there is edited; a changed note is saved before the status, an emptied box saving an empty note, and a note that cannot be saved leaves the application unmarked (`markFollowUp`).
    Nothing closes it while it marks, and a refusal is said in it; leaving the review, or the All view's drawer going to another vendor, closes it, and an answer landing after says nothing in the next opening (T411, [dialogs](../../implementation/conventions/dialogs.md)).
    A follow-up waits out of the queue, and "Include the N follow-ups" brings them back; on its card "Followed up by" hands it to someone else.
 5. When the queue is empty: "All N reviewed", "Nothing left to review." (or "Nothing else to review; N need a follow-up.").
@@ -127,7 +136,7 @@ Someone who gives no verdicts walks the queue with Next and holds nothing, and i
 Next is disabled while a verdict, an undo or a follow-up is saving, and otherwise only when no other card is left to walk to.
 The card on screen is always the one the newest Next, verdict, refresh or load handed over, found by its id, even when the list read since does not hold it: an answer that comes back late, after a later one was asked for, never puts its card up (the Next race, E38/F07/S04), and a card decided between the server's read of the queue and its claim is never handed (T277 P4).
 Taking the follow-ups in or out while a hand-out is on its way asks again of the walk as it is now, so a card marked for follow-up and taken straight back in comes up again, not "Every application left is open with another reviewer." (T151).
-An advisory appears when the form asks only the essential questions, since every card then reads alike.
+An advisory appears when the form asks only the essential questions, since every card then reads alike; essential questions alone are still a form, so this is not the question of whether the market has one.
 Covered by:
 
 - `a-chosen-reviewer-decides.spec.ts`
@@ -148,6 +157,7 @@ Both views offer it through one composable, [`front-end/src/utils/verdictUndo.ts
 
 1. One by one: the line under the counts, above the next card, is a polite live region, "<Approved|Rejected> <name> (<email>)." or "Marked <name> (<email>) for follow-up." (the email alone when they gave no name), with "Undo" and its key, Z.
    It stays for the window the server's answer gives (`undoSeconds`, the client keeping no copy of the window; a selection's answer carries it only when it wrote a verdict), or until the next verdict, which offers its own; a change from the reviewed applications offers none, and takes the one on offer away.
+   The server gives a window only for a verdict on an application awaiting one: a verdict that changed one is put right with "Approve instead" or "Reject instead" ([I2](#i2-change-a-decision)).
 2. "Undo" returns the application to what the server kept of it when the verdict landed, open, or needs follow-up marked and owned as it was, and puts it up as the card, held for the reviewer.
    With reviewers chosen it stays dealt to whom it was dealt while they may still review here, and is dealt to the next reviewer in turn otherwise, as a verdict undone after the reviewers were chosen or after its reviewer was removed is ([the review is dealt among chosen reviewers](../rules/the-review-is-dealt-among-chosen-reviewers.md), `an-undone-verdict-is-dealt-again.spec.ts`); the card says whose it is now.
    The undo's entry is recorded before the deal it waited for, so the history reads the undo first, and the answer reads the application after the deal, so its share is what the deal left.
@@ -156,6 +166,8 @@ Both views offer it through one composable, [`front-end/src/utils/verdictUndo.ts
 3. A refused undo says why on the line in place of the button: "This verdict can no longer be undone here. An Admin or the owner can change it." past the window or on someone else's verdict, or who changed it since ("<email> approved this application since you opened it.").
 4. The All view offers the same: a row's verdict in its drawer, on the line above its verdicts, and over the list once the drawer is closed; a selection's on its answer, "N applications approved." with "Undo", which reads "N applications undone; K skipped:" and each skipped one with why.
    A selection that changed any verdict already given offers no undo: the server answers no window for it.
+   Nor does one where the All view's list no longer holds one of the applications it wrote.
+   An undo of one verdict, done or refused as changed since, hands the application the server answered with to the view with the market the undo was sent on, so a view keyed by market takes it only while that market is open (T421).
    The screen reads the last action only: a row's verdict takes a selection's answer away.
 5. The market's history records the undo as its own entry, after the verdict's: "<email> undid their verdict on <vendor>: Rejected back to Open" ([reading the market's history](reading-the-markets-history.md)).
 
@@ -200,6 +212,7 @@ Covered by:
    The list is a [list frame](../../design-system.md): 50 rows, then "Show 50 more", which hands the focus to the first new row, and a line saying how much is shown, "Showing 50 of 110 (359 in all)", or "110 of 359 applications" with every row drawn, small and 4px over the first row, reading as the list's; with no line of the open review's and no Select all over it, it stands 12px under the line's rule.
    A filter or new words fold it back to 50; a verdict, the half-minute re-read and Refresh hold the place.
 2. The statuses, one joined control named "Filter" for a screen reader: "Any status", "Open" (every application not decided yet, `?status=undecided` in the address), "Needs follow-up", "Approved", "Rejected"; then "Mine: the follow-ups I own"; what Open and Needs follow-up mean is the statuses' description, read by a screen reader, not shown.
+   Each filter but "Any status" is decided by the served review state alone, so the Stats tab counts them from the server's counts by state.
    With reviewers chosen, "Assigned to" beside them narrows the rows to one reviewer's share, decided applications included: "Me" (offered only to a chosen reviewer) and "Anyone" lead its list, and the other reviewers follow under "Reviewers", kept in the address as `?reviewer=me`, `anyone` or the address.
    It is a field that finds a reviewer by typing part of their address, "Me" by the reader's own address too, its list laid over the rows; words only search, so the rows stay the chosen share until another is taken, and the arrow keys move, Enter takes and Escape names the choice again.
    With none in the address it is "Me" for a chosen reviewer, who lands on their own share, and "Anyone" for everyone else, an Admin overseeing the review among them; an address naming nobody chosen reads as that default, and the reader's own address as "Me".
@@ -246,7 +259,7 @@ The rule is [the review is dealt among chosen reviewers](../rules/the-review-is-
    A save from "and 9 more" that leaves three or fewer takes that button away, so focus goes to "Change reviewers" or, with none left, "Choose reviewers".
 5. The people offered are those whose role the row "Be chosen as a reviewer, and then give verdicts and follow-ups" lets be chosen (any role, by default); once chosen, they give verdicts and follow-ups on any application, a Viewer included, and the frame no longer says the market is read-only to them.
 6. The same picker is offered as an own-form market opens applications, and in a Google Form market's first import, on its preview step, so the reviewers can be chosen before the first application arrives ([taking applications](taking-applications.md#h1-open-applications), [the import](import.md#h2a-first-import-everything-maps)).
-7. Deciding someone else's share is not refused, to anyone who may give verdicts: every row and card names its reviewer, and an open application or follow-up dealt to someone else and not in the reader's share carries the warning on its card, in its drawer and in a selection's confirmation, every time and never as a dialog to click through (I1, [the All view](#the-all-view)); the words are [`front-end/src/utils/reviewers.ts`](../../../front-end/src/utils/reviewers.ts)'s.
+7. Deciding someone else's share is not refused, to anyone who may give verdicts: every row and card of an application in someone's share names its reviewer, and an open application or follow-up dealt to someone else and not in the reader's share carries the warning on its card, in its drawer and in a selection's confirmation, every time and never as a dialog to click through (I1, [the All view](#the-all-view)); the words are [`front-end/src/utils/reviewers.ts`](../../../front-end/src/utils/reviewers.ts)'s.
    A reader who decides nothing sees the reviewer's name only, and with no reviewers chosen none of it shows.
    One in nobody's share reads "Reviewer: not dealt yet" and warns of no one, though it may still carry the address of a reviewer since removed: an open one dealt to a reviewer taken off the team, or that arrived while nobody chosen could review, and a follow-up whose owner holds no role on the market and whose reviewer is not chosen (`a-card-in-nobodys-share-waits-to-be-dealt.spec.ts`).
    A follow-up whose owner holds no role but whose reviewer is chosen waits for the deal too, yet is still that reviewer's share, so it names them and warns of them (`reviewers.test.ts`).

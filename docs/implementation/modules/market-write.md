@@ -215,6 +215,7 @@ A migration that reaches the markets collection by a name the walk does not read
 `isMarketChanged(err)` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts) is a 409 whose body's `code` is `market_changed`.
 `onMarketChanged(handler)` is a response interceptor beside `onSessionEnded`: the request still fails, so the screen's own catch runs and shows the server's sentence through `getApiErrorMessage`.
 `installMarketChanged()` in [`front-end/src/stores/market.ts`](../../../front-end/src/stores/market.ts), installed from `main.ts` beside the session's interceptor, re-reads the open market through the store's `refresh`, so every screen reading [the market store](market-store.md) follows.
+It returns the function that removes the interceptor.
 
 The Tables page reads the market from the store, but its grid and an open vendor's details are reads of their own, so on that refusal from a placement it reads those again, as after a success, inside the seat dialog's submission, so the dialog holds until they are read, and the sentence stands in its error line (`runPlacementChange` in [`front-end/src/views/ResultView.vue`](../../../front-end/src/views/ResultView.vue), T411).
 Beside it, `isVendorHere(err)` is the placements' other coded 409, `vendor_is_here`, a free, a move or a swap of a vendor who has checked in that day: nothing changed, so the page reads nothing again and the dialog asks with the sentence ([placements](placements.md)).
@@ -234,8 +235,14 @@ Manage market's re-read after a refused add, take, rename or transfer of ownersh
 Every read of that copy, the one as Manage market opens, a write's and the one `marketChanged` asks for, is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), keyed by the market Manage market is open on: a read of a market it has left never lands, a re-read overtakes every read asked before it, so an older answer never puts back what a write changed, and each write is sent to that key's address (T421).
 
 A list saved on the market a click at a time (`useSavedOnTheMarket` in [`front-end/src/utils/savedOnTheMarket.ts`](../../../front-end/src/utils/savedOnTheMarket.ts), the highlights and the automatic rejections) is the [autosave](plan-autosave.md)'s no-pause case: one write out at a time, a click made while one is out sent when it answers with the list as it then stands, and the market re-read once the last of them lands; a re-read landing while a click is unsaved is skipped.
+Each click shows at once and is written as the whole list, and the re-read moves every screen that reads the list from the store.
+Writes go one at a time so they land in order: two quick clicks once put two out at once, and when both failed the first click stayed on screen though the server never took it.
+A write's own answer goes on screen only when no click came after that write was sent.
+A re-read landing on an unsaved click is skipped because it may have been asked before the click, and would un-tick what was just ticked; the write's answer and the re-read after the last write bring the list up to date.
+Each of the two lists also carries the organizer's choice of none as a flag of its own (`nothingLeadsTheCard`, `noAutomaticRejections`), since an empty list says only that nothing is marked: `chooseNone` writes the empty list with the flag true, `save` writes it false, so the next mark replaces the choice, and the screen takes the flag as the market holds it (`storedNone`) and as the write answers it.
 A write that does not land drops the clicks behind it and puts back what the server last answered, never the click before, with the reason, since the screen has no Retry.
-On that refusal it takes the store's list back instead: the re-read may land before the refusal reaches the screen, while the click is still unsaved and the list's watch skips it, and the watch takes one that lands after.
+A write that landed before it stays on screen.
+On that refusal it takes the store's list back instead, since what the server last answered this screen is older than what the market now holds: the re-read may land before the refusal reaches the screen, while the click is still unsaved and the list's watch skips it, and the watch takes one that lands after.
 [`src/__tests__/aReviewListPutsBackWhatTheServerHolds.test.ts`](../../../front-end/src/__tests__/aReviewListPutsBackWhatTheServerHolds.test.ts) and [`e2e/a-review-list-saves-one-click-at-a-time.spec.ts`](../../../front-end/e2e/a-review-list-saves-one-click-at-a-time.spec.ts) pin it.
 
 ## How it is tested

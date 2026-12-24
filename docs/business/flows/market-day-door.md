@@ -3,6 +3,7 @@ layer: business
 kind: flow
 describes:
   - front-end/src/components/vendorPage/VendorCheckIn.vue
+  - front-end/src/utils/vendorPage.ts
   - front-end/src/views/AttendanceStatusView.vue
 sources:
   - brain-dump/2026-10-19#15
@@ -30,6 +31,7 @@ Publishing opens the market's days; from then on the market is in Market Days, a
 A vendor's check-in proves presence: it takes their sign-in and the door code the organizer shows at the entrance ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
 The vendor's own door is off at every market until someone who may check vendors in turns it on ([K11](#k11-let-vendors-check-themselves-in-and-out), [ADR 0040](../../adr/0040-vendors-check-themselves-in-and-out-only-where-the-market-turned-it-on.md)); until then only organizers check vendors in and out, and K2 to K4 are for a market that turned it on.
 Both read the stored assignment, so a vendor placed, swapped or freed by hand is sent where they were put; how the door works is [attendance and the door](../../implementation/modules/attendance-and-door.md).
+The vendor page draws its check-in section in one of three ways (`checkInSection` in [`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts)): in Market Days the door, today's seat on top and the other days below; once the market is archived after it ran, the record of each seat and when they checked in, with no check-in; and in any other state, or for a vendor with no seat, not at all, and any seats are listed with the outcome instead ([H3c](applying-online.md#h3c-a-vendor-checks-their-application)).
 
 ## K1. Publish the market
 
@@ -68,8 +70,10 @@ Covered by:
 
 A vendor signed in already is checked in at once.
 At a market that has not let vendors check themselves in, the code is dropped and the page says "Vendors are checked in and out by an organizer at this market. Ask at the door.", signed in or out, with no "Sign in, and you'll be checked in for today."; today's seat then shows no "Door code" field and no button, and "An organizer checks you in at the door." ([K11](#k11-let-vendors-check-themselves-in-and-out)).
+That sentence is the server's, `SELF_CHECK_IN_OFF` in [`vendor_check_in.py`](../../../back-end/api/vendor_check_in.py), kept word for word under the same name in `vendorPage.ts`, so the two change together.
 A vendor already checked in who scans again is not checked out: the code is put in the "Check out" form's field and nothing is sent ([K10](#k10-check-a-vendor-out)).
 With no seat today the page says "You have no table today, so you are not checked in."; before the market's days "Check-in opens when the market's days begin."; once it has ended "This market has ended, so check-in is closed."; none checks anything in.
+The market's phase answers before the switch, as on the server: the switch is set only in Market Days, so only then does the page say the switch's sentence (`onlyOrganizersCheckIn`), and before or after them a scan gets the phase's (`scannedCodeRefusal`).
 A scanned code is used once: the page reloaded checks nobody in again.
 On a device vendors share at the door, a scanned code checks in only the vendor it is held for: the first address sent a sign-in code, or the vendor whose sign-in ran out as it checked them in; anyone else who signs in next is not checked in, and types the code or scans it again.
 Before any address was sent a code, the first sign-in, a remembered device's included, is taken for the scanner's own and checked in.
@@ -206,6 +210,7 @@ Covered by:
 **Task:** "You want vendors to check themselves in at the entrance, with the door code. Turn that on."
 
 1. Attendance, in Market Days, "Door code": under the controls, the switch "Vendors check themselves in and out", off at every market until someone turns it on, with "While this is off, only organizers check vendors in and out, on Attendance."
+   The vendor page takes a public read that does not say `selfCheckIn` as off too.
 2. While it is off the screen says "Vendors' own check-in and check-out are off. Turn them on to show the door code." and offers no "Make a door code", "New code" or "Print".
 3. Turn it on: expect the door code, or "Make a door code" when none was made, as K5 has it.
 4. Turn it off again: the code is kept, and it and every poster of it work again once the switch is back on.

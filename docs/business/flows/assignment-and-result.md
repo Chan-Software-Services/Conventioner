@@ -6,6 +6,10 @@ describes:
   - front-end/src/components/application/PublishResults.vue
   - front-end/src/components/market/MarketAssignmentTab.vue
   - front-end/src/utils/download.ts
+  - front-end/src/utils/resultFilters.ts
+  - front-end/src/utils/resultStatistics.ts
+  - front-end/src/utils/satisfactionPercent.ts
+  - front-end/src/utils/useResultFilters.ts
 sources:
   - brain-dump/2026-10-19#16
   - brain-dump/2026-10-19#18
@@ -125,14 +129,21 @@ The button is disabled with the reason; the server refuses too, in every phase b
 **Status:** Works (walked live; the search, the statistics, the download and the marks read from the code as of E35/F02/S01, E35/F03 and E36/F02/S03).
 
 1. Summary: "N of M approved applicants assigned" (M every approved applicant, the vendors added by hand included, N those of them with an assignment), "N of M table-days used", "N unassigned" (those of them with none, a vendor added by hand included; links to Vendors filtered to the same vendors), "N% satisfaction"; under it, "A table-day is one table on one market date. Satisfaction is the share of the dates vendors asked for, and could have had, that they got."
+   Satisfaction is a whole percent rounded down ([`satisfactionPercent.ts`](../../../front-end/src/utils/satisfactionPercent.ts)), since rounding to the nearest showed a run that missed one date in 210 as "100%"; a small nudge before the rounding keeps a score that is a whole percent, but lands a hair below it in floating point, from losing that percent.
 2. "Statistics" opens a panel under the strip, closed by default and held in the address, rather than a dialog, since it is reading and not a job: a card per question (per date, section, tier and table size), each answer a row with its count, its share of all assignments and a bar against the largest in its card, every row a filter of the tables.
+   The counts are the server's; the two halves of a shared table are counted as one table size, as the Table filter knows them ([`resultStatistics.ts`](../../../front-end/src/utils/resultStatistics.ts)).
    "Assignment history" ([J13](placing-by-hand.md#j13-assignment-history)), for whoever may read the market's history, and "Download CSV" ([`download.ts`](../../../front-end/src/utils/download.ts)), whose columns are Name (the name the vendor chose, else their full name), Full name, Email and Approval ("Approved", or "Not approved" for a seat given by hand to someone the review did not approve), then one per date holding "<table> - <table choice>" where they sit that day.
    While nothing is assigned the row holds "Assignment history" alone, under "Nothing assigned yet.", and it is the same button there as in the strip, so a hand placement landing while the history is open still gives the focus back to it on the close.
 3. "Search" ("Name, business, email or table") keeps the tables whose label matches, or that seat a vendor matching by address, by either name, by their business name, or by a short answer (80 characters or fewer) to one of the form's text or email questions, such as a business name, a business email or a handle; a choice, a number or a date is shared by many and finds nobody.
    A whole address matches that vendor alone, and the search is kept in the address as typed (`?search=`).
-   Filters by Date, Section, Tier and Table, shown as removable chips with "Clear all"; "N of M tables" and counts of assigned, partial and empty tables, each a filter of its own and each counting only what the search keeps.
+   Filters by Date, Section, Tier and Table, shown as removable chips with "Clear all"; "N of M tables" and counts of assigned, partial and empty tables, each a filter of its own and each counting what the search and every filter but the status itself keep ([`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
+   The table search and the placement dialog's vendor lists ask the same test of a vendor (`vendorFound`), so the same words find the same vendors on each.
+   Assignments and Vendors read and write their filters in the address ([`useResultFilters.ts`](../../../front-end/src/utils/useResultFilters.ts)), so a filtered view is a link: a filter is set by replacing the query, never held in a ref beside it.
+   "Clear all" drops the filters and nothing else the address holds, an open vendor say, and on Vendors, whose search is a field of its own, it keeps the search.
    There is no list of the free tables: the grid's empty filter shows them where they are.
 4. Tables by date then section; each seat shows its occupant's name, or "Vacant" (half a table) / "Unassigned" (a whole free table); a seat held by someone not approved is marked "Not approved".
+   A seat is drawn on the side the server's read gives it, so a lone occupant of the right half is drawn on the right.
+   Sections are ordered by tier, as the plan orders its tiers, then as the plan lists its sections, one the plan does not name following by name, and tables by number, "A 2" before "A 10"; the placement dialog's lists read the same order.
    A name opens the [vendor drawer](vendor-drawer.md).
    A section shows its first 20 tables and "Show all 31 in Gold Hall", which unfolds it in place, and one "Show all 59 tables" above the groups, drawn only while a section on the page passes 20, unfolds them all, so a day can be scanned and still be read whole or searched with the browser's find.
    A fold stays through a placement, a swap, a re-read and a filter, and lasts until the page is left, and a re-read leaves the tables up until the new ones come, so a placement keeps the page where it was, and until they come a seat's press opens nothing; a filter that leaves a section 20 tables or fewer shows every match and no button.

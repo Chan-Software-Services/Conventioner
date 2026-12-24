@@ -85,6 +85,8 @@ So the bar stands before the probe answers, with the account menu in it from the
 A person can then sign out under the probe, so its answer counts only if the stored user is still the one it asked about: a late answer brings back neither the bar nor a note that the session ended.
 That guard reads this tab's copy of what is stored, which can lag a sign-out in another tab, so the probe writes only a correction: an answer repeating the stored user writes nothing, and cannot put back a user that sign-out took away.
 The router's `requireSignIn` and the Assignments page read the stored user through `signedInEmail` as well, so to them too a stored value that is not an address is nobody signed in, and the guard never throws on one.
+The stored address is only this browser's copy, for showing people themselves (the account menu, "(you)" beside their name, Mine in the review) and for choosing what the client opens or draws (`requireSignIn`, a screen's signed-out state); who they are is the server's to know, from the session.
+`rememberSignedIn` in [`signedIn.ts`](../../../front-end/src/utils/signedIn.ts) stores it as a JSON string, and `signedInEmail` also reads an object holding an `email`, the shape unit tests store.
 
 **The shell makes no probe on a public page**, so a stale stored user on "Page not found" or a password page shows a full bar.
 That says nothing about any market, and its links lead to sign-in, since the first read of the page they open answers 401 ([a session that ends mid-work](../conventions/an-exception-never-reaches-a-client.md)).
@@ -135,8 +137,8 @@ A failed reset forgets nothing.
 ## Sign out
 
 **[`signOut`](../../../front-end/src/utils/sessionEnded.ts) is the one sign-out**, the account menu's and the sheet's, beside `endSession`.
-It posts `/logout` (`endTheSessionOnTheServer`, which a finished reset uses too), then forgets `localStorage` and the market store (`forgetTheSession`) and goes to `/login`, whether or not the post succeeded, so a sign-out that failed on the wire still leaves this browser signed out.
-It uses `fetch`, not the app's `axios`, so a 401 from `/logout` is not told as a session that ended under the organizer.
+It posts `/logout` (`endTheSessionOnTheServer`, which a finished reset uses too), then forgets `localStorage` and the market store (`forgetTheSession`) and goes to `/login`, whether or not the post succeeded, so a sign-out that failed on the wire still leaves this browser signed out; a post that never reaches the server is logged and goes no further.
+It uses `fetch`, not the app's `axios`, so a 401 from `/logout`, which is a session already over, is not told as a session that ended under the organizer.
 
 ## Sign out everywhere
 

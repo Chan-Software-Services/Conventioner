@@ -51,6 +51,7 @@ Applicant endpoints return the application, and a field on it would leak by bein
 
 **A page that cannot read the notes still does its job.**
 Notes are beside a page's work, never its subject, so a failed first read shows the page without them, and a failed re-read keeps the notes last read.
+Neither says anything of the failure: `useVendorNotes` hands a page no error to show.
 
 `back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
 

@@ -25,7 +25,8 @@ sources:
 # The market store
 
 [`front-end/src/stores/market.ts`](../../../front-end/src/stores/market.ts) is the one holder of a market in the browser: the open market, exactly as the server last reported it.
-Every market screen, the phase rail and every tab read it; nothing else keeps a copy.
+Every market screen, the phase rail and every tab read it, and keep no copy of their own.
+Manage market, opened from the markets list, does keep a copy of the market it is open on ([reads keyed by market](#reads-keyed-by-market)).
 The rules it keeps for all code are [one market, from the server](../conventions/one-market-from-the-server.md); this node is how it does it.
 
 ## Interface
@@ -34,6 +35,8 @@ The rules it keeps for all code are [one market, from the server](../conventions
   Opening another id drops what was held for the old one at once.
 - `refresh()` re-reads the open market with `GET /markets/:id` and takes what it says.
   Every write that changes the market is followed by a call to it; it is also the retry after a failed arrival.
+  Nothing patches what is held, so no caller needs to know which fields its write touched.
+  An editor's unsaved work is the editor's own working copy, never layered on what is held.
 - `clear()` forgets the market entirely; signing out calls it, so one account is never shown another's market.
 - `installMarketChanged()`, exported beside the store and installed once from `main.ts`, calls `refresh()` whenever a write answers that the market changed under it, so every screen follows the market as it now stands ([the market write](market-write.md#on-the-screen)).
 - `market` is the held market, and only while its id is the open id; `status` is the keyed read's phase, one of `empty`, `loading`, `ready`, `refreshing`, `failed`, `refresh_failed` or `missing`, so the store can never read failed and old at once.
@@ -195,6 +198,8 @@ The moves are one pure table, `readStep(state, event)`, beside the composable, o
 | any                         | a release or adopt of another | unchanged                                                                            |
 
 The key is watched synchronously, so the state moves in the same tick as the key: nothing reads the last market's data under the new one, not even for a frame.
+`readStep` answers the same state object for an event that changes nothing, and the composable then does nothing: no read is sent.
+The composable counts the changes of key rather than only comparing keys, so a write made on one opening of a market, answering after the key moved away and back, is `left` and releases no hold of the new opening.
 A read held while a write is out may have been served before the write, so it never lands; the write's release reads again.
 Adopt the write's answer inside the write, on the key it is handed: the key is still held there, so the read the release asks is the only one, where an adopt after the release overtakes that read and asks once more.
 Once the component is gone nothing out lands, and no `landed` or `gone` is called.

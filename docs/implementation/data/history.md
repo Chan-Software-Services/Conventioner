@@ -460,6 +460,7 @@ Each area of the history has a file of its own under [`historyReaders/`](../../.
 Only `index.ts`, and its test after loading it, imports the areas: each area imports `shared.ts`, which reads the merged tables, so an area imported before `index.ts` would be merged before it had loaded, and `shared.ts` reads those tables only inside its functions, never as it loads.
 An entry's readers are asked in `readerKeys`' order: `assign/<kind>` for a placement kind, then `*/<kind>`, a kind worded alike under any action, then `<action>/<kind>`, then `<action>/*`.
 The first reader with words words the sentence and the first with rows gives the rows, and an entry with neither reads as a plain sentence and a plain before and after.
+The sentences use the organizer's words, assign and allocate tables, rather than place, seat or run; the line that says a vendor was seated again, taking back a freed table's $0, does not yet.
 A phase is named by the market's path, and a screen that gives no path words it as a Google Form market's, as `intakeModeOf` reads a market with none ([ADR 0006](../../adr/0006-intake-mode-fails-closed.md)).
 
 - A vendor is a part of their own in a sentence, so the screen draws their address beside their name, which tells two vendors of one name apart, and as a link to their drawer, save in that vendor's own drawer, which draws the name alone, as text; the vendor is named last where a possessive would follow, since the address drawn after the name cannot carry one.

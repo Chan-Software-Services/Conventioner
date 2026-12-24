@@ -19,6 +19,8 @@ describes:
   - front-end/src/__tests__/manageOrganizationPeople.test.ts
   - front-end/src/__tests__/manageOrganizationReadsOnOpen.test.ts
   - front-end/src/utils/api.ts#isOrganizationChanged
+  - front-end/src/utils/organizations.ts#organizationPlaceChange
+  - front-end/src/utils/organizations.ts#organizationRemoval
   - front-end/src/views/ManageOrgOverlay.vue
 ---
 
@@ -122,6 +124,7 @@ Each row's Cancel and each opening clear that row through the same function (`cl
 **Manage organization gives its owner "Make member" on each admin's row and "Make admin" on each member's**, secondary buttons before Remove, each naming the person in a visually hidden span, as Remove does.
 Each carries `data-dialog-not-first`, so Manage organization never puts focus on one as its first control, the first admin's row included ([dialogs](../conventions/dialogs.md)).
 Each opens a confirmation in `AppDialog`, not destructive, whose words `organizationPlaceChange` in [`organizations.ts`](../../../front-end/src/utils/organizations.ts) gives: "Make <email> a member?", "They will read every market of <organization> instead of running it, unless a market gives them a role of its own.", confirmed by "Make member"; or "Make <email> an admin?", "They will run every market of <organization> as its Admin.", confirmed by "Make admin".
+Remove's words are `organizationRemoval`'s, in the same file: the person loses the organization's markets, which they reach through it, less any they hold a role on of their own, which removing them leaves, both counts from the organization read ([B3](../../business/flows/organizations.md#b3-remove-a-person)).
 `AppDialog` draws its title, as every dialog's, through `EmailAddress`, so a long address breaks before its "@" or a dot, and inside a piece only when that piece alone is wider than the line ([dialogs](../conventions/dialogs.md)), and so does the Remove confirmation's.
 The flow is [B3a in organizations](../../business/flows/organizations.md#b3a-make-an-admin-a-member-or-a-member-an-admin).
 Confirmed, the organization is read again, the confirmation closes, and focus goes to the list the person now stands in, a `tabindex="-1"` group named by its heading, as after a Remove.

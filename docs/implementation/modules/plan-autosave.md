@@ -26,8 +26,9 @@ The phases are `clean` (nothing unsaved and nothing out, with `saved` while "Pla
 A `sending` phase says what follows the save out (`after`: `none`, no edit since it went; `pausing`, an edit since, its pause running; `wanted`, an edit since, whose pause ended or which the hold keeps), and `drop`, set once the person may no longer write, so its answer drops everything.
 The hold is a flag beside the phase, not a phase, since the Pricing card's hold outlives a failure, a refusal and a dropped edit; `held` is an edit waiting for it.
 `transition(state, event)` is a pure function answering the next state and whether to start a save; for a pair not in the table it answers the same state object and no send, so a pair nobody designed changes nothing.
+An edit during a pause therefore answers a new `pausing` state rather than the same one, which is what makes the composable start the pause again.
 The status, its sentence and `unsaved` are read from the phase (`statusOf`, `messageOf`, `unsavedIn`), never stored beside it; the sentence also reads whether the screen keeps its copy on a refusal.
-The composable around the table holds the state, the save out's promise, the pause and the 2 s timer of "Plan saved", and feeds it events: it runs the pause a state asks for, starts a save when the step says so, and asks who may write where a send would go, feeding `lost` when the person no longer may.
+The composable around the table holds the state, the save out's promise, the pause and the 2 s timer of "Plan saved", and feeds it events: it runs the pause a state asks for, starts a save when the step says so, and asks who may write at each save's answer and where a send would go, feeding `lost` when the person no longer may.
 
 In the table, `H` is the hold on, `-` a pair not in the table, and "send" starts a save of the working copy as it stands:
 
@@ -52,6 +53,7 @@ An answer that leaves an edit unsaved with no save sent after it (the edit's pau
 A wanted save is sent before the re-read of the answer that freed it, so that re-read lands while an edit is unsaved, and the view ignores it.
 
 **A refusal and a failure are told apart** by the answer's status, in one function, `isRefusal`: an answer from 400 to 499 other than 401, 408 and 429 is the server saying no, and anything else (no answer, a 401, 408, 429 or 5xx) is the save not getting through.
+A refusal would be refused again, so what it carried is dropped, unless the screen keeps its copy; a failure may go through next time, so its edits are kept for the next send.
 The plan's write refuses with a 400 (an invalid plan, a price, the intake mode after draft, the setup settled on leaving draft, the rules settled), a 403 (archived, the person's role) or the 409 "market changed" (the copy came from an older revision: another tab or person saved first, or the market moved under the save, [the plan's revision](market-write.md#the-plans-revision)).
 
 **A refusal drops every edit made so far** and takes the server's plan back: the plan is written whole, so every later edit builds on the refused one, and none of them is kept.
@@ -60,6 +62,8 @@ The next edit hides it, since the plan on screen is then no longer the one last 
 A sentence the server left without a full stop ("Market not found", from a market deleted in another tab) is given one, so the two read as two sentences.
 The view's `afterRefusal` re-reads the market and then adopts it itself, so the server's plan comes back even when the re-read failed or handed back the market the page already had, which leaves the market watch silent.
 A screen that keeps its copy instead says so with `keepOnRefusal` (a location's layout, [its editor](floorplan-placement.md#the-editor)): the edits stay unsaved, the sentence (`message`) is the refusal's alone, also when the person may no longer write and the edits are dropped (the layout then shows no save line at all), the next edit, Retry or a flush (leaving the page's among them) sends the copy again, and `forget` drops what was unsaved once that screen takes the server's copy; the plan does not set it.
+Such a screen's line never adds "The plan is back as it was last saved.", even once the copy is dropped, since it takes the server's copy back by its own re-read, not by the refusal.
+`forget` drops the line that spoke of the edits with them, and leaves a save out to answer; the layout's editor calls it when it takes the server's layout in place of its own (its Reload, or another location's layout) and when it rolls back a refused write that was the only unsaved change.
 An edit made while the refused save was out is kept with the copy, but its pause no longer sends it: before T420 that pause sent the refused copy again on its own, which only took the line through "Saving…" and which the server refused again for a stale layout or a lost right to write; a move or undo made while the refused save was out may make the copy one the server takes, and it now waits for the next edit, Retry or leaving the page (`theLayoutPageKeepsOnlyWhatCanLand.test.ts`).
 Nothing is unsaved after it, so later re-reads reach the screen again; until T271 a refused save left the page skipping every re-read, the refused plan on screen until a reload.
 
@@ -70,7 +74,8 @@ A failure of a save with an edit behind it sends a wanted edit at once, and lets
 A 401 also ends the session through the app's interceptor.
 
 **A person who may not write sends nothing, and their edits are not fed to the table**, so nothing stays unsaved for them and the server's re-reads still reach their screen (bug 30: a plan that cannot change is never sent).
-An edit counted while they could write, which comes to be sent after a re-read says they no longer can (another person archived the market or took their role), is dropped as a refusal drops it, by the pause, the answer of the save out or a flush, and a failed line goes with it.
+An edit counted while they could write, which comes to be sent after a re-read says they no longer can (another person archived the market or took their role), is dropped as a refusal drops it, by the pause, the answer of the save out or a flush, and a failed line goes with it, since Retry could never send it.
+The answer of a save asks who may write before it is stepped, whether or not a send would follow, so an edit the hold keeps behind that save is dropped then, not left waiting for the hold to end.
 The view's market watch takes such a re-read even with the edit unsaved, so the screen shows the plan as the server holds it; the edit used to stay unsaved for good, the page skipping every later re-read and the browser asking at every reload (T271 review).
 That watch also calls `forgetUnsendable`, for an edit no send is coming for: one a failed save left, whose failed line and Retry stood beside the server's plan, or one the hold keeps; with a save out it waits, and that save's answer drops what is still unsaved (T271 re-review).
 

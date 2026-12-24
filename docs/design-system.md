@@ -52,8 +52,16 @@ describes:
   - front-end/src/components/application/LongQuestion.vue
   - front-end/src/components/charts/
   - front-end/src/components/icons/
+  - front-end/src/utils/splitBar.ts
   - front-end/src/utils/useFold.ts
   - front-end/src/utils/useGroupFolds.ts
+  - front-end/src/utils/utils.ts#getDateRange
+  - front-end/src/utils/utils.ts#getDatesInWords
+  - front-end/src/utils/utils.ts#getFormattedDate
+  - front-end/src/utils/utils.ts#getShortDate
+  - front-end/src/utils/utils.ts#getTimestampTime
+  - front-end/src/utils/utils.ts#oneLine
+  - front-end/src/utils/verdicts.ts#statusChip
   - front-end/stylelint.config.js
 sources:
   - wayfinding/claims-and-room/map
@@ -166,6 +174,9 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 **Weight does not inherit here.**
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
 The one exception is bold text: `base.css` gives `strong` and `b` 600 after the reset, so a bare `<strong>` is bold without a rule of its own.
+
+**A CSV column's heading reads on one line.**
+A Google Form writes each question as asked, line breaks and all, so the import's ledger and the proposal's ledger pass a heading through `oneLine` in [`utils.ts`](../front-end/src/utils/utils.ts), clamp it to two lines and give the whole of it as hover text.
 
 ## Spacing
 
@@ -404,7 +415,7 @@ The other fills such a control is drawn in step once, on hover: `--mm-yellow-hov
 The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`, 2.80 on `--mm-green-pressed`, 2.68 on `--mm-red-hover` and 2.37 on `--mm-red-pressed`, against 3.26, 2.74, 2.68 and 2.28 under the opacity it replaced.
 
 **A mark that carries no text is held to the non-text bar, 3:1**: the bar's current-tab dot, `--mm-green` on `--mm-black`, measures 3.39:1, and the test pins it, so a bar retinted darker or a green lightened for a light ground cannot take it under unnoticed.
-A chart's marks are held to the same 3:1 on the white card they are drawn on (T201): the review's split bar fills Open, Needs follow-up, Approved and Rejected with `--mm-blue`, `--mm-chart-yellow`, `--mm-green` and `--mm-red`, every application in one of the four, each part set apart by a 2px white gap so neighbouring fills need no contrast with each other.
+A chart's marks are held to the same 3:1 on the white card they are drawn on (T201): the review's split bar, whose parts each name their fill ([`splitBar.ts`](../front-end/src/utils/splitBar.ts)), fills Open, Needs follow-up, Approved and Rejected with `--mm-blue`, `--mm-chart-yellow`, `--mm-green` and `--mm-red`, every application in one of the four, each part set apart by a 2px white gap so neighbouring fills need no contrast with each other.
 `--mm-yellow` is 2.15:1 on white, too faint for a mark, so a chart's yellow is its own token, `--mm-chart-yellow` (`#bd8619`, 3.19:1), darker and never under text; `contrast.test.ts` lists the chart marks and holds each to 3:1 on white.
 A meter bar (`MeterBar`, the Stats tab's room, money and check-in) fills its value in `--mm-green` up to its mark and in `--mm-chart-yellow`, the charts' attention fill, past it, on a `--mm-beige` track; the mark is a 2px `--mm-black` line standing a hairline over and under the track, and a row's bars in one card share one scale, the card's largest value or mark.
 Room marks the tables on every row; Money marks owed only when more was paid, and Check-in a day's expected only when that day is short of the card's largest, since a mark at the track's end says nothing the end does not.
@@ -687,10 +698,15 @@ The Reviewers panel on the Applications tab is its screen ([`ReviewersPanel.vue`
 
 A long list a screen keeps grouped folds by group, in [`RowGroup.vue`](../front-end/src/components/RowGroup.vue) (T200): a heading, the first `fold` (20) rows of `items`, and "Show all 31 in North Wing", which unfolds the rest in place and becomes "Show fewer"; at `fold` rows or fewer it draws no button.
 Its `heading` slot draws more beside the name, as a section's location and tier, and the `heading` prop still names the group on the button.
-A page that must keep its groups' folds past a re-read, or unfold them together, holds them with [`useGroupFolds`](../front-end/src/utils/useGroupFolds.ts) and each group's `v-model:unfolded` (T223): one "Show all 59 tables" above the groups, drawn only while one on the page passes the fold, which keeps the focus and stays where it stood, says "Show fewer" once all of them are unfolded however they came to be, and leaves a group a filter has hidden as it was.
+A page that must keep a group's fold while the group is off the page, as when a filter takes it away and brings it back, or unfold its groups together, holds the folds with [`useGroupFolds`](../front-end/src/utils/useGroupFolds.ts) and each group's `v-model:unfolded` (T223): one "Show all 59 tables" above the groups, drawn only while one on the page passes the fold, which keeps the focus and stays where it stood, says "Show fewer" once all of them are unfolded however they came to be, and leaves a group a filter has hidden as it was.
+It keeps each fold by the group's key, on the Assignments page `date|section`, until a press changes it or the page calls `reset`, as that page does on a move to another market.
 [`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
 In a card wider than 32rem, a container query on the card, each `BarLedger` row is one line (T201): the label, the bar, then the count and its share, every row on the list's one grid (a subgrid each), so the label's column is at most 40% of the card, the bars start and end together, and the figures stand as wide as the widest; in a narrower card the count sits beside the label and the bar under both.
 Both take the fold from [`useFold`](../front-end/src/utils/useFold.ts): unfolding by a group's own button hands the focus to the first new row, and folding keeps it on the button and brings the button back into view.
+The button is one element at the list's foot through both states, so the fold settles where the focus and the eye go: without the move to the first new row, Tab would go on past every row just shown, and the button is brought back to the middle of the window because a phone's sticky header would cover it at the top edge.
+The focus moves only on a press of the list's own button, and a fold stays as it was when the rows change, where a list frame goes back to one page on new words or filters.
+A component puts the returned `list` ref on the rows' parent, whose first children are the rows, `button` on the button, and `rowTabindex(index)` on each row, which gives `tabindex="-1"` to the one row the fold hands the focus to, so it can take the focus and Tab still passes it by.
+`toggle` reads which way it goes before it writes, since a fold the page holds through `v-model:unfolded` reads as written only once the page has drawn it.
 The Assignments page's sections are `RowGroup`s; the Stats tab folds each question's answers past 8 with `BarLedger` ([the market's statistics](business/flows/stats.md#n7-see-what-they-answered)); the library's `folds` entry shows both, and its `charts` entry the Stats tab's one-line rows.
 A question's options on the form builder take the same fold in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue), past 20, and "Add option" unfolds them, so a new row is never behind it.
 
@@ -739,6 +755,7 @@ The import and the start from a Google Form take their CSV on it, and a location
 
 **A chip holds one line, its status and no more**: who made the status is not in it, but on a plain line after it at `--text-xs` in `--mm-text-muted`, beside the chip at a desk and under it, ending where it ends, on a phone, as Attendance's "Checked in 9:41 AM" and "by" an organizer's address (T501).
 A pill made for one line ran its words into its rounded ends when an address wrapped it to two, and stretched across the row though its first line was short.
+An application's status takes its chip and tone from `statusChip` in [`verdicts.ts`](../front-end/src/utils/verdicts.ts), never a solid fill, which once made a "Rejected" status and the "Approve instead" button beside it read as two pills of one kind, with nothing to say which was the verdict and which the action.
 
 **A button or a menu item names its action in sentence case**, as a chip names its status (T181): the phase rail's moves ("Open applications", "Begin assignment", "Publish market"), its More… menu ("Reopen for editing", "Archive market"), "Publish results", and the titles and buttons of the confirmations they open.
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
@@ -798,6 +815,22 @@ The [Vendors page](business/flows/vendors.md)'s open vendor takes the same pair 
 The tint is a chip's own ground, so inside a selected row a chip keeps its ink on white, and its muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint; `contrast.test.ts` holds the row's text, its muted lines and its 3.75:1 border to the tint.
 
 They were built in `E16/F04`, deliberately **after** `E16/F03` rewrote Market Setup, so they had a real consumer rather than a layout about to be replaced. **Nothing migrated onto them in that feature**: `E16/F05`-`F08` move one surface at a time.
+
+## Dates and times
+
+[`utils.ts`](../front-end/src/utils/utils.ts) holds the forms a market date and a timestamp are written in, so a screen calls it rather than formatting its own: ten copies across the views once wrote one market date five ways, one of them without its year.
+Some words are written elsewhere: the public map's `dayInWords` and `shortDay`, the labels of `calendarMonth.ts` and the chart over time's in `appliedOverTime.ts`, an invitation's end in `invitations.ts` and a connected app's date in `connectedApps.ts`.
+
+**A market date and a timestamp are formatted apart.**
+A market date is a calendar day, `YYYY-MM-DD`, that every viewer must read as the same day, so it is formatted by UTC arithmetic and never converted through a time zone ([E2E patterns](implementation/testing/e2e-patterns.md#market-dates-and-plans)).
+A timestamp is an instant, such as when an application was submitted or a vendor checked in, and is written in the reader's own time zone, since it answers when that happened to them.
+
+- `getFormattedDate` is a market date in full, "Saturday, November 21, 2026": `null` for an empty string, and a value not shaped `YYYY-MM-DD` as written, since a heading an organizer typed reads better than "Invalid Date".
+- `getShortDate` is the short form, "Nov 21, 2026".
+- `getDateRange` says when a market runs, as its row on the [Markets list](business/flows/finding-a-market.md#c2-the-markets-list) does: "Nov 21-22, 2026", the year always there and a shared month said once.
+  A range says every day between its ends, so two days that are not consecutive are both named, "Oct 3 and 10, 2026", and three days or more say how many they are, "Nov 17-21, 2025 (5 days)", so a span with gaps does not read as a full run.
+- `getDatesInWords` words the dates for the [printed layout](implementation/modules/floorplan-placement.md#the-layout-page): a month is said once for its days, a year only when the days cross from one to another, since a printed map is for the market at hand, and a market with no date gets nothing.
+- `getTimestampTime` is a time of day, "7:20 AM", with no seconds, which nobody says and which invite reading precision into the number, and with a no-break space before "AM" or "PM", so a line that wraps never leaves it alone on the next.
 
 ## Charts
 

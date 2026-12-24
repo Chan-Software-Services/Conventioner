@@ -6,6 +6,7 @@ describes:
   - back-end/api/applicants.py#save_applicant_application
   - back-end/app.py#public_save_applicant_application
   - front-end/src/components/vendorPage/VendorApplicationForm.vue
+  - front-end/src/stores/application.ts
   - front-end/src/utils/api.ts#isFormChanged
 ---
 
@@ -70,6 +71,9 @@ No restore of its own is written for it: the reloaded form puts the kept answers
 
 A save that met an ended sign-in keeps the version it was sent with beside its answers, and the save the page sends by itself after the vendor signs in again carries that version, not the one read after the sign-in (`takeSaveAfterSignIn`), so a form that changed in between refuses it with the sentence and Reload rather than take it unseen.
 Answers kept before the version existed carry none, and are refused the same way.
+`takeSaveAfterSignIn` clears the mark before that save goes out, so a save that fails is not sent again by itself unless it meets another ended sign-in, and its answers stay kept in the tab as typed ones are.
+Answers kept as they are typed carry no version (`holdDraft`) and need none, since they go out only in a later save from a form on screen, with that form's version.
+A save that answers after the tab's sign-in has ended or passed to another vendor (the store's `epoch`) writes nothing, neither an application nor a sentence nor answers to keep, and answers `null`.
 
 ## Where it is kept
 

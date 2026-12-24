@@ -52,6 +52,7 @@ A change of day keeps the location, the table and the half, so a table's card th
 **One sheet fills the window under the app bar, and the page never scrolls.**
 The page's column is `calc(100dvh - var(--banner-h))` tall, `overflow: hidden`, no wider than `--workspace-max`, while it loads, after a failed read and once the map is drawn.
 While it is mounted `useFillsTheWindow` ([`useFillsTheWindow.ts`](../../../front-end/src/utils/useFillsTheWindow.ts)) puts `fills-the-window` on `<html>`, counting the pages that hold it, and `base.css` then gives the window no scroll bar gutter and `body` a `min-height` of `100dvh` in place of every other page's `100vh`, which a phone's browser measures with its bars hidden, so the document would scroll by the bars' height; `App.vue` gives its `.app-container` the same, in its own rule, since a global rule never outranks a component's.
+The pages holding the class are counted so that one leaving while another is still mounted, as in a move between two such pages, leaves the class on.
 The page stands on the app's white, with no ground of its own.
 The sheet is a grid on a white ground with `--radius-sheet` corners and `--shadow-float`: at 1,000px and wider the map side left of a 21rem vendor panel, narrower the map over the panel, three to two.
 
@@ -59,6 +60,7 @@ The sheet is a grid on a white ground with `--radius-sheet` corners and `--shado
 The bar is a grid, the market's name and "vendor map" in the start column and the selects in the end one, so a long name wraps short of them; at 640px and under the selects take a row over the title, which stays first in the markup so a screen reader meets the heading first.
 The name is an `h1` in Outfit at 600, `--text-2xl` (`--text-xl` at 640px and under), over a honey marker stroke drawn as a thick underline so it follows each line; "Vendor map" is in Merge One, lower case, with no icon.
 The day is a native select named "Market day", each option `shortDay` ("Nov 18"), and the hall a select named "Location", drawn only for two locations or more; each is a white pill `--control-height` tall with `--shadow-float`, 12px from the side's top and end edges.
+A market date is a calendar day, so `dayInWords` and `shortDay` read it in UTC and the visitor's timezone never moves it.
 The hall takes the rest: `DayMap` with `fills` ([the day map](floorplan-placement.md#the-day-map)), so it draws no switch and no legend of its own, its zoom a pill, and the page's legend in its `legend` slot.
 Its pick writes the table, and the half pressed when a seated half was ([below](#a-half-picked-alone)).
 
@@ -80,6 +82,7 @@ The bubble of a table opened by the address places itself again once `pending` e
 
 **The card** ([`PublicMapTableCard.vue`](../../../front-end/src/components/publicmap/PublicMapTableCard.vue), from `tableCard`) is a region named by its heading, "Table <code>" to a reader, the code alone shown in a pill of its section's colours, then the hall's name and a Close button.
 Each part, the whole table or a half under "Left half" or "Right half", reads the vendor's public name in Merge One, then their website, a pill link whose text is the address's host, and their Instagram, a pill link "@handle" to `https://www.instagram.com/<handle>/`, each left out when null, their kind ("Website", "Instagram") said to a reader alone; a seat with no name reads "A vendor is at this table. Their details are not listed." (D27), whatever else they answered; a free table "This table is free on <day>."; a free half "This half is free on <day>.".
+A seat of the whole table wins over its halves, and the first seat of a part wins, as the drawing reads them.
 No card shows before a pick.
 It is no dialog: it holds nothing modal and traps no focus, and a live region round it announces each pick.
 

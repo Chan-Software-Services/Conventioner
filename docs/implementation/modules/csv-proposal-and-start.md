@@ -10,6 +10,7 @@ describes:
   - back-end/csv_start.py
   - back-end/tests/test_csv_proposal.py
   - front-end/src/utils/exampleColumns.ts
+  - front-end/src/utils/valueFixes.ts
 sources:
   - wayfinding/the-form-started-from-a-csv/03
   - wayfinding/the-form-started-from-a-csv/05
@@ -118,7 +119,7 @@ The import restores only the targets the form has, so that target waits unread u
 **The proposal writes the import's own mapping, and there is one mapping format** (`csv_import.mapping_payload`, saved `madeBy: start`).
 The first import of a later export restores every column and matches every value ([the CSV import](csv-import.md)).
 A value the proposal never offered (fewer than 3 applicants gave it, such as a test row's "TEST"), or a rare option the organizer did not keep, is saved as ignored, so the import does not ask again; a day or tier the plan lacks that the organizer did not settle is left for the import to ask.
-The browser's "ignore this value" is `IGNORE_VALUE`, which the start stores as None in a mapping's resolutions.
+The browser's "ignore this value" is `IGNORE_VALUE` ([`valueFixes.ts`](../../../front-end/src/utils/valueFixes.ts)), which a saved mapping's resolutions hold as None, what the import reads as "leave it out": the start stores it so (`csv_start.py`), and the import wizard sends it as `null` and restores a saved `null` as `IGNORE_VALUE` (`importWizard.ts`).
 Do not give the proposal a mapping shape of its own.
 A tier grid's bracket text the import cannot read as one plan date by itself (`plan_date_named`), such as one naming a weekday the confirmed year does not give that day, is saved as a value fix too, to the plan's date for that day; one it can read, such as "Monday, October 20", needs none.
 `DATE_TARGETS` names the targets whose answers name the market's days, the available dates and the tier preference; a tier grid is both, its bracket texts being days and its cells tiers, and its entries offer the tiers even for its dates, so a day is checked against the plan's own dates rather than against what the entry offers.

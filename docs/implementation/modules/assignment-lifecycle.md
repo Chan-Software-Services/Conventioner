@@ -11,6 +11,7 @@ describes:
   - back-end/tests/conftest.py#made_from_now
   - back-end/tests/conftest.py#stored_assignment
   - back-end/tests/test_the_allocation_table.py
+  - front-end/src/utils/marketPage.ts#settledBy
 ---
 
 # The assignment's lifecycle
@@ -151,6 +152,7 @@ They ask whether applicants were told, which is the flag, not where the allocati
 
 The front end reads the served `allocation` and never derives it from rows: an absent one reads as `none`.
 The rail and the market's pages read it through [the market guide](market-guide.md) and [the market frame](market-frame.md) (`resultsAreOut` and `settledBy` in `marketPage.ts`); the out-of-date line speaks only on `stale` ([an assignment knows when it is out of date](../../business/rules/an-assignment-knows-when-it-is-out-of-date.md)); the seat dialog says what a vendor's page says once results are out ([placing by hand](../../business/flows/placing-by-hand.md)); Settings words its run "again" only on an allocation that was run ([the assignment and its result](../../business/flows/assignment-and-result.md)).
+`settledBy` in [`marketPage.ts`](../../../front-end/src/utils/marketPage.ts) reads a settled allocation off the server's `assignment_computed` blocker, never off the phase, since the remedy there is to assign tables on Assignments.
 Whether a run may happen is never the allocation's to say: it is the served `assignRefusalReason`.
 
 ## The migration
