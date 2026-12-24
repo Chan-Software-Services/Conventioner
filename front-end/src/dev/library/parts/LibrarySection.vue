@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * One part of an entry (the buttons, the fields), its heading in the page's order under the entry's
- * title, an optional line saying where it is used or what it serves, and its panels in a grid that
- * is one column on a phone.
- */
 import { useId } from 'vue';
 
 defineProps<{ title: string; about?: string }>();

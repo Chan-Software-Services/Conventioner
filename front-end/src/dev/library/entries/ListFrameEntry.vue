@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The list frame (T200): `ListFrame` on the survey's two worst lists. L2, Applications All, on every
- * fixture application, with its status toggles and an "Assigned to" combobox (C6), its own rows in
- * the `rows` slot and Select all in `aboveRows`, on the rows `drawn` says are on screen, as the screen
- * does (T223), and a switch to today's every-row list on the same filters; L1, the 150 people with
- * access, a role select per row in the `row` slot; then a panel per state, L10's list read whole by
- * asking, the import's real refused rows, among them. Only the chosen view of L2
- * is mounted, so the first paint draws the frame's first page and never today's every row. L2's
- * reviewers read as they do on the screen, by address, through the real filter's choices and row words
- * (`utils/reviewers.ts`). Nothing here is a read: the failed and loading panels are the frame told so.
- *
- * Then `PagedList` (T224), the list the server pages, in a box of its own, with a page that fails, and
- * in a dialog's body: each pages the fixture's applications through `pagedRead`, a short timer in
- * place of a request, so a page is seen to land and no endpoint or store is touched.
- */
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 import { MarketRole } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -46,7 +31,6 @@ type LibraryPerson = LibraryFixture['people'][number];
 
 const { applications, people, reviewers } = fixture;
 
-/** A bad file's refused rows, in the import's words: a row it refuses has an address or is blank. */
 const refused = applications
   .slice(0, 30)
   .map((application, at) =>
@@ -68,7 +52,6 @@ const keyOf = (item: { id: string }) => item.id;
 
 const addressOf = (id: string) => personById.get(id)?.email ?? '';
 
-/** The reader is the first reviewer, so "Me" means something; they open on everyone's, to see 359. */
 const READER = addressOf(reviewers[0]!);
 const TEAM = {
   reviewTeam: { reviewers: reviewers.map((id) => ({ email: addressOf(id), able: true })) },
@@ -84,7 +67,6 @@ const viewOptions: FilterToggle[] = [
   { id: 'today', label: 'Today: every row' },
 ];
 
-/** The filters, shared by both views, so a switch shows the same rows drawn two ways. */
 const status = ref<string>('all');
 const assigned = ref(ANYONE);
 const assignedLabel = computed(
@@ -107,7 +89,6 @@ const statusOptions = computed<FilterToggle[]>(() =>
 const statusLabelNow = computed(
   () => ALL_VIEW_FILTERS.find(({ id }) => id === status.value)!.label,
 );
-/** A change here is the reader's own choice of rows, so the list goes back to its first page. */
 const filterKey = computed(() => `${status.value} ${assigned.value}`);
 const filtered = computed(() =>
   inShare.value.filter((application) =>
@@ -116,10 +97,8 @@ const filtered = computed(() =>
 );
 
 const opened = ref<string | null>(null);
-/** The rows on screen, as the frame says, and whether the cap leaves any off. */
 const onScreen = shallowRef<LibraryApplication[]>([]);
 const capped = ref(false);
-/** The rows ticked, each leaving with its row, as the screen's selection does. */
 const ticked = reactive(new Set<string>());
 function tick(id: string, on: boolean): void {
   if (on) ticked.add(id);
@@ -134,11 +113,9 @@ function rowsDrawn(rows: LibraryApplication[], left: number): void {
 function selectAllShown(): void {
   for (const { id } of onScreen.value) ticked.add(id);
 }
-/** "Reviewer: you" on the reader's own, as today's row says it. */
 const reviewerWords = ({ review }: LibraryApplication) =>
   reviewerLine({ review }, READER, TEAM) ?? [];
 
-/** The role each person holds here: the demo's own, so a change is seen to land. */
 const ROLES = Object.values(MarketRole);
 const roles = reactive<Record<string, MarketRole>>(
   Object.fromEntries(people.map((person) => [person.id, person.role])),
@@ -149,13 +126,11 @@ function changeRole(person: LibraryPerson, role: MarketRole): void {
   lastRoleChange.value = `${person.email} is now ${getRoleDisplayName(role)}`;
 }
 
-/** As the history's pages are: long enough that "Loading…" is read, short enough to scroll on. */
-const PAGE_SIZE = 25;
+const HISTORY_PAGE_SIZE = 25;
 const READ_TAKES_MS = 400;
 
-/** The next page after a wait, as a screen's read gives it; `failsOnce` loses the second page once. */
 function pagedRead({ failsOnce = false } = {}) {
-  const count = ref(PAGE_SIZE);
+  const count = ref(HISTORY_PAGE_SIZE);
   const loading = ref(false);
   const error = ref('');
   let fails = failsOnce;
@@ -166,7 +141,7 @@ function pagedRead({ failsOnce = false } = {}) {
     window.setTimeout(() => {
       loading.value = false;
       if (fails) error.value = OFFLINE_MESSAGE;
-      else count.value += PAGE_SIZE;
+      else count.value += HISTORY_PAGE_SIZE;
       fails = false;
     }, READ_TAKES_MS);
   }
@@ -188,19 +163,16 @@ const failing = reactive(pagedRead({ failsOnce: true }));
 const inDialog = reactive(pagedRead());
 const dialogOpen = ref(false);
 
-/** What every state panel's frame is told alike. */
 const stateFrame = {
   finds: findsByNameOrAddress,
   itemKey: keyOf,
   findLabel: NAME_OR_ADDRESS,
 };
 
-/** A few people, for the state panels. */
 const atThreshold = people.slice(0, 12);
 const pastThreshold = people.slice(0, 13);
 const noRows: LibraryPerson[] = [];
 
-/** Vendors' and Payments' way: the search stands elsewhere, so the frame gets its rows found. */
 const PINNED_PAGE = 5;
 const pinnedWords = ref('');
 const pinnedFound = computed(() => {
@@ -212,7 +184,6 @@ const pinnedFound = computed(() => {
 
 const retries = ref(0);
 
-/** The no-match panel opens as someone left it: the words go in through the field, as typed. */
 const NO_MATCH_WORDS = 'Zanzibar';
 const noMatch = ref<HTMLElement>();
 onMounted(() => {
@@ -599,12 +570,10 @@ onMounted(() => {
   min-width: 0;
 }
 
-/* A button at its own width, as the dialog entry's are, with its read-out under it. */
 .library-demo--start {
   align-items: flex-start;
 }
 
-/* "Assigned to" stands beside the find field, one height with it; the status toggles have a row. */
 .library-assigned {
   flex: 1 1 18rem;
   min-width: 0;
@@ -635,7 +604,6 @@ onMounted(() => {
   gap: var(--space-1);
 }
 
-/* A target is never narrower than it is tall, as today's row has it. */
 .library-today-status .btn {
   min-width: var(--target-min);
 }
@@ -678,7 +646,6 @@ onMounted(() => {
   list-style: none;
 }
 
-/* A person's line: their words, then their role at the line's end, wrapping under on a phone. */
 .library-person {
   display: flex;
   flex-wrap: wrap;

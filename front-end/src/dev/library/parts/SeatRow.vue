@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * One table on the Assignments page, on the fixture: its code, its size and the real `ResultSeat`.
- * The fixture seats one vendor at a table, so every row holds a whole one. The look is
- * `ResultView.vue`'s, copied rather than shared, since no real screen changes here. A seat there
- * opens the placement dialog and the vendor drawer; here a press reads out under the row it was
- * made on, since a page of sections has no one place that would be in view.
- */
 import { ref } from 'vue';
 import ResultSeat from '@/components/ResultSeat.vue';
 import { FULL_TABLE } from '@/utils/placementChange';

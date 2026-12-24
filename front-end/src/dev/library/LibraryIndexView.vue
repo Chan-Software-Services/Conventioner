@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * The component library's index, at `/dev/components` in a development build only (T200): every
- * reusable component, existing and proposed, in the review's groups, each with what it serves.
- * `docs/implementation/modules/component-library.md` says how it works and how to add an entry.
- */
 import { ENTRIES, LIBRARY_PATH } from './catalog';
 </script>
 
@@ -91,7 +86,6 @@ import { ENTRIES, LIBRARY_PATH } from './catalog';
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* Every title the height of a link's target, so the cards' lines agree. */
   min-height: var(--target-min);
   margin: 0;
   font-size: var(--text-md);
@@ -102,7 +96,6 @@ import { ENTRIES, LIBRARY_PATH } from './catalog';
 .library-index__link {
   display: inline-flex;
   align-items: center;
-  /* A title as short as "Folds" is still a thumb's target wide. */
   min-width: var(--target-min);
   min-height: var(--target-min);
   color: var(--mm-text-link);

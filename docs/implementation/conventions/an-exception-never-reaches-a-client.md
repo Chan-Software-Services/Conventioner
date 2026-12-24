@@ -97,7 +97,10 @@ describes:
   - back-end/utils/request_body.py#json_object
   - front-end/e2e/a-failure-says-what-to-do.spec.ts
   - front-end/e2e/a-request-too-large-to-carry.spec.ts
+  - front-end/src/App.vue
   - front-end/src/components/ReadFailed.vue
+  - front-end/src/main.ts
+  - front-end/src/router/index.ts#requireSignIn
   - front-end/src/utils/api.ts
   - front-end/src/utils/download.ts#downloadErrorMessage
   - front-end/src/utils/pageFailed.ts
@@ -334,7 +337,7 @@ Applications (both views, `applications`), Markets (`markets`), Organizations (`
 A list the server pages shows it at the list's end for a page that failed, from [`PagedList.vue`](../../../front-end/src/components/PagedList.vue) (Manage market's History and a vendor's, `market-history`, and the organization's, `org-history`).
 Its button is a `.btn`, so it is 44px on a phone.
 
-**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from `main.ts` by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), which answers the function that removes it, takes the organizer to sign in again.
+**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from [`main.ts`](../../../front-end/src/main.ts) by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), which answers the function that removes it, takes the organizer to sign in again.
 It clears `localStorage` and the market store, as signing out does, and goes to `/login?next=<the page's full path>&ended=1`, where the sign-in page says "Your session has ended. Sign in again.".
 It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public, which has no organizer session to end (the sign-in page is one).
 The request still fails as it would have, so the screen's own catch runs too.
@@ -347,7 +350,7 @@ A second response interceptor, `installMarketChanged` in [`front-end/src/stores/
 **A vendor's save from a page drawn from an older form** answers 409 with `code: "form_changed"`, which `isFormChanged` in `api.ts` tells apart by its `code`; no interceptor reads it, since it is never `market_changed` and re-reads nothing.
 The vendor page's store marks it (`formChanged`), and the form shows the server's sentence where any refused save's shows, with Reload beside it ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md#on-the-page)).
 
-**The mount (`main.ts`) and the session probe (`App.vue`) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
+**The mount (`main.ts`) and the session probe ([`App.vue`](../../../front-end/src/App.vue)) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
 `router.isReady()` cannot serve both: when the first navigation fails (a lazy chunk a deploy replaced, or a guard that threw), vue-router rejects the promises it has handed out and stays not ready, so a later `isReady()` waits for another navigation that nothing need ever start, and the probe would never run, leaving an organizer on an empty shell, never sent to `/login`.
 So `routerSettled` asks once per router and gives every caller that one answer, and it logs a failure and resolves, so the mount goes on and the shell can say what happened.
 Its first call has to be made while the first navigation is in flight, so `main.ts` calls it in the same tick as `app.use(router)`, which starts that navigation.
@@ -360,11 +363,17 @@ It used to sign the organizer out on any failure, so a dropped connection at loa
 **A link opened signed out keeps its place**: `requireSignIn` in [`front-end/src/router/index.ts`](../../../front-end/src/router/index.ts) sends it to `/login?next=<its full path>`, and both ways of signing in, by password and by code, continue to `next`, else to `/markets`; so does a signed-in visit to `/login?next=`.
 `next` is a value anyone can put in a link, so it is honoured only when `safeNext` in [`front-end/src/utils/signInNext.ts`](../../../front-end/src/utils/signInNext.ts) finds it a path of this app: one leading `/` (not `//`, not `/\`), no backslash or control character, not the sign-in page itself in any spelling the router matches to it (`/Login`, `/login/`: the router ignores case and one trailing slash), and resolving to this origin; anything else is dropped for `/markets`.
 `requireSignIn` tells the sign-in page by its route's name, not its path, for the same reason.
+It asks whether the page is sign-in before whether it is public, since sign-in is public too; a stale stored user there costs one hop, to a page where a 401, the shell's session probe's at load or the page's own read's, forgets the user and comes back to sign in.
+
+**A page is public when its route says `meta.public`, and nowhere else** (E26/F01/S01), since the guard and the shell's session probe (`App.vue`) both read that one flag.
+A list of public paths that only the guard read once let a signed-out person open a password-reset or verification link, and then the probe sent them to `/login` before the page could be used.
+The guard reads who is signed in with `signedInEmail`, as everywhere, so a stored value that is not an address is nobody; it only chooses the page, and the server judges every request on the session.
 
 **A page whose code could not be fetched says so**: most screens' code is fetched the first time they are opened (sign-in, email verification and the two password pages come with the app), so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
 `watchPageFailed` in [`front-end/src/utils/pageFailed.ts`](../../../front-end/src/utils/pageFailed.ts), installed from `main.ts` before the router, catches any failed navigation, and `App.vue` shows a `ReadFailed` strip (`page-read-failed`, `page-retry`) under the app bar: the offline line when the browser is offline, else "The page could not be opened. Try again to load it.".
 Try again loads the page afresh, which fetches the files a deploy put in their place, and only where `safeNext` says it is a path of this app, as sign-in's `next` is; any other address, `//host` say, reloads the page the organizer is on instead.
 The strip goes once a page opens.
+It has a notice's padding, and its line is centred on the window, as every page's frame is; on a phone, where the line wraps, it starts on the page's 16px gutter with Try again under its start, not centred under a left-aligned sentence.
 
 [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts) holds it end to end: each screen's read under one kind, the generic 500 or no connection, each kind on three screens, since every screen says it through `getApiErrorMessage`; the verdict, selection, plan save, phase move and Manage organization writes under both kinds; Try again on a read that keeps failing until the retry (the retry is the first request through), a session ended mid-review returning to the same address, whether the press or a read of the page's own finds it ended, a signed-out link by password and by code, a `next` of another host (these on an account of the spec's own, so that ending its sign-ins reaches no worker's `TEST_USER` page), a page whose code could not be fetched (offline and after a deploy), the session probe failing without ending the session, and a request with no cookie answering 401.
 `api.test.ts` and `signInNext.test.ts` hold each kind and each hostile shape, `aPageThatCouldNotOpen.test.ts` the strip's wording.

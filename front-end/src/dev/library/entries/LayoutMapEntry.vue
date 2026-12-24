@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * The layout map (T257): `LayoutMap`, the one drawing of a location's layout, on a fixture hall of
- * four sections and 49 tables. It is drawn in each of its modes, read, edit and print; at any
- * zoom, where its edges, names and numbers hold their size on the screen; with the palette's eight
- * colours and a ninth section; and at 400 tables, panned, with the frames it drew read out. Every
- * map here is the real component; the line under each reads out what it holds.
- */
 import { computed, onBeforeUnmount, ref } from 'vue';
 import LayoutMap, { type MapView } from '@/components/layout/LayoutMap.vue';
 import LayoutPanelSections from '@/components/layout/LayoutPanelSections.vue';
@@ -31,11 +24,8 @@ const nameOf = (hall: FixtureHall, id: string): string => {
   );
 };
 
-// ── Read: a press, and the zoom ──────────────────────────────────────────────
-
 const pressed = ref('');
 const readFrame = ref<HTMLElement | null>(null);
-/** The zoom asked for, as a share of 100% (1 px to 25 mm); null fits the hall. */
 const zoom = ref<number | null>(null);
 const ZOOMS: { label: string; zoom: number | null }[] = [
   { label: 'Fit', zoom: null },
@@ -43,7 +33,6 @@ const ZOOMS: { label: string; zoom: number | null }[] = [
   { label: '100%', zoom: 1 },
   { label: '800%', zoom: 8 },
 ];
-/** What the map shows at a zoom: as much of the hall as the box holds, about Silver aisle 5. */
 const readView = computed<MapView | null>(() => {
   const frame = readFrame.value;
   if (zoom.value === null || !frame) return null;
@@ -60,21 +49,14 @@ const zoomRead = computed(() => {
   return `fitted, ${zoomPercent(frame.clientWidth / hall.widthMm)}%`;
 });
 
-// ── Edit: a selection and a guide ────────────────────────────────────────────
-
 const selection = ['sec-silver-4', 'sec-silver-5', 'sec-silver-6'];
-/** A guide down the left edge of Silver aisle's rows, as a snap would show it. */
 const guides = [{ x1Mm: 9900, y1Mm: 0, x2Mm: 9900, y2Mm: 24_000 }];
-
-// ── 400 tables, panned ───────────────────────────────────────────────────────
 
 const bigFrame = ref<HTMLElement | null>(null);
 const bigView = ref<MapView | null>(null);
 const panned = ref('not panned yet');
 let frame = 0;
 
-/** Pans the 400-table hall from its west wall to its east at 100% for three seconds, a new view
- *  every frame, and reads out the frames drawn and the slowest of them. */
 function pan() {
   const box = bigFrame.value;
   const hall = hallOf(big.layout);
@@ -323,12 +305,10 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   gap: var(--space-1);
 }
 
-/* A target is never narrower than it is tall. */
 .library-zooms .btn {
   min-width: var(--target-min);
 }
 
-/* The box a page gives the map: the hall's shape, here 3 to 2. */
 .library-map {
   width: 100%;
   aspect-ratio: 3 / 2;

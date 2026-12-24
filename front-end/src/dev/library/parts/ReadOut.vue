@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * The line under a live demo that reads out its value ("Chosen: Ana Ceramics, Ben Prints"), so a
- * choice is seen to land. An empty value reads "nothing".
- */
 import { computed } from 'vue';
 
 const props = defineProps<{ label: string; value: string | readonly string[] | null }>();
