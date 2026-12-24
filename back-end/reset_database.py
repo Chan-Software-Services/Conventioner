@@ -24,6 +24,10 @@ APP_COLLECTIONS = (
     'invitations',
     'approval_links',
     'quota_reservations',
+    'connected_apps',
+    'connected_app_tokens',
+    'connected_app_requests',
+    'client_documents',
 )
 
 GRIDFS_BUCKETS = ('floorplan_images',)
