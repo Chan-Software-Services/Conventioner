@@ -367,7 +367,7 @@ It asks whether the page is sign-in before whether it is public, since sign-in i
 
 **A page is public when its route says `meta.public`, and nowhere else** (E26/F01/S01), since the guard and the shell's session probe (`App.vue`) both read that one flag.
 A list of public paths that only the guard read once let a signed-out person open a password-reset or verification link, and then the probe sent them to `/login` before the page could be used.
-The guard reads who is signed in with `signedInEmail`, as everywhere, so a stored value that is not an address is nobody; it only chooses the page, and the server judges every request on the session.
+The guard reads who is signed in with `signedInEmail`, as everywhere, so a stored value that holds no text, or cannot be parsed, is nobody; it only chooses the page, and the server judges every request on the session.
 
 **A page whose code could not be fetched says so**: most screens' code is fetched the first time they are opened (sign-in, email verification and the two password pages come with the app), so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
 `watchPageFailed` in [`front-end/src/utils/pageFailed.ts`](../../../front-end/src/utils/pageFailed.ts), installed from `main.ts` before the router, catches any failed navigation, and `App.vue` shows a `ReadFailed` strip (`page-read-failed`, `page-retry`) under the app bar: the offline line when the browser is offline, else "The page could not be opened. Try again to load it.".

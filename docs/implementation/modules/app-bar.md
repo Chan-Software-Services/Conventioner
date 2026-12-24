@@ -29,7 +29,7 @@ describes:
 
 [`AppBar`](../../../front-end/src/components/AppBar.vue) is the way between the organizer's places, always in sight and always the same.
 `App.vue` renders it once, in its sticky `header`; the [market bar](market-frame.md), the black band beneath it on a market screen, is the market's own navigation and stays separate.
-The header is sticky, not fixed, so it keeps its place in the flow and no screen pads for it or has to know its height, and it is in reach at any scroll position (E17/F04/S01).
+The header is sticky, not fixed, so it keeps its place in the flow and no screen pads for it, and it is in reach at any scroll position (E17/F04/S01).
 It sticks only while the page is what scrolls, so the shell grows past the window rather than taking a viewport height ([layout](../../design-system.md#layout)), and no ancestor of the header may clip or scroll.
 The routed view is wrapped in the app's one `main` landmark, on every route, apart from the bar: a wrapper in `App.vue`, not each view's root, so no view has to remember to be it.
 
