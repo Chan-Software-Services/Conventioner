@@ -55,6 +55,7 @@ How the file becomes applications, and why each rule holds, is [the CSV import](
 "Maps to" is grouped under Ignore, Essential and Your questions, the ways out first so that a long list never hides them, and past 12 choices it is a field that finds a question by a word of its label.
 A question another column holds stays in the list, shown as taken and by which column, until that column lets it go.
 A question spread over several columns is one row with its columns beneath it, labelled with its shape ("3 columns · one per option"), and a list in one column says so too ("1 column · values split on commas").
+A question spread over several columns that is mapped to the tier preference or to the available dates reads "one per day" in place of "one per option", since each of its columns is a day.
 An answer that matches nothing is settled inside the row of the column it came from, where the organizer is already looking.
 The ledger won over a board of questions to fill and a walk-through of one question at a time because a later import opens with the mapping restored: a filled ledger is read for its exceptions, while the other two opened with nothing left to do.
 Its cost is that a first import is the least guided of the three.
@@ -96,7 +97,9 @@ On a first import only Timestamp and Email Address are mapped for you, even wher
    A row opens to its answers as the review card lays them out: the market's highlighted answers, then "N more answers" ([review highlights](../rules/review-highlights.md)).
    "Rejected by your automatic rejections", with its count, checks the rules: every row the import's judging will newly reject, in the same format, each marked "Rejected" and opening on "Rejected automatically:" and its reason; its line says who may overturn one, as the market's row "Change a verdict, or overturn an automatic rejection" stands (`rejectedRowsWhy`, "an Admin or the owner" by default, E38/F06/S01).
    Its first 20 rows show, then "Show all N", and past 12 a field finds a row by name or address.
+   The line under each of these two headings is set `text-wrap: pretty`, which asks the browser not to end a line that runs to two in a single word.
    Then "Where each answer comes from".
+   It lists each target with what feeds it: one mapped to a single column by that column's heading, and one mapped to a question spread over several columns by the question and how many columns it has ("… (3 columns)").
    Last, on a first import and for someone who may choose reviewers (an Admin or the owner, by default), "Reviewers": a field that finds each person they may choose by typing, the chosen as chips above it, none at first (or the reviewers chosen in draft before, each who can no longer review here saying so on their chip), and the hint "Choose no one and everyone reviews first come, first served. You can choose reviewers later from the Applications tab." ([the review is dealt among chosen reviewers](../rules/the-review-is-dealt-among-chosen-reviewers.md)).
    Its confirm waits first for a write of the reviewers a previous page left unanswered, so a refusal shows here and nothing imports; that page's own confirm stops at its write, so a file it held is never imported, here or into the market then on screen, and the person who leaves during the write and never comes back has a draft still waiting on its first import, its reviewers saved if the write was accepted.
    A jump through history to another market's import asks first from Map columns or Preview, as any move off the import does there (below), and, once left, starts that market at Upload, without the file, and so does a jump there and back.
@@ -174,6 +177,7 @@ Why a later export updates rather than adds: [ADR 0011](../../adr/0011-re-import
 1. The mapping is restored by column heading; "N columns are new since then." and lost columns are named to map again.
 2. The preview says "N new, M updated, K unchanged"; how many updated applications already decided keep their verdict (step 3 of H2a); how many decided applications "will return to review" because their answers changed (a person's approvals and rejections alike); and how many existing applications are not in the file ("They will be left exactly as they are.").
    A file with nothing new reads "Nothing to import: N of M rows are already here, unchanged", and its button "Import nothing new"; otherwise the button counts the rows the headline counts, so an unchanged row is never among them.
+   For such a file the button can still be pressed, since an import that writes no row still saves the mapping and runs the automatic rejections.
    When a rule newly rejects any row, the headline adds "; K will be rejected by your automatic rejections", which says "K of them" except when some rows are unchanged and others are still written, where it drops "of them".
 3. Confirm: "Imported N new applications, updated M."
 
