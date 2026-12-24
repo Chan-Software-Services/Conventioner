@@ -1,22 +1,7 @@
-/**
- * What the result says when the market has changed since its assignment ran (E22/F03/S02).
- *
- * The server decides WHAT changed, from the fingerprints a run records
- * (`back-end/assignment/made_from.py`), and serves the groups as `assignmentOutOfDate`; this only
- * words them, and only when the served `allocation` is `stale` (T316), the word Publish results is
- * refused on, so the notice and the refusal never disagree. The server serves the groups only in
- * `assignment`, the one phase in which running again is possible, because a notice the organizer
- * cannot act on is noise.
- *
- * The reopened review (`review`, T207) is no input that "changed": the run was made before the
- * review it now stands on. It is said in a sentence of its own, first, since it is often why the
- * approved applications changed too.
- */
 import type { Allocation, AssignmentInputGroup } from '@/assets/types/datatypes';
 
 const REVIEW_REOPENED = 'The review was reopened after tables were allocated.';
 
-/** Each input the server names, as the sentence says it; the first is capitalised in place. */
 const WORDS: Record<Exclude<AssignmentInputGroup, 'review'>, string> = {
   rules: 'your rules',
   plan: 'the market plan',
@@ -35,7 +20,6 @@ export function outOfDateLine(
   return sentences.length ? sentences.join(' ') : null;
 }
 
-/** The inputs that changed, in one sentence, or none. */
 function changedLine(groups: string[]): string[] {
   const named = groups
     .filter((group): group is keyof typeof WORDS => group in WORDS)

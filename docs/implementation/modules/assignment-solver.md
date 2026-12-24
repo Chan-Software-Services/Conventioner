@@ -6,6 +6,7 @@ describes:
   - back-end/assignment/csv_output.py
   - back-end/assignment/invariants.py
   - back-end/assignment/vendor_input.py
+  - front-end/src/utils/datesWithinReach.ts
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/v0-1-0/02
@@ -109,6 +110,7 @@ A vendor is "spoken for" while their partner can still take the other half that 
 The per-tier, per-section and per-date counts are seeded from the plan, not from what landed: a tier or section that took nobody is a row at zero, since "Gold: 0" says the run refused everyone who wanted Gold, where a missing Gold row says nothing at all.
 The table-choice count is not plan-derived, it is what vendors asked for, so it tallies what happened; a placement at an untiered table counts under no tier (bug 23).
 Satisfaction is how much of what vendors asked for they got, averaged over the vendors it can be said of, what a vendor could have had being every date they can attend, bounded by the global ceiling and the number of dates they asked for.
+The screens count the same bound for a vendor ([`datesWithinReach.ts`](../../../front-end/src/utils/datesWithinReach.ts)).
 It is none when nobody could be scored, no vendor at all or none with a date to attend, rather than 0.0, which would read as a run that satisfied nobody and put "0.0%" on an empty run; a vendor with no potential assignment is left out rather than counted as a zero, since the solver neither satisfied nor failed them, and counting them would understate every real run they appear in.
 
 **Every read-only view describes the stored rows, and none runs the solver.**

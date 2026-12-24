@@ -58,6 +58,7 @@ Telling the person who just read the code whether they have applied leaks nothin
 - **Two refusals, both 401.** A wrong try at a live code with tries left answers "That code isn't right. Check you typed the newest code and try again." with `codeState: "retry"`, and the page clears the field and keeps it focused.
   Every other way a code cannot pass answers one body, byte for byte, "That code no longer works. Send yourself a new code." with `codeState: "spent"`: the fifth wrong try, an expired, used or never-requested code, a missing address or code, a code or address sent as anything but a string, and a gated or unknown market.
   The page then hides the field and "Sign in", and "Send a new code", after its wait, is the step's one action.
+  A refusal with no `codeState`, a request that got no answer among them, leaves the step as it was.
   A "retry" says only that someone asked for a code for this address in the last ten minutes, which anyone can make true by asking: it says nothing of whether the address applied, so the login ruling holds.
   The count is on the code, which every address that asks is given alike, never on an application.
 - **The token** ([`back-end/utils/application_token.py`](../../../back-end/utils/application_token.py)) names the market and the address, never an application, lasts 30 minutes and creates no session; it is signed with a key derived from the app's one signing secret for vendor tokens alone, so no organizer's session stands for one, and that secret has no fallback.

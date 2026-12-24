@@ -1,25 +1,12 @@
-/**
- * An applicant's answer, cut where it names a web address, so each address can be a link.
- *
- * A reviewer judges a vendor by their portfolio, and the portfolio is a link in an answer: on the
- * review card it was plain text, so every one of 225 had to be copied into a new tab by hand
- * (E26 re-walk).
- *
- * Only `http:` and `https:` ever become a link. The answer is the applicant's own text, so this is
- * the line between "a link to their shop" and a `javascript:` address planted in a form.
- */
 export interface AnswerSegment {
   text: string;
-  /** Set only on an address, and only one this module has parsed as http or https. */
   href?: string;
 }
 
 const ADDRESS = /https?:\/\/[^\s<>"]+/gi;
 
-/** What ends a sentence after an address is not part of it: "see https://shop.example." */
 const TRAILING = /[.,;:!?'"]+$/;
 
-/** The address with the punctuation after it removed, and a ")" kept only when it closes a "(". */
 function trimmed(found: string): string {
   let address = found;
   for (;;) {

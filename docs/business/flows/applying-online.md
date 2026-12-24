@@ -1,6 +1,8 @@
 ---
 layer: business
 kind: flow
+describes:
+  - front-end/src/utils/applicantApi.ts
 sources:
   - E26/F07
   - E32/F03/S01
@@ -68,6 +70,7 @@ A browser that keeps no site data loses the typed answers on that reload, as on 
 A one-choice answer the form no longer offers counts as blank there, since its control shows nothing chosen: a required one is named, and an optional one is sent unanswered (`answersToSend` in [`applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts)), so the server does not refuse it with a list of every option.
 A question of more than 12 options is a field they type in to find an answer, one choice or several as chips; words they typed and did not choose clear when they leave the field ([the design language](../../design-system.md)).
 The vendor page reads the form and the saved application together before it draws; when either does not load within 15 seconds, or the request fails, it says "This page could not be loaded" with "Try again", never that the market is not open and never an endless "Loading…" (E06/F01/S01).
+One bound, `APPLICANT_READ_TIMEOUT_MS` in [`applicantApi.ts`](../../../front-end/src/utils/applicantApi.ts), holds every read the page waits on: a phone on a bad connection is the normal case, but an unbounded read leaves the page loading for ever, and signed in the page waits on the application and the form at once, so bounding one alone was not enough.
 Covered by:
 
 - `a-first-time-vendor-applies.spec.ts`

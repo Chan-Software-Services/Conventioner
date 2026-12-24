@@ -39,7 +39,7 @@ The glossary concept: [Essential question](../business/concepts/essential-questi
 
 ## Considered and rejected
 
-- **Adding `table_type` to `SectionObject`**, which would have been symmetric with the `tier` and `location` a section already carries. Rejected as domain-wrong: table type is a property of an individual table, and any table in any section may be any type, so only a floorplan can describe it. Table type is stubbed to a single type until the floorplan ships.
+- **Adding `table_type` to `SectionObject`**, which would have been symmetric with the `tier` and `location` a section already carries. Rejected as domain-wrong: table type is a property of an individual table, and any table in any section may be any type, so only a floorplan can describe it. Table type is stubbed to a single type until the form and the solver read the types the layouts name.
 - **A table-sharing partner as a reference from one application to another**, the better model in the end, but it needs every row to resolve to an application, which an imported row's typed address cannot promise; the partner is an essential answer holding an address instead ([table-share pairing](../business/rules/table-share-pairing.md)).
 - **Demoting section and table-type rankings to ordinary custom fields**, which would also have made the contract true. Rejected because both are real vendor preferences worth honouring; the contract was fixed by teaching the solver to read them rather than by dropping them.
 

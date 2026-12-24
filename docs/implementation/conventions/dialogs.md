@@ -30,6 +30,7 @@ describes:
   - front-end/src/components/DoorCodeScreen.vue
   - front-end/src/components/ScrollBox.vue
   - front-end/src/components/SearchPicker.vue
+  - front-end/src/utils/focusable.ts
   - front-end/src/utils/useDialogSubmit.ts
   - front-end/src/utils/useEscapeToClose.ts
   - front-end/src/utils/useFocusGoesBack.ts
@@ -169,6 +170,7 @@ A request that never answers is left to a reload: `api` sets no timeout, so the 
 Any other dialog focuses its first enabled control that is not destructive: a dialog listing people never opens on the first person's Remove, which one stray Enter would take (Manage organization did, on its first admin's), and a control that takes something away without being drawn destructive, as a [`SearchPicker.vue`](../../../front-end/src/components/SearchPicker.vue) chip's Remove does, carries `data-dialog-not-first` for the same reason, as does a reviewed row's "Approve instead" or "Reject instead".
 **A dialog with no such control opens on a box with more to show, else on its window**, so the arrow keys scroll a read-only list: from the window they would scroll nothing.
 What can take focus is one list for the dialog and the box ([`focusable.ts`](../../../front-end/src/utils/focusable.ts)), so a body holding only a fold opens on its summary.
+The list matches a control that is `display: none` too, so a caller that cares asks whether it is drawn.
 That box is the `ScrollBox` with a Tab stop, which only one with nothing inside it to take focus has, a text entry aside (`fieldsLeaveTheStop`, T223: a find field keeps the arrow keys and brings no row into view, so the Discord report's "Show who", whose find field is its only control until a "Show N more" stands under the rows, opens on the field with the body a Shift+Tab before it), and which it keeps until focus leaves if a control arrives inside it, as the box of Permissions' changes does once they are read, so a dialog whose every control is a chip's Remove, with nothing safe to open on, opens on its window, and Tab reaches the first Remove.
 A parent whose control went away with what it did asks for the same again, by the shell's exposed `focusInside()`: Permissions' Reset is disabled once nothing is held, so after a reset focus goes to the dialog's first control ([setting who may do what](../../business/flows/ending-and-managing-a-market.md#l3a-set-who-may-do-what)), and Default permissions does the same ([the default permissions](../../business/flows/organizations.md#b8-set-the-default-permissions-for-new-markets)).
 The window draws no ring when it takes focus, as Manage market's does while its market loads: `primitives.css` draws nothing around what only a script focuses ([the design language](../../design-system.md#the-primitive-layer)).

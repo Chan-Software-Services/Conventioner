@@ -67,7 +67,15 @@ The proposal asks only the import's row, since it writes nothing.
 **The plan's own values win**: the file's dates (in the year the organizer confirms) and tiers fill a plan that has none, and its ceiling a plan with none set.
 
 **The file is sent twice and stored never; what the start keeps of it is filtered.**
-Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the organizer's choices for each ledger row are the only thing the request adds, and the browser sends one for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
+Confirm reads it again rather than trusting the browser's copy of the columns, and re-runs the rules on it; the year the organizer confirmed, their choices for each ledger row, the settled plan values and the ceiling are the only things the request adds, and the browser sends a choice for every row, so what TypeSafe settled reaches confirm as the organizer's choice, never by asking again.
+
+**The browser holds a working copy of the proposal** ([`csvProposal.ts`](../../../front-end/src/utils/csvProposal.ts)), which the server, deciding every row, never sees until confirm.
+A grid's consecutive columns are one row, and a column merely named like the grid's stem does not join it.
+The options kept are held per reading, one choice and several, so switching a question's type and back loses no tick.
+Who applied, when, and each essential question can each be only one column, as in the import.
+A row moved to another fate drops the proposal's reason, which would be untrue there.
+A ceiling the plan already has wins over the file's and leaves nothing to check; `null` is no limit.
+A date's weekday counts Monday as 0, as the server does, where JavaScript counts from Sunday.
 
 **An option is ticked by default only when it is neither rare nor names someone** (`_options`, T352).
 Each proposed option carries `rare`, true when fewer than `SHARED_BY` applicants chose it or, for a multi-select, under `OPTION_SHARE` of the answers, and `namesSomeone`, which `_names_someone` decides, the start's own filter for what it keeps, never the rules' `_identifying`; `keep` is true only when neither is.
@@ -79,6 +87,7 @@ A choice with nothing kept to choose from is a question answered in words: the l
 
 **The start keeps what the file said of each question of the organizer's own and each left-out column** (`exampleColumns`, E38/F02/S01), so the Questions tab can fill a question's options, or add a question from a left-out column, after the file is gone ([building the application form](../../business/flows/form-tab.md#f2-custom-questions), [`exampleColumns.ts`](../../../front-end/src/utils/exampleColumns.ts)).
 For each ledger row the organizer confirmed as a question of their own or left out, and that had answers, it keeps the headings, the key its question has or would have, the label and help text, the type written or, for a left-out column, the one the organizer last chose, whether it became a question, and both readings of its answers as choices (`kept_readings`): whole answers for Select, the options inside them for Multi-Select.
+A question finds its column by that key, the link the saved import mapping keeps, so a question added from a left-out column takes the key the mapping already names (`questionFrom`), and the first import restores it.
 A reading keeps only the options the Review step keeps by default, those at least 3 applicants chose (`SHARED_BY`, and for a multi-select at least `OPTION_SHARE` of the answers) that name nobody (`_names_someone`); values only, most chosen first.
 `_names_someone` finds an address, also spelled out ("info AT example DOT com", "info[at]example[dot]com"); a link with or without its scheme ("linktr.ee/makers"); a handle wherever its `@` sits ("IG:@makers", "@ makers"); every phone number the measured filter finds, and one of 7 digits, unless its digits are only clock times, years and dates of a day, a month and a year ("9.30 - 4.30", "2023 - 2024", "15.11.2025"), or a range of numbers around a dash, two of 3 to 5 digits and 9 at most together, the lower first, each end within one of round ("500-1000", "501-1000", "100-1499"); and a street address (ordinal streets and the usual abbreviations), a unit, suite or apartment number, or a post office box.
 A link without its scheme needs a letter after the last dot, two or more of them, so "3.5 inch" and "e.g." are not one; a local phone number is 7 digits with or without one separator, or any longer run of digits, and two groups of digits split by a space alone ("98760 98769") are a phone number.

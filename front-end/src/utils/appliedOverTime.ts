@@ -1,40 +1,18 @@
-/**
- * Applications over time, as the Stats tab's column chart draws them (T201): how many applied in
- * each day, or each week once the span passes six weeks, so quiet days show as gaps and a late rush
- * stands out.
- *
- * The window runs from the day applications opened (`openedAt`, the phase record's first entry into
- * them), or the first response if that came earlier, as a Google Form's can, to today while the
- * market takes them, a market sent back to them included, or else to the day they closed
- * (`closedAt`). A market out of applications whose record holds no close ends at its last response,
- * so a market that predates the record does not run on to today. A response after the close still
- * shows: the window never cuts one off.
- *
- * A day is the reader's calendar day, as every "today" in the app is (`calendarToday`): the server
- * keeps no time zone for a market, so it sends times and the page makes them days. The days are
- * then carried as `YYYY-MM-DD` strings with UTC arithmetic, so no instant can shift them again.
- */
 import { MarketPhase } from '@/assets/types/datatypes';
 import { MONTH_NAMES, WEEKDAY_SHORT, dayParts, isoDay } from '@/utils/calendarMonth';
 import { DAY_MS } from '@/utils/utils';
 import { calendarToday } from '@/utils/marketGuide';
 
-/** What the server sends of when they applied (`back-end/market_stats.py`). */
 export interface IntakeTimes {
-  /** When each that was not added by hand applied, as stored. */
   submittedAt: string[];
-  /** When applications opened and closed, from the phase record; null where it holds none. */
   openedAt: string | null;
   closedAt: string | null;
 }
 
 export interface Bucket {
-  /** Its first and last day, `YYYY-MM-DD`; the same day for a day's bucket. */
   start: string;
   end: string;
-  /** Under the axis: "Oct 3", a week by its Monday. */
   label: string;
-  /** In the table: "Sat, Oct 3, 2026", or "Sep 28 to Oct 4, 2026". */
   name: string;
   count: number;
 }
@@ -42,16 +20,12 @@ export interface Bucket {
 export interface AppliedOverTime {
   unit: 'day' | 'week';
   buckets: Bucket[];
-  /** Every response with a time it could read. */
   total: number;
-  /** The chart in one sentence, for a reader who cannot see it. */
   summary: string;
 }
 
-/** Past this many days a column is a week, so the columns stay readable on a phone. */
 const MOST_DAYS = 42;
 
-/** A time as a day in the reader's calendar, or null when it is not a time. */
 function readersDay(time: string | null | undefined): string | null {
   if (!time) return null;
   const at = new Date(time);
@@ -72,7 +46,6 @@ function addDays(day: string, days: number): string {
   return fromUtc(utc(day) + days * DAY_MS);
 }
 
-/** The Monday of the week a day falls in. */
 function monday(day: string): string {
   const weekday = new Date(utc(day)).getUTCDay();
   return addDays(day, -((weekday + 6) % 7));
@@ -87,7 +60,6 @@ function year(day: string): number {
   return dayParts(day)!.year;
 }
 
-/** Two days as a span, what they share said once: "Sep 7 to 13", "Aug 31 to Sep 6". */
 function span(start: string, end: string, withYear: boolean): string {
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
   if (year(start) !== year(end)) {
@@ -101,17 +73,12 @@ function dayName(day: string): string {
   return `${WEEKDAY_SHORT[new Date(utc(day)).getUTCDay()]}, ${monthDay(day)}, ${year(day)}`;
 }
 
-/**
- * The last day of the window: today while the market takes applications, a market sent back to
- * them included, so the quiet days since show; else the close, else the last response.
- */
 function lastDay(times: IntakeTimes, phase: string, today: string, lastResponse: string): string {
   const end =
     phase === MarketPhase.Applications ? today : (readersDay(times.closedAt) ?? lastResponse);
   return end < lastResponse ? lastResponse : end;
 }
 
-/** The chart's buckets and summary, or null when nobody applied with a time to draw. */
 export function appliedOverTime(
   times: IntakeTimes,
   phase: string,
@@ -152,14 +119,12 @@ export function appliedOverTime(
   return { unit, buckets, total: days.length, summary: summary(buckets, unit, days.length) };
 }
 
-/** "36 applications from Oct 1 to Nov 11, 2026, most on Oct 3: 12". */
 function summary(buckets: Bucket[], unit: 'day' | 'week', total: number): string {
   const counted = `${total} ${total === 1 ? 'application' : 'applications'}`;
   const from = buckets[0].start;
   const to = buckets[buckets.length - 1].end;
   if (from === to) return `${counted} on ${monthDay(from)}, ${year(from)}`;
 
-  // The first of the largest, when two tie.
   const most = buckets.reduce((best, bucket) => (bucket.count > best.count ? bucket : best));
   const when =
     unit === 'day'
