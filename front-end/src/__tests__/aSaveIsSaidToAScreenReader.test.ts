@@ -10,6 +10,7 @@ import FormBuilder from '@/components/application/FormBuilder.vue';
 import EssentialFieldsPanel from '@/components/application/EssentialFieldsPanel.vue';
 import ElementMarketDates from '@/components/elements/ElementMarketDates.vue';
 import type { ApplicationForm, FormField } from '@/assets/types/datatypes';
+import { MARKET_CHANGED_CODE } from '@/utils/api';
 import { MARKET_ID, marketRoute, marketRouter, serveMarket } from './support/marketScreen';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
@@ -30,6 +31,7 @@ const FORM_URL = `/markets/${MARKET_ID}/application-form`;
 const FORM_SAID = '[data-testid="form-builder-save-said"]';
 const PLAN_SAID = '[data-testid="market-setup-plan-said"]';
 const NOT_SAVED = 'The rules are settled.';
+const CHANGED = 'This market changed since you opened it.';
 const PLAN = {
   priority: [],
   marketDates: [{ date: '2026-08-01' }],
@@ -96,6 +98,40 @@ function refused() {
   return Object.assign(new AxiosError('refused'), {
     response: { status: 400, data: { error: NOT_SAVED } },
   });
+}
+
+function metAChangedMarket() {
+  return Object.assign(new AxiosError('changed'), {
+    response: { status: 409, data: { error: CHANGED, code: MARKET_CHANGED_CODE } },
+  });
+}
+
+function heldReadOfTheForm() {
+  const served = api.get.getMockImplementation()!;
+  let answer = () => {};
+  api.get.mockImplementation((url: string, ...rest: unknown[]) =>
+    url === FORM_URL
+      ? new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              data: { application_form: STORED, essential_options: null, formRevision: 6 },
+            });
+        })
+      : served(url, ...rest),
+  );
+  return {
+    answer: async () => {
+      answer();
+      await flushPromises();
+    },
+  };
+}
+
+function eachWordingOf(region: Element) {
+  const said: string[] = [];
+  const observer = new MutationObserver(() => said.push(region.textContent?.trim() ?? ''));
+  observer.observe(region, { childList: true, characterData: true, subtree: true });
+  return { said, stop: () => observer.disconnect() };
 }
 
 function mountTheMarket() {
@@ -218,6 +254,23 @@ describe('a save on the Form tab is said to a screen reader', () => {
 
     expect(wrapper.get('[data-testid="form-builder-save-error"]').text()).toBe(NOT_SAVED);
     expect(liveRegionsSaying(wrapper, NOT_SAVED)).toEqual([region.element]);
+  });
+
+  it('says once that a save met a changed market, through the read of the form that follows', async () => {
+    const put = heldPut();
+    const wrapper = await openTheFormTab('essentials');
+    const region = politeRegion(wrapper, FORM_SAID);
+    wrapper.findComponent(EssentialFieldsPanel).vm.$emit('toggleUnasked', 'a', true);
+    await flushPromises();
+    const read = heldReadOfTheForm();
+    const wordings = eachWordingOf(region.element);
+
+    await put.refuse(metAChangedMarket());
+    await read.answer();
+    wordings.stop();
+
+    expect(wrapper.get('[data-testid="form-builder-save-error"]').text()).toBe(CHANGED);
+    expect(wordings.said.filter((words) => words !== '')).toEqual([CHANGED]);
   });
 });
 
