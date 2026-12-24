@@ -245,6 +245,17 @@ const formSaveStatus = computed<'idle' | 'saving' | 'saved' | 'error'>(() => {
   return status === 'failed' || status === 'refused' ? 'error' : status;
 });
 
+const SAVING = 'Saving…';
+const SAVED = 'Saved';
+
+const formSaveSaid = computed(() => {
+  if (!formEditable.value) return '';
+  if (formSaveStatus.value === 'saving') return SAVING;
+  if (formSaveStatus.value === 'saved') return SAVED;
+  if (formSaveStatus.value === 'error') return formErrorMessage.value ?? '';
+  return '';
+});
+
 const canSaveForm = computed(
   () =>
     formEditable.value &&
@@ -687,14 +698,14 @@ watch(formLocked, (locked, wasLocked) => {
               @click="saveApplicationForm()"
               data-testid="form-builder-save-button"
             >
-              {{ formSaveStatus === 'saving' ? 'Saving…' : 'Save form' }}
+              {{ formSaveStatus === 'saving' ? SAVING : 'Save form' }}
             </button>
             <span
               v-if="formSaveStatus === 'saved'"
               class="save-status success"
               data-testid="form-builder-save-success"
             >
-              Saved
+              {{ SAVED }}
             </span>
             <span
               v-else-if="formSaveStatus === 'error'"
@@ -710,7 +721,7 @@ watch(formLocked, (locked, wasLocked) => {
               class="save-status hint"
               data-testid="form-builder-saving"
             >
-              Saving…
+              {{ SAVING }}
             </span>
             <span
               v-else-if="savesHere && formValidationError"
@@ -750,6 +761,9 @@ watch(formLocked, (locked, wasLocked) => {
         Next: {{ nextStep.label }}
       </button>
     </div>
+    <p class="visually-hidden" aria-live="polite" data-testid="form-builder-save-said">
+      {{ formSaveSaid }}
+    </p>
   </div>
 </template>
 

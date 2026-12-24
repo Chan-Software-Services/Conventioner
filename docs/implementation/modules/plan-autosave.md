@@ -114,6 +114,7 @@ Production calls `https://api.conventioner.io` from `https://conventioner.io`, s
 
 **The status line** is [`PlanSaveStatus.vue`](../../../front-end/src/components/market/PlanSaveStatus.vue), at the foot of the plan tab: "Saving…", "Plan saved", the failed line with Retry, or the refused line.
 There it is inset `--space-6` from the card's right and bottom edges (`.plan-actions`), the inset the plan's cards keep ([the design language](../../design-system.md#layout)): with no inset, "Plan saved" touched both edges of the card's bottom-right corner (E26 re-walk).
+A screen reader is told "Saving…" and "Plan saved" by a polite live region the status line always draws, unseen, whose words change with the status; the failed and refused lines are alerts, so the region says nothing for them and each is said once (`aSaveIsSaidToAScreenReader.test.ts`).
 On Settings, where the assignment rules ride in the plan, the failed and refused lines show too, through `MarketAssignmentTab`'s `planStatus` slot, above the allocation's own error, and in a row of their own when there is no allocation to offer.
 
 **The working copy** is `setupObject` and `planIntakeMode`, taken from the market when it arrives and again whenever a re-read lands while nothing is `unsaved`, or while the person may no longer change the plan (`adoptPlan`).
