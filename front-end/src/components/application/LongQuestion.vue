@@ -41,6 +41,7 @@ const props = defineProps<{
   invalid?: boolean;
   describedBy?: string;
   previewing?: boolean;
+  compact?: boolean;
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | string[]] }>();
@@ -68,6 +69,7 @@ const common = computed(() => ({
   testid: props.testid,
   fieldId: props.fieldId,
   disabled: props.disabled,
+  compact: props.compact,
   invalid: props.invalid,
   describedBy: props.describedBy,
   hideLabel: true,
