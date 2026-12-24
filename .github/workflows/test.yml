@@ -3,8 +3,6 @@ name: Test
 on:
   push:
     branches: [main, dev]
-  pull_request:
-    branches: [main, dev]
   # A merge queue's trial commit (`gh-readonly-queue/dev/...`): a queued pull request merges only
   # once every required check this workflow makes has passed on it too. Only `dev` can have a
   # queue: `main` moves only through Promote.

@@ -1,0 +1,63 @@
+name: Screenshot experiment
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: screenshots on runner ${{ matrix.runner }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2]
+    env:
+      DISABLE_CAPTCHA: "true"
+      DISABLE_EMAIL: "true"
+      DISCORD_FAKE: "true"
+      CLIENT_DOCUMENT_FAKE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/front-end-deps
+      - uses: ./.github/actions/e2e-stack
+      - name: The machine
+        run: |
+          mkdir -p front-end/test-results/measurements
+          { lscpu; uname -a; docker version; } | tee front-end/test-results/measurements/machine.txt
+      - name: Pull the pinned image
+        run: scripts/screenshots.sh pull
+      - name: One pass in the container, as a pull request would run it
+        env:
+          SCREENSHOT_RUN: container-once
+        run: scripts/screenshots.sh
+      - name: Ten repeats in the container
+        if: always()
+        env:
+          SCREENSHOT_RUN: container-repeats
+        run: scripts/screenshots.sh --repeat-each=10
+      - name: The runner's own Chromium against the same baselines
+        if: always()
+        continue-on-error: true
+        working-directory: front-end
+        env:
+          SCREENSHOT_RUN: runner-chromium
+        run: npx playwright test --config playwright.screenshots.config.ts --repeat-each=3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots-runner-${{ matrix.runner }}
+          path: |
+            front-end/test-results/
+            front-end/playwright-report/
+          retention-days: 30
