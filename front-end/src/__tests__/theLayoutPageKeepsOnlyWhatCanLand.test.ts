@@ -480,6 +480,36 @@ describe("a save still out when the page takes the server's layout", () => {
       expect(editor.pending()).toBe(false);
     });
 
+    it('answers that it did not land when it was never sent, a change made since landing', async () => {
+      const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+      const onRefused = vi.fn();
+      const { editor, outcomes } = anEditorWithItsSavesHeld();
+      const read = { ...STORED, tables: [...STORED.tables] };
+      const served = { ...STORED, revision: 9, tables: [...STORED.tables] };
+      editor.adopt(read);
+      editor.moveTables(['g-2'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+      editor.moveTables(['g-1'], 1000, 0);
+      const written = editor.write(
+        { ...editor.layout.value!, imageGridfsId: 'img-2' },
+        { rollBack: true, onRefused },
+      );
+      outcomes[0].fail(offline());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+
+      editor.reload(served);
+      editor.moveTables(['g-1'], 500, 0);
+      outcomes[1].land();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(3);
+      outcomes[2].land();
+
+      expect(await written).toBe(false);
+      expect(onRefused.mock.calls).toEqual([['Could not save the layout. Retry in a moment.']]);
+      expect(editor.layout.value!.imageGridfsId).toBe('img-1');
+    });
+
     it('answers that it landed once it has, and leaves the layout taken alone', async () => {
       const { editor, outcomes, onRefused, served, written } = writeThenDrop();
       await vi.advanceTimersByTimeAsync(0);

@@ -302,11 +302,14 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   let sendsStarted = 0;
   const writesAwaitingTheirSend = new Set<{
     send: number;
+    copy: number;
     landed: boolean;
     refusal: string | null;
   }>();
-  const writesSentAs = (send: number) =>
-    [...writesAwaitingTheirSend].filter((written) => written.send === send);
+  const writesSentAs = (send: number, copy: number) =>
+    [...writesAwaitingTheirSend].filter(
+      (written) => written.send === send && written.copy === copy,
+    );
 
   // ── The saves ──────────────────────────────────────────────────────────────
 
@@ -328,12 +331,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
         answer = await options.save(sent, revision);
       } catch (err) {
         const refusal = getApiErrorMessage(err, SAVE_FAILED);
-        for (const written of writesSentAs(sendNumber)) written.refusal = refusal;
+        for (const written of writesSentAs(sendNumber, copySent)) written.refusal = refusal;
         throw err;
       } finally {
         writeOut = false;
       }
-      for (const written of writesSentAs(sendNumber)) written.landed = true;
+      for (const written of writesSentAs(sendNumber, copySent)) written.landed = true;
       const now = layout.value;
       if (now && copySent === copiesTaken) {
         revision = answer.floorplan.revision;
@@ -429,7 +432,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
     layout.value = { ...next, ...(before ? stepOf(before) : {}) };
     touch();
     const copyWritten = copiesTaken;
-    const ownSend = { send: sendsStarted + 1, landed: false, refusal: null as string | null };
+    const ownSend = {
+      send: sendsStarted + 1,
+      copy: copyWritten,
+      landed: false,
+      refusal: null as string | null,
+    };
     writesAwaitingTheirSend.add(ownSend);
     const refused = await autosave.flush();
     writesAwaitingTheirSend.delete(ownSend);
