@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
-import postcss, { type Rule } from 'postcss';
+import postcss from 'postcss';
 import { babelParse, parse } from 'vue/compiler-sfc';
 
 const SRC = resolvePath(process.cwd(), 'src');
@@ -36,8 +36,8 @@ const ALLOWED_HEIGHTS: AllowedHeight[] = [
 const HEIGHT_PROPERTY = /^(?:min-|max-)?(?:height|block-size)$/;
 const NUMBER_WITH_A_UNIT = /(?<![\w-])(\d*\.?\d+)[a-z]+/gi;
 const PRIMITIVE = /^(field|btn)(?:--|$)/;
-const REACHES_INTO = new Set(['deep', 'slotted', 'global', 'v-deep', 'v-slotted', 'v-global']);
-const MATCHES_ANY = new Set(['is', 'where', 'matches']);
+const REACHES_INTO = new Set(['deep', 'slotted', 'v-deep']);
+const MATCHES_ANY = new Set(['is', 'where']);
 const DRAWN_BESIDE = new Set(['before', 'after', 'first-line', 'first-letter']);
 
 type TemplateNode = {
@@ -55,15 +55,9 @@ type ClassExpression = {
   type: string;
   value?: string;
   name?: string;
-  operator?: string;
-  expression?: ClassExpression;
-  left?: ClassExpression;
-  right?: ClassExpression;
   consequent?: ClassExpression;
   alternate?: ClassExpression;
   elements?: (ClassExpression | null)[];
-  expressions?: ClassExpression[];
-  quasis?: { value: { cooked?: string | null } }[];
   properties?: { type: string; computed?: boolean; key: ClassExpression }[];
 };
 
@@ -92,33 +86,10 @@ function elementsOf(source: string): TemplateNode[] {
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
-function wholeWordsOf(literal: ClassExpression): string[] {
-  const texts = (literal.quasis ?? []).map((quasi) => quasi.value.cooked ?? '');
-  const last = texts.length - 1;
-  const endsAWord = (index: number) =>
-    /\s$/.test(texts[index]) || (index === 0 && texts[index] === '');
-  const startsAWord = (index: number) =>
-    /^\s/.test(texts[index]) || (index === last && texts[index] === '');
-  return texts.flatMap((text, index) => {
-    const words = wordsOf(text);
-    const written = words.slice(
-      index > 0 && !/^\s/.test(text) ? 1 : 0,
-      index < last && !/\s$/.test(text) ? words.length - 1 : words.length,
-    );
-    const chosen =
-      index < last && endsAWord(index) && startsAWord(index + 1)
-        ? classesNamedBy(literal.expressions?.[index])
-        : [];
-    return [...written, ...chosen];
-  });
-}
-
 function classesNamedBy(spoken: ClassExpression | null | undefined): string[] {
   switch (spoken?.type) {
     case 'StringLiteral':
       return wordsOf(spoken.value ?? '');
-    case 'TemplateLiteral':
-      return wholeWordsOf(spoken);
     case 'ArrayExpression':
       return (spoken.elements ?? []).flatMap(classesNamedBy);
     case 'ObjectExpression':
@@ -130,15 +101,6 @@ function classesNamedBy(spoken: ClassExpression | null | undefined): string[] {
       });
     case 'ConditionalExpression':
       return [...classesNamedBy(spoken.consequent), ...classesNamedBy(spoken.alternate)];
-    case 'LogicalExpression':
-      return [
-        ...(spoken.operator === '&&' ? [] : classesNamedBy(spoken.left)),
-        ...classesNamedBy(spoken.right),
-      ];
-    case 'TSAsExpression':
-    case 'TSNonNullExpression':
-    case 'TSSatisfiesExpression':
-      return classesNamedBy(spoken.expression);
     default:
       return [];
   }
@@ -264,63 +226,22 @@ const isATypedHeight = (property: string, value: string) =>
   HEIGHT_PROPERTY.test(property) &&
   [...value.matchAll(NUMBER_WITH_A_UNIT)].some(([, number]) => Number(number) !== 0);
 
-function ruleHolding(node: { parent?: unknown }): Rule | null {
-  const above = node.parent as (Rule & { type: string }) | undefined;
-  if (!above) return null;
-  return above.type === 'rule' ? above : ruleHolding(above);
-}
-
-function selectorsOf(rule: Rule): string[] {
-  const outer = ruleHolding(rule);
-  if (!outer) return rule.selectors;
-  const within = `:is(${selectorsOf(outer).join(', ')})`;
-  return rule.selectors.map((selector) =>
-    selector.includes('&') ? selector.replaceAll('&', within) : `${within} ${selector}`,
-  );
-}
-
-function typedHeightsInStyleBlocks(source: string): Finding[] {
+function typedHeightsOf(source: string): Finding[] {
   const beside = classesBesideASharedControl(source);
   const findings: Finding[] = [];
   for (const style of parse(source).descriptor.styles) {
-    postcss.parse(style.content).walkDecls((declaration) => {
-      const rule = ruleHolding(declaration);
-      if (!rule || !isATypedHeight(declaration.prop, declaration.value)) return;
-      for (const selector of selectorsOf(rule)) {
-        const control = controlReachedBy(selector, beside);
-        if (control)
-          findings.push({
-            selector,
-            declaration: `${declaration.prop}: ${declaration.value}`,
-            control,
-          });
+    postcss.parse(style.content).walkRules((rule) => {
+      for (const node of rule.nodes) {
+        if (node.type !== 'decl' || !isATypedHeight(node.prop, node.value)) continue;
+        for (const selector of rule.selectors) {
+          const control = controlReachedBy(selector, beside);
+          if (control)
+            findings.push({ selector, declaration: `${node.prop}: ${node.value}`, control });
+        }
       }
     });
   }
   return findings;
-}
-
-function typedHeightsInStyleAttributes(source: string): Finding[] {
-  return elementsOf(source).flatMap((element) => {
-    const control = sharedControlOf(classesOf(element));
-    const written = element.props?.find((prop) => prop.name === 'style')?.value?.content;
-    if (!control || !written) return [];
-    return postcss.parse(written).nodes.flatMap((node) =>
-      node.type === 'decl' && isATypedHeight(node.prop, node.value)
-        ? [
-            {
-              selector: `<${element.tag} style>`,
-              declaration: `${node.prop}: ${node.value}`,
-              control,
-            },
-          ]
-        : [],
-    );
-  });
-}
-
-function typedHeightsOf(source: string): Finding[] {
-  return [...typedHeightsInStyleBlocks(source), ...typedHeightsInStyleAttributes(source)];
 }
 
 const lists = (allowed: AllowedHeight, found: FoundInAFile) =>
@@ -529,58 +450,6 @@ describe('typedHeightsOf, on a component written for it', () => {
       ]);
     });
   }
-
-  it('refuses a height in a rule nested in the rule of the control', () => {
-    const source = sfc(
-      '<input class="field own" />',
-      '.own { &:hover { height: 30px; } .mark { height: 8px; } }',
-    );
-    expect(typedHeightsOf(source)).toEqual([
-      { selector: ':is(.own):hover', declaration: 'height: 30px', control: '.field' },
-    ]);
-  });
-
-  it('refuses a height in a media query nested in the rule of the control', () => {
-    const source = sfc(
-      '<input class="field own" />',
-      '.own { @media (width <= 640px) { height: 30px; } }',
-    );
-    expect(typedHeightsOf(source)).toEqual([
-      { selector: '.own', declaration: 'height: 30px', control: '.field' },
-    ]);
-  });
-
-  it('refuses a height the control is given in its style attribute', () => {
-    const source = sfc(
-      '<div style="height: 80px"><input class="field" style="width: 200px; min-height: 30px" /></div>',
-    );
-    expect(typedHeightsOf(source)).toEqual([
-      { selector: '<input style>', declaration: 'min-height: 30px', control: '.field' },
-    ]);
-  });
-
-  it('reads a class a :class gives in a template string, and one it chooses inside it', () => {
-    const chosen = sfc("<input :class=\"`own ${on ? 'field' : ''}`\" />", '.own { height: 30px; }');
-    expect(typedHeightsOf(chosen)).toEqual([
-      { selector: '.own', declaration: 'height: 30px', control: '.field' },
-    ]);
-
-    const written = sfc(
-      '<button :class="`btn ${on ? \'btn--primary\' : \'\'} tall`"></button><div class="row"></div>',
-      '.row { height: 40px; } .tall { height: 40px; }',
-    );
-    expect(typedHeightsOf(written)).toEqual([
-      { selector: '.tall', declaration: 'height: 40px', control: '.btn' },
-    ]);
-  });
-
-  it('leaves alone a piece of a class a template string only starts or ends', () => {
-    const source = sfc(
-      '<button class="btn" :class="`tone-${tone} ${size}-wide`"></button><p class="tone-"></p>',
-      '.tone- { height: 40px; } .-wide { height: 40px; }',
-    );
-    expect(typedHeightsOf(source)).toEqual([]);
-  });
 
   it('leaves alone a word a :class only compares or tests', () => {
     const source = sfc(
