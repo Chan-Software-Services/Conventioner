@@ -4,7 +4,7 @@ import sys
 import time
 
 import pytest
-from shapely.geometry import box
+from shapely.geometry import Polygon, box
 
 import services.placement_service as Placement
 from client_errors import BadRequestError
@@ -137,6 +137,35 @@ def test_without_walls_or_a_size_there_is_no_room_to_guess():
         Placement._build_room_polygon([], None)
 
 
+def _chain(corners):
+    return [Placement.WallSegment(start=start, end=end, thickness_mm=200)
+            for start, end in zip(corners, corners[1:])]
+
+
+def test_walls_drawn_open_give_the_convex_hull_of_their_ends():
+    open_walls = _chain([(0, 0), (10000, 0), (2000, 2000), (0, 5000)])
+
+    assert Placement._build_room_polygon(open_walls, None).equals(
+        Polygon([(0, 0), (10000, 0), (0, 5000)]),
+    )
+
+
+U_SHAPED_HALL = [(0, 0), (30000, 0), (30000, 20000), (20000, 20000),
+                 (20000, 10000), (10000, 10000), (10000, 20000), (0, 20000)]
+
+
+@pytest.mark.parametrize("first_corner", range(len(U_SHAPED_HALL)))
+@pytest.mark.parametrize("turn", ["as listed", "the other way round"])
+def test_a_closed_room_keeps_its_own_outline_whichever_wall_is_listed_first(first_corner, turn):
+    corners = U_SHAPED_HALL[first_corner:] + U_SHAPED_HALL[:first_corner]
+    if turn == "the other way round":
+        corners = corners[::-1]
+
+    room = Placement._build_room_polygon(_chain(corners + corners[:1]), None)
+
+    assert room.equals(Polygon(U_SHAPED_HALL))
+
+
 def test_the_solver_stops_at_its_own_time_limit(monkeypatch):
     monkeypatch.setattr(Placement, "SOLVER_TIME_LIMIT_S", 1.0)
     started = time.monotonic()
@@ -253,12 +282,10 @@ class TestFillingABox:
         result = fill(500, area_mm=[0, 0, 20000, 6000], existing_mm=[standing])
 
         assert result.placed
-        from shapely.geometry import Polygon
         for table in result.placed:
             assert box(*_footprint(table)).distance(Polygon(standing)) >= 1200 - 0.01
 
     def test_a_zone_whose_sides_cross_still_keeps_its_floor_clear(self, either_install):
-        from shapely.geometry import Polygon
         from shapely.validation import make_valid
         bow_tie = [[6000, 0], [10000, 6000], [10000, 0], [6000, 6000]]
 
@@ -354,7 +381,6 @@ class TestFillingADrawnShape:
     L_SHAPE = [[0, 0], [12000, 0], [12000, 4000], [4000, 4000], [4000, 12000], [0, 12000]]
 
     def test_an_l_is_filled_only_inside_the_l(self, either_install):
-        from shapely.geometry import Polygon
         shape = Polygon(self.L_SHAPE)
 
         result = fill(500, area_polygon_mm=self.L_SHAPE)
@@ -364,7 +390,6 @@ class TestFillingADrawnShape:
             assert shape.buffer(0.01).contains(box(*_footprint(table)))
 
     def test_a_shape_with_a_sloping_wall_holds_only_whole_tables_inside_it(self, either_install):
-        from shapely.geometry import Polygon
         triangle = [[0, 0], [16000, 0], [0, 8000]]
 
         result = fill(500, area_polygon_mm=triangle)

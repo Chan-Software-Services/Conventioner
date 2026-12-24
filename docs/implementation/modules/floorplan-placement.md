@@ -491,7 +491,7 @@ Its table types and aisles read in words in that history, each type its name and
 With no walls drawn, the room is the uploaded image's extent at the calibrated scale, `room_mm` from its top-left corner, which is where the editor draws a table at `(x_mm, y_mm)`.
 It was a fixed 10 m square centred on the origin whatever was uploaded, so a 55 m hall had a 49 m² zone and every table landed off the image.
 The endpoint answers 400 with neither walls nor `room_mm`: there is no default room.
-Walls in which `_order_wall_vertices` finds no closed chain give the convex hull of their ends; it can read an open chain as closed, joining its last end to its first.
+Walls in which `_order_wall_vertices` finds no closed chain give the convex hull of their ends; a chain is closed only when a wall joins its last end to its first, so walls drawn open never outline a room, and a closed room keeps its own outline whichever wall is listed first.
 Walls that enclose nothing fall back to the image's extent when it is known, and otherwise answer 400 "The walls drawn do not enclose a room.".
 
 **The solver is bounded by its own `time_limit`** (`SOLVER_TIME_LIMIT_S`, 10 seconds): it is an anytime solver, returning the best packing found by then.

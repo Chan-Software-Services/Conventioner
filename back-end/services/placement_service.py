@@ -45,11 +45,12 @@ def _order_wall_vertices(
         return None
 
     edges: List[Tuple[Tuple[float, float], Tuple[float, float]]] = []
-    all_verts: List[Tuple[float, float]] = []
+    ends: List[Tuple[float, float]] = []
     for w in walls:
         edges.append((w.start, w.end))
-        all_verts.append(w.start)
-        all_verts.append(w.end)
+        ends.append(w.start)
+        ends.append(w.end)
+    all_verts = _dedupe_vertices(ends, tol)
 
     adj: Dict[int, List[int]] = {}
     for i, vi in enumerate(all_verts):
@@ -109,14 +110,12 @@ def _build_room_polygon(
 
     ordered = _order_wall_vertices(walls)
     if ordered and len(ordered) >= 3:
-        deduped = _dedupe_vertices(ordered)
-        if len(deduped) >= 3:
-            try:
-                poly = Polygon(deduped)
-                if poly.is_valid and not poly.is_empty and poly.area > 0:
-                    return poly
-            except Exception:
-                pass
+        try:
+            poly = Polygon(ordered)
+            if poly.is_valid and not poly.is_empty and poly.area > 0:
+                return poly
+        except Exception:
+            pass
 
     from shapely.geometry import MultiPoint
     hull = MultiPoint(all_points).convex_hull
