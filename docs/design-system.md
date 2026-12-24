@@ -1001,7 +1001,7 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    A typed height neither grows to 44px on a phone nor follows the token when it moves: the question editor's fields were 28px and the form preview's fields for the organizer's own questions 32px at every width, on a screen the layout sweep walks at no phone size.
    A text area is left alone, as `.field--textarea` has a minimum and no control height.
    A height that is right as it is goes in the test's list, `ALLOWED_HEIGHTS`, with its file, selector, declaration and reason, and an entry that matches nothing fails too; it holds one, the sign-in code's 48px.
-   It does not see, and review reads:
+   It does not see shapes such as these, which review reads:
    - a value with no number and unit of its own: a product of a token (`calc(var(--control-height) * 1.5)`), another token (`var(--space-8)`), or a custom property that holds the height, one of the two control tokens set again on the control's own rule included;
    - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
    - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
