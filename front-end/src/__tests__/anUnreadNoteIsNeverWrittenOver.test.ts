@@ -1,0 +1,375 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, ref } from 'vue';
+import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+
+import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
+import ApplicationsAll from '@/components/application/ApplicationsAll.vue';
+import VendorNotes from '@/components/VendorNotes.vue';
+import { ApplicationStatus, type Application, type Market } from '@/assets/types/datatypes';
+import { SERVER_FAULT_MESSAGE } from '@/utils/api';
+import { MarketAction } from '@/utils/marketActions';
+import { useVendorNotes } from '@/utils/vendorNotes';
+import { answersRefusing } from './support/servedAnswers';
+import { servedReview } from './support/servedReview';
+
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+const route = vi.hoisted(() => ({ query: {} as Record<string, string> }));
+
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>();
+  return {
+    ...actual,
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    useRoute: () => route,
+  };
+});
+vi.mock('@/utils/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/api')>();
+  return { ...actual, api };
+});
+
+const VENDOR = 'nadia@ember.test';
+const KEPT = 'Met at the spring fair';
+const TYPED = 'Call back about power';
+const NOTES_READ = '/markets/m1/vendor-notes';
+const NOTE_WRITE = `/markets/m1/vendor-notes/${encodeURIComponent(VENDOR)}`;
+const REVIEW_WRITE = '/markets/m1/applications/nadia/review';
+const UNREAD_SENTENCE = SERVER_FAULT_MESSAGE;
+
+const NADIA = {
+  id: 'nadia',
+  marketId: 'm1',
+  applicantEmail: VENDOR,
+  status: ApplicationStatus.Open,
+  ...servedReview('open'),
+  formData: { business_name: 'Ember Ceramics' },
+  submittedAt: '2026-09-15T14:20:18+00:00',
+  updatedAt: '2026-09-15T14:20:18+00:00',
+  verdictAt: null,
+} as unknown as Application;
+
+const marketRefusing = (...refused: MarketAction[]) =>
+  ({
+    id: 'm1',
+    phase: 'applications',
+    roles: {},
+    applicationForm: { fields: [] },
+    reviewHighlights: [],
+    peopleOnMarket: ['alex@market.test'],
+    actionRefusals: answersRefusing(...refused),
+  }) as unknown as Market;
+
+const NOTE_WRITER = marketRefusing();
+const NO_NOTE_WRITER = marketRefusing(MarketAction.WriteVendorNotes);
+
+const servedNotes = () =>
+  Promise.resolve({
+    data: {
+      notes: {
+        [VENDOR]: {
+          request: '',
+          note: KEPT,
+          noteEditedBy: 'alex@market.test',
+          noteEditedAt: '2026-09-16T10:00:00+00:00',
+          fromSheet: null,
+          requestHandledAt: null,
+          requestHandledBy: null,
+        },
+      },
+    },
+  });
+const failedRead = () =>
+  Promise.reject({ isAxiosError: true, response: { status: 500, data: {} } });
+const readStillOut = () => new Promise<never>(() => {});
+
+let notesRead: () => Promise<unknown> = servedNotes;
+
+const page = () => new DOMWrapper(document.body);
+const byId = (id: string) => page().find(`[data-testid="${id}"]`);
+const noteWrites = () => api.put.mock.calls.filter(([url]) => String(url).includes('vendor-notes'));
+const followUpWrites = () =>
+  api.put.mock.calls.filter(
+    ([url, body]) => url === REVIEW_WRITE && body?.status === ApplicationStatus.NeedsFollowUp,
+  );
+
+let mounted: VueWrapper | null = null;
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  localStorage.setItem('user', JSON.stringify('alex@market.test'));
+  route.query = {};
+  notesRead = servedNotes;
+  for (const call of Object.values(api)) call.mockReset().mockResolvedValue({ data: {} });
+  api.get.mockImplementation((url: string) => {
+    if (url === NOTES_READ) return notesRead();
+    if (url === '/markets/m1/applications')
+      return Promise.resolve({ data: { applications: [{ ...NADIA }] } });
+    return Promise.resolve({ data: {} });
+  });
+  api.post.mockImplementation((url: string) =>
+    Promise.resolve({ data: url.endsWith('/review/next') ? { application: { ...NADIA } } : {} }),
+  );
+  api.put.mockImplementation((url: string, body: { status?: string }) =>
+    Promise.resolve({
+      data:
+        url === REVIEW_WRITE
+          ? { application: { ...NADIA, status: body.status, ...servedReview('follow_up') } }
+          : {},
+    }),
+  );
+});
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = null;
+  localStorage.removeItem('user');
+});
+
+async function oneByOne(market: Market) {
+  mounted = mount(ApplicationMonitor, {
+    props: { market, visible: true },
+    attachTo: document.body,
+  });
+  await flushPromises();
+}
+
+async function allView(market: Market) {
+  route.query = { vendor: VENDOR };
+  mounted = mount(ApplicationsAll, {
+    props: { market },
+    attachTo: document.body,
+    global: { stubs: { ExportVendorsDialog: true, ListFreshness: true } },
+  });
+  await flushPromises();
+}
+
+const VIEWS = [
+  {
+    view: 'One by one',
+    show: oneByOne,
+    followUpButton: 'app-monitor-follow-up-button',
+    notesBlock: 'app-monitor-notes',
+  },
+  {
+    view: 'the All view',
+    show: allView,
+    followUpButton: 'applications-all-follow-up',
+    notesBlock: 'vendors-detail-notes',
+  },
+];
+
+async function askForAFollowUp(followUpButton: string) {
+  await byId(followUpButton).trigger('click');
+  await flushPromises();
+}
+
+async function markIt() {
+  await page().get('[data-testid="follow-up-window"] form').trigger('submit');
+  await flushPromises();
+}
+
+const noteBox = () => byId('follow-up-note');
+const noteBoxValue = () => (noteBox().element as HTMLTextAreaElement).value;
+
+describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }) => {
+  it('offers no note box while the notes could not be read, and marks without writing one', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    expect(noteBox().exists()).toBe(false);
+    expect(byId('follow-up-notes-read-failed').text()).toContain(UNREAD_SENTENCE);
+
+    await markIt();
+
+    expect(followUpWrites()).toHaveLength(1);
+    expect(noteWrites()).toEqual([]);
+  });
+
+  it('offers no note box while the read is still out, and marks without writing one', async () => {
+    notesRead = readStillOut;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    expect(noteBox().exists()).toBe(false);
+    expect(byId('follow-up-notes-loading').text()).toBe('Loading…');
+
+    await markIt();
+
+    expect(followUpWrites()).toHaveLength(1);
+    expect(noteWrites()).toEqual([]);
+  });
+
+  it('opens the box on the note once "Try again" reads it, and saves what is typed', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    notesRead = servedNotes;
+    (byId('follow-up-notes-retry').element as HTMLElement).focus();
+    await byId('follow-up-notes-retry').trigger('click');
+    await flushPromises();
+
+    expect(byId('follow-up-notes-read-failed').exists()).toBe(false);
+    expect(noteBoxValue()).toBe(KEPT);
+    expect(document.activeElement).toBe(noteBox().element);
+
+    await noteBox().setValue(TYPED);
+    await markIt();
+
+    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED }]]);
+    expect(followUpWrites()).toHaveLength(1);
+  });
+
+  it('keeps focus in the dialog while "Try again" reads', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    notesRead = readStillOut;
+    (byId('follow-up-notes-retry').element as HTMLElement).focus();
+    await byId('follow-up-notes-retry').trigger('click');
+    await flushPromises();
+
+    expect(byId('follow-up-notes-loading').exists()).toBe(true);
+    expect(byId('follow-up-window').element.contains(document.activeElement)).toBe(true);
+  });
+
+  it('fills the box with the note when the read lands with the dialog open', async () => {
+    let land!: (answer: unknown) => void;
+    notesRead = () => new Promise((resolve) => (land = resolve));
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+    expect(noteBox().exists()).toBe(false);
+
+    land(await servedNotes());
+    await flushPromises();
+
+    expect(noteBoxValue()).toBe(KEPT);
+  });
+
+  it('keeps the note and the box when a later read fails after a good one', async () => {
+    await show(NOTE_WRITER);
+    notesRead = failedRead;
+    await askForAFollowUp(followUpButton);
+    await markIt();
+    await flushPromises();
+    api.put.mockClear();
+
+    await askForAFollowUp(followUpButton);
+
+    expect(byId('follow-up-notes-read-failed').exists()).toBe(false);
+    expect(noteBoxValue()).toBe(KEPT);
+  });
+
+  it('shows nothing of the notes to someone who may not write one', async () => {
+    notesRead = failedRead;
+    await show(NO_NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    expect(byId('follow-up-window').exists()).toBe(true);
+    expect(noteBox().exists()).toBe(false);
+    expect(byId('follow-up-notes-read-failed').exists()).toBe(false);
+    expect(byId('follow-up-notes-loading').exists()).toBe(false);
+  });
+});
+
+describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
+  it('offer no box to write in while the notes could not be read', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+
+    expect(byId(`${notesBlock}-note-input`).exists()).toBe(false);
+    expect(byId(`${notesBlock}-note-save`).exists()).toBe(false);
+    expect(byId(`${notesBlock}-note-read-failed`).text()).toContain(UNREAD_SENTENCE);
+  });
+
+  it('offer no box to write in while the read is still out', async () => {
+    notesRead = readStillOut;
+    await show(NOTE_WRITER);
+
+    expect(byId(`${notesBlock}-note-input`).exists()).toBe(false);
+    expect(byId(`${notesBlock}-note-save`).exists()).toBe(false);
+    expect(byId(`${notesBlock}-note-loading`).text()).toBe('Loading…');
+  });
+
+  it('open the box on the note once "Try again" reads it', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+
+    notesRead = servedNotes;
+    (byId(`${notesBlock}-note-retry`).element as HTMLElement).focus();
+    await byId(`${notesBlock}-note-retry`).trigger('click');
+    await flushPromises();
+
+    const box = byId(`${notesBlock}-note-input`).element as HTMLTextAreaElement;
+    expect(byId(`${notesBlock}-note-read-failed`).exists()).toBe(false);
+    expect(box.value).toBe(KEPT);
+    expect(document.activeElement).toBe(box);
+  });
+});
+
+describe("a row's notes, shown only once there is one", () => {
+  it('stay away while the notes are unread, as with no note', () => {
+    mounted = mount(VendorNotes, {
+      props: {
+        marketId: 'm1',
+        email: VENDOR,
+        entry: undefined,
+        canWrite: true,
+        onlyWhenNoted: true,
+        unread: { why: 'failed', message: UNREAD_SENTENCE },
+        testid: 'attendance-notes',
+      },
+    });
+
+    expect(mounted.find('[data-testid="attendance-notes"]').exists()).toBe(false);
+  });
+});
+
+describe('the notes of a market, as a screen holds them', () => {
+  function notesOf() {
+    let held!: ReturnType<typeof useVendorNotes>;
+    mounted = mount(
+      defineComponent({
+        setup() {
+          held = useVendorNotes(ref('m1'));
+          return () => null;
+        },
+      }),
+    );
+    return held;
+  }
+
+  it('say the read is still out until it answers', async () => {
+    notesRead = readStillOut;
+    const notes = notesOf();
+    await flushPromises();
+
+    expect(notes.unread.value).toEqual({ why: 'waiting' });
+  });
+
+  it('say why they are unread when the first read fails, and are read after a good one', async () => {
+    notesRead = failedRead;
+    const notes = notesOf();
+    await flushPromises();
+    expect(notes.unread.value).toEqual({ why: 'failed', message: UNREAD_SENTENCE });
+
+    notesRead = servedNotes;
+    await notes.load();
+    expect(notes.unread.value).toBeNull();
+    expect(notes.entryFor(VENDOR)?.note).toBe(KEPT);
+  });
+
+  it('stay read, with the notes last read, when a later read fails', async () => {
+    const notes = notesOf();
+    await flushPromises();
+
+    notesRead = failedRead;
+    await notes.load();
+
+    expect(notes.unread.value).toBeNull();
+    expect(notes.entryFor(VENDOR)?.note).toBe(KEPT);
+  });
+});

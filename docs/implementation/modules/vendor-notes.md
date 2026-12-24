@@ -49,9 +49,13 @@ Applicant endpoints return the application, and a field on it would leak by bein
 **The import's line never touches the note.**
 `csv_import.py` maps an organizer's own column to the `sheet_note` target, "From your sheet (your own notes)", and after the rows are written calls `replace_sheet_notes` with each imported vendor's latest line ([the CSV import](csv-import.md)).
 
-**A page that cannot read the notes still does its job.**
+**A page that cannot read the notes still does its job, and offers no box to write one.**
 Notes are beside a page's work, never its subject, so a failed first read shows the page without them, and a failed re-read keeps the notes last read.
-Neither says anything of the failure: `useVendorNotes` hands a page no error to show.
+`useVendorNotes` says whether the notes have been read: its `unread` is `null` once a read has landed, and until then says the read is still out (`waiting`) or failed, with the failure's sentence.
+A box opened before then would open empty and be saved over a note nobody was shown, so to someone who may write notes `VendorNotes.vue` and [`FollowUpDialog.vue`](../../../front-end/src/components/application/FollowUpDialog.vue) put "Loading…" in the box's place, or the sentence with "Try again" ([`ReadFailed.vue`](../../../front-end/src/components/ReadFailed.vue)), which reads the notes again and moves focus to the box once it stands.
+A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
+A failed re-read says nothing: the box stays, on the note last read.
+`front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
 
 `back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
 

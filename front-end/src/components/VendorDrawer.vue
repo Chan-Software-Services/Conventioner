@@ -97,7 +97,7 @@ const rowLabels = computed(() =>
   Object.fromEntries((props.market?.permissionTable ?? []).map((row) => [row.id, row.label])),
 );
 
-const { load: loadNotes, entryFor } = useVendorNotes(marketId);
+const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(marketId);
 const writesNotes = computed(() => mayTake(props.market, MarketAction.WriteVendorNotes));
 const showNotes = computed(
   () => !!props.email && (writesNotes.value || hasNotes(entryFor(props.email))),
@@ -174,7 +174,7 @@ const answersDiscord = computed(
 );
 
 /** The notes as the drawer holds them, for a screen that writes one from beside it (E34/F02/S01). */
-defineExpose({ entryFor, loadNotes });
+defineExpose({ entryFor, loadNotes, notesUnread });
 
 /**
  * Where to change this vendor's seat on a date; null where nothing can be changed (bug 30). The
@@ -311,9 +311,11 @@ watch(
             :email="email"
             :entry="entryFor(email)"
             :canWrite="writesNotes"
+            :unread="notesUnread"
             open
             testid="vendors-detail-notes"
             @changed="notesChanged"
+            @retry="loadNotes"
           />
         </section>
 
