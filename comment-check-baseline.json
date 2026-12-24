@@ -854,7 +854,7 @@
     "front-end/src/components/application/ChoiceConditions.vue": 43,
     "front-end/src/components/application/EssentialApplicationFields.vue": 117,
     "front-end/src/components/application/EssentialFieldsPanel.vue": 41,
-    "front-end/src/components/application/FollowUpDialog.vue": 24,
+    "front-end/src/components/application/FollowUpDialog.vue": 23,
     "front-end/src/components/application/FormBuilder.vue": 59,
     "front-end/src/components/application/FormFieldEditor.vue": 77,
     "front-end/src/components/application/FormPreview.vue": 8,

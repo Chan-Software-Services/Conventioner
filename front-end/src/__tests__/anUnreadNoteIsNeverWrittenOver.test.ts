@@ -49,6 +49,9 @@ const NADIA = {
   verdictAt: null,
 } as unknown as Application;
 
+const NEXT_VENDOR = 'omar@kiln.test';
+const OMAR = { ...NADIA, id: 'omar', applicantEmail: NEXT_VENDOR } as Application;
+
 const marketRefusing = (...refused: MarketAction[]) =>
   ({
     id: 'm1',
@@ -79,11 +82,19 @@ const servedNotes = () =>
       },
     },
   });
-const failedRead = () =>
-  Promise.reject({ isAxiosError: true, response: { status: 500, data: {} } });
+const noNotes = () => Promise.resolve({ data: { notes: {} } });
+const SERVER_FAULT = { isAxiosError: true, response: { status: 500, data: {} } };
+const failedRead = () => Promise.reject(SERVER_FAULT);
 const readStillOut = () => new Promise<never>(() => {});
 
 let notesRead: () => Promise<unknown> = servedNotes;
+let queue: Application[] = [NADIA];
+
+function holdTheRead() {
+  const held = { land: (_answer: unknown) => {}, fail: (_fault: unknown) => {} };
+  notesRead = () => new Promise((land, fail) => Object.assign(held, { land, fail }));
+  return held;
+}
 
 const page = () => new DOMWrapper(document.body);
 const byId = (id: string) => page().find(`[data-testid="${id}"]`);
@@ -100,16 +111,19 @@ beforeEach(() => {
   localStorage.setItem('user', JSON.stringify('alex@market.test'));
   route.query = {};
   notesRead = servedNotes;
+  queue = [NADIA];
   for (const call of Object.values(api)) call.mockReset().mockResolvedValue({ data: {} });
   api.get.mockImplementation((url: string) => {
     if (url === NOTES_READ) return notesRead();
     if (url === '/markets/m1/applications')
-      return Promise.resolve({ data: { applications: [{ ...NADIA }] } });
+      return Promise.resolve({ data: { applications: queue.map((one) => ({ ...one })) } });
     return Promise.resolve({ data: {} });
   });
-  api.post.mockImplementation((url: string) =>
-    Promise.resolve({ data: url.endsWith('/review/next') ? { application: { ...NADIA } } : {} }),
-  );
+  api.post.mockImplementation((url: string, body?: { after?: string | null }) => {
+    if (!url.endsWith('/review/next')) return Promise.resolve({ data: {} });
+    const next = queue[(queue.findIndex((one) => one.id === body?.after) + 1) % queue.length];
+    return Promise.resolve({ data: { application: { ...next } } });
+  });
   api.put.mockImplementation((url: string, body: { status?: string }) =>
     Promise.resolve({
       data:
@@ -169,6 +183,18 @@ async function markIt() {
   await flushPromises();
 }
 
+async function tryAgain(retry: string) {
+  (byId(retry).element as HTMLElement).focus();
+  await byId(retry).trigger('click');
+  await flushPromises();
+}
+
+async function pressCardKey(key: string) {
+  const target = document.activeElement ?? document.body;
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  await flushPromises();
+}
+
 const noteBox = () => byId('follow-up-note');
 const noteBoxValue = () => (noteBox().element as HTMLTextAreaElement).value;
 
@@ -207,9 +233,7 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
     await askForAFollowUp(followUpButton);
 
     notesRead = servedNotes;
-    (byId('follow-up-notes-retry').element as HTMLElement).focus();
-    await byId('follow-up-notes-retry').trigger('click');
-    await flushPromises();
+    await tryAgain('follow-up-notes-retry');
 
     expect(byId('follow-up-notes-read-failed').exists()).toBe(false);
     expect(noteBoxValue()).toBe(KEPT);
@@ -228,12 +252,42 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
     await askForAFollowUp(followUpButton);
 
     notesRead = readStillOut;
-    (byId('follow-up-notes-retry').element as HTMLElement).focus();
-    await byId('follow-up-notes-retry').trigger('click');
-    await flushPromises();
+    await tryAgain('follow-up-notes-retry');
 
     expect(byId('follow-up-notes-loading').exists()).toBe(true);
     expect(byId('follow-up-window').element.contains(document.activeElement)).toBe(true);
+  });
+
+  it('leaves a reviewer typing who will follow up where they are when the read lands', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    const read = holdTheRead();
+    await tryAgain('follow-up-notes-retry');
+    const owner = byId('follow-up-owner-input');
+    (owner.element as HTMLInputElement).focus();
+    await owner.setValue('sam');
+    read.land(await servedNotes());
+    await flushPromises();
+
+    expect(document.activeElement).toBe(owner.element);
+    expect((owner.element as HTMLInputElement).value).toBe('sam');
+    expect(noteBoxValue()).toBe(KEPT);
+  });
+
+  it('hands focus to the new "Try again" when the read fails again', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+    await askForAFollowUp(followUpButton);
+
+    const read = holdTheRead();
+    await tryAgain('follow-up-notes-retry');
+    expect(byId('follow-up-notes-retry').exists()).toBe(false);
+    read.fail(SERVER_FAULT);
+    await flushPromises();
+
+    expect(document.activeElement).toBe(byId('follow-up-notes-retry').element);
   });
 
   it('fills the box with the note when the read lands with the dialog open', async () => {
@@ -299,14 +353,60 @@ describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
     await show(NOTE_WRITER);
 
     notesRead = servedNotes;
-    (byId(`${notesBlock}-note-retry`).element as HTMLElement).focus();
-    await byId(`${notesBlock}-note-retry`).trigger('click');
-    await flushPromises();
+    await tryAgain(`${notesBlock}-note-retry`);
 
     const box = byId(`${notesBlock}-note-input`).element as HTMLTextAreaElement;
     expect(byId(`${notesBlock}-note-read-failed`).exists()).toBe(false);
     expect(box.value).toBe(KEPT);
     expect(document.activeElement).toBe(box);
+  });
+
+  it('hand focus to the new "Try again" when the read fails again', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+
+    const read = holdTheRead();
+    await tryAgain(`${notesBlock}-note-retry`);
+    expect(byId(`${notesBlock}-note-retry`).exists()).toBe(false);
+    read.fail(SERVER_FAULT);
+    await flushPromises();
+
+    expect(document.activeElement).toBe(byId(`${notesBlock}-note-retry`).element);
+  });
+});
+
+describe("the vendor's notes on One by one, once the reviewer moves to the next card", () => {
+  const box = () => byId('app-monitor-notes-note-input');
+  const cardIsOf = (email: string) => expect(byId('app-monitor-notes').html()).toContain(email);
+
+  it('leave the card keys acting when "Try again" reads the notes after the move', async () => {
+    queue = [NADIA, OMAR];
+    notesRead = failedRead;
+    await oneByOne(NOTE_WRITER);
+
+    const read = holdTheRead();
+    await tryAgain('app-monitor-notes-note-retry');
+    await pressCardKey('n');
+    read.land(await servedNotes());
+    await flushPromises();
+
+    cardIsOf(NEXT_VENDOR);
+    expect(box().exists()).toBe(true);
+    expect(document.activeElement).not.toBe(box().element);
+  });
+
+  it('open an empty box, not the words left unsaved on the last card', async () => {
+    queue = [NADIA, OMAR];
+    notesRead = noNotes;
+    await oneByOne(NOTE_WRITER);
+
+    await box().setValue(TYPED);
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+
+    cardIsOf(NEXT_VENDOR);
+    expect((box().element as HTMLTextAreaElement).value).toBe('');
+    expect(byId('app-monitor-notes-note-save').attributes('disabled')).toBeDefined();
   });
 });
 

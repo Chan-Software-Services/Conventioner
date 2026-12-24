@@ -8,9 +8,10 @@
  * written by EDITOR and up) and what came from your sheet (replaced by each import). Two kinds,
  * never one field with two authors (map ticket 03).
  */
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
+import { useRetryFocus } from '@/utils/retryFocus';
 import { getFormattedTimestamp } from '@/utils/utils';
 import {
   hasNotes,
@@ -46,12 +47,9 @@ const outstanding = computed(() => props.showRequest && requestOutstanding(props
 const anything = computed(() => hasNotes(props.entry));
 
 const draft = ref(props.entry?.note ?? '');
-watch(
-  () => props.entry?.note,
-  (note) => {
-    draft.value = note ?? '';
-  },
-);
+watch([() => props.email, () => props.entry?.note], ([, note]) => {
+  draft.value = note ?? '';
+});
 const dirty = computed(() => draft.value.trim() !== (props.entry?.note ?? ''));
 const busy = ref(false);
 const error = ref('');
@@ -86,30 +84,18 @@ function setHandled(event: Event): Promise<void> {
 
 const noteId = computed(() => `${props.testid}-note-${props.email}`);
 
-const summary = ref<HTMLElement | null>(null);
-const noteBox = ref<HTMLTextAreaElement | null>(null);
-const retried = ref(false);
-
-async function followTheRetry() {
-  await nextTick();
-  if (!retried.value) return;
-  const focused = document.activeElement;
-  const focusWaits = focused === document.body || focused === summary.value;
-  if (focusWaits && noteBox.value) noteBox.value.focus();
-  if (focusWaits && !noteBox.value && props.unread?.why === 'waiting') {
-    summary.value?.focus();
-    return;
-  }
-  retried.value = false;
-}
+const notePlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notePlace.value,
+  () => props.unread,
+);
 
 function readAgain() {
-  retried.value = true;
+  retry.wait();
   emit('retry');
-  return followTheRetry();
 }
 
-watch(() => props.unread, followTheRetry);
+watch(() => props.email, retry.moveOn);
 </script>
 
 <template>
@@ -120,7 +106,7 @@ watch(() => props.unread, followTheRetry);
     :data-testid="testid"
     :data-has-notes="anything"
   >
-    <summary ref="summary" class="vendor-notes-summary" :data-testid="`${testid}-summary`">
+    <summary class="vendor-notes-summary" :data-testid="`${testid}-summary`">
       Notes
       <span
         v-if="request"
@@ -150,7 +136,12 @@ watch(() => props.unread, followTheRetry);
         <p v-else-if="entry?.requestHandledAt" class="vendor-notes-meta">Handled</p>
       </section>
 
-      <section class="vendor-notes-kind" :data-testid="`${testid}-note`">
+      <section
+        ref="notePlace"
+        class="vendor-notes-kind"
+        tabindex="-1"
+        :data-testid="`${testid}-note`"
+      >
         <h3 class="vendor-notes-label">
           <label v-if="canWrite && !unread" :for="noteId">Your note</label>
           <template v-else>Your note</template>
@@ -170,7 +161,6 @@ watch(() => props.unread, followTheRetry);
         <template v-else-if="canWrite">
           <textarea
             :id="noteId"
-            ref="noteBox"
             v-model="draft"
             class="field field--textarea"
             rows="2"

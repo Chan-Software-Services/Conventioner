@@ -14,11 +14,12 @@
  * Its parent writes the follow-up, so its parent makes the write's `submission` and hands it down
  * (T411): the shell holds the dialog while it is out and says its refusal.
  */
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import { PEOPLE_CAP, findsPerson, personOption } from '@/utils/personChoice';
+import { useRetryFocus } from '@/utils/retryFocus';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
 import type { NotesUnread } from '@/utils/vendorNotes';
 
@@ -47,10 +48,11 @@ const emit = defineEmits<{
 
 const owner = ref(props.me);
 const needed = ref('');
-const dialog = ref<InstanceType<typeof AppDialog> | null>(null);
-const box = ref<HTMLTextAreaElement | null>(null);
-const retried = ref(false);
-const parkedOn = ref<Element | null>(null);
+const notesPlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notesPlace.value,
+  () => props.unread,
+);
 const offersTheBox = computed(() => props.writesNotes && !props.unread);
 
 /** The reviewer is offered when the read offers no one, so the field names what would be sent. */
@@ -61,52 +63,29 @@ const groups = computed(() => [
 watch(
   () => props.open,
   (opened) => {
+    retry.moveOn();
     if (!opened) return;
     owner.value = props.people.includes(props.me) ? props.me : (props.people[0] ?? props.me);
     needed.value = props.note ?? '';
-    endTheRetry();
   },
   { immediate: true },
 );
 
-function endTheRetry() {
-  retried.value = false;
-  parkedOn.value = null;
-}
-
-async function followTheRetry() {
-  await nextTick();
-  if (!retried.value) return;
-  const focused = document.activeElement;
-  const focusWaits = focused === document.body || focused === parkedOn.value;
-  if (focusWaits && box.value) box.value.focus();
-  if (focusWaits && !box.value && props.unread?.why === 'waiting') {
-    void dialog.value?.focusInside();
-    parkedOn.value = document.activeElement;
-    return;
-  }
-  endTheRetry();
-}
-
 function readAgain() {
-  retried.value = true;
+  retry.wait();
   emit('readNotes');
-  return followTheRetry();
 }
 
 watch(
   () => props.unread ?? null,
   (unread) => {
-    if (!props.open) return;
-    if (!unread) needed.value = props.note ?? '';
-    return followTheRetry();
+    if (props.open && !unread) needed.value = props.note ?? '';
   },
 );
 </script>
 
 <template>
   <AppDialog
-    ref="dialog"
     :open="open"
     title="Needs a follow-up"
     testid="follow-up"
@@ -132,33 +111,34 @@ watch(
       placeholder="Type an address…"
       testid="follow-up-owner"
     />
-    <template v-if="writesNotes && unread">
-      <p class="follow-up-label">Their notes</p>
-      <ReadFailed
-        v-if="unread.why === 'failed'"
-        class="follow-up-unread"
-        name="follow-up-notes"
-        :message="unread.message"
-        @retry="readAgain"
-      />
-      <p v-else class="follow-up-waiting" role="status" data-testid="follow-up-notes-loading">
-        Loading…
-      </p>
-    </template>
-    <template v-else-if="writesNotes">
-      <label class="follow-up-label" for="follow-up-note"
-        >Their notes: what is needed (optional)</label
-      >
-      <textarea
-        id="follow-up-note"
-        ref="box"
-        v-model="needed"
-        class="field"
-        rows="3"
-        data-testid="follow-up-note"
-        placeholder="Kept in their notes"
-      ></textarea>
-    </template>
+    <div v-if="writesNotes" ref="notesPlace" class="follow-up-notes" tabindex="-1">
+      <template v-if="unread">
+        <p class="follow-up-label">Their notes</p>
+        <ReadFailed
+          v-if="unread.why === 'failed'"
+          class="follow-up-unread"
+          name="follow-up-notes"
+          :message="unread.message"
+          @retry="readAgain"
+        />
+        <p v-else class="follow-up-waiting" role="status" data-testid="follow-up-notes-loading">
+          Loading…
+        </p>
+      </template>
+      <template v-else>
+        <label class="follow-up-label" for="follow-up-note"
+          >Their notes: what is needed (optional)</label
+        >
+        <textarea
+          id="follow-up-note"
+          v-model="needed"
+          class="field"
+          rows="3"
+          data-testid="follow-up-note"
+          placeholder="Kept in their notes"
+        ></textarea>
+      </template>
+    </div>
   </AppDialog>
 </template>
 
@@ -169,15 +149,20 @@ watch(
   color: var(--mm-black);
 }
 
-/* The dialog spaces its children; a label sits on the control it names. */
+.follow-up-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .follow-up-label {
-  display: block;
-  margin: 0 0 calc(-1 * var(--space-2));
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
 
-.follow-up-label + .follow-up-unread {
+.follow-up-notes > .follow-up-unread {
   margin: 0;
 }
 
