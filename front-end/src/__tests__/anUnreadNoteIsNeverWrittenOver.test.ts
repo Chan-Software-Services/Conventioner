@@ -92,7 +92,10 @@ let notesRead: () => Promise<unknown> = servedNotes;
 let queue: Application[] = [NADIA];
 
 function holdTheRead() {
-  const held = { land: (_answer: unknown) => {}, fail: (_fault: unknown) => {} };
+  const held: { land: (answer: unknown) => void; fail: (fault: unknown) => void } = {
+    land: () => {},
+    fail: () => {},
+  };
   notesRead = () => new Promise((land, fail) => Object.assign(held, { land, fail }));
   return held;
 }
