@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * The dialog (T200, T217): `AppDialog` in its three widths, the whole-window scroll beside the body
- * scroll on the same 150-person list, the body scroll with a tray, the footer without a form, a
- * read-only list the keys scroll, a short list that fits its content on a phone (T446), and the
- * dialogs that prove every behaviour is kept, each on the fixture's people, applicants and columns.
- * Daniel's choices on it are made, so it asks none.
- *
- * Every dialog here is the real `AppDialog`, opened from a button the way a screen opens one; the
- * line under each button reads out how it last closed, so a save is seen to land and a close is
- * seen to save nothing.
- */
 import { computed, nextTick, reactive, ref } from 'vue';
 import { MarketRole } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -41,7 +30,6 @@ type DialogId =
   | 'inFlight'
   | 'several';
 
-/** The one dialog open, if any, and how each last closed. */
 const opened = ref<DialogId | null>(null);
 const outcome = reactive<Partial<Record<DialogId, string>>>({});
 
@@ -51,7 +39,6 @@ function open(id: DialogId) {
   opened.value = id;
 }
 
-/** Every close but a save: the close control, Cancel, Escape or the scrim. */
 function closed(id: DialogId) {
   outcome[id] = 'Closed, nothing saved';
   opened.value = null;
@@ -62,10 +49,8 @@ function saved(id: DialogId, what: string) {
   opened.value = null;
 }
 
-/** "1 person", "150 people". */
 const peopleCount = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`;
 
-// The sizes: two controls, a list, and a list of columns beside each other.
 const vendorName = ref(applications[0]!.name);
 const vendorEmail = ref(applications[0]!.email);
 const reviewerPeople = reviewers.map((id) => people.find((person) => person.id === id)!);
@@ -76,27 +61,22 @@ const groups = offered.groups.map((group) => ({
 }));
 const chosenColumns = ref<string[]>(offered.columns.slice(0, 6).map((column) => column.id));
 
-// The same 150 people, the window scrolling whole and the body alone.
 const chosenInWindow = ref<string[]>([...reviewers]);
 const chosenInBody = ref<string[]>([...reviewers]);
 
-// The tray: whom the dialog has chosen so far, pinned above its actions.
 const chosenInTray = ref<string[]>([...reviewers]);
 const trayNames = computed(() =>
   people.filter((person) => chosenInTray.value.includes(person.id)).map((person) => person.name),
 );
 
-// A dialog of several actions, its own pinned at its foot, with no form to be one action.
 const nameInActions = ref(applications[0]!.name);
 function act(what: string) {
   outcome.actions = what;
 }
 
-// A long dialog whose list is usually short: on a phone it is as tall as these few ticks.
 const fewColumns = offered.columns.slice(0, 6);
 const chosenFew = ref<string[]>(fewColumns.slice(0, 2).map((column) => column.id));
 
-// Every behaviour kept, in either scroll.
 const SCROLLS = [
   { id: 'window', label: 'The window scrolls' },
   { id: 'body', label: 'The body scrolls' },
@@ -105,8 +85,6 @@ const keptScroll = ref<'window' | 'body'>('body');
 
 const removing = people[5]!;
 
-// A save in flight, which lands only when asked, so the hold can be looked at for as long as it
-// takes. It writes as a dialog does, through `useDialogSubmit`, and the shell holds it.
 const inFlight = useDialogSubmit({
   opening: () => opened.value === 'inFlight',
   failure: 'The template could not be saved.',
@@ -125,7 +103,6 @@ function letTheSaveLand() {
 
 const owed = ref('120');
 const failure = ref('');
-/** A save the server never heard: the error is about the whole submission, and the dialog stays. */
 function failToSave() {
   failure.value = OFFLINE_MESSAGE;
   outcome.error = 'Failed, and the dialog stayed open';
@@ -143,7 +120,6 @@ const addressError = computed(() => {
 });
 const addressOk = computed(() => address.value.trim() !== '' && addressError.value === '');
 
-/** Every role a row offers: who may change which is the market's actions' business, not this demo's. */
 const ROLES = Object.values(MarketRole);
 const roles = reactive<Record<string, MarketRole>>(
   Object.fromEntries(people.map((person) => [person.id, person.role])),
@@ -154,8 +130,6 @@ function changeRole(id: string, role: MarketRole) {
   outcome.several = `Changed ${person.name} to ${getRoleDisplayName(role)}`;
 }
 
-// The invite row, opened and closed as Manage market's is: the focus goes to its field, and back to
-// the button that opened it; each opening of the dialog starts with the row closed.
 const inviting = ref(false);
 const invitee = ref('');
 const inviteeRole = ref(MarketRole.Editor);
@@ -176,7 +150,6 @@ async function closeInvite() {
   await nextTick();
   inviteButton.value?.focus();
 }
-/** Sending keeps the row open and empties it, for the next person. */
 function sendInvitation() {
   const email = invitee.value.trim();
   if (email === '') return;
@@ -330,7 +303,6 @@ function sendInvitation() {
     </LibraryPanel>
   </LibrarySection>
 
-  <!-- The footer alone: its inner form's submit is its own, and its buttons never submit. -->
   <AppDialog
     :open="opened === 'actions'"
     title="Rename and reset"
@@ -367,7 +339,6 @@ function sendInvitation() {
     </template>
   </AppDialog>
 
-  <!-- Nothing to focus, as for someone who may only read a table. -->
   <AppDialog
     :open="opened === 'read'"
     title="Who has access"
@@ -379,7 +350,6 @@ function sendInvitation() {
     <p v-for="person in people" :key="person.id" class="library-text">{{ person.name }}</p>
   </AppDialog>
 
-  <!-- A short list, its window as tall as the list on a phone, Done pinned beneath it. -->
   <AppDialog
     :open="opened === 'fits'"
     title="Choose what leads the card"
@@ -406,7 +376,6 @@ function sendInvitation() {
     </template>
   </AppDialog>
 
-  <!-- The sizes. -->
   <AppDialog
     :open="opened === 'narrow'"
     title="Add a vendor"
@@ -464,7 +433,6 @@ function sendInvitation() {
     </div>
   </AppDialog>
 
-  <!-- The same long list, the window scrolling whole and only the body. -->
   <AppDialog
     :open="opened === 'window'"
     title="Change reviewers"
@@ -502,7 +470,6 @@ function sendInvitation() {
     />
   </AppDialog>
 
-  <!-- The body scrolling, with what it has chosen in the tray. -->
   <AppDialog
     :open="opened === 'tray'"
     title="Change reviewers"
@@ -542,7 +509,6 @@ function sendInvitation() {
     </template>
   </AppDialog>
 
-  <!-- Every behaviour kept. -->
   <AppDialog
     :open="opened === 'destructive'"
     :title="`Remove ${removing.name}?`"
@@ -725,7 +691,6 @@ function sendInvitation() {
   color: var(--mm-red);
 }
 
-/* The broad dialog's groups of columns, side by side where they fit. */
 .library-columns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
@@ -794,7 +759,6 @@ function sendInvitation() {
   gap: var(--space-2);
 }
 
-/* As Manage market's row: the role as wide as its longest name, the field taking the rest. */
 .library-invite__row input.field {
   flex: 1;
   min-width: 0;
@@ -805,8 +769,6 @@ function sendInvitation() {
   flex: none;
 }
 
-/* On a phone, as Manage market's row: the field and the role each take a line, the buttons beneath
-   them at the line's end. */
 @media (width <= 640px) {
   .library-invite__row {
     flex-wrap: wrap;
@@ -830,7 +792,6 @@ function sendInvitation() {
   list-style: none;
 }
 
-/* A person's line: their words, then their role at the line's end, wrapping under on a phone. */
 .library-person {
   display: flex;
   flex-wrap: wrap;

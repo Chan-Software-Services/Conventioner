@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * The rows the `list-frame` entry's `PagedList` demos page through: who applied, unfolding to what
- * they sell. A native `details` keeps its own fold, so a row left open is seen to stay open as a page
- * lands beneath it, and each heading is a Tab stop, as a history entry's control is.
- */
 import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 import type { LibraryFixture } from '../fixture';
 

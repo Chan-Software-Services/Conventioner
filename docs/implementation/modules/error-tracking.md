@@ -9,6 +9,7 @@ describes:
   - front-end/src/__tests__/theBuildChecksItsErrorTrackerDsn.test.ts
   - front-end/src/__tests__/theErrorTrackerIsSentNoValue.test.ts
   - front-end/src/__tests__/theErrorTrackerNeverShipsWithoutADsn.test.ts
+  - front-end/src/main.ts
   - front-end/src/utils/errorTracking.ts
   - front-end/src/utils/errorTrackingClient.ts
 ---
@@ -65,7 +66,7 @@ Two modules, so the SDK never weighs on the first page.
 [`front-end/src/utils/errorTrackingClient.ts`](../../../front-end/src/utils/errorTrackingClient.ts) holds `@sentry/browser` and is reached only by the first module's `import()`, so it and the SDK are a chunk of their own, about 21 KB gzipped, never the entry and never a `modulepreload` of `index.html`.
 
 - `installErrorTracking(app, router)` sets Vue's `app.config.errorHandler` (which still calls `console.error`, as Vue's default does), adds `error` and `unhandledrejection` listeners on `window`, and a `securitypolicyviolation` listener on `document`.
-  `main.ts` calls it before `app.use(router)`, so an error in the first navigation is caught.
+  [`main.ts`](../../../front-end/src/main.ts) calls it before `app.use(router)`, so an error in the first navigation is caught.
   Each error becomes an item: the error, how it was caught (`vue`, `onerror`, `unhandledrejection`), and the route at that moment (its pattern, its name, `marketId` and `marketSlug`).
 - **A policy violation** becomes an item caught as `csp`, reduced as it is caught (`violationOf`), so the browser's event, its `sample` and the page's address with it, is never held: the effective directive (`unreadable` if it is not spelled as one), the blocked resource's origin or the browser's keyword for it (`inline`, `eval`, `data`, `blob`; `none` for an empty one, `unreadable` for anything else), never its path or query, which may name a vendor or a token, whether the policy blocked it (`enforce`) or a report-only one would have (`report`), the script's address with no query or fragment, or a mark that it is the page itself, and its line and column.
   The browser fires the event for every refused load, so the first of each pair of directive and blocked origin in a page load is kept and the rest dropped before they are queued; each kept one counts toward the 20.

@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * The summaries (T200): what stands in for a list that unfolds above the work. L4's reviewers, one
- * line whose "and 9 more" opens the rest, are on their screen, so the real panel is drawn here; and
- * L3's "Show N reviewed", as One by one has it, a dialog holding the frame over every reviewed
- * application, whose body scrolls and needs nothing else for the frame. The frame keeps no words in
- * the address, since they would outlive the dialog. L9, the Discord report's "Show who", is the real
- * report on the fixture's approved vendors, its groups standing over the frame's rows (T223).
- */
 import { ref } from 'vue';
 import { MarketPhase, type DiscordRoleRun, type Market } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -32,13 +24,11 @@ const APPLICATION = { one: 'application', many: 'applications' };
 
 const holds = (text: string, words: string) => text.toLowerCase().includes(words.toLowerCase());
 
-/** An account holds an address and no name, so a reviewer is their address, as the panel has. */
 const firstReviewers = reviewers.map((id) => people.find((person) => person.id === id)!.email);
 
 const l4About =
   'On its screen, so this is the real panel, for someone who may not change the reviewers. It names 3, those who can no longer review here first, and "and 9 more" opens all of them. Someone who may has "Change reviewers" as well, and their "and 9 more" opens that dialog, whose chips are the list.';
 
-/** The real panel on the first `count` reviewers, those at the `unable` places marked. */
 const teamOf = (count: number, unable: readonly number[] = []) =>
   ({
     phase: MarketPhase.Applications,
@@ -49,17 +39,12 @@ const teamOf = (count: number, unable: readonly number[] = []) =>
     },
   }) as Market;
 
-/** L3: the reviewed list, in the order they arrived, since the fixture keeps no verdict's time. */
 const reviewedApplications = reviewed(applications);
 const reviewedOpen = ref(false);
 const findsApplication = (item: { name: string; email: string }, words: string) =>
   holds(item.name, words) || holds(item.email, words);
 const idKey = (item: { id: string }) => item.id;
 
-/**
- * L9: a run over the approved vendors, each outcome as their Discord state on the fixture would leave
- * it, and one vendor since removed. A possible match was not found, and is offered now.
- */
 const HELD =
   'Conventioner ran out of its time with Discord before it reached these vendors. Run it again ' +
   'to give them the role.';
@@ -95,7 +80,6 @@ const reportOffered = new Set(
 const wholeRun = runOver(approved);
 const shortRun = runOver(approved.slice(0, 8));
 
-/** The states of the line itself, on people's names, as it reads once an account holds one. */
 const names = people.map(({ name }) => name);
 const presses = ref(0);
 </script>
@@ -271,7 +255,6 @@ const presses = ref(0);
   color: var(--mm-text-muted);
 }
 
-/* The button, as `ApplicationMonitor.vue` draws it. */
 .library-reviewed-open {
   min-height: var(--target-min);
   padding: 0;
@@ -283,7 +266,6 @@ const presses = ref(0);
   cursor: pointer;
 }
 
-/* A reviewed row, as `ApplicationMonitor.vue` draws it: the verdict beside who, at every width. */
 .library-reviewed {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

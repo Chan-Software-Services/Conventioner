@@ -8,6 +8,7 @@ describes:
   - back-end/application_status.py#deal_follow_up
   - back-end/application_status.py#hand_on_follow_up
   - back-end/guards.py#AllApplicationsReviewedGuard
+  - front-end/src/assets/types/datatypes.ts#ApplicationStatus
   - front-end/src/components/application/FollowUpDialog.vue
 sources:
   - brain-dump/2026-10-19#9
@@ -26,6 +27,8 @@ sources:
 
 "Needs follow-up" is a stored status a reviewer gives an application that cannot be decided until someone reaches out to the vendor; it has an owner, and it blocks Begin assignment as an undecided application does.
 It is marked like a verdict, by someone, and the application waits out of the review queue until it is approved or rejected.
+
+The front end declares `ApplicationStatus` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 **Serves:** [Reviewing applications as a team](../intents/reviewing-applications-as-a-team.md).
 

@@ -14,6 +14,8 @@ describes:
   - back-end/tests/test_undoing_a_verdict.py
   - back-end/tests/test_what_a_role_may_change.py
   - back-end/utils/identity.py
+  - front-end/src/assets/types/datatypes.ts#OrganizationPlace
+  - front-end/src/assets/types/datatypes.ts#PersonWithAccess
   - front-end/src/utils/marketActions.ts
   - front-end/src/utils/permissions.ts
 sources:
@@ -64,6 +66,8 @@ It is giving, taken back, so it asks the giving row and never the change row; af
 **Being chosen as a reviewer lets a Viewer decide** (E38/F07/S03): an Admin or the owner could not put a volunteer or a helper from the organization to work on the review without making them an Editor, a role that also changes the plan, the seats and the notes.
 Being chosen is per review and lost when removed, so it is a privilege of the table rather than a role ([ADR 0020](../../adr/0020-an-application-is-dealt-to-one-reviewer.md)): who may be chosen is the row "Be chosen as a reviewer, and then give verdicts and follow-ups", default Viewer, and the owner raising it to Editor takes the privilege from the chosen Viewers on that market.
 An organization's admins run its markets ([the decision of 2026-10-20](../../records/DECISION_2026-10-20.md)): the admin running a market on the day could read every seat and swap none, because membership gave only Viewer, and giving each admin a role on each market by hand was a step nobody knew to take.
+
+The front end declares `OrganizationPlace` and `PersonWithAccess` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Who may
 

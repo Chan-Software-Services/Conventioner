@@ -1,25 +1,11 @@
 import type { Component } from 'vue';
 
-/**
- * Every entry of the component library, written once and whole, in the review's order (T200's
- * `component-review.md`): one group of the index each, and what each serves, by T191's F12 survey
- * places (C1-C15 for a choice among many, L1-L13 for a long list), its findings, or the screens.
- *
- * An entry's file is under `entries/`, named for its id in PascalCase with `Entry` after it
- * (`filter-toggles` is `FilterTogglesEntry.vue`), where `import.meta.glob` finds it. So adding an
- * entry is adding its line here and its file.
- */
-/** Where the library lives, in a development build only. */
 export const LIBRARY_PATH = '/dev/components';
 
 export interface LibraryEntry {
-  /** Its address under `/dev/components/`, and its file's name under `entries/` (`entryFileName`). */
   id: string;
-  /** The index's group it is listed under, and the entry page's title. */
   title: string;
-  /** What it is, in a line. */
   summary: string;
-  /** The places it would serve. */
   serves: string;
 }
 
@@ -125,10 +111,8 @@ export const ENTRIES: readonly LibraryEntry[] = [
   },
 ];
 
-/** The files under `entries/`, loaded when opened. */
 const FILES = import.meta.glob<{ default: Component }>('./entries/*.vue');
 
-/** The file an entry's id names: `filter-toggles` is `FilterTogglesEntry.vue`. */
 export function entryFileName(id: string): string {
   const words = id.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1));
   return `${words.join('')}Entry.vue`;

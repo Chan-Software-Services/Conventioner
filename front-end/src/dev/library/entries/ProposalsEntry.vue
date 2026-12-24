@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * The later targets, as proposals (T200's `component-review.md`, sections 6, 8 and 9): the chip's
- * five tones with a small step beside the one-off badges each would replace, a `.data-table` on
- * fixture rows, and the `SidePanel` shell on a fixture application. No screen changes: the one-offs,
- * the five tables and the two drawers stay as they are, and are listed here rather than copied.
- */
 import { computed, ref } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import EmailAddress from '@/components/EmailAddress.vue';
@@ -22,7 +16,6 @@ import { fixture } from '../fixture';
 
 const { applications, people } = fixture;
 
-/** One badge a screen draws for itself, the file it is in, and how it differs from the chip. */
 interface OneOff {
   badge: string;
   file: string;
@@ -32,7 +25,6 @@ interface OneOff {
 const ROLES_IN = 'views/OrganizationsView.vue, ManageMarketOverlay.vue, ManageOrgOverlay.vue';
 const ALREADY = 'Already a chip';
 
-/** Beside each tone, what the review would fold into it. */
 const TONES: readonly { tone: string; label: string; oneOffs: readonly OneOff[] }[] = [
   {
     tone: 'neutral',
@@ -158,7 +150,6 @@ const TONES: readonly { tone: string; label: string; oneOffs: readonly OneOff[] 
 
 const PHASES = [MarketPhase.Draft, MarketPhase.Applications, MarketPhase.MarketDays];
 
-/** The tables the primitive would serve, and what each draws its own way. */
 const TABLES = [
   {
     file: 'components/HistoryEntries.vue',
@@ -182,17 +173,15 @@ const TABLES = [
   },
 ];
 
-/** What the review asks for: 30 applications, wide enough to scroll sideways. */
-const ROWS_SHOWN = 30;
+const ROWS_THE_REVIEW_ASKS_FOR = 30;
 const SHORT_ROWS_SHOWN = 5;
 
 const reviewerAddress = new Map(people.map(({ id, email }) => [id, email]));
 const addressOf = (personId: string) => reviewerAddress.get(personId) ?? personId;
 
-const rows = applications.slice(0, ROWS_SHOWN);
+const rows = applications.slice(0, ROWS_THE_REVIEW_ASKS_FOR);
 const shortRows = applications.slice(0, SHORT_ROWS_SHOWN);
 
-// The side panel, on the first application, its reviewer's others making the body scroll.
 const application = applications[0]!;
 const sameReviewer = applications
   .filter(({ id, reviewer }) => reviewer === application.reviewer && id !== application.id)
@@ -401,7 +390,6 @@ const panelReadOut = computed(
     </div>
   </SidePanel>
 
-  <!-- Beside the panel, never inside it, as the vendor drawer mounts its Update info. -->
   <AppDialog
     :open="asking"
     title="Update info"

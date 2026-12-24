@@ -4,6 +4,8 @@ kind: adr
 describes:
   - back-end/datatypes.py#BUILT_IN_TARGET_PREFIX
   - back-end/datatypes.py#PriorityObject
+  - front-end/src/assets/types/datatypes.ts#PriorityDirection
+  - front-end/src/assets/types/datatypes.ts#PriorityObject
 sources:
   - wayfinding/v0-1-0/03
   - E02
@@ -40,6 +42,8 @@ Dropped: Contains and Does not contain, which are predicates sorting into two bu
 Whatever an organizer leaves out of an arrangement sorts where `<All others>` sits, and last when they did not place it at all.
 The built-in targets are `SUBMITTED_AT_RULE_TARGET` and `APPLICATION_TYPE_RULE_TARGET`, named ...RULE_TARGET rather than ...TARGET, because `csv_import` has its own `SUBMITTED_AT_TARGET` that means the import-mapping target, a different thing.
 A rule's `direction` means something only for a target ordered by magnitude (a number, a date, a yes/no) and its `ordering` only for one of named answers; which of the two a rule uses follows from its target, as `PriorityDirection` says which end sorts first.
+
+The front end declares `PriorityObject` and `PriorityDirection` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
 
 ## Consequences
 

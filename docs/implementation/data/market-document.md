@@ -33,6 +33,15 @@ describes:
   - back-end/tests/test_db_config.py
   - back-end/tests/test_the_market_create_body_is_an_allow_list.py
   - docs/schema.d.ts
+  - front-end/src/assets/types/datatypes.ts#FloorplanObject
+  - front-end/src/assets/types/datatypes.ts#FloorplanTable
+  - front-end/src/assets/types/datatypes.ts#FloorplanZone
+  - front-end/src/assets/types/datatypes.ts#LocationObject
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/assets/types/datatypes.ts#SectionObject
+  - front-end/src/assets/types/datatypes.ts#SectionStyle
+  - front-end/src/assets/types/datatypes.ts#SetupObject
+  - front-end/src/assets/types/datatypes.ts#StartingCount
 sources:
   - E02
   - E03/F03

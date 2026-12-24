@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * The day map (T422): `DayMap`, a location's layout drawn on one market day, on the library's
- * fixture halls with their seats dealt from a seeded draw (`marketDay`): Upper Hall and Lower Hall,
- * every tone, Attendance's three (checked in, checked out and not checked in) among them, a shared table with both halves held, one with a half free, and a seat marked as a
- * search marks it. Attendance's day, the public map's, and the same at a phone's width; then the
- * map filling a box of its own, as the public map's hall draws it (T465), with a two-item legend in
- * its slot, at a desk and at a phone's width. Every map here is the real component; the lines under
- * each read out what it holds and what was pressed.
- */
 import { ref } from 'vue';
 import DayMap from '@/components/daymap/DayMap.vue';
 import type { DayMapLegendItem } from '@/components/daymap/dayMap';
@@ -25,7 +16,6 @@ import ReadOut from '../parts/ReadOut.vue';
 import { marketDay } from '../layoutFixture';
 
 const day = marketDay(422);
-/** The same day as the public map draws it: every seat taken. */
 const taken: MapSeat[] = day.seats.map((seat) => ({ ...seat, tone: 'filled' }));
 
 const AT_THE_DOOR: DayMapLegendItem[] = [
@@ -49,7 +39,6 @@ const dealt = [
   `${counts.shared} shared, ${counts.halfFree} of them with a half free`,
 ];
 
-/** What a press picked, in words: the table's name, and its half and vendor or "no vendor". */
 function pickedWords(tableId: string, seatKey: string | null): string {
   for (const location of day.locations) {
     const table = location.layout.tables.find((t) => t.id === tableId);
@@ -70,8 +59,6 @@ function pickedWords(tableId: string, seatKey: string | null): string {
 
 const nameOfLocation = (id: string) => day.locations.find((l) => l.id === id)?.name ?? id;
 
-// ── At the door ──────────────────────────────────────────────────────────────
-
 const doorLocation = ref('loc-upper');
 const doorPicked = ref<string | null>(null);
 const doorPress = ref('');
@@ -80,11 +67,8 @@ function pickAtTheDoor(tableId: string, seatKey: string | null) {
   doorPress.value = pickedWords(tableId, seatKey);
 }
 
-/** A search, as Attendance's field marks the vendors it finds: Gold row 3's right half. */
 const searched = day.seats.find((seat) => seat.tableId === 'sec-gold-3' && seat.half === 'right')!;
 const searchLocation = ref('loc-upper');
-
-// ── In public ────────────────────────────────────────────────────────────────
 
 const publicLocation = ref('loc-upper');
 const publicPicked = ref<string | null>(null);
@@ -97,9 +81,6 @@ function pickInPublic(tableId: string, seatKey: string | null) {
 const phoneLocation = ref('loc-upper');
 const phonePress = ref('');
 
-// ── Filling its box ──────────────────────────────────────────────────────────
-
-/** The two boxes a filling map is shown in: a desk's and a phone's, each with its own press. */
 const FILL_BOXES = [
   {
     key: 'desk',
@@ -120,8 +101,6 @@ function pickFilling(box: string, tableId: string, seatKey: string | null) {
   fillsPress.value[box] = pickedWords(tableId, seatKey);
 }
 
-/** The caller's legend, as the public map fills the slot: Upper Hall's first section in its own
- *  colours, and a free table. */
 const upper = day.locations.find((l) => l.id === 'loc-upper')!;
 const firstSection = layoutSections(upper.layout, upper.sections).find((s) => s.tables.length)!;
 const FILLS_LEGEND = [
@@ -317,12 +296,10 @@ const FILLS_LEGEND = [
   min-width: 0;
 }
 
-/* A phone's width, at a desk too. */
 .library-phone {
   max-width: 390px;
 }
 
-/* The box a filling map takes, as the public map's hall gives it one: its height is the caller's. */
 .library-fills-box {
   overflow: hidden;
   border: 1px solid var(--mm-border-soft);
@@ -338,7 +315,6 @@ const FILLS_LEGEND = [
   height: 24rem;
 }
 
-/* A two-item legend, as a caller fills the slot: a white pill floating over the map. */
 .library-fills-legend {
   display: flex;
   flex-wrap: wrap;

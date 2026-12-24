@@ -131,6 +131,7 @@ Each is a token in `base.css`, and a rule names a family only through its token,
 | A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
+Outfit's face declares `font-weight: 100 900`: without it the face claims `normal` alone, and every 600 is a smear the browser synthesises from the regular.
 
 **The family is `Outfit`, not `Outfit Regular`.** The old name put a _weight_ in the _family_ slot, which is why nobody added the other weights: static Medium, SemiBold and Bold files shipped alongside the variable Outfit, which covers the whole axis, and none of them were ever declared. The variable face (`public/fonts/Outfit-VariableFont_wght.woff2`) is the only Outfit that ships now; the unused statics are gone. 65 declarations asked for 500, 600 or bold and got a browser-synthesised smear of the regular.
 
@@ -369,7 +370,7 @@ On the dark ground, where a dark shade is lost, it is `--edge-shade-on-dark`, wh
 
 ## Colour
 
-`base.css` remains the owner and its existing comments remain authoritative: **a token whose name says it carries text must reach WCAG AA (4.5:1) on the grounds it appears on**, and `src/__tests__/contrast.test.ts` asserts it.
+`base.css` is the owner: **a token whose name says it carries text must reach WCAG AA (4.5:1) on the grounds it appears on**, and `src/__tests__/contrast.test.ts` asserts it.
 WCAG AA is the product's stated standard, held over the whole palette rather than the colours someone happened to measure; raising the muted grey changed the texture of every screen, and that was accepted (wayfinding/readable-journey/map).
 The product has one theme, light: nothing in `front-end/src` answers `prefers-color-scheme`, so a pair is held on the grounds it is drawn on, white and the beige of a hovered row among them, and a dark theme, when there is one, is a palette of its own to check.
 
@@ -388,6 +389,7 @@ One more paints no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edg
 **Ink on light and ink on dark are separate families** (`--mm-text-muted` and `--mm-text-muted-on-dark`), because contrast belongs to a pair: one muted grey cannot serve white and the near-black bar both, and two families make white text on a white page unwritable.
 Where the beige card needs a darker ink than white does, that is a token of its own (`--mm-text-muted-on-beige`).
 It also serves the Assignments page's muted text inside a table row, which can sit on an empty table's yellow ground (`--mm-tint-attention`, `.table-row--empty`) or a hovered seat's beige: there `--mm-text-muted` reads 4.38 and 4.23, and `--mm-text-muted-on-beige` 5.42 and 5.19, and the import's value fixes' row counts on their red ground, `--mm-chip-destructive`, 4.24 and 5.21, so a change to the yellow, the beige, that ground or the token is measured on those grounds too.
+A control under the pointer on the dark bar takes `--mm-text-hover-on-dark`, brighter than the resting label and never brighter than the active one, which is white: the market tabs once took `--mm-border`, a 25% near-black and so 1:1 on that ground, and a label vanished as it was pointed at (E21/F01/S01).
 
 **A row or card that needs attention is tinted yellow, never edged** (T936).
 Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
@@ -399,6 +401,8 @@ Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm
 
 **A note stands on a faint green ground, never beside a rule** (T936).
 `.note` takes `--mm-tint-note` (`#eff5f3`, `--mm-green` at 8% over white), opaque so it reads the same on a white page and on a beige card, with no radius, as the import's tinted callouts take none.
+A note is a fact the page states about itself, neither an error nor a control.
+A link in one is underlined, since colour alone does not set a link apart from the sentence around it (WCAG 1.4.1, axe's `link-in-text-block`).
 A table-share notice stands on `--mm-tint-attention-light` instead, over the note's green.
 The inks on it are `--mm-black` (14.08), `--mm-text-link` (5.16) and `--mm-text-muted-on-beige` (5.51); `--mm-text-muted` is 4.43 there, so the approval link's two muted notes take `--mm-text-muted-on-beige`.
 `contrast.test.ts` holds each of these.
@@ -522,6 +526,9 @@ A free table's dashed edge is the grey of a table in no section, 4.03 on the flo
 ### The brand green is `--mm-green` (`#36826f`)
 
 The wordmark painted `#00DC82` while every primary button painted `#36826f`. `#00DC82` gives white text 1.8:1, so it can never be a button or a link - a brand colour the product would be forbidden from using on any control. The logo's mark is `--mm-green`; its wordmark is black ([brand files and icons](#brand-files-and-icons)).
+`--mm-green` was darkened from `#49b096`, on which a white label read 2.65:1 on every primary button, the one a vendor taps at a market entrance among them.
+It doubles as ink on white at the same 4.59:1, so the brand is one colour whether it is ink or paint.
+Yellow cannot do both: it is a black-text fill (`--mm-black` 7.24:1 on it, white 2.15:1, so white is never put on it), and yellow as text is a token of its own, `--mm-text-yellow`.
 
 ### Two grounds, not one
 
@@ -530,6 +537,7 @@ A token is only AA on the grounds it was measured against, so the phase rail's g
 
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.
 Translucent tints took on the beige review card beneath them and fell below AA there (E26/F10/S01).
+Nor does an ink carry over from white to a tone's own tint: `--mm-green` reads 3.75:1 on `--mm-chip-positive` and `--mm-red` 4.40:1 on `--mm-chip-destructive`, which no walked screen showed until the reviewed list put a "Rejected" chip on it (bug 43), so those chips take inks of their own, `--mm-text-green` and `--mm-text-red-on-tint`.
 
 ## Brand files and icons
 
@@ -582,6 +590,14 @@ Reach for a primitive rather than deciding again.
 They and `AppDialog` are the app's components: it installs no component library, and a widget too hard to own starts from a headless one styled with these tokens ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 The searchable picker is the app's own, and the ADR records why that combobox did not take a headless one.
 Two smaller controls had no owner either, each re-decided per file, and are primitives of their own: `.add-row`, the button that adds a row to a plan card (it was an icon with a click handler, unreachable from a keyboard), and `.drag-handle`, the control that reorders a row (E17/F01).
+`.add-row`'s plus is sized in `em`, so it follows the control's type, and is drawn with a 1.25 stroke, since the icon's 1px stroke on its 24px viewBox thins as it is scaled down.
+`.drag-handle` draws its icon in `currentColor`, so the handle's own colour and hover reach it, and sets no height, which is each consumer's to decide.
+A row's remove control in the plan's Tier, Location and Section setup cards is quiet rather than hidden: `.hidden-icon` in `main.css` draws it at 35% opacity until the pointer is over its row, where `visibility: hidden` had each of those screens read as though only the row under the pointer could be removed.
+`.visually-hidden` is a utility rather than a primitive, words for assistive technology alone, such as the address after an invitation's "Withdraw": out of sight but in the accessibility tree, which `display: none` would take them out of.
+`PaymentsView.vue` copies its rule for its figures' headings on a phone, so the two change together.
+A choice between a few ways of doing something is a `.choice-card`, each with its label and a line of help (E24/F04): how vendors apply, asked as a market is created and on Market Setup.
+A frozen choice still says which it is (E28/F04/S03): every card but the chosen one goes beige, and since a disabled radio takes no accent colour, the chosen card keeps the white ground, with a green ring inside its border and a bold label.
+The help takes `--mm-text-muted-on-beige`, since it sits on white and on beige, where `--mm-text-muted` reads 4.23:1.
 A link on a line of its own is `.link-alone`, a target `--target-min` tall in the link ink, underlined under the pointer: "Forgot password?" under sign-in and "Back to sign in" under the password and verification pages, which each carried a copy of the rule as their own `.link` (T181).
 A control that changes the form and goes nowhere is a button, even in that look: "Use a different email" under the code sign-in is a `.link-alone` button with its own ground, border and padding taken off (T263).
 A link inside a sentence is not one, since it sits on the sentence's line.
@@ -718,6 +734,7 @@ Export vendors' cart mounts it, and the library's `export-vendors` entry shows i
 **No in-app scroller draws a bar, on any browser** (T217): one rule in `base.css` hides it on everything under `body`, and a box that scrolls is a [`ScrollBox`](../front-end/src/components/ScrollBox.vue), whose shades say there is more.
 Two things keep their bars: the page, since `html` is outside the rule and its bar says how long the page is, along with its `scrollbar-gutter` (while a modal holds the page still, its bar is gone and its gutter kept); and a `textarea`, a field with no room for a shade.
 A component writes no `scrollbar-width` or `::-webkit-scrollbar` of its own.
+`base.css` hides the bar by `scrollbar-width`, and by `::-webkit-scrollbar` too for Safari before 18.2, which has no `scrollbar-width`.
 A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather than wrapped, since it only makes a scroll container that stops a sticky child sticking.
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept.
 
@@ -766,6 +783,9 @@ ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in the cop
 A list of people with a filled red Remove on every row shouted the one action nobody came for; each such Remove now asks first, and the confirmation's own button is the filled `--destructive` one: Manage organization's and Manage market's people ([removing a person](business/flows/organizations.md#b3-remove-a-person), [managing who has access](business/flows/ending-and-managing-a-market.md#l3-manage-who-has-access)).
 It keeps the `btn--destructive` class, so [a dialog](implementation/conventions/dialogs.md) still never opens on it.
 
+**`.btn` has three intents and no more**, and weight reinforces the hierarchy the fill sets: `--primary` and `--destructive`, which ask for a decision, are 600, and `--secondary`, which steps out of the way, is 400.
+`--destructive` is filled red because a destructive action is no peer of an additive one: "Delete market" once had the exact visual weight of the invite button beside it, on a dialog where one of the two is irreversible.
+
 **On a phone every target is 44px**, the size a thumb wants (T82).
 The heights are tokens in `base.css`: `--control-height` (36px) for `.btn`, `.field` and `.add-row`, `--control-height-compact` (28px) for `.btn--compact` and `.field--compact`, and `--target-min` (24px, WCAG 2.5.8's floor), the least any other target may be: a tab, a link on its own line, a Show toggle, a Copy button, a choice's label, a disclosure's `summary` (the Notes toggle, "N more answers").
 At `width <= 640px`, the app's phone break, all three are 44px, the app bar's own height, so a control that takes its height from a token is a thumb's size there with nothing of its own; a bespoke control takes `min-height: var(--target-min)` (and `min-width` where it is narrow) rather than a phone rule of its own.
@@ -777,6 +797,8 @@ A control drawn by a component of its own rather than a `.btn` takes the same va
 A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's mint; the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
 Such a control drawn with no line of its own carries a transparent 1px one at rest, as `.btn` does, so the line appears when it is disabled and nothing moves: Publish results drawn with `border: none` was a beige patch beside the bar's Publish market, which had a line.
 The contrast sweep fails a shown disabled control drawn as a box, with a fill, that draws no line; a control drawn as words with no fill ("Resend code in 30s" on the vendor's sign-in) has no box to line, and a control in a disabled `<fieldset>` is out of it, since a settled plan is read as it stands, its calendar and fields as written.
+A disabled field sets `background-color`, never the `background` shorthand, which would out-rank `.field--select` and reset its chevron, and a disabled select sets `opacity: 1`, since Chromium's own sheet fades a disabled `appearance: none` select to 0.7.
+The chevron's two files hold the tokens' colours as literal values, since a file cannot read a `var()`, and `primitives.test.ts` holds them to the tokens.
 
 **A field shows no focus at all**, by Daniel's decision on the 2026-10-29 walk (E38/F01/S01): no outline, ring, glow, or border or fill change on any `input`, `textarea` or `select`, by click or by Tab, and a text field shows its caret.
 A browser treats a focused text field as `:focus-visible` whether it was clicked or tabbed into, so no rule could keep a ring for the keyboard alone, and Daniel chose this knowing a keyboard user loses it too; an accessibility pass does not put it back.

@@ -6,6 +6,7 @@ describes:
   - back-end/assignment/csv_output.py
   - back-end/assignment/invariants.py
   - back-end/assignment/vendor_input.py
+  - front-end/src/assets/types/datatypes.ts#AssignmentStatistics
   - front-end/src/utils/datesWithinReach.ts
 sources:
   - wayfinding/v0-1-0/map
@@ -165,6 +166,8 @@ It used to be dated by the spreadsheet column heading, which is why check-in, th
 **A field added to `SolverVendor` changes every assignment fingerprint**, and every stored assignment then reads as out of date, unless `made_from._ADDED_SINCE_FINGERPRINTS` names it with the value that means "nothing" ([made from](made-from.md)).
 
 **Change placement against the behavioural suite, not beside it** ([the assignment behaviour suite](../testing/assignment-behaviour-suite.md)).
+
+The front end declares `AssignmentStatistics` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Why
 

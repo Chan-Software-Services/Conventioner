@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * The folds (T200): L11's answer bars on the Stats tab, folded past 10 beside today's every bar, and
- * L7's tables on the Assignments page by date and section, each section folded past 20 under one
- * "Show all" for the page. The seats are real `ResultSeat`s, each row reading out its own presses
- * (`SeatRow`).
- *
- * Today's bars sit in a box of their own, or the rest of this page would lie 228 bars below them. The
- * label says so, since on the tab they run the page's length.
- */
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import BarLedger from '@/components/BarLedger.vue';
@@ -28,16 +19,12 @@ import { LIBRARY_PATH } from '../catalog';
 
 const { applications, question, seats } = fixture;
 
-/** How many bars and how many tables show before the fold, to start: Daniel's to choose. */
 const BARS_SHOWN = 10;
 const TABLES_SHOWN = 20;
 
-// L11: a share is of every application, as the Stats tab's is of everyone in the group.
 const counted = question.options.map(({ label, count }) => ({ label, value: label, count }));
 const answers = ledgerRows(counted, applications.length);
-/** The same rows out of count order, as a form's order would have them. */
 const answersByLabel = [...answers].sort((a, b) => a.label.localeCompare(b.label));
-/** A few rows that lead somewhere; on this page, back to it with the answer in the address. */
 const answersThatLead = ledgerRows(
   counted.slice(0, 4).map((row) => ({
     ...row,
@@ -50,7 +37,6 @@ const answerLedTo = computed(() =>
   typeof route.query.answer === 'string' ? route.query.answer : null,
 );
 
-// L7: the seats by date, then by section, each table with the address and name of who holds it.
 type Seat = LibraryFixture['seats'][number];
 
 const emailOf = new Map(applications.map(({ id, email }) => [id, email]));
@@ -60,7 +46,6 @@ const names: VendorNames = Object.fromEntries(
 const seatEmail = (seat: Seat) => emailOf.get(seat.application)!;
 const seatCode = (seat: Seat) => `${seat.section} ${seat.table}`;
 const seatKey = (seat: Seat) => `${seat.date}-${seat.section}-${seat.table}`;
-/** "North Wing" on a date, as a test id: `library-l7-2024-04-22-north`. */
 const sectionTestid = (date: string, section: string) =>
   `library-l7-${date}-${section.split(' ')[0]!.toLowerCase()}`;
 
@@ -78,7 +63,6 @@ const dates = [...new Set(seats.map((seat) => seat.date))].map((date) => {
 });
 const firstSection = dates[0]!.sections[0]!;
 
-// As the Assignments page holds its sections' folds, so its "Show all" speaks for every section.
 const sectionKey = (date: string, section: string) => `${date}|${section}`;
 const {
   allUnfolded: allSectionsUnfolded,
@@ -97,14 +81,12 @@ const {
   TABLES_SHOWN,
 );
 
-/** The fixture's three longest answers, standing for a section whose name runs over the line. */
 const longName = question.options
   .map(({ label }) => label)
   .sort((a, b) => b.length - a.length)
   .slice(0, 3)
   .join(', ');
 
-/** RowGroup at each count it can be given, on the first section's tables. */
 const groupStates = [
   {
     id: 'under',
@@ -355,7 +337,6 @@ const groupStates = [
   min-width: 0;
 }
 
-/* Tall enough to see the bars run on, short enough that the page does too. */
 .library-today-box {
   max-height: 32rem;
 }

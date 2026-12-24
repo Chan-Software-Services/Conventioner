@@ -5,6 +5,8 @@ describes:
   - back-end/api/markets.py#get_market_for_user
   - front-end/src/__tests__/everyMarketReadIsKeyed.test.ts
   - front-end/src/__tests__/noMarketInTheBrowser.test.ts
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/assets/types/datatypes.ts#PersonWithAccess
   - front-end/src/utils/market.ts#fetchMarkets
   - front-end/src/utils/market.ts#parseMarketFromApi
 sources:
@@ -103,6 +105,8 @@ Each answer below is served, never stored.
 - `inOrganization` says whether this reader may open Manage organization, which the list points to.
 - `peopleOnMarket` is whom this reader may hand a follow-up to (T15), served only to someone who may give a verdict and so name one (the table's verdicts row, a chosen reviewer's too), the organization's people too if the reader is one.
 - `reviewTeam` is the chosen reviewers (E38/F07/S02), served to every reader, each with whether they may still review here, and never the turn, which the stored team is served over; `reviewerCandidates` is whom this reader may choose from, served only to someone who may choose them while the review is open, when the panel offers the choice: those they may hand a follow-up to whose role the table lets be chosen.
+
+The front end declares `PersonWithAccess` and `Market` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## How it is enforced
 

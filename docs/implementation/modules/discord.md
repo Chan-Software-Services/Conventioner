@@ -7,6 +7,10 @@ describes:
   - back-end/datatypes.py#DiscordRoleRun
   - back-end/discord_client.py
   - back-end/discord_fake.py
+  - front-end/src/assets/types/datatypes.ts#DiscordConnection
+  - front-end/src/assets/types/datatypes.ts#DiscordPossibleMatch
+  - front-end/src/assets/types/datatypes.ts#DiscordRole
+  - front-end/src/assets/types/datatypes.ts#ServedDiscordVendor
   - front-end/src/components/VendorDiscordOffer.vue
   - front-end/src/components/market/MarketDiscordCard.vue
   - front-end/src/utils/discordCheck.ts
@@ -116,6 +120,8 @@ The confirmation writes through `useDialogSubmit` (T411): held while it disconne
 
 A market that is not connected has no `discord` on its document (absent is not connected); disconnecting keeps only the username question, which is about its form.
 Who connected it, and when, is the history's (`discord_connected`), not a field of the connection.
+
+The front end declares `DiscordConnection`, `DiscordPossibleMatch`, `ServedDiscordVendor` and `DiscordRole` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Who is in the server
 

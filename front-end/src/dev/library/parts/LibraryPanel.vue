@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * One variant or state of a component, in a labelled box: the label names what is shown, so a
- * panel can be pointed at by name ("the disabled select").
- */
 import { useId } from 'vue';
 
 defineProps<{ label: string }>();

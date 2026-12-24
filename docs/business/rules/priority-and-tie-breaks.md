@@ -7,6 +7,8 @@ describes:
   - back-end/assignment/assignment.py#MarketAssignment._rule_score
   - back-end/assignment/assignment.py#MarketAssignment.sort_vendors
   - back-end/csv_import.py#orders_by_submitted_at
+  - front-end/src/assets/types/datatypes.ts#ALL_OTHERS
+  - front-end/src/assets/types/datatypes.ts#BUILT_IN_PRIORITY_TARGETS
   - front-end/src/components/elements/ElementAssignmentPriority.vue
 sources:
   - wayfinding/v0-1-0/02
@@ -57,6 +59,8 @@ A rule with no target yet scores everyone alike rather than breaking the run, so
 
 **A CSV-imported row must carry its own `submitted_at`**, or first-come-first-served decides nothing: a row with no mapped timestamp is stamped with the moment of the import, the same for every row.
 The import screen warns when the market has a rule over the submission time and no column is mapped to "Submitted at" (`orders_by_submitted_at`).
+
+The front end declares `ALL_OTHERS` and `BUILT_IN_PRIORITY_TARGETS` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Why
 

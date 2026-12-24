@@ -35,6 +35,7 @@ describes:
   - back-end/tests/test_migrate_drop_organization_lists.py
   - back-end/tests/test_removing_someone_already_gone.py
   - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
+  - front-end/src/assets/types/datatypes.ts#Organization
   - front-end/src/components/OrganizationHistory.vue
   - front-end/src/components/OrganizationPermissions.vue
   - front-end/src/views/ManageOrgOverlay.vue
@@ -94,6 +95,8 @@ Removing someone with no place in it, another organizer having removed them firs
 Deleting an organization is the owner's, deletes the drafts and archived markets it holds, and is refused while it holds a market mid-lifecycle ([when an organization may be deleted](../../business/rules/when-an-organization-may-be-deleted.md), through [market deletion](../modules/market-deletion.md)).
 **An organization being deleted reads as absent**: every read and write of it, the person's organizations, its pages, its rename, its default table and its people's writes included, passes its filter through `live` in [`back-end/tombstone.py`](../../../back-end/tombstone.py), the deletions' own and the others that `EXCEPTIONS` in [`test_every_read_of_a_target_asks_for_a_live_one.py`](../../../back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py) lists, a deleted account's among them, apart, so it leaves its people's lists, and a write that matched nothing answers 404 "Organization not found", an invitation's accept or decline apart, which answers that the invitation ended.
 What the owner and the admins do with these, screen by screen, is [the organizations flows](../../business/flows/organizations.md).
+
+The front end declares `Organization` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ### An organization's name
 

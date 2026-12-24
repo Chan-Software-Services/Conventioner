@@ -10,6 +10,7 @@ describes:
   - back-end/csv_proposal.py#every_reading
   - back-end/csv_start.py#_example_columns
   - back-end/datatypes.py#ExampleColumn
+  - front-end/src/assets/types/datatypes.ts#ExampleColumn
 status: accepted
 ---
 
@@ -44,6 +45,8 @@ ADR 0018 says keeping these under a weaker filter is a new ADR that narrows it; 
   Amended 2026-11-16 (T352): the Markets list removed it so too, and now never reads a market's `exampleColumns`, which no card reads: both of `get_markets_for_user`'s finds leave the field out (`LISTED_FIELDS`).
 - No `answers` on a column always means the same: its common options are all there is, for a market started before this, a column of mostly different answers and a reader not served them alike.
 - `kept_readings`, `SHARED_BY`, `OPTION_SHARE` and `options` do not change, so a type change, "Use the answers in your file" and "Add from your file" still fill only the common answers.
+
+The front end declares `ExampleColumn` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
 
 ## Consequences
 

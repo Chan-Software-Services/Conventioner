@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * One application as Applications All draws its row for someone who decides, on the fixture: the
- * tick, who, the answers a reviewer reads first, its status and whose share it is. Today's every-row
- * list and the frame both draw this, so the two differ only in how many rows they draw. The look is
- * `ApplicationsAll.vue`'s, copied rather than shared, since no real screen changes here. A row there
- * opens the vendor drawer; here it emits `open`, and the entry reads that and the ticks out.
- */
 import EmailAddress from '@/components/EmailAddress.vue';
 import type { AddressPart } from '@/utils/addressParts';
 import { statusChip, statusLabel } from '@/utils/verdicts';
@@ -13,7 +6,6 @@ import type { LibraryFixture } from '../fixture';
 
 defineProps<{
   application: LibraryFixture['applications'][number];
-  /** Whose share it is, as `reviewerLine` words it for the reader. */
   reviewer: AddressPart[];
   ticked: boolean;
 }>();
@@ -23,7 +15,6 @@ defineEmits<{ open: []; tick: [on: boolean] }>();
 
 <template>
   <div class="application-row">
-    <!-- The box inside a square of its own, the target a thumb taps on a phone. -->
     <label class="application-row__tick">
       <input
         type="checkbox"
@@ -70,7 +61,6 @@ defineEmits<{ open: []; tick: [on: boolean] }>();
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The label is the target, the box inside it. */
   min-height: var(--target-min);
 }
 
@@ -125,14 +115,12 @@ defineEmits<{ open: []; tick: [on: boolean] }>();
   gap: var(--space-1);
 }
 
-/* One column on a phone, read down, as today's row. */
 @media (width <= 640px) {
   .application-row__open {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
 
-  /* Its width only here: at a desk a 24px square would push every row 11px right. */
   .application-row__tick {
     min-width: var(--target-min);
   }

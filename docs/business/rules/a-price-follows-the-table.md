@@ -10,6 +10,9 @@ describes:
   - back-end/datatypes.py#TierPrice
   - back-end/guards.py#PriceGroupsStandGuard
   - back-end/pricing.py
+  - front-end/src/assets/types/datatypes.ts#AnswerCondition
+  - front-end/src/assets/types/datatypes.ts#PriceGroup
+  - front-end/src/assets/types/datatypes.ts#TierPrice
   - front-end/src/components/elements/ElementPricing.vue
   - front-end/src/utils/choiceConditions.ts
   - front-end/src/utils/pricing.ts
@@ -64,6 +67,8 @@ The prices are set on Market Setup's Pricing card, are optional, and settle with
 
 A tier's price is `TierPrice`, one entry per tier in a list rather than a map keyed by tier name: every market write camel-cases its keys, and a tier's name is the organizer's text, not a key to rewrite.
 A half table costs `half_table_percent` of the full price, rounded half up to the cent (`pricing.half_price`).
+
+The front end declares `TierPrice`, `AnswerCondition` and `PriceGroup` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Who may
 

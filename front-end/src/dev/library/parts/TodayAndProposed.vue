@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * How a place looks today beside how it would look, on the same data: two columns at a desk,
- * stacked on a phone, today first.
- */
 import LibraryPanel from './LibraryPanel.vue';
 
 withDefaults(defineProps<{ today?: string; proposed?: string }>(), {

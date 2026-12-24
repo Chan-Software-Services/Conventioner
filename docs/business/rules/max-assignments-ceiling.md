@@ -4,6 +4,7 @@ kind: rule
 describes:
   - back-end/assignment/assignment.py#MarketAssignment.market_max_assignments
   - back-end/assignment/assignment.py#MarketAssignment.max_assignments_for
+  - front-end/src/assets/types/datatypes.ts#AssignmentOptionObject
   - front-end/src/components/elements/ElementAssignmentOptions.vue
 sources:
   - wayfinding/v0-1-0/02
@@ -19,6 +20,8 @@ Unset means the organizer named no ceiling, and there is no hidden default stand
 A vendor is given dates up to the lower of the organizer's ceiling and their own answer to "Number of dates you want", and never more than the dates they can attend.
 With neither a ceiling nor a personal limit ([what an import may leave unasked](what-an-import-may-leave-unasked.md)), they may take every date they can attend.
 A pinned vendor's pins count against their own ceiling, since each occupies a real date.
+
+The front end declares `AssignmentOptionObject` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 **Serves:** [Every approved vendor gets a table by the market's rules](../intents/every-approved-vendor-gets-a-table-by-the-markets-rules.md).
 

@@ -7,6 +7,7 @@ describes:
   - back-end/essential_fields.py#table_share_answers
   - back-end/migrations/migrate_table_share_answer.py
   - back-end/table_share.py
+  - front-end/src/assets/types/datatypes.ts#TableShareNotice
 sources:
   - wayfinding/v0-1-0/01
   - wayfinding/november-2026-dry-run/08
@@ -66,6 +67,8 @@ A pair outranks the half-table share because two pairs were split on one date wh
 - How the answer is stored is [essential fields](../../implementation/modules/essential-fields.md).
 - A field added to `SolverVendor` for this changes every assignment fingerprint unless `made_from._ADDED_SINCE_FINGERPRINTS` names it; `table_share_also` is there.
 - The cases are in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md) (`TestATableShareRequest`) and `tests/test_table_share_notice.py`.
+
+The front end declares `TableShareNotice` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Superseded
 

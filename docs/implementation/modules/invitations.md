@@ -35,6 +35,9 @@ describes:
   - back-end/tests/test_inviting_someone_to_a_market.py
   - back-end/tests/test_inviting_someone_to_an_organization.py
   - back-end/utils/email.py#send_invitation_email
+  - front-end/src/assets/types/datatypes.ts#Invitation
+  - front-end/src/assets/types/datatypes.ts#MarketInvitationRole
+  - front-end/src/assets/types/datatypes.ts#SentInvitation
 ---
 
 # Invitations
@@ -191,6 +194,8 @@ A declined invitation keeps its limit counts.
 Declining (`decline_organization_invitation` in `api/organizations.py`) ends it, writing nothing on the organization, and records `invitation_declined` under the place's action, its actor the invitee's address.
 
 **Nobody gains a role or a place by being invited**: no read of a market's `roles`, an organization's `people`, its people with access or a permission check reads this collection, so an invited person who has not accepted reads the market or the organization as before they were invited.
+
+The front end declares `Invitation`, `MarketInvitationRole` and `SentInvitation` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The email
 

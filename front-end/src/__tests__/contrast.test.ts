@@ -707,14 +707,14 @@ describe('the section palette carries its own contract', () => {
 });
 
 /**
- * The focus halo's figures, as `base.css` and `docs/design-system.md` state them (E38/F01/S01).
+ * The focus halo's figures, as `docs/design-system.md` states them (E38/F01/S01).
  *
  * The halo is a `box-shadow`, not a colour token, so the palette contract above never reads it:
  * this takes the translucent colour out of each halo, lays it over the grounds it is drawn on, and
  * holds the stated ratios, so a change to an alpha breaks here rather than leaving the docs wrong.
  * The light grounds fall below 3:1 by Daniel's choice of look; the dark ground reaches it.
  */
-describe('the focus halo measures what its comment says', () => {
+describe('the focus halo measures what the design system states', () => {
   /** The translucent colour in a halo token, and its alpha. */
   function haloColour(name: string): { rgb: Rgb; alpha: number } {
     const value = BASE_CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(

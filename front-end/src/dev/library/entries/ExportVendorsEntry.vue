@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * Export vendors on the fixture's market (T200, T217): `ExportVendorsForm`, the dialog that ships,
- * with `exportVendors.ts` answering in place of the server, and `OrderedList`, which its cart is made
- * of, in its own states. Download only says what it would export.
- */
 import { computed, ref } from 'vue';
 import ExportVendorsForm from '@/components/ExportVendorsForm.vue';
 import OrderedList from '@/components/OrderedList.vue';
@@ -24,10 +19,8 @@ import { fixture } from '../fixture';
 
 const offered = fixture.export;
 const groups = columnGroups(offered);
-/** The first reviewer stands for who is exporting, as the `list-frame` entry has it. */
 const READER = fixture.reviewers[0]!;
 
-/** As the product's, every question is there with nothing chosen. */
 const blankFilters = (): ExportFilters => ({
   ...NO_FILTERS,
   statuses: [],
@@ -41,7 +34,6 @@ const order = ref<ExportColumn[]>(defaultOrder(offered));
 const preview = computed(() => exportPreview(filters.value, chosenColumns(order.value), READER));
 const downloaded = ref<string | null>(null);
 
-/** It starts afresh each time it opens, as the product's does. */
 function start(): void {
   filters.value = blankFilters();
   order.value = defaultOrder(offered);

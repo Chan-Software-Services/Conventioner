@@ -4,6 +4,7 @@ kind: rule
 describes:
   - back-end/api/markets.py#save_plan
   - back-end/market_documents.py#market_serves_applicants
+  - front-end/src/assets/types/datatypes.ts#IntakeMode
   - front-end/src/components/elements/ElementIntakeMode.vue
 sources:
   - wayfinding/v0-1-0/map
@@ -44,6 +45,8 @@ A CSV market still has an application form, because the essential questions defi
 
 **Intake mode does not gate check-in.**
 Check-in must stay open to every market that runs: how a vendor entered has no bearing on whether they can scan in on the day ([attendance and the door](../../implementation/modules/attendance-and-door.md)).
+
+The front end declares `IntakeMode` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Who may
 
