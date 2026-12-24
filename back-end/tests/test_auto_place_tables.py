@@ -166,6 +166,42 @@ def test_a_closed_room_keeps_its_own_outline_whichever_wall_is_listed_first(firs
     assert room.equals(Polygon(U_SHAPED_HALL))
 
 
+A_HALL_WITH_A_WALL_ACROSS_IT = _chain(
+    [(0, 0), (5000, 0), (30000, 0), (30000, 8000), (5000, 8000), (0, 8000), (0, 0)]
+) + _chain([(5000, 0), (5000, 8000)])
+
+
+@pytest.mark.parametrize("first_wall", range(len(A_HALL_WITH_A_WALL_ACROSS_IT)))
+def test_a_wall_across_a_hall_never_leaves_one_of_its_parts_as_the_room(first_wall):
+    walls = A_HALL_WITH_A_WALL_ACROSS_IT[first_wall:] + A_HALL_WITH_A_WALL_ACROSS_IT[:first_wall]
+
+    assert Placement._build_room_polygon(walls, None).equals(box(0, 0, 30000, 8000))
+
+
+def test_a_wall_from_corner_to_corner_never_leaves_one_triangle_as_the_room():
+    room = [(5000, -1000), (10000, 0), (5000, 1000), (0, 0)]
+    walls = _chain([(5000, -1000), (5000, 1000)]) + _chain(room + room[:1])
+
+    assert Placement._build_room_polygon(walls, None).equals(Polygon(room))
+
+
+@pytest.mark.parametrize("partition", [
+    pytest.param([(12000, 4000), (18000, 4000)], id="standing apart from the walls"),
+    pytest.param([(0, 0), (25000, 5000)], id="hanging from one corner"),
+])
+def test_a_partition_that_divides_nothing_leaves_the_room_its_own_outline(partition):
+    walls = _chain(U_SHAPED_HALL + U_SHAPED_HALL[:1]) + _chain(partition)
+
+    assert Placement._build_room_polygon(walls, None).equals(Polygon(U_SHAPED_HALL))
+
+
+def test_a_bent_wall_across_a_room_walked_round_its_own_walls_leaves_it_its_outline():
+    bent_wall = [(0, 20000), (15000, 2000), (30000, 20000)]
+    walls = _chain(U_SHAPED_HALL + U_SHAPED_HALL[:1]) + _chain(bent_wall)
+
+    assert Placement._build_room_polygon(walls, None).equals(Polygon(U_SHAPED_HALL))
+
+
 def test_the_solver_stops_at_its_own_time_limit(monkeypatch):
     monkeypatch.setattr(Placement, "SOLVER_TIME_LIMIT_S", 1.0)
     started = time.monotonic()

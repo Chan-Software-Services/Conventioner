@@ -3,10 +3,10 @@ from __future__ import annotations
 import logging
 import math
 import time
-from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 import numpy as np
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform, unary_union
 from shapely.validation import make_valid
@@ -88,11 +88,44 @@ def _order_wall_vertices(
             _points_are_close(all_verts[last], b, tol) and _points_are_close(all_verts[first], a, tol)
             for a, b in edges
         )
-        if closes:
+        if closes and not _is_one_part_of_a_divided_room(visited, adj, all_verts, tol):
             ordered = [all_verts[i] for i in visited]
             return ordered
 
     return None
+
+
+def _is_one_part_of_a_divided_room(
+    walked: List[int],
+    neighbours: Dict[int, List[int]],
+    corners: List[Tuple[float, float]],
+    tol: float,
+) -> bool:
+    outline = Polygon([corners[i] for i in walked])
+    if not outline.is_valid:
+        return False
+    on_the_walk = set(walked)
+    seen: Set[int] = set()
+    for corner in neighbours:
+        if corner in on_the_walk or corner in seen:
+            continue
+        seen.add(corner)
+        group = [corner]
+        joined: Set[int] = set()
+        beyond_the_outline = False
+        while group:
+            current = group.pop()
+            if outline.distance(Point(corners[current])) > tol:
+                beyond_the_outline = True
+            for neighbour in neighbours[current]:
+                if neighbour in on_the_walk:
+                    joined.add(neighbour)
+                elif neighbour not in seen:
+                    seen.add(neighbour)
+                    group.append(neighbour)
+        if beyond_the_outline and len(joined) >= 2:
+            return True
+    return False
 
 
 def _build_room_polygon(
