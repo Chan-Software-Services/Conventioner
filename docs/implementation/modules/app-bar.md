@@ -105,6 +105,7 @@ The ref only decides whether the link is drawn; the page's routes and the server
 
 **["Page not found"](../../../front-end/src/components/PageNotFound.vue) offers Markets to a signed-in organizer and Sign in to anyone else.**
 It decides on the person alone, never on the address, so a gated market and a missing one read identically to each ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)).
+It offers that one way onward because the product has no public landing page, and its words stay generic because one way to it is a stranger guessing addresses at a market that takes its vendors by import: a page that told a gated market from a missing one would confirm which addresses are real.
 Its words stand at the bar's own 16px inset, on the logo's left edge, at a desk as on a phone.
 
 ## The sheet, on a phone

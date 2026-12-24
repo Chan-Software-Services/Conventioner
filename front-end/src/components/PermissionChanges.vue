@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * Every change to a permission table, newest first (E39/F01/S04): the row, or the whole table, each
- * row's role before and after, and who changed it when. They stand in a box of bounded height, so a
- * long record does not push the rest of the dialog away, and it shows 25 more as its end comes into
- * view, from the rows the screen read whole, since a table's changes are few.
- *
- * Under Manage market's Permissions dialog's rows, and Manage organization's default permissions
- * (E39/F02/S01). The words are `changeLines`'.
- */
 import { computed, ref } from 'vue';
 import PagedList from '@/components/PagedList.vue';
 import { type PermissionTableRow } from '@/assets/types/datatypes';
@@ -16,15 +7,11 @@ import { getFormattedTimestamp } from '@/utils/utils';
 
 const props = defineProps<{
   entries: PermissionHistoryEntry[];
-  /** The table the entries are about, which names each row by its label. */
   table: PermissionTableRow[];
-  /** Why the changes could not be read, said in their place. */
   error: string;
-  /** Prefixes every test id: `manage-market-permission`, `manage-org-permission`. */
   testid: string;
 }>();
 
-/** As many at a time as the market's History pages (E40/F01/S03). */
 const PAGE = 25;
 const shown = ref(PAGE);
 
@@ -107,12 +94,10 @@ const changes = computed(() =>
   border-bottom: 1px solid var(--mm-border);
 }
 
-/* The box's own border closes the list. */
 .change:last-child {
   border-bottom: 0;
 }
 
-/* The row an entry is about leads it, so a list of entries does not read as one run of lines. */
 .change-title {
   font-weight: 600;
 }

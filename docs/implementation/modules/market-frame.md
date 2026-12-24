@@ -45,6 +45,9 @@ A screen hands it the market from [the market store](market-store.md) and render
   A CSV market's form tab is called "Questions".
 - **The rail**, under the bar, once the market is in hand.
 - **The page row**, [`MarketPages`](../../../front-end/src/components/MarketPages.vue), only for a tab with more than one page: the Assignment tab's Settings, Assignments, Vendors and Payments ([`PaymentsView.vue`](../../../front-end/src/views/PaymentsView.vue), [payments](../../business/flows/payments.md)).
+  It stands under the rail and pins with the frame from 1024px, and a dot after a page's label marks the page the market is worked on in its phase (`currentPage`), as the bar's does for a tab.
+  Between Assignments and Vendors a link keeps the day, section, tier and table size in the address (`placeFilterQuery`), so going from who is at which table to who is where keeps the question asked.
+  It is a quieter row than the bar's tabs, small muted pills on white, since its links are pages of one tab and not places of their own.
 - **A `pinned` slot** for a screen's own control that must stay in view with the frame from 1024px, such as the vendor search; below that it scrolls away with the rail.
 - **The tab's note in place of the page** while the tab is out of its phase (`tabNote` in [the market guide](market-guide.md)), or **the screen's content**.
   The note stands in for a tab's pages only, never for a flow the tab holds: a Google Form market's first import is the work its draft Applications tab is waiting on (E38/F04/S01).
@@ -130,6 +133,7 @@ The 59rem, 944px, is the tabs, about 731px, and a readable name beside them.
 It is the bar's own width, not the window's, that decides: at 768 the name drew 0px wide beside the tabs and the page scrolled sideways, and `the-market-on-a-phone.spec.ts` ("between a phone and a desk") holds each market place that fits a phone at 720 and 768.
 The page row there scrolls away with the rail, each page's link a one-line 44px target by its line's height, so its current mark keeps its place.
 On a phone (640px and below), on a screen that fits one, the links touch, each label on the phone's 16px gutter with its pill reaching into it, so the Assignment tab's four pages fit a 390 phone; a narrower one scrolls the row sideways inside itself, as the bar's tabs do, never the page.
+The row's own `--space-2` of padding there keeps a link's focus halo inside the scroller.
 Both strips stand in a [`ScrollBox`](../../../front-end/src/components/ScrollBox.vue) with `axis="x"`, so no bar is drawn and a shade says which end has more, the bar's with `tone="dark"` for its dark ground (T217); `the-sideways-strips-shade-their-ends.spec.ts` drags each at 390 and 320 and finds the shades come and go.
 Where a strip fits, it sets `--scroll-box-overflow: visible` on the root, so it scrolls only where its own rule asks: at a desk it is no scroller, clips no tab's outer halo and draws no shade, and the bar's and the page row's links stand where they did.
 The `nav` holding the links stands inside the box, so the test ids `market-bar-tabs` and `market-pages` name the scroller, and the page row's border and ground are on the box's root.
@@ -140,6 +144,7 @@ A focused tab wears the white halo for the dark bar, drawn inside the tab there,
 **The bar's two marks are an underline and a dot.**
 The underline already says which tab is open, so where the market is worked on is a dot after that tab's label and never a second underline: two treatments for two ideas on one control stop a bar being readable.
 The dot is 5px, inline in the label's own run of text and raised by `vertical-align: calc(0.5cap - 2.5px)`, so its centre is the middle of the label's capitals at any type size; `vertical-align: middle` centred it on the lower-case letters, and a flex item of the tab would be centred on the tab instead.
+The page row's dot is the same 5px mark, raised the same way.
 
 ## Why
 

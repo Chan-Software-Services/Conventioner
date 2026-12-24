@@ -43,8 +43,10 @@ describes:
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
   - front-end/src/components/PagedList.vue
+  - front-end/src/components/PhaseBadge.vue
   - front-end/src/components/PinnedTools.vue
   - front-end/src/components/RowGroup.vue
+  - front-end/src/components/RowMenu.vue
   - front-end/src/components/SegmentedControl.vue
   - front-end/src/components/SidePanel.vue
   - front-end/src/components/ToolGroup.vue
@@ -176,6 +178,7 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
 The one exception is bold text: `base.css` gives `strong` and `b` 600 after the reset, so a bare `<strong>` is bold without a rule of its own.
 A span that follows its parent's weight says so with `font-weight: inherit`, as a `FilterToggles` toggle's label and count take their button's, 600 when it is pressed.
+A rule that makes a drawn name bold therefore reaches the elements that draw it: the placement dialog's occupant and swap names give every piece of an `EmailAddress`, which draws an address in spans of its own, 600 with `:deep(*)`, and a whole table's occupant on the Assignments page takes 600 on `VendorIdentity`'s name itself (`.vendor-identity-name`), since on the wrapper it reaches nothing.
 
 **A CSV column's heading reads on one line.**
 A Google Form writes each question as asked, line breaks and all, so the import's ledger and the proposal's ledger pass a heading through `oneLine` in [`utils.ts`](../front-end/src/utils/utils.ts), clamp it to two lines and give the whole of it as hover text.
@@ -697,6 +700,7 @@ With `wrapsOnAPhone`, at 640px and under the options wrap `--space-1` apart, eac
 From 1024px, the market frame's own break, the block is `position: sticky` at `calc(var(--banner-h) + var(--market-frame-h))`, white, at `z-index` 10, under the frame's 20 and over the rows, so it never moves as the page scrolls and only the list or the map passes under it; under 1024px it scrolls away with the page, as the frame's rail does.
 It draws no rule: its last row's is the block's bottom rule.
 A screen puts it where it spans the card's whole width with nothing between it and the frame, so at rest it already stands where it pins.
+It pads nothing: the rows inside pad themselves.
 It measures the block with a `ResizeObserver`, as `MarketFrame` measures itself, and publishes the height, unrounded as the frame's is, as `--pinned-tools-h` on its root (`0px` before the first measure and with no observer, and outside a block, where `base.css` defines it), so a second sticky row in the screen stands under it at `calc(var(--banner-h) + var(--market-frame-h) + var(--pinned-tools-h))`, read only inside its own `width >= 1024px` rule; the block grows with a failed refresh's line or a wrapped row, and the height follows.
 A field in a toolbar, a select, a text field or a search, takes `.field--compact`, which gives it `--control-height-compact`, so it stands as tall as the `.btn--compact` beside it; its text stays the field's `--text-sm`.
 
@@ -731,9 +735,18 @@ Its count line is then `--text-xs`, the frame's 12px under the row's rule and 4p
 **A list is `ListFrame` when its rows are already read whole, and [`PagedList.vue`](../front-end/src/components/PagedList.vue) when the server pages them** (T224), since a list the server pages knows no total and cannot find among rows it has not read.
 `PagedList` holds any rows, its default slot, and knows nothing of what they are: the screen gives `hasMore`, `loading` and `error`, and reads the next page on `more`.
 `box="own"`, the default, stands them in a [`ScrollBox`](#the-primitive-layer) at most `min(28rem, 45dvh)` tall, with a hairline border, and names it `label` while it scrolls; a scroll past its end carries on to what is around it, where a `ScrollBox` alone would stop it.
+The height is a maximum, so a short list is only as tall as it is, and low enough that what stands above the box in a dialog's body stays in sight at a laptop's height; the box's rounded corners clip its shades, as a table's do, and in print it has no maximum, so all that was read prints.
+A `ScrollBox` stops a scroll at its end so that a dialog's body never moves the page behind it, but this box stands inside such a body, and a reader on a phone must be able to scroll on past it (`overscroll-behavior-y: auto`).
 `box="parent"` has no scroller, for rows in the flow of a dialog's body or the drawer's, so no scroller stands inside another with nothing beside it.
-It asks as an `aria-hidden` sentinel over the last 12rem of the rows comes into view through every scroller around it, so it asks before the reader reaches the end and a keyboard reaches it too, and it observes the sentinel again whenever the rows change, so a page too short to fill the box leads on to the next.
+It asks as an `aria-hidden` sentinel over the last 12rem of the rows, about two or three entries of reach, comes into view through every scroller around it, so it asks before the reader reaches the end and a keyboard reaches it too, and it observes the sentinel again whenever the rows change, so a page too short to fill the box leads on to the next.
+The sentinel lies over the last rows and never past them, so it adds nothing to what scrolls, and takes no pointer, so the rows under it still answer; and since it lies over them, focusing the last control brings the next page, where a thin line beneath that control would stay just out of view past its `scroll-margin`.
+Its observer keeps the default root, which clips by every scroller on the way up, so one observer serves both boxes and a closed `v-show` section asks for nothing.
+An observer does not fire while its target stays in view, which is why the sentinel is observed again, and that fires once at once: when the rows change, and when `loading` does, since a page can land with no new row.
+Where there is no `IntersectionObserver`, as in a test's DOM, it makes none, and only "Try again" asks.
 At the end of the rows it says "Loading…" in a `role="status"` line, or `ReadFailed` on `error`, whose "Try again" also emits `more` and moves focus to the first control of what landed; a failed page brings that line into view only for a reader already at the end of the rows.
+The `role="status"` line is in the page before it speaks, so a screen reader hears the words arrive.
+Whether the reader is at the end is read before the failed line is drawn, since it is where they stood that counts and the line lands below the rows; the line's `scroll-margin-block-end` of `--space-6` brings it past the padding of whichever scroller it stands in, so that end's shade goes and does not lie over it, and may be larger than any scroller's padding, since a scroll stops at the end of what scrolls.
+"Try again" takes its own button away, so the focus waits on the rows' box, which is `tabindex="-1"`, no Tab stop, and inside the scroller so the keys still scroll it; from there it goes to the first control that was not there at the press, or back to "Try again" should the page fail again, and a reader who moved the focus meanwhile keeps it where they put it.
 Manage market's History, the organization's History, the vendor drawer's History tab and the Assignment history dialog are its screens, read through [`useHistoryPages`](../front-end/src/utils/useHistoryPages.ts).
 The permission changes stand in it too, showing rows their screen read whole 25 at a time, since the box is what keeps a long record from pushing the rest of the dialog away.
 The library's `list-frame` entry shows it in each box mode, with a page that fails.
@@ -741,10 +754,15 @@ The library's `list-frame` entry shows it in each box mode, with a page that fai
 People named above the work rather than listed are [`NameList.vue`](../front-end/src/components/NameList.vue) (T200): one paragraph, so it reads as a sentence, "12 reviewers: Ana, Ben, Cai and 9 more", naming `named` (3), and its text button, "and 9 more", which a `.visually-hidden` noun names on its own, emits `more` for the screen to open the whole list.
 With `named` or fewer names it says them all and draws no button, so a screen keeps its own way to that list.
 Its `name` slot draws a name the screen's way and its `end` slot ends the sentence after the button.
+The button never wraps, so it stays whole on the sentence's last line, and is `--target-min` tall, a target of its own on a phone.
 The Reviewers panel on the Applications tab is its screen ([`ReviewersPanel.vue`](../front-end/src/components/market/ReviewersPanel.vue)), which the library's `summaries` entry also draws.
 
 A long list a screen keeps grouped folds by group, in [`RowGroup.vue`](../front-end/src/components/RowGroup.vue) (T200): a heading, the first `fold` (20) rows of `items`, and "Show all 31 in North Wing", which unfolds the rest in place and becomes "Show fewer"; at `fold` rows or fewer it draws no button.
 Its `heading` slot draws more beside the name, as a section's location and tier, and the `heading` prop still names the group on the button.
+What a row is belongs to the screen, in the `row` slot, and `level` (3) sets the heading at the level the page's outline needs.
+It is a plain block and no named region: a page repeats the same groups date after date, and a landmark's name must be its own.
+"Show fewer" ends in `.visually-hidden` words, " in North Wing", since a page has one such button a group and a reader must hear which.
+The button names the heading however long that is, so it wraps inside itself, never off the page.
 A page that must keep a group's fold while the group is off the page, as when a filter takes it away and brings it back, or unfold its groups together, holds the folds with [`useGroupFolds`](../front-end/src/utils/useGroupFolds.ts) and each group's `v-model:unfolded` (T223): one "Show all 59 tables" above the groups, drawn only while one on the page passes the fold, which keeps the focus and stays where it stood, says "Show fewer" once all of them are unfolded however they came to be, and leaves a group a filter has hidden as it was.
 It keeps each fold by the group's key, on the Assignments page `date|section`, until a press changes it or the page calls `reset`, as that page does on a move to another market.
 [`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, largest first and rows of one count in the order they came, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
@@ -765,7 +783,24 @@ A question's options on the form builder take the same fold in [`FormFieldEditor
 A list someone puts in order is [`OrderedList.vue`](../front-end/src/components/OrderedList.vue) (T200), generic over the item: each row has the `.drag-handle` and its own move up and move down buttons, named by `itemLabel`, so the keyboard can do what the mouse can, the first's up and the last's down disabled.
 A move keeps the focus on the moved row's button, or on its other button once that one is disabled.
 A row takes its container's width, its words wrapping and its buttons never shrinking, so nothing is clipped on the right inside a dialog's scrolling body or tray; its words are the `row` slot's when given.
+It holds nothing itself: `modelValue` is the order, and each change emits a new array.
+A move button is drawn as the application form's order arrows are ([`RankedChoiceInput.vue`](../front-end/src/components/application/RankedChoiceInput.vue)), and disabled it is the one disabled state, `--mm-beige`.
+The first and last rows take the list's corners, since a row is filled white and would square them, and an empty list draws nothing, its box being a border around no row.
+The assignment priority, the tier setup and the form builder do not mount it: their rows are ordered by drag alone.
 Export vendors' cart mounts it, and the library's `export-vendors` entry shows it alone.
+
+A row's few actions stand behind one button in [`RowMenu.vue`](../front-end/src/components/RowMenu.vue), so a list of lines does not repeat a row of buttons on each: three dots named by `label`, which open a `role="menu"` list of the same name.
+It is a menu button as the phase rail's "More…" is: opening it focuses the first item, the arrow keys, Home and End walk the items, which are no Tab stops, Tab closes it, and Escape closes it and gives the focus back to the button.
+It takes Escape for itself (`preventDefault`), so a handler under it that reads `defaultPrevented`, as the layout editor's keys do, does nothing with the same press.
+A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+A choice gives the focus back to the button before the menu closes and `select` is emitted, so a dialog the choice opens returns the focus to the button when it closes.
+The `trigger` slot puts words on the button in place of the dots, with the same keys, presses and focus, as [the app bar](implementation/modules/app-bar.md)'s account menu does: the words then name the button and `label` names the open menu alone.
+`disabled` draws the dots as the one disabled state, `--mm-beige` inside a `--mm-border` line, for a row whose actions may not be taken now; the dots carry that line at rest, transparent, so nothing moves when it shows.
+A button with words draws no line, so its box is its words' own size: no screen disables one, and the contrast sweep fails a disabled box that draws no line.
+An item with `checked` is a choice that stays chosen, a `menuitemcheckbox` with its tick before its label: choosing it keeps the menu open with the focus on it, so the next choice is a key away, and a menu of them is a small card of ticks, as wide as its words.
+An item `disabled` is walked by the arrows, as a menu's disabled items are, and does nothing.
+`opens="above"` hangs the list above the button, for a menu at the foot of what it stands on, and `buttonClass` gives the button another look in place of the row's, as a toolbar's button.
+The Payment tab's lines and entries, the app bar's account menu, the layout panel's sections, table types and selection, and the layout map's Floorplan menu are its screens, and [the component library](implementation/modules/component-library.md) draws it.
 
 **No in-app scroller draws a bar, on any browser** (T217): one rule in `base.css` hides it on everything under `body`, and a box that scrolls is a [`ScrollBox`](../front-end/src/components/ScrollBox.vue), whose shades say there is more.
 Two things keep their bars: the page, since `html` is outside the rule and its bar says how long the page is, along with its `scrollbar-gutter` (while a modal holds the page still, its bar is gone and its gutter kept); and a `textarea`, a field with no room for a shade.
@@ -775,14 +810,22 @@ A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather th
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept.
 
 A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `dark` on a dark ground), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
+It is a region only then, so a strip that fits at a desk adds no landmark there.
 While it overflows with nothing inside it to take focus it carries `tabindex="0"`, since Safari gives a scroller no Tab stop of its own and the bar is gone; otherwise it carries none, since a focusable child already takes the keys.
 A text entry (a field, a select, a text area) keeps the arrows, Page Down and Space for itself, which a strip of fields can, as Tab brings each field's column into view, but a find field over rows nothing else focuses cannot: so a box that may hold one says `fieldsLeaveTheStop`, and keeps its stop beside a text entry, one Shift+Tab before the field; a dialog's scrollers say it (T223).
+A radio is read as a text entry there (`TEXT_ENTRY`), since its arrows move the choice.
 A stop holding focus stays one until focus leaves it, so a control arriving inside it cannot drop that focus to `<body>`, as a browser that gives a scroller no stop of its own may.
+A stop carries `data-scroll-stop`, which is how a dialog tells it from a control.
+It measures as it scrolls, as it or its content is resized, since content growing inside a box already at its cap resizes the content alone, and as a control comes or goes inside it, since a row's words swapped for a button change no size and move the Tab stop alone.
+An edge has more beyond it only past a pixel of slack at the far edges, since a zoomed browser stops a scroll a fraction short.
 `focusable` keeps that stop whatever it holds, for a panel that puts focus on its body as it opens.
 `listbox` makes the scroller a combobox's listbox, named by its field and never a Tab stop: the field keeps the focus and keys it by `aria-activedescendant`, and its `tabindex="-1"` stops Chromium making a stop of the scroller by itself, which took a Tab press into a list that closes as its field is left and dropped focus to `<body>`.
-It draws a shade at each edge that has more beyond it, only then, and none in print, where nothing clips, the root's own class included, and a sideways table takes the page's width; a class passed to it lands on its root, which is what a screen sizes and borders, and padding goes in the slot's content, so a shade lies at the box's edge and a control's focus halo has room inside.
+It draws a shade at each edge that has more beyond it, only then, and none in print, where nothing clips, not even a screen's class on the root, which may clip its border's corners and which the print rule outranks with `!important`, and a sideways table takes the page's width; a class passed to it lands on its root, which is what a screen sizes and borders, and padding goes in the slot's content, so a shade lies at the box's edge and a control's focus halo has room inside.
+A shade lies above whatever scrolls beneath it and takes no pointer, so what it lies over still answers.
+The scroller is `position: relative`, or something absolute inside it, a chip's `.visually-hidden` words, would answer to a box around it, neither scrolling nor clipped with the scroller, and could run past a window's foot.
 It exposes its `scroller` element for the few screens that move it themselves.
-Sideways, its content is as wide as the box or as what cannot give way, so a table whose cells can wrap fits before it scrolls.
+Its content is a formatting context of its own (`display: flow-root`), so its height holds its children's margins and the observer sees them.
+Sideways, its content is as wide as the box or as what cannot give way, so a table whose cells can wrap fits before it scrolls, and a table that outgrows the box resizes the content, which the observer sees; `max-content` would run such a table one line wide.
 A strip that scrolls only under its own media or container rule sets `--scroll-box-overflow: visible` on the root where it does not scroll, since there a scroller only clips a child's outer halo, and `inherit` under the rule that lets it, to take the value in `base.css` back.
 Only `axis="x"` reads that property, and it inherits, so a sideways `ScrollBox` nested in such a root takes it too.
 Every dialog scrolls in one ([dialogs](implementation/conventions/dialogs.md)), a long dialog only its body at most 80% of the window's height at a desk, and a short one whole; the library's `components` entry shows each axis and tone.
@@ -809,6 +852,9 @@ The import and the start from a Google Form take their CSV on it, and a location
 **A chip holds one line, its status and no more**: who made the status is not in it, but on a plain line after it at `--text-xs` in `--mm-text-muted`, beside the chip at a desk and under it, ending where it ends, on a phone, as Attendance's "Checked in 9:41 AM" and "by" an organizer's address (T501).
 A pill made for one line ran its words into its rounded ends when an address wrapped it to two, and stretched across the row though its first line was short.
 An application's status takes its chip and tone from `statusChip` in [`verdicts.ts`](../front-end/src/utils/verdicts.ts), never a solid fill, which once made a "Rejected" status and the "Approve instead" button beside it read as two pills of one kind, with nothing to say which was the verdict and which the action.
+A market's phase on the Markets list takes its chip from [`PhaseBadge.vue`](../front-end/src/components/PhaseBadge.vue), in one of three tones for the state's character, its label saying which phase it is: neutral where the market is not running and nothing is asked of the organizer (draft, archived), attention where work waits on them (the applications stage, assignment, offers), and positive in its market days; a phase the build does not know is neutral.
+Three tones, and no colour per phase, is a trade taken knowingly: on the Markets list, where the phase tells rows apart, the label does that alone, and the phase rail still shows the whole lifecycle; the tones stand in for eight solid fills, none of them a token, and a need for a colour per phase would be a follow-up, never a reason to bring those back.
+The chip's words are semibold, the one thing a phase chip adds to `.chip`.
 The [Vendors page](business/flows/vendors.md)'s "Assigned" and "Unassigned" badge is a chip's ground and ink in its own type (`.vendor-badge` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue), `--font-display` in a pill): the opaque `--mm-chip-positive` under `--mm-text-green`, 5.34:1, and `--mm-chip-attention` under `--mm-text-yellow-on-tint`, 5.20:1, the two pairs `contrast.test.ts` holds for a chip.
 "Unassigned" once took `--mm-text-yellow`, which is 3.62:1 on that ground and was 3.96:1 on the paler one the badge had; the Vendors page's sweep had no unassigned vendor on screen to measure until one added by hand counted as one.
 

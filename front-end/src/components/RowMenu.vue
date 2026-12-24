@@ -1,51 +1,20 @@
 <script setup lang="ts">
-/**
- * A row's "..." menu (E44/F01/S02): the few actions one line offers, behind one button, so a list
- * of lines does not repeat a row of buttons on each.
- *
- * A menu as the phase rail's "More…" is one (bug 44): a menu button that opens into its items,
- * whose arrow keys walk them, and whose Escape - or a press anywhere else - closes it and hands
- * focus back. A choice closes it and hands focus back first, so a dialog the choice opens returns
- * focus to the button when it closes.
- *
- * The `trigger` slot puts words on the button in place of the dots (the app bar's account menu,
- * T209), with the same keys, presses and focus: the words then name the button, as a control's
- * words do, and `label` names the open menu alone.
- *
- * `disabled` makes the dots the one disabled state (`.btn:disabled`'s beige inside a
- * `--mm-border` line), for a row whose actions may not be taken now; the line is carried at rest,
- * transparent, so nothing moves when it appears.
- *
- * Opt-in, for a menu of choices that stay chosen (the layout map's Floorplan menu, T422): an item
- * with `checked` is a `menuitemcheckbox`, its tick drawn before its label, and choosing it keeps
- * the menu open with the focus on it, so the next choice is a key away; an item `disabled` is
- * walked by the arrows, as a menu's disabled items are, but does nothing. `opens="above"` hangs the
- * list above the button, for a menu at the foot of what it stands on, and `buttonClass` gives the
- * button another look in place of the row's, as a toolbar's button.
- */
 import { nextTick, onUnmounted, ref, useId, watch } from 'vue';
 import IconCheck from '@/components/icons/IconCheck.vue';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 
 const props = defineProps<{
-  /**
-   * What the menu is named, and the button too for whoever cannot see the dots: "Change Friday's
-   * amount owed". A button with words in the `trigger` slot is named by those.
-   */
   label: string;
   items: readonly {
     id: string;
     label: string;
     destructive?: boolean;
-    /** A choice that stays chosen: ticked or not, and chosen again to untick it. */
     checked?: boolean;
     disabled?: boolean;
   }[];
   testid: string;
   disabled?: boolean;
-  /** Where the list hangs from the button. */
   opens?: 'below' | 'above';
-  /** The button's classes, in place of the row's dots button. */
   buttonClass?: string;
 }>();
 const emit = defineEmits<{ select: [id: string] }>();
@@ -73,7 +42,6 @@ watch(open, (opened) => {
 });
 
 function onKey(event: KeyboardEvent) {
-  // Escape is the menu's, which closes on it: nothing under it takes the key too.
   if (event.key === 'Escape') event.preventDefault();
   if (event.key === 'Tab') {
     close(false);
@@ -101,9 +69,6 @@ function onPointerDown(event: PointerEvent) {
   const menu = button.value?.parentElement;
   if (!menu || menu.contains(event.target as Node)) return;
   close(false);
-  // The press moves focus after this event: to what it landed on, if that takes focus, and nowhere
-  // if not. Nowhere is where the focused item leaves it as it goes, so the button takes it back.
-  // A thumb's drag ends in `pointercancel` instead and moves no focus, so nothing waits on after it.
   const pressEnded = new AbortController();
   document.addEventListener(
     'pointerup',
@@ -125,7 +90,6 @@ onUnmounted(() => document.removeEventListener('pointerdown', onPointerDown));
 
 function choose(item: (typeof props.items)[number]) {
   if (item.disabled) return;
-  // A choice that stays chosen keeps the menu, and the focus on it.
   if (item.checked !== undefined) {
     emit('select', item.id);
     return;
@@ -229,15 +193,12 @@ const menuId = `${props.testid}-${useId()}-menu`;
   fill: currentColor;
 }
 
-/* Words on the button: its row's ink, the words' room, and as wide as its parent lets it be. */
 .row-menu-button--words {
   display: flex;
   gap: var(--space-1);
   max-width: 100%;
   height: 32px;
   padding: 0 var(--space-2);
-  /* No line at rest, so the words' box keeps its size: only the dots are ever disabled, and the
-     contrast sweep fails a disabled box that draws no line. */
   border: none;
   color: var(--mm-black);
   font-size: var(--text-sm);
@@ -297,7 +258,6 @@ const menuId = `${props.testid}-${useId()}-menu`;
   bottom: calc(100% + var(--space-1));
 }
 
-/* A menu of choices that stay chosen is a small list of ticks, as wide as its words, on a card. */
 .row-menu-list--ticks {
   min-width: 0;
   gap: var(--space-1);
@@ -306,12 +266,10 @@ const menuId = `${props.testid}-${useId()}-menu`;
   border-radius: var(--radius-card);
 }
 
-/* A choice that stays chosen: its tick before its words, drawn as the app's checkbox is. */
 .row-menu-item--tick {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* A thumb's reach on a touch screen, the line's own at a desk. */
   min-height: var(--target-min);
   padding: var(--space-1);
   border-radius: var(--radius-control);

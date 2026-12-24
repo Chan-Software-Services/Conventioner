@@ -74,6 +74,7 @@ Covered by:
 
 1. Once every market date has passed, "Archive market" is the rail's main button and the rail says "The market has run. Archive it to keep it as the record of what happened."; until then it is under More….
 2. "Archive this market?": "Archiving is permanent. Once archived, a market cannot be returned to an active phase. This action cannot be undone." and "Its vendor page stays up as a record: vendors can still read where they sat and when they came, but nobody can check in."; focus on Cancel; "Archive".
+   The second sentence is said only of a market that ran, the one whose vendor page stays up, so the organizer reads what becomes of that page before archiving and does not find it out at the door.
 3. Expect the rail frozen with "This market is archived. It was published and ran its market days." (bug 8), landing on Assignments; every page is read only (bug 30), and Attendance keeps the record, every vendor who never checked in reading "Not checked in", as on every day (T501).
 4. The vendor page stays up as a record: each vendor, signed in, reads "Where you sat", "This market has ended.", each date "Checked in at <time>" or "Not checked in", and no check-in (bug 9).
 
@@ -180,8 +181,12 @@ Covered by:
 **Status:** Works (E39/F01/S04; read from the code and driven by `the-permissions-section.spec.ts`).
 
 1. "Permissions", after "Users with access", is a heading, the line "Who may do what on this market." with "Every row is at its built-in default." or how many rows differ from the built-in defaults, and "Show", which opens the rows in a dialog of their own over Manage market, so reading them never grows it (T217).
+   The line says how the table stands, so the section says whether there is anything to look at before it is opened.
 2. The dialog, "Permissions", is at most 80% of the window at a desk, and the window less the gutter on a phone or in a short window; its title stays as its rows and changes scroll, and it lists every row of [the market's table](../../implementation/modules/market-actions.md#a-markets-own-rows) under its group, in the table's order: its label, where its role came from ("Built-in default", "Copied from the organization" for a row its organization's default set ([B8](organizations.md#b8-set-the-default-permissions-for-new-markets)), or "Changed on this market by <address>, <when>", from the row's newest change), and its role as "Viewer and above", "Editor and above", "Admin and above" or "Owner only".
    A group's title sits nearer its own rows than the group above, at a desk and on a phone (T211), and Manage organization's default permissions read the same.
+   The first group's title starts where the dialog's body does, and keeps its top margin when the read-only line stands above it.
+   The dialog's body holds that line, the rows and the changes in one box, since the body's gap would otherwise come between each group as well as the group's own margins.
+   The rows are a compact table, a line under each, and not a card for each row, which would make the dialog unwieldy.
 3. For the owner each row that is not fixed is a dropdown of those four, named by the row's label, whose arrow keys open its list rather than step it, since each step would be a change to confirm; a fixed row ("Read the market...", "Give and take Admin roles", "Transfer ownership", "Delete the market", "Change this table") states its role with "Always" and no control.
    "Give and take Editor and Viewer roles" says beside it that at "Viewer and above" any Viewer can make themself an Editor, since one row asks for both the role given and the role taken.
 4. Choosing a role asks first, in words naming who may after it and who loses or gains it ("Let only Admins and the owner check vendors in at this market?", "Editors lose this."), and for that row lowered to Viewer adds "A Viewer could then make themself an Editor."; "Change" saves that row alone, Cancel puts the dropdown back, and a refusal is said in the confirmation.
@@ -189,12 +194,18 @@ Covered by:
    The confirmation then asks about the row as it now stands, its words and Cancel following the role the row holds, and a reset lists the rows it would return now; one the re-read left with nothing to change (the row already at the role chosen, or every row at its default) closes, and the sentence stands in Permissions until the next change is asked for.
 5. "Reset to built-in defaults" lists each row it returns, from its role now to its default, opens on Cancel since it throws away every row the owner set, and resets them all in one write, recorded as one change; it is disabled while every row is at its default, so after a reset focus goes to the dialog's first control rather than back to it.
 6. "Copy the organization's defaults again", beside it for the owner of a market that belongs to an organization, asks first ("Copy the organization's defaults again?", saying every row takes the organization's default as it is now, a row it does not set returns to its built-in default, and rows changed on this market are replaced), opens on Cancel, and copies them in one write, recorded as one change; each copied row then says "Copied from the organization".
+   It is offered because the copy made as the market was created never follows a later change to the organization's default ([B8](organizations.md#b8-set-the-default-permissions-for-new-markets)).
 7. "Changes" lists the market's history narrowed to the table, newest first, in a box of bounded height that shows 25 more as its end scrolls into view, as the market's History does: the row, its role before and after ("Editor to Admin"), or "Reset to built-in defaults" or "Copied the organization's defaults" with each row it changed, and who made it and when, by their address, as "Users with access" names people.
+   The dialog reads the table's changes whole, since a table's changes are few, and the box draws 25 more at a time from what was read.
+   The row a change is about leads it in semibold, so a list of changes does not read as one run of lines, and the last change has no line under it, since the box's own border closes the list.
    It is the market's history, so someone the row "Read the market's history" refuses (an owner may raise it above the roles that see this section) has no "Changes", and a row changed on this market says only "Changed on this market".
 8. For anyone but the owner the dialog is read-only and says "Only the market's owner changes these."; on an archived market, the owner included, it says the archived words instead.
    A reader gets no foot, and with no control in the dialog focus lands on its body at each opening, so the arrow keys scroll the rows; the changes are read afresh each time, so their box comes after focus has landed.
 9. Reset and Copy are pinned at the dialog's foot for the owner, in reach from any row, and a change, a reset or a copy asks first over the dialog: Cancel, Escape and the backdrop close only the confirmation, and a confirm writes once and leaves the dialog open with the table and the changes read again.
+   The changes are read by a read of their own, as the dialog opens and after each change, never with the market, which every write reads again.
    Nothing closes a confirmation while its write is out, and a second press sends nothing (T411).
+   Each confirmation writes through its own `useDialogSubmit` handle, keyed by what it was opened on, so its refusal is said in the opening it was sent from.
+   A write that answers after its confirmation has gone still shows the table it wrote, and one refused then because the market changed still has the market read again.
    Closing the dialog, whichever way, gives focus back to "Show", with Manage market as it was.
 
 A line elsewhere that says who may take an action, such as who may overturn an automatic rejection, words the market's own row, so it follows a row its owner changed.
