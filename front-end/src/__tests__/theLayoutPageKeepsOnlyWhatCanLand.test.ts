@@ -387,6 +387,45 @@ describe("a save still out when the page takes the server's layout", () => {
     expect(editor.layout.value!.tables).toEqual(latest.tables);
   });
 
+  it("writes nothing of a stale copy's scale over the layout Reload took while its resend was out", async () => {
+    api.post.mockRejectedValueOnce(aRefusal(409, STALE_LAYOUT));
+    const wrapper = await mountPage();
+    const editor = editorOf(wrapper);
+    await moveATable(wrapper);
+    expect(editor.saveState.value).toBe('stale');
+
+    const held = holdTheSaves();
+    await openSettings(wrapper);
+    await wrapper.get('[data-testid="layout-recalibrate"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(0);
+    wrapper
+      .findComponent({ name: 'LayoutCalibration' })
+      .vm.$emit('set', { start: [0, 0], end: [800, 0], lengthMm: 40_000 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(held).toHaveLength(1);
+    const latest = {
+      ...STORED,
+      revision: 5,
+      imageGridfsId: 'img-2',
+      scalePxPerUnit: 800 / 20_000,
+      tables: [table('g-1', 1, 4000), table('g-2', 2, 9000)],
+    };
+    market = served({ setupObject: { ...served().setupObject, floorplans: [latest] } });
+    await wrapper.get('[data-testid="layout-save-reload"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(editor.layout.value).toEqual(latest);
+
+    held[0].fail(aRefusal(409, STALE_LAYOUT));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(held).toHaveLength(1);
+    expect(editor.layout.value).toEqual(latest);
+    expect(editor.saveState.value).toBe('idle');
+    expect(wrapper.findComponent({ name: 'LayoutCalibration' }).props('refusal')).toBe(
+      'Could not save the layout. Retry in a moment.',
+    );
+  });
+
   it("leaves another layout's revision alone, when the editor was given it meanwhile", async () => {
     const answers: ((answer: SavedLayout) => void)[] = [];
     const revisions: number[] = [];

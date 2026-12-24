@@ -420,7 +420,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   }
 
   async function write(next: FloorplanObject, how: WriteOptions = {}): Promise<boolean> {
+    const copyHeld = copiesTaken;
     await autosave.flush();
+    if (copyHeld !== copiesTaken) {
+      how.onRefused?.(SAVE_FAILED);
+      return false;
+    }
     if (stale.value) return false;
     // What a roll back may forget: nothing, when an earlier change is still unsaved.
     const alreadyUnsaved = autosave.unsaved.value;
