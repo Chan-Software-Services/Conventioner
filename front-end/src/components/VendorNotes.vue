@@ -95,7 +95,7 @@ function readAgain() {
   emit('retry');
 }
 
-watch(() => props.email, retry.moveOn);
+watch(() => props.email, retry.stopWaiting);
 </script>
 
 <template>

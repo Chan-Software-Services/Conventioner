@@ -8,13 +8,13 @@ export function useRetryFocus(
 ) {
   let waiting = false;
 
-  function moveOn() {
+  function stopWaiting() {
     waiting = false;
     window.removeEventListener('keydown', onKeydown, true);
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (!event.repeat) moveOn();
+    if (!event.repeat) stopWaiting();
   }
 
   function wait() {
@@ -29,13 +29,13 @@ export function useRetryFocus(
       if (!waiting || now?.why === 'waiting') return;
       const held = place();
       const reviewerStayed = held !== null && document.activeElement === held;
-      moveOn();
+      stopWaiting();
       if (reviewerStayed) held.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     },
     { flush: 'post' },
   );
 
-  onUnmounted(moveOn);
+  onUnmounted(stopWaiting);
 
-  return { wait, moveOn };
+  return { wait, stopWaiting };
 }

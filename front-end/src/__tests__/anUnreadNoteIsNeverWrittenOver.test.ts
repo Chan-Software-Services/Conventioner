@@ -189,7 +189,7 @@ async function tryAgain(retry: string) {
   await flushPromises();
 }
 
-async function pressCardKey(key: string) {
+async function pressKey(key: string) {
   const target = document.activeElement ?? document.body;
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   await flushPromises();
@@ -291,13 +291,12 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
   });
 
   it('fills the box with the note when the read lands with the dialog open', async () => {
-    let land!: (answer: unknown) => void;
-    notesRead = () => new Promise((resolve) => (land = resolve));
+    const read = holdTheRead();
     await show(NOTE_WRITER);
     await askForAFollowUp(followUpButton);
     expect(noteBox().exists()).toBe(false);
 
-    land(await servedNotes());
+    read.land(await servedNotes());
     await flushPromises();
 
     expect(noteBoxValue()).toBe(KEPT);
@@ -373,11 +372,26 @@ describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
 
     expect(document.activeElement).toBe(byId(`${notesBlock}-note-retry`).element);
   });
+
+  it('leave a reviewer who pressed a key since "Try again" where they are when the read lands', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+
+    const read = holdTheRead();
+    await tryAgain(`${notesBlock}-note-retry`);
+    const waitedOn = document.activeElement;
+    await pressKey('Shift');
+    read.land(await servedNotes());
+    await flushPromises();
+
+    expect(byId(`${notesBlock}-note-input`).exists()).toBe(true);
+    expect(document.activeElement).toBe(waitedOn);
+  });
 });
 
 describe("the vendor's notes on One by one, once the reviewer moves to the next card", () => {
   const box = () => byId('app-monitor-notes-note-input');
-  const cardIsOf = (email: string) => expect(byId('app-monitor-notes').html()).toContain(email);
+  const expectCardOf = (email: string) => expect(byId('app-monitor-notes').html()).toContain(email);
 
   it('leave the card keys acting when "Try again" reads the notes after the move', async () => {
     queue = [NADIA, OMAR];
@@ -386,11 +400,28 @@ describe("the vendor's notes on One by one, once the reviewer moves to the next 
 
     const read = holdTheRead();
     await tryAgain('app-monitor-notes-note-retry');
-    await pressCardKey('n');
+    await pressKey('n');
     read.land(await servedNotes());
     await flushPromises();
 
-    cardIsOf(NEXT_VENDOR);
+    expectCardOf(NEXT_VENDOR);
+    expect(box().exists()).toBe(true);
+    expect(document.activeElement).not.toBe(box().element);
+  });
+
+  it('leave focus where it is when "Next" moved the card before the read landed', async () => {
+    queue = [NADIA, OMAR];
+    notesRead = failedRead;
+    await oneByOne(NOTE_WRITER);
+
+    const read = holdTheRead();
+    await tryAgain('app-monitor-notes-note-retry');
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+    read.land(await servedNotes());
+    await flushPromises();
+
+    expectCardOf(NEXT_VENDOR);
     expect(box().exists()).toBe(true);
     expect(document.activeElement).not.toBe(box().element);
   });
@@ -404,7 +435,7 @@ describe("the vendor's notes on One by one, once the reviewer moves to the next 
     await byId('app-monitor-next-button').trigger('click');
     await flushPromises();
 
-    cardIsOf(NEXT_VENDOR);
+    expectCardOf(NEXT_VENDOR);
     expect((box().element as HTMLTextAreaElement).value).toBe('');
     expect(byId('app-monitor-notes-note-save').attributes('disabled')).toBeDefined();
   });

@@ -63,7 +63,7 @@ const groups = computed(() => [
 watch(
   () => props.open,
   (opened) => {
-    retry.moveOn();
+    retry.stopWaiting();
     if (!opened) return;
     owner.value = props.people.includes(props.me) ? props.me : (props.people[0] ?? props.me);
     needed.value = props.note ?? '';
