@@ -89,12 +89,13 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
           :field-id="`preview-${field.key}`"
           disabled
           previewing
+          compact
         />
 
         <input
           v-else-if="field.type === 'text' || field.type === 'email'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           :type="field.type === 'email' ? 'email' : 'text'"
           :placeholder="`Enter ${field.label.toLowerCase()}`"
           disabled
@@ -103,7 +104,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <input
           v-else-if="field.type === 'number'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           type="number"
           :placeholder="`Enter ${field.label.toLowerCase()}`"
           disabled
@@ -112,7 +113,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <input
           v-else-if="field.type === 'date'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           type="date"
           disabled
         />
@@ -128,7 +129,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <select
           v-else-if="field.type === 'select'"
           :id="`preview-${field.key}`"
-          class="field field--select preview-select"
+          class="field field--select field--compact preview-select"
           disabled
         >
           <option value="">-- Select --</option>
@@ -236,19 +237,9 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   margin: 0;
 }
 
-.preview-input {
-  height: 32px;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--text-xs);
-  border: 1px solid var(--mm-border);
-  border-radius: var(--radius-control);
-  background: var(--mm-beige);
-}
-
-/* The primitive, at the height and type of the preview's other fields. */
+.preview-input,
 .preview-select,
 .preview-long :deep(.field) {
-  height: 32px;
   font-size: var(--text-xs);
 }
 
