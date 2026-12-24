@@ -216,17 +216,17 @@ def test_walls_that_cut_an_alcove_off_never_leave_the_rest_as_the_room(first_wal
     assert Placement._build_room_polygon(walls, None).equals(box(0, 0, 30000, 20000))
 
 
-A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_WALLS = _chain(
+A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_FAR_WALL = _chain(
     [(0, 0), (5000, 0), (5000, 8000), (0, 8000), (0, 0)]
 ) + _chain([(5000, 0), (30000, 0), (30000, 3000)]) + _chain(
     [(30000, 5000), (30000, 8000), (5000, 8000)]
 )
 
 
-@pytest.mark.parametrize("first_wall", range(len(A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_WALLS)))
-def test_a_gap_in_the_rest_of_a_divided_hall_never_leaves_one_part_as_the_room(first_wall):
-    walls = (A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_WALLS[first_wall:]
-             + A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_WALLS[:first_wall])
+@pytest.mark.parametrize("first_wall", range(len(A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_FAR_WALL)))
+def test_a_gap_in_the_far_wall_of_a_divided_hall_still_gives_the_whole_hall(first_wall):
+    walls = (A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_FAR_WALL[first_wall:]
+             + A_DIVIDED_HALL_WITH_A_GAP_IN_ITS_FAR_WALL[:first_wall])
 
     assert Placement._build_room_polygon(walls, None).equals(box(0, 0, 30000, 8000))
 
