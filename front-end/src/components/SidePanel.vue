@@ -179,6 +179,14 @@ watch(
   transform: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .side-panel,
+  .side-panel__scrim,
+  .side-panel__window {
+    transition: none;
+  }
+}
+
 .side-panel__head {
   flex: none;
   display: flex;
