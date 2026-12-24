@@ -37,9 +37,13 @@ export function isUntouchedField(field: FormField): boolean {
   return !field.label?.trim() && !field.key?.trim();
 }
 
-export function applicationFormHint(form: ApplicationForm | null): string | null {
+export function applicationFormHint(
+  form: ApplicationForm | null,
+  stored: ApplicationForm | null,
+): string | null {
   const fields = form?.fields ?? [];
-  if (fields.length === 0) {
+  const storedFields = stored?.fields ?? [];
+  if (fields.length === 0 && storedFields.length === 0) {
     return 'This form already asks the essential questions. Add a field to save one of your own.';
   }
   if (fields.some(isUntouchedField)) {
