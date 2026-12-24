@@ -38,7 +38,7 @@ export function reasonIndex(unplaced: readonly UnplacedDate[]): Map<string, Plac
   return index;
 }
 
-export type PlacementOverride = 'not_approved' | 'tier' | 'date' | 'table_choice';
+export type PlacementOverride = 'not_approved' | 'tier' | 'date' | 'table_choice' | 'max_dates';
 
 export interface OverriddenPlacement {
   email: string;
@@ -51,9 +51,10 @@ const OVERRIDE_WORDING: Record<Exclude<PlacementOverride, 'not_approved'>, strin
   tier: 'a tier they did not accept, which sets their price',
   date: 'a date they did not offer',
   table_choice: 'a table size they did not ask for',
+  max_dates: 'more dates than they asked for',
 };
 
-const OVERRIDE_ORDER = ['tier', 'date', 'table_choice'] as const;
+const OVERRIDE_ORDER = ['tier', 'date', 'table_choice', 'max_dates'] as const;
 
 export function overrideText(overrides: readonly PlacementOverride[] | undefined): string {
   const named = OVERRIDE_ORDER.filter((o) => overrides?.includes(o)).map(

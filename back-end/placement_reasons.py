@@ -129,6 +129,7 @@ class PlacementOverride(str, Enum):
     TIER = "tier"
     DATE = "date"
     TABLE_CHOICE = "table_choice"
+    MAX_DATES = "max_dates"
 
 
 @dataclass(frozen=True)
@@ -160,12 +161,31 @@ def _overrides_of(vendor: SolverVendor, placement: Any) -> Tuple[PlacementOverri
     return tuple(found)
 
 
+def _holding_more_dates_than_asked(
+    placements: Sequence[Any], by_address: Dict[str, SolverVendor],
+) -> Set[str]:
+    held: Dict[str, Set[str]] = {}
+    for placement in placements:
+        address = _placement_key(placement, "email").strip().lower()
+        date = _placement_key(placement, "date")
+        if address in by_address and date:
+            held.setdefault(address, set()).add(date)
+
+    past_their_number: Set[str] = set()
+    for address, dates in held.items():
+        asked = by_address[address].max_dates
+        if asked is not None and len(dates) > asked:
+            past_their_number.add(address)
+    return past_their_number
+
+
 def overridden_placements(
     vendors: Iterable[SolverVendor], placements: Sequence[Any],
     not_approved: Iterable[SolverVendor] = (),
 ) -> List[OverriddenPlacement]:
     by_email = {(vendor.email or "").strip().lower(): vendor for vendor in vendors}
     outside = {(vendor.email or "").strip().lower(): vendor for vendor in not_approved}
+    past_their_number = _holding_more_dates_than_asked(placements, {**outside, **by_email})
 
     overridden: List[OverriddenPlacement] = []
     for placement in placements:
@@ -179,6 +199,8 @@ def overridden_placements(
             overrides = (PlacementOverride.NOT_APPROVED,) + _overrides_of(outside[address], placement)
         else:
             continue
+        if address in past_their_number:
+            overrides += (PlacementOverride.MAX_DATES,)
         if overrides:
             overridden.append(
                 OverriddenPlacement(
