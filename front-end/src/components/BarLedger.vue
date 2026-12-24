@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * A card of the ledger of bars (E35/F03/S01): a title, and a row per answer with its count, its
- * share of the whole and a bar against the largest in the card (`utils/barLedger.ts`).
- *
- * The Assignments page's statistics drew these cards themselves; the Stats tab reads its answers
- * with them too (E45/F01/S01), so the two say a count the same way. A row that leads somewhere is a
- * link to it - the Assignments page's tables filtered to its answer - and one that leads nowhere, a
- * Stats answer, is only read.
- *
- * With `fold` (T200) it answers a question of up to 230 options: the rows by count, the first `fold`
- * of them, and "N more answers" unfolding the rest in place (`utils/useFold.ts`). Without it the rows
- * are drawn in the order they came, all of them.
- *
- * In a card wider than 32rem each row is one line (T201): the label, the bar and the count with its
- * share, the bar taking the room between, every row's columns one grid's, so the bars start and end
- * together and compare. In a narrower card the count sits beside the label and the bar under both.
- * Either way a reader hears the label, the count and the share, in that order.
- */
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { LedgerRow } from '@/utils/barLedger';
@@ -25,17 +7,12 @@ import { useFold } from '@/utils/useFold';
 const props = defineProps<{
   title: string;
   rows: LedgerRow[];
-  /** Each row's `data-testid`. */
   testid: string;
-  /** What a share is of, in a screen reader's words: "placements", "applications". */
   whole: string;
-  /** What choosing a row does, in a screen reader's words: "Show these tables". */
   action?: string;
-  /** How many rows, by count, to draw before folding the rest; none draws them all as they came. */
   fold?: number;
 }>();
 
-/** Largest first, and rows of one count as they came, since a sort is stable. */
 const ordered = computed(() =>
   props.fold === undefined ? props.rows : [...props.rows].sort((a, b) => b.count - a.count),
 );
@@ -45,7 +22,6 @@ const { button, list, rest, rowTabindex, shown, toggle, unfolded } = useFold(
   () => props.fold,
 );
 
-/** What follows the share for a screen reader: what it is of, and what the row does. */
 function tail(row: LedgerRow): string {
   return ` of ${props.whole}${row.to && props.action ? `. ${props.action}` : ''}`;
 }
@@ -57,8 +33,6 @@ function tail(row: LedgerRow): string {
     <p v-if="!rows.length" class="bar-ledger-none">None.</p>
     <ul v-else ref="list">
       <li v-for="(row, index) in shown" :key="row.value" :tabindex="rowTabindex(index)">
-        <!-- Named by the words it shows, with the rest hidden between them: an `aria-label`
-             replaced what a voice user sees with words they do not (WCAG 2.5.3). -->
         <component
           :is="row.to ? RouterLink : 'div'"
           :to="row.to"
@@ -90,7 +64,6 @@ function tail(row: LedgerRow): string {
       :data-testid="`${testid}-fold`"
       @click="toggle"
     >
-      <!-- A tab of questions has one of these each, so a reader hears which. -->
       <template v-if="unfolded"
         >Show fewer<span class="visually-hidden"> answers to {{ title }}</span></template
       >
@@ -130,7 +103,6 @@ function tail(row: LedgerRow): string {
   gap: var(--space-1);
 }
 
-/* The count, its share, and a bar under both: the whole row is the control, when it leads anywhere. */
 .bar-ledger-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -142,7 +114,6 @@ function tail(row: LedgerRow): string {
   font-size: var(--text-sm);
   color: var(--mm-black);
   text-decoration: none;
-  /* A row shows its hover at once, as the button it was did, not with every link's fade. */
   transition: none;
 }
 
@@ -155,7 +126,6 @@ function tail(row: LedgerRow): string {
   overflow-wrap: anywhere;
 }
 
-/* Weight does not inherit here (the design language), so the figure carries its own. */
 .bar-ledger-number {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -168,7 +138,6 @@ function tail(row: LedgerRow): string {
   color: var(--mm-text-muted);
 }
 
-/* On the beige of a hovered row the muted ink is the beige one, which holds AA there. */
 .bar-ledger-row--link:hover .bar-ledger-share {
   color: var(--mm-text-muted-on-beige);
 }
@@ -196,13 +165,6 @@ function tail(row: LedgerRow): string {
   align-self: flex-start;
 }
 
-/*
- * A wide card (T201): one line a row, so the label is not a card's width from its count. The list is
- * the grid, and each item and row a subgrid of it, so every row shares its columns: a label's column
- * at most 40% of the card, wrapping a longer one, the bar the room between, and the figures as wide
- * as the widest. Only the bar and the figures change places on the grid, not in the markup, which
- * still reads the label, the count and the share, the bar hidden.
- */
 @container bar-ledger (width > 32rem) {
   .bar-ledger ul {
     display: grid;
