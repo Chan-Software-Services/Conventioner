@@ -870,6 +870,9 @@ watch(formLocked, (locked, wasLocked) => {
   padding-top: var(--space-2);
   border-top: 1px solid var(--mm-border);
 }
+.form-save-row:has(.done-button) {
+  padding-top: var(--space-6);
+}
 .form-save-row .done-button {
   order: 1;
   margin-left: auto;
@@ -881,7 +884,6 @@ watch(formLocked, (locked, wasLocked) => {
  * BUTTONS. Only the minimum footprint is this screen's own.
  */
 .done-button {
-  margin-top: var(--space-4);
   min-width: 100px;
 }
 .save-status {
