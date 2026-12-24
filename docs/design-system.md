@@ -3,6 +3,7 @@ layer: implementation
 kind: convention
 describes:
   - DESIGN.md
+  - front-end/e2e/a-closed-side-panel-draws-nothing.spec.ts
   - front-end/e2e/a-focused-button-moves-nothing.spec.ts
   - front-end/e2e/a-links-halo-appears-at-once.spec.ts
   - front-end/e2e/contrast-measure.spec.ts
@@ -331,6 +332,7 @@ The page gutter, the card's width and corners, and what is shown until the marke
 Each screen used to pad itself, so one market's frame sat at x 0, 16 or 32 depending on the page, and the page behind it was white on some and beige on others; it is white.
 The root keeps the scrollbar's room (`scrollbar-gutter: stable`), so a page taller than the window is not 15px narrower than one that is not.
 It keeps it while a modal holds the page's scroll (`html.holds-still`, [dialogs](implementation/conventions/dialogs.md)), so the page behind a dialog does not move sideways as it opens or closes.
+Nothing fixed is drawn in that room, bar or no bar: a fixed box stops at its inside edge, 15px short of the window's where Chromium's bars take room, so a shadow that reaches back from past that edge is cut there and reads as the edge of a strip ([a closed panel is hidden](#the-primitive-layer)).
 **Inside the card, every page insets its content `--space-6`**, the rail's own inset, so the rail, the frame's read-only note and the page's first card start on one line.
 Market Setup's four tabs each padded themselves 40px, so there the frame's note sat 16px left of the cards it explained (T15).
 
@@ -834,6 +836,12 @@ Its window is a `div` with `role="dialog"`, named by its title ([dialogs](implem
 It is modal as a dialog is, through the same composables: Escape and the scrim emit `close`, focus moves in to its body, so the keys scroll the panel and never the page behind, and goes back, and the page is inert.
 A dialog opened from it is mounted beside it, lies over it and takes Escape first.
 No screen mounts it yet: the library's `proposals` entry shows it on a fixture application, with `.chip--small` and `.data-table`.
+**A panel that slides out is hidden once it is closed, never only moved past the window's edge.**
+Moved one width past the edge, its box is out of the window and its `--shadow-card` is not: about 12px of it reaches back in down the edge, on a phone as at a desk, and beside the room the root keeps for a scroll bar that reads as a 15px strip of the panel.
+So a closed panel is `visibility: hidden`, taken after the 0.25s of its slide so the slide out is still seen, and given back at once as it opens, with no transition to wait out, since an element still hidden takes no focus.
+Hidden, it also takes no focus and no pointer, and a screen reader does not meet it.
+`SidePanel` hides its root, the scrim with the window, and the vendor drawer, which draws its own panel, keeps the same rule in [`VendorDrawer.vue`](../front-end/src/components/VendorDrawer.vue).
+[`a-closed-side-panel-draws-nothing.spec.ts`](../front-end/e2e/a-closed-side-panel-draws-nothing.spec.ts) holds both on a browser that draws classic bars: the 64px at the window's right edge are drawn the same with the closed panel as with it taken out of the page, on the review's All view in a window taller than the page and in one shorter, and on the library's `proposals` entry; and the drawer still opens flush with the page's right edge with focus on its close, and is hidden again once closed.
 
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
 It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
