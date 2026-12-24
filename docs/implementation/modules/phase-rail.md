@@ -82,7 +82,7 @@ Only the one forward step is on the rail; every other move is in the "More…" m
 A focused item draws the green focus border of every button, inside its edge, so the menu's rounded box does not clip it ([the design language](../../design-system.md#the-primitive-layer)).
 In the menu a back move is led by a muted arrow and the destructive move is `--mm-red`, so going back never reads as going on.
 A refused move stays in the menu with its reason under it at `--text-xs`, wrapping within 24rem, in the one disabled look `.btn` has, `--mm-beige` under `--mm-text-muted-on-beige`, the ink measured for beige: it keeps its place and loses its affordance.
-The rail's buttons are the `.btn` primitive; `rail-button--forward` and `data-forward` mark the main one and draw nothing.
+The rail's fix, its forward move and More… are the `.btn` primitive, and an address chip's Copy has a rule of its own; `rail-button--forward` and `data-forward` mark the main one and draw nothing.
 Choosing an item also closes it and hands focus back to `phase-rail-menu-button`, before the Publish, Archive or Back to review confirm opens, so that confirm gives focus back there when it closes ([dialogs](../conventions/dialogs.md)).
 A spec that clicks `phase-transition-<phase>` for a back or destructive edge opens that menu first.
 A move that cannot be undone (`transitionNeedsConfirmation`, derived from the table: today `market_days` and `archived`) asks first in a dialog.

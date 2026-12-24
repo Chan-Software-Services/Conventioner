@@ -153,7 +153,7 @@ That tick's words run to more lines than one, and its box stays beside the first
 The page reads what the line owes from the vendor's account as the seat's dialog opens; where that account cannot be read the question is not asked, so the free still frees and the line stays owed.
 Freeing a vendor who has checked in that day asks first (T318), whoever's screen it is, since the server asks: the dialog's choices give way to the server's sentence, "Alice checked in at table A3 for May 1, 2099. Their check-in stays recorded there.", with "Free anyway" beside Cancel, focus on Cancel, and nothing freed yet.
 "Free anyway" frees the seat, the deduction ticked included, and keeps the check-in, so the roster lists them under "Checked in, with no table on this date" ([the door](market-day-door.md)); Cancel closes the dialog, freeing nothing.
-The sentence is the dialog's whole body then, so it is drawn as the body's text, black at `--text-sm`, and not as one of the dialog's muted notes.
+The sentence stands in place of the dialog's choices then, so it is drawn as the body's text, black at `--text-sm`, and not as one of the dialog's muted notes.
 Enter never answers the question, only a press of its button: for a free, Enter would be the way a vendor who is here loses their table.
 Covered by:
 
