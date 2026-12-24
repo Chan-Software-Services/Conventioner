@@ -379,6 +379,17 @@ describe("the organizer's preview", () => {
     expect(several.find('[role="combobox"]').exists()).toBe(false);
   });
 
+  it('names a group of checkboxes by words that are no label of one control', () => {
+    const several = previewed(question('multi_select', 12));
+
+    const words = several.get('#preview-selling-label');
+    expect(words.element.tagName).toBe('SPAN');
+    expect(words.attributes('aria-hidden')).toBeUndefined();
+    expect(several.get('[role="group"]').attributes('aria-labelledby')).toBe(
+      'preview-selling-label',
+    );
+  });
+
   for (const type of ['select', 'multi_select'] as const) {
     it(`shows a ${type} past 12 as the applicant gets it, disabled, named once`, () => {
       const wrapper = previewed(question(type, 13));

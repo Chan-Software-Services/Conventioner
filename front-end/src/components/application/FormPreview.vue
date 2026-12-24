@@ -58,7 +58,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <!-- Each question names its control, as the live form does: the preview's labels pointed at
              nothing, so a screen reader announced every field here as unnamed (bug 44). -->
         <component
-          :is="isLongQuestion(field) ? 'span' : 'label'"
+          :is="isLongQuestion(field) || field.type === 'multi_select' ? 'span' : 'label'"
           :id="`preview-${field.key}-label`"
           class="preview-label"
           :for="
