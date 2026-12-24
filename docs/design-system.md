@@ -825,7 +825,7 @@ Some words are written elsewhere: the public map's `dayInWords` and `shortDay`, 
 A market date is a calendar day, `YYYY-MM-DD`, that every viewer must read as the same day, so it is formatted by UTC arithmetic and never converted through a time zone ([E2E patterns](implementation/testing/e2e-patterns.md#market-dates-and-plans)).
 A timestamp is an instant, such as when an application was submitted or a vendor checked in, and is written in the reader's own time zone, since it answers when that happened to them.
 
-- `getFormattedDate` is a market date in full, "Saturday, November 21, 2026": `null` for an empty string, and a value that is no calendar day as written, since a heading an organizer typed reads better than "Invalid Date".
+- `getFormattedDate` is a market date in full, "Saturday, November 21, 2026": `null` for an empty string, and a value not shaped `YYYY-MM-DD` as written, since a heading an organizer typed reads better than "Invalid Date".
 - `getShortDate` is the short form, "Nov 21, 2026".
 - `getDateRange` says when a market runs, as its row on the [Markets list](business/flows/finding-a-market.md#c2-the-markets-list) does: "Nov 21-22, 2026", the year always there and a shared month said once.
   A range says every day between its ends, so two days that are not consecutive are both named, "Oct 3 and 10, 2026", and three days or more say how many they are, "Nov 17-21, 2025 (5 days)", so a span with gaps does not read as a full run.
