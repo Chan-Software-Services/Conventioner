@@ -40,6 +40,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         prefix="form-preview"
         email="applicant@example.com"
         disabled
+        compact
       />
       <div class="preview-custom-divider">Your questions</div>
     </div>
