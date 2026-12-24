@@ -196,7 +196,7 @@ A dialog's text input is the `.field` primitive ([the design language](../../des
 
 **Errors sit in the layout.**
 A field's error goes beneath its field, in the body; the `error` prop is for one about the submission as a whole and renders in flow above the actions, never positioned over them, with `role="alert"` so a screen reader says it as it arrives.
-The invite row's refusal in Manage market, and each invite row's in Manage organization, is brought into view as it arrives, clear of the body's edge shade, since a short window's body can hold that row at its very foot.
+The invite row's refusal in Manage market, and each invite row's in Manage organization, is brought into view as it arrives, clear of the body's edge shade, under which a red line at the body's rounded foot reads as cut off, since a short window's body can hold that row at its very foot.
 The field of an invite row opened before Manage market's "Invited" list has been read is brought back into view too: the list lands above the row, and `InvitationsWaiting` scrolls the focused control of its dialog to the nearest edge when its rows arrive or change, since the body would otherwise stay at its top with the field below it.
 Manage organization's list sits below its invite rows, so it cannot push one.
 
@@ -236,6 +236,8 @@ Asserting this needs a control the page holds: the view container is an ancestor
 Creating a market is a dialog, not the first section of Market Setup, because a market must not exist until the organizer commits to one: creating in place would leave an empty draft behind every abandoned attempt.
 It asks only what a market cannot exist without, its organization, its name and how vendors will apply, and lands on the page where everything else is decided.
 With exactly one organization it names it rather than offering a select with one answer (`dialog-idiom.spec.ts`); with none it says how to make one (`new-market-org.spec.ts`).
+It once had all three of the defects the shell exists to stop: its name field drawn as bare text, Enter doing nothing, and its error placed at `top: 35px; left: 50%`, a coordinate measured against one arrangement of the dialog.
+Its question "How will vendors apply?" is a `fieldset`'s `legend` with the browser's inset taken off (`padding: 0`), so it starts on the line of the labels above it.
 
 **What Enter does outside a dialog is not decided**: a multi-line text field types a newline and must not submit, and a row editor might reasonably add a row; neither is a dialog.
 

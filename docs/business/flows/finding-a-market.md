@@ -3,6 +3,7 @@ layer: business
 kind: flow
 describes:
   - front-end/src/utils/marketList.ts
+  - front-end/src/views/MarketsView.vue
 sources:
   - wayfinding/readable-journey/07
   - E21/F02/S02
@@ -55,26 +56,33 @@ Covered by:
 ## C2. The markets list
 
 **Status:** Works (walked live; the finder read from the code and `finding-a-market.spec.ts`).
-`/markets` lists every market whose own page opens for the organizer ([what each role may do](../rules/what-each-role-may-do.md)), with its phase badge, dates ("Nov 17-21, 2025 (5 days)"; two separate days are named both, "Oct 3 and 10, 2026") and organization; a long name is cut with an ellipsis rather than wrapped (bug 14).
+`/markets` ([`MarketsView.vue`](../../../front-end/src/views/MarketsView.vue)) lists every market whose own page opens for the organizer ([what each role may do](../rules/what-each-role-may-do.md)), with its phase badge, dates ("Nov 17-21, 2025 (5 days)"; two separate days are named both, "Oct 3 and 10, 2026") and organization; a long name is cut with an ellipsis rather than wrapped (bug 14).
 Above the list a finder narrows it: "Search" by market name as it is typed (case and accents do not count), "Organization", "Sort by" ("Market date", "Name", "Created") and a "Phase" toggle per stage the phase rail draws, in its order, so no "Offers", which nothing moves a market into (E38/F15/S03), several at once, and none pressed means every phase; once narrowed the count says "N of M markets", and when nothing matches the page says "No markets match these filters" and offers "Clear filters".
+The Applications stage's toggle reads "Applications / Review", since the list holds markets of both intake paths and that stage is Review on a Google Form market.
 The finder is a view over the one answer of the list endpoint, which holds every market the organizer can reach, not a query to the server ([`marketList.ts`](../../../front-end/src/utils/marketList.ts)).
 By market date, upcoming markets come first and past ones after, divided on the viewer's own calendar day, and market dates are compared as calendar days, never through a timezone.
-"Search" is drawn only once the account has more than 12 markets, the length past which every list has its find field ([the list frame](../../design-system.md)), or while the address holds words, so they can always be cleared; once it has the focus it stays until the list is next read with the focus elsewhere, so clearing it never drops the caret (T223).
+"Search" is drawn only once the account has more than 12 markets, the length past which every list has its find field ([the list frame](../../design-system.md)), or while the address holds words, so they can always be cleared; once it has the focus it stays until a read changes the listed markets with the focus elsewhere, so clearing it never drops the caret and nothing moves under the press that took the focus away (T223).
 The list shows 50 markets at a time under the finder, "Showing 50 of 120" under the count and "Show 50 more" after the 50th, which hands the focus to the first new card; a change to the search, a filter or the order goes back to the first 50, and closing a dialog, which reads the list again, keeps the place.
+"Loading markets…" is said only while no market is listed, so that read keeps the list and the finder on screen, and with them the control the organizer was using.
 The finder's choices are held in the page's address; a value there that no longer means anything (an organization the organizer has left, a phase the finder does not offer, `offers` included) is dropped, so an old bookmark opens onto markets.
+Back from an opened market returns to the same narrowed list, since the address holds it.
+The page works from one copy of those choices, and the address follows it: each change is one `router.replace` built from the copy, never from the address, since a replace resolves a tick later and a second change in the same tick, built from the address, would write back what the first had just cleared.
+The copy takes the address's choices again whenever they come to differ from its own: on Back, a link or a reload, or once the organizations are known and a stale one is dropped.
 While the organizer's organizations are not known, still loading or failed, the address's organization is kept, so a passing error does not erase a bookmarked filter.
+The markets and the organizations are read together, so the list is not drawn before the page can judge the address's organization; the organizations only fill the filter, so when their read fails the markets are still listed.
 Clicking a card opens the market; "Manage", shown to anyone who may read the market, opens the Manage market dialog ([L3 to L5](ending-and-managing-a-market.md#l3-manage-who-has-access)), where each control asks its own row and everyone reads [who may do what](ending-and-managing-a-market.md#l3a-set-who-may-do-what) (E39/F01/S04).
 The list fits a phone, since an organizer at the door finds the market there first (T142): at 390px nothing scrolls sideways, every control is a 44px target, and Manage market and the create-market dialog open inside the window.
 
 **What it says first** is about the account, asked of the server, and arrives with the list, so nothing moves when the answer lands.
 
 - **Invitations waiting:** above every other line, "You have an invitation waiting." or "You have 3 invitations waiting.", with "See invitations" linking to the Invitations page ([answering an invitation](answering-an-invitation.md)).
-  The invitations are read beside the markets and again with them; when none wait, or they cannot be read, nothing is said there, and the markets load as before (T538).
+  The invitations are read beside the markets and again with them, the newest read's answer the one shown; when none wait, or they cannot be read, nothing is said there, and the markets load as before (T538).
 - **Previously opened:** one line above the finder names the market this browser last opened ([its pointer](../../implementation/modules/market-store.md)), with its phase badge at a desk, and at 640px and below the name keeps the room.
   The whole line is one 44px control that opens the market, on the keyboard too, and a long name is cut with an ellipsis.
-  It shows when that market is among the account's markets and the account has more than one, and it is not a result of the finder, so filters do not hide it.
+  It shows when that market is among the account's markets and the account has more than one, and it is not a result of the finder, so filters do not hide it and it wears a control's edge, not a card's.
 - **The market gone:** in its place, "The market you last opened is no longer available. Your other markets are still here.", or "The market you last opened is no longer available, and there are no others." when the account has none.
   It is said once, on the page's first successful read, and then forgotten, so the next visit is silent.
+  A later read that keeps the list on screen keeps the note too, its words following the list, so nothing moves under the organizer.
   A failed read says nothing and forgets nothing.
   Deleting that market in Manage on this page drops the line and forgets the market, with no note then or on the next visit.
 - **No market yet:** with no market and nothing remembered, "You have not set up a market yet. Every market belongs to an organization - if you are not in one yet, create it under Organizations first.", "Organizations" being a link and "New market" in the page's header the step ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).

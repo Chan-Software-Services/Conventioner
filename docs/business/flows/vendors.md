@@ -44,6 +44,7 @@ sources:
 The Vendors page ([`VendorsView.vue`](../../../front-end/src/views/VendorsView.vue)) lists every applicant of the market, one row each, and a row opens that vendor's [drawer](vendor-drawer.md), behind which it reads as selected ([a selected row](../../design-system.md#the-primitive-layer)); what the page counts is the vendors who need a table: the run's own, and the vendors added by hand.
 The page fits a phone, so a vendor is looked up, paid and corrected from the door on market day (T180): the search takes its row with the filters, Export and Add a vendor beneath it, each row stacks the name over its chips, and the drawer, Add a vendor, Export and Give roles open inside the window ([the design language](../../design-system.md#layout)).
 The Discord row keeps its order there, one line under another from the line's start: the filter, then "Checked 5 minutes ago", then "Check Discord" and "Give roles" side by side.
+"Checked 5 minutes ago" takes a line of its own over the two buttons at 640px and under, since beside them it left "Give roles" alone on a line at 390, and it is an ordinary line there, the select it stands level with at a desk being a line above.
 At 320 the longer "Checking Discord…" or "Giving roles…" takes the second button to a line of its own while it runs, inside the window.
 
 ## J11. Browse by vendor
@@ -51,6 +52,8 @@ At 320 the longer "Checking Discord…" or "Giving roles…" takes the second bu
 **Status:** Works (re-walked live on 2026-10-03; every applicant listed, and the filters, read from the code as of E36/F02/S04 and E36/F03/S01: `vendors-and-limits.spec.ts`, `placing-someone-not-approved.spec.ts`).
 
 1. "Search vendors" ("Filter by name or email…") finds a vendor by name or address, a name being the one they chose or the one on their identification, as its Export does; each row names the vendor, with their address beside.
+   The box once read "Filter by email" and matched the address alone, which on a market of 232 vendors meant knowing someone's address to find them by name.
+   The row the field stands in wraps, since which of its other controls are there, the show-only choices, Export and Add a vendor, depends on the market and the person.
    The field stays pinned with the frame on a desk, and its words are in the address as `search`, written with `router.replace` ([every market page has an address](../../implementation/conventions/every-market-page-has-an-address.md)), so a refresh and a link keep them, Back leaves the page rather than stepping through them, and Export opens on them.
    The Assignments page's search shares the key and neither travels to the other (`placeFilterQuery`), and the filter bar's "Clear all" leaves these words.
 2. "N of M vendors assigned" counts the vendors who need a table, the approved applicants and the vendors added by hand, and never a rejected applicant (bug 10); a filter or search reads "N of M vendors shown".
@@ -58,12 +61,15 @@ At 320 the longer "Checking Discord…" or "Giving roles…" takes the second bu
 3. Each row of a vendor who needs a table shows Assigned or Unassigned and "N of M dates", against the dates they could have had; a vendor added by hand needs a table on every market day, and shows "Added" beside it; a rejected applicant shows "Rejected".
    "Added" and every market day are read from where the vendor came from as the server serves it (`origin` `added`, [the application document](../../implementation/data/application-document.md#the-states-and-how-they-are-stored)), never from who added them: an added vendor whose answers arrived since, by an import or their own save, is an applicant, with no "Added" and their own dates within reach, while their drawer still says who added them (T277 P7).
 4. "Unassigned only" lists the vendors who need a table and hold none, and with a date chosen those with none that day, a vendor added by hand included (E38/F08/S02); it and "Rejected only", shown when anyone was rejected, narrow the list, each cleared with its "×"; the Assignments page's filters (Date, Section, Tier, Table) narrow it to where vendors are placed, and are kept across the two pages.
+   The choice of the two is in the address as `show` (`?show=unassigned`, `?show=rejected`), so a link opens the list narrowed.
    Section, Tier and Table must all hold of one placement, the chosen date's or any date's, and a vendor with no placement drops out; with "Unassigned only" only Date is offered, since the others describe a placement, and a filter not offered draws no picker and no chip (`filtersBeside` in [`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
    "Rejected only" reads the served review state (`review.state` `rejected`), so it lists every rejected application, a person's, a rule's and a stored spelling of the old offers flow alike, as the Applications tab's Rejected filter does; the chip's words stay the stored status's label.
 5. The Assignments page's "N unassigned" link, and the Stats tab's "N vendors unassigned" ([the market's statistics](stats.md)), open this list filtered, as "Unassigned only", and count the same vendors.
 6. The list draws 50 rows, with "Showing 50 of 120" above them while the cap leaves rows off and "Show 50 more" below, which hands the focus to the first new row ([a list frame](../../design-system.md#the-primitive-layer)).
    The line in step 2 counts the rest, so the frame says nothing once every row is drawn.
+   The list has no height and no scroller of its own, so the page is what scrolls: a list that scrolled inside a body that scrolled had the wheel do different things by where the pointer was, the body moving 945px of content in 900px while the list moved 14,374px in 540px.
    New words or a filter go back to 50, and a change in the drawer or a read again holds the place.
+   While a read again is out the list is hidden, not taken away, so it draws as many rows after the read as before it.
    A link to a vendor past the cap opens their drawer and leaves the list as it was, so their row is not drawn behind it.
 
 When the server cannot say where vendors sit, the page shows its reason above the list and says nothing of who is placed: "N vendors", the whole list counted before a run or after, each row its verdict and no date count, and no "Unassigned only" or filter by where they sit, one in the address ignored and Export opening on neither; the names and the search by name still hold, from the applications (T123).
@@ -71,6 +77,9 @@ When the server cannot say where vendors sit, the page shows its reason above th
 The page reads the market's vendors on arriving at each market, one keyed read ([`useServerRead`](../../../front-end/src/utils/useServerRead.ts), [reads keyed by market](../../implementation/modules/market-store.md#reads-keyed-by-market)): moved to another market, it says "Loading vendors…" at once, never the last market's rows, and an answer or a refusal for the market left never lands on this one (T421).
 A first read that fails says why, or "The vendors could not be loaded." when the server gives no reason.
 A re-read that fails keeps the vendors as last read and says "Could not update. The vendors are as they were last read.", until a read lands; while the next is out "Loading vendors…" takes the rows' place and the sentence is not shown.
+With nobody signed in the page says "You must be signed in." in the same place and reads no vendors.
+It looks for a sign-in again on arriving at each market and when the frame's Try again is chosen: one found since reads the market's vendors by the keyed read, and for someone signed in all along Try again reads the vendors again.
+Each of these sentences is set `text-wrap: balance`, so where one wraps, as on a phone, its lines are even, not a full line and a word alone.
 
 Before a run the page lists the vendors and says nothing is assigned yet.
 Covered by:
@@ -81,12 +90,14 @@ Covered by:
 - `the-market-on-a-phone.spec.ts`, on a phone and at a desk: the page, every tab of the drawer, a payment recorded and an Editor's Update info
 - `the-open-vendor-reads-as-selected.spec.ts`, the open row's look
 - `theVendorsListReadsTheServedState.test.ts`, "Added", the dates within reach and "Rejected only" read the served origin and state
+- `vendorReadsBelongToTheirMarket.test.ts`, "Vendors never shows another market": the keyed read, the failed re-read's sentence and a sign-in found by Try again
 - `vendors-and-limits.spec.ts`
 - `vendors.spec.ts`
 
 **Adding a vendor who never applied.**
 From Assignment on, "Add a vendor" opens "Add a vendor": "For someone who never applied. They are added as approved, and you assign them on the Assignments page.", with Name and Email, each marked required; on a market whose price groups read questions of its own form, "Their price is set by these answers." and each of those questions, required, a checkbox's unticked state its answer; "Add vendor", offered once each is answered.
 They are listed as "Added" and Unassigned until seated, offered under "Added by hand" in the place dialog ([J6](placing-by-hand.md#j6-place-a-vendor-in-an-empty-seat)), and never placed by a run until their answers arrive by an import or their own save ([adding a vendor who never applied](../rules/adding-a-vendor-who-never-applied.md)).
+Once one is added the page reads the market again as well as the vendors, since the market's own facts count the new vendor too, the publish confirmation's counts (`publishOutcomes`) among them, and opens the new vendor's drawer when the vendors are read.
 Covered by:
 
 - `adding-a-vendor.spec.ts`
@@ -168,11 +179,18 @@ On a market connected to a Discord server with a username question chosen ([the 
 2. Each row then shows the vendor's state: "Has the role", "In the server", "Not found" (not joined yet, or the username is wrong, which cannot be told apart) or "No username"; and two that say more: "Possible match", a vendor not found who was offered a member whose name looks like their username ([J20](#j20-answer-a-possible-discord-match)), and "Check again", a vendor whose username was updated after the check, which their state was not read for; the server works both out, so the page, the drawer and the export agree.
 3. The "Discord" filter lists the vendors shown in one of those six, each with how many are in it; it stays in the address, so a link to "Not found" is the list of whom to email, and Export opens on it ([J15](#j15-export-the-vendors-to-a-csv)).
 4. "Checked 5 minutes ago" says when the states were read; they change only when someone checks again.
+   The words age as the page sits: it reads the time again every 10 seconds, so a turn of the minute shows within seconds of it.
 
 The row reads filter, then actions: the "Discord" filter at the left, and "Checked 5 minutes ago", "Check Discord" and "Give roles" together at the far right.
+The filter is laid out as the filter bar's pickers below it, its label over a select as wide as its options.
+The two buttons are the standard height, the select's, not the compact one, so at a desk they stand level with it, and "Checked 5 minutes ago" is set on the select's line, not its label's.
 Before the first check there is no filter and no "Checked", and the buttons stand at the far right all the same; someone the row refuses, once a check has run, reads the filter at the left and "Checked 5 minutes ago" at the far right, with no button.
 
 Each row's columns keep their place down the list at every width: the Discord state, then Assigned, Unassigned or the verdict, then "Added" in a slot of its own while anyone listed was added by hand, then the date count (T137 review note 6: "Added" once stood before the badge and moved a vendor's Discord chip 63px left of every other row's).
+Each of the three before the date count is a slot with a least width, the Discord state's (104px) as wide as "Possible match", the longest of its six, the next (92px) as wide as "Unassigned", and "Added"'s (52px) as wide as its chip, so the column after it starts at one place down the list.
+The word stands centred in its slot above 720px, so "Assigned" sits in the middle of the slot "Unassigned" fills, and at the slot's start at 720px and under, where the row stacks the columns under the name and the date count keeps the right edge.
+A vendor with no Discord state yet, one who applied after the check, keeps that slot empty.
+The date count is in tabular figures (E15/F01/S03), right-aligned in a column at least 14ch wide, which holds "10 of 10 dates": Outfit's 0, 1 and 2 are of different widths, which moves a right-aligned count a pixel or two from row to row, and "1 of 1 date" and "2 of 2 dates" differ by a letter, which without the width moves where the column starts.
 
 A check that cannot run says why on a row of its own under the actions: the market lost its username question ("Choose the username question again"), Discord cannot be reached, Discord took too long to list the server's members ("Check Discord again"), or the bot is no longer in the server.
 Covered by:
