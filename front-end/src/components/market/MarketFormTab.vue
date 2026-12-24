@@ -342,7 +342,7 @@ async function rereadAfterARefusal(err: unknown) {
  * Switch a preference ordering on or off for this market (E01/F06).
  *
  * Saved as it is ticked rather than on the form's Save button: it is a property of what the market
- * asks, not of the custom fields being edited, and Save is disabled until a custom field exists.
+ * asks, not of the custom fields being edited.
  * The back end refuses anything but a ranking, so this cannot turn off a constraint.
  *
  * The choice is the working copy's at once, so the box shows it while it saves and a second tick
