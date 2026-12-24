@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve as resolvePath } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, resolve as resolvePath } from 'node:path';
+import { vueFiles } from './helpers/componentSources';
 
 /**
  * Every modal takes the page out of the tab order, and a modal added later cannot quietly skip it
@@ -43,14 +44,6 @@ function coversTheViewport(block: string): boolean {
     names.every((n) => new RegExp(`\\b${n}:\\s*0\\b`).test(block));
   if (sides('top', 'right', 'bottom', 'left')) return true;
   return sides('top', 'left') && /\bwidth:\s*100%/.test(block) && /\bheight:\s*100%/.test(block);
-}
-
-function vueFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return vueFiles(full);
-    return full.endsWith('.vue') ? [full] : [];
-  });
 }
 
 /** Files that paint a full-viewport cover, by the selectors that do it. */

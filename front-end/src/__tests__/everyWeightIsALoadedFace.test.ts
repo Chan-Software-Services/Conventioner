@@ -28,8 +28,9 @@
  * against the body face.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
+import { sourceFiles } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const MAIN_CSS = readFileSync(join(SRC, 'assets/main.css'), 'utf8');
@@ -78,14 +79,6 @@ function declaredRanges(css: string): Map<string, [number, number][]> {
     byFamily.set(name, [...(byFamily.get(name) ?? []), range]);
   }
   return byFamily;
-}
-
-function sourceFiles(dir: string, extensions: string[]): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return sourceFiles(full, extensions);
-    return extensions.some((e) => entry.endsWith(e)) ? [full] : [];
-  });
 }
 
 /** Every `font-weight` a rule asks for, with the family it asks it of. */
