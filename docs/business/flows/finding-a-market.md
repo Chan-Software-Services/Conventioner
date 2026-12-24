@@ -69,7 +69,7 @@ Back from an opened market returns to the same narrowed list, since the address 
 The page works from one copy of those choices, and the address follows it: each change is one `router.replace` built from the copy, never from the address, since a replace resolves a tick later and a second change in the same tick, built from the address, would write back what the first had just cleared.
 The copy takes the address's choices again whenever they come to differ from its own: on Back, a link or a reload, or once the organizations are known and a stale one is dropped.
 While the organizer's organizations are not known, still loading or failed, the address's organization is kept, so a passing error does not erase a bookmarked filter.
-The markets and the organizations are read together, so the list is not drawn before the page can judge the address's organization; the organizations only fill the filter, so when their read fails the markets are still listed.
+The markets and the organizations are read together, so the list is not drawn before the page can judge the address's organization; a failed read of the organizations fails nothing else, so the markets are still listed.
 Clicking a card opens the market; "Manage", shown to anyone who may read the market, opens the Manage market dialog ([L3 to L5](ending-and-managing-a-market.md#l3-manage-who-has-access)), where each control asks its own row and everyone reads [who may do what](ending-and-managing-a-market.md#l3a-set-who-may-do-what) (E39/F01/S04).
 The list fits a phone, since an organizer at the door finds the market there first (T142): at 390px nothing scrolls sideways, every control is a 44px target, and Manage market and the create-market dialog open inside the window.
 
