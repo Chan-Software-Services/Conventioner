@@ -12,7 +12,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import LayoutView from '@/components/layout/LayoutView.vue';
 import LayoutEditor from '@/components/layout/LayoutEditor.vue';
 import { useLayoutEditor, type LayoutEditor as Editor } from '@/components/layout/useLayoutEditor';
-import type { SavedLayout } from '@/components/layout/layoutSave';
+import { STALE_LAYOUT, type SavedLayout } from '@/components/layout/layoutSave';
 import type { FloorplanObject } from '@/assets/types/datatypes';
 import { ROW_CHOICES_AT_FIRST, rowChoices } from '@/components/layout/layoutRow';
 import { useMarketStore } from '@/stores/market';
@@ -254,6 +254,231 @@ describe('a save refused once the person may no longer write', () => {
 
     expect(editor.saveMessage.value).toBe('This market is archived.');
     expect(editor.pending()).toBe(false);
+  });
+});
+
+describe("a save still out when the page takes the server's layout", () => {
+  interface HeldSave {
+    body: { floorplan: FloorplanObject; revision: number };
+    land: (revision: number) => void;
+    fail: (err: unknown) => void;
+  }
+
+  function holdTheSaves(): HeldSave[] {
+    const held: HeldSave[] = [];
+    api.post.mockImplementation(
+      (_url: string, body: HeldSave['body']) =>
+        new Promise((resolve, reject) => {
+          held.push({
+            body: structuredClone(body),
+            land: (revision) =>
+              resolve({ data: { floorplan: { ...body.floorplan, revision }, sections: [] } }),
+            fail: reject,
+          });
+        }),
+    );
+    return held;
+  }
+
+  const settledWith = (floorplan: Record<string, unknown> = STORED) =>
+    served({
+      phase: 'applications',
+      setupLockReason: SETTLED,
+      setupObject: { ...served().setupObject, floorplans: [floorplan] },
+    });
+
+  async function leaveDraftElsewhereWithASaveOut(wrapper: VueWrapper, held: HeldSave[]) {
+    await moveATable(wrapper);
+    expect(held).toHaveLength(1);
+    market = settledWith();
+    await useMarketStore().refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(editorOf(wrapper).layout.value!.tables).toEqual(STORED.tables);
+  }
+
+  it.each([
+    ['refused', aRefusal(409, SETTLED)],
+    ['failed on the way', Object.assign(new Error('Network Error'), { isAxiosError: true })],
+  ])(
+    'says nothing of that save once it is %s, and holds nothing unsaved',
+    async (_answer, failure) => {
+      const held = holdTheSaves();
+      const wrapper = await mountPage();
+      const editor = editorOf(wrapper);
+      await leaveDraftElsewhereWithASaveOut(wrapper, held);
+
+      held[0].fail(failure);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(editor.saveState.value).toBe('idle');
+      expect(editor.saveMessage.value).toBe('');
+      expect(editor.pending()).toBe(false);
+      expect(wrapper.find('[data-testid="layout-save-retry"]').exists()).toBe(false);
+      expect(wrapper.get('[data-testid="layout-save-state"]').text()).toBe('Saved');
+      expect(editor.layout.value!.tables).toEqual(STORED.tables);
+    },
+  );
+
+  it('draws the layout as the server holds it once that save has landed', async () => {
+    const held = holdTheSaves();
+    const wrapper = await mountPage();
+    const editor = editorOf(wrapper);
+    await leaveDraftElsewhereWithASaveOut(wrapper, held);
+
+    const landed = { ...STORED, revision: 4, tables: held[0].body.floorplan.tables };
+    market = settledWith(landed);
+    held[0].land(4);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(editor.layout.value!.tables.map((t) => `${t.id}:${t.xMm}`)).toEqual([
+      'g-1:5000',
+      'g-2:6000',
+    ]);
+    expect(editor.layout.value!.revision).toBe(4);
+    expect(editor.pending()).toBe(false);
+  });
+
+  it('sends a move made since from the layout it took, at the revision that was read at', async () => {
+    const held = holdTheSaves();
+    const wrapper = await mountPage();
+    const editor = editorOf(wrapper);
+    await leaveDraftElsewhereWithASaveOut(wrapper, held);
+
+    editor.moveTables(['g-2'], 1000, 0);
+    held[0].land(4);
+    await vi.advanceTimersByTimeAsync(700);
+
+    expect(held).toHaveLength(2);
+    expect(held[1].body.revision).toBe(STORED.revision);
+    expect(held[1].body.floorplan.tables.map((t) => `${t.id}:${t.xMm}`)).toEqual([
+      'g-1:4000',
+      'g-2:7000',
+    ]);
+  });
+
+  it('is not said to be stale again after Reload, when the save out was of the stale copy', async () => {
+    api.post.mockRejectedValueOnce(aRefusal(409, STALE_LAYOUT));
+    const wrapper = await mountPage();
+    const editor = editorOf(wrapper);
+    await moveATable(wrapper);
+    expect(editor.saveState.value).toBe('stale');
+
+    const held = holdTheSaves();
+    const move = wrapper.findComponent({ name: 'MarketFrame' }).props('beforeTransition')!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(held).toHaveLength(1);
+    const latest = {
+      ...STORED,
+      revision: 5,
+      tables: [table('g-1', 1, 4000), table('g-2', 2, 9000)],
+    };
+    market = served({ setupObject: { ...served().setupObject, floorplans: [latest] } });
+    await wrapper.get('[data-testid="layout-save-reload"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(editor.layout.value!.tables).toEqual(latest.tables);
+
+    held[0].fail(aRefusal(409, STALE_LAYOUT));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await move).toBeNull();
+    expect(editor.saveState.value).toBe('idle');
+    expect(editor.pending()).toBe(false);
+    expect(wrapper.find('[data-testid="layout-save-reload"]').exists()).toBe(false);
+    expect(editor.layout.value!.tables).toEqual(latest.tables);
+  });
+
+  it("leaves another layout's revision alone, when the editor was given it meanwhile", async () => {
+    const answers: ((answer: SavedLayout) => void)[] = [];
+    const revisions: number[] = [];
+    const editor = useLayoutEditor({
+      save: (_layout, revision) => {
+        revisions.push(revision);
+        return new Promise<SavedLayout>((resolve) => answers.push(resolve));
+      },
+    });
+    const upper = { ...STORED, tables: [...STORED.tables] };
+    const lower = { ...STORED, id: 'fp-lower', locationId: 'loc-lower', revision: 7 };
+    editor.adopt(upper);
+    editor.moveTables(['g-1'], 1000, 0);
+    await vi.advanceTimersByTimeAsync(700);
+
+    editor.adopt(lower);
+    answers[0]({ floorplan: { ...upper, revision: 4 } });
+    await vi.advanceTimersByTimeAsync(0);
+    editor.moveTables(['g-2'], 1000, 0);
+    await vi.advanceTimersByTimeAsync(700);
+
+    expect(revisions).toEqual([3, 7]);
+    expect(editor.layout.value!.id).toBe('fp-lower');
+  });
+
+  describe("a write of the layout's own fields, its copy dropped while it is out", () => {
+    function writeThenDrop() {
+      const outcomes: { land: () => void; fail: (err: unknown) => void }[] = [];
+      const onRefused = vi.fn();
+      const editor = useLayoutEditor({
+        save: (layout, revision) =>
+          new Promise<SavedLayout>((resolve, reject) =>
+            outcomes.push({
+              land: () => resolve({ floorplan: { ...layout, revision: revision + 1 } }),
+              fail: reject,
+            }),
+          ),
+      });
+      const read = { ...STORED, tables: [...STORED.tables] };
+      const served = { ...STORED, tables: [table('g-1', 1, 4000)] };
+      editor.adopt(read);
+      const written = editor.write({ ...read, scalePxPerUnit: 0.5 }, { rollBack: true, onRefused });
+      return { editor, outcomes, onRefused, served, written };
+    }
+
+    it.each([
+      ['refused', aRefusal(409, SETTLED)],
+      ['failed on the way', Object.assign(new Error('Network Error'), { isAxiosError: true })],
+    ])(
+      'answers that it did not land once it is %s, and leaves the layout taken alone',
+      async (_answer, failure) => {
+        const { editor, outcomes, onRefused, served, written } = writeThenDrop();
+        await vi.advanceTimersByTimeAsync(0);
+        editor.reload(served);
+
+        outcomes[0].fail(failure);
+
+        expect(await written).toBe(false);
+        expect(onRefused).not.toHaveBeenCalled();
+        expect(editor.layout.value).toEqual(served);
+        expect(editor.saveState.value).toBe('idle');
+        expect(editor.pending()).toBe(false);
+      },
+    );
+
+    it('answers that it did not land when a change made since lands after it failed', async () => {
+      const { editor, outcomes, served, written } = writeThenDrop();
+      await vi.advanceTimersByTimeAsync(0);
+      editor.reload(served);
+      editor.moveTables(['g-1'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+
+      outcomes[0].fail(Object.assign(new Error('Network Error'), { isAxiosError: true }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+      outcomes[1].land();
+
+      expect(await written).toBe(false);
+      expect(editor.pending()).toBe(false);
+    });
+
+    it('answers that it landed once it has, and leaves the layout taken alone', async () => {
+      const { editor, outcomes, served, written } = writeThenDrop();
+      await vi.advanceTimersByTimeAsync(0);
+      editor.reload(served);
+
+      outcomes[0].land();
+
+      expect(await written).toBe(true);
+      expect(editor.layout.value).toEqual(served);
+      expect(editor.pending()).toBe(false);
+    });
   });
 });
 

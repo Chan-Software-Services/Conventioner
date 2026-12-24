@@ -296,6 +296,9 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   const pickedUp = shallowRef<string[]>([]);
   /** Whether a write is out. */
   let writeOut = false;
+  let copiesTaken = 0;
+  let sendsStarted = 0;
+  const writesAwaitingTheirSend = new Set<{ send: number; landed: boolean }>();
 
   // ── The saves ──────────────────────────────────────────────────────────────
 
@@ -307,6 +310,9 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       // the layout as the gesture found it, so a drag put back leaves the server holding what the
       // page shows.
       const sent = gesture ? { ...held, ...gesture.found } : held;
+      const copySent = copiesTaken;
+      sendsStarted += 1;
+      const sendNumber = sendsStarted;
       writeOut = true;
       let answer: SavedLayout;
       try {
@@ -314,9 +320,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       } finally {
         writeOut = false;
       }
-      revision = answer.floorplan.revision;
+      for (const written of writesAwaitingTheirSend) {
+        if (written.send === sendNumber) written.landed = true;
+      }
       const now = layout.value;
-      if (now && now.id === answer.floorplan.id) {
+      if (now && copySent === copiesTaken) {
+        revision = answer.floorplan.revision;
         // What the server owns of a layout is taken from its answer; the rest is the working
         // copy's, which may hold a change made while this write was out.
         layout.value =
@@ -372,6 +381,7 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   // ── Taking the server's layout ─────────────────────────────────────────────
 
   function take(stored: FloorplanObject | null) {
+    copiesTaken += 1;
     autosave.forget();
     stale.value = false;
     layout.value = stored;
@@ -406,7 +416,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
     const before = layout.value;
     layout.value = { ...next, ...(before ? stepOf(before) : {}) };
     touch();
+    const copyWritten = copiesTaken;
+    const ownSend = { send: sendsStarted + 1, landed: false };
+    writesAwaitingTheirSend.add(ownSend);
     const refused = await autosave.flush();
+    writesAwaitingTheirSend.delete(ownSend);
+    if (copyWritten !== copiesTaken) return ownSend.landed;
     const landed = refused === null;
     // A write refused as stale never can land, so the page shows the layout as it read it, with
     // Reload; one that failed otherwise stays in the working copy for Retry to send, unless it is

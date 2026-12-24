@@ -19,7 +19,7 @@ Any change could bring either state back, since nothing said which combinations 
 
 **An autosave's state is one phase union, with the screen's hold beside it, and only one pure function moves it: `transition(state, event)` in [`front-end/src/utils/useAutosave.ts`](../../front-end/src/utils/useAutosave.ts).**
 
-- The phases are six: `clean` (nothing unsaved, nothing out, with `saved` while "Plan saved" shows), `pausing` (an edit waits for its pause), `held` (an edit waits for the hold to end), `sending` (a save out, with what follows it and whether its answer drops everything), `failed` and `refused`.
+- The phases are six: `clean` (nothing unsaved, nothing out, with `saved` while "Plan saved" shows), `pausing` (an edit waits for its pause), `held` (an edit waits for the hold to end), `sending` (a save out, with what follows it, whether its answer drops everything, and whether the screen has since taken the server's copy in place of the one it carries), `failed` and `refused`.
 - The hold is a flag beside the phase, not a phase: the Pricing card's hold outlives a failure, a refusal and a dropped edit.
 - The events are the edit, the pause's end, a save's three answers, the person losing the right to write, the hold on and off, a flush, the screen taking the server's copy, and "Plan saved" ending.
 - `transition` answers the next state and whether to start a save, and answers the same state object, with no send, for every pair not in the table, so a pair nobody designed changes nothing.
@@ -36,6 +36,8 @@ The table cell by cell, and every behaviour it keeps: [the autosave](../implemen
 - A location's layout, which keeps its copy on a refusal, no longer sends that copy again when the pause of an edit made while the refused save was out ends; the copy goes with the next edit, Retry or a flush, leaving the page's included.
 - One visible change on Market Setup: a failed line gives way to the next edit, which is sent within its pause, and comes back if that save fails too; before, the failed line stood through the edit's pause.
 - The review lists and the form tab can save one write at a time on the same table, rather than each keeping its own flags.
+- Amended 2026-12-24 (T1053): a `forget` with a save out marks that save's copy forgotten in the `sending` phase, and each of its three answers then leaves `clean`, or the edit made since on its way, never `failed` or `refused`.
+  Before, `forget` only cleared what followed the save out, so a failure or a refusal of a copy the layout's editor had dropped stood as a line, and as unsaved work, on the layout it had taken from the server.
 
 ## Where the table departs from T277's sketch
 
