@@ -84,6 +84,10 @@ test('a follow-up is marked, waits out of the queue, holds the market, and is ha
   await expect(followUp.submit).toBeEnabled();
   // The box opens on the note already there, so adding to it never writes over it unseen.
   await expect(followUp.note).toHaveValue('Met at the spring fair');
+  expect(
+    (await followUp.note.boundingBox())!.height,
+    'the note box is a text area with room for lines, not a one-line field',
+  ).toBeGreaterThanOrEqual(72);
   await followUp.note.fill('Met at the spring fair. Ask for a portfolio link');
   await followUp.submit.click();
   await expect(followUp.dialog).toBeHidden();

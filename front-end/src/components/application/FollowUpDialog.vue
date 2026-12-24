@@ -132,7 +132,7 @@ watch(
         <textarea
           id="follow-up-note"
           v-model="needed"
-          class="field"
+          class="field field--textarea"
           rows="3"
           data-testid="follow-up-note"
           placeholder="Kept in their notes"
