@@ -994,15 +994,21 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    It needed the floorplan wizard walked at each step with a plan uploaded, which the other sweeps then walked too, and they found the beta's step labels below AA on their beige, its progress bar with no name and an invalid value, its empty table types in a 40% grey, and its Export PNG button named something other than its words; all are fixed.
 7. **A check of typed heights**, [`noFieldOrButtonHeightIsTypedByHand.test.ts`](../front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts), reads each component's template and styles together and fails on a height typed by hand that reaches a shared field or button (T1028).
    A shared control is an element whose `class`, or the words whose `:class` can give it, hold `field` or `btn`.
-   It reads a `:class` as the expression it is: a string, the whole words of a template string, each element of an array, each key of an object, either branch of a choice and what an `&&`, `||` or `??` leaves; a word the expression only compares or hands to a function is no class.
+   It reads a `:class` as the expression it is: a string, each element of an array, each key of an object and either branch of a choice; a word the expression only compares or hands to a function is no class.
    A rule reaches one when the last part of its selector names `.field`, `.btn` or one of their modifiers, or a class such an element of the same file wears, inside `:deep()`, `:is()` and `:where()` too, and not inside `:not()` or `:has()`, nor when it ends in a pseudo-element, which is drawn beside the control.
-   A rule nested in another is read as the selector the two make, and a declaration in a media query nested in a rule as that rule's.
-   It reads `height`, `min-height`, `max-height` and their logical forms, in the styles and in a control's own `style` attribute, and a value holding a number with a unit is typed by hand, a sum on a token included: `var(--control-height)`, `var(--control-height-compact)`, `auto`, a zero, a percentage and a keyword pass.
+   It reads `height`, `min-height`, `max-height` and their logical forms, and a value holding a number with a unit is typed by hand, a sum on a token included: `var(--control-height)`, `var(--control-height-compact)`, `auto`, a zero, a percentage and a keyword pass.
    Each failure names the file, the selector and the declaration.
    A typed height neither grows to 44px on a phone nor follows the token when it moves: the question editor's fields were 28px and the form preview's fields for the organizer's own questions 32px at every width, on a screen the layout sweep walks at no phone size.
    A text area is left alone, as `.field--textarea` has a minimum and no control height.
    A height that is right as it is goes in the test's list, `ALLOWED_HEIGHTS`, with its file, selector, declaration and reason, and an entry that matches nothing fails too; it holds one, the sign-in code's 48px.
-   It does not see a rule that reaches a field by its tag (`.row input`), a class a variable or a function's answer names, a height a bound `:style` gives, a class a parent hands to a child component's root, or a sheet that is no component's; review reads those.
+   It does not see, and review reads:
+   - a value with no number and unit of its own: a product of a token (`calc(var(--control-height) * 1.5)`), another token (`var(--space-8)`), or a custom property that holds the height, one of the two control tokens set again on the control's own rule included;
+   - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
+   - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
+   - a class a `:class` gives by a template string, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
+   - a rule or a media query nested in a rule;
+   - a control's `style` attribute, and a bound `:style`;
+   - a sheet that is no component's.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
 All four are checks of one walk, the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), over one list, `SCREENS` in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts), so a state added for one is walked by all.
