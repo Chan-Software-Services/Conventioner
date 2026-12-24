@@ -202,6 +202,20 @@ def test_a_bent_wall_across_a_room_walked_round_its_own_walls_leaves_it_its_outl
     assert Placement._build_room_polygon(walls, None).equals(Polygon(U_SHAPED_HALL))
 
 
+A_HALL_WITH_AN_ALCOVE_WALLED_OFF = _chain(
+    [(0, 0), (30000, 0), (30000, 20000), (20000, 20000), (20000, 15000),
+     (10000, 15000), (10000, 20000), (0, 20000), (0, 0)]
+) + _chain([(10000, 20000), (20000, 20000)])
+
+
+@pytest.mark.parametrize("first_wall", range(len(A_HALL_WITH_AN_ALCOVE_WALLED_OFF)))
+def test_walls_that_cut_an_alcove_off_never_leave_the_rest_as_the_room(first_wall):
+    walls = (A_HALL_WITH_AN_ALCOVE_WALLED_OFF[first_wall:]
+             + A_HALL_WITH_AN_ALCOVE_WALLED_OFF[:first_wall])
+
+    assert Placement._build_room_polygon(walls, None).equals(box(0, 0, 30000, 20000))
+
+
 def test_the_solver_stops_at_its_own_time_limit(monkeypatch):
     monkeypatch.setattr(Placement, "SOLVER_TIME_LIMIT_S", 1.0)
     started = time.monotonic()

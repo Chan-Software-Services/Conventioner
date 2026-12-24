@@ -6,7 +6,7 @@ import time
 from typing import Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 import numpy as np
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform, unary_union
 from shapely.validation import make_valid
@@ -104,26 +104,31 @@ def _is_one_part_of_a_divided_room(
     outline = Polygon([corners[i] for i in walked])
     if not outline.is_valid:
         return False
+    within_reach = outline.buffer(tol)
     on_the_walk = set(walked)
-    seen: Set[int] = set()
-    for corner in neighbours:
-        if corner in on_the_walk or corner in seen:
-            continue
-        seen.add(corner)
-        group = [corner]
-        joined: Set[int] = set()
-        beyond_the_outline = False
+    left_out = {
+        frozenset((corner, neighbour))
+        for corner, joined in neighbours.items() for neighbour in joined
+    } - {frozenset(wall) for wall in zip(walked, walked[1:] + walked[:1])}
+    while left_out:
+        group = [left_out.pop()]
+        met: Set[int] = set()
+        reaches_outside = False
         while group:
-            current = group.pop()
-            if outline.distance(Point(corners[current])) > tol:
-                beyond_the_outline = True
-            for neighbour in neighbours[current]:
-                if neighbour in on_the_walk:
-                    joined.add(neighbour)
-                elif neighbour not in seen:
-                    seen.add(neighbour)
-                    group.append(neighbour)
-        if beyond_the_outline and len(joined) >= 2:
+            wall = group.pop()
+            drawn = LineString([corners[end] for end in wall])
+            if drawn.difference(within_reach).length > tol:
+                reaches_outside = True
+            for end in wall:
+                if end in on_the_walk:
+                    met.add(end)
+                    continue
+                for neighbour in neighbours[end]:
+                    joined_wall = frozenset((end, neighbour))
+                    if joined_wall in left_out:
+                        left_out.discard(joined_wall)
+                        group.append(joined_wall)
+        if reaches_outside and len(met) >= 2:
             return True
     return False
 
