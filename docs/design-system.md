@@ -28,6 +28,7 @@ describes:
   - front-end/src/__tests__/designTokenGate.test.ts
   - front-end/src/__tests__/everyIconIsUsed.test.ts
   - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
+  - front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts
   - front-end/src/__tests__/spacingScale.test.ts
   - front-end/src/__tests__/theBrandHasOneFolder.test.ts
   - front-end/src/assets/base.css
@@ -667,9 +668,9 @@ The applicant's form compares a question's options against the same number ([`Lo
 The question's words stay where every question has them, hidden from a reader and tied to no control, a press on them putting the caret in the field, and the field takes those words as its name, required mark and all, so the question is heard once.
 It is never `holdsChoice`, as a form acts on Save: the first word lets a choice go, and words not chosen clear on leaving the field.
 A locked question is `disabled`, a question in error is `invalid` and described by its error, and a stored answer no option offers is a chip among several; on one choice the field is empty, and the form's required check counts it as no answer, at either size.
-`FormPreview` mounts the same component disabled, so the organizer sees what an applicant will get ([applying online](business/flows/applying-online.md#h3a-a-new-vendor-applies)).
+`FormPreview` mounts the same component disabled and `compact`, as tall as the preview's other fields, so the organizer sees what an applicant will get ([applying online](business/flows/applying-online.md#h3a-a-new-vendor-applies)).
 The emailed six-digit sign-in code has one field, [`CodeInput.vue`](../front-end/src/components/CodeInput.vue), which both sign-ins use: the vendor page's code step and the organizer's "Sign-in code" step (T191 F21).
-It is a `.field` 48px tall at `--text-xl`, the one field read at a glance, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
+It is a `.field` 48px tall at `--text-xl`, the one field read at a glance and the one height [the check of typed heights](#what-keeps-this-true) lists, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
 Its placeholder, `000000`, clears on focus, so the empty field's caret, drawn at the box's centre, is never drawn inside the digit group; the label over it names it, as every label does.
 [`the-code-field.spec.ts`](../front-end/e2e/the-code-field.spec.ts) holds both sign-ins' field inside its card with its digits centred within 1px, at 1280, 390 and 320 wide.
 A row of pressed buttons that filters a list or switches a view is [`FilterToggles.vue`](../front-end/src/components/FilterToggles.vue) (T200): compact secondary `.btn`s in a named `role="group"`, one choice by default or several with `multiple`, each named by the words it shows, its label then an optional count.
@@ -695,6 +696,7 @@ It draws no rule: its last row's is the block's bottom rule.
 A screen puts it where it spans the card's whole width with nothing between it and the frame, so at rest it already stands where it pins.
 It measures the block with a `ResizeObserver`, as `MarketFrame` measures itself, and publishes the height, unrounded as the frame's is, as `--pinned-tools-h` on its root (`0px` before the first measure and with no observer, and outside a block, where `base.css` defines it), so a second sticky row in the screen stands under it at `calc(var(--banner-h) + var(--market-frame-h) + var(--pinned-tools-h))`, read only inside its own `width >= 1024px` rule; the block grows with a failed refresh's line or a wrapped row, and the height follows.
 A field in a toolbar, a select, a text field or a search, takes `.field--compact`, which gives it `--control-height-compact`, so it stands as tall as the `.btn--compact` beside it; its text stays the field's `--text-sm`.
+The form tab's two columns of small fields take it too: at `--text-xs`, a question's fields in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue), whose captions and remove buttons take the same token to stand on their line, and the organizer's own questions in [`FormPreview.vue`](../front-end/src/components/application/FormPreview.vue), drawn disabled; and over those, at their own text size, the essential questions' typed fields, by the `compact` the preview alone passes to [`EssentialApplicationFields.vue`](../front-end/src/components/application/EssentialApplicationFields.vue), so every typed or select field of the preview but the request's text area is one height (T1028).
 
 A list that can grow with a market is [`ListFrame.vue`](../front-end/src/components/ListFrame.vue) (T200), generic over the row: a find field once the whole list passes `findFrom` rows (12), the screen's own filters beside it, a count line, the first `pageSize` rows (50) and "Show N more".
 The screen narrows `items` by its filters and brings `finds`, `itemKey` and the `row` slot; the frame does the finding and the paging on what is already read.
@@ -941,7 +943,7 @@ An entry merges its selectors' rules as a state merges with its base, except tha
 
 ## What keeps this true
 
-A convention nothing enforces is how the product got here. Six checks, the first three in `E16/F01` and `E16/F02`:
+A convention nothing enforces is how the product got here. Seven checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
@@ -1024,6 +1026,23 @@ A convention nothing enforces is how the product got here. Six checks, the first
    Its phone walk found a dialog's buttons running out past the window's left edge where they were wider than it, and the actions row now wraps.
    It landed with what it found fixed: the seat buttons' and the drawer tabs' own rings, and the buttons whose own `box-shadow`, `none` included, outranked the halo they then wore: the start page's, New market, New organization, the vendor rows, and the floorplan's Save & Continue and Sections buttons.
    It needed the floorplan wizard walked at each step with a plan uploaded, which the other sweeps then walked too, and they found the beta's step labels below AA on their beige, its progress bar with no name and an invalid value, its empty table types in a 40% grey, and its Export PNG button named something other than its words; all are fixed.
+7. **A check of typed heights**, [`noFieldOrButtonHeightIsTypedByHand.test.ts`](../front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts), reads each component's template and styles together and fails on a height typed by hand that reaches a shared field or button (T1028).
+   A shared control is an element whose `class`, or the words whose `:class` can give it, hold `field` or `btn`.
+   It reads a `:class` as the expression it is: a string, each element of an array, each key of an object and either branch of a choice; a word the expression only compares or hands to a function is no class.
+   A rule reaches one when the last part of its selector names `.field`, `.btn` or one of their modifiers, or a class such an element of the same file wears, inside `:deep()`, `:is()` and `:where()` too, and not inside `:not()` or `:has()`, nor when it ends in a pseudo-element, which is drawn beside the control.
+   It reads `height`, `min-height`, `max-height` and their logical forms, and a value holding a number with a unit is typed by hand, a sum on a token included: `var(--control-height)`, `var(--control-height-compact)`, `auto`, a zero, a percentage and a keyword pass.
+   Each failure names the file, the selector and the declaration.
+   A typed height neither grows to 44px on a phone nor follows the token when it moves: the question editor's fields were 28px and the form preview's fields for the organizer's own questions 32px at every width, on a screen the layout sweep walks at no phone size.
+   A text area is left alone, as `.field--textarea` has a minimum and no control height.
+   A height that is right as it is goes in the test's list, `ALLOWED_HEIGHTS`, with its file, selector, declaration and reason, and an entry that matches nothing fails too; it holds one, the sign-in code's 48px.
+   It does not see shapes such as these, which review reads:
+   - a value with no number and unit of its own: a product of a token (`calc(var(--control-height) * 1.5)`), another token (`var(--space-8)`), or a custom property that holds the height, one of the two control tokens set again on the control's own rule included;
+   - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
+   - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
+   - a class a `:class` gives by a template string or a `+`, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
+   - a height set straight in an at-rule nested in a rule, such as a media or a container query, and a nested rule whose own selector names the control only by `&` (`&:hover`);
+   - a control's `style` attribute, and a bound `:style`;
+   - a sheet that is no component's.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
 All four are checks of one walk, the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), over one list, `SCREENS` in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts), so a state added for one is walked by all.

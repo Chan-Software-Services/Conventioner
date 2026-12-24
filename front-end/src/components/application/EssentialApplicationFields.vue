@@ -57,6 +57,7 @@ const props = withDefaults(
     prefix?: string;
     email?: string | null;
     disabled?: boolean;
+    compact?: boolean;
     /** The questions shown read-only, by key; the tier grid is `TIER_PREFERENCE_KEY`'s. */
     locked?: readonly string[];
     /**
@@ -78,6 +79,7 @@ const props = withDefaults(
     prefix: 'apply',
     email: null,
     disabled: false,
+    compact: false,
     locked: () => [],
     maxDatesOptional: false,
     tableShareAcceptsWords: false,
@@ -302,7 +304,7 @@ function errorFor(key: string): string {
       <input
         :id="`${prefix}-essential-full-name-input`"
         class="field essential-text-input"
-        :class="{ error: errorFor(FULL_NAME_KEY) }"
+        :class="{ 'field--compact': compact, error: errorFor(FULL_NAME_KEY) }"
         type="text"
         autocomplete="name"
         :value="fullName"
@@ -333,6 +335,7 @@ function errorFor(key: string): string {
       <input
         :id="`${prefix}-essential-preferred-name-input`"
         class="field essential-text-input"
+        :class="{ 'field--compact': compact }"
         type="text"
         autocomplete="nickname"
         :value="preferredName"
@@ -355,6 +358,7 @@ function errorFor(key: string): string {
       <input
         :id="`${prefix}-essential-business-name-input`"
         class="field essential-text-input"
+        :class="{ 'field--compact': compact }"
         type="text"
         autocomplete="organization"
         :value="businessNameAnswer"
@@ -384,7 +388,7 @@ function errorFor(key: string): string {
       <input
         :id="`${prefix}-essential-max-dates-input`"
         class="field essential-max-input"
-        :class="{ error: errorFor(MAX_DATES_KEY) }"
+        :class="{ 'field--compact': compact, error: errorFor(MAX_DATES_KEY) }"
         type="number"
         min="1"
         :max="options.dates.length"
@@ -581,6 +585,7 @@ function errorFor(key: string): string {
       <input
         :id="`${prefix}-essential-table-share-email-input`"
         class="field essential-text-input"
+        :class="{ 'field--compact': compact }"
         :type="tableShareAcceptsWords ? 'text' : 'email'"
         autocomplete="off"
         placeholder="their@example.com"
