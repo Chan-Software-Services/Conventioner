@@ -52,7 +52,7 @@ Applicant endpoints return the application, and a field on it would leak by bein
 **A page that cannot read the notes still does its job, and offers no box to write one.**
 Notes are beside a page's work, never its subject, so a failed first read shows the page without them, and a failed re-read keeps the notes last read.
 `useVendorNotes` says whether the notes have been read: its `unread` is `null` once a read has landed, and until then says the read is still out (`waiting`) or failed, with the failure's sentence.
-A box opened before then would open empty and be saved over a note nobody was shown, so to someone who may write notes `VendorNotes.vue` and [`FollowUpDialog.vue`](../../../front-end/src/components/application/FollowUpDialog.vue) put "Loading…" in the box's place, or the sentence with "Try again" ([`ReadFailed.vue`](../../../front-end/src/components/ReadFailed.vue)), which reads the notes again and moves focus to the box once it stands.
+A box opened before then would open empty and be saved over a note nobody was shown, so to someone who may write notes `VendorNotes.vue` and [`FollowUpDialog.vue`](../../../front-end/src/components/application/FollowUpDialog.vue) put "Loading…" in the box's place, or the sentence with "Try again" ([`ReadFailed.vue`](../../../front-end/src/components/ReadFailed.vue)), which reads the notes again and moves focus to the box once it stands, unless focus was moved elsewhere meanwhile.
 A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
 A failed re-read says nothing: the box stays, on the note last read.
 `front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
