@@ -110,6 +110,7 @@ test('a closed vendor drawer and a closed side panel draw nothing in a window wh
     await expect(all.drawer).toBeHidden();
 
     await openEntry(page, 'proposals');
+    await expect(page.getByTestId('library-side-panel-window')).toBeAttached();
     await expect(page.getByTestId('library-side-panel-window')).toBeHidden();
     await expectTheClosedPanelDrawsNothing(page, "the library's side panel", THE_SIDE_PANEL);
   });
