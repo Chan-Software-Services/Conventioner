@@ -209,7 +209,9 @@ async function loadApplicationForm() {
 
 /** Why importing is refused in this market's phase, or null. Mirrors the server's own rule. */
 
-const formIncompleteHint = computed(() => applicationFormHint(applicationForm.value));
+const formIncompleteHint = computed(() =>
+  applicationFormHint(applicationForm.value, storedForm.value),
+);
 
 const formValidationError = computed(() => applicationFormError(applicationForm.value));
 
