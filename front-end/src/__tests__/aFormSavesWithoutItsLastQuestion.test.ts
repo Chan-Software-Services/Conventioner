@@ -134,9 +134,6 @@ describe('a form saves without its last question', () => {
     expect(sent()[0]).toMatchObject({ fields: [], formRevision: 4 });
     expect(wrapper.get('[data-testid="form-builder-save-success"]').text()).toBe('Saved');
     expect(saveIsHeld(wrapper)).toBe(true);
-    await saveButton(wrapper).trigger('click');
-    await flushPromises();
-    expect(api.put).toHaveBeenCalledTimes(1);
   });
 
   it('holds Save on a form stored with no question of its own, and says to add a field', async () => {

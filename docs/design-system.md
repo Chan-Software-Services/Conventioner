@@ -843,7 +843,11 @@ Moved one width past the edge, its box is out of the window and its `--shadow-ca
 So a closed panel is `visibility: hidden`, taken after the 0.25s of its slide so the slide out is still seen, and given back at once as it opens, with no transition to wait out, since an element still hidden takes no focus.
 Hidden, it also takes no focus and no pointer, and a screen reader does not meet it.
 `SidePanel` hides its root, the scrim with the window, and the vendor drawer, which draws its own panel, keeps the same rule in [`VendorDrawer.vue`](../front-end/src/components/VendorDrawer.vue).
+**Under `prefers-reduced-motion: reduce` neither slides.**
+Each ends its sliding rules with a block for that preference that takes the transition off the panel, its scrim and `SidePanel`'s root, so a panel opens in place, its scrim does not fade, and a closed one is hidden at once.
+It is a block in the component's own styles, as the public map's bubble has one for its animation.
 [`a-closed-side-panel-draws-nothing.spec.ts`](../front-end/e2e/a-closed-side-panel-draws-nothing.spec.ts) holds both on a browser that draws classic bars: the 64px at the window's right edge are drawn the same with the closed panel as with it taken out of the page, on the review's All view in a window taller than the page and in one shorter, and on the library's `proposals` entry; and the drawer still opens flush with the page's right edge with focus on its close, and is hidden again once closed.
+Its reduced-motion test opens and closes both with reduced motion on and then off, recording each transition of `transform`, `opacity` or `visibility` the browser starts on a panel, its scrim or an element that holds them: none with it on, and the slide of each with it off.
 
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
 It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.

@@ -518,6 +518,13 @@ watch(
   transition-delay: 0s;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .detail-overlay,
+  .detail-panel {
+    transition: none;
+  }
+}
+
 .detail-content {
   flex: 1;
 }
