@@ -71,7 +71,9 @@ The dot, the tab's page and the landing read the served `allocation` instead (`c
 
 **The frame places itself and says what shows until the market arrives.**
 The page gutter (on three sides; the card hangs from the app bar), the card's width, corners and white ground, and the loading, missing and failed states are the frame's own.
-Until the market is in hand the bar holds its place and [`MarketArrival`](../../../front-end/src/components/MarketArrival.vue) says "Loading market…", that the market could not be loaded with a retry, or the one message for a market that is missing or not this organizer's.
+The card's corners are square at the top, where it meets the app bar, and `--radius-card` at the bottom.
+While the market is on its way the bar holds its place, with a muted block where the name will be (`market-bar-loading`) and no tabs, since an empty black band read as broken; a market that failed to arrive or is missing draws no bar.
+Until the market is in hand [`MarketArrival`](../../../front-end/src/components/MarketArrival.vue) says "Loading market…", that the market could not be loaded with a retry, or the one message for a market that is missing or not this organizer's.
 A screen's content is rendered only once its market is in hand, and `@retry` lets a screen refetch its own data beside the market.
 `MarketSetupView` keeps its frame at the top of the page (`justify-content: flex-start` on its root), never centred down it: under `safe center` the whole card, bar and rail with it, floated to the middle of the window on a page shorter than the window, so the market's bar moved as the organizer changed tabs (E21/F01/S02).
 
@@ -83,17 +85,21 @@ Try again is the arrival's `retry`: it re-reads the market and emits `retry` to 
 A market that failed to arrive, or is missing, says only the arrival's words, never this line; `aFailedMarketRereadIsSaidOnce.test.ts` holds each case.
 A screen that pads itself or renders its own arrival is how one market's pages came to put the frame in four different places.
 A page inside the card insets its content `--space-6`, the rail's inset, so what the frame says above a page (`market-read-only`) lines up with it; Market Setup's tabs were 40px in until T15, and [the import](../../business/flows/import.md) 32px until T181.
+The bar's row is inset `--space-6` too, so the market's name and the rail's first stage line up.
 
 **Sticky, never a scroller.**
 From 1024px the bar, the rail and everything the rail grows (a refused move's blockers, an error, the archived note) stick together at `top: var(--banner-h)`, the app bar's height as a token, a fixed 44px.
 Never give a frame screen an `overflow` scroller of its own: a sticky element inside an `overflow` ancestor silently stops sticking.
 The height of what is pinned under the app bar is measured (a `ResizeObserver`) and published as `--market-frame-h` on the card, so a screen's own sticky column sits at `top: calc(var(--banner-h) + var(--market-frame-h))`: the frame's block from 1024px, the bar up to 1023px.
 The height is the unrounded one, `getBoundingClientRect().height`, as [`PinnedTools`](../../../front-end/src/components/PinnedTools.vue)' is, since a rounded `offsetHeight` would let a row pinned under the frame rise by the fraction it rounded away.
+The pinned block is at `z-index` 20, over the page it pins over and under the app bar (30) and the vendor drawer (50 and 60).
 
 **Up to 1023px only the bar pins, as on a phone.**
 At 1023px and below the frame's wrapper gives up its box (`display: contents`) and the bar takes `position: sticky` at `top: var(--banner-h)` itself, since a sticky element sticks only inside its parent and the bar must stick against the card.
 The rail, the page row and the `pinned` slot are then the card's own children, in the page's flow, and scroll away with it; what the rail grows grows in that flow, under the rail.
 The observer cannot measure a box-less element, so there it measures the bar.
+It observes the bar as well as the frame, and takes up each new bar as the market arrives and measures again, since a box-less frame's observer reports nothing when the bar comes or goes.
+The bar, pinned alone there, is at `z-index` 21, over the rail's menu (20), which scrolls under it.
 The layout sweep fails on any phone market screen whose app bar and pinned bar reach lower than 150px of the window ([the design language](../../design-system.md#what-keeps-this-true)); at 390x844 the two end at 138px, against 409 at the door when the whole block pinned.
 The break is the frame's own, not the app's phone break at 640px: between them the frame's gutters and every phone rule at 640px stay off, and only the pinning is the phone's.
 At 720x900 the whole block and Payments' toolbar pinned 459px, half a portrait tablet's window (T180's check, T263).
@@ -120,6 +126,7 @@ The market's name is whole wherever it fits beside the tabs, and ellipsed with i
 
 **Where the bar is too narrow for the tabs, they scroll inside it.**
 Where the bar is narrower than the tabs and a readable name beside them (`@container market-bar (width < 59rem)`), the name takes its own line and the tabs scroll sideways rather than widening the page, since seven tabs are wider than a phone; among the market screens only those that fit a phone reach that width (`meta.fitsAPhone`; see [attendance and the door](attendance-and-door.md)), on a phone or a tablet, since at the desktop floor the bar is 968px wide.
+The 59rem, 944px, is the tabs, about 731px, and a readable name beside them.
 It is the bar's own width, not the window's, that decides: at 768 the name drew 0px wide beside the tabs and the page scrolled sideways, and `the-market-on-a-phone.spec.ts` ("between a phone and a desk") holds each market place that fits a phone at 720 and 768.
 The page row there scrolls away with the rail, each page's link a one-line 44px target by its line's height, so its current mark keeps its place.
 On a phone (640px and below), on a screen that fits one, the links touch, each label on the phone's 16px gutter with its pill reaching into it, so the Assignment tab's four pages fit a 390 phone; a narrower one scrolls the row sideways inside itself, as the bar's tabs do, never the page.
@@ -129,6 +136,10 @@ The `nav` holding the links stands inside the box, so the test ids `market-bar-t
 The fourth page, Payments, ran past the card at 390 and squeezed Assignments onto two lines until then (E44/F02/S01); `the-assignment-tabs-pages.spec.ts` measures the row at 390 and 320, and the layout sweep's Assignments states at 390 find a link outside the row.
 A focused tab wears the white halo for the dark bar, drawn inside the tab there, since the scroller clips anything drawn outside it ([the design language](../../design-system.md#the-primitive-layer)).
 [`the-stats-tab.spec.ts`](../../../front-end/e2e/the-stats-tab.spec.ts) measures both widths: at 1280 the seven tabs hold one row beside a 60-character name on the form path, whose "Application Form" is the widest bar, the name ellipsing; at 390, on Stats, the tabs scroll inside the bar and the page does not scroll sideways.
+
+**The bar's two marks are an underline and a dot.**
+The underline already says which tab is open, so where the market is worked on is a dot after that tab's label and never a second underline: two treatments for two ideas on one control stop a bar being readable.
+The dot is 5px, inline in the label's own run of text and raised by `vertical-align: calc(0.5cap - 2.5px)`, so its centre is the middle of the label's capitals at any type size; `vertical-align: middle` centred it on the lower-case letters, and a flex item of the tab would be centred on the tab instead.
 
 ## Why
 

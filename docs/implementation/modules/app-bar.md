@@ -47,6 +47,7 @@ On Markets the link says nothing of being current, `aria-current-value="false"`,
 **Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
 Each is the band's full height; the current one is `--mm-green`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
+A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 
 **Which place is current is one pure function of the route**, [`currentPlace`](../../../front-end/src/utils/currentPlace.ts): a route with a `marketId` param or named `markets` is Markets, `organizations` is Organizations, `approvals` is the Approvals page's place, and any other route has none.
 A new market screen needs nothing there; [`theBarsCurrentPlace.test.ts`](../../../front-end/src/__tests__/theBarsCurrentPlace.test.ts) reads it off the router's own routes.
@@ -68,6 +69,7 @@ The routes say so with `meta.vendorFacing`, which [`isVendorFacing`](../../../fr
 The vendor page shows the logo alone, with no link.
 
 **The market page's bar carries one link, to the vendor page**, at the end of the logo's row, once the page has answered found (the call, a notice or the map): "Vendor sign-in", or "Your vendor page" for a tab signed in for that market (the application store's `isAuthenticatedFor`, which the market page reads), to `vendorPagePath(slug)`, `app-bar-vendor-link`, 44px tall on a phone, so the map's own design needs no vendor control.
+Its words end on the gutter's edge, as the logo starts on the other: a negative right margin takes back the link's own 12px of side padding.
 The market page tells the bar its slug answered found (`marketPageAnswered`), with whether the tab is signed in for it, again as a sign-in starts or ends there, and takes that back as it goes or moves to another slug; `vendorLinkFor`, which the bar reads, names the slug and that sign-in only on `market-page`, for the slug that answered found, while the bar stands apart.
 The market page holds the vendor's sign-in, so the bar, in the entry chunk every page loads, never imports the application store: importing it put about 9.9 KB more on every first paint, past [the bundle budget](../testing/ci-and-the-gate.md#the-bundle-budget).
 So the link never shows while the page is loading, after a failed read, or once the page, or the map under it, answered "Page not found": an unknown slug's page reads as it did.
@@ -108,15 +110,22 @@ Its words stand at the bar's own 16px inset, on the logo's left edge, at a desk 
 ## The sheet, on a phone
 
 **At 640px and below the links and the account menu stand aside for a menu button**, a 44px square at the band's right named "Open menu" or "Close menu", with `aria-expanded` and `aria-controls`; its icon is the menu's, or the close icon while open.
+Its box runs 12px into the gutter, so its icon, not its box, stands by the gutter's edge.
+It keeps a transparent 1px bottom border and clips its background to its padding box, so its hover tint stops short of the band's line, which the row stands over.
 
 **The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `--mm-scrim` (`rgba(0, 0, 0, 0.5)`) scrim that fills the window below the bar.
+The scrim and the sheet start under the bar, so the button that closes the sheet stays in sight and in reach.
 It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
 The current row is `--mm-green`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+Each row is filled white and the sheet's whole width, as a menu's item is, so the whole row is the target and its focus mark runs its width.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
+The address's row is not a control, so it keeps its white ground under the pointer.
 Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../../design-system.md#the-primitive-layer) that shades the edge with more beyond it.
+Its height is capped at `100dvh` less the bar's, since a phone's browser bar would otherwise cover its last row.
 
 **It behaves as a modal, without being a dialog.**
 It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open; focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
+Opening it focuses the menu button first, since a tap does not focus a button in every browser, and `useFocusGoesBack` gives focus back to what held it on opening.
 Choosing a row closes it, as does any route change, and a window that widens past the break, since the button is gone there and nothing would be left to close it with.
 [`modalsHoldThePageInert.test.ts`](../../../front-end/src/__tests__/modalsHoldThePageInert.test.ts) reads a full-window cover by its CSS and this scrim starts under the bar, so [`modal-inert.spec.ts`](../../../front-end/e2e/modal-inert.spec.ts) holds its wiring.
 
@@ -171,6 +180,7 @@ The cost is that a person can no longer pinch such a screen out to see all of it
 This is measured in Chromium's phone emulation only; Safari on an iPhone has not been tried.
 
 **The links that fill the band or the scrolling sheet wear `--focus-halo-inset`, since those edges would cut a halo off.**
+On a phone the logo's link is the band's height, a thumb's target, so it wears the inset halo too.
 The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [green border](../../design-system.md), which lies inside the edge already.
 
 **The bar does not print**: `App.vue` hides its `header` under `@media print`.

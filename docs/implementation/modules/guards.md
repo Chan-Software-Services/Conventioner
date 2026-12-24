@@ -54,6 +54,7 @@ Adding or removing one is a one-file edit: append a guard to an edge's list, or 
 Guards are plain classes with no abstract base, no rules engine and no DSL, and they are stateless, so one instance of each is shared by every edge that carries it.
 The transition endpoint and the front end's [`BlockerPanel.vue`](../../../front-end/src/components/BlockerPanel.vue) are generic over `PreconditionResult` and must stay that way; the panel renders each blocker's message, and its link only where following it leads somewhere other than the page the organizer is on, and only for someone the table lets take the blocker's `resolutionAction`.
 The second rule is `blockerLink` in [`front-end/src/utils/blockerLink.ts`](../../../front-end/src/utils/blockerLink.ts), so every list of blockers decides it alike; the first is `isHere` in `front-end/src/utils/market.ts`, by which [the phase rail](phase-rail.md) judges its own links, so a link to `applications` is not offered on One by one (`applications?view=one`).
+The rail carries the panel onto the market's screens, the one holding the fix among them, and a link to the page it is on looks like a control and does nothing when pressed, which reads as a broken panel and not as being where the fix is; so the link is left out there and the blocker is still said.
 The panel is headed "Cannot proceed:" unless its caller gives a heading: the import's refusal gives "Before its first import, this market needs:" ([the CSV import](csv-import.md)).
 
 **Every remedy names the action it takes.**

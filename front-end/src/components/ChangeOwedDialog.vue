@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * Changing what one table-day owes (E44/F01/S02, an Admin's by default): the pricing calculates it,
- * and an Admin may set it, $0 being how a fee is waived (Daniel, T92 Q26: "instead of a button to
- * waive, the admin will set amount owed to zero"). The dialog says the change before Save, which is
- * its confirmation.
- *
- * Its write belongs to its opening (T411): nothing closes it while it saves, and an answer that
- * lands after it was closed and opened again leaves the new opening alone, handing on the account
- * it carries (`refreshed`) so the account behind the dialog is true.
- *
- * `sending` hands its parent each write as it is sent: how a parent hears of a write that outlives
- * the dialog, since once the dialog is gone nothing it would say is heard.
- */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
@@ -37,9 +24,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   saved: [account: VendorAccount];
-  /** An earlier opening's answer: the account as it stands, with this opening left open. */
   refreshed: [account: VendorAccount];
-  /** A write as it is sent, for a parent that outlives the dialog to hear how it answered. */
   sending: [write: Promise<VendorAccount>];
 }>();
 
@@ -51,7 +36,6 @@ const submission = useDialogSubmit({
 const { sending } = submission;
 const account = computed(() => ({ currency: props.currency }));
 
-/** The amount reads as currency once left, in the account's (Canadian dollars where none is set). */
 const amountField = useAmountField(amount, () => currencyOf(account.value));
 
 watch(
@@ -63,13 +47,11 @@ watch(
   { immediate: true },
 );
 
-/** The amount as cents, $0 included; null while the text is no amount. */
 const cents = computed(() => centsFromText(amount.value) ?? null);
 const amountError = computed(() =>
   cents.value === null ? 'Type an amount, such as 0, 35 or 35.50.' : '',
 );
 
-/** The change, said before Save: "Friday, May 8, 2099 will owe $0.00 instead of $35.00." */
 const sentence = computed(() => {
   const line = props.line;
   if (!line || cents.value === null || cents.value === line.owedCents) return '';
@@ -90,7 +72,6 @@ async function save(): Promise<void> {
     },
     {
       done: (account) => emit('saved', account),
-      // An earlier opening's answer: the account behind the dialog takes it, and this opening stays.
       late: (answer) => {
         const standing = answer.ok ? answer.answer : accountAsItStands(answer.error);
         if (standing) emit('refreshed', standing);

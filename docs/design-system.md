@@ -175,6 +175,7 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 **Weight does not inherit here.**
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
 The one exception is bold text: `base.css` gives `strong` and `b` 600 after the reset, so a bare `<strong>` is bold without a rule of its own.
+A span that follows its parent's weight says so with `font-weight: inherit`, as a `FilterToggles` toggle's label and count take their button's, 600 when it is pressed.
 
 **A CSV column's heading reads on one line.**
 A Google Form writes each question as asked, line breaks and all, so the import's ledger and the proposal's ledger pass a heading through `oneLine` in [`utils.ts`](../front-end/src/utils/utils.ts), clamp it to two lines and give the whole of it as hover text.
@@ -224,6 +225,8 @@ The market screen's `height: 80%`, which pinned it to most of the window and hid
 **The organizer's screens are designed for 1920x1080**, and since T79 the [layout sweep](#what-keeps-this-true) also measures them at 1440x900; no other width is a layout requirement new work is held to (wayfinding/readable-journey/06), though the focus sweep walks every state at a phone's width but those marked `deskOnly` ([what keeps this true](#what-keeps-this-true)).
 The vendor page, where vendors check in, and the market page are the carve-out: neither is an organizer screen, the vendor page is held in a hand at a door, and it works on a phone ([attendance and the door](implementation/modules/attendance-and-door.md#sharp-edges)).
 The [account pages](business/flows/accounts.md) are the way to it, so they work on a phone too: sign in with its tabs, both password-reset pages and email verification stand in one [`AuthCard`](../front-end/src/components/AuthCard.vue), 600px wide at most, with a 16px page gutter at each side, and `sign-in-fits-a-phone.spec.ts` fails on any of them that scrolls sideways at 390px (T73).
+`AuthCard` owns the card, its width, its `--radius-card` and its `--shadow-card` ([elevation](#elevation)), so an account page cannot choose a width of its own, and the page's `--space-4` padding is the gutter that keeps the card off a phone's edges.
+It sets the `h1` a page puts in it to `--text-xl`, the scale's step for a page title, since an `h1` with no size of its own is the browser's `2em`, 28px on the 14px body, between the scale's 26 and 32.
 `the-sign-in-fits-a-small-phone.spec.ts` holds the sign-in's tabs and fields inside their column and their boxes at 320px, at 390px and at a desk (T211).
 The sign-in's three tabs are equal thirds wherever they fit and never wrap: on a phone a third is narrower than "Sign-in code", so the longest takes the room it needs, and their side padding is `--space-1`, which lets all three fit at 320px (T73, T211).
 A sign-in's email or password field is a box that holds its input and, for a password but not its confirmation, the Show button, so it takes `.field`'s border, radius, text size and side padding (`--space-2` on the right beside a Show button) rather than the class; the code field wears the class (E16/F05).
@@ -557,6 +560,7 @@ A token is only AA on the grounds it was measured against, so the phase rail's g
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.
 Translucent tints took on the beige review card beneath them and fell below AA there (E26/F10/S01).
 Nor does an ink carry over from white to a tone's own tint: `--mm-green` reads 3.75:1 on `--mm-chip-positive` and `--mm-red` 4.40:1 on `--mm-chip-destructive`, which no walked screen showed until the reviewed list put a "Rejected" chip on it (bug 43), so those chips take inks of their own, `--mm-text-green` and `--mm-text-red-on-tint`.
+The panel of a refused move's blockers (`BlockerPanel.vue`) is drawn on the destructive chip's ground, `--mm-chip-destructive`, with `--mm-text-red-on-tint` as the ink of its heading, blockers and links for the same reason, and its border and the lines between its blockers are `--mm-red` at 14% over that ground.
 
 ## Brand files and icons
 
@@ -656,6 +660,7 @@ A choice from a set that can grow is [`ChoiceField.vue`](../front-end/src/compon
 It counts the whole set, `wholeCount` where the screen gives it, else the options drawn, so a set that shrinks as it is used never turns into the other control under the caret; the import's value fixes give it the question's answers, leaving "Ignore this value" out of the count, and pass that choice as `leads`, the select's first row after "Choose…" and the picker's `leads`, so neither the cap nor the words hide it; `leads` count toward no threshold (T263).
 At 12 or fewer the select carries the `testid` and the `name`, a group with a label is an `optgroup`, and `placeholder` is its empty row.
 Past 12 the picker's root carries the `testid`, it draws 50 of what the words find, its words find by the label unless the screen gives `finds`, and its list lies over what follows, at least 22rem wide, or the window's width less twice `--space-8` where that is narrower, with its right edge on the field's, so a long answer reads on a line or two in a narrow column.
+That rule is `ChoiceField`'s own, written on two of the root's classes (`.choice-field-picker.search-picker--list-over`), so it out-ranks the picker's own `left: 0` whichever of the two stylesheets loads first.
 A card's body scrolls nothing and clips nothing ([`ElementSettingContainer.vue`](../front-end/src/components/elements/ElementSettingContainer.vue)), so such a list passes a card's foot whole.
 A host that clips or scrolls, as the frame of Pricing's table does, gives `listInFlow`, so the list pushes what follows down rather than being cut off; `ChoiceConditions` does, on either card.
 An option that is `disabled` is an `option` that is `disabled` in the select, its `detail` on its line, since a select's row has one, and in the field a row as above.
@@ -674,7 +679,8 @@ A row of pressed buttons that filters a list or switches a view is [`FilterToggl
 The row wraps and a long label wraps inside its toggle, so it never scrolls sideways, and on a phone a toggle is at least 44px each way.
 One rule holds in every row, Daniel's choice on 2026-11-04: pressing the chosen toggle again lets it go, and nothing pressed means all, so a row needs no All toggle, and Markets' phase filter has none.
 With one choice, letting go empties the value, unless the row names in `rest` an option to return to: its default, or the All toggle a row still draws, which stays pressed when it is pressed again.
-Several emit in the options' order.
+Several emit in the options' order, and an id in the value that no option offers goes with the next press, since no toggle could let it go.
+A toggle given a `count` draws it after its label, 0 as 0, in tabular figures, so a row of counts keeps its width, and muted until the toggle is pressed; a toggle given none draws none.
 Export vendors' Status and Discord filters mount it, with `multiple`; the library's `filter-toggles` entry lists the eight rows it would replace.
 
 **A screen's toolbar is built from four shared parts** (T466, release walk F5 and F7), and the library's `toolbars` entry draws each.
@@ -696,15 +702,21 @@ A field in a toolbar, a select, a text field or a search, takes `.field--compact
 
 A list that can grow with a market is [`ListFrame.vue`](../front-end/src/components/ListFrame.vue) (T200), generic over the row: a find field once the whole list passes `findFrom` rows (12), the screen's own filters beside it, a count line, the first `pageSize` rows (50) and "Show N more".
 The screen narrows `items` by its filters and brings `finds`, `itemKey` and the `row` slot; the frame does the finding and the paging on what is already read.
+The field also stays while it holds words, which would otherwise narrow the rows with no way to clear them, and once focused it stays until `items` next change while the focus is elsewhere: leaving as the focus left would move what follows it under the press that took the focus, and leaving as it was cleared would drop the caret.
+The field shows its text as typed, so a space can be typed on the way to a second word, and the frame finds by that text trimmed; with `findKey`, text that is only spaces drops the key from the query.
+The count line is a `role="status"` line, so a reader who stays in the field hears it as the rows change under it.
 A screen whose rows are its own gives the `rows` slot instead, its `ul` or `table` over the rows on screen, each row carrying `data-list-row` and `tabindex="-1"`, which is how "Show N more" hands the focus on in either slot.
+It hands the focus to the first new row, since the button goes once the last page is drawn.
 `aboveRows` stands between the tools and the count line in every state, for what acts on the rows, and `drawn` says the rows on screen at mount and whenever they change, none while `state` draws none, with how many the cap leaves off, for a screen that acts on exactly those.
 A screen with filters gives `wholeCount`, so a narrow filter never takes the field away and the count line names the whole, "Showing 50 of 110 (359 in all)" or "110 of 359 applications", and `filterKey`, its filters as one string.
 On a page, `findKey` puts the words in the route's query, written with `router.replace`; a dialog gives none, since they would outlive it, and a screen that sets the words itself holds them with `v-model:words`.
+In the query the words survive a refresh, a link and coming Back, and since `router.replace` writes them, Back leaves the page rather than stepping through each word.
 The shown count goes back to one page only when the words or `filterKey` change, so a read again or a verdict that changes the rows holds the place.
 `state` draws loading and failed (`ReadFailed`, unless the `failed` slot replaces it), the `empty` slot says why there are no `items`, and the count line says when the words find nothing.
 A screen whose own field stands elsewhere gives no `finds`: the frame draws no field, `items` are final, so `filterKey` must carry the screen's words too, and the count line shows only while the cap leaves rows off, "Showing 50 of 120", since the screen's own line counts the rest.
 The screen's own count line takes the frame count line's size, `--text-sm`, since past 50 the two stand one over the other, as Markets' "N markets" stands over the frame's "Showing 50 of N" (T223).
 A list read whole by asking gives `showAll`, its `pageSize` the first page: the button reads "Show all N" and draws every row the words find, handing the focus to the first new one, then "Show fewer", which goes back to one page, keeps the focus and brings itself into view, as `useFold` does; the count line shows only with the field or while rows are cut, since a list that short is read at a glance, often under a heading that counts it.
+The frame's button is one element through "Show all N" and "Show fewer", or the fold would drop the focus.
 Manage market's "Users with access", Manage organization's Admins and Members, Applications All, One by one's reviewed applications and Organizations are its screens, and the Discord role report's dialog, which gives `finds` only past 12 vendors, so a short report draws no count line.
 Vendors and Payments, whose searches stay pinned in `MarketFrame`, and [Markets](business/flows/finding-a-market.md#c2-the-markets-list), whose finder stands above its cards and draws its search only past 12 markets or while it holds words, are on it with no `finds`.
 The import's four lists of rows and each question's answers on the proposal are on it with `showAll` and a first page of 20.
@@ -735,8 +747,13 @@ A long list a screen keeps grouped folds by group, in [`RowGroup.vue`](../front-
 Its `heading` slot draws more beside the name, as a section's location and tier, and the `heading` prop still names the group on the button.
 A page that must keep a group's fold while the group is off the page, as when a filter takes it away and brings it back, or unfold its groups together, holds the folds with [`useGroupFolds`](../front-end/src/utils/useGroupFolds.ts) and each group's `v-model:unfolded` (T223): one "Show all 59 tables" above the groups, drawn only while one on the page passes the fold, which keeps the focus and stays where it stood, says "Show fewer" once all of them are unfolded however they came to be, and leaves a group a filter has hidden as it was.
 It keeps each fold by the group's key, on the Assignments page `date|section`, until a press changes it or the page calls `reset`, as that page does on a move to another market.
-[`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
+[`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, largest first and rows of one count in the order they came, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
 In a card wider than 32rem, a container query on the card, each `BarLedger` row is one line (T201): the label, the bar, then the count and its share, every row on the list's one grid (a subgrid each), so the label's column is at most 40% of the card, the bars start and end together, and the figures stand as wide as the widest; in a narrower card the count sits beside the label and the bar under both.
+In either card the markup keeps one order, the label, the count, the share, then the bar, which is `aria-hidden`: only the grid moves the bar and the figures.
+A `BarLedger` row is named by the words it shows, with `.visually-hidden` words between and after them: what its share is of (`whole`) and, on a row that leads somewhere, what choosing it does (`action`).
+A row given `to` is a link, as each row of the Assignments page's statistics leads to the grid filtered to its answer, and a row without one is a `div` that is only read, as the Stats tab's answers are.
+A linked row's hover is `--mm-beige` inside a `--mm-border` line, where its share takes `--mm-text-muted-on-beige`, since `--mm-text-muted` reads 4.23 there.
+A `BarLedger`'s fold button ends in hidden words that name the card, "N more answers to" and "Show fewer answers to" the card's title, since a tab of questions has one such button a card.
 Both take the fold from [`useFold`](../front-end/src/utils/useFold.ts): unfolding by a group's own button hands the focus to the first new row, and folding keeps it on the button and brings the button back into view.
 The button is one element at the list's foot through both states, so the fold settles where the focus and the eye go: without the move to the first new row, Tab would go on past every row just shown, and the button is brought back to the middle of the window because a phone's sticky header would cover it at the top edge.
 The focus moves only on a press of the list's own button, and a fold stays as it was when the rows change, where a list frame goes back to one page on new words or filters.
