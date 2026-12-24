@@ -43,6 +43,7 @@ In the table, `H` is the hold on, `-` a pair not in the table, and "send" starts
 
 **One save is out at a time.**
 An edit starts a 600 ms pause; when it ends with no save out, the working copy is sent as it stands at that moment.
+The pause is there because a plan card reports a keystroke in a text field, a section's name for one, as an edit.
 A pause that ends while a save is out marks a save as wanted, and when the save out answers, the wanted save goes at once with the working copy as it then stands.
 An edit whose pause is still running when the answer comes is sent by its pause.
 The plan used to send a save at every pause whether or not one was out, and answers are not promised in order: a slow first save reaching the server last stored the older plan, and its re-read put that plan back on screen beside "Plan saved" (T271, `the-plan-saves-one-at-a-time.spec.ts`).
@@ -88,8 +89,9 @@ A failed or refused line stays under the hold, since the plan is still not saved
 
 **The flush** (`flush`) stops the pause, waits for a save out, and sends while anything is unsaved, a held edit as kept: the working copy holds the value from before the text that is not one.
 It answers null once the server holds the last edit, or the sentence of the failure or refusal that stopped it, a save out it waited for included (a refusal's own sentence, without "The plan is back as it was last saved."); with nothing unsaved it answers null at once, sending nothing.
-Market Setup flushes before a phase move (the frame's `beforeTransition`), before Allocate tables and before the start from a CSV, and each stops on a sentence:
-the move posts nothing and the [phase rail](phase-rail.md) says "The market did not move, because the plan did not save. " and the sentence; [Allocate tables](../../business/flows/assignment-and-result.md#j3-allocate-tables) posts no run, and its error says "The tables were not allocated, because the plan did not save. " and the sentence; the start from a CSV stays on the plan, whose status line says why.
+Market Setup flushes before a phase move (the frame's `beforeTransition`), before Allocate tables, before the start from a CSV and before a location's layout opens (`openLayout`), and each stops on a sentence:
+the move posts nothing and the [phase rail](phase-rail.md) says "The market did not move, because the plan did not save. " and the sentence; [Allocate tables](../../business/flows/assignment-and-result.md#j3-allocate-tables) posts no run, and its error says "The tables were not allocated, because the plan did not save. " and the sentence; the start from a CSV and the layout's opening stay on the plan, whose status line says why.
+Each of the four works on the plan as the server holds it: the server's phase guards, which would judge a move pressed inside an edit's pause against the plan as it stood before that edit; the run; the start's proposal, which reads the plan's dates and tiers; and the layout, whose location, just added or renamed, must be the server's when the layout starts (T257).
 Before that, as it is pressed and before any of its dialogs opens, a phase move refuses while the form tab reports questions not yet saved (the frame's `refuseMove`), and sends nothing of the plan ([building the application form](../../business/flows/form-tab.md#leaving-with-questions-not-yet-saved)).
 The intake mode is saved at once, an edit and a flush, so it goes through the same queue.
 Allocate tables sends the plan only when an edit is unsaved: the server already holds the working copy otherwise.
@@ -114,9 +116,11 @@ Production calls `https://api.conventioner.io` from `https://conventioner.io`, s
 ## The view's side
 
 **The status line** is [`PlanSaveStatus.vue`](../../../front-end/src/components/market/PlanSaveStatus.vue), at the foot of the plan tab: "Saving…", "Plan saved", the failed line with Retry, or the refused line.
+There it is inset `--space-6` from the card's right and bottom edges (`.plan-actions`), the inset the plan's cards keep ([the design language](../../design-system.md#layout)): with no inset, "Plan saved" touched both edges of the card's bottom-right corner (E26 re-walk).
 On Settings, where the assignment rules ride in the plan, the failed and refused lines show too, through `MarketAssignmentTab`'s `planStatus` slot, above the allocation's own error, and in a row of their own when there is no allocation to offer.
 
 **The working copy** is `setupObject` and `planIntakeMode`, taken from the market when it arrives and again whenever a re-read lands while nothing is `unsaved`, or while the person may no longer change the plan (`adoptPlan`).
+`adoptPlan` replaces the working copy and does not merge into it: a key of `setupObject` that the market's plan lacks is deleted, so the next save does not write back a key the server no longer holds.
 
 **The echo rule** (`serverPlan`, bug 25): the plan cards deep-watch the working copy and report every change to it, the page's own adoption of a re-read included, so a report that leaves the plan as the server sent it, while nothing is unsaved, is not an edit.
 Without it one edit saved every 625 ms until the page was left (`plan-saves-once.spec.ts`).
@@ -133,4 +137,5 @@ A save sent on leaving, or after a save out answers, can run once the store hold
 ## Why
 
 An organizer is told the plan is saved, and moves on: a "Plan saved" beside a plan the server does not hold is how an edit is lost with no word.
+The plan saves itself and has no Save button: the wizard's Back and Next were once the only routine writes of the plan to the server, and they went with its paging (E10/F02/S01), which left no step to press a Save on, so the status line is what shows the write (E09/F03/S05).
 The plan is the market's setup, which settles on leaving Draft ([planning the market](../../business/flows/planning.md#e7-edit-the-plan-after-draft)), so a date that silently did not save becomes a market that runs without it.

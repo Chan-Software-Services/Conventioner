@@ -5,6 +5,8 @@ describes:
   - front-end/src/stores/application.ts
   - front-end/src/utils/applicantApi.ts
   - front-end/src/utils/vendorPage.ts
+  - front-end/src/views/MarketPublicView.vue
+  - front-end/src/views/VendorPage.vue
 sources:
   - E26/F07
   - E32/F03/S01
@@ -33,6 +35,9 @@ The rail offers the two addresses (`sharesVendorPage`) while the market has the 
 The public map opens only once vendors have been told, so the organizer's map card asks `vendorsWereTold`, the server's `results_are_out`: results published, or the market has reached its market days, which covers a Google Form market that was live before it could publish.
 Before anyone signs in, the vendor page's read (`fetchVendorPage`) also says `ended`, archived after it ran; `rememberUntil`, the date "Remember me" would end, `null` once the market's last date has passed; and `mapOpen`, whether the public map's read would answer now.
 What a signed-in vendor is shown in each state of the market is decided in `vendorPage.ts`: the application's section by `applicationSection` (apply, edit, read-only answers, closed, or none at a Google Form market) and the door's by `checkInSection` ([the door](market-day-door.md)).
+
+The market page ([`MarketPublicView.vue`](../../../front-end/src/views/MarketPublicView.vue)) makes the vendor page's read itself and keeps the answer in the view, not in the store, which it asks only whether this tab is signed in for the market.
+The app's one `RouterView` is unkeyed (ADR 0036 rejected keying it), so a move in the app from one market's page to another's keeps the market page: it takes back what it told the bar, forgets the first market and reads the second afresh, dropping a read that answers for the first, and a move off the page reads nothing.
 
 ## H3. Vendors apply online
 
@@ -164,6 +169,9 @@ A renewal of the same vendor leaves `epoch` alone, so the request made again lan
 A request whose sign-in ended in the tab before its 401 came asks for no renewal, and one whose sign-in ends while the renewal is out is not made again.
 
 `fetchApplication` answers theirs, none or failed, and reports no failed read as none but a 401, which signs the tab out, since a vendor told they had not applied would save an empty form over their answers; one answering after the sign-out writes nothing.
+
+[`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when the store's sign-in appears, by a watch of it, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
+Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys
 
