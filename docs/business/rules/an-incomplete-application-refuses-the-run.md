@@ -46,7 +46,7 @@ In practice it catches imported rows, since the online form validates the same q
   `REQUIRED_ESSENTIAL_KEYS` beside it says which asked questions must be answered.
 - The translation reports each incomplete application (`IncompleteApplication` in `vendor_input.py`), and `solver_vendors_for` raises `IncompleteApplicationsError` in [`back-end/assignment/assignment.py`](../../../back-end/assignment/assignment.py) before anything is placed ([the assignment solver](../../implementation/modules/assignment-solver.md)).
 - `POST /markets/:id/assignment` answers it with the message and the `incomplete` list ([placements](../../implementation/modules/placements.md)); the preview `GET /markets/:id/assignment`, which computes a run, answers it with the message.
-  Each entry of the list is one application's id, its applicant's email and the labels of the questions it never answered.
+  Each entry of the list is one application's id, its applicant's email and the labels of what it lacks: the email, or an asked question with no answer, the table choice also when its answer is none of the three choices.
 - The reads of the stored assignment (the statistics, the tables grid and the CSV) read the approved applications with `vendors_to_show`, which reads an application missing an answer as it stands and refuses nothing ([placements](../../implementation/modules/placements.md#what-a-read-shows)).
   Refusing them once hid a published market's seats from the Assignments page and from a vendor's drawer while the door still read them, over one approved application missing a date (T139).
 - The cases are `TestAnIncompleteApplicationStopsTheRun` in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md).
