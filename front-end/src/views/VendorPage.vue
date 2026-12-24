@@ -1,32 +1,4 @@
 <script setup lang="ts">
-/**
- * A market's vendor page, at `/<slug>/vendor` (ADR 0022, T469), under the market page at `/<slug>`.
- *
- * The one page a vendor uses at a market: signed out, it names the market and asks for an email
- * address and then the code sent to it; signed in, it shows where they stand and their
- * application, as the market's state allows. Under the market's name, signed in or out, it lists
- * the market's dates and, while the public map is open, links to it at the market's own address
- * (T469). This view is a thin frame; each part is a section component reading the one page state
- * in the application store.
- *
- * It reads the market before drawing anything, so a slug is never printed back before the server
- * has said there is a page here. A market with no vendor page (a draft, a Google Form market
- * before its results are out, a slug that names nothing) answers alike, and reads as any page that
- * is not there. A request that never answered is neither: it says the page could not be loaded,
- * and offers another try, since it would load on the next one.
- *
- * A tab with no sign-in of its own asks the server once whether this device is remembered (ADR
- * 0022) before it draws the sign-in; a remembered vendor is signed straight in, and anything else
- * draws the sign-in as it would have been. A sign-in in this tab that has ended (it lasts 30
- * minutes) is renewed the same way by the request that finds it ended, so a remembered vendor at
- * the door is not sent a code.
- *
- * The door's QR code opens this page on `?door=<code>` (ADR 0022). The code is kept in this tab
- * and taken off the address at once, so it is never left in the history or a shared link; it waits
- * through the sign-in, and the check-in section uses it once, for today. At a market whose self
- * check-in switch is off (T496) it is dropped as soon as the page knows, before any sign-in, and
- * the page says an organizer checks vendors in and out.
- */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useApplicationStore } from '@/stores/application';
@@ -49,9 +21,6 @@ const marketSlug = computed(() => String(route.params.marketSlug ?? ''));
 type State = 'loading' | 'not-found' | 'failed' | 'ready';
 const state = ref<State>('loading');
 
-// A "Page not found" here is no vendor's page, so the app bar keeps an organizer's way about on it.
-// The bar is told by the slug the page answered for, kept here: by the page's unmount the route is
-// already the next page's, and the answer must be taken back for the slug it was given for.
 let answeredFor = marketSlug.value;
 watch(state, (now) => {
   answeredFor = marketSlug.value;
@@ -84,20 +53,12 @@ async function load() {
   state.value = 'ready';
 }
 
-/**
- * The vendor's own read; an ended sign-in not renewed from a remembered device clears itself, and
- * the page asks for sign-in again.
- */
 async function loadSignedIn() {
   state.value = 'loading';
   const read = await store.loadVendorRead();
   state.value = read.notFound ? 'not-found' : read.failed ? 'failed' : 'ready';
 }
 
-/**
- * Reading their page once the code is right. Watched, not emitted by the sign-in: signing in
- * swaps the sign-in out of the page, and an event from a section already gone is never heard.
- */
 watch(signedIn, (now, before) => {
   if (now && !before && state.value === 'ready') void loadSignedIn();
 });
@@ -112,18 +73,12 @@ async function signOut() {
   signingOut.value = false;
 }
 
-/** A door code met the switch off: said once, where the page's notices stand. */
 const scannedWhileOff = ref(false);
 
-/** Do only organizers check vendors in here, as the page this address answered with says? */
 function doorIsOrganizersOnly(): boolean {
   return state.value !== 'loading' && !!store.page && onlyOrganizersCheckIn(store.page);
 }
 
-/**
- * Keep a door code the address carries, and take it off the address. One scanned while the page
- * is open on a market whose switch is off is never kept.
- */
 function holdDoorCodeFromAddress() {
   const door = route.query.door;
   if (typeof door !== 'string') return;
@@ -135,15 +90,10 @@ function holdDoorCodeFromAddress() {
   void router.replace({ query: rest, hash: route.hash });
 }
 
-/** Scanned again while the page is open: the router keeps the page, so only the address changes. */
 watch(() => route.query.door, holdDoorCodeFromAddress);
 
 const doorCodeHeld = computed(() => store.heldDoorCode?.marketSlug === marketSlug.value);
 
-/**
- * Once the market is read: a door code kept for it while its switch is off is dropped at once,
- * before any sign-in, so nobody signs in to be checked in by it.
- */
 function dropDoorCodeWhileOff() {
   if (!store.page || !onlyOrganizersCheckIn(store.page) || !doorCodeHeld.value) return;
   store.dropDoorCode();
@@ -207,7 +157,6 @@ onMounted(() => {
         <p v-if="signedIn" class="vendor-page-who" data-testid="vendor-page-signed-in-as">
           Signed in as
           <strong>{{ vendorName || store.applicantEmail }}</strong>
-          <!-- Its space inside the interpolation: the template's own whitespace is condensed away. -->
           <template v-if="vendorName">{{ ` (${store.applicantEmail})` }}</template>
         </p>
       </header>
@@ -257,7 +206,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* A column of its own width, not its content's, so a one-line notice does not narrow it. */
 .vendor-page {
   display: flex;
   flex-direction: column;
@@ -327,7 +275,6 @@ onMounted(() => {
   gap: var(--space-3);
 }
 
-/* Worded and drawn as the check-in's own notice, which stands in the same place. */
 .vendor-page-notice {
   margin: 0;
   background: var(--mm-chip-informational);
@@ -339,7 +286,6 @@ onMounted(() => {
   color: var(--mm-blue);
 }
 
-/* What a scanned door code waits for, said over the sign-in, centred as its title is. */
 .vendor-page-door {
   margin: 0;
   text-align: center;
