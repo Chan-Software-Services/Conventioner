@@ -1005,8 +1005,8 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    - a value with no number and unit of its own: a product of a token (`calc(var(--control-height) * 1.5)`), another token (`var(--space-8)`), or a custom property that holds the height, one of the two control tokens set again on the control's own rule included;
    - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
    - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
-   - a class a `:class` gives by a template string, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
-   - a height set straight in a media query nested in a rule, and a nested rule whose own selector names the control only by `&` (`&:hover`);
+   - a class a `:class` gives by a template string or a `+`, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
+   - a height set straight in an at-rule nested in a rule, such as a media or a container query, and a nested rule whose own selector names the control only by `&` (`&:hover`);
    - a control's `style` attribute, and a bound `:style`;
    - a sheet that is no component's.
 
