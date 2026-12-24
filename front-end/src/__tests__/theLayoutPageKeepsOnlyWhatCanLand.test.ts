@@ -522,6 +522,71 @@ describe("a save still out when the page takes the server's layout", () => {
       editor.adopt(held);
       expect(editor.layout.value).toEqual(held);
     });
+
+    it('takes it too when an earlier change was still unsaved as the write was made', async () => {
+      const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+      const { editor, outcomes } = anEditorWithItsSavesHeld();
+      const read = { ...STORED, scalePxPerUnit: null, tables: [...STORED.tables] };
+      editor.adopt(read);
+      editor.moveTables(['g-2'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+      outcomes[0].fail(offline());
+      await vi.advanceTimersByTimeAsync(0);
+      const written = editor.write(
+        { ...editor.layout.value!, scalePxPerUnit: STORED.scalePxPerUnit },
+        { rollBack: true },
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      outcomes[1].fail(offline());
+      await vi.advanceTimersByTimeAsync(0);
+      editor.moveTables(['g-1'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+
+      outcomes[2].fail(offline());
+      expect(await written).toBe(false);
+      expect(outcomes).toHaveLength(4);
+      outcomes[3].land();
+      await vi.advanceTimersByTimeAsync(0);
+
+      const held = {
+        ...read,
+        revision: 4,
+        scalePxPerUnit: STORED.scalePxPerUnit,
+        tables: [table('g-1', 1, 5000), table('g-2', 2, 7000)],
+      };
+      editor.adopt(held);
+      expect(editor.layout.value).toEqual(held);
+    });
+  });
+
+  describe("a write of the layout's own fields that landed, a later change's save failing", () => {
+    it('answers that it landed, and keeps the later change unsaved on the layout written', async () => {
+      const onRefused = vi.fn();
+      const { editor, outcomes } = anEditorWithItsSavesHeld();
+      const read = { ...STORED, scalePxPerUnit: null, tables: [...STORED.tables] };
+      editor.adopt(read);
+      const written = editor.write(
+        { ...read, scalePxPerUnit: STORED.scalePxPerUnit },
+        { rollBack: true, onRefused },
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      editor.moveTables(['g-1'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+
+      outcomes[0].land();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+      outcomes[1].fail(Object.assign(new Error('Network Error'), { isAxiosError: true }));
+
+      expect(await written).toBe(true);
+      expect(onRefused).not.toHaveBeenCalled();
+      expect(editor.layout.value).toMatchObject({
+        scalePxPerUnit: STORED.scalePxPerUnit,
+        tables: [table('g-1', 1, 5000), table('g-2', 2, 6000)],
+      });
+      expect(editor.pending()).toBe(true);
+      expect(editor.saveState.value).toBe('failed');
+    });
   });
 });
 

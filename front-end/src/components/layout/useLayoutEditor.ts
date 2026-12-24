@@ -437,7 +437,7 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       if (!ownSend.landed) how.onRefused?.(ownSend.refusal ?? SAVE_FAILED);
       return ownSend.landed;
     }
-    const landed = refused === null;
+    const landed = refused === null || ownSend.landed;
     // A write refused as stale never can land, so the page shows the layout as it read it, with
     // Reload; one that failed otherwise stays in the working copy for Retry to send, unless it is
     // to be rolled back.
