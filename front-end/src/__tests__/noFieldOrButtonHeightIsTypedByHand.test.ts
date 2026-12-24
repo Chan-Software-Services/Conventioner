@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve as resolvePath } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { babelParse, parse } from 'vue/compiler-sfc';
+import { elementsOf, vueFiles, type TemplateNode } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 
@@ -40,17 +41,6 @@ const REACHES_INTO = new Set(['deep', 'slotted', 'global', 'v-deep', 'v-slotted'
 const MATCHES_ANY = new Set(['is', 'where']);
 const DRAWN_BESIDE = new Set(['before', 'after', 'first-line', 'first-letter']);
 
-type TemplateNode = {
-  tag?: string;
-  children?: TemplateNode[];
-  props?: {
-    name: string;
-    value?: { content: string };
-    arg?: { content?: string };
-    exp?: { loc: { source: string } };
-  }[];
-};
-
 type ClassExpression = {
   type: string;
   value?: string;
@@ -65,23 +55,6 @@ interface Compound {
   classes: string[];
   functions: { name: string; argument: string }[];
   drawsBeside: boolean;
-}
-
-function vueFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return vueFiles(full);
-    return full.endsWith('.vue') ? [full] : [];
-  });
-}
-
-function elementsOf(source: string): TemplateNode[] {
-  const walk = (node: TemplateNode): TemplateNode[] => [
-    ...(node.tag ? [node] : []),
-    ...(node.children ?? []).flatMap(walk),
-  ];
-  const root = parse(source).descriptor.template?.ast as unknown as TemplateNode | undefined;
-  return root ? walk(root) : [];
 }
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve as resolvePath } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { parse } from 'vue/compiler-sfc';
+import { elementsOf, sourceFiles } from './helpers/componentSources';
 
 /**
  * Every in-app scroller is a `ScrollBox`, and only the base stylesheet says anything of a bar (T217).
@@ -48,48 +49,36 @@ function fromStylesheet(css: string): string[] {
   return found;
 }
 
-/** As much of the template's tree as this reads; `compiler-sfc` does not export its types. */
-type TemplateNode = {
-  tag?: string;
-  children?: TemplateNode[];
-  props?: { name: string; value?: { content: string } }[];
-};
-
 /** The tag of each element whose static `style` attribute lets it scroll. */
-function fromTemplate(root: TemplateNode): string[] {
-  const own = (root.props ?? []).some((prop) => {
-    if (prop.name !== 'style' || !prop.value) return false;
-    let found = false;
-    postcss.parse(prop.value.content).walkDecls((decl) => {
-      found ||= speaksOfScrolling(decl.prop, decl.value);
-    });
-    return found;
-  });
-  return [...(own ? [`<${root.tag}>`] : []), ...(root.children ?? []).flatMap(fromTemplate)];
+function fromTemplate(source: string): string[] {
+  return elementsOf(source)
+    .filter((element) =>
+      (element.props ?? []).some((prop) => {
+        if (prop.name !== 'style' || !prop.value) return false;
+        let found = false;
+        postcss.parse(prop.value.content).walkDecls((decl) => {
+          found ||= speaksOfScrolling(decl.prop, decl.value);
+        });
+        return found;
+      }),
+    )
+    .map((element) => `<${element.tag}>`);
 }
 
 /** What in one source file lets a box scroll or speaks of a bar, as `<file> <selector>`. */
 function scrollersIn(file: string, source: string): string[] {
   if (OWNERS.includes(file)) return [];
   if (file.endsWith('.css')) return fromStylesheet(source).map((found) => `${file} ${found}`);
-  const { descriptor } = parse(source);
-  const template = descriptor.template?.ast as unknown as TemplateNode | undefined;
   return [
-    ...descriptor.styles.flatMap((style) => fromStylesheet(style.content)),
-    ...(template ? fromTemplate(template) : []),
+    ...parse(source).descriptor.styles.flatMap((style) => fromStylesheet(style.content)),
+    ...fromTemplate(source),
   ].map((found) => `${file} ${found}`);
 }
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return sourceFiles(full);
-    return /\.(?:vue|css)$/.test(full) ? [full] : [];
-  });
-}
+const SCROLLER_SOURCES = ['.vue', '.css'];
 
 function everyScroller(): string[] {
-  return sourceFiles(SRC).flatMap((file) =>
+  return sourceFiles(SRC, SCROLLER_SOURCES).flatMap((file) =>
     scrollersIn(relative(SRC, file), readFileSync(file, 'utf-8')),
   );
 }
@@ -146,7 +135,7 @@ describe('the guard itself', () => {
   });
 
   it('reads the files that hold the rule', () => {
-    const files = sourceFiles(SRC).map((file) => relative(SRC, file));
+    const files = sourceFiles(SRC, SCROLLER_SOURCES).map((file) => relative(SRC, file));
     expect(files).toEqual(expect.arrayContaining(OWNERS));
   });
 });

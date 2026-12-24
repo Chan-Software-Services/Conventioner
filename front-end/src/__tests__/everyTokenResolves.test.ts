@@ -23,8 +23,9 @@
  * what hides the bug.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
+import { sourceFiles } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const GLOBAL_CSS = ['assets/base.css', 'assets/main.css']
@@ -57,14 +58,6 @@ const LOCALLY_DEFINED = new Set([
   // by the list's scroll padding (PublicMapView, PublicMapVendors).
   '--public-map-card-reach',
 ]);
-
-function sourceFiles(dir: string, extensions: string[]): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return sourceFiles(full, extensions);
-    return extensions.some((e) => entry.endsWith(e)) ? [full] : [];
-  });
-}
 
 function definedProperties(css: string): Set<string> {
   return new Set([...css.matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1]));

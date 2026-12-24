@@ -4,6 +4,7 @@ kind: testing
 describes:
   - back-end/tests/conftest.py
   - front-end/playwright.config.ts
+  - front-end/src/__tests__/helpers/componentSources.ts
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
   - scripts/seed_fixture.sh
@@ -243,6 +244,11 @@ and the person may take its `resolutionAction`, and renders nothing when there a
 blockers - all without a line of guard-specific logic, which is the point of the guard
 registry ([`back-end/guards.py`](../back-end/guards.py)).
 Add more component tests in `front-end/src/__tests__/`.
+
+A test that holds a rule from the source reads the app's files through [`helpers/componentSources.ts`](../front-end/src/__tests__/helpers/componentSources.ts).
+`sourceFiles` lists every file under a folder that ends in one of the extensions it is given, `vueFiles` the components among them, and `elementsOf` every element of a component's template in the order it is written, by Vue's own parser, so a tag in a comment, a script or a style is no element.
+`TemplateNode` types as much of the parsed tree as those tests read: an element's tag, its source, its children and its attributes and bindings.
+A test that reads the app without its tests, or less the folders it names, keeps a walk of its own.
 
 A speed limit in the unit suite counts the work and never reads the clock, since elapsed time measures the machine's other work too and fails a run made beside other work.
 [`mathCalls`](../front-end/src/__tests__/support/mathCalls.ts) counts the calls a piece of geometry makes to `Math`'s functions, the same on any machine, and each limit is twice the count measured when it was written.
