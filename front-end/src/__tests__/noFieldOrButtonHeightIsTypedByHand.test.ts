@@ -36,7 +36,7 @@ const ALLOWED_HEIGHTS: AllowedHeight[] = [
 const HEIGHT_PROPERTY = /^(?:min-|max-)?(?:height|block-size)$/;
 const NUMBER_WITH_A_UNIT = /(?<![\w-])(\d*\.?\d+)[a-z]+/gi;
 const PRIMITIVE = /^(field|btn)(?:--|$)/;
-const REACHES_INTO = new Set(['deep', 'slotted', 'v-deep']);
+const REACHES_INTO = new Set(['deep', 'slotted', 'global', 'v-deep', 'v-slotted', 'v-global']);
 const MATCHES_ANY = new Set(['is', 'where']);
 const DRAWN_BESIDE = new Set(['before', 'after', 'first-line', 'first-letter']);
 
@@ -439,6 +439,7 @@ describe('typedHeightsOf, on a component written for it', () => {
     '.picker:deep(.field)',
     '.picker ::v-deep(.field)',
     '.picker :deep(.row .own)',
+    ':global(.field)',
   ]) {
     it(`refuses a height on a rule that reaches the control inside a function: ${selector}`, () => {
       const source = sfc(
