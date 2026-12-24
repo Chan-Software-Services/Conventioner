@@ -146,7 +146,8 @@ With neither `MONGODB_URI` nor `MONGODB_HOST` set, or with them naming the prima
   Each has its review setup decided, with nothing leading the review card and no automatic rejection.
 - It prints each market's phase and path, which is under `https://conventioner.io`; a path, since the script cannot know which site the database it was given serves.
   Running it again makes no second market and leaves one past draft as it is.
-  A market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, has its plan, questions and review setup written again, over what its owner changed there.
+  On a market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, a run writes the plan, the questions, the review highlights and the automatic rejections each only where the draft has none yet, so what its owner changed there stays and a failed run is finished by the next.
+  An owner's own choice stands even where the seeder would have made another, and when one keeps the online market from opening the run says so ("could not open") and stops.
   The plan and questions are written from the revision the run read, so a save made while it runs is not overwritten: the write is refused instead.
   It refuses, naming it, a test organization owned by another account or a market address held outside it.
 - `front-end/e2e/seed-test-markets.spec.ts` runs it twice from an empty start in the back-end container, visits both markets as a stranger, and applies to the online one as a vendor.
