@@ -58,10 +58,12 @@ A true exception outside a name is written the same way: `// eslint-disable-next
 
 ## The two other bans
 
+Both are set in the object `app/copy-carries-no-ai-tells`, beside `smells/no-copy-tell`.
+
 - **`smells/no-decorative-icon`** refuses an import whose last path segment is `Icon` and then `Sparkle`, `Sparkles`, `Magic`, `MagicWand`, `Wand` or `Ai`, in any case and with or without `.vue`, and a file of such a name being linted: the app's icons draw an action or a state, never a feeling.
   A star or a robot stays free, since a rating or the Discord bot may draw one honestly.
   A sparkle drawn as an inline `<svg>` path has no name to read, so no lint catches it: a new icon is a component under [`src/components/icons`](../../../front-end/src/components/icons) ([ADR 0015](../../adr/0015-the-app-owns-its-components.md)), and review reads it by name.
-- **`vue/no-restricted-class`**, eslint-plugin-vue's own rule with `/eyebrow|kicker|overline|pretitle/`, refuses a static class, or the literal name of a bound one, that holds one of those four words, the names a small line above a heading goes by.
+- **`vue/no-restricted-class`**, eslint-plugin-vue's own rule with `/eyebrow|kicker|overline|pretitle/`, refuses a template's static class, or the literal name of a bound one, that holds one of those four words, the names a small line above a heading goes by.
 
 ## The lists and where they come from
 

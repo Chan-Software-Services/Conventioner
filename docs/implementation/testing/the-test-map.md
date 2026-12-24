@@ -142,7 +142,7 @@ A spec is chosen by five rules:
    - the suites that are not E2E: `back-end/tests/`, `scripts/tests/`, `front-end/src/__tests__/`, a `*.test.ts`, and a `*.test.ts(x)` or `*.spec.ts(x)` under `front-end/src/`
    - the unit suite's config: `front-end/vitest.config.ts` and `front-end/tsconfig.vitest.json`
    - the back end's pytest config, `back-end/pytest.ini`
-   - the lint and format configs: `eslint.config.ts`, `stylelint.config.js`, `.prettierrc.json`, `.prettierignore` and `.editorconfig` in `front-end/`
+   - the lint and format configs: `eslint.config.ts`, every file under `eslint/`, the folder of the local plugin that config imports, `stylelint.config.js`, `.prettierrc.json`, `.prettierignore` and `.editorconfig` in `front-end/`
    - the scripts in `front-end/scripts/` that check the build, or that nothing in CI runs: `bundle-budget.ts`, `no-eval.ts` and `brand-icons.ts`
    - the [design contract](../../design-system.md#the-contract-agents-read-designmd)'s generator, `design-md.ts` and `design-md-content.ts` in `front-end/scripts/`, which write the root `DESIGN.md` and nothing the stack or a page reads
    - the back end's deploy config, `back-end/vercel.json`
