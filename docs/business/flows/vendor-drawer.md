@@ -43,6 +43,7 @@ sources:
 One drawer opens over the page from the side, the same on every one of those pages ([`VendorDrawer.vue`](../../../front-end/src/components/VendorDrawer.vue)).
 On a phone, over a page that fits one, it opens inside the window, 92% of its width, and so do its tabs, Update info and the payment dialogs ([the design language](../../design-system.md#layout), T180).
 The open vendor and tab are kept in the address (`?vendor=<email>&vendorTab=assignments`), so a reload or a shared link opens the same drawer ([`vendorDrawer.ts`](../../../front-end/src/utils/vendorDrawer.ts)).
+Closed, it stays in the page and is hidden once it has slid out, so nothing of it, its shadow included, is drawn down the window's right edge ([the design language](../../design-system.md#the-primitive-layer)).
 
 **Status:** Works (read from the code as of E35/F01: `the-vendor-drawer.spec.ts`, `a-seat-and-an-entry-open-the-drawer.spec.ts`; the History tab as of E40/F01/S04, `the-vendors-history.spec.ts`; Back as of E38/F13/S01, `back-closes-the-drawer.spec.ts`).
 
@@ -100,6 +101,7 @@ The applications stand on their own read, so a refused applications read fails t
 Where the tables read names a vendor too, its name wins (`vendorNames`).
 Covered by:
 
+- `a-closed-side-panel-draws-nothing.spec.ts`, closed, on a browser that draws classic scroll bars
 - `a-seat-and-an-entry-open-the-drawer.spec.ts`
 - `a-stored-assignment-reads-with-an-answer-missing.spec.ts`
 - `back-closes-the-drawer.spec.ts`
