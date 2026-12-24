@@ -110,6 +110,7 @@ def _is_one_part_of_a_divided_room(
         frozenset((corner, neighbour))
         for corner, joined in neighbours.items() for neighbour in joined
     } - {frozenset(wall) for wall in zip(walked, walked[1:] + walked[:1])}
+    met_from_outside: Set[int] = set()
     while left_out:
         group = [left_out.pop()]
         met: Set[int] = set()
@@ -128,9 +129,9 @@ def _is_one_part_of_a_divided_room(
                     if joined_wall in left_out:
                         left_out.discard(joined_wall)
                         group.append(joined_wall)
-        if reaches_outside and len(met) >= 2:
-            return True
-    return False
+        if reaches_outside:
+            met_from_outside |= met
+    return len(met_from_outside) >= 2
 
 
 def _build_room_polygon(

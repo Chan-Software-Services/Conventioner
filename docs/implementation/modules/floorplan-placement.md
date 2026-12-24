@@ -494,6 +494,7 @@ The endpoint answers 400 with neither walls nor `room_mm`: there is no default r
 Walls in which `_order_wall_vertices` finds no closed chain give the convex hull of their ends.
 A chain is closed only when a wall joins its last end to its first, so walls drawn open never outline a room, and a room whose walls are one closed loop keeps its own outline whichever wall is listed first.
 A chain that closes round one part of a divided room is no outline either: when walls it left out meet it at two of its corners and reach outside it, as the rest of a hall does past a wall across it, the walls give the hull and never the part.
+The walls it left out need not join one another, so a closed room with two unrelated walls hanging outside two of its corners gets the hull too.
 A wall beside the loop, such as a partition, can still give the hull.
 Walls that enclose nothing fall back to the image's extent when it is known, and otherwise answer 400 "The walls drawn do not enclose a room.".
 
