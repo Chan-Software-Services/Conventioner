@@ -19,7 +19,7 @@ Any change could bring either state back, since nothing said which combinations 
 
 **An autosave's state is one phase union, with the screen's hold beside it, and only one pure function moves it: `transition(state, event)` in [`front-end/src/utils/useAutosave.ts`](../../front-end/src/utils/useAutosave.ts).**
 
-- The phases are six: `clean` (nothing unsaved, nothing out, with `saved` while "Plan saved" shows), `pausing` (an edit waits for its pause), `held` (an edit waits for the hold to end), `sending` (a save out, with what follows it, whether its answer drops everything, and whether the screen has since taken the server's copy in place of the one it carries), `failed` and `refused`.
+- The phases are six: `clean` (nothing unsaved, nothing out, with `saved` while "Plan saved" shows), `pausing` (an edit waits for its pause), `held` (an edit waits for the hold to end), `sending` (a save out, with what follows it, whether its answer drops everything, and whether the screen has since dropped the copy it carries, by taking the server's or rolling a write back), `failed` and `refused`.
 - The hold is a flag beside the phase, not a phase: the Pricing card's hold outlives a failure, a refusal and a dropped edit.
 - The events are the edit, the pause's end, a save's three answers, the person losing the right to write, the hold on and off, a flush, the screen taking the server's copy, and "Plan saved" ending.
 - `transition` answers the next state and whether to start a save, and answers the same state object, with no send, for every pair not in the table, so a pair nobody designed changes nothing.
