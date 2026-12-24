@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
-import postcss from 'postcss';
-import { parse } from 'vue/compiler-sfc';
+import postcss, { type Rule } from 'postcss';
+import { babelParse, parse } from 'vue/compiler-sfc';
 
 const SRC = resolvePath(process.cwd(), 'src');
 
@@ -34,11 +34,11 @@ const ALLOWED_HEIGHTS: AllowedHeight[] = [
 ];
 
 const HEIGHT_PROPERTY = /^(?:min-|max-)?(?:height|block-size)$/;
-const NUMBER_WITH_A_UNIT = /(?<![\w-])\d*\.?\d+[a-z]+/i;
-const SHARED_CONTROL_IN_A_SUBJECT = /\.(field|btn)(?:--[\w-]+)?(?![\w-])/;
-const TEXT_AREA_IN_A_SUBJECT = /\.field--textarea(?![\w-])/;
-const QUOTED = /'([^']*)'|"([^"]*)"|`([^`]*)`/g;
-const OBJECT_KEY = /[{,]\s*([A-Za-z_][\w-]*)\s*:/g;
+const NUMBER_WITH_A_UNIT = /(?<![\w-])(\d*\.?\d+)[a-z]+/gi;
+const PRIMITIVE = /^(field|btn)(?:--|$)/;
+const REACHES_INTO = new Set(['deep', 'slotted', 'global', 'v-deep', 'v-slotted', 'v-global']);
+const MATCHES_ANY = new Set(['is', 'where', 'matches']);
+const DRAWN_BESIDE = new Set(['before', 'after', 'first-line', 'first-letter']);
 
 type TemplateNode = {
   tag?: string;
@@ -50,6 +50,28 @@ type TemplateNode = {
     exp?: { loc: { source: string } };
   }[];
 };
+
+type ClassExpression = {
+  type: string;
+  value?: string;
+  name?: string;
+  operator?: string;
+  expression?: ClassExpression;
+  left?: ClassExpression;
+  right?: ClassExpression;
+  consequent?: ClassExpression;
+  alternate?: ClassExpression;
+  elements?: (ClassExpression | null)[];
+  expressions?: ClassExpression[];
+  quasis?: { value: { cooked?: string | null } }[];
+  properties?: { type: string; computed?: boolean; key: ClassExpression }[];
+};
+
+interface Compound {
+  classes: string[];
+  functions: { name: string; argument: string }[];
+  drawsBeside: boolean;
+}
 
 function vueFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -68,20 +90,70 @@ function elementsOf(source: string): TemplateNode[] {
   return root ? walk(root) : [];
 }
 
+const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
+
+function wholeWordsOf(literal: ClassExpression): string[] {
+  const texts = (literal.quasis ?? []).map((quasi) => quasi.value.cooked ?? '');
+  const last = texts.length - 1;
+  const endsAWord = (index: number) =>
+    /\s$/.test(texts[index]) || (index === 0 && texts[index] === '');
+  const startsAWord = (index: number) =>
+    /^\s/.test(texts[index]) || (index === last && texts[index] === '');
+  return texts.flatMap((text, index) => {
+    const words = wordsOf(text);
+    const written = words.slice(
+      index > 0 && !/^\s/.test(text) ? 1 : 0,
+      index < last && !/\s$/.test(text) ? words.length - 1 : words.length,
+    );
+    const chosen =
+      index < last && endsAWord(index) && startsAWord(index + 1)
+        ? classesNamedBy(literal.expressions?.[index])
+        : [];
+    return [...written, ...chosen];
+  });
+}
+
+function classesNamedBy(spoken: ClassExpression | null | undefined): string[] {
+  switch (spoken?.type) {
+    case 'StringLiteral':
+      return wordsOf(spoken.value ?? '');
+    case 'TemplateLiteral':
+      return wholeWordsOf(spoken);
+    case 'ArrayExpression':
+      return (spoken.elements ?? []).flatMap(classesNamedBy);
+    case 'ObjectExpression':
+      return (spoken.properties ?? []).flatMap((property) => {
+        if (property.type !== 'ObjectProperty') return [];
+        if (!property.computed && property.key.type === 'Identifier')
+          return wordsOf(property.key.name ?? '');
+        return classesNamedBy(property.key);
+      });
+    case 'ConditionalExpression':
+      return [...classesNamedBy(spoken.consequent), ...classesNamedBy(spoken.alternate)];
+    case 'LogicalExpression':
+      return [
+        ...(spoken.operator === '&&' ? [] : classesNamedBy(spoken.left)),
+        ...classesNamedBy(spoken.right),
+      ];
+    case 'TSAsExpression':
+    case 'TSNonNullExpression':
+    case 'TSSatisfiesExpression':
+      return classesNamedBy(spoken.expression);
+    default:
+      return [];
+  }
+}
+
 function classesOf(element: TemplateNode): string[] {
-  const written =
-    element.props
-      ?.find((prop) => prop.name === 'class')
-      ?.value?.content.split(/\s+/)
-      .filter(Boolean) ?? [];
-  const binding =
-    element.props?.find((prop) => prop.name === 'bind' && prop.arg?.content === 'class')?.exp?.loc
-      .source ?? '';
-  const quoted = [...binding.matchAll(QUOTED)].flatMap((match) =>
-    (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean),
+  const written = wordsOf(
+    element.props?.find((prop) => prop.name === 'class')?.value?.content ?? '',
   );
-  const keys = [...binding.matchAll(OBJECT_KEY)].map((match) => match[1]);
-  return [...written, ...quoted, ...keys];
+  const bound = element.props?.find((prop) => prop.name === 'bind' && prop.arg?.content === 'class')
+    ?.exp?.loc.source;
+  if (!bound) return written;
+  const [statement] = babelParse(`(${bound})`, { plugins: ['typescript'] }).program.body;
+  const spoken = (statement as unknown as { expression: ClassExpression }).expression;
+  return [...written, ...classesNamedBy(spoken)];
 }
 
 function sharedControlOf(classes: string[]): string | null {
@@ -98,56 +170,157 @@ function classesBesideASharedControl(source: string): Map<string, string> {
     const control = sharedControlOf(classes);
     if (!control) continue;
     for (const name of classes) {
-      if (!/^(?:field|btn)(?:--|$)/.test(name)) beside.set(name, control);
+      if (!PRIMITIVE.test(name)) beside.set(name, control);
     }
   }
   return beside;
 }
 
-function subjectOf(selector: string): string {
-  return (
-    selector
-      .replace(/\[[^\]]*\]/g, '')
-      .replace(/:(?:not|has)\([^)]*\)/g, '')
-      .replace(/:(?:deep|slotted|global)\(([^)]*)\)/g, ' $1')
-      .trim()
-      .split(/[\s>+~]+/)
-      .pop() ?? ''
-  );
+function splitOutsideBrackets(text: string, separates: (char: string) => boolean): string[] {
+  const pieces = [''];
+  let depth = 0;
+  for (const char of text) {
+    if (char === '(') depth += 1;
+    if (char === ')') depth -= 1;
+    if (depth === 0 && separates(char)) pieces.push('');
+    else pieces[pieces.length - 1] += char;
+  }
+  return pieces.map((piece) => piece.trim()).filter(Boolean);
+}
+
+const alternativesOf = (list: string) => splitOutsideBrackets(list, (char) => char === ',');
+
+const lastCompoundOf = (selector: string) =>
+  splitOutsideBrackets(selector, (char) => /[\s>+~]/.test(char)).pop() ?? '';
+
+function closingBracketOf(text: string, opening: number): number {
+  let depth = 0;
+  for (let index = opening; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1;
+    if (text[index] === ')') depth -= 1;
+    if (depth === 0) return index;
+  }
+  return text.length;
+}
+
+function readCompound(compound: string): Compound {
+  const read: Compound = { classes: [], functions: [], drawsBeside: false };
+  let rest = compound;
+  while (rest) {
+    const named = rest.match(/^\.([\w-]+)/);
+    const pseudo = rest.match(/^(::?)([\w-]+)(\()?/);
+    if (named) {
+      read.classes.push(named[1]);
+      rest = rest.slice(named[0].length);
+    } else if (pseudo) {
+      const [whole, colons, name, opens] = pseudo;
+      const element = colons === '::' ? !REACHES_INTO.has(name) : DRAWN_BESIDE.has(name);
+      if (element) read.drawsBeside = true;
+      const closing = opens ? closingBracketOf(rest, whole.length - 1) : whole.length - 1;
+      if (opens) read.functions.push({ name, argument: rest.slice(whole.length, closing) });
+      rest = rest.slice(closing + 1);
+    } else {
+      rest = rest.slice(1);
+    }
+  }
+  return read;
+}
+
+function subjectsOf(selector: string): string[][] {
+  const { classes, functions, drawsBeside } = readCompound(lastCompoundOf(selector));
+  if (drawsBeside) return [];
+  const reach = functions.filter(({ name }) => REACHES_INTO.has(name)).pop();
+  if (reach) return alternativesOf(reach.argument).flatMap(subjectsOf);
+  return functions
+    .filter(({ name }) => MATCHES_ANY.has(name))
+    .reduce(
+      (subjects, { argument }) =>
+        subjects.flatMap((own) =>
+          alternativesOf(argument)
+            .flatMap(subjectsOf)
+            .map((inner) => [...own, ...inner]),
+        ),
+      [classes],
+    );
+}
+
+function controlAmong(classes: string[], beside: Map<string, string>): string | null {
+  if (classes.includes('field--textarea')) return null;
+  const primitive = classes.map((name) => name.match(PRIMITIVE)).find(Boolean);
+  if (primitive) return `.${primitive[1]}`;
+  return classes.map((name) => beside.get(name)).find(Boolean) ?? null;
 }
 
 function controlReachedBy(selector: string, beside: Map<string, string>): string | null {
-  const subject = subjectOf(selector);
-  if (TEXT_AREA_IN_A_SUBJECT.test(subject)) return null;
-  const named = subject.match(SHARED_CONTROL_IN_A_SUBJECT);
-  if (named) return `.${named[1]}`;
-  for (const [name, control] of beside) {
-    if (new RegExp(`\\.${name}(?![\\w-])`).test(subject)) return control;
-  }
-  return null;
+  const withoutAttributes = selector.replace(/\[[^\]]*\]/g, '');
+  return (
+    subjectsOf(withoutAttributes)
+      .map((classes) => controlAmong(classes, beside))
+      .find(Boolean) ?? null
+  );
 }
 
-function typedHeightsOf(source: string): Finding[] {
+const isATypedHeight = (property: string, value: string) =>
+  HEIGHT_PROPERTY.test(property) &&
+  [...value.matchAll(NUMBER_WITH_A_UNIT)].some(([, number]) => Number(number) !== 0);
+
+function ruleHolding(node: { parent?: unknown }): Rule | null {
+  const above = node.parent as (Rule & { type: string }) | undefined;
+  if (!above) return null;
+  return above.type === 'rule' ? above : ruleHolding(above);
+}
+
+function selectorsOf(rule: Rule): string[] {
+  const outer = ruleHolding(rule);
+  if (!outer) return rule.selectors;
+  const within = `:is(${selectorsOf(outer).join(', ')})`;
+  return rule.selectors.map((selector) =>
+    selector.includes('&') ? selector.replaceAll('&', within) : `${within} ${selector}`,
+  );
+}
+
+function typedHeightsInStyleBlocks(source: string): Finding[] {
   const beside = classesBesideASharedControl(source);
   const findings: Finding[] = [];
   for (const style of parse(source).descriptor.styles) {
-    postcss.parse(style.content).walkRules((rule) => {
-      const typed = rule.nodes.flatMap((node) =>
-        node.type === 'decl' &&
-        HEIGHT_PROPERTY.test(node.prop) &&
-        NUMBER_WITH_A_UNIT.test(node.value)
-          ? [`${node.prop}: ${node.value}`]
-          : [],
-      );
-      if (!typed.length) return;
-      for (const selector of rule.selectors) {
+    postcss.parse(style.content).walkDecls((declaration) => {
+      const rule = ruleHolding(declaration);
+      if (!rule || !isATypedHeight(declaration.prop, declaration.value)) return;
+      for (const selector of selectorsOf(rule)) {
         const control = controlReachedBy(selector, beside);
         if (control)
-          findings.push(...typed.map((declaration) => ({ selector, declaration, control })));
+          findings.push({
+            selector,
+            declaration: `${declaration.prop}: ${declaration.value}`,
+            control,
+          });
       }
     });
   }
   return findings;
+}
+
+function typedHeightsInStyleAttributes(source: string): Finding[] {
+  return elementsOf(source).flatMap((element) => {
+    const control = sharedControlOf(classesOf(element));
+    const written = element.props?.find((prop) => prop.name === 'style')?.value?.content;
+    if (!control || !written) return [];
+    return postcss.parse(written).nodes.flatMap((node) =>
+      node.type === 'decl' && isATypedHeight(node.prop, node.value)
+        ? [
+            {
+              selector: `<${element.tag} style>`,
+              declaration: `${node.prop}: ${node.value}`,
+              control,
+            },
+          ]
+        : [],
+    );
+  });
+}
+
+function typedHeightsOf(source: string): Finding[] {
+  return [...typedHeightsInStyleBlocks(source), ...typedHeightsInStyleAttributes(source)];
 }
 
 const lists = (allowed: AllowedHeight, found: FoundInAFile) =>
@@ -251,6 +424,7 @@ describe('typedHeightsOf, on a component written for it', () => {
     'auto',
     'none',
     '0',
+    '0px',
     '100%',
     'fit-content',
     'inherit',
@@ -336,6 +510,108 @@ describe('typedHeightsOf, on a component written for it', () => {
       '.own { height: 30px; }',
     );
     expect(typedHeightsOf(source)).toHaveLength(1);
+  });
+
+  for (const selector of [
+    '.row :is(.own, .note)',
+    '.row :where(.note, .own):hover',
+    '.picker:deep(.field)',
+    '.picker ::v-deep(.field)',
+    '.picker :deep(.row .own)',
+  ]) {
+    it(`refuses a height on a rule that reaches the control inside a function: ${selector}`, () => {
+      const source = sfc(
+        '<div class="row"><input class="field own" /><p class="note"></p></div>',
+        `${selector} { height: 30px; }`,
+      );
+      expect(typedHeightsOf(source)).toEqual([
+        { selector, declaration: 'height: 30px', control: '.field' },
+      ]);
+    });
+  }
+
+  it('refuses a height in a rule nested in the rule of the control', () => {
+    const source = sfc(
+      '<input class="field own" />',
+      '.own { &:hover { height: 30px; } .mark { height: 8px; } }',
+    );
+    expect(typedHeightsOf(source)).toEqual([
+      { selector: ':is(.own):hover', declaration: 'height: 30px', control: '.field' },
+    ]);
+  });
+
+  it('refuses a height in a media query nested in the rule of the control', () => {
+    const source = sfc(
+      '<input class="field own" />',
+      '.own { @media (width <= 640px) { height: 30px; } }',
+    );
+    expect(typedHeightsOf(source)).toEqual([
+      { selector: '.own', declaration: 'height: 30px', control: '.field' },
+    ]);
+  });
+
+  it('refuses a height the control is given in its style attribute', () => {
+    const source = sfc(
+      '<div style="height: 80px"><input class="field" style="width: 200px; min-height: 30px" /></div>',
+    );
+    expect(typedHeightsOf(source)).toEqual([
+      { selector: '<input style>', declaration: 'min-height: 30px', control: '.field' },
+    ]);
+  });
+
+  it('reads a class a :class gives in a template string, and one it chooses inside it', () => {
+    const chosen = sfc("<input :class=\"`own ${on ? 'field' : ''}`\" />", '.own { height: 30px; }');
+    expect(typedHeightsOf(chosen)).toEqual([
+      { selector: '.own', declaration: 'height: 30px', control: '.field' },
+    ]);
+
+    const written = sfc(
+      '<button :class="`btn ${on ? \'btn--primary\' : \'\'} tall`"></button><div class="row"></div>',
+      '.row { height: 40px; } .tall { height: 40px; }',
+    );
+    expect(typedHeightsOf(written)).toEqual([
+      { selector: '.tall', declaration: 'height: 40px', control: '.btn' },
+    ]);
+  });
+
+  it('leaves alone a piece of a class a template string only starts or ends', () => {
+    const source = sfc(
+      '<button class="btn" :class="`tone-${tone} ${size}-wide`"></button><p class="tone-"></p>',
+      '.tone- { height: 40px; } .-wide { height: 40px; }',
+    );
+    expect(typedHeightsOf(source)).toEqual([]);
+  });
+
+  it('leaves alone a word a :class only compares or tests', () => {
+    const source = sfc(
+      `<div :class="{ wide: kind === 'field', tall: is('btn') }"></div><p :class="on && 'btn' ? 'own' : 'other'"></p>`,
+      '.wide { height: 80px; } .tall { height: 80px; } .own { height: 80px; }',
+    );
+    expect(typedHeightsOf(source)).toEqual([]);
+  });
+
+  it('leaves alone what a control draws before or after itself', () => {
+    const source = sfc(
+      '<button class="btn own"></button>',
+      '.own::after { height: 2px; } .btn::before { height: 2px; } .own:after { height: 2px; }',
+    );
+    expect(typedHeightsOf(source)).toEqual([]);
+  });
+
+  it('leaves alone a row that holds a field past a :not()', () => {
+    const source = sfc(
+      '<div class="row"><input class="field" /></div>',
+      '.row:has(:not(.a) .field) { height: 40px; } .row:not(:is(.field, .btn)) { height: 40px; }',
+    );
+    expect(typedHeightsOf(source)).toEqual([]);
+  });
+
+  it('leaves alone the steps of an animation', () => {
+    const source = sfc(
+      '<input class="field own" />',
+      '@keyframes grow { from { height: 0px; } to { height: 30px; } }',
+    );
+    expect(typedHeightsOf(source)).toEqual([]);
   });
 });
 
