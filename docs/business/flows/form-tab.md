@@ -113,8 +113,10 @@ Covered by:
 
 "Save form" is disabled and says why while a field is invalid ('Field "Product category" is a select and needs at least one option.'); keys may not start with `essential_`, may not be one the import reads as something else (`applicant_email`, `submitted_at`, `sheet_note`), and must be unique.
 A form with no questions of its own says "No questions of your own yet. Add field adds one."
+While none is saved either, "Save form" is disabled beside "This form already asks the essential questions. Add a field to save one of your own."; once the last saved question is removed, "Save form" is offered without that sentence and saves the form with no question of its own.
 Covered by:
 
+- `aFormSavesWithoutItsLastQuestion.test.ts`
 - `application-form.spec.ts`
 
 On a market started from its Google Form's responses, the questions also draw on the file it was started from, which the start kept the answers of, as far as they name nobody ([the CSV proposal and start](../../implementation/modules/csv-proposal-and-start.md)); the start itself is one-shot, and this is where what it got wrong is fixed (E38/F02):
