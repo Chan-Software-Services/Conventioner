@@ -44,10 +44,11 @@ The page fits a phone, so how the day stands is read at the market (T180): its s
 1. The page's top line is a strip of tiles chosen by the market's phase ([`statsHeadlines.ts`](../../../front-end/src/utils/statsHeadlines.ts)), each a figure drawn large over the words that say what it counts, the whole tile one link to where the figure is worked on, opening that page with its filter:
    - Draft: none, so no strip.
    - Applications (Review on a Google Form market): "36 applied", every application, opening the Applications tab's All view; "12 open to review", its Open filter on every reviewer's share, as the review's split bar counts it; and "84 of 60 table-days asked", every market day's tables asked and its tables summed, bringing the Room section below into view and reading on from its heading.
-   - Assignment: "84 of 120 table-days used", the Assignments page's strip, opening Assignments; "3 unassigned", the Assignments strip's "N unassigned", opening [Vendors](vendors.md) on "Unassigned only" (`?show=unassigned`); and "$1,450.00 still owed", the [Payments](payments.md) page's Still owed, opening Payments on "Owes" (`?show=owes`).
+   - Assignment, and the `offers` stage that no move leads into: "84 of 120 table-days used", the Assignments page's strip, opening Assignments; "3 unassigned", the Assignments strip's "N unassigned", opening [Vendors](vendors.md) on "Unassigned only" (`?show=unassigned`); and "$1,450.00 still owed", the [Payments](payments.md) page's Still owed, opening Payments on "Owes" (`?show=owes`).
    - Market Days: "18 of 24 checked in, Nov 14, 2026" and "6 not checked in", the door's count of the day ([N6](#n6-see-who-has-come)), each opening Attendance on that day (`?date=`); and what is still owed.
    - Archived: "31 vendors came", each vendor checked in on any day counted once, opening Attendance; the table-days used; and "$1,450.00 paid", the Payments page's Paid, opening Payments.
 2. In Market Days the day counted is today when today is a market date, else the next market date ahead, else the last, in the reader's calendar, and the tile names it in a market date's short form; its missing are "not checked in" before that day, on it and once it is over, in the door's words (T501).
+   `statsHeadlines.ts` holds that date together with no-break spaces, so a narrow tile breaks before it and never inside it.
 3. Each figure is counted on the server by the page it links to, and a tile whose figure is absent is left out: the placements before an assignment is stored, from the one count of the stored assignment the Assignments page's strip reads ([placements](../../implementation/modules/placements.md#what-a-read-shows)); the money where the market sets no prices or the Payments page has nobody to count; who came in an archived market that never reached Market Days; the room in a plan of no date.
    With no tile to tell, there is no strip.
 4. A zero whose link would list nothing, "0 applied", "0 open to review", "0 unassigned", "$0.00 still owed" or "0 not checked in", is told but not linked, as the Assignments page's counts cannot be chosen at zero; so is the day's check-in on a day nobody is assigned to.
@@ -99,7 +100,7 @@ Covered by:
 5. Before anyone applies each row reads its tables alone, "30 tables", with no bar and no note.
 6. Every row of a card is drawn on one scale, the card's largest asked or tables, so the rows compare; the bar is hidden from a screen reader, which reads the row's words.
 
-The server counts it (`count_room` in [`back-end/market_stats.py`](../../../back-end/market_stats.py), the answer's `room`, `null` where the plan has no date), and [`roomRows.ts`](../../../front-end/src/utils/roomRows.ts) makes the cards.
+The server counts it (`count_room` in [`back-end/market_stats.py`](../../../back-end/market_stats.py), the answer's `room`, `null` where the plan has no date), sending each date in the plan's own spelling, and [`roomRows.ts`](../../../front-end/src/utils/roomRows.ts) makes the cards.
 Covered by:
 
 - `test_the_stats_room.py`

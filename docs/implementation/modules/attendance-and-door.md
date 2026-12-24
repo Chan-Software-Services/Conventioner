@@ -28,9 +28,11 @@ describes:
   - front-end/src/components/attendance/AttendanceMap.vue
   - front-end/src/components/attendance/laidOutLocations.ts
   - front-end/src/components/vendorPage/VendorCheckIn.vue
+  - front-end/src/stores/application.ts
   - front-end/src/utils/doorCode.ts
   - front-end/src/utils/fitsAPhone.ts
   - front-end/src/utils/qrDrawing.ts
+  - front-end/src/utils/updatedAgo.ts
   - front-end/src/utils/useUpdatedWords.ts
   - front-end/src/views/AttendanceStatusView.vue
 sources:
@@ -229,6 +231,7 @@ The organizer's four writes never read it.
 The QR code opens `/<slug>/vendor?door=<code>`, and a poster printed while the vendor page was at `/<slug>` still works, since `/<slug>?door=<code>` goes on to it ([every market page has an address](../conventions/every-market-page-has-an-address.md#old-addresses)): the page keeps the code in this tab's `sessionStorage` (the application store's `holdDoorCode`) and takes it off the address at once with `router.replace`, and "Sign in, and you'll be checked in for today." stands over the sign-in while it waits.
 Once the vendor's own read has loaded, the check-in section takes the code (`takeDoorCode`, used once) and checks them in for today's seat; with no seat today, before the market's days or once it has ended, it says so instead (`scannedCodeRefusal`) and sends nothing, and a seat already checked in to sends nothing either.
 A sign-in that ran out mid-check-in (401) takes the page back to the sign-in with the code held again for that vendor's address, so it checks them in after their next sign-in.
+A check-in, check-out or undo that answers after this tab's vendor has stopped being the one signed in (the store's `epoch`) marks nothing and says nothing (`LEFT` in [`application.ts`](../../../front-end/src/stores/application.ts)), and is not reported as `signedOut`, which would keep a scanned code for their next sign-in though they signed out and asked for nothing more.
 A held code checks in only the vendor who scanned it, since vendors may share a device at the door: scanned with nobody signed in, it is held for no address until the sign-in sends a code to one (`requestCode`), and a sign-in at the market by any other address drops it unused (`holdSignIn`); `takeDoorCode` gives it to no other address.
 Before any address was sent a code, the next sign-in, a remembered device's included, is taken for the scanner's own.
 "Today" is the vendor's own calendar day (`calendarToday`), read again whenever the page comes back into view.
@@ -272,6 +275,8 @@ A check-in or its undo is held on the market whose roster the row came from, and
 Its refusal is said only on the market it was made on, so a refusal landing after the organizer moved says nothing on the market they moved to, and it is forgotten on moving, so coming back to that market never says it again; each row is held busy only while its own write is out, by its market, date and vendor, so taps on several rows all go through and a write still out on the last market holds no row of this one.
 The toolbar ends with Refresh (`attendance-refresh`), [`ListFreshness`](../../../front-end/src/components/ListFreshness.vue) given `showTime` false; when the roster was last read, ageing on screen, stands over the list's right edge (`attendance-updated`), or under the map as the day map's note.
 Its words age by [`useUpdatedWords`](../../../front-end/src/utils/useUpdatedWords.ts), a 10-second clock that says a read landing now as "Updated just now" at once, the composable `ListFreshness` reads too; the clock runs only for the scope that called it, a component's setup, and stops with it (T466).
+The words are [`updatedAgo`](../../../front-end/src/utils/updatedAgo.ts)'s: "Updated just now" for the first minute, and for a clock behind the read, then whole minutes up to an hour, then whole hours; before the first read they are empty.
+The clock ticks every 10 seconds, so a minute's turn shows within a few seconds of it; called outside a scope the composable starts no clock, since nothing could stop it, and its words are counted from the time of the call.
 A re-read or a Refresh that fails keeps the rows and says "Could not update. The roster is as it was last read." (`attendance-refresh-error`) in red under the toolbar's end, inside the pinned block, until a read lands; the page draws that line itself, as the last item of the toolbar's end, which wraps it under the groups and adds nothing to the end's width (`contain: inline-size`), so it never moves Print roster or Door code to a line of their own; a first read that fails is still the page that could not be read, with Try again.
 The clock, a tab coming back and the browser coming back online read it again quietly, so that page stays, with its sentence, while their read is out; only Try again says "Loading…".
 There is no offline copy and no queue of taps.

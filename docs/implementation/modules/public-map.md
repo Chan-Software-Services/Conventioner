@@ -15,6 +15,7 @@ describes:
   - front-end/src/__tests__/thePublicMapCard.test.ts
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/utils/historyReaders/publicMap.ts
+  - front-end/src/utils/useCopyAddress.ts
 ---
 
 # The public map
@@ -47,6 +48,7 @@ The "Public name" picker alone offers "Business name (built in)" next, before th
 - Off with no public name chosen, the switch is disabled with "Choose the public name's question first." under it; on, it can always be turned off, even after the form lost the name's question.
 - Someone the "Publish the map" row refuses reads the same controls, disabled, with the row's sentence; on an archived market the card says "An archived market's map is closed." in its place.
 - While on, it shows the address, the market page's `/<slug>` under the app's origin (`marketPagePath`), built as the rail builds its two addresses, with "Copy link" (`useCopyAddress`, "Copied" for two seconds) and "Open the map", a new tab with `rel="noopener noreferrer"`.
+  [`useCopyAddress`](../../../front-end/src/utils/useCopyAddress.ts) also copies the rail's addresses, the vendor page's address in Publish results and the Approvals page's link: `copied` holds the address last copied, so two addresses on one screen do not share one "Copied", and since a browser can refuse the clipboard, each of those places also shows the address or links it, so copying is never the only way to get it.
 - It says the first thing the map still lacks, the archived market's sentence above first, then: "Lay out a location first: the map draws the market's layouts." with "Open the layout", while no location is laid out as `mapped_locations` reads it (a scale, and a table numbered in one of the location's sections); then "The map opens once results are published." until `vendorsWereTold` ([`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts), the server's `results_are_out`).
 
 The market's history reads each change in words ([the market's history](../data/history.md), [`historyReaders/publicMap.ts`](../../../front-end/src/utils/historyReaders/publicMap.ts)).

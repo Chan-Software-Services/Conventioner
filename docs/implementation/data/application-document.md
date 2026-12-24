@@ -27,6 +27,8 @@ describes:
   - back-end/tests/test_migrate_application_status.py
   - back-end/tests/test_one_writer_of_the_review_state.py
   - back-end/tests/test_the_review_state_table.py
+  - front-end/src/utils/verdicts.ts#statusLabel
+  - front-end/src/utils/verdicts.ts#verdictLine
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/real-market-readiness/01
@@ -223,6 +225,8 @@ The claim on the next card is held on the status the queue read as well as on th
 **Every application an organizer reads is served its review state, `review`, beside `origin`**, so no screen works it out again from the stored status: the list, the next card, a verdict's answer, an undo's, a follow-up hand-on's and an update of a vendor's answers (`_application_response_organizer` in [`api/applicants.py`](../../../back-end/api/applicants.py)).
 Adding a vendor answers its own dump, which the vendors page never reads as an application.
 The stored `status` stays served beside it, for the labels; `review.state` is what every rule reads.
+A verdict's line (`verdictLine` and `verdictGiverLine` in [`verdicts.ts`](../../../front-end/src/utils/verdicts.ts)) takes its word from that stored status and its giver from `verdictBy`, but only `review.undecided` says whether there is a verdict.
+`statusLabel` words the old `under_review` "Open", as it reads undecided and the All view's Open filter lists it.
 
 ```ts
 interface ApplicationReview {

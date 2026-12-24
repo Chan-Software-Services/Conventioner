@@ -49,6 +49,7 @@ describes:
   - back-end/tests/test_the_verification_link_answers.py
   - back-end/utils/email.py#send_account_exists_email
   - back-end/utils/email_address.py
+  - front-end/src/utils/signInNotice.ts
 sources:
   - E32/F03/S04
   - E38/F14/S01
@@ -119,6 +120,13 @@ A password longer than bcrypt reads answers it too, checked against nothing ([th
 `SIGN_IN_VERIFY_FIRST` answers a right password, a right code or a code asked for on an account not yet verified.
 `SIGN_IN_WRONG_CODE` answers a wrong code and a code for an address with no account alike at every try, an account's fifth wrong code included, which discards its code without saying so ([a code's tries](#a-codes-tries-are-counted-in-one-update)); the sign-in limits count both alike.
 [`back-end/tests/test_the_sign_in_answers.py`](../../../back-end/tests/test_the_sign_in_answers.py) holds each, and that none says "log in".
+
+**The screens word these answers through [`signInNotice.ts`](../../../front-end/src/utils/signInNotice.ts)**: `refusedSignIn` for a refused sign-in or code request, `resentLink` for "Send the link again".
+`refusedSignIn` shows a sentence the form raised itself (a `Refusal`, as for a human check that could not load) with nothing beside it, and `getApiErrorMessage`'s sentence for no answer or a 5xx.
+For any other refusal it shows the server's `message` or `msg`, else the form's own fallback, and reads them itself because `api.ts` does not read `msg`.
+A 403 is taken for an address that needs verifying and offers "Send the link again", and on the password form a 401 or a 429 offers "Forgot password?".
+Once the server has taken the request, `resentLink` says "If that address needs verifying, a new link is on its way." (`LINK_RESENT`) whatever it said of the address, and it says the same for any 4xx but 429, since the screen never says whether an address has an account.
+No answer or a 5xx is worded by `getApiErrorMessage` and offers the link again.
 
 ## A sign-up answers alike
 

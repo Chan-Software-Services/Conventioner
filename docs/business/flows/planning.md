@@ -5,6 +5,7 @@ describes:
   - front-end/src/components/elements/ElementPricing.vue
   - front-end/src/components/market/MarketPlanTab.vue
   - front-end/src/utils/calendarMonth.ts
+  - front-end/src/utils/tierDefaults.ts
 sources:
   - wayfinding/the-order-of-the-work/02
   - wayfinding/the-order-of-the-work/03
@@ -82,6 +83,7 @@ Covered by:
 
 **Status:** Works (walked live).
 "+" adds a row; drag to set priority (1 is best); "×" removes; a tier no section uses shows "No tables", and leaving Draft is refused until it has some.
+The organizer names the tiers, and neither this card nor [`tierDefaults.ts`](../../../front-end/src/utils/tierDefaults.ts) reads them out of vendors' answers, since a tier is the organizer's decision rather than something to infer; [a start from a Google Form](starting-from-a-google-form.md#g2-from-an-existing-draft) proposes tiers from the file, which the organizer confirms before anything is written.
 
 ## E3. Locations
 

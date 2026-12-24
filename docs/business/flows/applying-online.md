@@ -2,7 +2,9 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/stores/application.ts
   - front-end/src/utils/applicantApi.ts
+  - front-end/src/utils/vendorPage.ts
 sources:
   - E26/F07
   - E32/F03/S01
@@ -22,8 +24,15 @@ sources:
 The vendor page is the one page a vendor uses at the market ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)), and the market page is the market's own address for anyone ([ADR 0039](../../adr/0039-a-markets-address-is-its-public-page.md)).
 **Serves:** [Vendors apply on the market's own page](../intents/vendors-apply-on-the-markets-own-page.md) and [Results go out once, and settle the allocation](../intents/results-go-out-once-and-settle-the-allocation.md).
 
-Only a market whose vendors apply on its own page ("Vendors apply on this market's page", chosen in Draft) has these pages, and only after Draft; applying and changing answers are open only while applications are open ([intake mode decides how vendors arrive](../rules/intake-mode-decides-how-vendors-arrive.md)).
+A market has these pages only after Draft (`hasVendorPage` in [`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts)): one whose vendors apply on its own page ("Vendors apply on this market's page", chosen in Draft) in every later phase, and a Google Form market once its results are published or it has reached its market days ([H3e](#h3e-a-google-form-markets-public-pages)).
+Applying and changing answers are open only at the first kind, and only while applications are open ([intake mode decides how vendors arrive](../rules/intake-mode-decides-how-vendors-arrive.md)).
 A vendor signs in before anything about them is known, and the first valid save creates their application ([a vendor signs in before they have applied](../rules/a-vendor-signs-in-before-applying.md)).
+
+`hasVendorPage` states the server's gate, `vendor_page_market_by_slug`, for the organizer's screens.
+The rail offers the two addresses (`sharesVendorPage`) while the market has the pages, and once it is archived only for a market that ran, whose vendor page is then the record of where its vendors sat.
+The public map opens only once vendors have been told, so the organizer's map card asks `vendorsWereTold`, the server's `results_are_out`: results published, or the market has reached its market days, which covers a Google Form market that was live before it could publish.
+Before anyone signs in, the vendor page's read (`fetchVendorPage`) also says `ended`, archived after it ran; `rememberUntil`, the date "Remember me" would end, `null` once the market's last date has passed; and `mapOpen`, whether the public map's read would answer now.
+What a signed-in vendor is shown in each state of the market is decided in `vendorPage.ts`: the application's section by `applicationSection` (apply, edit, read-only answers, closed, or none at a Google Form market) and the door's by `checkInSection` ([the door](market-day-door.md)).
 
 ## H3. Vendors apply online
 
@@ -61,6 +70,8 @@ A save the server refuses says why above "Save application", and every answer ty
 Every answer typed and not yet saved is kept in the tab as it is typed, as the sign-in is, so nothing of it outlives the tab (T271).
 A reload, or a phone discarding the tab, opens the form again by itself on those answers, with "Your unsaved answers are back. They reach the market when you save." above the first question.
 A save the server takes, "Cancel", "Sign out" and another address signing in to the market on that tab drop them; answers kept for one address never open for another.
+The tab keeps one set of answers at a time, for one market and one address, so they never open at another market.
+"Sign out" drops them before it asks the server anything, so on a shared device they go even when signing out fails.
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
 Signed in again as the same address, the form opens on those answers and sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
@@ -71,6 +82,9 @@ A one-choice answer the form no longer offers counts as blank there, since its c
 A question of more than 12 options is a field they type in to find an answer, one choice or several as chips; words they typed and did not choose clear when they leave the field ([the design language](../../design-system.md)).
 The vendor page reads the form and the saved application together before it draws; when either does not load within 15 seconds, or the request fails, it says "This page could not be loaded" with "Try again", never that the market is not open and never an endless "Loading…" (E06/F01/S01).
 One bound, `APPLICANT_READ_TIMEOUT_MS` in [`applicantApi.ts`](../../../front-end/src/utils/applicantApi.ts), holds every read the page waits on: a phone on a bad connection is the normal case, but an unbounded read leaves the page loading for ever, and signed in the page waits on the application and the form at once, so bounding one alone was not enough.
+The application and the form are read together before the page draws so the form opens on what the vendor answered (bug 21): the form's own defaults fill only what they never answered, and never race their answers.
+A form read that says the market no longer has the page, one taken back to draft, reads "Page not found", as it would to a stranger.
+The read before sign-in says the same for a 404, a market that is not there and one with no vendor page alike, and takes any other failure for one that could not be loaded.
 Covered by:
 
 - `a-first-time-vendor-applies.spec.ts`
@@ -85,7 +99,7 @@ Covered by:
 Sign in as H3a steps 1 to 3 with an address that already has an application; the vendor page shows "Your answers" with "Edit".
 "Edit" opens the form in their place, "Edit your answers", filled with their saved answers (bug 21); they change what they need and "Save application", and the form closes on the answers as saved; "Cancel" closes it and changes nothing.
 A change typed and not saved is kept in the tab as in H3a, so a reload opens "Edit your answers" again on it, over the rest as saved.
-A reload or a direct link in the same tab keeps them signed in; a new tab asks them to sign in again (bug 36).
+A reload or a direct link in the same tab keeps them signed in; a new tab asks them to sign in again, unless the device is remembered (bug 36).
 The first applicant save of any kind freezes the essential questions' offering ([F1](form-tab.md#f1-the-essential-questions)).
 Covered by:
 
@@ -96,6 +110,7 @@ Covered by:
 
 **Status:** Works (re-walked live on 2026-10-03, before and after applications closed, bug 20; what a vendor reads changed since, read from the code as of E36/F05).
 Signed in, the vendor page shows the market, "Signed in as" their name and address, the outcome, "Submitted <date>", "Your answers" with "Edit" while applications are open, and "Sign out", which asks for an email address again.
+"Sign out" ends this device's remembered sign-in on the server, then the tab's; when that request fails the vendor stays signed in and reads "You could not be signed out. Check your connection and try again.", since a remembered sign-in left standing would sign them straight back in.
 A sign-in that has ended asks for one too, saying "Your session has expired. Please sign in again." (or, met by a save, that the answers will be saved, H3a), unless the device is remembered, when the page signs them straight back in and goes on; a read that never answers says "This page could not be loaded" with "Try again".
 Until the results are published ([I7](assignment-and-result.md#i7-publish-results)) every vendor reads "Submitted", whatever their verdict, and an automatic rejection says nothing either.
 After, exactly one of "You have a table", with each date's table and location listed, or "You did not get assigned"; never a verdict and never a reason ([an applicant never reads a verdict early](../rules/an-applicant-never-reads-a-verdict-early.md)).
@@ -114,6 +129,9 @@ A code lasts ten minutes and takes five tries ([a vendor signs in before they ha
 A wrong code reads "That code isn't right. Check you typed the newest code and try again.", and the field clears for another.
 After the fifth wrong try, or once the code has expired or been replaced, the step reads "That code no longer works. Send yourself a new code.", the field and "Sign in" go, and "Send a new code" is its one action.
 "Code already sent - retry in Ns", "Resend code in 60s" and "Send a new code in Ns" pace requests; neither refusal reveals whether an address applied.
+A refused code request or sign-in reaches the sign-in step in that request's own answer (`CodeAnswer`): the sentence, for a code tried where the code stands (`codeState`), and whether the server asked for the human check, which the step answers once with a new token.
+The step shows the store's `error` only until its first send, since another read may write it while a request is out.
+A sign-in reply with no token is a failure, "Sign-in did not complete. Please request a new code and try again.", since every successful sign-in carries one, applied or not (bug 6).
 Covered by:
 
 - `a-sign-in-code-takes-five-tries.spec.ts`
@@ -124,9 +142,28 @@ Covered by:
 **Status:** Works (walked live; the vendor page read from the code as of T202).
 Before its results are published or it reaches its market days, `/<slug>` and `/<slug>/vendor` of a market whose vendors apply on the organizer's own Google Form answer exactly as for a market that does not exist; both say the page does not exist, and the vendor page never takes an address ([a gated market answers as absent](../rules/a-gated-market-answers-as-absent.md)).
 From then its vendors sign in at the vendor page ([the Google Form path](the-google-form-path.md)).
+A signed-in address with no response on that form reads "There's no application from this address at <market>. Use the address you gave on the market's form, or ask the organizer." (`noVendorAtThisAddress`), since that market's vendors are the organizer's form responses.
 Covered by:
 
 - `intake-mode.spec.ts`
+
+## How the page keeps a sign-in
+
+The store holds a sign-in as one value (`session` in [`application.ts`](../../../front-end/src/stores/application.ts)), whole or not at all, so signing out leaves no address or token behind; `marketId`, `marketSlug`, `applicantEmail` and `token` are computed from it, and nothing writes them (T421).
+It is kept in the tab's `sessionStorage`, so it survives a reload, a new tab starts without it and closing the tab ends it; where that storage is unavailable it lasts only as long as the page, and the token itself expires after 30 minutes.
+"Remember me" changes none of that: it is an HttpOnly cookie of the server's that this code never reads, through which the page asks the server to sign the vendor in again and keeps the token it gets.
+
+The store's `epoch` moves when the tab's sign-in is cleared, and when another vendor's, or another market's, is held over one still standing.
+Each signed-in request notes it and writes nothing if it answers after it has moved, so nothing lands for the next vendor on a shared door device.
+
+`resume` answers true when it has signed a remembered device back in.
+The page asks it on load when the tab holds no sign-in for this market, before it draws the sign-in, and `withRenewal` asks it when a signed-in request is answered 401, as when the 30 minutes end while a vendor waits at the door.
+No remembered sign-in, an ended one and no answer are all false and say nothing.
+A renewal names the vendor it renews, and another vendor's remembered sign-in is refused and held nowhere, since the device remembers one vendor per market, not per tab.
+A renewal of the same vendor leaves `epoch` alone, so the request made again lands; where none is remembered, the first refusal stands as it came.
+A request whose sign-in ended in the tab before its 401 came asks for no renewal, and one whose sign-in ends while the renewal is out is not made again.
+
+`fetchApplication` answers theirs, none or failed, and reports no failed read as none but a 401, which signs the tab out, since a vendor told they had not applied would save an empty form over their answers; one answering after the sign-out writes nothing.
 
 ## The rules it obeys
 
