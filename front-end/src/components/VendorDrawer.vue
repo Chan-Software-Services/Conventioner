@@ -505,7 +505,10 @@ watch(
   background: var(--mm-white);
   box-shadow: var(--shadow-card);
   transform: translateX(100%);
-  transition: transform 0.25s ease-in-out;
+  visibility: hidden;
+  transition:
+    transform 0.25s ease-in-out,
+    visibility 0s linear 0.25s;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -513,6 +516,8 @@ watch(
 
 .detail-panel--open {
   transform: translateX(0);
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .detail-content {
