@@ -10,6 +10,7 @@ describes:
   - front-end/src/utils/resultStatistics.ts
   - front-end/src/utils/satisfactionPercent.ts
   - front-end/src/utils/useResultFilters.ts
+  - front-end/src/views/ResultView.vue
 sources:
   - brain-dump/2026-10-19#16
   - brain-dump/2026-10-19#18
@@ -47,7 +48,7 @@ sources:
 **Where they start:** the Assignment tab, which [Begin assignment](review.md#i5-begin-assignment) lands on.
 **Serves:** [Every approved vendor gets a table by the market's rules](../intents/every-approved-vendor-gets-a-table-by-the-markets-rules.md) and [Results go out once, and settle the allocation](../intents/results-go-out-once-and-settle-the-allocation.md).
 
-The Assignment tab holds four pages: Settings (the rules and the run, headed "Assignment settings", [`MarketAssignmentTab.vue`](../../../front-end/src/components/market/MarketAssignmentTab.vue)), Assignments (by table, under its summary, [`ResultSummary.vue`](../../../front-end/src/components/ResultSummary.vue)), Vendors (by vendor, [vendors](vendors.md)) and Payments (what the seats are owed and who has paid, [payments](payments.md)).
+The Assignment tab holds four pages: Settings (the rules and the run, headed "Assignment settings", [`MarketAssignmentTab.vue`](../../../front-end/src/components/market/MarketAssignmentTab.vue)), Assignments ([`ResultView.vue`](../../../front-end/src/views/ResultView.vue), by table, under its summary, [`ResultSummary.vue`](../../../front-end/src/components/ResultSummary.vue)), Vendors (by vendor, [vendors](vendors.md)) and Payments (what the seats are owed and who has paid, [payments](payments.md)).
 What the rail says before a run and after it, to whoever may take the step, to an Editor who may change the seats but not publish, and to a Viewer, is in [the lifecycle's table and the lines under it](lifecycle.md#what-the-rail-says) (E38/F15/S04).
 **Setting the rules and running them is one page; reading and changing what they produced is another.**
 The tab is called Assignment because that is the organizers' word for the whole job, and its pages are named for what they hold: Settings sets the assignment rules, and what the solver produces is the table allocation, read on Assignments as assignments ([Assignment](../concepts/assignment.md)).
@@ -57,6 +58,7 @@ Assignments fits a phone, since the vendor drawer's "Change assignment" at the d
 Allocating tables lands on Assignments.
 Allocating tables again asks nothing: every hand assignment is kept as a pin, the button says so before the click ([J9](placing-by-hand.md#j9-allocate-tables-again-keeping-hand-assignments)), and in Assignment nothing has yet been sent to anyone.
 Before the first run Assignments, Vendors and Payments say "Nothing assigned yet." with a link, "Set the rules and allocate tables", or, where the server refuses a run, why, in its words (`assignRefusalReason`); where a run can still happen the tables are drawn below it, so a seat can be given first.
+Where the server refuses a run and nothing is stored, no tables are drawn, since a grid of empty tables would read as an assignment that came out empty (E31/F03/S05); the two settled markets below are the exception, for whoever may assign.
 Once results are published and every seat has been freed, Assignments says instead "Nobody has a table. Results are published, so tables are not allocated again: assign each one below by hand." and draws the tables for whoever may assign (without the last clause, and no tables, for anyone else).
 A market left in Offers with nothing stored reads the same with "The table allocation for this market is settled, so tables are not allocated again" in place of the results' clause (`marketPage.ts#settledBy`, T316), since the server's refusal there points at Assignments itself.
 That the allocation is settled is the server's word, not the phase's: the page reads it off the served going-live blocker, `assignment_computed`, whose remedy there is "Assign tables" on Assignments rather than "Allocate tables" on Settings.
@@ -92,6 +94,7 @@ Covered by:
 
 **Status:** Works (re-walked live on 2026-10-03; bug 7).
 Leave "Max assignments per vendor" blank ("No ceiling") and run with no limit ([the ceiling on dates per vendor](../rules/max-assignments-ceiling.md)).
+A ceiling was once required, which kept "Allocate tables" disabled on every market that left it blank, one started from a Google Form whose proposal said "No limit" among them (bug 7).
 Covered by:
 
 - `assignment-options.spec.ts`
@@ -114,6 +117,7 @@ Covered by:
 **Status:** Works (walked live; the links read from the code as of bug 42's fix).
 The whole run is refused: "N approved applications cannot be assigned until their answers are complete:", naming each applicant, each name a link to their application ([an incomplete application refuses the run](../rules/an-incomplete-application-refuses-the-run.md)).
 Only the run is: an assignment already stored still shows on Assignments, its summary and grid, and each vendor's drawer, and before one exists the drawer reads nobody placed (T139).
+The page once left this refusal unhandled, so the button did nothing and the page said nothing.
 Covered by:
 
 - `a-refused-run-says-who-and-where.spec.ts`
@@ -137,18 +141,26 @@ The button is disabled with the reason; the server refuses too, in every phase b
 3. "Search" ("Name, business, email or table") keeps the tables whose label matches, or that seat a vendor matching by address, by either name, by their business name, or by a short answer (80 characters or fewer) to one of the form's text or email questions, such as a business name, a business email or a handle; a choice, a number or a date is shared by many and finds nobody.
    A whole address matches that vendor alone, and the search is kept in the address as typed (`?search=`).
    Filters by Date, Section, Tier and Table, shown as removable chips with "Clear all"; "N of M tables" and counts of assigned, partial and empty tables, each a filter of its own and each counting what the search and every filter but the status itself keep ([`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
+   Choosing a count filters to its tables and choosing it again lets go; a chosen count is ticked, its words bold, since its fill already says which status it is.
+   A count of zero is drawn in the empty count's neutral fill, whichever status it counts, and cannot be chosen unless it is the filter in force, which it lets go: a zero is nothing to act on, the partial count's amber at zero drew the eye to a problem that was not there (E14/F02/S03), and "0 assigned" in the green that says done would mislead the same way.
+   Its words stay `--mm-black`: a count is quietened by its fill, never by a lighter ink, since the muted ink falls short of AA on the beige ([the contrast contract](../../design-system.md#the-contrast-contract)).
+   Each count carries a 1px border, in its own fill where it needs none, so the three are one height.
+   "N of M tables" and the three counts are in tabular figures (E15/F01/S03), since Outfit's 0, 1 and 2 are of different widths.
    The table search and the placement dialog's vendor lists ask the same test of a vendor (`vendorFound`), so the same words find the same vendors on each.
    Assignments and Vendors read and write their filters in the address ([`useResultFilters.ts`](../../../front-end/src/utils/useResultFilters.ts)), so a filtered view is a link: a filter is set by replacing the query, never held in a ref beside it.
    "Clear all" drops the filters and nothing else the address holds, an open vendor say, and on Vendors, whose search is a field of its own, it keeps the search.
    There is no list of the free tables: the grid's empty filter shows them where they are.
 4. Tables by date then section; each seat shows its occupant's name, or "Vacant" (half a table) / "Unassigned" (a whole free table); a seat held by someone not approved is marked "Not approved".
    A seat is drawn on the side the server's read gives it, so a lone occupant of the right half is drawn on the right.
+   A table someone sits at is badged with its table size, and an empty table with none, since an empty one was once badged "FULL TABLE" (bug 43).
    Sections are ordered by tier, as the plan orders its tiers, then as the plan lists its sections, one the plan does not name following by name, and tables by number, "A 2" before "A 10"; the placement dialog's lists read the same order.
    A name opens the [vendor drawer](vendor-drawer.md).
    A section shows its first 20 tables and "Show all 31 in Gold Hall", which unfolds it in place, and one "Show all 59 tables" above the groups, drawn only while a section on the page passes 20, unfolds them all, so a day can be scanned and still be read whole or searched with the browser's find.
    A fold stays through a placement, a swap, a re-read and a filter, and lasts until the page is left, and a re-read leaves the tables up until the new ones come, so a placement keeps the page where it was, and until they come a seat's press opens nothing; a filter that leaves a section 20 tables or fewer shows every match and no button.
+   The tables up through a re-read are the ones read before it, so a dialog opened on one then would act on who held the seat as last read.
    Moved to another market, the page says "Loading tables…" at once and never shows the last market's tables.
    A re-read that fails keeps the tables as last read and says "Could not update. The tables are as they were last read." above them, with "Try again", until the next read is asked.
+   That line takes no margin of its own, so the page's gap alone sets it as near the tables as the summary above it, and its sentence wraps in even lines (`text-wrap: balance`) on a phone, rather than leave one word alone on the last.
 
 Covered by:
 

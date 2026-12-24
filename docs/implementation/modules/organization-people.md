@@ -104,6 +104,8 @@ Each re-read after a change to the people runs inside its write and asks the wri
 ## Manage organization reads it as it opens
 
 **Manage organization** ([`ManageOrgOverlay.vue`](../../../front-end/src/views/ManageOrgOverlay.vue)) reads the organization as it opens and again after each write that changes its people, through `GET /organizations`, the list that serves each admin and member with their id and address.
+It does not read `GET /organizations/<org_id>`, which answers the stored document, with neither those pairs nor the reader's own place.
+A removal and a change of place answer with a message and no document, so there is nothing to merge, and working out the new people in the dialog would be a second copy of the server's rules about who may hold which place: so the organization is read again.
 It is a keyed read ([`useServerRead`](../../../front-end/src/utils/useServerRead.ts)) of its own, so an answer for an opening that has gone lands nowhere and only the newest read asked does.
 It opened on the organizations list's copy and read the organization again only after a write of its own, so reopened before the list's read that closing asks had answered, it listed the admins and members as they were, for as long as it stayed open (T637).
 
@@ -114,10 +116,13 @@ It opened on the organizations list's copy and read the organization again only 
 - A list that no longer holds the organization shows nothing of it, with "You are no longer in this organization, or it has been deleted.".
 - Focus the first read takes away, with the organization or a control the person may no longer use, goes back into the dialog.
 - A rename and a change to the default table are shown as soon as they are saved, and a read asked before either is dropped and asked again, so it never puts the old value back.
+  Each is taken into the list's copy too, and while no read has landed one is asked.
 - The rename field takes each name that differs from the one shown, so a read that brings the same name leaves one being typed alone.
 
 The list mounts one Manage organization for every organization, so each opening starts afresh: both invite rows closed, their fields empty and nothing said under them, no confirmation asking, and the finds empty.
+On the dialog's `changed` the list reads itself again and leaves the copy it handed the dialog as it is: the dialog reads its own, and a new copy handed in would start it afresh as an opening does, closing an invite row mid-typing.
 Each row's Cancel and each opening clear that row through the same function (`clearAddAdmin`, `clearAddMember`), so an address left by Escape or the close button never comes back on the next opening, on any organization.
+Opening a row also takes its handle back to editing (`edit`), so a refusal that landed after the row was cancelled is not said in the row as it opens again.
 
 ## Make member and Make admin
 
@@ -125,6 +130,7 @@ Each row's Cancel and each opening clear that row through the same function (`cl
 Each carries `data-dialog-not-first`, so Manage organization never puts focus on one as its first control, the first admin's row included ([dialogs](../conventions/dialogs.md)).
 Each opens a confirmation in `AppDialog`, not destructive, whose words `organizationPlaceChange` in [`organizations.ts`](../../../front-end/src/utils/organizations.ts) gives: "Make <email> a member?", "They will read every market of <organization> instead of running it, unless a market gives them a role of its own.", confirmed by "Make member"; or "Make <email> an admin?", "They will run every market of <organization> as its Admin.", confirmed by "Make admin".
 Remove's words are `organizationRemoval`'s, in the same file: the person loses the organization's markets, which they reach through it, less any they hold a role on of their own, which removing them leaves, both counts from the organization read ([B3](../../business/flows/organizations.md#b3-remove-a-person)).
+Each confirmation says the words it took as it opened: the re-read after a confirm lands while the confirmation is still drawn, and Remove's words, worked out again then, would count the organization without the person.
 `AppDialog` draws its title, as every dialog's, through `EmailAddress`, so a long address breaks before its "@" or a dot, and inside a piece only when that piece alone is wider than the line ([dialogs](../conventions/dialogs.md)), and so does the Remove confirmation's.
 The flow is [B3a in organizations](../../business/flows/organizations.md#b3a-make-an-admin-a-member-or-a-member-an-admin).
 Confirmed, the organization is read again, the confirmation closes, and focus goes to the list the person now stands in, a `tabindex="-1"` group named by its heading, as after a Remove.

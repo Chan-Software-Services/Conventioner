@@ -23,6 +23,7 @@ The answer to the third puts the market on its path from its first screen ([inta
 - "On this market's own page": "Plan the market and write its application form here; vendors apply on its page." It lands on Market Setup.
 - "On my own Google Form": "You import its responses. Upload them now, and we'll set up the plan and the form from them." It lands on the upload step of the start from a Google Form ([G3](starting-from-a-google-form.md#g3-upload-and-the-year-question)).
 
+The question once opened on "Start from scratch", which set nothing, so a new organizer was left on the CSV path, the server's default for a market with no mode ([intake mode decides how vendors arrive](../rules/intake-mode-decides-how-vendors-arrive.md#why)), without having chosen it (E31/F03/S01).
 The answer stays changeable on Market Setup while the market is a draft ([E5](planning.md#e5-how-vendors-apply)).
 The dialog sends these three answers and the day, and nothing else: everything else about the market starts empty, or at what its organization sets, and is set on the market's own screens ([a new market](../../implementation/data/market-document.md#a-new-market)).
 
@@ -83,6 +84,7 @@ Covered by:
 
 **Status:** Works (walked live): "Another market already uses the web address /pier-draft-market. Choose a name that is different in more than accents or punctuation."
 The name becomes the public URL slug, so a name whose slug is taken is refused, look-alikes included ("Cafe Market" beside "Café Market"); see [the slug](../../implementation/data/market-document.md#the-slug).
+The dialog says the server's sentence as it is: it once rewrote any refusal mentioning "market already" into "A market with this name already exists", which is false of a look-alike, a different name on the same address (E21/F03/S03).
 Covered by:
 
 - `public-address.spec.ts`

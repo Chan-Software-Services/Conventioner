@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * Start a draft's plan and form from a Google Form's responses (E24/F03, from the
- * form-started-from-a-CSV ticket 05).
- *
- * Four steps at one address: Upload the CSV, answer the Year its dates are in, Review the proposal
- * in the ledger and correct it, Confirm. The file is read in the browser, sent for a proposal, and
- * never kept: a reload lands back on Upload. Nothing about the market changes until Confirm - Back,
- * Cancel and leaving write nothing - which is why the proposal and the organizer's corrections live
- * here, as a working copy, and not in the market store.
- */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppDialog from '@/components/AppDialog.vue';
@@ -48,10 +38,8 @@ const { market, refresh } = useOpenMarket(marketId);
 const step = ref<Step>('upload');
 const error = ref('');
 const fileName = ref('');
-/** The file's text, held only while the flow is open: confirm reads it once more, then it is gone. */
 const csvContent = ref('');
 const proposal = ref<Proposal | null>(null);
-/** The organizer's corrections: the proposal's working copy, and nothing else holds it. */
 const draft = reactive<ProposalDraft>({
   rows: {},
   settled: {},
@@ -60,9 +48,7 @@ const draft = reactive<ProposalDraft>({
 const year = ref(new Date().getFullYear());
 const yearOpen = ref(false);
 const yearDraft = ref('');
-/** True while a chosen file is read, so the zone takes no other. */
 const readingFile = ref(false);
-/** Whether a proposal may consult hosted TypeSafe, so Upload can say so before anything is sent. */
 const typesafe = ref(false);
 
 onMounted(async () => {
@@ -74,12 +60,8 @@ onMounted(async () => {
   }
 });
 
-/** Why this market cannot be started from a file: the proposal's own refusal, served on the market. */
 const refusal = computed(() => market.value?.csvStartRefusal ?? '');
 
-/** The file drafts the market and imports no one, so the Upload step says how vendors come in
- * after, by the stored intake (Market Setup saves the choice before it opens this page); absent is
- * `csv`, as the server reads it (T205/F20). */
 const wayOn = computed(() =>
   (market.value?.intakeMode ?? IntakeMode.Csv) === IntakeMode.Form
     ? ": vendors apply on the market's page once applications open."
@@ -101,8 +83,6 @@ const planCeiling = computed(
 const columnCount = computed(() => proposal.value?.columns.length ?? 0);
 
 async function acceptFile(file: File) {
-  // The import's own reader: a file that is not a CSV export, or is too large to send, stops here,
-  // on the upload step.
   readingFile.value = true;
   const read = await readCsvFile(file, START_FILE_TOO_LARGE).finally(
     () => (readingFile.value = false),
@@ -143,7 +123,6 @@ function confirmYear() {
   yearOpen.value = false;
 }
 
-/** The year typed, judged against the weekdays the form states - never a fact that is not so. */
 const typedYear = computed(() => Number(yearDraft.value.trim()) || year.value);
 const typedYearFits = computed(() =>
   proposal.value ? weekdaysFit(proposal.value.plan.dates, typedYear.value) : null,
@@ -164,12 +143,6 @@ function onSettle(kind: DisagreementKind, value: string, choice: string) {
   settle(draft, kind, value, choice);
 }
 
-/**
- * Write it all: the server reads the file once more with the organizer's choices, writes the plan
- * facts, the form, the ceiling and the mapping in one update, or nothing. Then the market is
- * re-read, as after every write, and the organizer lands on the form they now have, told once what
- * it was drafted from.
- */
 async function confirm() {
   step.value = 'confirming';
   error.value = '';
@@ -181,8 +154,6 @@ async function confirm() {
     });
     csvContent.value = '';
     await refresh();
-    // The Questions tab says once which file it was drafted from and that no one was imported:
-    // the name rides in this entry's history state, never the address (T205/F20).
     void router.push({
       path: marketPath(marketId.value, 'form'),
       state: draftedFromState(fileName.value),
@@ -199,8 +170,6 @@ function leave() {
 </script>
 
 <template>
-  <!-- One root, so the class the router hands this page lands on it (bug 12): two roots dropped it,
-       with a warning, and the frame sat flush to the window's edge. -->
   <MarketFrame :market="market">
     <div v-if="market" class="start-view" data-testid="start-from-csv">
       <header class="start-header">
@@ -343,7 +312,6 @@ function leave() {
 </template>
 
 <style scoped>
-/* On the frame's inset, in line with the rail, as the import stands. */
 .start-view {
   display: flex;
   flex-direction: column;
@@ -373,7 +341,6 @@ h2 {
 }
 
 .subtitle,
-/* The import's help size, so the two upload steps read as one (T205/F11). */
 .help {
   margin: 0;
   font-size: var(--text-xs);
@@ -405,9 +372,6 @@ h2 {
   font-weight: 600;
 }
 
-/* The narrow steps (the refusal, Upload, Reading) stand centred in the page, as the import's do,
-   so the two upload steps line up and the page does not jump sideways between steps (F11). The
-   ledger keeps the full width, as the import's mapping does. */
 .panel {
   display: flex;
   flex-direction: column;

@@ -51,8 +51,11 @@ The page fits a phone, so how the day stands is read at the market (T180): its s
    `statsHeadlines.ts` holds that date together with no-break spaces, so a narrow tile breaks before it and never inside it.
 3. Each figure is counted on the server by the page it links to, and a tile whose figure is absent is left out: the placements before an assignment is stored, from the one count of the stored assignment the Assignments page's strip reads ([placements](../../implementation/modules/placements.md#what-a-read-shows)); the money where the market sets no prices or the Payments page has nobody to count; who came in an archived market that never reached Market Days; the room in a plan of no date.
    With no tile to tell, there is no strip.
+   No phase has more than three.
 4. A zero whose link would list nothing, "0 applied", "0 open to review", "0 unassigned", "$0.00 still owed" or "0 not checked in", is told but not linked, as the Assignments page's counts cannot be chosen at zero; so is the day's check-in on a day nobody is assigned to.
-5. At a desk the tiles stand in one row, each an equal share of it; on a phone two to a row, an amount and a tile it would leave alone on its row each taking a row of their own ([the design language](../../design-system.md#layout)).
+   A tile that is linked draws its figure in the link ink, with no underline, and stands a step darker under the pointer, as a secondary button does.
+5. At a desk the tiles stand in one row, each an equal share of it and as tall as the tallest, since the whole tile is the link; on a phone two to a row, each figure a step smaller, an amount and a tile it would leave alone on its row each taking a row of their own ([the design language](../../design-system.md#layout)).
+   A tile that leads to a section of the page brings it in under what is pinned at the top, not behind it.
 
 Covered by:
 
@@ -135,7 +138,7 @@ Covered by:
    "Still owed" opens Payments on "Owes" (`?show=owes`); at "$0.00" it is told but not linked, as nobody owes.
 3. Under them one meter bar, "Collected", reads "$900.00 of $1,450.00 paid": paid drawn against what is owed, the track's end; only a payment beyond what is owed marks it with a black line inside the track and is drawn past it in the attention fill; a refund beyond what was paid leaves the bar empty, its words still saying it.
    The bar is hidden from a screen reader, which reads the words.
-4. On a card wide enough for a large amount in each, the three stand side by side, each its label over its amount; on a narrower one, a phone's, one to a line, the label at its start and the amount at its end.
+4. On a card wide enough for a large amount in each, the three stand side by side, each its label over its amount; on a narrower one, a phone's, one to a line, the label at its start and the amount at its end, never two on a line and one under them.
 
 [`moneyCard.ts`](../../../front-end/src/utils/moneyCard.ts) makes the card from the answer's `headlines.money`.
 Covered by:
@@ -172,6 +175,7 @@ Covered by:
 4. A switch, "All", "Approved" and "Assigned", narrows every card at once, with "N of M" beside it; the choice is kept in the address (`?among=approved`, `?among=assigned`), so a reload or a shared link opens on it.
    Approved is the All view's Approved, those added by hand among them; Assigned is everyone with an assignment, a table on any date, whatever their verdict, as the outcome they are told is read.
    A share is of the group chosen.
+   "N of M" stands beside the switch, not at the frame's far edge, since the cards under it may fill only the frame's left.
 5. A group nobody is in says so instead of charting noughts: "Nobody is approved yet.", "Nobody is assigned yet."
    A form with no question to chart says "The form asks no question with choices to count."
 
