@@ -13,6 +13,7 @@ describes:
   - back-end/tests/test_the_public_map_settings.py
   - front-end/e2e/the-public-map-card.spec.ts
   - front-end/src/__tests__/thePublicMapCard.test.ts
+  - front-end/src/assets/types/datatypes.ts#PublicMapSettings
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/utils/historyReaders/publicMap.ts
   - front-end/src/utils/useCopyAddress.ts
@@ -35,6 +36,8 @@ How an Admin opens it and a visitor uses it is [the market's map](../../business
 - It asks the table's "Publish the map" row (`publish-map`, an Admin's by default, [the market's actions](market-actions.md), [what each role may do](../../business/rules/what-each-role-may-do.md)) and loads through `_market_change`, so an archived market refuses it 403 whoever asks.
 - It writes the settings whole through [the market write](market-write.md), holding `publicMap` as read: a product-made market stores `publicMap: null`, under which no field can be created, and a change saved meanwhile in another tab, of another setting even, refuses it 409 rather than being written over.
 - It answers 200 `{"publicMap": {...}}` as stored, and records a history entry through the asking `_market_change` returned, action `publish-map`, kind `public_map`, its detail the fields that changed, each question by its key and its label (`name_question` and `name_question_label`, and so for the website and Instagram; the built-in business name by its label, "Business name"), as Discord's question is ([the market's history](../data/history.md)); a write that changes nothing writes and records nothing.
+
+The front end declares `PublicMapSettings` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The card
 

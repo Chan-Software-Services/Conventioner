@@ -25,6 +25,8 @@ describes:
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/tests/test_the_market_keeps_its_own_rows.py
   - back-end/tests/test_the_organizations_default.py
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/assets/types/datatypes.ts#PermissionTableRow
 sources:
   - E39
   - E39/F01/S01
@@ -463,6 +465,8 @@ A copy of the organization's default is one entry of kind `permission_table_copi
 [`back-end/tests/test_the_market_keeps_its_own_rows.py`](../../../back-end/tests/test_the_market_keeps_its_own_rows.py) pins the read, the write, each refusal, the record, and a changed row reaching the checks, the read and the markets list.
 
 `_row_to_change` loads the market and asks the fixed row `change-the-table` first, which only the market's owner reaches (an organization's admins hold Admin on its markets, never Owner), and the archived rule with it, since an archived market's table is its record too; then the row, one the table has and not fixed.
+
+The front end declares `PermissionTableRow` and `Market` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The organization's default
 

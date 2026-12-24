@@ -8,6 +8,7 @@ describes:
   - back-end/api/markets.py#take_move
   - back-end/app.py#transition_market
   - back-end/guards.py
+  - front-end/src/assets/types/datatypes.ts#PreconditionResult
   - front-end/src/components/BlockerPanel.vue
   - front-end/src/utils/blockerLink.ts
 sources:
@@ -41,6 +42,10 @@ A market is moved by [`take_move`](../../../back-end/api/markets.py) (judge, the
 | `moves_from(phase)`                                | every move open from a phase: one edge of the table each                                                                                                                                                                                                                    |
 | `evaluate_transition(market, to, db, leaving_out)` | every guard on the move's edge, less any the caller satisfies itself; failures only                                                                                                                                                                                         |
 | `transition_verdicts(market, db)`                  | every move open from the market's phase, with its blockers; served on the market read as `transitionBlockers`                                                                                                                                                               |
+
+A blocker that offers no link serves `resolutionLink`, `resolutionLabel` and `resolutionAction` as null rather than leaving them out, since `PreconditionResult.payload` serves the whole dataclass.
+
+The front end declares `PreconditionResult` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Sharp edges
 

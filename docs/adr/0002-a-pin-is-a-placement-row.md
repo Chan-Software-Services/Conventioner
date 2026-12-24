@@ -3,6 +3,7 @@ layer: implementation
 kind: adr
 describes:
   - back-end/datatypes.py#VendorAssignmentResult
+  - front-end/src/assets/types/datatypes.ts#VendorAssignmentResult
 sources:
   - wayfinding/readable-journey/08
   - E11
@@ -33,6 +34,8 @@ Pinning before any run is writing that row early; a run reads the stored flagged
 Two records could disagree, and the failure of disagreement is a vendor pinned to one table and placed at another, which is the exact bug pins exist to prevent.
 
 Pinning before any solver run needs no extra machinery for that reason: it writes a row early, and the solver places everyone else around it.
+
+The front end declares `VendorAssignmentResult` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
 
 ## Consequences
 

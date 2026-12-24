@@ -27,6 +27,10 @@ describes:
   - back-end/tests/test_migrate_application_status.py
   - back-end/tests/test_one_writer_of_the_review_state.py
   - back-end/tests/test_the_review_state_table.py
+  - front-end/src/assets/types/datatypes.ts#AnswerUpdate
+  - front-end/src/assets/types/datatypes.ts#Application
+  - front-end/src/assets/types/datatypes.ts#ApplicationOrigin
+  - front-end/src/assets/types/datatypes.ts#ApplicationReview
   - front-end/src/utils/verdicts.ts#statusLabel
   - front-end/src/utils/verdicts.ts#verdictLine
 sources:
@@ -121,6 +125,8 @@ A re-import still compares the file with `form_data` (`csv_import._unchanged`): 
 
 `answerUpdates` serves each update with `theyWrote`, the vendor's answer now, and `changedSince`, whether that differs from `over`: a re-import or their own edit changed it after the update, which the drawer says.
 [`back-end/api/vendor_info.py`](../../../back-end/api/vendor_info.py) makes the update (`PUT /markets/:id/applications/:app_id/answers`): it validates each answer as the form does (`validated_answer` in `application_write.py`, and `validated_essential_update` in `essential_fields.py` for an essential question), refuses a key the form does not ask, takes an update away when its answer is set back to what the vendor wrote, and keeps an update restated as it stands, with who made it; restated over an answer the vendor changed since, the update is kept over what they wrote now, by whoever saved it, and recorded as kept.
+
+The front end declares `AnswerUpdate`, `ApplicationOrigin`, `ApplicationReview` and `Application` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The review state
 
@@ -223,6 +229,8 @@ The claim on the next card is held on the status the queue read as well as on th
 ### The served review state
 
 **Every application an organizer reads is served its review state, `review`, beside `origin`**, so no screen works it out again from the stored status: the list, the next card, a verdict's answer, an undo's, a follow-up hand-on's and an update of a vendor's answers (`_application_response_organizer` in [`api/applicants.py`](../../../back-end/api/applicants.py)).
+That payload also serves `answerUpdates`, `verdictBy`, `verdictAt`, `verdictReason`, `followUpOwner`, `heldBy`, `reviewer`, `addedBy`, `addedAt` and `origin`, and the applicant's own read (`_application_response`) serves none of them, as it serves no `review`.
+The organizer's applications list alone adds `tableShareNotice` to each.
 Adding a vendor answers its own dump, which the vendors page never reads as an application.
 The stored `status` stays served beside it, for the labels; `review.state` is what every rule reads.
 A verdict's line (`verdictLine` and `verdictGiverLine` in [`verdicts.ts`](../../../front-end/src/utils/verdicts.ts)) takes its word from that stored status and its giver from `verdictBy`, but only `review.undecided` says whether there is a verdict.

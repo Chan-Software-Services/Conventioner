@@ -5,6 +5,7 @@ describes:
   - back-end/datatypes.py#MarketPhase
   - back-end/guards.py#VALID_TRANSITIONS
   - back-end/migrations/migrate_to_one_stage.py
+  - front-end/src/assets/types/datatypes.ts#MarketPhase
 sources:
   - E38/F04
   - E38/F04/S01
@@ -41,6 +42,8 @@ It is named by the intake path, never stored twice: "Review" on a Google Form ma
 - **Every move is one edge again.**
   With no phase left to step through, `PASSED_THROUGH`, the two-step routes and `phasesPassedThrough` went, and the form amendment's walk down to draft and back went with them: a Google Form market reaches the import with no application only in draft, where its form is writable.
 - [`migrations/migrate_to_one_stage.py`](../../back-end/migrations/migrate_to_one_stage.py) moves every market in the three phases into the stage, keeps an own-form market whose applications had closed (in `applications_closed` or `review`) not taking applications, returns a Google Form market that had imported nothing to draft, since the stage is entered by a first import, and renames their phase history.
+
+The front end declares `MarketPhase` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
 
 ## Consequences
 

@@ -1,37 +1,3 @@
-/*
- * The primitive layer (E16/F04).
- *
- * Tokens alone cannot fix what is actually wrong. A `--radius-control` does not stop a file writing
- * `height: 45px`, and that is where the damage is concentrated: five control heights on the login
- * screen, ten on Market Setup, four disabled treatments, two designs for the same `Manage` button,
- * a 25px `Remove` beside 34px peers, and sixty distinct button-ish class names.
- *
- * So `.btn` and `.field` own height, padding, radius, type and the disabled state, `.chip` its
- * padding, radius and type, and a component that needs one of them reaches for it rather than
- * deciding again. This file also holds the shared focus rules, a border for a button and a halo
- * for any other keyboard stop but a field, which a component's own rule may redraw, and the rule
- * that a field shows neither (E38/F01/S01).
- *
- * NOTHING MIGRATES IN THIS FILE'S OWN FEATURE. `E16/F05`-`F08` move one surface at a time, each
- * reviewed and shipped on its own, because a single diff across 71 files is unreviewable and
- * migrating opportunistically leaves the two languages coexisting with no end date - which is the
- * condition this epic exists to end.
- *
- * `src/__tests__/primitives.test.ts` is the reference the slices check against: it renders every
- * variant and asserts the contract below, and fails when the contract drifts. The component
- * library (`/dev/components`, a development build's only, T200) draws every variant for the eye,
- * but holds no contract.
- */
-
-/* ============================================================================================
-   .btn
-   ============================================================================================ */
-
-/*
- * One height for a standard control and one for a compact one. 36px is already the most common
- * height in the product (16 uses); 34, 38 and 40 are the same button drawn by four people. Both are
- * tokens (`base.css`), 44px on a phone, where a thumb taps them.
- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -59,10 +25,6 @@
   font-size: var(--text-xs);
 }
 
-/*
- * Three intents and no more. Weight reinforces the hierarchy the fill already sets, so the two
- * that ask for a decision are 600 and the one that steps out of the way is 400.
- */
 .btn--primary {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
@@ -76,10 +38,6 @@
   border-color: var(--mm-border);
 }
 
-/*
- * Destructive is not a peer of an additive action. `Delete market` used to be the exact visual
- * weight of the button now reading `Invite someone`, on a dialog where one is irreversible.
- */
 .btn--destructive {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-red);
@@ -87,12 +45,6 @@
   font-weight: 600;
 }
 
-/*
- * A row's destructive action is the destructive intent at secondary weight, not a fourth intent:
- * red ink on the secondary button, so a list of people is not a column of filled red buttons
- * (E38/F15/S01). It asks before it acts; the confirmation's own button is the filled one. Still
- * `btn--destructive`, so a dialog never opens on it.
- */
 .btn--secondary.btn--destructive {
   --focus-border: var(--mm-green);
   background: white;
@@ -101,13 +53,6 @@
   font-weight: 400;
 }
 
-/*
- * Hover and pressed darken the fill a step and then another (T229), and the ink stays as it is, so
- * the words only gain on their ground; they were `opacity` 0.9 and 0.8, which faded the words with
- * the fill, white on green to 3.21:1 pressed. Pressed, a step past hover, is what shows the tap on a
- * touch screen, since the browser's own tap highlight is off (`base.css`). The pressed toggle's own
- * pair is under its rule below.
- */
 .btn--primary:hover:not(:disabled) {
   background: var(--mm-green-hover);
 }
@@ -140,13 +85,6 @@
   background: var(--mm-white-pressed);
 }
 
-/*
- * A toggle that is on (E25/F01/S01): any `.btn` with `aria-pressed="true"`. A state rather than a
- * fourth intent, because the toggle's intent does not change when it is pressed - the markets
- * list's phase filter is a row of secondary buttons, several of them on at once. Tinted with coloured
- * ink, as the positive chip is, rather than filled: a row of solid green pills would compete with
- * the list it filters. The ink is 5.34:1 on that tint (`contrast.test.ts`).
- */
 .btn[aria-pressed='true'] {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-chip-positive);
@@ -155,7 +93,6 @@
   font-weight: 600;
 }
 
-/* Its tint deepens a step and another, as a fill does; the ink keeps 4.79:1 pressed. */
 .btn[aria-pressed='true']:hover:not(:disabled) {
   background: var(--mm-chip-positive-hover);
 }
@@ -164,11 +101,6 @@
   background: var(--mm-chip-positive-pressed);
 }
 
-/*
- * ONE disabled state. The product had four, and one of them - white on `--mm-border` - rendered at
- * 1.74:1. This does not rely on text contrast at all: the control keeps its own foreground and
- * loses its affordance, so it reads as unavailable rather than as unreadable.
- */
 .btn:disabled {
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
@@ -177,14 +109,6 @@
   cursor: not-allowed;
 }
 
-/* ============================================================================================
-   .field
-   ============================================================================================ */
-
-/*
- * Left-aligned, always. 18 of 27 controls on Market Setup were centred, which is why a column of
- * dates was hard to scan and why two adjacent fields in one dialog looked unrelated.
- */
 .field {
   display: block;
   width: 100%;
@@ -206,37 +130,14 @@
   color: var(--mm-text-muted);
 }
 
-/*
- * A field in a toolbar (T466): a select, a text field or a search as tall as the `.btn--compact`
- * beside it, 28px at a desk and 44px on a phone. Its text stays the field's `--text-sm`.
- */
 .field--compact {
   height: var(--control-height-compact);
 }
 
-/*
- * A select is as wide as the place it is put, and no wider. It used to carry `min-width:
- * min-content`, meant to stop a column squeezing a select below its longest option - but only
- * Firefox resolves that to the widest option (Chromium ignores it), so it did nothing where the
- * product is tested and, in Firefox, pushed every select whose options are sentences out of its
- * column: the priority rules' question select ran under the answers and past the card's edge.
- * `0` also overrides a flex item's automatic minimum, which in Firefox is that same widest option.
- * A column that must fit a select's options says so in its own track.
- *
- * It draws the app's own chevron, and nothing else does: the browser's arrow sat about 5px from the
- * right edge with the text about 17px from the left (F06 of the 2026-11-02 walk). The file's
- * viewBox is cropped to the drawn stroke, so `right var(--space-3)` puts the chevron's tip 13px
- * from the outer edge, the same as the text's 12px of padding and 1px of border. It is a file in
- * `public/`, never a `data:` URI: the Content-Security-Policy says `img-src 'self' blob:`. A file
- * cannot read a `var()`, so its colours are the tokens' values, held by `primitives.test.ts`.
- *
- * A select's own class may size or place it, and never draws it: no `padding`, `background` or
- * `appearance`, since a scoped rule out-ranks this one.
- */
 .field--select {
   min-width: 0;
   appearance: none;
-  padding-right: calc(var(--space-3) + var(--space-3) + var(--space-3)); /* inset, chevron, gap */
+  padding-right: calc(var(--space-3) + var(--space-3) + var(--space-3));
   background-image: url('/icons/select-chevron.svg');
   background-repeat: no-repeat;
   background-position: right var(--space-3) center;
@@ -252,7 +153,6 @@
   resize: vertical;
 }
 
-/* `background-color`, since the shorthand out-ranks `.field--select` and would reset its chevron. */
 .field:disabled {
   background-color: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
@@ -261,10 +161,9 @@
 
 .field--select:disabled {
   background-image: url('/icons/select-chevron-disabled.svg');
-  opacity: 1; /* Chromium's own sheet fades a disabled appearance-none select to 0.7 */
+  opacity: 1;
 }
 
-/* The file's dark stroke would vanish on a dark forced canvas, so the browser's own arrow stays. */
 @media (forced-colors: active) {
   .field--select,
   .field--select:disabled {
@@ -274,10 +173,6 @@
   }
 }
 
-/*
- * A label is a label. Market Setup's column headings wore the same border, radius and shadow as
- * the editable pills beneath them - a promise with nothing behind it.
- */
 .field-label {
   display: block;
   margin-bottom: var(--space-1);
@@ -286,19 +181,6 @@
   text-align: left;
 }
 
-/* ============================================================================================
-   .chip
-   ============================================================================================ */
-
-/*
- * One shape, one size, a small set of tones. Six treatments existed for one idea, across
- * pill/rect, solid/tint and uppercase/sentence - and "Applications Open" and "Open" were the same
- * state seen from two screens, in two blues and two shapes.
- *
- * Tint with coloured text rather than a solid fill: a list of six solid pills competes with the
- * content it labels, and at this density the label should sit beside the row rather than shout
- * over it. Sentence case, because `FULL TABLE` was the only uppercase one in the product.
- */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -313,9 +195,6 @@
   white-space: nowrap;
 }
 
-/* Each tone is an opaque ground - its tint already laid over white, so it reads the same on beige
-   as on white - with its own ink. Each pair is asserted in `contrast.test.ts`, and the rendered
-   pairing is measured by the screen sweeps' contrast check, `e2e/helpers/screenSweeps.ts`. */
 .chip--neutral {
   background: var(--mm-beige);
   color: var(--mm-black);
@@ -323,7 +202,7 @@
 
 .chip--positive {
   background: var(--mm-chip-positive);
-  color: var(--mm-text-green); /* 5.34 on that ground */
+  color: var(--mm-text-green);
 }
 
 .chip--attention {
@@ -341,27 +220,11 @@
   color: var(--mm-text-red-on-tint);
 }
 
-/* A size step, not a tone: for a chip beside small type, in a table's row or a list's. The type is
-   already the scale's floor, so the step comes off the padding, and a small chip takes the control's
-   corners, as the radius scale says. */
 .chip--small {
   padding: 0 var(--space-1);
   border-radius: var(--radius-control);
 }
 
-/* ============================================================================================
-   .data-table
-   ============================================================================================ */
-
-/*
- * One look for a table whose columns are the screen's own. A primitive rather than a component, for
- * that reason: a screen writes its own `<table>`, wide or not, inside its own scroller.
- *
- * A table too wide for its place scrolls inside a `ScrollBox` with `axis="x"`, a `label` naming the
- * region and this class on its root, and never moves the page. The root wears the border and the
- * radius, and clips the table and the shades to them, so the corners stay round at any scroll; the
- * `ScrollBox` is a Tab stop while the table scrolls, so the keyboard can scroll it.
- */
 .data-table-scroll {
   overflow: hidden;
   border: 1px solid var(--mm-border);
@@ -387,7 +250,6 @@
   white-space: nowrap;
 }
 
-/* A row's own heading names it, and reads as the row's first cell. */
 .data-table tbody th {
   font-weight: 400;
 }
@@ -396,45 +258,16 @@
   border-top: 1px solid var(--mm-border);
 }
 
-/* Every cell on one line, for a table read across, as a file's preview is: the scroller takes the
-   width. Without it a cell wraps, and the table fits its place until its longest words do not. */
 .data-table--one-line :is(th, td) {
   white-space: nowrap;
 }
 
-/* Paper does not scroll, so a table wraps to the page rather than running off it. A word stays whole
-   and sizes its column, as does each piece of an address drawn by `EmailAddress`, which says so in
-   its own print rule and breaks only before its "@" or a dot. */
 @media print {
   .data-table :is(th, td) {
     white-space: normal;
   }
 }
 
-/* ============================================================================================
-   .add-row
-   ============================================================================================ */
-
-/*
- * The control that adds a row to a plan card (E17/F01/S01).
- *
- * It had no owner anywhere. `.add-container` appeared in four plan cards and was styled in NONE of
- * them, so where the plus looked centred it was centred by accident of a parent that happened to be
- * a centred flex column - nothing stated that intent, so nothing protected it. Beside it,
- * `.icon-add-round { width: 40px; height: 40px; cursor: pointer }` was declared identically in five
- * separate files, which is the definition of a primitive nobody extracted. The fifth card's markup
- * named `add-round`, which matched no rule at all: its icon fell back to the SVG's intrinsic 24px
- * while the others rendered 40px, and its label dropped onto a second line 29px off the icon's
- * centre, because an unstyled block wrapper lays an inline icon and a block heading in a column.
- *
- * It is a BUTTON, not an icon with a click handler. That is the same defect `.row-remove-button`
- * already fixed one comment away in `ElementMarketDates` - "a <div> with cursor:auto, tabIndex -1,
- * no role and no accessible name" - and an add control that keyboard users cannot reach is the same
- * bug wearing the other sign.
- *
- * The icon is sized in `em` rather than pixels, so it tracks the control's own type and adds no
- * literal to a layer whose whole point is that it has none.
- */
 .add-row {
   display: inline-flex;
   align-items: center;
@@ -460,26 +293,9 @@
   width: 2em;
   height: 2em;
   flex: 0 0 auto;
-  /* The glyph is drawn on a 24px viewBox with a 1px stroke, so scaling it DOWN thins the stroke
-     as well as the mark. 2em keeps the plus reading as an action rather than as a hairline. */
   stroke-width: 1.25;
 }
 
-/* ============================================================================================
-   .drag-handle
-   ============================================================================================ */
-
-/*
- * The control you grab to reorder a row (E17/F01/S02).
- *
- * Its icon used to hardcode its own colour, which OVERRODE the `color` its wrapper set - so the
- * handle could not be themed and had no hover state. With the icon on `currentColor`, this owns
- * both, and owns the hit area: the form builder's was `padding: 10px 4px` around an 8px glyph,
- * a 16px-wide target for a DRAG control.
- *
- * Height is not set here. Two of the three consumers stretch the handle to their row, which is
- * theirs to decide; what must not vary is how it reads and how big a target it is.
- */
 .drag-handle {
   display: inline-flex;
   align-items: center;
@@ -507,18 +323,6 @@
   flex: 0 0 auto;
 }
 
-/* ============================================================================================
-   .link-alone
-   ============================================================================================ */
-
-/*
- * A link on a line of its own is a target (WCAG 2.5.8, T79): "Forgot password?" under sign-in,
- * "Back to sign in" under a form. A line box `--target-min` tall (44px on a phone), with no
- * padding, so it still sits on its text, in the link ink, underlined only under the pointer.
- *
- * The four sign-in pages each carried a copy of this rule as their own `.link` (T82 note 5). A link
- * inside a sentence is not one of these: it sits on the sentence's line and keeps its height.
- */
 .link-alone {
   display: inline-flex;
   align-items: center;
@@ -532,38 +336,12 @@
   text-decoration: underline;
 }
 
-/* ============================================================================================
-   Focus
-   ============================================================================================ */
-
-/*
- * A field shows no focus at all: no outline, ring, glow, or border or fill change, by click or by
- * Tab; a text field shows its caret, and that is its whole focus indicator (E38/F01).
- *
- * This is Daniel's decision on the 2026-10-29 walk, made knowing a keyboard user loses the ring
- * too: a browser treats a focused text field as `:focus-visible` whether it was clicked or tabbed
- * into, so no rule can keep the ring for the keyboard alone. Do not put a ring back in an
- * accessibility pass. Every `input`, `textarea` and `select`, checkboxes and radios included, so
- * the browser's own outline does not appear where the product's ring went.
- */
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
 }
 
-/*
- * A button shows a green border on `:focus-visible`, by Daniel's word on 2026-11-04: every `button`,
- * `.btn` and `[role='button']`, a menu's items and a tab among them, and the primitives drawn as a
- * button. It replaced the soft halo (E38/F01/S01) for them.
- *
- * It is an outline drawn inside the edge rather than a `border`, which a text button has none of, and
- * which would move the page wherever a button's own is thinner. So focus moves nothing, the outline
- * lies over the button's own border and leaves a resting shadow alone, no box clips it, and it stays
- * in forced colours, which drop a shadow. A button the green would not show on, by its fill or its
- * own green border, sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it. A
- * text button, with no padding to hold the border off its words, sets `--focus-border-offset`.
- */
 .btn:focus-visible,
 .add-row:focus-visible,
 .drag-handle:focus-visible,
@@ -574,13 +352,6 @@ button:focus-visible,
   outline-offset: var(--focus-border-offset);
 }
 
-/*
- * Every other control shows the soft halo on `:focus-visible` (E38/F01/S01): a link, a disclosure's
- * `summary` and any other keyboard stop, so the browser's own ring is drawn nowhere. It replaced a
- * 2px `--mm-black` ring at 2px of offset, which Daniel found thick and bulky. A control on a dark
- * ground takes `--focus-halo-on-dark` in its own rule, and a component rule that gives a control a
- * resting `box-shadow` outranks this one, so it says its own focus too.
- */
 a:not(.btn):focus-visible,
 summary:focus-visible,
 [tabindex='0']:not(.btn, button, [role='button']):focus-visible {
@@ -588,9 +359,6 @@ summary:focus-visible,
   box-shadow: var(--focus-halo);
 }
 
-/* Any other keyboard stop: a scroller the browser makes one because nothing inside it takes focus,
-   as a table too wide for a phone's dialog does. Fields, buttons and what only a script focuses are
-   not its concern, and `:where` keeps this below every rule above. */
 :where(
   :focus-visible:not(input, textarea, select, [tabindex='-1'], .btn, button, [role='button'])
 ) {
@@ -598,43 +366,18 @@ summary:focus-visible,
   box-shadow: var(--focus-halo);
 }
 
-/* A text link or a text button has no corners of its own, so what it wears would be a hard rectangle
-   around the words. `:where` keeps this below any control that sets a radius, so it keeps its shape. */
 :where(a, button, summary, [role='button'], [tabindex='0']):focus-visible {
   border-radius: var(--radius-control);
 }
 
-/* Room around a control when focus scrolls it into view, so the edge of the scroller it sits in
-   does not cut a halo off: a `ScrollBox` brings its last control only just into view. */
 :where(a, button, summary, [role='button'], [tabindex]) {
   scroll-margin: var(--space-2);
 }
 
-/* What a script focuses and Tab never reaches (`tabindex="-1"`) is not a control: AppDialog's
-   window, which takes focus when no control in it is ready. It draws nothing, not even the
-   browser's own ring. A control among them, such as a menu item, still shows its focus. */
 :where([tabindex='-1']):focus {
   outline: none;
 }
 
-/* ============================================================================================
-   .card-grid
-   ============================================================================================ */
-
-/*
- * A screen of cards (E23/F01/S01, decided in the-plan-uses-its-space ticket 01).
- *
- * - A two-track grid.
- * - A card is half width unless it declares itself wide (`.card-grid__wide`).
- * - A card ends at its own content: two cards in a row do not stretch to match, and the next row
- *   starts under the taller. Blank space inside a card reads as something missing.
- * - Below `--card-grid-one-track` of room it is one track, in the cards' own order.
- *
- * The screen of cards declared nothing before this, which is why every plan card had a row to itself
- * and Tier setup stretched one short name across 1,330px. The one-track break is written into the
- * track size rather than a media query, so it follows the room the grid has, not the window: each
- * track is at least half of `--card-grid-one-track`, so two only fit where that much room exists.
- */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(
@@ -658,15 +401,6 @@ summary:focus-visible,
   grid-column: 1 / -1;
 }
 
-/* ============================================================================================
-   .note
-   ============================================================================================ */
-
-/*
- * A fact the page states about itself, quietly (E22): the rules are settled, the assignment is out
- * of date, there is no assignment yet. Not an error and not a control - a faint green ground and
- * body type - so it reads the same wherever the product says such a thing.
- */
 .note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -675,18 +409,11 @@ summary:focus-visible,
   color: var(--mm-black);
 }
 
-/* Underlined, since colour alone does not set a link apart from the sentence around it (WCAG
-   1.4.1, axe's link-in-text-block). */
 .note a {
   color: var(--mm-text-link);
   text-decoration: underline;
 }
 
-/*
- * A choice between a few ways of doing something, each a card with its label and a line of help
- * (E24/F04): how vendors apply, and how a new market starts. One idiom, decided here, rather than
- * each place re-deciding the border, the chosen edge and the frozen ground.
- */
 .choice-card {
   display: flex;
   flex-direction: row;
@@ -709,12 +436,6 @@ summary:focus-visible,
   background: var(--mm-beige);
 }
 
-/*
- * A frozen choice still says which it is (E28/F04/S03). Frozen, every card went beige and the
- * radio greyed with it - and a disabled radio takes no accent colour - so the chosen one was told
- * apart only by a hairline of green. It keeps the white ground, is ringed in green inside its
- * border and set in bold; the others stay beige and quiet.
- */
 .choice-card.disabled.chosen {
   background: white;
   outline: 1px solid var(--mm-green);
@@ -745,8 +466,6 @@ summary:focus-visible,
   color: var(--mm-black);
 }
 
-/* The beige-safe muted ink, because a frozen card's ground IS beige: `--mm-text-muted` is 4.63 on
-   white and 4.23 on beige, and this help text sits on both. */
 .choice-card-help {
   font-size: var(--text-xs);
   color: var(--mm-text-muted-on-beige);

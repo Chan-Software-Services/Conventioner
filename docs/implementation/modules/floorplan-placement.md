@@ -19,6 +19,8 @@ describes:
   - back-end/services/gridfs_service.py
   - back-end/services/placement_service.py
   - back-end/utils/pdf_converter.py
+  - front-end/src/assets/types/datatypes.ts#FloorplanObject
+  - front-end/src/assets/types/datatypes.ts#TableTypeObject
   - front-end/src/components/daymap/DayMap.vue
   - front-end/src/components/daymap/dayMap.ts
   - front-end/src/components/daymap/freeParts.ts
@@ -160,6 +162,8 @@ It holds no editing state: its only state is which table or half has the focus a
 - Each table is a component of its own ([`LayoutMapTable.vue`](../../../front-end/src/components/layout/LayoutMapTable.vue)) whose props are plain values, so a table whose values did not change is not drawn again when another does, and a pan, a change of `view` at the same zoom, changes the `viewBox` and no table.
 
 The geometry is pure, in [`layoutGeometry.ts`](../../../front-end/src/components/layout/layoutGeometry.ts) (a turned table's corners and box, a shared table's halves, a turned zone's corners and box, `zoneCorners` and `zoneBounds`, the palette's order, a name's place, the arrow keys' focus, a number's size, a read map's view zoomed, and [the editor's](#the-editor)), and what the drawing says, in [`layoutDrawing.ts`](../../../front-end/src/components/layout/layoutDrawing.ts) (`layoutSections`, a location's sections with their colours and tables, which the map and the panel's list both read; a table's code and name; a seat's tone's paint, from its section's `SectionPaint` of tint, hue and out shade; a place in metres to one decimal; a width of words in the app's type).
+
+The front end declares `TableTypeObject` and `FloorplanObject` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ### The day map
 

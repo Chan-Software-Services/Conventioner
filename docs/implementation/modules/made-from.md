@@ -3,6 +3,7 @@ layer: implementation
 kind: module
 describes:
   - back-end/assignment/made_from.py
+  - front-end/src/assets/types/datatypes.ts#AssignmentInputGroup
 sources:
   - wayfinding/the-assignment-tab/03
   - E22/F03
@@ -32,6 +33,8 @@ Since T207 a run also records the review it stands on, so Back to review makes t
 - `applications_now(market, without=None)`: the `applications` group as `changed_since_run` compares it, the incomplete applications among it; `without` names a custom answer to read the applications without, for the [business name migration](../../OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field), which carries a stored run's record over to the applications once their answer under that key is moved, only where it matched them as read.
 - `assignment_rules(plan)`: the rules in one comparable shape, which the plan write also reads to tell a change to the rules from a restatement: to settled rules, which it refuses ([the assignment rules close with the assignment](../../business/rules/the-assignment-rules-close-with-the-assignment.md)), and to any rules, which asks the Assignment row ([the market's actions](market-actions.md)).
   A market with no plan yet holds the rules a new plan starts with, no priority and `AssignmentOptionObject`'s defaults, so a first plan that keeps them changes no rule; no run is made without a plan, so no stored fingerprint read the old shape.
+
+The front end declares `AssignmentInputGroup` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Sharp edges
 
