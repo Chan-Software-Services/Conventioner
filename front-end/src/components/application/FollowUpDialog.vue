@@ -77,9 +77,9 @@ function readAgain() {
 }
 
 watch(
-  () => props.unread ?? null,
-  (unread) => {
-    if (props.open && !unread) needed.value = props.note ?? '';
+  () => props.note ?? '',
+  (note, noteTheBoxWasFilledWith) => {
+    if (needed.value === noteTheBoxWasFilledWith) needed.value = note;
   },
 );
 </script>

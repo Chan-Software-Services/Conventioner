@@ -66,13 +66,13 @@ const marketRefusing = (...refused: MarketAction[]) =>
 const NOTE_WRITER = marketRefusing();
 const NO_NOTE_WRITER = marketRefusing(MarketAction.WriteVendorNotes);
 
-const servedNotes = () =>
+const servedNoting = (note: string) => () =>
   Promise.resolve({
     data: {
       notes: {
         [VENDOR]: {
           request: '',
-          note: KEPT,
+          note,
           noteEditedBy: 'alex@market.test',
           noteEditedAt: '2026-09-16T10:00:00+00:00',
           fromSheet: null,
@@ -82,6 +82,7 @@ const servedNotes = () =>
       },
     },
   });
+const servedNotes = servedNoting(KEPT);
 const noNotes = () => Promise.resolve({ data: { notes: {} } });
 const SERVER_FAULT = { isAxiosError: true, response: { status: 500, data: {} } };
 const failedRead = () => Promise.reject(SERVER_FAULT);
@@ -189,9 +190,9 @@ async function tryAgain(retry: string) {
   await flushPromises();
 }
 
-async function pressKey(key: string) {
+async function pressKey(key: string, { heldDown = false } = {}) {
   const target = document.activeElement ?? document.body;
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, repeat: heldDown }));
   await flushPromises();
 }
 
@@ -328,6 +329,45 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
   });
 });
 
+describe('"Needs a follow-up" on One by one, while a note just saved is read again', () => {
+  async function saveANoteAndHoldItsReRead() {
+    await oneByOne(NOTE_WRITER);
+    await byId('app-monitor-notes-note-input').setValue(TYPED);
+    const read = holdTheRead();
+    await byId('app-monitor-notes-note-save').trigger('click');
+    await flushPromises();
+    return read;
+  }
+
+  it('moves an untouched box on to the saved note, and marks without writing the older one back', async () => {
+    const read = await saveANoteAndHoldItsReRead();
+    await askForAFollowUp('app-monitor-follow-up-button');
+    expect(noteBoxValue()).toBe(KEPT);
+
+    read.land(await servedNoting(TYPED)());
+    await flushPromises();
+
+    expect(noteBoxValue()).toBe(TYPED);
+
+    await markIt();
+
+    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED }]]);
+    expect(followUpWrites()).toHaveLength(1);
+  });
+
+  it('leaves the words a reviewer typed in the box as they are', async () => {
+    const inTheDialog = 'Wants a corner table';
+    const read = await saveANoteAndHoldItsReRead();
+    await askForAFollowUp('app-monitor-follow-up-button');
+    await noteBox().setValue(inTheDialog);
+
+    read.land(await servedNoting(TYPED)());
+    await flushPromises();
+
+    expect(noteBoxValue()).toBe(inTheDialog);
+  });
+});
+
 describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
   it('offer no box to write in while the notes could not be read', async () => {
     notesRead = failedRead;
@@ -381,6 +421,21 @@ describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
     await tryAgain(`${notesBlock}-note-retry`);
     const waitedOn = document.activeElement;
     await pressKey('Shift');
+    read.land(await servedNotes());
+    await flushPromises();
+
+    expect(byId(`${notesBlock}-note-input`).exists()).toBe(true);
+    expect(document.activeElement).toBe(waitedOn);
+  });
+
+  it('leave a reviewer still holding a key down after "Try again" where they are when the read lands', async () => {
+    notesRead = failedRead;
+    await show(NOTE_WRITER);
+
+    const read = holdTheRead();
+    await tryAgain(`${notesBlock}-note-retry`);
+    const waitedOn = document.activeElement;
+    await pressKey('Enter', { heldDown: true });
     read.land(await servedNotes());
     await flushPromises();
 

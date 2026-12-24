@@ -10,17 +10,13 @@ export function useRetryFocus(
 
   function stopWaiting() {
     waiting = false;
-    window.removeEventListener('keydown', onKeydown, true);
-  }
-
-  function onKeydown(event: KeyboardEvent) {
-    if (!event.repeat) stopWaiting();
+    window.removeEventListener('keydown', stopWaiting, true);
   }
 
   function wait() {
     waiting = true;
     place()?.focus({ preventScroll: true });
-    window.addEventListener('keydown', onKeydown, true);
+    window.addEventListener('keydown', stopWaiting, true);
   }
 
   watch(
