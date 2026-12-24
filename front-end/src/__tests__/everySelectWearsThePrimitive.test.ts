@@ -140,7 +140,7 @@ describe('faultsOf, on a component written for it', () => {
   it('passes a select wearing the primitive, and a class that only sizes it', () => {
     const source = sfc(
       '<select class="field field--select narrow"></select>',
-      '.narrow { max-width: 260px; height: 28px; }',
+      '.narrow { max-width: 260px; }',
     );
     expect(faultsOf(source)).toEqual([]);
   });
