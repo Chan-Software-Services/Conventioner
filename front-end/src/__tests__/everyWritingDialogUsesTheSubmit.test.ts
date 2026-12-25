@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve as resolvePath } from 'node:path';
+import { vueFiles } from './helpers/componentSources';
 
 /**
  * Every dialog that writes holds through its write by its submission, and a dialog added later
@@ -121,14 +122,6 @@ const WRITES_NOTHING: Readonly<Record<string, string>> = {
   'components/PhaseRail.vue':
     'its confirmations close before the move is sent, and the rail holds the move',
 };
-
-function vueFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return vueFiles(full);
-    return full.endsWith('.vue') ? [full] : [];
-  });
-}
 
 function source(file: string): string {
   return readFileSync(join(SRC, file), 'utf-8');

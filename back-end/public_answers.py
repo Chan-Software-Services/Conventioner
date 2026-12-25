@@ -14,6 +14,7 @@ _DOMAIN_AFTER_AT = re.compile(
 _INSTAGRAM_PAGES = frozenset(
     {"p", "reel", "reels", "explore", "stories", "accounts", "direct", "tv", "about", "legal"})
 _WHITESPACE = re.compile(r"\s+")
+_NAME_SPACE = re.compile(r"[\s\u115f\u1160\u2800\u3164\uffa0]+")
 _BARE_DOMAIN = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(/\S*)?$")
 _HOST = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
 _HANDLE = re.compile(rf"^(?=[._]*[A-Za-z0-9])[A-Za-z0-9._]{{1,{HANDLE_LIMIT}}}$")
@@ -36,6 +37,10 @@ def _drawn(char: str) -> bool:
     return char == "\u200d" or unicodedata.category(char) not in ("Cc", "Cf")
 
 
+def _shows_nothing(char: str) -> bool:
+    return char in " \u200d" or unicodedata.category(char).startswith("M")
+
+
 def _text(raw: Any) -> Optional[str]:
     if not isinstance(raw, str):
         return None
@@ -47,11 +52,12 @@ def public_name(raw: Any) -> Optional[str]:
     text = _text(raw)
     if text is None:
         return None
-    text = "".join(char for char in _WHITESPACE.sub(" ", text) if _drawn(char))
-    text = _WHITESPACE.sub(" ", text).strip()
+    text = "".join(char for char in _NAME_SPACE.sub(" ", text) if _drawn(char))
+    text = _NAME_SPACE.sub(" ", text).strip()
     if not text or _has_email(text):
         return None
-    return text[:NAME_LIMIT].strip() or None
+    text = text[:NAME_LIMIT].strip()
+    return None if all(_shows_nothing(char) for char in text) else text
 
 
 def public_website(raw: Any) -> Optional[str]:

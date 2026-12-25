@@ -1,18 +1,4 @@
 <script setup lang="ts">
-/**
- * Every change on a market, newest first: Manage market's History section (E40/F01/S03), one
- * vendor's in their drawer's History tab (E40/F01/S04), and the Assignment kind of change alone in
- * the Assignment history dialog (T224).
- *
- * A page at a time - the newest entries, then older ones as the end of the list comes into view -
- * so a market with thousands of changes opens as quickly as one with ten. The list stands in a box
- * of its own, or in the flow of a scrolling body around it with `box="parent"`, the drawer's or the
- * dialog's, and the filters stay above it (`PagedList`). Narrowed by who, by kind (a group of the
- * table's rows), by vendor, by when the change was made and, in that dialog, by the market day it is
- * about; the filters live as long as the dialog holds this section, which is while it is open. Given a `vendor`,
- * it is that vendor's history alone, with no filters: the same entries in the same words, narrowed
- * by the server.
- */
 import { computed, ref, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { FormField, IntakeMode, RejectionQuestion } from '@/assets/types/datatypes';
@@ -39,28 +25,13 @@ import {
 
 const props = defineProps<{
   marketId: string;
-  /** The market's own table's labels by row id, Reading rows included, for a change to a row. */
   rowLabels?: Readonly<Record<string, string>>;
-  /** How the market's vendors arrive, so a phase reads as its other screens name it. */
   path: IntakeMode;
-  /** The market's choice questions (`rejectionQuestions`), so a price group's conditions read in
-   *  the card's words (E43/F01/S02). */
   questions?: readonly RejectionQuestion[];
-  /** The market's form, whose questions name a vendor's answers in an entry's before and after. */
   fields?: readonly FormField[];
-  /** Counts the changes the dialog holding it has made: each reads the first page again, under
-   * the filters as they are, so the change shows without reopening the dialog. */
   changesMade?: number;
-  /** Only this vendor's entries, for their drawer: the filters are not drawn, and the vendor is
-   * named by name alone, as text rather than a link to the drawer that already shows them. */
   vendor?: string | null;
-  /** Where the list scrolls: in a box of its own, the default, or in the flow of the scroller around
-   * it, as the drawer's and the Assignment history dialog's bodies are. */
   box?: 'own' | 'parent';
-  /** Only the Assignment kind of change, for the Assignment history dialog: "Kind of change" is not
-   * drawn or counted as a filter, "Market day" stands first among the filters, and the market day
-   * leads each entry. One prop, since its parts mean nothing apart. `days` are the market's days, in
-   * the plan's order, and `day` the one it opens on, on every market day when `days` does not hold it. */
   assignment?: { days: readonly string[]; day?: string };
 }>();
 
@@ -77,7 +48,6 @@ const actors = ref<string[]>([]);
 const groups = ref<MarketHistoryGroup[]>([]);
 
 const actor = ref('');
-/** "Who": Anyone, the empty value, then everyone who changed something, found by address. */
 const whoGroups = computed<PickerGroup[]>(() => [
   { options: [{ value: '', label: 'Anyone' }, ...actors.value.map((a) => personOption(a))] },
 ]);
@@ -87,7 +57,6 @@ const marketDay = ref(
     ? props.assignment.day
     : '',
 );
-/** "Market day": each of the plan's days, after the empty row, "Every market day". */
 const dayGroups = computed<PickerGroup[]>(() => [
   { options: (props.assignment?.days ?? []).map((d) => ({ value: d, label: getShortDate(d) })) },
 ]);
@@ -95,16 +64,11 @@ const vendorText = ref('');
 const from = ref('');
 const to = ref('');
 
-/**
- * Each row of the table by its label: for a change to a row, and for a change this screen has no
- * words for yet. The market's own table names the Reading rows too, which the groups leave out.
- */
 const labels = computed(() => ({
   ...Object.fromEntries(groups.value.flatMap((g) => g.actions.map((a) => [a.id, a.label]))),
   ...props.rowLabels,
 }));
 
-/** What the entries' words are given, one input a line. */
 const context = computed<HistoryContext>(() => ({
   names: vendorNames.value,
   labels: labels.value,
@@ -115,10 +79,6 @@ const context = computed<HistoryContext>(() => ({
   dayLeads: !!props.assignment,
 }));
 
-/**
- * Every vendor the section knows: those who gave a name, and every address an entry it has loaded
- * names, so a vendor with no name is found by part of their address too.
- */
 const seenVendors = ref<Set<string>>(new Set());
 const knownVendors = computed(() => [
   ...new Set([...Object.keys(vendorNames.value), ...seenVendors.value]),
@@ -130,14 +90,12 @@ function see(page: MarketHistoryEntry[]) {
   seenVendors.value = seen;
 }
 
-/** "Vendor": everyone the section knows, each by name beside address, found by either. */
 const vendorGroups = computed<PickerGroup[]>(() => [
   { options: knownVendors.value.map((email) => vendorOption(email, vendorNames.value)) },
 ]);
 const findsVendor = (option: PickerOption, words: string): boolean =>
   vendorMatches(words, option.value, vendorNames.value);
 
-/** The market's vendors who answer to what was typed in the vendor filter: name or address. */
 const vendorCandidates = computed(() => {
   const typed = vendorText.value.trim();
   if (!typed) return [];
@@ -147,11 +105,6 @@ const vendorCandidates = computed(() => {
   return known.filter((email) => vendorMatches(typed, email, vendorNames.value));
 });
 
-/**
- * The vendor the Vendor filter narrows the history to: the one it names, or an address typed whole
- * that no loaded entry names yet; none while it names several or nobody. A vendor's own history
- * asks for its vendor by `own` instead (`filters`).
- */
 const narrowedTo = computed(() => {
   const typed = vendorText.value.trim();
   if (vendorCandidates.value.length === 1) return vendorCandidates.value[0];
@@ -159,7 +112,6 @@ const narrowedTo = computed(() => {
   return '';
 });
 
-/** Typed text that names no vendor at all: the filter matches nothing, and nothing is asked. */
 const vendorMatchesNobody = computed(
   () => !!vendorText.value.trim() && !narrowedTo.value && !vendorCandidates.value.length,
 );
@@ -172,12 +124,6 @@ const vendorHint = computed(() =>
 
 const vendorHintId = useId();
 
-/**
- * What the read is narrowed by. A vendor's own history asks for `own`, so the server answers each
- * entry naming them as their part alone (a selection's verdicts, a deal or a Discord check without
- * its other vendors); the Vendor filter asks for `vendor`, whose entries come whole, since the
- * market's sentences name every vendor of them.
- */
 const filters = computed(() => ({
   actor: actor.value,
   group: props.assignment ? ASSIGNMENT_GROUP : group.value,
@@ -222,10 +168,6 @@ const {
   load: readFirst,
 } = useHistoryPages<MarketHistoryPage>({
   read,
-  // What the market's vendors and people are holds whatever the filters on screen narrowed the page
-  // by (a vendor's own history, asked by `own`, names only the vendors its entries hold), so a page
-  // asked for before a filter changed still tells the filter who it may name: a vendor typed while
-  // the first page was on its way is found once it lands.
   firstPage(page) {
     see(page.entries ?? []);
     vendorNames.value = page.vendorNames ?? {};
@@ -238,7 +180,6 @@ const {
   },
 });
 
-/** The first page, under the filters as they are, unless they can match nobody at all. */
 function load() {
   if (vendorMatchesNobody.value) clear();
   else void readFirst();
@@ -261,11 +202,6 @@ function vendorLink(email: string) {
   return { path: marketPath(props.marketId, 'vendors'), query: { vendor: email.toLowerCase() } };
 }
 
-/**
- * In a vendor's drawer on the Vendors page, another vendor an entry names opens in the same drawer
- * (E38/F13/S01): following the link would push a step of its own, so one Back would no longer close
- * the drawer. On any other page the link leads to Vendors, a page of its own.
- */
 const route = useRoute();
 const router = useRouter();
 const drawer = useVendorDrawer();
@@ -395,7 +331,6 @@ const emptyText = computed(() => {
       {{ emptyText }}
     </p>
 
-    <!-- Only with entries to stand in it, so a new first page starts the box at its top. -->
     <PagedList
       v-if="!loading && entries.length"
       :box="box"
@@ -425,8 +360,6 @@ const emptyText = computed(() => {
   gap: var(--space-3);
 }
 
-/* Two columns: who and kind, or the market day and who, the vendor across both, then the range's two
-   ends side by side. */
 .history-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -443,17 +376,14 @@ const emptyText = computed(() => {
   grid-column: 1 / -1;
 }
 
-/* As wide as both columns, the gap between them included, so a phone reads an address on one line. */
 .history-who :deep(.search-picker-list) {
   width: calc(200% + var(--space-3));
 }
 
-/* "Who" in the second column: its list runs left over the first, its right edge on the field's. */
 .history-filters--market-day .history-who :deep(.search-picker-list) {
   left: auto;
 }
 
-/* "Every market day" does not fit half a phone's dialog, so there the day and who each take a row. */
 @media (width <= 640px) {
   .history-filter--market-day,
   .history-filters--market-day .history-who {

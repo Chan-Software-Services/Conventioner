@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * A permission table's rows under their groups (E39/F01/S04): each row's label, where its role
- * came from, and a "Who may" select for someone who may change it, else a chip naming who may.
- *
- * Manage market's Permissions dialog shows a market's table with it, and Manage organization's
- * default permissions the table its new markets copy (E39/F02/S01). A choice is not sent from
- * here: its parent asks about it first, and puts the select back if it is cancelled.
- */
 import { computed } from 'vue';
 import { MarketRole, type PermissionTableRow } from '@/assets/types/datatypes';
 import { openInsteadOfStepping } from '@/utils/openInsteadOfStepping';
@@ -19,22 +11,17 @@ import {
 
 const props = defineProps<{
   table: PermissionTableRow[];
-  /** Whether the person may change the table: a select on each row that is not fixed. */
   editable: boolean;
-  /** Where a row's role came from, in the section's own words. */
   sourceOf: (row: PermissionTableRow) => string;
-  /** Prefixes every test id and element id: `manage-market-permission`, `manage-org-permission`. */
   testid: string;
 }>();
 
 const emit = defineEmits<{
-  /** A role chosen on a row, with the select that chose it. */
   ask: [row: PermissionTableRow, role: MarketRole, select: HTMLSelectElement];
 }>();
 
 const groups = computed(() => groupedRows(props.table));
 
-/** A choice of the role the row already asks is nothing to ask about. */
 function chose(row: PermissionTableRow, select: HTMLSelectElement) {
   const role = select.value as MarketRole;
   if (role !== row.role) emit('ask', row, role, select);
@@ -62,7 +49,6 @@ function chose(row: PermissionTableRow, select: HTMLSelectElement) {
             {{ selfPromotionNote(row.id) }}
           </span>
         </div>
-        <!-- Named by the row's own words, which a voice user reads off the screen. -->
         <select
           v-if="editable && !row.fixed"
           :id="`${testid}-select-${row.id}`"
@@ -94,8 +80,6 @@ function chose(row: PermissionTableRow, select: HTMLSelectElement) {
   color: var(--mm-black);
 }
 
-/* A title belongs to the rows beneath it. The first starts where its box does, unless a line stands
-   above it. */
 .group:first-child .subheading {
   margin-top: 0;
 }
@@ -110,7 +94,6 @@ function chose(row: PermissionTableRow, select: HTMLSelectElement) {
   padding: 0;
 }
 
-/* A compact table rather than a card per row, which would make the dialog unwieldy. */
 .row {
   display: flex;
   flex-wrap: wrap;

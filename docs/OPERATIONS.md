@@ -146,7 +146,8 @@ With neither `MONGODB_URI` nor `MONGODB_HOST` set, or with them naming the prima
   Each has its review setup decided, with nothing leading the review card and no automatic rejection.
 - It prints each market's phase and path, which is under `https://conventioner.io`; a path, since the script cannot know which site the database it was given serves.
   Running it again makes no second market and leaves one past draft as it is.
-  A market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, has its plan, questions and review setup written again, over what its owner changed there.
+  On a market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, a run writes the plan, the questions, the review highlights and the automatic rejections each only where the draft has none yet, so what its owner changed there stays and a failed run is finished by the next.
+  An owner's own choice stands even where the seeder would have made another, and when one keeps the online market from opening the run says so ("could not open") and stops.
   The plan and questions are written from the revision the run read, so a save made while it runs is not overwritten: the write is refused instead.
   It refuses, naming it, a test organization owned by another account or a market address held outside it.
 - `front-end/e2e/seed-test-markets.spec.ts` runs it twice from an empty start in the back-end container, visits both markets as a stranger, and applies to the online one as a vendor.
@@ -528,6 +529,7 @@ Never delete such a document by hand: its records would stay behind, with nothin
 - [`reset_database.py`](../back-end/reset_database.py) empties the collections and GridFS buckets it lists (`APP_COLLECTIONS`, `GRIDFS_BUCKETS`). It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident: a hosted database is emptied, if ever, by hand in Atlas, not by a script typed in a hurry.
   It leaves `schema_migrations`, whose markers are [a boot requirement](#when-the-back-end-refuses-to-boot), and reports a collection it does not list rather than deleting it, since a collection nobody remembered is the one worth looking at.
   Its list is hand-kept, so a new collection goes on it: sessions, remembered sign-ins and invitations are on it since each names an account, a market or an organization a reset removes ([`test_reset_database.py`](../back-end/tests/test_reset_database.py)).
+  A test fails when a collection a back-end module holds is not on it ([`real_mongo/test_the_reset_on_the_server.py`](../back-end/tests/real_mongo/test_the_reset_on_the_server.py)); one reached only inside a function, as `source_data` is, it does not see, and the reset's report still names it.
 - `migrations/cleanup_unverified_users.py` deletes every unverified account (use `--dry-run` first, or `--email` for one).
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 

@@ -1,16 +1,4 @@
 <script setup lang="ts">
-/**
- * One "page not found", shown wherever an address leads nowhere.
- *
- * It offers one way onward, deliberately: sign-in, or Markets to an organizer already signed in.
- * This product has no public landing page, and the page is reached two ways: a visitor who mistyped
- * a market link, and a stranger guessing slugs at a market that takes its vendors by CSV import. The
- * second is why the wording stays generic - a gated market and a market that does not exist must
- * read identically, or the 404 becomes an oracle confirming which slugs are real. So the offer
- * depends on the person alone, never on the address.
- *
- * Before this there was no way onward at all.
- */
 import { inject, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -32,7 +20,6 @@ const user = inject<Ref<string | null>>('user', ref(null));
 </template>
 
 <style scoped>
-/* The app bar's own inset, so the words stand on its logo at every width. */
 .not-found {
   padding: var(--space-12) var(--space-4);
   color: var(--mm-black);

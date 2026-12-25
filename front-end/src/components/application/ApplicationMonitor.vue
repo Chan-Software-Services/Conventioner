@@ -309,7 +309,7 @@ const decidesCurrent = computed(
  * above, so the notes here are the organizer's side alone.
  */
 const notesMarketId = computed(() => props.market?.id ?? '');
-const { load: loadNotes, entryFor } = useVendorNotes(notesMarketId);
+const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(notesMarketId);
 
 /** Giving verdicts, as the All view gives them too (`useVerdictActions`). */
 const verdicts = useVerdictActions(
@@ -1176,9 +1176,11 @@ function submittedOn(app: Application): string {
           :email="current.applicantEmail"
           :entry="entryFor(current.applicantEmail)"
           :canWrite="writesNotes"
+          :unread="notesUnread"
           :showRequest="false"
           testid="app-monitor-notes"
           @changed="loadNotes"
+          @retry="loadNotes"
         />
 
         <!-- Change what leads the card, from where the knowing happens (E19/F03/S02). -->
@@ -1294,10 +1296,12 @@ function submittedOn(app: Application): string {
         :people="people"
         :me="me"
         :note="current ? (entryFor(current.applicantEmail)?.note ?? '') : ''"
+        :unread="notesUnread"
         :writesNotes="writesNotes"
         :submission="followUp"
         @close="followUpOpen = false"
         @confirm="markFollowUp"
+        @readNotes="loadNotes"
       />
     </template>
 

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from assignment.vendor_input import SolverVendor
 from datatypes import (
     LocationObject,
@@ -356,6 +358,120 @@ class TestAPinForSomeoneNotApproved:
         )
 
         assert result == []
+
+
+class TestAHandPlacementPastTheDatesTheyAskedFor:
+    def test_every_hand_placement_of_a_vendor_holding_more_is_marked(self):
+        result = overridden_placements(
+            [vendor(max_dates=1)],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1"),
+                pinned("nadia@ember.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (DATES[0], (PlacementOverride.MAX_DATES,)),
+            (DATES[1], (PlacementOverride.MAX_DATES,)),
+        ]
+
+    def test_a_date_the_run_gave_them_counts_and_is_not_marked(self):
+        result = overridden_placements(
+            [vendor(max_dates=1)],
+            [
+                placement("nadia@ember.test", DATES[0], "Section Gold 1"),
+                pinned("nadia@ember.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (DATES[1], (PlacementOverride.MAX_DATES,)),
+        ]
+
+    def test_their_dates_are_counted_however_the_address_was_written(self):
+        result = overridden_placements(
+            [vendor(max_dates=1)],
+            [
+                placement(" Nadia@Ember.Test ", DATES[0], "Section Gold 1"),
+                pinned("nadia@ember.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (DATES[1], (PlacementOverride.MAX_DATES,)),
+        ]
+
+    def test_as_many_dates_as_they_asked_for_is_not_marked(self):
+        result = overridden_placements(
+            [vendor(max_dates=2)],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1"),
+                pinned("nadia@ember.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert result == []
+
+    def test_a_vendor_who_set_no_limit_is_not_marked(self):
+        result = overridden_placements(
+            [replace(vendor(), max_dates=None)],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1"),
+                pinned("nadia@ember.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert result == []
+
+    def test_another_vendors_dates_are_not_counted_as_theirs(self):
+        result = overridden_placements(
+            [vendor(max_dates=1), vendor(email="someone@else.test", max_dates=1)],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1"),
+                pinned("someone@else.test", DATES[1], "Section Gold 1"),
+            ],
+        )
+
+        assert result == []
+
+    def test_it_is_named_after_the_tier_they_did_not_accept(self):
+        result = overridden_placements(
+            [vendor(tiers=("Silver",), max_dates=1)],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1", tier="Gold"),
+                pinned("nadia@ember.test", DATES[1], "Section Silver 1", tier="Silver"),
+            ],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (DATES[0], (PlacementOverride.TIER, PlacementOverride.MAX_DATES)),
+            (DATES[1], (PlacementOverride.MAX_DATES,)),
+        ]
+
+    def test_for_someone_not_approved_it_is_named_last_and_not_approved_first(self):
+        result = overridden_placements(
+            [],
+            [
+                pinned("nadia@ember.test", DATES[0], "Section Gold 1", tier="Gold"),
+                pinned("nadia@ember.test", DATES[1], "Section Silver 1", tier="Silver"),
+            ],
+            not_approved=[vendor(tiers=("Silver",), max_dates=1)],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (
+                DATES[0],
+                (
+                    PlacementOverride.NOT_APPROVED,
+                    PlacementOverride.TIER,
+                    PlacementOverride.MAX_DATES,
+                ),
+            ),
+            (DATES[1], (PlacementOverride.NOT_APPROVED, PlacementOverride.MAX_DATES)),
+        ]
+
+    def test_the_mark_is_served_as_max_dates(self):
+        assert PlacementOverride.MAX_DATES.value == "max_dates"
 
 
 class TestAPinThePlanNoLongerHolds:

@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * Export vendors (E42/F01/S01): the vendors a page shows, as a CSV for a Google Sheet and YAMM,
- * from the Vendors page or the Applications tab's All view (S03). A payment reminder is one
- * export: "Owes" and the amount still owed (S04).
- *
- * This is what the dialog asks of the server: it opens on the page's filters (`seed`), asks for the
- * preview as they and the columns change, and downloads the file, which the server builds from the
- * same filters as the preview. `ExportVendorsForm` draws it.
- */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import ExportVendorsForm from '@/components/ExportVendorsForm.vue';
 import { getApiErrorMessage } from '@/utils/api';
@@ -24,11 +15,9 @@ import {
 const props = defineProps<{ open: boolean; marketId: string; seed: ExportFilters }>();
 const emit = defineEmits<{ close: [] }>();
 
-/** A change asks again once typing pauses, not at every key. */
 const PREVIEW_DELAY_MS = 250;
 
 const filters = ref<ExportFilters>(copyOf(props.seed));
-/** The ticked columns, in the file's order. */
 const order = ref<ExportColumn[]>([]);
 let started = false;
 const preview = ref<ExportPreview | null>(null);
@@ -53,9 +42,6 @@ const columns = computed(() => chosenColumns(order.value));
 async function ask(): Promise<void> {
   const mine = ++asked;
   try {
-    // The first ask names no columns, and the server answers with its defaults ticked. So does an
-    // ask with none chosen, for the count alone: the server refuses a file of no column, and the
-    // cart already says to choose one. Its rows are of columns nobody chose, so they are not kept.
     const countAlone = started && !columns.value.length;
     const answer = await fetchExportPreview(
       props.marketId,

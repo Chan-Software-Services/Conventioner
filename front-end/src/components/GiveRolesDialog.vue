@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * "Give roles" confirmed (E46/F01/S04): the market's role, by its name, to the vendors holding a
- * seat, which the server gives to each one it finds in the connected server. A run only gives, so
- * the confirmation says so: nobody loses a role by it.
- *
- * Its write belongs to its opening (T411): the shell holds it while the run asks Discord.
- */
 import { computed } from 'vue';
 
 import AppDialog from '@/components/AppDialog.vue';
@@ -17,11 +10,9 @@ const props = defineProps<{
   marketId: string;
   roleName: string;
   serverName: string;
-  /** How many vendors hold a seat on any date, or null when where they sit could not be read. */
   assigned: number | null;
 }>();
 
-/** `giving` as the run starts, so the page offers no check meanwhile; then `given` or `refused`. */
 const emit = defineEmits<{ close: []; giving: []; given: []; refused: [] }>();
 
 const submission = useDialogSubmit({

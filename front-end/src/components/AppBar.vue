@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * The app bar: the way between the organizer's places, always in sight and always the same (T209).
- * The market bar under it is the market's own navigation; this one is the organizer's.
- *
- * The bar reads the route and the signed-in organizer itself, so the shell only places it. One
- * rule says who sees what: a known signed-in organizer gets all of it, on every route but a
- * vendor's page, and nobody else gets more than the logo, with no per-role list. A vendor's page
- * (`vendorFacing`) is the vendors', so it shows the logo alone to everyone, the organizer who opens
- * it too (T260), unless it answered "Page not found". On the market page, once it found its
- * market, that row also carries the way to the vendor's side, `/<market>/vendor` (T469), read
- * "Your vendor page" by a tab signed in for that market. At 640px and below, the market frame's
- * break, the menu button stands for the links and the account menu, in CSS, so the two layouts
- * never disagree with the frame's.
- *
- * Sign out everywhere, the account menu's and the sheet's last entry, asks first in its dialog
- * (`SignOutEverywhereDialog`), teleported to the body so it stands over the page as any dialog does.
- *
- * The button opens a sheet under the bar. A list of places and not a form in a window, so it is not
- * an `AppDialog`, but it keeps a modal's contract: the page behind is inert, focus moves in, and
- * Escape, the scrim and the button close it and give focus back.
- */
 import { computed, inject, nextTick, onUnmounted, ref, useId, watch, type Ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import RowMenu from '@/components/RowMenu.vue';
@@ -60,10 +39,8 @@ const user = inject<Ref<string | null>>('user', ref(null));
 
 const here = computed(() => currentPlace(route));
 const places = computed(() => (siteAdmin.value ? [...PLACES, APPROVALS] : PLACES));
-/** The organizer the bar is for: none on a vendor's page, which stands apart from the app. */
 const organizer = computed(() => (standsApart(route) ? null : user.value));
 
-/** The market page's way to the vendor's side, once the page found its market (T469). */
 const vendorLink = computed(() => {
   const link = vendorLinkFor(route);
   if (link === null) return null;
@@ -85,10 +62,6 @@ function chooseFromAccount(id: string) {
 
 const everywhereOpen = ref(false);
 
-/**
- * Open Sign out everywhere. From the sheet, focus goes to the menu button first, which is still in
- * the page once the sheet has gone, so the dialog gives focus back there when it closes.
- */
 function askToSignOutEverywhere() {
   if (sheetOpen.value) {
     menuButton.value?.focus();
@@ -112,24 +85,20 @@ function toggleSheet() {
     closeSheet();
     return;
   }
-  // A tap does not focus a button in every browser, and focus comes back to what held it on opening.
   menuButton.value?.focus();
   sheetOpen.value = true;
   void nextTick(() => sheet.value?.querySelector('a')?.focus());
 }
 
-// The button is one of its parts, since it is how the sheet closes.
 useInertBehind(sheetOpen, () => [scrim.value, sheet.value, menuButton.value]);
 useEscapeToClose(sheetOpen, closeSheet);
 useFocusGoesBack(() => sheetOpen.value);
 watch(() => route.fullPath, closeSheet);
-// A session ended in another tab takes the button with it, and the row naming the account changes.
 watch(organizer, () => {
   closeSheet();
   everywhereOpen.value = false;
 });
 
-/** Past the break the button is gone, and nothing would be left to close the sheet with. */
 let phoneWindow: MediaQueryList | null = null;
 function closeOnWidening(event: MediaQueryListEvent) {
   if (!event.matches) closeSheet();
@@ -281,21 +250,13 @@ onUnmounted(stopWatchingTheWindow);
 </template>
 
 <style scoped>
-/* The band, as wide as the page, so its line runs on under a page that scrolls sideways. */
 .app-bar {
   box-sizing: border-box;
-  /* A token, because the market frame sticks at exactly this offset (E21/F04/S01). */
   height: var(--banner-h);
   border-bottom: 1px solid var(--mm-border);
   background: var(--mm-white);
 }
 
-/*
- * What the band holds, the window's width: on a screen keeping the desktop floor the page is wider
- * than the window, and only a fixed box both fills the window, less a scroll bar, and stays in it as
- * the page scrolls sideways. A sticky one is held inside the page's own width. It stands over the
- * band's line, so the band stays in the flow and nothing is padded out from under it.
- */
 .app-bar-row {
   box-sizing: border-box;
   position: fixed;
@@ -305,7 +266,6 @@ onUnmounted(stopWatchingTheWindow);
   display: flex;
   align-items: center;
   height: var(--banner-h);
-  /* The market frame's card edge and the phone's gutter, so the logo lines up with both. */
   padding: 0 var(--space-4);
 }
 
@@ -333,7 +293,6 @@ onUnmounted(stopWatchingTheWindow);
   margin-left: var(--space-6);
 }
 
-/* Words centred in the band's full height, so the whole height is the target. */
 .app-bar-link {
   position: relative;
   display: flex;
@@ -343,12 +302,9 @@ onUnmounted(stopWatchingTheWindow);
   padding: 0 var(--space-3);
   color: var(--mm-black);
   font-size: var(--text-sm);
-  /* A control's compact line box (`main.css`), so its words stand level with the account's. */
   line-height: normal;
 }
 
-/* The current link's heavier words, held open on every link, so moving between the places never
-   nudges the link beside it. */
 .app-bar-link::before {
   content: attr(data-words);
   height: 0;
@@ -361,8 +317,6 @@ onUnmounted(stopWatchingTheWindow);
   color: var(--mm-green);
 }
 
-/* The link fills the band, whose edges would cut a halo off at the window's top and under the market
-   bar, so it wears the halo inside its edge. */
 .app-bar-link:focus-visible {
   box-shadow: var(--focus-halo-inset);
 }
@@ -372,7 +326,6 @@ onUnmounted(stopWatchingTheWindow);
   font-weight: 600;
 }
 
-/* Over the band's own line, at its very bottom edge. */
 .app-bar-link[aria-current='page']::after {
   content: '';
   position: absolute;
@@ -383,8 +336,6 @@ onUnmounted(stopWatchingTheWindow);
   background: var(--mm-green);
 }
 
-/* At the row's end, the band's full height (a thumb's target on a phone), its words on the gutter's
-   edge as the logo's are on the other. */
 .app-bar-vendor-link {
   flex: none;
   align-self: stretch;
@@ -393,7 +344,6 @@ onUnmounted(stopWatchingTheWindow);
   white-space: nowrap;
 }
 
-/* The account gives way first, by its address, when the window is short of room. */
 .app-bar .app-bar-account {
   flex-shrink: 1;
   min-width: 0;
@@ -418,7 +368,6 @@ onUnmounted(stopWatchingTheWindow);
   display: none;
 }
 
-/* Under the bar, so the button that closes the sheet stays in sight and to hand. */
 .app-bar-scrim {
   position: fixed;
   inset: var(--banner-h) 0 0;
@@ -432,7 +381,6 @@ onUnmounted(stopWatchingTheWindow);
   left: 0;
   display: flex;
   flex-direction: column;
-  /* `dvh`, since a phone's browser bar would otherwise cover its last row. */
   max-height: calc(100dvh - var(--banner-h));
   background: var(--mm-white);
   box-shadow: var(--shadow-card);
@@ -442,7 +390,6 @@ onUnmounted(stopWatchingTheWindow);
   padding: var(--space-1) 0 var(--space-2);
 }
 
-/* A row's words stand on the logo's left edge, at the phone's gutter. */
 .app-bar-sheet-row {
   box-sizing: border-box;
   display: flex;
@@ -452,8 +399,6 @@ onUnmounted(stopWatchingTheWindow);
   margin: 0;
   padding: 0 var(--space-4);
   border: none;
-  /* A filled row the whole width is the target, as a menu's item is, so its focus mark runs its
-     width. */
   background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
@@ -467,7 +412,6 @@ onUnmounted(stopWatchingTheWindow);
   background: var(--mm-beige);
 }
 
-/* The sheet scrolls, so its edges would cut off a halo drawn outside a link's row. */
 a.app-bar-sheet-row:focus-visible {
   box-shadow: var(--focus-halo-inset);
 }
@@ -477,7 +421,6 @@ a.app-bar-sheet-row:focus-visible {
   font-weight: 600;
 }
 
-/* Not a control. A `title` is no use to a thumb, so a long address wraps, whole, and never cuts. */
 .app-bar-sheet-address:hover {
   background: var(--mm-white);
 }
@@ -498,7 +441,6 @@ a.app-bar-sheet-row:focus-visible {
     display: none;
   }
 
-  /* The band's height, a thumb's target, so it wears the halo inside its edge as the links do. */
   .app-bar-logo-link {
     display: flex;
     align-items: center;
@@ -509,7 +451,6 @@ a.app-bar-sheet-row:focus-visible {
     box-shadow: var(--focus-halo-inset);
   }
 
-  /* Its target runs into the gutter, so its icon rather than its box stands by the gutter's edge. */
   .app-bar-menu-button {
     box-sizing: border-box;
     display: flex;
@@ -521,7 +462,6 @@ a.app-bar-sheet-row:focus-visible {
     margin-right: calc(-1 * var(--space-3));
     margin-left: auto;
     padding: 0;
-    /* Its hover stops short of the band's line, which it stands over. */
     border: none;
     border-bottom: 1px solid transparent;
     background: none;

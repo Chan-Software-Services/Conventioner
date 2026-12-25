@@ -45,14 +45,14 @@ test('"Ask this" stays off after a custom field is added and the form saved', as
   const askThis = page.getByTestId('essential-asks-section').getByRole('checkbox');
   await expect(askThis).toBeChecked();
   await askThis.uncheck();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
 
   await page.getByTestId('form-step-questions').click();
   await page.getByRole('button', { name: 'Add field' }).click();
   await page.getByTestId('form-field-label-input').first().fill('Product category');
   await page.getByTestId('form-field-required-checkbox').first().check();
   await page.getByRole('button', { name: 'Save form', exact: true }).click();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
 
   const res = await request.get(`${BACKEND_URL}/markets/${marketId}`);
   const { market } = (await res.json()) as {

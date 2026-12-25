@@ -118,6 +118,8 @@ The queue is triage: one application at a time, carrying every answer it holds, 
 4. "Needs follow-up" opens "Needs a follow-up": "<email>'s application waits until someone reaches out.", "Who will follow up" (found by typing part of an address, anyone with a role on the market, the organization's owner, admins and members included, or, to a reviewer from outside the organization, only the people the market's roles name; the reviewer unless they choose another; nothing is sent to them) and, to someone who may write vendor notes, "Their notes: what is needed (optional)"; "Mark for follow-up".
    A chosen Viewer, who writes no notes, marks the follow-up without that box.
    The box opens on the vendor's note as it stands, so what is there is edited; a changed note is saved before the status, an emptied box saving an empty note, and a note that cannot be saved leaves the application unmarked (`markFollowUp`).
+   Until the vendor's notes have been read the box is not offered: "Loading…" stands in its place while they are on their way, and when they could not be read, what went wrong with "Try again".
+   A follow-up marked then saves no note, and once the notes arrive the box opens on the note as it stands.
    Nothing closes it while it marks, and a refusal is said in it; leaving the review, or the All view's drawer going to another vendor, closes it, and an answer landing after says nothing in the next opening (T411, [dialogs](../../implementation/conventions/dialogs.md)).
    A follow-up waits out of the queue, and "Include the N follow-ups" brings them back; on its card "Followed up by" hands it to someone else.
 5. When the queue is empty: "All N reviewed", "Nothing left to review." (or "Nothing else to review; N need a follow-up.").
