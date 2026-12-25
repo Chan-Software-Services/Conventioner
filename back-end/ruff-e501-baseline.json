@@ -130,7 +130,6 @@
   "tests/test_organization_approval.py": [103],
   "tests/test_organization_deletion.py": [101, 101, 101],
   "tests/test_price_groups.py": [108, 106, 106, 106, 105, 105, 104, 102, 101],
-  "tests/test_public_answers.py": [104],
   "tests/test_public_endpoint_defenses.py": [107, 106, 106, 105, 101, 101, 101, 101, 101],
   "tests/test_reading_the_history.py": [101],
   "tests/test_rename_location.py": [106, 105, 103, 101, 101],

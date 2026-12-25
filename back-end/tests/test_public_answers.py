@@ -54,6 +54,35 @@ from public_answers import instagram_handle, public_name, public_website
     ("!!!", "!!!"),
     ("\U0001FAE9", "\U0001FAE9"),
     ("\u0301" * 80 + "A", None),
+    ("jane@\u200dexample.org", None),
+    ("jane@\ufe0fexample.org", None),
+    ("jane@\u034fexample.org", None),
+    ("jane@exam\u200dple.org", None),
+    ("jane@example\u034f.org", None),
+    ("jane@example.\ufe0forg", None),
+    ("jane\u200d@example.org", None),
+    ("jane@\U000e0100example.org", None),
+    ("jane@\u180bexample.org", None),
+    ("jane@\u2065example.org", None),
+    ("jane@\ufffcexample.org", None),
+    ("jane@\U000e0fffexample.org", None),
+    ("jane@ex\u0323ample.org", None),
+    ("jane@\u0301example.org", None),
+    ("Ember Ceramics (jane@\u200d[192.0.2.1])", None),
+    ("jane \u200d \u200d \u200d \u200d @example.org", None),
+    ("jane@ \u200d \u200d \u200d \u200d example.org", None),
+    ("Ember \u200d@\u200d the Market", "Ember \u200d@\u200d the Market"),
+    ("\u200d@example.org", None),
+    ("\u0301@example.org", None),
+    ("\u2065@example.org", None),
+    ("@example.org", "@example.org"),
+    ("Zoe\u0308 @ the Market", "Zoe\u0308 @ the Market"),
+    ("Stall #\ufe0f\u20e3 @ the Market", "Stall #\ufe0f\u20e3 @ the Market"),
+    ("\U0001F469\u200d\U0001F3A8 @ Ember", "\U0001F469\u200d\U0001F3A8 @ Ember"),
+    ("Ember\ufe0f \U0001FAE9", "Ember\ufe0f \U0001FAE9"),
+    ("\u2065", None),
+    ("\ufffc", None),
+    ("\ufff0\U000e0080 \u200d", None),
 ])
 def test_a_public_name(raw, cleaned):
     assert public_name(raw) == cleaned
@@ -65,7 +94,10 @@ def test_a_public_name(raw, cleaned):
     "a" * 100_000 + "@" + "b" * 100_000,
     "a@b" + ".b" * 100_000,
     " @" * 100_000,
-], ids=["no-at-sign", "many-at-signs", "one-at-sign-in-the-middle", "a-long-domain", "spaced-at-signs"])
+    "a\u200d@\u200db" + ".\u200db" * 60_000,
+    "a@b." + "".join(map(chr, range(0xe000, 0x30000))),
+], ids=["no-at-sign", "many-at-signs", "one-at-sign-in-the-middle", "a-long-domain",
+        "spaced-at-signs", "undrawn-characters-throughout", "no-character-twice"])
 def test_a_long_name_is_read_at_once(raw):
     started = time.perf_counter()
     public_name(raw)
@@ -114,6 +146,12 @@ def test_a_long_name_is_read_at_once(raw):
     ("https://example.com/\x7f", None),
     ("https://exam\u200bple.com", None),
     ("https://example.com/\u202epath", None),
+    ("https://example.com/?contact=jane@%E2%80%8Dexample.org", None),
+    ("https://example.com/?contact=jane%40%EF%B8%8Fexample.org", None),
+    ("https://example.com/jane@%E2%80%8Bexample.org", None),
+    ("https://example.com/#jane@exam%CD%8Fple.org", None),
+    ("https://example.com/%E2%80%8D@exampleshop", "https://example.com/%E2%80%8D@exampleshop"),
+    ("https://example.com/?q=%E2%80%8D@example.org", None),
 ])
 def test_a_website(raw, cleaned):
     assert public_website(raw) == cleaned
