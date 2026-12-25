@@ -1,24 +1,4 @@
 <script setup lang="ts">
-/**
- * The vendor drawer's Discord section (E46/F01/S05): what the last "Check Discord" asks of the
- * organizer about this vendor.
- *
- * A vendor not found is offered the members whose name looks like the username on file, each as
- * "Possible match: <name> @<username>" with "Confirm…" and "Not them". Confirming opens a dialog
- * with what the vendor wrote and the member's username, and saves that username as an update of
- * their answer, the ordinary one (E41/F01/S01): who, when, and their own answer kept beside it, so
- * the next check matches them. Nothing is applied without that confirmation (Daniel, T92 Q19).
- * "Not them" declines the member, who is never offered to this vendor again, and the vendor stays
- * "Not found".
- *
- * A vendor whose username was updated after the check is told to check again, since the state was
- * read for the answer before.
- *
- * The confirmation belongs to the vendor it was opened for (T411): the drawer keeps this section
- * across a change of vendor, so the change closes it, and an update saved after that is handed on
- * as `refreshed`, never as the `confirmed` that closes what is open now. Nothing closes it while it
- * saves.
- */
 import { computed, ref, watch } from 'vue';
 import type { Application, DiscordPossibleMatch, Market } from '@/assets/types/datatypes';
 import AnswerValue from '@/components/AnswerValue.vue';
@@ -33,20 +13,15 @@ const props = defineProps<{
   market: Market | null | undefined;
   application: Application | null;
   vendor: DiscordVendor | null;
-  /** Whether this person may answer an offer: the row "Update a vendor's info", and the row for an
-   *  answer a price reads where a price group reads the username question. */
   canAnswer: boolean;
 }>();
-/** The update saved, with the application as the organizer now reads it. */
 const emit = defineEmits<{
   confirmed: [application: Application];
-  /** An update saved after its confirmation had gone: the application as saved. */
   refreshed: [application: Application];
 }>();
 
 const question = computed(() => props.market?.discord?.usernameQuestion ?? '');
 const serverName = computed(() => props.market?.discord?.guildName || 'the Discord server');
-/** The answer the check read, as the organizer reads it now. */
 const answer = computed(() => {
   const value = props.application?.formData?.[question.value];
   return typeof value === 'string' ? value : '';
@@ -56,10 +31,7 @@ const theyWrote = computed(() => {
   return typeof value === 'string' ? value : '';
 });
 
-/** How many more members looked alike than the check kept, past its cap of five. */
 const moreMatches = computed(() => props.vendor?.moreMatches ?? 0);
-/** One member alike, or how many: several say the match is not one person's for certain. The
- *  count keeps to its noun, so a line never ends on the number alone. */
 const alikeSentence = computed(() => {
   const alike = (props.vendor?.matches.length ?? 0) + moreMatches.value;
   return alike === 1
@@ -75,11 +47,8 @@ const submission = useDialogSubmit({
 const { sending } = submission;
 const declining = ref(false);
 const declineError = ref('');
-/** Neither answer is offered while one is out. */
 const answering = computed(() => sending.value || declining.value);
 
-// Another vendor in the drawer: the confirmation was this one's, so it goes (at once, so no answer
-// can land between the change and the close).
 watch(
   () => props.application?.id,
   () => (confirming.value = null),
@@ -120,8 +89,6 @@ async function decline(match: DiscordPossibleMatch): Promise<void> {
   } finally {
     declining.value = false;
   }
-  // What was declined is the market's, so the market is read again (one market, from the server),
-  // after a refusal too: another person may have answered the offer meanwhile.
   void useMarketStore().refresh();
 }
 </script>
@@ -183,8 +150,6 @@ async function decline(match: DiscordPossibleMatch): Promise<void> {
       </p>
     </template>
 
-    <!-- To the body, so it is a sibling of the drawer and centred on the window, not on the drawer
-         (dialogs: a dialog opened from inside a modal teleports). -->
     <Teleport to="body">
       <AppDialog
         :open="!!confirming"
@@ -247,7 +212,6 @@ async function decline(match: DiscordPossibleMatch): Promise<void> {
   gap: var(--space-2);
 }
 
-/* Who the member is, then the two answers, wrapping under the name on a narrow drawer. */
 .discord-match {
   display: flex;
   flex-wrap: wrap;
@@ -266,12 +230,10 @@ async function decline(match: DiscordPossibleMatch): Promise<void> {
   overflow-wrap: anywhere;
 }
 
-/* Its leading space is in the span: the template drops the line break between it and the name. */
 .discord-match-username {
   color: var(--mm-text-muted);
 }
 
-/* `--mm-text-muted` is under AA on the beige card; this is its ink for that ground (contrast.test.ts). */
 .discord-match .discord-match-username {
   color: var(--mm-text-muted-on-beige);
 }

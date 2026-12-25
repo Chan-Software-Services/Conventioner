@@ -49,8 +49,11 @@ describes:
   - front-end/src/components/PinnedTools.vue
   - front-end/src/components/RowGroup.vue
   - front-end/src/components/RowMenu.vue
+  - front-end/src/components/SearchPicker.vue
   - front-end/src/components/SegmentedControl.vue
   - front-end/src/components/SidePanel.vue
+  - front-end/src/components/StepHeader.vue
+  - front-end/src/components/SummaryCard.vue
   - front-end/src/components/ToolGroup.vue
   - front-end/src/components/ToolRow.vue
   - front-end/src/components/application/LongQuestion.vue
@@ -240,7 +243,9 @@ The input and its Show button are stretched to the box's height, where centred t
 The reset page's two password fields are that same box, the first holding the one Show button, which shows both.
 "Remember me" and its label are one target, only as wide as its words, so a tap beside it does not tick it.
 The sign-in's line saying a session ended, or that every device is signed out, is a fact said before anything is asked, so it stands above the tabs in the attention chip's tint (`--mm-chip-attention`), not in a refusal's red.
-A sign-in form's error and success lines are left-aligned with the form they belong to, each in a token's colour.
+A sign-in form's error and success lines are left-aligned with the form they belong to, each in a token's colour, `--mm-red` and `--mm-green`, which reach AA on the card's white.
+"Forgot password?" in an error line is a link in the sentence, underlined in the link ink, which tells it from the red, and never breaks between its two words, so on a phone it moves to the next line whole.
+"Send the link again" under a line is a compact secondary button only as wide as its words.
 Each password-reset page says its error and its success in a paragraph, an alert and a status, where both were `h3`s, in the page's outline beside its title.
 Each account page's submit is `.btn btn--primary` at the form's width, with only the room above it set beside that, which gives the page's primary action presence without a fourth button height (E16/F05).
 Where the human check stands above a sign-in's button, the room above the button is above the two, and the check, once Cloudflare draws into it, keeps `--space-3` of its own to the button.
@@ -419,7 +424,7 @@ A beige note on the import's preview or done step sets `--mm-text-muted` to `--m
 A control under the pointer on the dark bar takes `--mm-text-hover-on-dark`, brighter than the resting label and never brighter than the active one, which is white: the market tabs once took `--mm-border`, a 25% near-black and so 1:1 on that ground, and a label vanished as it was pointed at (E21/F01/S01).
 
 **A row or card that needs attention is tinted yellow, never edged** (T936).
-Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, an overridden date card in the vendor drawer and an import row worth a check; a full row, a placed date and an unplaced one stay white.
+Two opaque grounds say it, `--mm-tint-attention` (`#faefd8`, `--mm-yellow` at 18% over white) for an empty table's row on Results and `--mm-tint-attention-light` (`#fdf8ee`, 8%) for a partly filled row, a date card in the vendor drawer whose placement overrides an answer or names a table the plan no longer has, and an import row worth a check; a full row, a placed date and an unplaced one stay white.
 The two tints and white stand at least 5 apart by CIE76, so the three read apart at a glance.
 An attention chip stands on the row too (`.chip--attention`, the orphaned seat's note on a partly filled row), so its ground, `--mm-chip-attention` (`--mm-yellow` at 30% over white), is deeper than the row's and stands at least 5 from both tints by CIE76: two tokens of one literal would leave the chip no edge against the row.
 `--mm-text-yellow-on-tint` reads 5.20 on that ground.
@@ -567,6 +572,7 @@ So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint 
 Translucent tints took on the beige review card beneath them and fell below AA there (E26/F10/S01).
 Nor does an ink carry over from white to a tone's own tint: `--mm-green` reads 3.75:1 on `--mm-chip-positive` and `--mm-red` 4.40:1 on `--mm-chip-destructive`, which no walked screen showed until the reviewed list put a "Rejected" chip on it (bug 43), so those chips take inks of their own, `--mm-text-green` and `--mm-text-red-on-tint`.
 The panel of a refused move's blockers (`BlockerPanel.vue`) is drawn on the destructive chip's ground, `--mm-chip-destructive`, with `--mm-text-red-on-tint` as the ink of its heading, blockers and links for the same reason, and its border and the lines between its blockers are `--mm-red` at 14% over that ground.
+The import's value fixes still waiting stand on that ground too ([`ValueFixes.vue`](../front-end/src/components/ValueFixes.vue)), opaque so that a tinted ledger row under them does not darken it, with `--mm-text-red-on-tint` as their title's ink.
 
 ## Brand files and icons
 
@@ -633,34 +639,59 @@ A link inside a sentence is not one, since it sits on the sentence's line.
 A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue) (E38/F08/S03): a field over a grouped list that it narrows as it is typed in, worked by the arrow keys, Enter and Escape, its list opening in the flow under the field so a dialog's scroller cannot clip it; it narrows a group and never hides one, a named group with nothing matching saying so and one with no name drawing nothing, unless the caller gives `hidesEmptiedGroups`, as `ChoiceField` does, and then a group the words emptied is not drawn and words that find nothing say so once, in a line under the listbox and outside it, since a listbox holds options and groups only; the caller says what the words find.
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
 Chips above them may then lie past the top.
+The list and then the field are each brought into view by a call of their own, since the whole picker, holding many chips, can stand past both edges of its scroller, where `scrollIntoView`'s `nearest` moves nothing.
 Reopened on a choice, it selects that choice's label, so typing replaces it and searches afresh rather than running on from the label; left untouched, the choice stays.
-A picker with no choices at all never opens its list, so the note beside it says why there is nothing to choose; in a picker with choices, "Nobody matches" (the caller's `noneWord` in place of "Nobody", where the choices are not people) shows once the words find none.
-Given a `cap`, it draws at most that many matches, counted across the groups in order, over a line "N more, type to narrow" that stands under what scrolls and that the keys skip; a group the cap alone leaves out is not drawn, and one choice held while the matches pass the cap is drawn first, as several are, and is the active row, so Enter keeps it (T263).
+A picker with no choices at all never opens its list, so the note beside it says why there is nothing to choose; in a picker with choices, "Nobody matches" (the caller's `noneWord` in place of "Nobody", where the choices are not people) shows under the rows once the words find none and no more than one group is drawn, there being no group to say so in; where several are drawn, each named group the words empty says "None match" under its name.
+A group with no choices at all is not drawn.
+Given a `cap`, it draws at most that many matches, counted across the groups in order, over a line "N more, type to narrow" that stands under what scrolls, since a list cut short says so where it is read, and that the keys skip; a group the cap alone leaves out is not drawn, and one choice held while the matches pass the cap is drawn first, as several are, and is the active row, so Enter keeps it (T263).
+A group the `cap` leaves out has matches, so "None match" under its name would be false.
 Without a `cap` it draws every match.
 The list is a frame holding a `ScrollBox` and that line, so the bottom shade lies above the line and never over it; the arrow keys bring the active row into view clear of a shade, by its `scroll-margin-block`, and a row under the pointer is not moved, or the pointer would be left on the next row in the shade's depth.
+The frame clips, so the rows and the shades keep to its round corners.
+Where a line stands under the rows, "N more" or the one saying the words find nothing, the rows drop their bottom padding, and the second line adds it to its own, `--space-3` under it in place of `--space-2`.
 Every row is a `--target-min` target at least, its one line centred in it and its tick on that line, on a phone's 44px too for every picker (`--row-inset`); a row that wraps grows down from there.
+The active row stands on `--mm-beige` and is never focused itself, the field keeping the focus and naming it by `aria-activedescendant`; an option's `detail` takes `--mm-text-muted-on-beige` on every row, since `--mm-text-muted` reads 4.23 on that beige.
 Given `multiple` it holds several choices as `.chip--neutral` chips above the field, each as tall as its remove button's target, its words the option's `chip` where they differ from its label, Backspace in the empty field taking the last; a chosen row the list draws is ticked, the list and the words stay after a choice, and choosing a row again removes it.
+A chosen option stays in the list, so no row moves under the pointer, and the words left after a choice are selected, so the next word replaces them.
+With `multiple` every row keeps the tick's room at its left, chosen or not, so the labels line up and none moves as it is chosen.
+Only a fresh press of Backspace takes a chip: a held one, which the browser repeats, takes none, so clearing the words stops at the empty field.
+A pointer that removes a chip leaves the field its focus, its words and its open list, since the chips' list prevents `mousedown`'s default; removed by the keyboard, whose focus was on the chip's button, the focus goes to the chip that takes its place, else to the one before it, else to the field.
+A chip is never wider than the picker: a long name or address wraps inside it.
 An option's `address` says its label and chip hold an address, drawn by `EmailAddress.vue`, so a row or chip narrower than it breaks it only before its "@" or a dot; `personOption` sets it, and "Assigned to" sets it on its reviewers, so every chooser of a market's team has it; the placement dialog's vendor pickers do not set it.
 With a `cap` the matches pass, every chosen match is drawn first, so every choice opens ticked at the top and the rest fill what is left of the `cap`; who leads is settled as the list opens and as the words change, so no row moves under the pointer.
+They are drawn in the options' order, and all of them even where they alone pass the `cap`, since each has its chip already.
 Given `acceptsTyped`, trimmed words that are no option's label, capitals aside, are offered as `Use "<words>"`, which leads the list outside the `cap`, so the keys reach it first; choosing it makes the words the value, shown by the field or a chip, and the list opens for words even with no options.
 Reopened on such a value no row is active, so Enter keeps it, and words that differ from an option only in capitals take that option, so "stickers" never stands beside "Stickers": it is the active row, drawn first if the `cap` would leave it out; among several, words a typed chip holds in other capitals are that chip, so they make no second one.
+Where two options differ only in capitals, the words take the one spelt exactly as they are, else the first that matches capitals aside.
 Words left when the field is left, or when Enter goes on to the form, are kept with `acceptsTyped`, as the option they name or as typed (`wordsAreValue` has written them already as typed, so only an option they name in other capitals is written then), and otherwise cleared.
-A press of the main button past its open list leaves the field only as the press ends, since changing the list as the focus goes would move what lies below it from under the pointer and lose the click; a free-text field's words are written before that click, which may read them.
+A press of the main button past its open list leaves the field only as the press ends, since changing the list as the focus goes would move what lies below it from under the pointer and lose the click; a free-text field's words are written before that click, which may read them and whose target is settled by then.
+Only the main button's press is counted, since a context menu can take the end of any other's.
+A key pressed in the field ends a press still counted, one that never got its end, as a press on a scroll bar may not.
+The field is left on a timer set as the press ends, since the click that press makes lands before a timer does.
+The list prevents `mousedown`'s default, so the field keeps the focus while a choice is clicked and its blur does not close the list before the click lands.
 Reached with a choice in it, by any path, the field has that choice selected, so what is typed next searches by itself rather than running on from the label.
-Given `holdsChoice`, one choice holds until another is taken, as a filter or a card that writes on a choice needs: typing emits nothing, and on leaving the field or on Escape the field names the choice again; without it the first word lets the choice go, as a dialog that acts on Save needs.
+It selects as it takes the focus and not only on a click, since a dialog can open on such a field with no click, and a script's focus leaves the caret at the words' end.
+Given `holdsChoice`, one choice holds until another is taken, as a filter or a card that writes on a choice needs: typing emits nothing, and on leaving the field or on Escape the field names the choice again; without it the first word lets the choice go, as a dialog that acts on Save needs, which then never acts on a choice its field does not show.
+A choice so let go no longer leads a list its `cap` cuts short.
+On one choice, while the field holds words, a new value takes their place and the field names it, except the trimmed words themselves under `wordsAreValue`, or an empty value otherwise, which leave the words as typed.
 Given `wordsAreValue` with `acceptsTyped` on one choice, as a screen that writes as it is typed needs, every keystroke emits the trimmed words as the value, so no empty value comes between a filled one and the words replacing it; the field keeps the words as typed until it is left, then names the value, an option's label or the trimmed words, and Escape closes the list and keeps the words.
+Escape keeps them as a plain input does, undoing nothing, and a list reopened on words still being typed selects nothing, so a click places the caret in them.
 Given `disabled`, its field and chips take nothing and its list closes, as while the choice is being saved; `describedBy` names words beside it that describe its field, such as a hint.
 The placement dialog's pickers are its first use, with no `cap`; Choose reviewers is the first of several, in [`ReviewerPicker.vue`](../front-end/src/components/market/ReviewerPicker.vue); "Who will follow up" and the review card's "Followed up by" choose one person, the card with `holdsChoice`.
 The All view's "Assigned to" and the market history's "Who" hold their choice too, as filters.
 Given `listOver`, its list lies over what follows and moves nothing, as those two need: in the flow, "Assigned to" would push the rows down beside a wide empty band, and "Who" would push the filters below it down beside an empty half of its row.
+That list is as wide as the picker, unless its screen's own rule sizes it.
 "Who" gives its list the width of both its columns, so a phone reads an address on one line; in a dialog, what passes the scroller's edge takes a scroll.
 Given `hideLabel`, its label is `.visually-hidden`, for a row that says what the field is; given `invalid`, its field is `aria-invalid="true"` and ringed in `--mm-red`, as Pricing rings a field, and the words saying why are the caller's, through `describedBy`.
+Given `compact`, its field is `.field--compact`, as tall as the compact controls beside it in a toolbar's row.
 An option whose value is `''` is a real row under `holdsChoice`, chosen while the value is `''`, as "Ignore this column" needs.
 Given `leads`, those options are drawn first whatever the words, outside the `cap` and its count and ahead of `Use "<words>"`, as a way out that must stay in reach needs ("Ignore this value"), and the line saying the words find nothing still shows under them; opened with no words and nothing held the keys start on the first, while words start them on what the words find, a lead only where the words find it too, so Enter never sets a value aside for words that meant something else (T263).
 An option that is `disabled` may not be taken, as a target another column holds: drawn in `--mm-text-muted` with `aria-disabled="true"`, its `detail` saying why, passed by the keys and as the first active row, taken by neither a click, Enter nor words naming it; words still find it and the cap still counts it, so nobody wonders where it went.
+Held as the choice, such an option is named by the field and no row is active as the list opens, so Enter keeps it.
 Given `clearsOnChoice`, on one choice, each choice is added elsewhere, as a ranked list's next answer: after emitting, the field empties, the list closes and the focus stays, ready for the next word, and the value stays `''`.
 Given `fieldId`, its field has that id, for a link elsewhere on the screen to name.
 Its exposed `show()` takes the focus and opens the list, for a link elsewhere on the screen, and answers whether the list is open; its `showChoice()` has the field name the choice that holds again, for a screen whose server refused the one just taken, leaving words being typed.
+A disabled picker's `show()` takes neither the focus nor the list and answers false, and one with no rows to list takes the focus and opens none.
 A choice from a set that can grow is [`ChoiceField.vue`](../front-end/src/components/ChoiceField.vue) (T223): a native select at 12 choices or fewer, the same to its screen as the `SearchPicker` it mounts past that, so no screen writes the threshold, the cap or the two markups.
 **The threshold is one number**: its `COMBOBOX_PAST` is `ListFrame`'s `LIST_FIND_FROM`, 12, the length past which a list has its find field too, and a screen drawing its own small form compares against that export, with `COMBOBOX_CAP` and `labelHolds` for the `SearchPicker` it mounts past that, as `ChoiceConditions` does: a choice of several has no `ChoiceField`.
 It counts the whole set, `wholeCount` where the screen gives it, else the options drawn, so a set that shrinks as it is used never turns into the other control under the caret; the import's value fixes give it the question's answers, leaving "Ignore this value" out of the count, and pass that choice as `leads`, the select's first row after "Choose…" and the picker's `leads`, so neither the cap nor the words hide it; `leads` count toward no threshold (T263).
@@ -697,8 +728,9 @@ Its default slot is its start, which grows to take the room left, so a search in
 [`SegmentedControl.vue`](../front-end/src/components/SegmentedControl.vue) is a choice of one among a few (List and Map, All and One by one, the review's statuses), drawn as one joined box: compact secondary `.btn`s with `aria-pressed` in a named `role="group"`, optionally `aria-describedby` its hint, each test id `<testid>-<id>`.
 One option is always on, so pressing the pressed one emits nothing, where a `FilterToggles` row lets it go.
 Every option keeps its own 1px border and one after the first gives up its start edge, so no border overlaps and no negative margin is needed; only the box's four outer corners, the first option's start corners and the last option's end corners, take `--radius-control`; the pressed option draws the on toggle's look, and the option before it colours its end edge `--mm-green` (`:has(+ [aria-pressed='true'])`), so the pressed option is green on all four sides.
-A label never wraps inside the box, and each option is at least `--target-min` wide.
+A label never wraps inside the box, and each option is at least `--target-min` wide, so a short label is still a whole target.
 With `wrapsOnAPhone`, at 640px and under the options wrap `--space-1` apart, each with its whole border and four round corners; without it the box stays joined, as two short options fit a phone.
+Wrapped apart, the option before the pressed one keeps its end edge `--mm-border`, since the pressed option there draws its own start edge.
 [`PinnedTools.vue`](../front-end/src/components/PinnedTools.vue) pins a screen's toolbar rows, its `tools` slot, over the screen, its default slot, both inside one root, so the block stays pinned to the screen's end.
 From 1024px, the market frame's own break, the block is `position: sticky` at `calc(var(--banner-h) + var(--market-frame-h))`, white, at `z-index` 10, under the frame's 20 and over the rows, so it never moves as the page scrolls and only the list or the map passes under it; under 1024px it scrolls away with the page, as the frame's rail does.
 It draws no rule: its last row's is the block's bottom rule.
@@ -707,6 +739,20 @@ It pads nothing: the rows inside pad themselves.
 It measures the block with a `ResizeObserver`, as `MarketFrame` measures itself, and publishes the height, unrounded as the frame's is, as `--pinned-tools-h` on its root (`0px` before the first measure and with no observer, and outside a block, where `base.css` defines it), so a second sticky row in the screen stands under it at `calc(var(--banner-h) + var(--market-frame-h) + var(--pinned-tools-h))`, read only inside its own `width >= 1024px` rule; the block grows with a failed refresh's line or a wrapped row, and the height follows.
 A field in a toolbar, a select, a text field or a search, takes `.field--compact`, which gives it `--control-height-compact`, so it stands as tall as the `.btn--compact` beside it; its text stays the field's `--text-sm`.
 The form tab's two columns of small fields take it too: at `--text-xs`, a question's fields in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue), whose captions and remove buttons take the same token to stand on their line, and the organizer's own questions in [`FormPreview.vue`](../front-end/src/components/application/FormPreview.vue), drawn disabled; and over those, at their own text size, the essential questions' typed fields, by the `compact` the preview alone passes to [`EssentialApplicationFields.vue`](../front-end/src/components/application/EssentialApplicationFields.vue), so every typed or select field of the preview but the request's text area is one height (T1028).
+
+[`StepHeader.vue`](../front-end/src/components/StepHeader.vue) draws the steps of a piece of work in order, the form builder's: an ordered list of `.step-button`s in a `nav` named by `label`, each a number and its words, the current one marked `aria-current="step"`, so assistive technology hears which step is open as well as where the others are.
+It holds no step of its own: the screen gives it `current` and moves that on `select`.
+A 1px `--mm-border` rule, `--space-6` long, stands before each step after the first, so the header reads as one sequence and not as separate buttons.
+The first step's button has no left padding, so its number starts at the header's edge, in line with the card below, with no negative margin, which once left the list 8px outside its header (T79).
+
+[`SummaryCard.vue`](../front-end/src/components/SummaryCard.vue) is one row in a list of things, a market on Markets and an organization on Organizations: a name with its badge, a column of facts and its actions, on one grid.
+The name's column is 28rem wherever the card has the room and never under 200px, and each fact's label takes a fixed 7.5rem, so the labels share one left edge down the list however long the names are; laid after the name, they started wherever each name ended, and at 20rem an ordinary name wrapped while the facts beside it stood in half their room.
+The facts keep 22rem at least, their label, its gap and room for the longest date a row says ("Dec 30, 2026 - Jan 2, 2027 (4 days)"), so on a narrower card the name's column gives way before a date breaks.
+The grid is on a body inside the card, since the card is the container its stacking is measured against ([layout](#layout)) and a container query cannot style the element it measures.
+The name is one line, so the cards of a list are one height, cut with an ellipsis where it is longer than its column, and the list gives its heading the whole name as a `title` (bug 14); the badge stands at the column's end and not after the name, so badges share an edge too.
+With `selectable` the whole card is a click target for the pointer alone: the keyboard and assistive technology open it by a real button in the name slot, classed `summary-card-open`, whose click bubbles up to the card ([every control is named](implementation/conventions/every-control-is-named.md)), and a press on an action stops there, so it never also opens the row.
+That button is drawn as the name, with no border, ground or outline of its own, and is `--target-min` tall at least, 44px on a phone (T142), where a desk's line is taller than its target already, its line centred in that height.
+A fact's value takes `tabular-nums` (E15/F01/S03), since Outfit's figures are not all one width and a column of them would read ragged down the list.
 
 A list that can grow with a market is [`ListFrame.vue`](../front-end/src/components/ListFrame.vue) (T200), generic over the row: a find field once the whole list passes `findFrom` rows (12), the screen's own filters beside it, a count line, the first `pageSize` rows (50) and "Show N more".
 The screen narrows `items` by its filters and brings `finds`, `itemKey` and the `row` slot; the frame does the finding and the paging on what is already read.
@@ -834,14 +880,18 @@ A strip that scrolls only under its own media or container rule sets `--scroll-b
 Only `axis="x"` reads that property, and it inherits, so a sideways `ScrollBox` nested in such a root takes it too.
 Every dialog scrolls in one ([dialogs](implementation/conventions/dialogs.md)), a long dialog only its body at most 80% of the window's height at a desk, and a short one whole; the library's `components` entry shows each axis and tone.
 A panel that slides in from a side is [`SidePanel.vue`](../front-end/src/components/SidePanel.vue) (T200), a proposal for the vendor drawer: `side` (right or left), `width` (narrow, 20rem, or wide, 30rem, each leaving a gutter of scrim), its title and close pinned and only its body scrolling, a `focusable` `ScrollBox` that takes focus as the panel opens.
+Its width is a step and never a free width, as a dialog's size is, and the gutter is `--space-8` at least however narrow the window, so the scrim can always be pressed beside the panel.
 Its window is a `div` with `role="dialog"`, named by its title ([dialogs](implementation/conventions/dialogs.md)).
 It is modal as a dialog is, through the same composables: Escape and the scrim emit `close`, focus moves in to its body, so the keys scroll the panel and never the page behind, and goes back, and the page is inert.
+Focus goes to the body and not to the panel's first control, so a stray Enter presses nothing and the panel does not open scrolled down to that control; its close is one Shift+Tab behind.
+Its title, close and body are in the page only while it is open: taking them out as it closes drops focus to `<body>`, from where `useFocusGoesBack` gives it back to what opened the panel, so the panel slides out empty.
 A dialog opened from it is mounted beside it, lies over it and takes Escape first.
 No screen mounts it yet: the library's `proposals` entry shows it on a fixture application, with `.chip--small` and `.data-table`.
 **A panel that slides out is hidden once it is closed, never only moved past the window's edge.**
 Moved one width past the edge, its box is out of the window and its `--shadow-card` is not: about 12px of it reaches back in down the edge, on a phone as at a desk, and beside the room the root keeps for a scroll bar that reads as a 15px strip of the panel.
 So a closed panel is `visibility: hidden`, taken after the 0.25s of its slide so the slide out is still seen, and given back at once as it opens, with no transition to wait out, since an element still hidden takes no focus.
 Hidden, it also takes no focus and no pointer, and a screen reader does not meet it.
+`SidePanel`'s root takes no pointer from the moment it closes (`pointer-events: none`), while its slide out is still in sight.
 `SidePanel` hides its root, the scrim with the window, and the vendor drawer, which draws its own panel, keeps the same rule in [`VendorDrawer.vue`](../front-end/src/components/VendorDrawer.vue).
 **Under `prefers-reduced-motion: reduce` neither slides.**
 Each ends its sliding rules with a block for that preference that takes the transition off the panel, its scrim and `SidePanel`'s root, so a panel opens in place, its scrim does not fade, and a closed one is hidden at once.

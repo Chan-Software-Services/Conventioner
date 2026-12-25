@@ -48,7 +48,7 @@ The sheet's line is its own, so a re-import neither clobbers the note written in
 
 ## Who may
 
-Every role on the market reads both kinds; an EDITOR and up writes the note and marks a request handled, the bar every market write has, which a door volunteer with EDITOR meets ([what each role may do](what-each-role-may-do.md)).
+Every role on the market reads both kinds; whoever the row "Write vendor notes" allows writes the note and marks a request handled, an EDITOR and up until the market's owner says otherwise, which a door volunteer with EDITOR meets ([what each role may do](what-each-role-may-do.md)).
 An archived market refuses both writes ([an archived market is read-only](an-archived-market-is-read-only.md)).
 The vendor, who has no role, never reads the organizer's side.
 

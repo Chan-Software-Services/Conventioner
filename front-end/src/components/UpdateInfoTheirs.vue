@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * Under one question in Update info (E41/F01/S01): what the vendor wrote, while the answer differs
- * from it, with "Use their answer"; that Save takes an update away, when the answer is back to
- * theirs; and who updated it, while the dialog leaves that update standing. A question the person
- * may not update (`locked`, E41/F01/S02) still says what they wrote and who updated it, and offers
- * no way to put it back.
- */
 defineProps<{
   question: string;
   locked?: boolean;
@@ -43,7 +36,6 @@ const emit = defineEmits<{ useTheirs: [] }>();
 </template>
 
 <style scoped>
-/* What the vendor wrote, beside the new value: the confirmation Save stands for. */
 .update-info-theirs {
   display: flex;
   align-items: center;

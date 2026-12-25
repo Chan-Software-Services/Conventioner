@@ -8,6 +8,7 @@ describes:
   - back-end/migrations/migrate_table_share_answer.py
   - back-end/table_share.py
   - front-end/src/assets/types/datatypes.ts#TableShareNotice
+  - front-end/src/components/TableShareNotice.vue
 sources:
   - wayfinding/v0-1-0/01
   - wayfinding/november-2026-dry-run/08
@@ -54,6 +55,7 @@ An organizer's update of the answer is read the same way, and kept beside the ve
 Decided with Daniel before the November 2026 rehearsal, and amended during it.
 **A partner is an address, not a reference to another application**: an imported row's typed address cannot be promised to name an applicant, so the answer keeps what was written and the pair is resolved when it is read ([essential fields are exactly what the solver reads](../../adr/0001-essential-fields-are-the-solver-contract.md)).
 **A request that pairs nobody is shown, never blocking**: the import and the run go ahead, and the organizer follows up from the notice.
+Unshown, such a request is seated like one that names nobody, in silence, and a vendor who asked to sit with a friend may meet a stranger on market day.
 **The write keeps every address, and the partner is chosen when pairs are read**, because who has applied can change after an answer is saved.
 That amendment came from the import: five answers named two addresses (two an applicant beside an address nobody applied with, three two applicants), and "the one address in the answer" paired all five with nobody.
 A pair outranks the half-table share because two pairs were split on one date when Gold had used its share and the Either chooser of each pair was given a whole table.
@@ -69,6 +71,7 @@ A pair outranks the half-table share because two pairs were split on one date wh
 - The cases are in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md) (`TestATableShareRequest`) and `tests/test_table_share_notice.py`.
 
 The front end declares `TableShareNotice` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+`TableShareNotice.vue` decides only the wording: it holds one sentence per reason in a record keyed by that type's `reason`, so a reason added to the type with no sentence fails the type check, not the page.
 
 ## Superseded
 

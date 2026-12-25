@@ -164,6 +164,8 @@ From the sheet, focus goes to the menu button before the sheet closes, so the di
 Done, it forgets the session (`forgetTheSession`) and goes to `/login?everywhere=1`, where sign-in says "You are signed out on every device." in the place of "Your session has ended" (`loginAddress`'s `everywhere`).
 Unlike `signOut` it goes through `api`, so a 401 is a session already over, which ends as any organizer request's 401 does, saying it ended.
 Any other failure forgets nothing, since every other browser is still signed in: the dialog holds through the request (by its submission, T411, its confirm reading "Signing out…") and stays open saying "Could not sign out everywhere. Try again.".
+`signOutEverywhere` catches a failed request and answers `'ended'` for a 401 and `'failed'` for any other, so the dialog throws on `'failed'` for its submission to read as a refusal, and closes on `'done'` and `'ended'`.
+The dialog's sentence takes `text-wrap: balance`, so where it wraps its lines are even, with no short last one.
 The dialog closes too when the stored user changes under it, as the sheet does.
 
 ## Sharp edges

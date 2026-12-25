@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * What a vendor needs beyond their table, and what the organizer knows and did about it (E31/F04).
- *
- * One disclosure wherever a vendor is looked at - the review card, the Vendors panel, the door -
- * marked in its summary when there is anything inside, and showing each kind under its own label:
- * their request (their words, read-only here, markable handled), your note (one shared text,
- * written by EDITOR and up) and what came from your sheet (replaced by each import). Two kinds,
- * never one field with two authors (map ticket 03).
- */
 import { computed, ref, watch } from 'vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
@@ -27,12 +18,9 @@ const props = withDefaults(
     marketId: string;
     email: string;
     entry?: VendorNoteEntry;
-    /** The table's "Write vendor notes" answer for this person, on a market not archived. */
     canWrite: boolean;
     unread?: NotesUnread | null;
-    /** The review card shows the request among the answers already. */
     showRequest?: boolean;
-    /** Drawn only for a vendor with something noted: the door's list is eighty rows long. */
     onlyWhenNoted?: boolean;
     open?: boolean;
     testid: string;
@@ -204,7 +192,6 @@ watch(() => props.email, retry.stopWaiting);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  /* A tap target, a thumb's 44px each way on a phone: "Notes" alone is narrower. */
   min-width: var(--target-min);
   min-height: var(--target-min);
   cursor: pointer;
@@ -225,7 +212,6 @@ watch(() => props.email, retry.stopWaiting);
   gap: var(--space-1);
 }
 
-/* Muted, in the shade that holds AA on the review card's beige as well as on white. */
 .vendor-notes-label {
   margin: 0;
   font-size: var(--text-xs);

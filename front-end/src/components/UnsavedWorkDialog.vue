@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * The leave question, "Leave without saving?" (T271): the one dialog every screen holding unsaved
- * work asks through, mounted once in `App.vue` beside the routed view (`utils/useUnsavedWork.ts`).
- *
- * A short question on `AppDialog`, so its focus, Escape, scrim and the page held inert are the
- * shell's. Leave is destructive, since it drops the work, so the dialog opens on Stay; Stay, the
- * close control, Escape and the scrim all answer "stay".
- */
 import { computed } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import { answerLeaveQuestion, leaveQuestion } from '@/utils/useUnsavedWork';
