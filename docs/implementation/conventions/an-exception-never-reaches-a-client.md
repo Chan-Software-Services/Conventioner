@@ -178,6 +178,7 @@ Its own types are client errors too:
 - [`back-end/organization_people.py`](../../../back-end/organization_people.py), the one writer of an organization's people, raises the table's `BadRequestError`, `ForbiddenError` and `NotFoundError`, and `OrganizationChanged`, a 409 whose `body()` adds `code: "organization_changed"`, for a change that met another ([the organization's people](../modules/organization-people.md)).
 - [Placements](../modules/placements.md): `PlacementError` is a `BadRequestError`, `SeatTakenError` one with status 409, and `AssignPhaseError` a `ConflictError`.
 - [Placements](../modules/placements.md): `VendorIsHere` is a `ConflictError` whose `body()` adds `code: "vendor_is_here"`, a free, a move or a swap of a vendor who has checked in that day, asked first (T318).
+- [Vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from): `NoteChanged` is a `ConflictError` whose `body()` adds `code: "note_changed"`, for a save over a note that changed since it was read.
 - `AddVendorInvalid` is a `BadRequestError` and `AddVendorRefused` a `ConflictError`, in [`back-end/api/added_vendors.py`](../../../back-end/api/added_vendors.py) ([adding a vendor who never applied](../../business/rules/adding-a-vendor-who-never-applied.md)).
 - The vendor export's `ExportInvalid` is a `BadRequestError`, in [`back-end/api/vendor_export.py`](../../../back-end/api/vendor_export.py).
 - Updating a vendor's info refuses with `BadRequestError` (an answer the form refuses, a question it does not ask), `ForbiddenError` (an answer the assignment or a price group reads, to whoever the row "Update info the assignment or price reads" refuses, before the answer is judged) and `NotFoundError` (an application not on the market), in [`back-end/api/vendor_info.py`](../../../back-end/api/vendor_info.py).
@@ -212,7 +213,7 @@ An organization or a market that does not exist answers 404 on each of them, and
 Removing someone already gone says what is true now, as the client half asks: "They are no longer in this organization." and "They no longer have a role on this market.", each a 404 ([the organization document](../data/organization-document.md#the-organization)); the two removal routes answer nothing of their own.
 
 So do the market setup routes: reading a market and listing a user's markets, creating, renaming, planning and deleting one, and its vendor notes, review highlights, rejection rules and permission rows, with their history.
-None catches anything, and each keeps its literal answers (`note is required`, `keys is required`, `Market not found or access denied`).
+None catches anything, and each keeps its literal answers (`note is required`, `editedFrom must be text`, `keys is required`, `Market not found or access denied`).
 Creating a market answers a body the model refuses with its field-named 400, a refusal the markets API decides (no organization, an address another market holds) with that refusal's status, and anything else, its one-owner invariant included, with the generic 500.
 Deleting a market that does not exist answers 404.
 

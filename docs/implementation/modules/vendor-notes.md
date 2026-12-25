@@ -23,18 +23,34 @@ The vendor's request itself is not here: it is their answer on the application, 
 
 ## Its interface
 
-| Function                                                     | What it does                                                                                                                    |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `write_note(market_id, vendor_email, text, by)`              | replaces the organizer's note, stamping who and when, and returns the note as it was and as it is                               |
-| `mark_request_handled(market_id, vendor_email, handled, by)` | sets the mark, or clears it, and returns whether it was set                                                                     |
-| `replace_sheet_notes(market_id, by_vendor)`                  | the import's write: every vendor's "From your sheet" line replaced, and a vendor the file no longer has a line for loses theirs |
-| `notes_for_market(market_id)`                                | every vendor's entry on one market, by lowercased address, camelCased for the wire                                              |
-| `delete_for_market(market_id)`                               | the market's notes, taken with the market ([market deletion](market-deletion.md))                                               |
+| Function                                                          | What it does                                                                                                                         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `write_note(market_id, vendor_email, text, by, edited_from=None)` | replaces the organizer's note where it still reads `edited_from`, stamping who and when, and returns the note as it was and as it is |
+| `mark_request_handled(market_id, vendor_email, handled, by)`      | sets the mark, or clears it, and returns whether it was set                                                                          |
+| `replace_sheet_notes(market_id, by_vendor)`                       | the import's write: every vendor's "From your sheet" line replaced, and a vendor the file no longer has a line for loses theirs      |
+| `notes_for_market(market_id)`                                     | every vendor's entry on one market, by lowercased address, camelCased for the wire                                                   |
+| `delete_for_market(market_id)`                                    | the market's notes, taken with the market ([market deletion](market-deletion.md))                                                    |
 
 `write_note` refuses a note past 10,000 characters, 400, before it writes.
 
-Three routes in [`back-end/app.py`](../../../back-end/app.py) serve it: `GET /markets/:id/vendor-notes` (VIEWER), `PUT /markets/:id/vendor-notes/:email` with `{note}` and `PUT .../request-handled` with `{handled}` (both EDITOR, through the change loader, so an archived market refuses them).
+Three routes in [`back-end/app.py`](../../../back-end/app.py) serve it: `GET /markets/:id/vendor-notes` (VIEWER), `PUT /markets/:id/vendor-notes/:email` with `{note, editedFrom}` and `PUT .../request-handled` with `{handled}` (both EDITOR, through the change loader, so an archived market refuses them).
 The read joins each vendor's request in from their application, so the screens get both kinds by address, each under its own key.
+
+## A save names the note it was edited from
+
+`editedFrom` is the note's text as the read served it, `""` for a vendor with none.
+The write is one `find_one_and_update` filtered on the stored note still reading that text, so the server judges and writes in one step and a note someone else saved since is never replaced unseen ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)).
+An empty or missing `editedFrom` matches a note that is missing, null or empty.
+
+A write whose filter matches nothing reads the record once:
+
+- where the stored note already reads the words sent, trimmed, the save answers 200 and writes and records nothing, so a save sent again after its answer was lost does not refuse itself;
+- otherwise it is refused, `NoteChanged`, 409 with `code: "note_changed"` and "This note changed while you were writing, so yours was not saved.";
+- a request with no `editedFrom` at all, or null, comes from a page loaded before the app named it, so its refusal reads "This page is older than the app, so your note was not saved. Copy your words, then reload the page.", under the same code.
+
+An `editedFrom` that is neither text nor null answers 400, "editedFrom must be text".
+
+The text itself is what is named, not a time or a counter: it needs no new field, no migration and no index, a record written by any earlier release is judged as it stands, and two saves of the same words are no conflict.
 
 On the front end, [`front-end/src/utils/vendorNotes.ts`](../../../front-end/src/utils/vendorNotes.ts) reads a market's notes as a page opens on it and re-reads after every write, never patching, as every market write does.
 The read is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), so a page moved to another market drops the last market's notes in the same tick, and an answer for the market left never lands on this market's rows, where a vendor who sells at both would carry the other market's note (T421).
@@ -46,6 +62,11 @@ The read is one keyed read ([reads keyed by market](market-store.md#reads-keyed-
 Applicant endpoints return the application, and a field on it would leak by being forgotten in a strip; a collection no applicant endpoint reads cannot (`test_no_applicant_endpoint_reads_the_notes`).
 
 **Stored as `applications` and `attendance` are**: snake_case, the market's `market_id`, and the vendor's address lowercased, keyed by the two together ([lookup indexes](../data/lookup-indexes.md)); every reader and writer goes through this module.
+
+**One record a vendor is held by its `_id`, not by an index.**
+Every upsert sets `_id` to `<market_id>:<lowercased address>` in `$setOnInsert`, so of two first writes at once the server refuses the second record, and that writer runs its update again on the record now there, without the upsert.
+The note's own write is never an upsert, since a filter on the note's text would make a second record of every refused save; a save naming no note makes the record first, by an upsert that sets nothing but the `_id`.
+A record stored before this, under an ObjectId `_id`, is still found by the market and the address, which every write filters on.
 
 **The import's line never touches the note.**
 `csv_import.py` maps an organizer's own column to the `sheet_note` target, "From your sheet (your own notes)", and after the rows are written calls `replace_sheet_notes` with each imported vendor's latest line ([the CSV import](csv-import.md)).
@@ -61,7 +82,7 @@ A failed re-read says nothing: the box stays, on the note last read.
 Words typed and not saved are the vendor's they were typed for: when the block is shown another vendor, as One by one does from card to card, the box opens on that vendor's note.
 `front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
 
-`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
+`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py` races the writes on a server ([the real MongoDB suite](../testing/real-mongo-suite.md)); `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
 
 **A note that changes, and a handled mark that changes, record into [the market's history](../data/history.md)** (`note`, `request_handled`) with the value each replaced, which `write_note` and `mark_request_handled` return; an import's sheet lines record nothing of their own, as part of the import's one entry.
 

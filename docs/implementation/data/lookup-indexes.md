@@ -39,7 +39,7 @@ One block per collection, its fields one index each.
 
 **`history`**: `market_id`; `market_id, at, id`, the order its pages are read in ([the market's history](history.md#reading-it)); `organization_id, at, id`, an organization's own history, read and deleted by it ([what an organization records](history.md#what-an-organization-records))
 
-**`vendor_notes`**: `market_id, vendor_email`, a market's notes read whole by each page that shows its vendors, and one vendor's written
+**`vendor_notes`**: `market_id, vendor_email`, a market's notes read whole by each page that shows its vendors, and one vendor's written; not unique, since a duplicate already stored would stop the boot, and a record's fixed `_id` is what keeps one a vendor ([vendor notes](../modules/vendor-notes.md#sharp-edges))
 
 **`payments`**: `market_id, vendor_email`, a vendor's payments read one vendor at a time by the drawer's Payment tab and deleted with the market ([payments](payments.md))
 

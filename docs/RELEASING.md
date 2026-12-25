@@ -292,6 +292,9 @@ The release before also reads the `remember_token` cookie again, and this releas
 The release before signs such a browser in while its sign-in id is under 30 days old and its login id is unchanged, so a rollback signs it back in until 30 days have passed since the deploy of the release carrying the records, after which every old id is refused.
 On such a rollback its boot builds the two indexes on the old link fields again; after the roll forward, run the migration again, `--dry-run` first.
 
+**A rollback past the release whose vendor note saves name the note they were edited from** takes the back end first and then the front end ([vendor notes](implementation/modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from)).
+With the front end alone rolled back, its saves name no note, so the newer back end refuses every save over an existing note, and none can be edited until the front end is rolled forward.
+
 ### Bootstrapping Note
 
 The release-please workflow becomes active once it reaches `main` (via the first `dev` → `main` promotion after this config is merged to `dev`).
