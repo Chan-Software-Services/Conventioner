@@ -337,7 +337,7 @@ It is a sibling of `.rows`, so it takes the same inset as a margin rather than p
 A column heading never wraps.
 The Pricing card sets its text in `--mm-black`: unset, its labels take the body's `--color-text`, a slate beside the other cards' black.
 
-**A table in a card** shares one grid template between its heading row and its rows, so a heading stands over its column.
+**A list of rows under column headings in a card**, as Tier, Location and Section setup and the priority rules have, gives its heading row and its rows the same grid template, so a heading stands over its column; the Pricing card's is an HTML table.
 Tier setup's rank track is a fixed 3.5rem, which clears "Priority": `max-content` resolves against each grid's own content, so the heading's grid and the rows' put the column edge in different places.
 Section setup gives a section's name and its location the widest tracks, since they are the organizer's own words, gives a count (three digits at most) and the remove icon narrow ones, and widens the count's track where a count is read from a layout and says so under it.
 That two-line cell takes the height of a field, so a laid-out row is as tall as a typed one.
@@ -346,11 +346,11 @@ A line under a table, such as Section setup's "Total tables", stands in the flow
 The card centres a row's text, so where a column holds sentences, as the priority rules' do, its heading is left-aligned by the inset a cell has.
 A row that grows starts its cells at the top, so what stands beside a tall cell stays level with its first line: a priority rule's rank, question and remove control, each one control tall, beside its first answer, and a price group's prices beside its name.
 "Everyone else" on the Pricing card holds nothing taller than its prices, so its row stays centred.
-The priority rules' remove column is only as wide as its button, so its cell takes `--space-1` at each side, where a full inset squeezes the button under its size.
+The priority rules' remove column is 3rem, little wider than its 36px button, so its cell takes `--space-1` at each side, where a full inset squeezes the button under its size.
 Their ordered answers are pulled out by each answer row's own padding, so the text keeps the cell's edge, level with "Add an answer", while a hovered row's band has room around its rank.
 Each part of an answer row (handle, rank, answer, remove) names its grid track: a settled market draws no handle and no remove, and placed by order the rank and the answer fall into those two narrow tracks.
 An answer's remove is quieter than its rule's, since taking one answer out is not taking the rule.
-On the Assignment tab's options, a cell stacks its label over its help, which side by side wraps to a word a line, and its label is left-aligned as every label is: centring shows only on a label long enough to wrap, and leaves two options aligned differently.
+On the Assignment tab's options, a cell stacks its label over its help, which side by side wraps to a word a line, and its label is left-aligned as the priority rules' headings are: centring shows only on a label long enough to wrap, and leaves two options aligned differently.
 With no price group, the Pricing card's table is as wide as its columns, since a price is a short field that a stretched column strands at one side.
 A group's name field has a floor, so a name of a few words shows whole in a narrow card and a longer one scrolls in its field.
 

@@ -77,7 +77,7 @@ Dates are a calendar with the market's days marked because it reads the same for
 Dates are calendar days and must show as the same day in every time zone; a calendar does month arithmetic, the likeliest place to read a day as an instant, which `date-display-timezone.spec.ts` guards.
 The card does its date arithmetic in `calendarMonth.ts`, in UTC, carrying days as `YYYY-MM-DD` strings.
 The calendar opens on the month of the first date in the plan's list, or the current month when the plan has none, and has no month or year picker.
-A watcher settles that month, not the card's setup, since the market loads into the plan after the card mounts.
+The card's setup takes that month, and a watcher follows the plan's dates until the organizer steps the calendar, since a later read of the market can change them while the card is mounted.
 Once the organizer steps a month or picks one in the list, the calendar stays there, so a save's round trip never moves it.
 It accepts a date in the past without comment; leaving Draft is refused while one is in the plan.
 Each day is a toggle button named by its full date ("Monday, November 20, 2023").
