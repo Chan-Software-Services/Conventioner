@@ -7,6 +7,7 @@ describes:
   - front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts
   - front-end/e2e/unsaved-questions-ask-first.spec.ts
   - front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts
+  - front-end/src/__tests__/aSignOutAsksAboutANote.test.ts
   - front-end/src/__tests__/theImportAsksBeforeItDropsAMapping.test.ts
   - front-end/src/__tests__/useUnsavedWork.test.ts
   - front-end/src/components/UnsavedWorkDialog.vue
@@ -16,7 +17,7 @@ describes:
 # Unsaved work asks before it is dropped
 
 **A screen that holds work the server does not have yet asks before that work is dropped**, by one call, `useUnsavedWork()` ([`useUnsavedWork.ts`](../../../front-end/src/utils/useUnsavedWork.ts)).
-It takes `unsaved`, with either the `sentence` the question says or an `ask` of the screen's own, `leaves` for a move within the page that drops the work, and `inApp`.
+It takes `unsaved`, with either the `sentence` the question says or an `ask` of the screen's own, `leaves` for a move within the page that drops the work, `notSaved` for what an ended session loses, and `inApp`.
 A screen whose work an in-app move never drops passes `inApp: false` and no sentence, since only the browser asks for it, in its own words.
 The form builder kept unsaved questions in the open tab, and opening Plan, a link or Back dropped them with no word (T271, from the T244 review).
 
@@ -27,10 +28,23 @@ The form builder kept unsaved questions in the open tab, and opening Plan, a lin
   It asks while `unsaved()` answers true, and the router reads the answer as "go on" or "stay".
 - **A move the screen names**: `leaves(to, from)` adds moves to those above, such as one that changes only the query and takes what holds the work off the page.
   It never takes one away.
-- **Never asked**: a move that changes only the query or the hash and that no `leaves` names, which stays on the work (the form's `?step=`), and a move to the sign-in page (route name `login`), whatever `leaves` answers: a sign-out, Sign out everywhere and an ended session forget the session before they move, so nothing could be saved from the page any more.
+- **Never asked**: a move that changes only the query or the hash and that no `leaves` names, which stays on the work (the form's `?step=`), and a move to the sign-in page (route name `login`), whatever `leaves` answers: a sign-out, Sign out everywhere and an ended session forget the session before they move, so nothing could be saved from the page any more, and the first two [ask before that](#signing-out-and-a-session-that-ends).
 
 `unsaved` is read when someone tries to leave, never cached, so the screen states its own rule once.
 The guards only reach a component a routed view rendered, so a unit test of a screen using them mounts it under a `RouterView` on a real router, or adds `onBeforeRouteLeave` and `onBeforeRouteUpdate` to its `vue-router` mock.
+
+## Signing out, and a session that ends
+
+**Signing out asks while the work can still be saved.**
+"Sign out" and "Sign out everywhere", from the account menu or the phone's sheet, first await `mayEndTheSession()`, which runs the `ask` of each screen on the page that has one and unsaved work, one screen after another.
+The first "Stay" signs nobody out, and "Sign out everywhere" opens its dialog only once every question is answered.
+It drops nothing itself: the move to sign-in takes the screen away, so words given up stay in their box should the person then cancel that dialog.
+A screen that gives a `sentence`, such as the form builder, is not asked, and its sign-out asks nothing.
+
+**A session that ends by itself cannot save, so it asks nothing and says what was lost.**
+`endSession` calls `keepTheNamesNotSaved()` before it forgets the session, since forgetting the market takes screens off the page, and the sign-in page says "Your note on <name> was not saved before your session ended." under the line that the session ended, one line for each, from what each screen's `notSaved` answers: an id, so a vendor held by two screens is named once, and a name.
+The names are held in the open tab's memory alone, never stored or put in the address, and `forgetTheNamesNotSaved()` drops them as the sign-in page is left.
+The words themselves are not kept, since the next person to sign in may be another.
 
 ## The question
 
@@ -78,6 +92,7 @@ A location's layout saves before an in-app move too, in its own route guards, re
 
 ## How it is enforced
 
+- [`aSignOutAsksAboutANote.test.ts`](../../../front-end/src/__tests__/aSignOutAsksAboutANote.test.ts) holds signing out and an ended session to it from the app bar, on a screen the open market holds, as Market Setup holds the review card.
 - [`useUnsavedWork.test.ts`](../../../front-end/src/__tests__/useUnsavedWork.test.ts) drives the guards through a real router and `RouterView` with the dialog beside it: the question on a move to another route and to another path of the same route, Stay, Escape, the close and the scrim staying, Leave going, no question on a query or hash change, a move to `login`, nothing unsaved or `inApp: false`; `beforeunload` prevented only while unsaved and never once the screen is gone; and one question at a time.
   It drives a screen's own question the same way: its buttons and focus, each way of staying, "Save it" landing, held and refused, the drop, the words, the sentence and `save` read while open, a second question opening on Stay, a question going with its screen, and `leaves`.
 - [`planAutosave.test.ts`](../../../front-end/src/__tests__/planAutosave.test.ts) holds Market Setup's `beforeunload` prevented only while an edit is unsaved, a failed save included, and [`the-plan-saves-one-at-a-time.spec.ts`](../../../front-end/e2e/the-plan-saves-one-at-a-time.spec.ts) the browser's question on a reload inside the pause.
@@ -86,7 +101,7 @@ A location's layout saves before an in-app move too, in its own route guards, re
 - [`a-layout-saves-once.spec.ts`](../../../front-end/e2e/a-layout-saves-once.spec.ts) walks a location's layout in a browser: a table whose save failed, a move to another location asking "Leave without saving?" and Stay keeping it, nothing asked once Retry stored it, and a reload inside the save's wait asked by the browser and the change sent as the page goes.
 - [`unsaved-questions-ask-first.spec.ts`](../../../front-end/e2e/unsaved-questions-ask-first.spec.ts) walks the form builder in a browser: the question on a tab with focus on Stay and `expectAccessible`, each way of staying and Leave, the steps and a saved form asking nothing, Back asking, the browser's own question on a reload, Sign out never stopping on it, the move refused, and "Ask this" saving only its choice.
 
-- [`aNoteNotSavedIsAskedAbout.test.ts`](../../../front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts) holds vendor notes to it on One by one, in the drawer and on Attendance, and [`a-note-not-saved-is-asked-about.spec.ts`](../../../front-end/e2e/a-note-not-saved-is-asked-about.spec.ts) walks a phone's Back over the drawer and a card's key, "Save it" and reviewed row in a browser.
+- [`aNoteNotSavedIsAskedAbout.test.ts`](../../../front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts) holds vendor notes to it on One by one, in the drawer and on Attendance, and [`a-note-not-saved-is-asked-about.spec.ts`](../../../front-end/e2e/a-note-not-saved-is-asked-about.spec.ts) walks a phone's Back over the drawer, a card's key, "Save it" and reviewed row, and "Sign out" in a browser.
 
 ## What breaks it
 

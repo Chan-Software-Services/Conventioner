@@ -340,6 +340,7 @@ Its button is a `.btn`, so it is 44px on a phone.
 
 **A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from [`main.ts`](../../../front-end/src/main.ts) by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), which answers the function that removes it, takes the organizer to sign in again.
 It clears `localStorage` and the market store, as signing out does, and goes to `/login?next=<the page's full path>&ended=1`, where the sign-in page says "Your session has ended. Sign in again.".
+Under it the page names each vendor note that was not saved ([signing out, and a session that ends](unsaved-work-asks-before-it-is-dropped.md#signing-out-and-a-session-that-ends)).
 It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public, which has no organizer session to end (the sign-in page is one).
 The request still fails as it would have, so the screen's own catch runs too.
 `aSessionThatEnded.test.ts` holds each of those exemptions, the sign-in endpoints' included, though no screen sends them through `api` today.

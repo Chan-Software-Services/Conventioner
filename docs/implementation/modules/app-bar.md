@@ -150,12 +150,15 @@ A failed reset forgets nothing.
 ## Sign out
 
 **[`signOut`](../../../front-end/src/utils/sessionEnded.ts) is the one sign-out**, the account menu's and the sheet's, beside `endSession`.
+The bar calls it only once [`mayEndTheSession`](../conventions/unsaved-work-asks-before-it-is-dropped.md#signing-out-and-a-session-that-ends) has answered true, so work a screen can still save is asked about first, and a "Stay" sends nothing.
+From the sheet, focus goes to the menu button before the sheet closes, so the question gives focus back there.
 It posts `/logout` (`endTheSessionOnTheServer`, which a finished reset uses too), then forgets `localStorage` and the market store (`forgetTheSession`) and goes to `/login`, whether or not the post succeeded, so a sign-out that failed on the wire still leaves this browser signed out; a post that never reaches the server is logged and goes no further.
 It uses `fetch`, not the app's `axios`, so a 401 from `/logout`, which is a session already over, is not told as a session that ended under the organizer.
 
 ## Sign out everywhere
 
 **Sign out everywhere, the account menu's and the sheet's last entry, ends every sign-in of the account, on every device and browser, this one too** (T311).
+Unsaved work is asked about before the dialog opens, by the same `mayEndTheSession` as [Sign out](#sign-out), and a "Stay" opens nothing.
 It opens [`SignOutEverywhereDialog`](../../../front-end/src/components/SignOutEverywhereDialog.vue), a narrow destructive [dialog](../conventions/dialogs.md) on `AppDialog`, "Sign out everywhere?", saying "This signs out every device and browser, including this one, and disconnects every connected app.", with Cancel and "Sign out everywhere", opening on Cancel, since a stray press would sign out the laptop at the door mid-market.
 The bar teleports it to the body, so it stands over the page as any dialog does.
 From the sheet, focus goes to the menu button before the sheet closes, so the dialog gives focus back there; from the account menu, `RowMenu` has already put it on the account button.

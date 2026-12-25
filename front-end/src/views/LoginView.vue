@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, useTemplateRef, type Ref, type ShallowRef } from 'vue';
+import {
+  computed,
+  onUnmounted,
+  ref,
+  nextTick,
+  useTemplateRef,
+  type Ref,
+  type ShallowRef,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
 import CodeInput from '@/components/CodeInput.vue';
@@ -17,6 +25,7 @@ import { readSiteAdmin } from '@/utils/siteAdmin';
 import { refusedSignIn, resentLink, type SignInNotice } from '@/utils/signInNotice';
 import { SIGNED_OUT_EVERYWHERE_MESSAGE, safeNext } from '@/utils/signInNext';
 import { refusalSentence, useSubmit } from '@/utils/useSubmit';
+import { forgetTheNamesNotSaved, namesNotSaved } from '@/utils/useUnsavedWork';
 
 const hostname = import.meta.env.VITE_FLASK_HOST;
 
@@ -25,6 +34,7 @@ const route = useRoute();
 
 const afterSignIn = computed(() => safeNext(route.query.next) ?? '/markets');
 const sessionEnded = computed(() => route.query.ended === '1');
+onUnmounted(forgetTheNamesNotSaved);
 const signedOutEverywhere = computed(() => route.query.everywhere === '1');
 
 type Mode = 'login' | 'register' | 'otp';
@@ -352,14 +362,20 @@ const submitOTPLogin = () => {
     >
       {{ SIGNED_OUT_EVERYWHERE_MESSAGE }}
     </p>
-    <p
-      v-else-if="sessionEnded"
-      class="session-ended"
-      role="status"
-      data-testid="login-session-ended"
-    >
-      {{ SESSION_ENDED_MESSAGE }}
-    </p>
+    <template v-else-if="sessionEnded">
+      <p class="session-ended" role="status" data-testid="login-session-ended">
+        {{ SESSION_ENDED_MESSAGE }}
+      </p>
+      <p
+        v-for="(name, at) in namesNotSaved"
+        :key="at"
+        class="session-ended"
+        role="status"
+        data-testid="login-note-not-saved"
+      >
+        Your note on {{ name }} was not saved before your session ended.
+      </p>
+    </template>
     <div class="mode-tabs" role="tablist" aria-label="How to sign in">
       <button
         v-for="tab in MODE_TABS"
@@ -773,6 +789,11 @@ const submitOTPLogin = () => {
   background: var(--mm-chip-attention);
   color: var(--mm-black);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.session-ended:has(+ .session-ended) {
+  margin-bottom: var(--space-2);
 }
 
 .error-message {

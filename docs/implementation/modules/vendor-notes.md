@@ -96,6 +96,7 @@ A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its 
 At the door the rows and the drawer over them hold their own words, so each has its guard.
 It first waits for a save that is out, then asks about each vendor whose words are not saved, or the one named, one after another, and answers false at the first "Stay".
 The words "Drop it" gave up are dropped only as the act or the move goes ahead, so a "Stay" at any question, a sibling guard's included, loses none.
+Signing out asks the same questions first, and a session that ends by itself names each vendor whose words were not saved on the sign-in page, by the name `options.nameFor` gives, else the address ([signing out, and a session that ends](../conventions/unsaved-work-asks-before-it-is-dropped.md#signing-out-and-a-session-that-ends)).
 
 The question is "Your note on <name> is not saved", "Going on without saving drops the words you typed.", with "Stay", "Drop it" and "Save it".
 `options.nameFor` gives the name the page calls the vendor, "" for one with none, which reads as their address, and null for a vendor the page no longer has, whose question says so and shows the words.

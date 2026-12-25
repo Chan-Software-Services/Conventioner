@@ -3,6 +3,7 @@ import { useMarketStore } from '@/stores/market';
 import { api, getApiErrorStatus, onSessionEnded } from '@/utils/api';
 import { loginAddress } from '@/utils/signInNext';
 import { siteAdmin } from '@/utils/siteAdmin';
+import { keepTheNamesNotSaved } from '@/utils/useUnsavedWork';
 
 export function forgetTheSession(): void {
   localStorage.clear();
@@ -13,6 +14,7 @@ export function forgetTheSession(): void {
 
 export function endSession(router: Router, { ended }: { ended: boolean }): void {
   const here = router.currentRoute.value;
+  if (ended) keepTheNamesNotSaved();
   forgetTheSession();
   void router.push(loginAddress(here.fullPath, { ended }));
 }

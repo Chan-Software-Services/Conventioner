@@ -178,4 +178,28 @@ test.describe('on One by one', () => {
     await expect(rejectInstead).toBeFocused();
     expect(statusStored()).toBe('reviewer_approved');
   });
+
+  test('"Sign out" over unsaved words asks, and "Save it" stores the note before signing out', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const { marketId } = await seedACard(request);
+    const question = page.getByTestId('unsaved-work-window');
+    const monitor = new ApplicationMonitorPage(page);
+
+    await monitor.goto(marketId);
+    await monitor.openNotes();
+    await page.getByTestId('app-monitor-notes-note-input').fill(MINE);
+    await page.getByTestId('app-bar-account-button').click();
+    await page.getByTestId('app-bar-account-sign-out').click();
+
+    await expect(question).toContainText('is not saved');
+    expect(await storedNote(request, marketId, APPLICANT)).toBe('');
+    await page.getByTestId('unsaved-work-submit-button').click();
+
+    await expect(page).toHaveURL((url) => url.pathname === '/login');
+    await expect(page.getByTestId('login-email-input')).toBeVisible();
+    await expect(page.getByTestId('login-note-not-saved')).toHaveCount(0);
+    expect(await storedNote(request, marketId, APPLICANT)).toBe(MINE);
+  });
 });

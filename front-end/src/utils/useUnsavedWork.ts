@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, shallowReadonly, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, shallowReadonly, shallowRef } from 'vue';
 import {
   onBeforeRouteLeave,
   onBeforeRouteUpdate,
@@ -8,12 +8,22 @@ import {
 
 export type Move = (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean;
 
+export interface NotSavedWork {
+  id: string;
+  name: string;
+}
+
+interface AsksItsOwnQuestion {
+  ask: () => Promise<boolean | (() => void)>;
+  notSaved?: () => NotSavedWork[];
+}
+
 export type UnsavedWorkOptions =
   | ({
       unsaved: () => boolean;
       inApp?: true;
       leaves?: Move;
-    } & ({ sentence: string } | { ask: () => Promise<boolean | (() => void)> }))
+    } & ({ sentence: string } | AsksItsOwnQuestion))
   | { unsaved: () => boolean; inApp: false };
 
 export interface LeaveQuestion {
@@ -56,6 +66,36 @@ export function answerLeaveQuestion(leave: boolean): void {
   question.value?.answer(leave);
 }
 
+type ScreenWithItsOwnQuestion = AsksItsOwnQuestion & { unsaved: () => boolean };
+
+const screensThatCanSave = new Set<ScreenWithItsOwnQuestion>();
+
+export async function mayEndTheSession(): Promise<boolean> {
+  for (const screen of [...screensThatCanSave]) {
+    if (screen.unsaved() && !(await screen.ask())) return false;
+  }
+  return true;
+}
+
+const lost = shallowRef<ReadonlyMap<string, string>>(new Map());
+
+export const namesNotSaved = computed(() => [...lost.value.values()]);
+
+export function keepTheNamesNotSaved(): void {
+  const kept = new Map(lost.value);
+  for (const screen of screensThatCanSave) {
+    if (!screen.unsaved()) continue;
+    for (const { id, name } of screen.notSaved?.() ?? []) {
+      if (!kept.has(id)) kept.set(id, name);
+    }
+  }
+  lost.value = kept;
+}
+
+export function forgetTheNamesNotSaved(): void {
+  lost.value = new Map();
+}
+
 export function useUnsavedWork(options: UnsavedWorkOptions) {
   const { unsaved } = options;
   let gone = false;
@@ -73,9 +113,14 @@ export function useUnsavedWork(options: UnsavedWorkOptions) {
     event.preventDefault();
     event.returnValue = '';
   }
-  onMounted(() => window.addEventListener('beforeunload', onBeforeUnload));
+  const canSave = 'ask' in options ? options : null;
+  onMounted(() => {
+    window.addEventListener('beforeunload', onBeforeUnload);
+    if (canSave) screensThatCanSave.add(canSave);
+  });
   onUnmounted(() => {
     window.removeEventListener('beforeunload', onBeforeUnload);
+    if (canSave) screensThatCanSave.delete(canSave);
     gone = true;
     if (question.value === lastAsked) lastAsked?.answer(false);
   });

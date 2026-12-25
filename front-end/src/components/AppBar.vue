@@ -14,6 +14,7 @@ import { siteAdmin } from '@/utils/siteAdmin';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 import { useFocusGoesBack } from '@/utils/useFocusGoesBack';
 import { useInertBehind } from '@/utils/useInertBehind';
+import { mayEndTheSession } from '@/utils/useUnsavedWork';
 
 const PLACES: readonly { place: AppPlace; to: string; label: string }[] = [
   { place: 'markets', to: '/markets', label: 'Markets' },
@@ -48,31 +49,33 @@ const vendorLink = computed(() => {
   return { to: vendorPagePath(link.slug), label };
 });
 
-function leave() {
-  closeSheet();
-  void signOut(router);
+async function leave() {
+  closeSheetToItsButton();
+  if (await mayEndTheSession()) await signOut(router);
 }
 
 function chooseFromAccount(id: string) {
   if (id === 'connected-apps') void router.push(CONNECTED_APPS);
   if (id === 'change-password') void router.push(CHANGE_PASSWORD);
-  if (id === 'sign-out') leave();
-  if (id === 'sign-out-everywhere') askToSignOutEverywhere();
+  if (id === 'sign-out') void leave();
+  if (id === 'sign-out-everywhere') void askToSignOutEverywhere();
 }
 
 const everywhereOpen = ref(false);
 
-function askToSignOutEverywhere() {
-  if (sheetOpen.value) {
-    menuButton.value?.focus();
-    closeSheet();
-  }
-  everywhereOpen.value = true;
+async function askToSignOutEverywhere() {
+  closeSheetToItsButton();
+  if (await mayEndTheSession()) everywhereOpen.value = true;
 }
 
 const sheetOpen = ref(false);
 function closeSheet() {
   sheetOpen.value = false;
+}
+function closeSheetToItsButton() {
+  if (!sheetOpen.value) return;
+  menuButton.value?.focus();
+  closeSheet();
 }
 
 const sheetId = `app-bar-sheet-${useId()}`;

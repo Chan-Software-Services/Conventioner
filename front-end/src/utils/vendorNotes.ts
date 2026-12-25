@@ -166,9 +166,23 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
     if (!(await save(key, email))) throw new Refusal(drafts.get(key)?.refusal || NOT_SAVED);
   }
 
+  function addressOf(key: string): string {
+    return addresses.get(key) ?? key;
+  }
+
+  function nameOf(key: string): string | null {
+    return options.nameFor ? options.nameFor(key) : '';
+  }
+
+  function notSaved() {
+    return [...drafts.keys()]
+      .filter(unsavedFor)
+      .map((key) => ({ id: key, name: nameOf(key) || addressOf(key) }));
+  }
+
   function questionFor(key: string): LeaveQuestion {
-    const email = addresses.get(key) ?? key;
-    const name = () => (options.nameFor ? options.nameFor(key) : '');
+    const email = addressOf(key);
+    const name = () => nameOf(key);
     const newer = () => drafts.get(key)?.newer;
     return {
       get title() {
@@ -215,6 +229,7 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
   const leaveGuard = useUnsavedWork({
     unsaved: () => [...drafts.keys()].some(unsavedFor),
     ask: () => agreeToLeave(),
+    notSaved,
     leaves: options.leaves,
   });
 
