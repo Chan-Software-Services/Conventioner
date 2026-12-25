@@ -14,10 +14,6 @@ import {
 } from '@/utils/exampleColumns';
 import { useFold } from '@/utils/useFold';
 
-/**
- * How many of a question's options show before "Show all N options": "Keep all" can leave a
- * question 230 of them, and one question must not fill the tab (C3).
- */
 const FIRST_OPTIONS = 20;
 
 const props = withDefaults(
@@ -25,18 +21,9 @@ const props = withDefaults(
     field: FormField;
     index: number;
     readonly?: boolean;
-    /** True once the organizer has typed in the key input. The parent owns it so it
-     * survives the component instance being reused for another field. */
     keyTouched?: boolean;
-    /**
-     * False on a Google Form market (E33/F01/S02): nobody fills its form in, so a hint shown to
-     * applicants would be shown to no one, and the editor offers none.
-     */
     forApplicants?: boolean;
-    /** The column of the example file this question was made from, on a market started from one
-     *  (E38/F02/S02): a Select or Multi-Select takes its options from it. */
     column?: ExampleColumn | null;
-    /** The place of the blank option Save refuses, when it is this question's. */
     blankOption?: number | null;
   }>(),
   { readonly: false, keyTouched: false, forApplicants: true, column: null, blankOption: null },
@@ -62,10 +49,6 @@ const {
   () => FIRST_OPTIONS,
 );
 
-/**
- * Save's refusal of a blank option behind the fold unfolds the options, so the row it means shows.
- * Only as it comes to name this question: a fold the reader makes after it stays theirs.
- */
 watch(
   () => props.blankOption,
   (at) => {
@@ -86,26 +69,16 @@ function emitUpdate(patch: Partial<FormField>) {
   emit('update:field', { ...local.value, ...patch });
 }
 
-/** The key tracks the label until the organizer takes it over, so fixing a typo in the
- * label fixes the key too. */
 function updateLabel(label: string) {
   emitUpdate(props.keyTouched ? { label } : { label, key: slugify(label) });
 }
 
-/** True once the organizer has typed in this question's key since the editor opened. */
 const keyTyped = ref(false);
 
-/**
- * A question of a column of the file keeps its key once it no longer follows its label: the saved
- * import mapping and "Add from your file" know the column by it, so an edit would unlink them. A
- * question added by hand whose label slugs, or whose key is typed, into a column's key stays
- * editable, so it never locks mid-typing.
- */
 const keyKept = computed(
   () => !props.readonly && !!props.column && props.keyTouched && !keyTyped.value,
 );
 
-/** Clearing the key hands it back to the label, which is what its placeholder promises. */
 function updateKey(key: string) {
   if (props.readonly || keyKept.value) return;
   keyTyped.value = true;
@@ -113,19 +86,15 @@ function updateKey(key: string) {
   emitUpdate({ key });
 }
 
-/** Re-derive on the way out rather than on every keystroke, so a cleared key can be retyped
- * from empty without the derived one reappearing under the caret. */
 function keyBlurred() {
   if (props.readonly || local.value.key) return;
   emitUpdate({ key: slugify(local.value.label) });
 }
 
-/** A new type fills a choice's options from the file, unless the organizer edited them. */
 function changeType(type: string) {
   emitUpdate({ type, options: optionsForType(local.value, type, props.column) });
 }
 
-/** The file's reading for this question's type, when it came from a column that has one. */
 const optionsFromFile = computed(() =>
   props.column ? fileOptions(props.column, local.value.type) : [],
 );
@@ -137,15 +106,10 @@ function useFileOptions() {
   emitUpdate({ options: [...optionsFromFile.value] });
 }
 
-/**
- * Whether an option is a field with the file's answers under it. Asked of the file and not of what
- * remains to offer, so a field never changes control under the caret when the last answer is taken.
- */
 const optionsOfferAnswers = computed(
   () => !props.readonly && !!props.column && fileAnswers(props.column, local.value.type).length > 0,
 );
 
-/** The one unnamed group an option's list holds: the answers no other option has. */
 function answersGroups(at: number): PickerGroup[] {
   if (!props.column) return [];
   const answers = answersToOffer(props.column, local.value.type, local.value.options, at);
@@ -156,10 +120,6 @@ function answerMatches(option: PickerOption, words: string): boolean {
   return option.label.toLowerCase().includes(words.toLowerCase());
 }
 
-/**
- * A new row is never left behind the fold. Unfolding moves "Add option" down past every row it
- * shows, so the row is brought into view, centred as the fold's button is.
- */
 async function addOption() {
   const landsPastFold = !optionsUnfolded.value && local.value.options.length >= FIRST_OPTIONS;
   emitUpdate({ options: [...local.value.options, ''] });
@@ -184,8 +144,6 @@ function updateOption(idx: number, value: string) {
 
 <template>
   <div class="field-editor">
-    <!-- Each label names its control (bug 44): they were labels for nothing, so every field of
-         every question was announced unnamed. `index` keeps the ids apart between questions. -->
     <div class="field-row">
       <label class="field-label" :for="`question-${index}-label`">Label</label>
       <input
@@ -261,7 +219,6 @@ function updateOption(idx: number, value: string) {
         role="group"
         :aria-labelledby="`question-${index}-options`"
       >
-        <!-- The rows stand first in the list, as the fold finds the row to focus by its place. -->
         <div
           v-for="(opt, optIdx) in shownOptions"
           :key="optIdx"
@@ -314,7 +271,6 @@ function updateOption(idx: number, value: string) {
           data-testid="form-field-options-fold"
           @click="toggleOptions"
         >
-          <!-- A form can have several of these, so a reader hears which question's. -->
           <template v-if="optionsUnfolded">Show fewer</template>
           <template v-else>Show all {{ local.options.length }} options</template>
           <span v-if="local.label" class="visually-hidden"> for {{ local.label }}</span>
@@ -382,32 +338,10 @@ function updateOption(idx: number, value: string) {
   gap: var(--space-1);
 }
 
-/*
- * The Options caption names a STACK, not one control, so it aligns to the first row rather than to
- * the stack's midpoint - which is where `align-items: center` would put it once a field has three
- * options.
- */
 .field-row:has(.options-list) {
   align-items: flex-start;
 }
 
-/*
- * The caption sits on its control's centre line (E17/F03/S01).
- *
- * `.field-row` already declares `align-items: center`, so the label BOX and the control BOX were
- * already centred against each other - adding that again fixes nothing. The misalignment was
- * INSIDE the boxes: the caption had no line-height while the control has an explicit height and
- * padding, so two centred boxes still put their text on different lines.
- *
- * Giving the caption the control's own height and centring its text within it makes the two line
- * boxes the same, which is what actually aligns the glyphs - and it holds for the `<select>`, whose
- * internal centring follows its own rules rather than a text input's.
- *
- * `margin-bottom: 0` because this shares a class name with the primitive layer's `.field-label`,
- * which is a label sitting ABOVE its field and carries 4px beneath it. Here the caption sits BESIDE
- * the control, so that margin made the row 32px tall and centred the two against different boxes -
- * which is the whole of the 2px this rule exists to remove.
- */
 .field-label {
   display: flex;
   align-items: center;
@@ -423,7 +357,6 @@ function updateOption(idx: number, value: string) {
   text-align: right;
 }
 
-/* The primitive, smaller: the editor's rows are a compact column, one 12px text inset down it. */
 .field-input {
   flex: 1;
   font-size: var(--text-xs);
@@ -434,7 +367,6 @@ function updateOption(idx: number, value: string) {
   flex: 0 1 auto;
 }
 
-/* The key and, when it is kept for its column, the line under it saying so. */
 .key-control {
   flex: 1;
   min-width: 0;
@@ -444,13 +376,10 @@ function updateOption(idx: number, value: string) {
   gap: var(--space-1);
 }
 
-/* Its caption names the field, not the field and its line, so it sits on the field's line. */
 .field-row:has(.key-control > p) {
   align-items: flex-start;
 }
 
-/* A kept key reads as it stands, black on the editor's beige, its line still drawn: it can be
-   reached and copied, but it is not a field to type in. */
 .key-input[readonly] {
   background-color: var(--mm-beige);
 }
@@ -463,7 +392,6 @@ function updateOption(idx: number, value: string) {
   gap: var(--space-1);
 }
 
-/* A row's list opens in the page's flow under its field, so the row aligns to its top. */
 .option-row {
   display: flex;
   flex-direction: row;
@@ -490,21 +418,17 @@ function updateOption(idx: number, value: string) {
   justify-content: center;
 }
 
-/* As tall as the field, so its mark sits on the field's line with the row aligned to its top. */
 .icon-remove {
   height: var(--control-height-compact);
   color: var(--mm-red);
 }
 
-/* A note says what the file gave a field, quietly: it is not a control. The editor is beige,
-   where `--mm-text-muted` falls below AA. */
 .file-note {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--mm-text-muted-on-beige);
 }
 
-/* A button in a column of rows: as wide as its words, not the column. */
 .options-action {
   align-self: flex-start;
 }

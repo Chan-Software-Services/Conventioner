@@ -128,7 +128,13 @@ Values are offered and compared in the organizer's words, never the stored ones:
 Each value is settled in [`ValueFixes.vue`](../../../front-end/src/components/ValueFixes.vue), one [`ChoiceField`](../../design-system.md#the-primitive-layer) per value: a select for a question of 12 answers or fewer, past that a field that finds an answer by typing, with "Ignore this value" first on either, passed as `ChoiceField`'s `leads`, so neither the cap nor words that find nothing else hide it (T263).
 **A fix can only name an answer the question offers**: the import stores what a fix names, and `application_write.py` refuses a select's answer that is no option ("must be one of"), so words typed and not chosen clear on leaving the field, and no typed fix is offered.
 The rows offered one set of answers share one list of choices, keyed by the target and the answers, since a tier grid's target offers two sets: the dates to its day headings and the tiers to its cells.
+The list is built once and kept, since a screen hands over new entries on a render, so `labelFor` has to give the same words for the same target and choice.
 Every value still waiting is drawn; those already decided stop at 6 and "Show all".
+A market started from its Google Form can hold a hundred ignored values for one question, and drawn whole the decided list pushed the column rows far down the page.
+Whose decisions they are is said once, in the decided list's title (`decidedTitle`), not on each value, where a note on each of a hundred of the start's buried the values: the start's words after the count where every value carries the same ones, else "N values already decided", with ", M when your form was started" where some are the start's.
+The decided list stands in a box of its own, on beige with the plain border and not the waiting list's red ground and border, since nothing in it is wrong, its title in `--mm-text-muted-on-beige`, the muted ink that holds AA on beige.
+The values of a list share one grid of three columns, the value, its row count and its control: a value's three cells are the grid's own (`display: contents`) and the count's is drawn even when empty, so the controls stand in one column, where as a flex line of its own each control started where its value ended and a long value pushed it to a line of its own (bug 43).
+The proposal's ledger draws the same control for a date or a tier of the file that its plan does not have ("did not match your plan"), so a stray value is settled the same way on both screens.
 
 **Nothing is written until the final confirm, so leaving before it asks** (T271).
 The mapping and every value settled live in the view alone, and a link, Back or a reload dropped them with no word.

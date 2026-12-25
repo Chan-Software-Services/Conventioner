@@ -169,12 +169,18 @@ In the vendor's drawer ([`VendorDiscordOffer.vue`](../../../front-end/src/compon
 - **"Confirm…"** opens a dialog of what the vendor wrote and the member's username, and "Save update" sends it as the ordinary update of the vendor's answer, `PUT /markets/:id/applications/:applicationId/answers` ([the application document](../data/application-document.md#an-organizers-update-of-an-answer)): who, when, and their own answer kept beside it, recorded as every update is; the row is "Update a vendor's info" (Editor by default), and "Update info the assignment or price reads" too where a price group reads the username question, as for any update.
   The vendor's state then reads "Check again", and the next check reads the update, so it matches them.
   The confirmation is held while it saves and belongs to the vendor it was opened for (T411): the drawer keeps the section across a change of vendor, so the change closes it, and an update that lands after that is handed on as `refreshed`, never as the `confirmed` that closes what is open.
+  The change closes it at once, by a watcher on the application's id that runs synchronously (`flush: 'sync'`), so no answer can land between the change and the close.
 - **"Not them"** declines the member, `POST /markets/:id/discord/possible-matches/:applicationId/declined` with the `username` (`decline_match`): the member's username joins that vendor's list in `declinedMatches` (`$addToSet`, written only while the market is still connected to the server it was loaded with, else the one 409), which a check never writes and reads to leave the member out of that vendor's offers; the vendor stays "Not found".
   It asks the rows confirming asks (`assert_may_update_what_the_assignment_or_prices_read`, shared with the update), the price-read row too where a price group reads the username question, since answering an offer is about the vendor's info, not the check; only a member the last check offered that vendor may be declined, else it answers 400; an archived market refuses it.
   A price group reads only a choice question and the username question is a text one, so that row is asked only once the question stopped being text.
   It records one entry (`discord_match_declined`, under `update-vendor-info`), naming the vendor, with the member's username and names and the answer it was offered for.
+  Once the decline's request ends, accepted, refused or failed, the drawer reads the market again ([one market, from the server](../conventions/one-market-from-the-server.md)), since what was declined is the market's and another person may have answered the offer meanwhile.
 
 Someone either row refuses reads the members offered, with no control (`answersDiscord` in [`VendorDrawer.vue`](../../../front-end/src/components/VendorDrawer.vue)).
+While a confirmation saves or a decline is out, "Confirm…" and "Not them" are disabled on every member offered (`answering`).
+The lead says how many look alike since several say the match is not one person's for certain, and its count is joined to "members" by a no-break space, so a line never ends on the number alone.
+Each offer is a `--mm-beige` row, where the member's `@username` takes `--mm-text-muted-on-beige`, since `--mm-text-muted` is under AA there ([the contrast contract](../../design-system.md#the-contrast-contract)).
+The space before that `@` is written inside the username's `span`, since the template drops the line break between the span and the name.
 
 ## Giving the role
 

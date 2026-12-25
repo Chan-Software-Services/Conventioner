@@ -14,17 +14,9 @@ import IconClickDrag from '@/components/icons/IconClickDrag.vue';
 const props = withDefaults(
   defineProps<{
     applicationForm: ApplicationForm | null;
-    /**
-     * Whether the organizer has taken over each field's key, positionally aligned with the
-     * form's fields. The parent owns it for the same reason it owns the form: this component
-     * is torn down whenever the organizer switches tabs, and the flag cannot be rebuilt from
-     * the field itself - an auto-derived key and a hand-typed one look identical once written.
-     */
     keyTouched?: boolean[];
     readonly?: boolean;
-    /** False on a Google Form market, whose form nobody fills in (E33/F01/S02). */
     forApplicants?: boolean;
-    /** What the market's start from a Google Form's responses kept of its file (E38/F02/S02). */
     exampleColumns?: ExampleColumn[];
   }>(),
   { readonly: false, keyTouched: () => [], forApplicants: true, exampleColumns: () => [] },
@@ -35,17 +27,10 @@ const emit = defineEmits<{
   'update:keyTouched': [touched: boolean[]];
 }>();
 
-/**
- * The parent owns the form; this component holds no copy of it. `order` is normalised to the
- * array index on every write, so the saved form numbers its questions as they stand.
- */
 const fields = computed<FormField[]>({
   get: () => props.applicationForm?.fields ?? [],
   set: (newFields) => {
     if (props.readonly) return;
-    // The rest of the form rides along untouched. Rebuilding it from the fields alone dropped
-    // `unaskedEssentials`, so the next save asked a switched-off Section preference again
-    // (E26/F03/S01, bug 29).
     emit('update:applicationForm', {
       ...props.applicationForm,
       fields: newFields.map((f, i) => ({ ...f, order: i })),
@@ -53,16 +38,6 @@ const fields = computed<FormField[]>({
   },
 });
 
-/**
- * Each question's list key: an id of this component's own, held beside the questions in their
- * order and never written to the form. Keyed by `order`, a question's editor, and the fold of its
- * options with it, stayed at its place when a question above it was removed or dragged, and so
- * passed to its neighbour.
- *
- * Adding, removing and dragging a question move the ids with the questions. A form whose count
- * changes any other way, read again from the server, takes new ones. A save hands back the same
- * questions in the same order, so it keeps them, and every fold with them.
- */
 let lastId = 0;
 const ids = ref<number[]>([]);
 const newId = () => ++lastId;
@@ -78,10 +53,6 @@ function questionId(field: FormField): number | string {
   return ids.value[at] ?? `at-${at}`;
 }
 
-/**
- * What Save refuses, when it is a blank option: that question's options unfold, or the row it
- * means could stand behind the fold, where nobody sees it.
- */
 const blankOption = computed(() =>
   props.readonly ? null : (applicationFormRefusal(props.applicationForm)?.blankOption ?? null),
 );
@@ -106,11 +77,6 @@ function addField() {
   fields.value = [...fields.value, newField];
 }
 
-/**
- * A ready-made question for each vendor's Discord username (E46/F01/S02): optional, since not every
- * market uses Discord, and labelled so the Discord card picks it up on connecting, as it does any
- * text question labelled for Discord. Not offered once the form has one.
- */
 const discordOffered = computed(() => !fields.value.some(asksForDiscord));
 
 function addDiscordUsername() {
@@ -120,16 +86,11 @@ function addDiscordUsername() {
   fields.value = [...fields.value, discordUsernameQuestion(fields.value)];
 }
 
-/** The columns of the file no question is made from yet, for "Add from your file". */
 const columnsOffered = computed(() => columnsToAdd(props.exampleColumns, fields.value));
 const columnGroups = computed<PickerGroup[]>(() => [
   { options: columnsOffered.value.map((column) => ({ value: column.key, label: column.label })) },
 ]);
 
-/**
- * A question made from a column of the file, its key held as the organizer's own: it is the key
- * the saved import mapping names the column under, so relabelling the question must not move it.
- */
 function addFromFile(key: string) {
   const column = columnsOffered.value.find((c) => c.key === key);
   if (props.readonly || !column) return;
@@ -183,7 +144,6 @@ const fieldCount = computed(() => fields.value.length);
       <div v-if="!readonly" class="builder-actions">
         <div v-if="columnsOffered.length" class="add-from-file">
           <span class="add-from-file__label" aria-hidden="true">Add from your file</span>
-          <!-- Counts every column the file offered, so it stays one control as they are added. -->
           <ChoiceField
             class="add-from-file__choice"
             model-value=""
@@ -279,7 +239,6 @@ const fieldCount = computed(() => fields.value.length);
   align-items: center;
 }
 
-/* Wraps rather than squeezing the select to nothing when the row runs short of room. */
 .builder-actions {
   display: flex;
   flex-wrap: wrap;
@@ -309,7 +268,6 @@ const fieldCount = computed(() => fields.value.length);
   color: var(--mm-text-muted);
 }
 
-/* The control height, so it stands level with the "Add from your file" select beside it. */
 .add-field-btn {
   --focus-border: var(--focus-border-on-fill);
   display: flex;
@@ -333,12 +291,6 @@ const fieldCount = computed(() => fields.value.length);
   color: var(--mm-text-muted);
 }
 
-/*
- * Space between two fields must clearly exceed space within one (E17/F03/S01).
- *
- * It was 8px between and 6px inside, so a row of one field and the start of the next were the same
- * distance apart and proximity gave the eye nothing to group on.
- */
 .field-item {
   display: flex;
   flex-direction: row;
@@ -347,17 +299,10 @@ const fieldCount = computed(() => fields.value.length);
   margin-bottom: var(--space-6);
 }
 
-/* Appearance, colour, hover and hit area come from `.drag-handle` in primitives.css. Only the
-   stretch to the field's height is this list's own. */
 .drag-handle {
   align-self: stretch;
 }
 
-/*
- * A bounded card, which is what the essential-questions panel beside it already does for each of
- * its questions. This declared no border, background, padding or radius - so the two halves of one
- * screen disagreed about whether a form field is a card.
- */
 .field-card {
   flex: 1;
   display: flex;
@@ -389,10 +334,6 @@ const fieldCount = computed(() => fields.value.length);
   flex: 1;
 }
 
-/*
- * `--mm-border` is exempt from the token contrast test because it "never carries text" - and here
- * it carried text, at 3.73:1. The neutral chip tone is the product's answer for a quiet label.
- */
 .field-type-badge {
   font-size: var(--text-xs);
   background: var(--mm-beige);

@@ -1,30 +1,4 @@
 <script setup lang="ts">
-/**
- * The drawer's Payment tab (E44/F01/S01): what one vendor owes for each table-day, the payments
- * recorded, and how the two compare, with both totals at its head.
- *
- * A line per table-day: its seat and what is owed for it, which the pricing calculates and which
- * follows the seat while nobody has set it by hand. A freed table keeps its line, still owed, and
- * says it was freed and when, so every number says where it came from (Daniel, T92 Q26). The
- * organizers alone read any of this, never the vendor (Q20.2).
- *
- * Each control is offered on the table's row for it (E44/F01/S02): "Record payment" an Editor's;
- * a line's "..." menu (change the amount owed, or use the calculated price again), "Record refund"
- * and an entry's "..." menu (edit or remove it) an Admin's. Each confirms in a dialog first.
- *
- * Each dialog's write belongs to its opening (T411): held while it writes, and an answer that lands
- * after its opening has gone is shown in the account behind the dialog (`refreshed`), never by
- * closing what is open now.
- *
- * The account is one keyed read (T421, `useServerRead`), keyed by market and vendor: moving the
- * drawer to another vendor drops what was shown in the same tick and says "Loading…" until theirs
- * lands, and a read of the last vendor that answers late lands nowhere. A move also closes any
- * dialog open on the last vendor, and Record payment and Change owed are keyed by the account, so
- * one opened on Ana is gone with her and none of its own events reach Ben's tab; a write's answer
- * is taken only into the account it was opened on (`adopt`), so a confirmation of Ana's answering
- * on Ben's tab changes nothing there and reads nothing on it: Payments alone is told to read its
- * totals again.
- */
 import { computed, inject, onScopeDispose, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ChangeOwedDialog from '@/components/ChangeOwedDialog.vue';
@@ -54,21 +28,15 @@ import {
 const props = defineProps<{
   marketId: string;
   email: string;
-  /** Whether this person may record a payment: the table's "Record a payment" row. */
   canRecord: boolean;
-  /** "Change the amount owed": each line's menu. */
   canChangeOwed?: boolean;
-  /** "Adjust the amount paid": "Record refund" and each entry's menu. */
   canAdjustPaid?: boolean;
 }>();
 
 const emit = defineEmits<{
-  /** A write changed their account: a screen that shows it, the Payments page, reads it again,
-   * since one vendor's change moves the market's totals too. */
   changed: [];
 }>();
 
-/** Whose account the tab is open on: the market, and the vendor's address. */
 type AccountKey = readonly [marketId: string, email: string];
 
 const accountRead = useServerRead<AccountKey, VendorAccount>(
@@ -77,12 +45,9 @@ const accountRead = useServerRead<AccountKey, VendorAccount>(
   { failure: 'Their payments could not be loaded.' },
 );
 const { phase, sentence, key: openOn } = accountRead;
-/** The account as read for the vendor open now, or as a write on it answered. */
 const account = accountRead.data;
-/** The account the tab is open on, as one name: Record payment and Change owed are keyed by it. */
 const accountName = computed(() => openOn.value?.join('\n') ?? '');
 
-/** The open dialog, if any: one at a time. */
 type Open =
   | { kind: 'payment' | 'refund' }
   | { kind: 'edit'; entry: Payment }
@@ -90,8 +55,6 @@ type Open =
   | { kind: 'calculated'; line: PaymentLine }
   | { kind: 'remove'; entry: Payment };
 const open = ref<Open | null>(null);
-/** A confirmation refused with the account as it stands behind it: what it asks no longer reads
- * as stored, so it confirms nothing more until it is opened again, as its refusal says. */
 const confirmSpent = ref(false);
 
 function show(dialog: Open): void {
@@ -99,8 +62,6 @@ function show(dialog: Open): void {
   open.value = dialog;
 }
 
-// A move to another vendor or market closes what was open on the last one: a reset of what the
-// tab shows, never a read.
 let moves = 0;
 watch(
   openOn,
@@ -115,15 +76,6 @@ watch(
 let gone = false;
 onScopeDispose(() => (gone = true));
 const paymentWritten = inject(PAYMENT_WRITTEN, null);
-/**
- * A dialog's write, as it is sent. Answered on the account it was made on, the dialog says so
- * itself (`saved`, `refreshed`). Answered once the tab moved to another vendor or market, the
- * dialog is gone with the account it was keyed by: the answer is taken into nothing here, and
- * Payments is told to read its totals again. When the tab has come back to that account meanwhile,
- * its read on coming back may have been served before the write, so the account is read again.
- * Answered once the tab itself is gone, the page that showed it is told instead. A refused or
- * failed write tells nothing more than the dialog did.
- */
 function sending(write: Promise<VendorAccount>): void {
   const sentAt = moves;
   const sentOn = openOn.value;
@@ -139,24 +91,16 @@ function sending(write: Promise<VendorAccount>): void {
   );
 }
 
-/**
- * A write sent on `on` succeeded after the tab moved away and came back to `on`: the read made on
- * coming back may have been served before the write was stored, so the account is read again.
- */
 function readAgainIfBack(on: AccountKey | null, sentAt: number): void {
   if (on && moves !== sentAt && accountName.value === on.join('\n')) void accountRead.reread();
 }
 
-/** A write's answer, taken into the account it was made on: nothing on another vendor's tab. */
 function saved(on: AccountKey | null, updated: VendorAccount): void {
   if (on) accountRead.adopt(on, () => updated);
   open.value = null;
   emit('changed');
 }
 
-/** A refusal that answered the account as it stands (a press already recorded, or an edit or a
- * removal of an entry changed meanwhile): shown behind the dialog, which stays open with its
- * refusal, since another write moved it; taken only into the account it was made on. */
 function refreshed(on: AccountKey | null, updated: VendorAccount): void {
   if (on) accountRead.adopt(on, () => updated);
   emit('changed');
@@ -173,14 +117,12 @@ const owedLine = computed(() => (open.value?.kind === 'owed' ? open.value.line :
 const confirming = computed(() =>
   open.value?.kind === 'calculated' || open.value?.kind === 'remove' ? open.value : null,
 );
-/** The confirmation's write, keyed to the confirmation it was opened as. */
 const confirmSubmission = useDialogSubmit({
   opening: () => confirming.value,
   failure: 'That change could not be saved.',
 });
 const { sending: confirmSending } = confirmSubmission;
 
-/** The confirmation of the two changes that ask nothing but yes. */
 const confirmText = computed(() => {
   const dialog = confirming.value;
   if (!dialog || !account.value) return null;
@@ -214,8 +156,6 @@ async function confirm(): Promise<void> {
         dialog.kind === 'calculated'
           ? useCalculatedPrice(marketId, email, dialog.line.date)
           : removePayment(marketId, dialog.entry.id);
-      // Answered once the tab is gone (the drawer closed), the submission calls nothing more, so
-      // the page that showed it is told; on the tab, `saved` or `late` tells Payments.
       write.then(
         () => {
           if (gone) paymentWritten?.();
@@ -233,8 +173,6 @@ async function confirm(): Promise<void> {
           confirmSpent.value = true;
         }
       },
-      // An earlier confirmation's answer: the account it was made on takes it, and what is open
-      // now stays. Answered after a move away and back, it is read again too.
       late: (answer) => {
         const standing = answer.ok ? answer.answer : accountAsItStands(answer.error);
         if (standing) refreshed(on, standing);
@@ -264,19 +202,12 @@ function onEntryMenu(entry: Payment, id: string): void {
   show(id === 'remove' ? { kind: 'remove', entry } : { kind: 'edit', entry });
 }
 
-/** The served state, for the chip's `data-state`: `none` where the server reads no balance state. */
 const state = computed(() => account.value?.balanceState ?? 'none');
 
-/** What a line owes, as it reads: its amount, or that the market gives the seat no price. */
 function owedText(cents: number | null): string {
   return cents == null || !account.value ? 'No price' : money(cents, account.value);
 }
 
-/**
- * A table-day's date or a payment's paid day as its weekday and the rest, "Tuesday" and
- * "November 17, 2026", so a box too narrow for the whole breaks it only between the two. A date
- * that reads as no weekday is all one part.
- */
 function dateParts(date: string): { weekday: string; day: string } {
   const label = dateLabel(date);
   const comma = label.indexOf(', ');
@@ -285,7 +216,6 @@ function dateParts(date: string): { weekday: string; day: string } {
     : { weekday: label.slice(0, comma), day: label.slice(comma + 2) };
 }
 
-/** Whether a line shows its calculated price struck beside an amount set by hand. */
 function struckPrice(line: PaymentLine): boolean {
   return !!line.owedSetBy && line.priceCents != null && line.priceCents !== line.owedCents;
 }
@@ -349,8 +279,6 @@ function struckPrice(line: PaymentLine): boolean {
                 ></span
               >
               <span v-if="line.owedSetBy" class="payment-line-seat" data-testid="payment-line-set">
-                <!-- A free's deduction is told apart from a hand-set amount: seating the day again
-                     takes it back, where an amount set by hand holds. -->
                 {{ line.owedByFree ? 'Removed when the table was freed, by' : 'Set by' }}
                 {{ line.owedSetBy }},
                 <span class="payment-entry-when">{{
@@ -358,8 +286,6 @@ function struckPrice(line: PaymentLine): boolean {
                 }}</span>
               </span>
             </div>
-            <!-- Its amount and "..." stay together, beside its words or, in a box too narrow, under
-                 them at its end. -->
             <div class="payment-end">
               <span class="payment-amounts" data-testid="payment-line-amounts">
                 <s
@@ -464,7 +390,6 @@ function struckPrice(line: PaymentLine): boolean {
                 testid="payment-entry-menu"
                 @select="onEntryMenu(payment, $event)"
               />
-              <!-- A removed entry offers nothing, and its amount still lines up with the rest. -->
               <span v-else-if="canAdjustPaid" class="payment-menu-room" aria-hidden="true" />
             </div>
           </li>
@@ -472,12 +397,7 @@ function struckPrice(line: PaymentLine): boolean {
       </div>
     </template>
 
-    <!-- To the body, so each is a sibling of the drawer and centred on the window: the drawer's panel
-         carries a transform, which makes it the box a fixed dialog inside it centres on (dialogs: a
-         dialog opened from inside a modal teleports). -->
     <Teleport to="body">
-      <!-- Keyed by the account, so a dialog opened on one vendor is gone with them, and none of its
-           own events after the move reach the next vendor's tab. -->
       <RecordPaymentDialog
         :key="`record ${accountName}`"
         :open="!!entryDialog"
@@ -523,9 +443,6 @@ function struckPrice(line: PaymentLine): boolean {
 </template>
 
 <style scoped>
-/* Each part a card, and each table-day and payment inside one a box of its own, even alone, so a
-   lone line's "..." menu sits with it (Daniel's release walk of 2026-11-17). The cards inform, so
-   they are flat (the design language's elevation). */
 .payment-tab {
   display: flex;
   flex-direction: column;
@@ -538,7 +455,6 @@ function struckPrice(line: PaymentLine): boolean {
   color: var(--mm-text-muted);
 }
 
-/* The two totals, and how they compare: what an organizer opens the tab to read. */
 .payment-totals {
   display: flex;
   flex-wrap: wrap;
@@ -578,9 +494,6 @@ function struckPrice(line: PaymentLine): boolean {
   gap: var(--space-2);
 }
 
-/* The heading, with "Record payment" at its end, as the Submission's carries "Update info". Where
-   the card is too narrow for the heading and both buttons, the buttons go under the heading, still
-   at the end, as one row where the card has room for both, rather than stacking beside it. */
 .payment-group-head {
   display: flex;
   flex-wrap: wrap;
@@ -605,9 +518,6 @@ function struckPrice(line: PaymentLine): boolean {
   gap: var(--space-2);
 }
 
-/* A box too narrow for its words to keep 7.5rem, or their widest unbroken run (a date, a time),
-   beside its amount and "..." puts those two under the words, at its end, by its own width rather
-   than the window's (a phone narrower than about 380px): the words never run past their column. */
 .payment-line,
 .payment-entry {
   display: flex;
@@ -641,14 +551,10 @@ function struckPrice(line: PaymentLine): boolean {
   overflow-wrap: anywhere;
 }
 
-/* "Oct 30, 2026 at 3:27 PM" holds together: "PM" alone on a line reads as a stray word. */
 .payment-entry-when {
   white-space: nowrap;
 }
 
-/* A table-day's date and a payment's paid day: the whole date moves to a line of its own as one
-   piece, and a box too narrow for that breaks it after its weekday, "November 17, 2026" never
-   breaking; a box too narrow for even that puts its amount and "..." under its words. */
 .payment-date {
   display: inline-block;
   max-width: 100%;
@@ -672,8 +578,6 @@ function struckPrice(line: PaymentLine): boolean {
   margin-left: auto;
 }
 
-/* The amount and "..." on one midline, beside the words or under them: a phone's "..." is a thumb's
-   44px, so its dots would otherwise stand well below the amount. */
 .payment-end {
   flex-shrink: 0;
   margin-left: auto;
@@ -682,12 +586,10 @@ function struckPrice(line: PaymentLine): boolean {
   gap: var(--space-4);
 }
 
-/* The menu's box is its button's alone, with no line's descent under it to lower the midline. */
 .payment-end > .row-menu {
   display: flex;
 }
 
-/* A line's amount, and beside it the calculated price struck when someone set it by hand. */
 .payment-amounts {
   display: flex;
   align-items: baseline;

@@ -1,31 +1,16 @@
 <script setup lang="ts">
-/**
- * An application's answers as an organizer reads them: what the market said a reviewer reads first
- * (E19/F03/S01), then the rest behind "N more answers".
- *
- * The one layout of them, so the review card and the import preview's rows (E38/F03/S01) read an
- * application the same way, rather than each with a style of its own.
- *
- * The rest folds away ONLY when something leads. A market that marked nothing shows every answer
- * as one list: an empty list of highlights is not a reason to hide an application. The label
- * names the HIDDEN count, not the total: the question before the click is "what am I not being
- * shown?".
- */
 import type { AnswerRow } from '@/utils/essentialFields';
 import AnswerValue from '@/components/AnswerValue.vue';
 
 defineProps<{
   leading: AnswerRow[];
   rest: AnswerRow[];
-  /** The prefix of every testid here: `<testid>-leading`, `-rest`, `-answer-<key>`. */
   testid: string;
 }>();
 
-/** Whether the rest is open: bound by a screen that keeps it open across applications. */
 const restOpen = defineModel<boolean>('restOpen', { default: false });
 
 defineSlots<{
-  /** What reads under an answer's value: the review card's note of an organizer's update. */
   note?(props: { answer: AnswerRow }): unknown;
 }>();
 </script>
@@ -82,8 +67,6 @@ defineSlots<{
   gap: var(--space-4);
 }
 
-/* The beige-safe muted ink for the labels: the review card's ground is beige, and on white it
-   reads darker still. */
 .answers {
   display: grid;
   grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
@@ -104,8 +87,6 @@ defineSlots<{
   white-space: pre-wrap;
 }
 
-/* The unmarked answers. Set apart from the marked ones above it by a rule, so the list reads as
-   "these first, then the rest" rather than as one long list that happens to fold. */
 .answers-rest {
   border-top: 1px solid var(--mm-border);
   padding-top: var(--space-3);
@@ -119,9 +100,7 @@ defineSlots<{
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  /* A tap target, a thumb's 44px on a phone. */
   min-height: var(--target-min);
-  /* As wide as its words, so its focus border hugs them rather than the card. */
   width: fit-content;
 }
 
@@ -129,7 +108,6 @@ defineSlots<{
   display: none;
 }
 
-/* Its own marker, because the native one is hidden above to keep the row on one baseline. */
 .answers-rest summary::before {
   content: '▸';
   font-size: var(--text-xs);

@@ -2,6 +2,10 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/application/EssentialFieldsPanel.vue
+  - front-end/src/components/application/FormBuilder.vue
+  - front-end/src/components/application/FormFieldEditor.vue
+  - front-end/src/components/application/FormPreview.vue
   - front-end/src/components/market/MarketFormTab.vue
 sources:
   - brain-dump/2026-10-19#5
@@ -55,7 +59,7 @@ On the Google Form path the essential questions are the answers each import read
 **Status:** Works (re-walked live on 2026-10-03; the step and the request read from the code as of E33/F01 and E31/F04/S01).
 
 1. The "Essential questions" step ("Always included") lists the questions every form asks, derived from the plan and not removable: Email (from sign-in), Full name (the official one), Preferred name (optional; what they like to be called), Business name (optional; the name they trade under, with nothing to switch off), Available dates, Number of dates you want, Tier preference (per date, with "Not available"), Table choice ("A whole table to myself", "Half a table, shared", "Either is fine"), Table-share partner (optional), Section preference (a ranking, with an "Ask this" checkbox; needs 2 or more sections), and "Anything else you need from us?" (optional free text, with "Ask this") (bug 17).
-2. On a market whose vendors apply on its page, the Preview step asks them as an applicant will.
+2. On a market whose vendors apply on its page, the Preview step asks them as an applicant will ([`FormPreview.vue`](../../../front-end/src/components/application/FormPreview.vue)).
 3. A question with nothing to offer is hidden from applicants and says why ("No market dates yet - this question is hidden from applicants until you add dates under Market Setup.").
 4. Untick "Ask this" under Section preference to stop asking it; every applicant is then treated equally on sections.
    It saves at once, stays off through later form edits, and the applicant form then asks no ranking (bugs 29 and 45).
@@ -73,6 +77,9 @@ On the Google Form path the essential questions are the answers each import read
    A tick waiting when the form locks is dropped, and one waiting as the organizer leaves the tab is sent on the way out.
 
 What the questions offer follows the plan until the first applicant answers, and is frozen from then on ([essential fields](../../implementation/modules/essential-fields.md)).
+The step is drawn by [`EssentialFieldsPanel.vue`](../../../front-end/src/components/application/EssentialFieldsPanel.vue), which shows each question's offering read only and says it comes from the market plan, so the plan stays the one place an offering changes; a list with nothing in it yet names where to add to it.
+The panel draws no heading of its own, since the step header names it.
+"Ask this" stands at the bottom right of its question's card (`.essential-asks-toggle`), not in the card's header, where beside the label and the type badge it reads as a third label and not as the control that decides whether the question is asked (E17/F03/S01).
 Covered by:
 
 - `aSaveIsSaidToAScreenReader.test.ts`
@@ -91,6 +98,10 @@ Covered by:
 2. Drag to reorder; "Remove" deletes.
 3. "Save form"; expect "Saved".
 
+[`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue) holds no copy of the form: each edit emits the form it was handed with its questions replaced, so `unaskedEssentials` and whatever else the form holds ride along (bug 29), and each question's `order` is written as its place in the list.
+`MarketFormTab.vue` holds `keyTouched` beside the form, one flag a question for whether its Key is the organizer's own and no longer follows its label: the builder is drawn only on Your questions, so opening another step unmounts it, and a stored key cannot say whether it was derived or typed.
+Each question is a bounded card (`.field-card`), as each essential question is on the step before it, so the two steps agree on what a question looks like, and its fields are drawn by [`FormFieldEditor.vue`](../../../front-end/src/components/application/FormFieldEditor.vue).
+
 When someone else saved the form since this tab read it, another person or the same organizer in another tab, "Save form" stores nothing and says [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers) where "Saved" would show, and the tab shows the questions as they were saved, so neither save replaces the other's questions ([the form's revision](../../implementation/modules/market-write.md#the-forms-revision)).
 "Ask this" is refused the same way, and the form is read again as for "Save form".
 Covered by:
@@ -99,6 +110,7 @@ Covered by:
 - `application-form.spec.ts`
 
 "Add Discord username", beside "Add field" ([`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue)), adds an optional Text question "Discord username" in one click, for a market that gives its vendors a role on Discord; the Discord card picks it up as the question that holds each vendor's username when the market connects ([the Discord connection](../../implementation/modules/discord.md#the-discord-card)).
+The row of these adding controls (`.builder-actions`) wraps when it runs short of room, so the "Add from your file" field is never squeezed to nothing, and "Add field" takes the control height (`--control-height`) to stand level with that field beside it.
 It is not offered once the form has a Text question whose label names Discord.
 Covered by:
 
@@ -108,6 +120,8 @@ Covered by:
 A question with more than 20 options shows its first 20 and "Show all 230 options", which unfolds the rest in place and becomes "Show fewer", so one question does not fill the step; it folds on a locked form too.
 "Add option" on a folded question unfolds it and brings the new row into view; removing an option leaves the fold as it is.
 A fold stays with its question when another question is removed or dragged past it.
+`FormBuilder.vue` keys each question's editor by an id of its own (`ids`), held beside the questions in their order and never written to the form, and moves the ids as a question is added, removed or dragged; keyed by `order`, an editor and its fold stay at their place and pass to the neighbour.
+A form read again with another count of questions takes new ids, and a save, which answers the same questions in the same order, keeps them and every fold with them.
 When "Save form" is refused for a blank option behind a question's fold, that question unfolds, so the blank row shows; a fold the organizer makes after that stays.
 A fold changes what is drawn and nothing the question holds, so "Save form" and "Use the answers in your file" reach the options behind it.
 Covered by:
@@ -131,8 +145,11 @@ On a market started from its Google Form's responses, the questions also draw on
    It is a select while the file offered 12 such columns or fewer, counting those already questions, and past that a field that finds a column by typing and stands empty for the next, with the focus still in it.
    A Select or Multi-Select the file gives no options to choose from becomes Text, since a choice needs at least one option.
    The Key of a question the start made or "Add from your file" added is read-only, with "Kept to match its column in your file." under it, so no edit unlinks the question from its column, offers that column again or loses its saved mapping; it still takes the focus and can be copied.
+   It is `readonly` rather than disabled, on the editor's own beige (`.key-input[readonly]` in `FormFieldEditor.vue`), so it reads as it stands and not as a field to type in.
    A question added by hand keeps an editable Key that follows its label until one is typed; where its label or typed key meets a column's key it stays editable while it is written, and is that column's question, its Key kept, once the saved form is read again.
+   Clearing a typed Key hands it back to the label, and the Key is derived again as the field is left, not on each keystroke, so a cleared Key can be retyped from empty (`updateKey` and `keyBlurred`).
 6. An option on a Select or Multi-Select made from the file is a field with a list under it: every answer the file gave for that type's reading that is no other option on the question, most chosen first, with no counts ([ADR 0023](../../adr/0023-every-answer-for-an-option-to-offer.md)).
+   Whether an option is such a field is asked of the file's answers for the type, not of the answers left to offer (`optionsOfferAnswers`), so an option's field does not change control under the caret as the last answer is taken.
    A click or an arrow key opens it, not Tab; with nothing typed it shows all of them, and typing narrows it.
    Enter or a click takes a row and Escape closes the list.
    Whatever is typed is the option, less the spaces around it, so words in no list are kept when the field is left and Save never reports a blank option over them.

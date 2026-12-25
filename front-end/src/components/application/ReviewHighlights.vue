@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * Which answers a reviewer reads first (E19/F03/S01).
- *
- * ONE list covering both kinds of answer, because that is the point of this living on the market
- * rather than on a form field: the essential answers are derived from the plan and are not
- * `FormField`s at all, so a flag on a field could only ever have marked half the card.
- *
- * Authored here, and adjustable from the review queue (`S02`) - which is where an organizer
- * actually finds out, because the form has frozen by then.
- *
- * A flag, not a rank. Most markets want two or three answers at the top and are not drawing a
- * finer distinction than that; ranking is more to author for something nobody is saying.
- */
 import { computed } from 'vue';
 import { highlightCandidates } from '@/utils/reviewHighlights';
 import type { EssentialFormOptions, FormField } from '@/assets/types/datatypes';
@@ -25,18 +12,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (event: 'update:highlights', value: string[]): void }>();
 
-/** The organizer's own questions first, then the essential ones - the card's own order. */
 const offered = computed(() => highlightCandidates(props.fields, props.essentialOptions));
 
-/**
- * Anything already marked that this screen would not otherwise offer, so a mark can always be
- * taken off where it is found.
- *
- * The two screens that show this control describe different moments: the builder offers what the
- * plan asks right now, the review queue offers the offering FROZEN onto the form. A key marked in
- * one and absent from the other's list would be a mark the reviewer can see leading the card and
- * has no way to remove - and removing it is the whole of E19/F03/S02.
- */
 const strays = computed(() => {
   const known = new Set(offered.value.map((candidate) => candidate.key));
   return props.highlights
@@ -56,7 +33,6 @@ function marked(key: string): boolean {
 
 function toggle(key: string, on: boolean) {
   if (props.disabled) return;
-  // Order matters: it is the order the card leads with, so a newly marked answer goes last.
   emit(
     'update:highlights',
     on ? [...props.highlights, key] : props.highlights.filter((k) => k !== key),
@@ -69,7 +45,6 @@ function toggle(key: string, on: boolean) {
     <p class="highlights-help">
       A reviewer reads these first, and everything else folds away behind them.
     </p>
-    <!-- Review setup's decision (T206): under the help, which explains the answers below it. -->
     <slot name="decision" />
 
     <p v-if="!candidates.length" class="highlights-empty" data-testid="review-highlights-empty">
@@ -90,8 +65,6 @@ function toggle(key: string, on: boolean) {
         @change="toggle(candidate.key, ($event.target as HTMLInputElement).checked)"
       />
       <span class="highlight-label">{{ candidate.label }}</span>
-      <!-- What KIND of question, never a claim about every market: a market can stop asking
-           Section preference, and a plan with no tiers asks no Tier preference (bug 42). -->
       <span v-if="!candidate.custom" class="highlight-kind">essential question</span>
     </label>
   </div>
@@ -118,7 +91,6 @@ function toggle(key: string, on: boolean) {
   align-items: center;
   gap: var(--space-2);
 
-  /* A thumb's target: a reviewer ticks these on a phone, in the card's dialog (T217). */
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
