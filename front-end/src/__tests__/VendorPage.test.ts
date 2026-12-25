@@ -1388,6 +1388,32 @@ describe('a save that met an ended sign-in is sent after the next sign-in (T271)
     expect(keptDraft()).toBeNull();
   });
 
+  it('reads nothing again, and keeps what was typed, when a renewed save is then refused', async () => {
+    fetchVendorPage.mockResolvedValue(pageOf());
+    fetchApplicantApplication.mockResolvedValue(null);
+    resumeSignIn.mockResolvedValue({
+      success: true,
+      marketId: 'market-1',
+      applicantEmail: 'vendor@example.com',
+      token: 'a-renewed-token',
+    });
+    saveApplicantApplication.mockRejectedValueOnce(refusal(401, ''));
+    saveApplicantApplication.mockRejectedValueOnce(
+      refusal(403, 'Applications are closed for this market.'),
+    );
+    keepDraftFor(ANSWERS);
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="apply-essential-full-name-input"]').setValue('Ada Typed');
+
+    await wrapper.get('[data-testid="apply-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '{}').token).toBe('a-renewed-token');
+    expect(fetchApplicantApplication).toHaveBeenCalledTimes(1);
+    expect(has(wrapper, 'vendor-page-loading')).toBe(false);
+    expect(valueOf(wrapper, 'apply-essential-full-name-input')).toBe('Ada Typed');
+  });
+
   it('opens the form on them after the sign-in and sends the save once by itself', async () => {
     sessionStorage.removeItem(SESSION_KEY);
     keepDraftFor(ANSWERS, { saveAfterSignIn: true, formVersion: 'version-1' });
@@ -1698,6 +1724,130 @@ describe('Remember me on this device (ADR 0022)', () => {
     expect(wrapper.get('[data-testid="vendor-page-status"]').text()).toContain('Submitted');
     expect(has(wrapper, 'vendor-sign-in')).toBe(false);
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '{}').token).toBe('a-resumed-token');
+  });
+
+  it('shows a remembered vendor their application when their own code lands while it is read', async () => {
+    const page = { global: { stubs: { RouterLink: RouterLinkStub } } };
+    let landTheCode: (answer: typeof SIGNED_IN) => void = () => {};
+    let landTheRead: (answer: Application) => void = () => {};
+    fetchVendorPage.mockResolvedValue(pageOf());
+    requestLoginCode.mockResolvedValue({ message: "We've sent a code to this address." });
+    verifyLoginCode.mockReturnValue(new Promise((resolve) => (landTheCode = resolve)));
+    resumeSignIn
+      .mockRejectedValueOnce(unauthorized())
+      .mockResolvedValueOnce({ ...SIGNED_IN, token: 'a-resumed-token' });
+    fetchApplicantApplication
+      .mockReturnValueOnce(new Promise((resolve) => (landTheRead = resolve)))
+      .mockResolvedValue(application());
+    setActivePinia(createPinia());
+
+    const opened = mount(VendorPage, page);
+    await flushPromises();
+    await opened.get('[data-testid="vendor-sign-in-email-input"]').setValue('vendor@example.com');
+    await opened.get('[data-testid="vendor-sign-in-email-step"]').trigger('submit');
+    await flushPromises();
+    await enterTheCode(opened);
+    opened.unmount();
+    const openedAgain = mount(VendorPage, page);
+    await flushPromises();
+    landTheCode(SIGNED_IN);
+    await flushPromises();
+    landTheRead(application());
+    await flushPromises();
+
+    expect(openedAgain.get('[data-testid="vendor-page-status"]').text()).toContain('Submitted');
+    expect(has(openedAgain, 'vendor-page-info')).toBe(false);
+  });
+
+  describe('a code that lands for another vendor than the one the page remembered', () => {
+    const ANOTHER_VENDORS = application({
+      id: 'app-2',
+      applicantEmail: 'other@example.com',
+      vendorName: 'Blake Other',
+      formData: { essential_full_name: 'Blake Other' },
+    });
+
+    async function openedAgainForAnotherVendorWithTheCodeStillOut() {
+      const page = { global: { stubs: { RouterLink: RouterLinkStub } } };
+      let landTheCode: (answer: typeof SIGNED_IN) => void = () => {};
+      fetchVendorPage.mockResolvedValue(pageOf());
+      requestLoginCode.mockResolvedValue({ message: "We've sent a code to this address." });
+      verifyLoginCode.mockReturnValue(new Promise((resolve) => (landTheCode = resolve)));
+      resumeSignIn.mockRejectedValueOnce(unauthorized()).mockResolvedValueOnce({
+        ...SIGNED_IN,
+        applicantEmail: 'other@example.com',
+        token: 'a-resumed-token',
+      });
+      setActivePinia(createPinia());
+
+      const opened = mount(VendorPage, page);
+      await flushPromises();
+      await opened.get('[data-testid="vendor-sign-in-email-input"]').setValue('vendor@example.com');
+      await opened.get('[data-testid="vendor-sign-in-email-step"]').trigger('submit');
+      await flushPromises();
+      await enterTheCode(opened);
+      opened.unmount();
+      const openedAgain = mount(VendorPage, page);
+      await flushPromises();
+      return { openedAgain, landTheCode: () => landTheCode(SIGNED_IN) };
+    }
+
+    function expectTheirApplicationAlone(wrapper: Awaited<ReturnType<typeof mountPage>>) {
+      expect(wrapper.get('[data-testid="vendor-page-status"]').text()).toContain('Submitted');
+      expect(wrapper.get('[data-testid="vendor-page-signed-in-as"]').text()).toContain(
+        'Riley Fixture (vendor@example.com)',
+      );
+      expect(wrapper.text()).not.toContain('Blake Other');
+      expect(wrapper.text()).not.toContain('other@example.com');
+      expect(has(wrapper, 'vendor-page-info')).toBe(false);
+      expect(fetchApplicantApplication).toHaveBeenLastCalledWith('spring-market', 'a-token');
+    }
+
+    it('reads their application when the code lands while the other vendor is read', async () => {
+      let landTheOtherVendorsRead: (answer: Application) => void = () => {};
+      let landTheirRead: (answer: Application) => void = () => {};
+      fetchApplicantApplication
+        .mockReturnValueOnce(new Promise((resolve) => (landTheOtherVendorsRead = resolve)))
+        .mockReturnValueOnce(new Promise((resolve) => (landTheirRead = resolve)))
+        .mockResolvedValue(application());
+      const { openedAgain, landTheCode } = await openedAgainForAnotherVendorWithTheCodeStillOut();
+
+      landTheCode();
+      await flushPromises();
+      landTheOtherVendorsRead(ANOTHER_VENDORS);
+      await flushPromises();
+
+      expect(has(openedAgain, 'vendor-page-info')).toBe(false);
+      expect(has(openedAgain, 'vendor-page-loading')).toBe(true);
+
+      landTheirRead(application());
+      await flushPromises();
+
+      expectTheirApplicationAlone(openedAgain);
+    });
+
+    it('reads their application, over none of the other vendor, once that one was shown', async () => {
+      let landTheirRead: (answer: Application) => void = () => {};
+      fetchApplicantApplication
+        .mockResolvedValueOnce(ANOTHER_VENDORS)
+        .mockReturnValueOnce(new Promise((resolve) => (landTheirRead = resolve)))
+        .mockResolvedValue(application());
+      const { openedAgain, landTheCode } = await openedAgainForAnotherVendorWithTheCodeStillOut();
+      expect(openedAgain.get('[data-testid="vendor-page-signed-in-as"]').text()).toContain(
+        'Blake Other (other@example.com)',
+      );
+
+      landTheCode();
+      await flushPromises();
+
+      expect(openedAgain.text()).not.toContain('Blake Other');
+      expect(has(openedAgain, 'vendor-page-loading')).toBe(true);
+
+      landTheirRead(application());
+      await flushPromises();
+
+      expectTheirApplicationAlone(openedAgain);
+    });
   });
 
   it.each([

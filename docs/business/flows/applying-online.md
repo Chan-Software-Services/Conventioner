@@ -78,6 +78,7 @@ A reload, or a phone discarding the tab, opens the form again by itself on those
 A save the server takes, "Cancel", "Sign out" and another address signing in to the market on that tab drop them; answers kept for one address never open for another.
 The tab keeps one set of answers at a time, for one market and one address, so they never open at another market.
 "Sign out" drops them before it asks the server anything, so on a shared device they go even when signing out fails.
+It drops them again once the server has accepted the sign-out, since a save that was out and is refused meanwhile because the sign-in has ended keeps its answers to be saved after the next sign-in.
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
 Signed in again as the same address, the form opens on those answers and sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
@@ -164,7 +165,7 @@ The store holds a sign-in as one value (`session` in [`application.ts`](../../..
 It is kept in the tab's `sessionStorage`, so it survives a reload, a new tab starts without it and closing the tab ends it; where that storage is unavailable it lasts only as long as the page, and the token itself expires after 30 minutes.
 "Remember me" changes none of that: it is an HttpOnly cookie of the server's that this code never reads, through which the page asks the server to sign the vendor in again and keeps the token it gets.
 
-The store's `epoch` moves when the tab's sign-in is cleared, and when another vendor's, or another market's, is held over one still standing.
+The store's `epoch` moves when the tab's sign-in is cleared, when a sign-in with a code is held, unless the same vendor is already signed in for that market, and when a remembered sign-in of another vendor, or for another market, is held over one still standing.
 Each signed-in request notes it and writes nothing if it answers after it has moved, so nothing lands for the next vendor on a shared door device.
 
 `resume` answers true when it has signed a remembered device back in.
@@ -174,11 +175,15 @@ A renewal names the vendor it renews, and another vendor's remembered sign-in is
 A renewal of the same vendor leaves `epoch` alone, so the request made again lands; where none is remembered, the first refusal stands as it came.
 A request whose sign-in ended in the tab before its 401 came asks for no renewal, and one whose sign-in ends while the renewal is out is not made again.
 `resume` notes `epoch` as it asks, and whether the tab holds a sign-in for this market: an answer that comes after `epoch` moved, or after a sign-in for this market came to stand where none stood, is false and held nowhere.
-So a vendor who signs out while a renewal is out stays signed out in that tab, whatever it answers, and a sign-in with a code for this market that overtakes the page's own asking on load is the one kept.
+So a vendor who signs out while a renewal is out stays signed out in that tab, whatever it answers, and for one market a page's older asking on load never replaces the sign-in a later asking, or a code, put in place.
+A sign-in with a code that moved `epoch` is the one kept too when the asking of a market's page the vendor left answers after it.
+A code that lands while the same vendor is already signed in for that market leaves `epoch` alone, so the page's read that is out still lands and the page shows their application.
 
 `fetchApplication` answers theirs, none or failed, and reports no failed read as none but a 401, which signs the tab out, since a vendor told they had not applied would save an empty form over their answers; one answering after the sign-out writes nothing.
 
-[`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when the store's sign-in appears, by a watch of it, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
+[`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when a vendor comes to be signed in for its market, by a watch of the address the store's sign-in holds, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
+A renewal of the same vendor's sign-in changes no address, so the page reads nothing again and keeps what was typed.
+When another vendor's sign-in comes to stand while the page is drawn or its own read is out, the page goes back to loading before it draws again, so nothing of the earlier vendor stays on screen, and reads again; of two such reads out, the later alone settles what the page shows.
 Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys

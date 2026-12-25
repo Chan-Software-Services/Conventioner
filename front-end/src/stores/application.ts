@@ -257,10 +257,6 @@ export const useApplicationStore = defineStore('application', () => {
     if (door && door.marketSlug === slug && !doorCodeIsFor(door, result.applicantEmail)) {
       dropDoorCode();
     }
-    const before = session.value;
-    if (before && (before.marketSlug !== slug || before.applicantEmail !== result.applicantEmail)) {
-      epoch += 1;
-    }
     session.value = {
       marketId: result.marketId,
       marketSlug: slug,
@@ -268,6 +264,11 @@ export const useApplicationStore = defineStore('application', () => {
       token: result.token,
     };
     keepSession(session.value);
+  }
+
+  function signedInAs(slug: string, email: string): boolean {
+    const standing = session.value;
+    return !!standing && standing.marketSlug === slug && standing.applicantEmail === email;
   }
 
   async function verifyCode(
@@ -287,6 +288,7 @@ export const useApplicationStore = defineStore('application', () => {
           humanCheckRequired: false,
         };
       }
+      if (!signedInAs(slug, result.applicantEmail)) epoch += 1;
       holdSignIn(slug, { ...result, token: result.token });
       return { ok: true };
     } catch (err: unknown) {
@@ -308,6 +310,7 @@ export const useApplicationStore = defineStore('application', () => {
       if (renewing !== null && result.applicantEmail !== renewing) return false;
       const signedInHereSince = !signedInHereWhenAsked && isAuthenticatedFor(slug);
       if (epoch !== asked || signedInHereSince) return false;
+      if (session.value && !signedInAs(slug, result.applicantEmail)) epoch += 1;
       holdSignIn(slug, { ...result, token: result.token });
       return true;
     } catch {
@@ -524,6 +527,7 @@ export const useApplicationStore = defineStore('application', () => {
     } catch {
       return false;
     }
+    dropDraft();
     clearSession();
     return true;
   }
