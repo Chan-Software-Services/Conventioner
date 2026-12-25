@@ -478,6 +478,7 @@ describe("a save still out when the page takes the server's layout", () => {
 
     it.each([
       ['refused', aRefusal(409, SETTLED), SETTLED],
+      ['refused as stale', aRefusal(409, STALE_LAYOUT), STALE_LAYOUT],
       [
         'failed on the way',
         Object.assign(new Error('Network Error'), { isAxiosError: true }),
