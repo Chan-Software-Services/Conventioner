@@ -69,7 +69,7 @@ async function run(write: () => Promise<void>, failure: string): Promise<void> {
 
 function save(): Promise<void> {
   return run(
-    () => saveVendorNote(props.marketId, props.email, draft.value),
+    () => saveVendorNote(props.marketId, props.email, draft.value, props.entry?.note ?? ''),
     'The note did not save.',
   );
 }

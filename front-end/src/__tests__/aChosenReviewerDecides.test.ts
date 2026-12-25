@@ -120,13 +120,14 @@ describe('marking a follow-up', () => {
     await actions({ [MarketAction.WriteVendorNotes]: null }).markFollowUp(
       APP,
       { ownerEmail: 'ana@example.com', note: 'Needs a portfolio link' },
-      '',
+      'Asked about power',
     );
 
     expect(saveVendorNote).toHaveBeenCalledWith(
       'market-1',
       APP.applicantEmail,
       'Needs a portfolio link',
+      'Asked about power',
     );
   });
 });

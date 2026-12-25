@@ -76,7 +76,7 @@ export function useVerdictActions(market: Ref<Market | null | undefined>, list: 
     if (!marketId) return { kind: 'failed', message: 'No market is open.' };
     if (note !== undefined && writesNotes.value && note !== noteBefore.trim()) {
       try {
-        await saveVendorNote(marketId, app.applicantEmail, note);
+        await saveVendorNote(marketId, app.applicantEmail, note, noteBefore);
       } catch (err) {
         return { kind: 'failed', message: getApiErrorMessage(err, 'Could not keep the note.') };
       }

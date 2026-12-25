@@ -51,10 +51,15 @@ export function useVendorNotes(marketId: Ref<string>) {
   return { notes, unread, load, entryFor };
 }
 
-export async function saveVendorNote(marketId: string, email: string, note: string): Promise<void> {
+export async function saveVendorNote(
+  marketId: string,
+  email: string,
+  note: string,
+  editedFrom: string,
+): Promise<void> {
   await api.put(
     `/markets/${encodeURIComponent(marketId)}/vendor-notes/${encodeURIComponent(email)}`,
-    { note },
+    { note, editedFrom },
   );
 }
 

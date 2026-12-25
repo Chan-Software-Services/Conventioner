@@ -246,7 +246,7 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
     await noteBox().setValue(TYPED);
     await markIt();
 
-    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED }]]);
+    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
     expect(followUpWrites()).toHaveLength(1);
   });
 
@@ -332,6 +332,60 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
   });
 });
 
+const NOTE_CHANGED_SENTENCE = 'This note changed while you were writing, so yours was not saved.';
+const NOTE_CHANGED = {
+  isAxiosError: true,
+  response: { status: 409, data: { error: NOTE_CHANGED_SENTENCE, code: 'note_changed' } },
+};
+
+describe.each(VIEWS)(
+  'a note saved on $view names the note it was edited from',
+  ({ show, followUpButton, notesBlock }) => {
+    const box = () => byId(`${notesBlock}-note-input`);
+    const saveFromTheBlock = async () => {
+      await box().setValue(TYPED);
+      await byId(`${notesBlock}-note-save`).trigger('click');
+      await flushPromises();
+    };
+
+    it.each([
+      { stored: 'the note read', read: servedNotes, editedFrom: KEPT },
+      { stored: 'no note', read: noNotes, editedFrom: '' },
+    ])('from the block, over $stored', async ({ read, editedFrom }) => {
+      notesRead = read;
+      await show(NOTE_WRITER);
+
+      await saveFromTheBlock();
+
+      expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom }]]);
+    });
+
+    it('says why the block did not save over a newer note, and keeps the words', async () => {
+      await show(NOTE_WRITER);
+      api.put.mockRejectedValue(NOTE_CHANGED);
+
+      await saveFromTheBlock();
+
+      expect(byId(notesBlock).text()).toContain(NOTE_CHANGED_SENTENCE);
+      expect((box().element as HTMLTextAreaElement).value).toBe(TYPED);
+    });
+
+    it('says why the dialog did not save over a newer note, and marks nothing', async () => {
+      await show(NOTE_WRITER);
+      api.put.mockRejectedValue(NOTE_CHANGED);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+
+      await markIt();
+
+      expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
+      expect(byId('follow-up-window').text()).toContain(NOTE_CHANGED_SENTENCE);
+      expect(noteBoxValue()).toBe(TYPED);
+      expect(followUpWrites()).toEqual([]);
+    });
+  },
+);
+
 describe('"Needs a follow-up" on One by one, while a note just saved is read again', () => {
   async function saveANoteAndHoldItsReRead() {
     await oneByOne(NOTE_WRITER);
@@ -354,7 +408,7 @@ describe('"Needs a follow-up" on One by one, while a note just saved is read aga
 
     await markIt();
 
-    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED }]]);
+    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
     expect(followUpWrites()).toHaveLength(1);
   });
 
