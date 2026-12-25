@@ -166,6 +166,7 @@ It always ends "The form is frozen for this market, so nothing can be added to i
 Covered by:
 
 - `a-chosen-reviewer-decides.spec.ts`
+- `a-note-names-what-it-was-edited-from.spec.ts` ("a colleague’s note saved while the follow-up dialog was open holds the mark")
 - `a-reviewer-holds-what-they-look-at.spec.ts`
 - `a-verdict-says-who.spec.ts`
 - `market-journey.spec.ts`
