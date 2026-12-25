@@ -334,12 +334,12 @@ A setup card's list of rows, the Assignment tab's options among them, never scro
 A list of rows stands in `.rows`, whose `--space-2` padding is the room a row's shadow takes, so a row spans the list with no margin or `calc` width of its own.
 A heading row is a label, not a field, so it has no box, shadow or radius, only a rule under it.
 It is a sibling of `.rows`, so it takes the same inset as a margin rather than padding: the columns line up and the rule stops where the rows do.
-A column heading never wraps.
+A heading in `.column-titles` never wraps.
 The Pricing card sets its text in `--mm-black`: unset, its labels take the body's `--color-text`, a slate beside the other cards' black.
 
 **A list of rows under column headings in a card**, as Tier, Location and Section setup and the priority rules have, gives its heading row and its rows the same grid template, so a heading stands over its column; the Pricing card's is an HTML table.
 Tier setup's rank track is a fixed 3.5rem, which clears "Priority": `max-content` resolves against each grid's own content, so the heading's grid and the rows' put the column edge in different places.
-Section setup gives a section's name and its location the widest tracks, since they are the organizer's own words, gives a count (three digits at most) and the remove icon narrow ones, and widens the count's track where a count is read from a layout and says so under it.
+Section setup gives a section's name and its location the widest tracks, since they are the organizer's own words, gives a count and the remove icon narrow ones, and widens the count's track where a count is read from a layout and says so under it.
 That two-line cell takes the height of a field, so a laid-out row is as tall as a typed one.
 A field in a Section setup cell takes its column's width and its own height, so the cell centres it on the row's line.
 A line under a table, such as Section setup's "Total tables", stands in the flow with the `.rows` inset, so it starts on the rows' left edge; positioned absolutely, it sits on the last row of a plan with no add button (bug 30).

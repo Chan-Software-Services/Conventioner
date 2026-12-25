@@ -39,7 +39,7 @@ Every field where an amount is typed (a Pricing card cell, Record a payment's am
 - Left, a field reads its amount as currency in the market's currency, "$50.00" or "US$50.00"; focused, the plain number, "50.00", the caret at its end rather than the number selected.
 - It takes a plain number ("50", "50.5"), one led by an offered currency's sign and spaces ("$50", "€ 50"), and the text the app writes, pasted ("$1,234.50", the whole part grouped by commas in threes); a sign is decoration, never a conversion, so the amount is the field's currency's.
 - It refuses a minus, a decimal comma ("35,50"), a comma out of place ("1,23"), a third decimal and more than $100,000.00; text it refuses keeps what was typed and its error once left, and a blank stays blank, no amount.
-- The text changes only on focus and on leaving, never while typing, so the text under the caret is always what was typed; redrawn from the stored amount at each keystroke, "12.05" ends as "125".
+- The text changes only on focus and on leaving, never while typing, so the text under the caret is always what was typed; redrawn from the stored amount at each keystroke, a typed "1" would read "1.00" before the next digit could follow it.
 
 ## Where it is kept
 

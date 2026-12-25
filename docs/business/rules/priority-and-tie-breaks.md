@@ -49,7 +49,7 @@ How to order follows from the target's type, and there is nothing to declare:
   The answers are added one at a time from "Add an answer", `<All others>` first so that a long list never hides it: a select while the question's answers and `<All others>` come to 12 or fewer, past that a field that finds an answer by typing and stands empty for the next, whichever are placed already.
   The question a rule orders by is the same choice, by how many questions there are, and choosing the one it already orders by keeps the answers placed.
   Choosing another drops them, since they were the old question's, and a question ordered by magnitude starts with an end already picked (`PriorityDirection.Ascending`).
-  The question's choice offers its empty row only until a question is chosen, since going back to none would throw away the answers placed.
+  The question's choice offers its empty row only while the rule names none of the questions it offers, since going back to none would throw away the answers placed.
 - **By magnitude** (a number, a date, a checkbox, the submission time): the organizer picks an end, lowest or highest, earliest or latest, ticked or unticked first.
   An answer with no usable value sorts last whichever end is picked: an absent answer is not evidence of anything.
 
