@@ -32,6 +32,8 @@ vi.mock('@/utils/api', async (importOriginal) => {
 const VENDOR = 'nadia@ember.test';
 const KEPT = 'Met at the spring fair';
 const TYPED = 'Call back about power';
+const THEIRS = 'Needs a table by the door';
+const IN_THE_DIALOG = 'Wants a corner table';
 const NOTES_READ = '/markets/m1/vendor-notes';
 const NOTE_WRITE = `/markets/m1/vendor-notes/${encodeURIComponent(VENDOR)}`;
 const WITHIN_15_SECONDS = { timeout: 15_000 };
@@ -201,6 +203,8 @@ async function pressKey(key: string, { heldDown = false } = {}) {
 }
 
 const noteBox = () => byId('follow-up-note');
+const dialogNewer = () => byId('follow-up-note-newer');
+const markButton = () => byId('follow-up-submit-button').element as HTMLButtonElement;
 const noteBoxValue = () => (noteBox().element as HTMLTextAreaElement).value;
 
 describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }) => {
@@ -401,10 +405,10 @@ describe('"Needs a follow-up" on One by one, while a note just saved is read aga
     return read;
   }
 
-  it('moves an untouched box on to the saved note, and marks without writing the older one back', async () => {
+  it('opens on the saved note, and marks without writing it or the older one back', async () => {
     const read = await saveANoteAndHoldItsReRead();
     await askForAFollowUp('app-monitor-follow-up-button');
-    expect(noteBoxValue()).toBe(KEPT);
+    expect(noteBoxValue()).toBe(TYPED);
 
     read.land(await servedNoting(TYPED)());
     await flushPromises();
@@ -419,18 +423,200 @@ describe('"Needs a follow-up" on One by one, while a note just saved is read aga
     expect(followUpWrites()).toHaveLength(1);
   });
 
-  it('leaves the words a reviewer typed in the box as they are', async () => {
-    const inTheDialog = 'Wants a corner table';
+  it('keeps the words typed there over a newer note, shows it, and saves nothing over it', async () => {
     const read = await saveANoteAndHoldItsReRead();
     await askForAFollowUp('app-monitor-follow-up-button');
-    await noteBox().setValue(inTheDialog);
+    await noteBox().setValue(IN_THE_DIALOG);
 
-    read.land(await servedNoting(TYPED)());
+    read.land(await servedNoting(THEIRS)());
     await flushPromises();
 
-    expect(noteBoxValue()).toBe(inTheDialog);
+    expect(noteBoxValue()).toBe(IN_THE_DIALOG);
+    expect(dialogNewer().text()).toContain(THEIRS);
+    expect(markButton().disabled).toBe(true);
+    const waits = document.getElementById(markButton().getAttribute('aria-describedby')!)!;
+    expect(waits.textContent?.trim()).toBe('Saving waits until you choose.');
+
+    await markIt();
+
+    expect(noteWrites()).toEqual([
+      [NOTE_WRITE, { note: TYPED, editedFrom: KEPT }, WITHIN_15_SECONDS],
+    ]);
+    expect(followUpWrites()).toEqual([]);
+  });
+
+  it('moves a box nobody typed in on to a newer note, with nothing to choose', async () => {
+    const read = await saveANoteAndHoldItsReRead();
+    await askForAFollowUp('app-monitor-follow-up-button');
+
+    read.land(await servedNoting(THEIRS)());
+    await flushPromises();
+
+    expect(noteBoxValue()).toBe(THEIRS);
+    expect(dialogNewer().exists()).toBe(false);
+    expect(markButton().disabled).toBe(false);
+    expect(markButton().getAttribute('aria-describedby')).toBeNull();
   });
 });
+
+const CLOSERS = [
+  { by: 'Cancel', close: () => byId('follow-up-cancel-button').trigger('click') },
+  { by: 'the close button', close: () => byId('follow-up-close-button').trigger('click') },
+  { by: 'Escape', close: () => pressKey('Escape') },
+  { by: 'the scrim', close: () => byId('follow-up-background').trigger('click') },
+];
+
+describe.each(VIEWS)(
+  '"Needs a follow-up" from $view writes the words the notes block holds',
+  ({ show, followUpButton, notesBlock }) => {
+    const box = () => byId(`${notesBlock}-note-input`).element as HTMLTextAreaElement;
+    const blockSave = () => byId(`${notesBlock}-note-save`).element as HTMLButtonElement;
+    const block = () => byId(notesBlock).element as HTMLDetailsElement;
+
+    function refuseOverTheirs() {
+      api.put.mockImplementationOnce(() => {
+        notesRead = servedNoting(THEIRS);
+        return Promise.reject(NOTE_CHANGED);
+      });
+    }
+
+    it('opens its box on the words typed in the block, and saves them when marked', async () => {
+      await show(NOTE_WRITER);
+      await byId(`${notesBlock}-note-input`).setValue(TYPED);
+
+      await askForAFollowUp(followUpButton);
+      expect(noteBoxValue()).toBe(TYPED);
+      await markIt();
+
+      expect(noteWrites()).toEqual([
+        [NOTE_WRITE, { note: TYPED, editedFrom: KEPT }, WITHIN_15_SECONDS],
+      ]);
+      expect(followUpWrites()).toHaveLength(1);
+    });
+
+    it('writes no note when nothing was typed', async () => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+
+      await markIt();
+
+      expect(noteWrites()).toEqual([]);
+      expect(followUpWrites()).toHaveLength(1);
+    });
+
+    it('marks nothing over a newer note until a choice, then saves over the note shown', async () => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+      refuseOverTheirs();
+
+      await markIt();
+
+      expect(followUpWrites()).toEqual([]);
+      expect(byId('follow-up-error').text()).toBe(NOTE_CHANGED_SENTENCE);
+      expect(dialogNewer().text()).toContain(THEIRS);
+      expect(markButton().disabled).toBe(true);
+
+      await byId('follow-up-note-newer-keep').trigger('click');
+      await flushPromises();
+
+      expect(byId('follow-up-error').exists()).toBe(false);
+      expect(dialogNewer().exists()).toBe(false);
+      expect(document.activeElement).toBe(noteBox().element);
+      expect(noteBoxValue()).toBe(TYPED);
+
+      await markIt();
+
+      expect(noteWrites().at(-1)).toEqual([
+        NOTE_WRITE,
+        { note: TYPED, editedFrom: THEIRS },
+        WITHIN_15_SECONDS,
+      ]);
+      expect(followUpWrites()).toHaveLength(1);
+    });
+
+    it('takes the newer note into the box on "Use theirs", and marks without writing', async () => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+      refuseOverTheirs();
+      await markIt();
+
+      await byId('follow-up-note-newer-theirs').trigger('click');
+      await flushPromises();
+
+      expect(noteBoxValue()).toBe(THEIRS);
+      expect(document.activeElement).toBe(noteBox().element);
+      expect(byId('follow-up-error').exists()).toBe(false);
+      await markIt();
+      expect(noteWrites()).toHaveLength(1);
+      expect(followUpWrites()).toHaveLength(1);
+    });
+
+    it.each(CLOSERS)('keeps the words in the notes block after $by', async ({ close }) => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+
+      await close();
+      await flushPromises();
+
+      expect(byId('follow-up-window').exists()).toBe(false);
+      expect(box().value).toBe(TYPED);
+      expect(blockSave().disabled).toBe(false);
+      expect(block().open).toBe(true);
+      expect(noteWrites()).toEqual([]);
+      expect(followUpWrites()).toEqual([]);
+    });
+
+    it.each(CLOSERS)('keeps a newer note not chosen on above them after $by', async ({ close }) => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+      refuseOverTheirs();
+      await markIt();
+
+      await close();
+      await flushPromises();
+
+      expect(byId('follow-up-window').exists()).toBe(false);
+      expect(box().value).toBe(TYPED);
+      expect(byId(`${notesBlock}-newer`).text()).toContain(THEIRS);
+      expect(blockSave().disabled).toBe(true);
+      expect(block().open).toBe(true);
+    });
+
+    it('does not write again a note saved before a verdict that failed', async () => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+      notesRead = failedRead;
+      api.put.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(SERVER_FAULT);
+
+      await markIt();
+      expect(byId('follow-up-error').text()).toBe(SERVER_FAULT_MESSAGE);
+      await markIt();
+
+      expect(noteWrites()).toHaveLength(1);
+      expect(followUpWrites()).toHaveLength(2);
+    });
+
+    it('leaves nothing unsaved when cancelled after its note saved and its verdict failed', async () => {
+      await show(NOTE_WRITER);
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(TYPED);
+      notesRead = failedRead;
+      api.put.mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(SERVER_FAULT);
+      await markIt();
+
+      await byId('follow-up-cancel-button').trigger('click');
+      await flushPromises();
+
+      expect(box().value).toBe(TYPED);
+      expect(blockSave().disabled).toBe(true);
+    });
+  },
+);
 
 describe.each(VIEWS)("the vendor's notes on $view", ({ show, notesBlock }) => {
   it('offer no box to write in while the notes could not be read', async () => {

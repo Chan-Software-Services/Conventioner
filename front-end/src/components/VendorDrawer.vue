@@ -130,7 +130,7 @@ const answersDiscord = computed(
     ),
 );
 
-defineExpose({ entryFor, loadNotes, notesUnread });
+defineExpose({ writing, loadNotes, notesUnread });
 
 function resultLinkFor(date: string): string | null {
   const id = props.market?.id;

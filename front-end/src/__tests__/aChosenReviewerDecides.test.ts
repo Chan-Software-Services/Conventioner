@@ -15,18 +15,14 @@ import { MarketAction } from '@/utils/marketActions';
 import { useVerdictActions } from '@/utils/verdictActions';
 import { useMarketStore } from '@/stores/market';
 import FollowUpDialog from '@/components/application/FollowUpDialog.vue';
+import { noteBeingWritten } from './support/noteBeingWritten';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
 
 const reviewApplication = vi.fn();
-const saveVendorNote = vi.fn();
 
 vi.mock('@/utils/applicantApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/applicantApi')>()),
   reviewApplication: (...args: unknown[]) => reviewApplication(...args),
-}));
-vi.mock('@/utils/vendorNotes', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/vendorNotes')>()),
-  saveVendorNote: (...args: unknown[]) => saveVendorNote(...args),
 }));
 
 const NOTES_REFUSED =
@@ -47,7 +43,7 @@ function mountDialog(writesNotes: boolean) {
       applicantEmail: APP.applicantEmail,
       people: ['ana@example.com', 'sam@market.test'],
       me: 'ana@example.com',
-      note: 'Asked about power',
+      writing: noteBeingWritten('Asked about power'),
       writesNotes,
       submission: useDialogSubmit({ opening: () => true, failure: '' }),
     },
@@ -82,7 +78,6 @@ describe('marking a follow-up', () => {
       application: { ...APP, status: ApplicationStatus.NeedsFollowUp },
       undoSeconds: 120,
     });
-    saveVendorNote.mockReset().mockResolvedValue(undefined);
   });
 
   function actions(refusals: Record<string, string | null>) {
@@ -101,13 +96,14 @@ describe('marking a follow-up', () => {
     expect(actions({ [MarketAction.WriteVendorNotes]: null }).writesNotes.value).toBe(true);
   });
 
-  it('marks it without writing a note when the dialog offered none', async () => {
+  it('marks it without saving a note for someone who may not write one', async () => {
+    const writing = noteBeingWritten('Asked about power');
     const outcome = await actions({
       [MarketAction.WriteVendorNotes]: NOTES_REFUSED,
-    }).markFollowUp(APP, { ownerEmail: 'sam@market.test' }, 'Asked about power');
+    }).markFollowUp(APP, { ownerEmail: 'sam@market.test' }, writing);
 
     expect(outcome.kind).toBe('written');
-    expect(saveVendorNote).not.toHaveBeenCalled();
+    expect(writing.save).not.toHaveBeenCalled();
     expect(reviewApplication).toHaveBeenCalledWith(
       'market-1',
       APP,
@@ -116,19 +112,33 @@ describe('marking a follow-up', () => {
     );
   });
 
-  it('still writes a changed note first for someone who may', async () => {
+  it('saves the words being written first for someone who may', async () => {
+    const writing = noteBeingWritten('Needs a portfolio link');
+
     await actions({ [MarketAction.WriteVendorNotes]: null }).markFollowUp(
       APP,
-      { ownerEmail: 'ana@example.com', note: 'Needs a portfolio link' },
-      'Asked about power',
+      { ownerEmail: 'ana@example.com' },
+      writing,
     );
 
-    expect(saveVendorNote).toHaveBeenCalledWith(
-      'market-1',
-      APP.applicantEmail,
-      'Needs a portfolio link',
-      'Asked about power',
+    expect(writing.save.mock.invocationCallOrder[0]).toBeLessThan(
+      reviewApplication.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it('marks nothing, saying why, when those words did not save', async () => {
+    const writing = noteBeingWritten('Needs a portfolio link');
+    writing.save.mockResolvedValue(false);
+    writing.refusal = NOTES_REFUSED;
+
+    const outcome = await actions({ [MarketAction.WriteVendorNotes]: null }).markFollowUp(
+      APP,
+      { ownerEmail: 'ana@example.com' },
+      writing,
+    );
+
+    expect(outcome).toEqual({ kind: 'failed', message: NOTES_REFUSED });
+    expect(reviewApplication).not.toHaveBeenCalled();
   });
 });
 

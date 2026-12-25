@@ -4,7 +4,7 @@ import { changedSinceSeen, reviewApplication } from '@/utils/applicantApi';
 import { getApiErrorMessage } from '@/utils/api';
 import { useMarketStore } from '@/stores/market';
 import { signedInEmail } from '@/utils/signedIn';
-import { saveVendorNote } from '@/utils/vendorNotes';
+import type { NoteWriting } from '@/utils/vendorNotes';
 import { MarketAction, mayTake } from '@/utils/marketActions';
 
 export type VerdictOutcome =
@@ -69,17 +69,11 @@ export function useVerdictActions(market: Ref<Market | null | undefined>, list: 
 
   async function markFollowUp(
     app: Application,
-    { ownerEmail, note }: { ownerEmail: string; note?: string },
-    noteBefore: string,
+    { ownerEmail }: { ownerEmail: string },
+    writing: NoteWriting | undefined,
   ): Promise<VerdictOutcome> {
-    const marketId = market.value?.id;
-    if (!marketId) return { kind: 'failed', message: 'No market is open.' };
-    if (note !== undefined && writesNotes.value && note !== noteBefore.trim()) {
-      try {
-        await saveVendorNote(marketId, app.applicantEmail, note, noteBefore);
-      } catch (err) {
-        return { kind: 'failed', message: getApiErrorMessage(err, 'Could not keep the note.') };
-      }
+    if (writing && writesNotes.value && !(await writing.save())) {
+      return { kind: 'failed', message: writing.refusal };
     }
     return give(
       app,

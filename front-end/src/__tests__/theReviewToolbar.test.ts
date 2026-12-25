@@ -127,7 +127,7 @@ async function tab(on: Market = market()) {
       stubs: {
         VendorDrawer: {
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         ExportVendorsDialog: {
           name: 'ExportVendorsDialog',

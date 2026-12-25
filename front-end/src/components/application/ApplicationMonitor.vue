@@ -558,7 +558,7 @@ const dialogOverCard = computed(
   () => followUpOpen.value || choosingHighlights.value || showingReviewed.value,
 );
 
-async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
+async function markFollowUp(choice: { ownerEmail: string }) {
   const app = current.value;
   if (!app || saving.value) return;
   saving.value = true;
@@ -567,11 +567,7 @@ async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
   try {
     await followUp.submit(
       async () => {
-        const outcome = await verdicts.markFollowUp(
-          app,
-          choice,
-          entryFor(app.applicantEmail)?.note ?? '',
-        );
+        const outcome = await verdicts.markFollowUp(app, choice, noteWriting(app.applicantEmail));
         void loadNotes();
         if (outcome.kind === 'failed') throw new Refusal(outcome.message);
         return outcome;
@@ -967,7 +963,7 @@ function submittedOn(app: Application): string {
         :applicantEmail="current?.applicantEmail ?? ''"
         :people="people"
         :me="me"
-        :note="current ? (entryFor(current.applicantEmail)?.note ?? '') : ''"
+        :writing="current ? noteWriting(current.applicantEmail) : undefined"
         :unread="notesUnread"
         :writesNotes="writesNotes"
         :submission="followUp"
