@@ -58,6 +58,7 @@ import {
 import { useVendorDetails } from '@/utils/vendorDetails';
 import { useMarketStore } from '@/stores/market';
 import { useVendorDrawer } from '@/utils/vendorDrawer';
+import type { NotesUnread } from '@/utils/vendorNotes';
 import { mergeApplication, useVerdictActions, type VerdictOutcome } from '@/utils/verdictActions';
 import { useServerRead } from '@/utils/useServerRead';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
@@ -376,6 +377,9 @@ const followUp = useDialogSubmit({
 const drawerPanel = ref<InstanceType<typeof VendorDrawer> | null>(null);
 const noteBefore = computed(() =>
   opened.value ? (drawerPanel.value?.entryFor(opened.value.applicantEmail)?.note ?? '') : '',
+);
+const notesUnread = computed<NotesUnread | null>(() =>
+  drawerPanel.value ? drawerPanel.value.notesUnread : { why: 'waiting' },
 );
 
 /**
@@ -1030,10 +1034,12 @@ async function decideSelection() {
       :people="people"
       :me="me"
       :note="noteBefore"
+      :unread="notesUnread"
       :writesNotes="writesNotes"
       :submission="followUp"
       @close="followUpOpen = false"
       @confirm="markFollowUp"
+      @readNotes="drawerPanel?.loadNotes()"
     />
   </div>
 </template>

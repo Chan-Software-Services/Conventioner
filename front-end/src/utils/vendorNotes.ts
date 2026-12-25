@@ -12,6 +12,8 @@ export interface VendorNoteEntry {
   requestHandledBy: string | null;
 }
 
+export type NotesUnread = { why: 'waiting' } | { why: 'failed'; message: string };
+
 export function hasNotes(entry: VendorNoteEntry | undefined): boolean {
   return !!entry && !!(entry.request || entry.note || entry.fromSheet);
 }
@@ -32,6 +34,12 @@ export function useVendorNotes(marketId: Ref<string>) {
 
   const notes = computed<Record<string, VendorNoteEntry>>(() => read.data.value ?? {});
 
+  const unread = computed<NotesUnread | null>(() => {
+    if (read.data.value !== null) return null;
+    if (read.phase.value === 'failed') return { why: 'failed', message: read.sentence.value };
+    return { why: 'waiting' };
+  });
+
   function load(): Promise<void> {
     return read.reread();
   }
@@ -40,7 +48,7 @@ export function useVendorNotes(marketId: Ref<string>) {
     return notes.value[email.trim().toLowerCase()];
   }
 
-  return { notes, load, entryFor };
+  return { notes, unread, load, entryFor };
 }
 
 export async function saveVendorNote(marketId: string, email: string, note: string): Promise<void> {
