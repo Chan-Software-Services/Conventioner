@@ -485,7 +485,7 @@ async function write(row: RosterRow, what: DoorWrite) {
   }
 }
 
-const { load: loadNotes, entryFor } = useVendorNotes(marketId);
+const { load: loadNotes, entryFor, writing: noteWriting } = useVendorNotes(marketId);
 const canWriteNotes = computed(() => mayTake(market.value, MarketAction.WriteVendorNotes));
 
 const details = useVendorDetails(marketId, market);
@@ -761,6 +761,7 @@ const drawer = useVendorDrawer();
                   :marketId="marketId"
                   :email="row.vendorEmail"
                   :entry="entryFor(row.vendorEmail)"
+                  :writing="noteWriting(row.vendorEmail)"
                   :canWrite="canWriteNotes"
                   onlyWhenNoted
                   :testid="`attendance-notes-${row.vendorEmail}`"

@@ -180,7 +180,12 @@ const decidesCurrent = computed(
 );
 
 const notesMarketId = computed(() => props.market?.id ?? '');
-const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(notesMarketId);
+const {
+  load: loadNotes,
+  entryFor,
+  unread: notesUnread,
+  writing: noteWriting,
+} = useVendorNotes(notesMarketId);
 
 const verdicts = useVerdictActions(
   computed(() => props.market),
@@ -847,6 +852,7 @@ function submittedOn(app: Application): string {
           :marketId="market.id"
           :email="current.applicantEmail"
           :entry="entryFor(current.applicantEmail)"
+          :writing="noteWriting(current.applicantEmail)"
           :canWrite="writesNotes"
           :unread="notesUnread"
           :showRequest="false"

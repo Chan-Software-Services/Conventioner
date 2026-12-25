@@ -69,7 +69,12 @@ const rowLabels = computed(() =>
   Object.fromEntries((props.market?.permissionTable ?? []).map((row) => [row.id, row.label])),
 );
 
-const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(marketId);
+const {
+  load: loadNotes,
+  entryFor,
+  unread: notesUnread,
+  writing,
+} = useVendorNotes(marketId, { changed: () => emit('notesChanged') });
 const writesNotes = computed(() => mayTake(props.market, MarketAction.WriteVendorNotes));
 const showNotes = computed(
   () => !!props.email && (writesNotes.value || hasNotes(entryFor(props.email))),
@@ -233,6 +238,7 @@ watch(
             :marketId="marketId"
             :email="email"
             :entry="entryFor(email)"
+            :writing="writing(email)"
             :canWrite="writesNotes"
             :unread="notesUnread"
             open

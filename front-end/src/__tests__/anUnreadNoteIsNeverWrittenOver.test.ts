@@ -34,6 +34,7 @@ const KEPT = 'Met at the spring fair';
 const TYPED = 'Call back about power';
 const NOTES_READ = '/markets/m1/vendor-notes';
 const NOTE_WRITE = `/markets/m1/vendor-notes/${encodeURIComponent(VENDOR)}`;
+const WITHIN_15_SECONDS = { timeout: 15_000 };
 const REVIEW_WRITE = '/markets/m1/applications/nadia/review';
 const UNREAD_SENTENCE = SERVER_FAULT_MESSAGE;
 
@@ -246,7 +247,9 @@ describe.each(VIEWS)('"Needs a follow-up" from $view', ({ show, followUpButton }
     await noteBox().setValue(TYPED);
     await markIt();
 
-    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
+    expect(noteWrites()).toEqual([
+      [NOTE_WRITE, { note: TYPED, editedFrom: KEPT }, WITHIN_15_SECONDS],
+    ]);
     expect(followUpWrites()).toHaveLength(1);
   });
 
@@ -357,7 +360,7 @@ describe.each(VIEWS)(
 
       await saveFromTheBlock();
 
-      expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom }]]);
+      expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom }, WITHIN_15_SECONDS]]);
     });
 
     it('says why the block did not save over a newer note, and keeps the words', async () => {
@@ -378,7 +381,9 @@ describe.each(VIEWS)(
 
       await markIt();
 
-      expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
+      expect(noteWrites()).toEqual([
+        [NOTE_WRITE, { note: TYPED, editedFrom: KEPT }, WITHIN_15_SECONDS],
+      ]);
       expect(byId('follow-up-window').text()).toContain(NOTE_CHANGED_SENTENCE);
       expect(noteBoxValue()).toBe(TYPED);
       expect(followUpWrites()).toEqual([]);
@@ -408,7 +413,9 @@ describe('"Needs a follow-up" on One by one, while a note just saved is read aga
 
     await markIt();
 
-    expect(noteWrites()).toEqual([[NOTE_WRITE, { note: TYPED, editedFrom: KEPT }]]);
+    expect(noteWrites()).toEqual([
+      [NOTE_WRITE, { note: TYPED, editedFrom: KEPT }, WITHIN_15_SECONDS],
+    ]);
     expect(followUpWrites()).toHaveLength(1);
   });
 
@@ -617,6 +624,18 @@ describe("a row's notes, shown only once there is one", () => {
         marketId: 'm1',
         email: VENDOR,
         entry: undefined,
+        writing: {
+          words: '',
+          newer: null,
+          refusal: '',
+          unsaved: false,
+          saving: false,
+          type: () => {},
+          save: () => Promise.resolve(true),
+          keep: () => {},
+          take: () => {},
+          drop: () => {},
+        },
         canWrite: true,
         onlyWhenNoted: true,
         unread: { why: 'failed', message: UNREAD_SENTENCE },
