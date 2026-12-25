@@ -101,7 +101,7 @@ A location's layout saves before an in-app move too, in its own route guards, re
 - [`a-layout-saves-once.spec.ts`](../../../front-end/e2e/a-layout-saves-once.spec.ts) walks a location's layout in a browser: a table whose save failed, a move to another location asking "Leave without saving?" and Stay keeping it, nothing asked once Retry stored it, and a reload inside the save's wait asked by the browser and the change sent as the page goes.
 - [`unsaved-questions-ask-first.spec.ts`](../../../front-end/e2e/unsaved-questions-ask-first.spec.ts) walks the form builder in a browser: the question on a tab with focus on Stay and `expectAccessible`, each way of staying and Leave, the steps and a saved form asking nothing, Back asking, the browser's own question on a reload, Sign out never stopping on it, the move refused, and "Ask this" saving only its choice.
 
-- [`aNoteNotSavedIsAskedAbout.test.ts`](../../../front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts) holds vendor notes to it on One by one, in the drawer and on Attendance, and [`a-note-not-saved-is-asked-about.spec.ts`](../../../front-end/e2e/a-note-not-saved-is-asked-about.spec.ts) walks a phone's Back over the drawer, a card's key, "Save it" and reviewed row, and "Sign out" in a browser.
+- [`aNoteNotSavedIsAskedAbout.test.ts`](../../../front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts) holds vendor notes to it on One by one, in the drawer and on Attendance, and [`a-note-not-saved-is-asked-about.spec.ts`](../../../front-end/e2e/a-note-not-saved-is-asked-about.spec.ts) walks a phone's Back over the drawer, a card's key and "Save it", and "Sign out" in a browser.
 
 ## What breaks it
 

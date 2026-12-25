@@ -476,11 +476,14 @@ describe('words not saved on a card of One by one', () => {
     await type(TYPED);
     await decidedElsewhere('nadia');
     await click('app-monitor-decided-open');
+    const rejectInstead = byId('app-monitor-decided-reject-button').element as HTMLButtonElement;
+    rejectInstead.focus();
 
     await click('app-monitor-decided-reject-button');
 
     expect(asking()).toBe(true);
     await stay();
+    expect(document.activeElement).toBe(rejectInstead);
     expect(verdictWrites()).toEqual([]);
 
     await click('app-monitor-decided-reject-button');

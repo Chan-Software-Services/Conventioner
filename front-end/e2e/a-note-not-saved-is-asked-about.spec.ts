@@ -1,8 +1,6 @@
-import type { APIRequestContext, PlaywrightWorkerArgs } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
-import { loginViaApi, seedPublishedMarketWithAssignments } from './helpers/seeds';
-import { grantMarketRole } from './helpers/grantMarketRole';
-import { ensureVerifiedUser } from './helpers/verifiedUser';
+import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { marketScreenPath } from './helpers/marketScreens';
 import {
   seedApplicationWithStatus,
@@ -10,39 +8,16 @@ import {
   transitionMarket,
 } from './helpers/seedPhaseMarket';
 import { mongoEval } from './helpers/mongo';
-import { putVerdict } from './helpers/putVerdict';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-const COLLEAGUE = { email: 'unsaved-colleague@example.test', password: 'ColleaguePass123!' };
 const VENDOR = 'alice@example.com';
 const APPLICANT = 'nadia@ember.test';
 const MINE = 'Wants the table by the window';
 
-test.beforeAll(() => {
-  ensureVerifiedUser(COLLEAGUE.email, COLLEAGUE.password);
-});
-
 async function storedNote(request: APIRequestContext, marketId: string, email: string) {
   const stored = await request.get(`${BACKEND_URL}/markets/${marketId}/vendor-notes`);
   return (await stored.json()).notes[email]?.note ?? '';
-}
-
-async function colleagueApproves(
-  playwright: PlaywrightWorkerArgs['playwright'],
-  marketId: string,
-  applicationId: string,
-) {
-  const colleague = await playwright.request.newContext();
-  try {
-    await loginViaApi(colleague, BACKEND_URL, COLLEAGUE.email, COLLEAGUE.password);
-    const decided = await putVerdict(colleague, BACKEND_URL, marketId, applicationId, {
-      status: 'reviewer_approved',
-    });
-    expect(decided.ok(), await decided.text()).toBe(true);
-  } finally {
-    await colleague.dispose();
-  }
 }
 
 test.describe('on a phone', () => {
@@ -113,10 +88,9 @@ test.describe('on One by one', () => {
     );
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
     const applicationId = seedApplicationWithStatus(marketId, 'open', APPLICANT);
-    await grantMarketRole(request, marketId, COLLEAGUE, 'editor');
     const statusStored = () =>
       mongoEval(`db.applications.findOne({ id: ${JSON.stringify(applicationId)} }).status`);
-    return { marketId, applicationId, statusStored };
+    return { marketId, statusStored };
   }
 
   test('the A key asks first, and "Save it" stores the note and the verdict', async ({
@@ -145,38 +119,6 @@ test.describe('on One by one', () => {
     await expect(question).toHaveCount(0);
     await expect.poll(statusStored).toBe('reviewer_approved');
     expect(await storedNote(request, marketId, APPLICANT)).toBe(MINE);
-  });
-
-  test('a card a colleague decided stays up over unsaved words, and its own row asks', async ({
-    authenticatedPage: page,
-    request,
-    playwright,
-  }) => {
-    const { marketId, applicationId, statusStored } = await seedACard(request);
-    const question = page.getByTestId('unsaved-work-window');
-    const box = page.getByTestId('app-monitor-notes-note-input');
-    const monitor = new ApplicationMonitorPage(page);
-    const rejectInstead = monitor.changeButton('reject');
-
-    await monitor.goto(marketId);
-    await monitor.openNotes();
-    await box.fill(MINE);
-    await colleagueApproves(playwright, marketId, applicationId);
-    await page.getByTestId('applications-refresh').click();
-
-    await expect(page.getByTestId('app-monitor-changed')).toContainText(
-      'This application changed since you opened it.',
-    );
-    await expect(box).toHaveValue(MINE);
-
-    await monitor.openDecided();
-    await rejectInstead.click();
-    await expect(question).toContainText('is not saved');
-    await page.getByTestId('unsaved-work-cancel-button').click();
-
-    await expect(question).toHaveCount(0);
-    await expect(rejectInstead).toBeFocused();
-    expect(statusStored()).toBe('reviewer_approved');
   });
 
   test('"Sign out" over unsaved words asks, and "Save it" stores the note before signing out', async ({
