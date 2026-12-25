@@ -266,7 +266,7 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
   return { notes, unread, load, entryFor, writing, mayLeave };
 }
 
-export async function saveVendorNote(
+async function saveVendorNote(
   marketId: string,
   email: string,
   note: string,
