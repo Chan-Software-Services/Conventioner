@@ -62,6 +62,14 @@ watch(
 const box = ref<HTMLTextAreaElement | null>(null);
 const chosenOn = ref<string | null>(null);
 
+watch(
+  [box, () => props.email],
+  ([shown], _, onCleanup) => {
+    if (shown) onCleanup(props.writing.holdBox());
+  },
+  { flush: 'post' },
+);
+
 async function choose(choice: 'keep' | 'take'): Promise<void> {
   chosenOn.value = props.email;
   props.writing[choice]();

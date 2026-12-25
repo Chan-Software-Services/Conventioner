@@ -23,6 +23,15 @@ export type NoteEvent =
   | { kind: 'take' }
   | { kind: 'drop' };
 
+export function changedSentence(newer: NewerEntry, me: string | null): string {
+  const again = newer.again ? ' again' : '';
+  if (!newer.editedBy) return `This note changed${again} while you were writing.`;
+  if (newer.editedBy.toLowerCase() === me?.toLowerCase()) {
+    return `You changed this note${again} somewhere else while you were writing.`;
+  }
+  return `${newer.editedBy} changed this note${again} while you were writing.`;
+}
+
 export function isUnsaved(draft: NoteDraft | null): boolean {
   return !!draft && draft.words.trim() !== draft.editedFrom.trim();
 }

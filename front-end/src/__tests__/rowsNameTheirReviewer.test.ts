@@ -34,6 +34,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delet
 const route = vi.hoisted(() => ({ query: {} as Record<string, string> }));
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useRoute: () => route,
 }));

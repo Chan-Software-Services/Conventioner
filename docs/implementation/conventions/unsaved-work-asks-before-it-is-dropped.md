@@ -3,8 +3,10 @@ layer: implementation
 kind: convention
 describes:
   - front-end/e2e/a-layout-saves-once.spec.ts
+  - front-end/e2e/a-note-not-saved-is-asked-about.spec.ts
   - front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts
   - front-end/e2e/unsaved-questions-ask-first.spec.ts
+  - front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts
   - front-end/src/__tests__/theImportAsksBeforeItDropsAMapping.test.ts
   - front-end/src/__tests__/useUnsavedWork.test.ts
   - front-end/src/components/UnsavedWorkDialog.vue
@@ -54,18 +56,21 @@ An `ask` calls that one, never the module's, so none of its questions is left ov
 
 ## Each screen using it
 
-| Screen                                                                                               | `unsaved`                                                                      | `inApp` | Sentence                                                                                                |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------- |
-| The form builder ([`MarketFormTab.vue`](../../../front-end/src/components/market/MarketFormTab.vue)) | the working copy's fields differ from the fields as last taken from the server | true    | "Your changes to the form's questions are not saved. Leaving drops them."                               |
-| Market Setup's plan ([`MarketSetupView.vue`](../../../front-end/src/views/MarketSetupView.vue))      | the plan's autosave holds an edit the server does not, or a save is out        | false   | none: the browser asks in its own words                                                                 |
-| A location's layout ([`LayoutView.vue`](../../../front-end/src/components/layout/LayoutView.vue))    | the layout's working copy holds a change no save has stored                    | true    | "This layout's last changes are not saved. Leaving drops them."                                         |
-| The CSV import ([`CsvImportView.vue`](../../../front-end/src/views/CsvImportView.vue))               | the step is Map columns, or Preview with no import running                     | true    | "Nothing from this file is imported yet. Leaving drops the column mapping and every value you settled." |
+| Screen                                                                                                    | `unsaved`                                                                      | `inApp` | Sentence                                                                                                |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------- |
+| The form builder ([`MarketFormTab.vue`](../../../front-end/src/components/market/MarketFormTab.vue))      | the working copy's fields differ from the fields as last taken from the server | true    | "Your changes to the form's questions are not saved. Leaving drops them."                               |
+| Market Setup's plan ([`MarketSetupView.vue`](../../../front-end/src/views/MarketSetupView.vue))           | the plan's autosave holds an edit the server does not, or a save is out        | false   | none: the browser asks in its own words                                                                 |
+| A location's layout ([`LayoutView.vue`](../../../front-end/src/components/layout/LayoutView.vue))         | the layout's working copy holds a change no save has stored                    | true    | "This layout's last changes are not saved. Leaving drops them."                                         |
+| The CSV import ([`CsvImportView.vue`](../../../front-end/src/views/CsvImportView.vue))                    | the step is Map columns, or Preview with no import running                     | true    | "Nothing from this file is imported yet. Leaving drops the column mapping and every value you settled." |
+| Vendor notes, wherever they are written ([`vendorNotes.ts`](../../../front-end/src/utils/vendorNotes.ts)) | any vendor's typed words differ from the note they were edited from            | true    | a question of its own for each such vendor, "Your note on <name> is not saved"                          |
 
 The form builder's rule is its own ([building the application form](../../business/flows/form-tab.md#leaving-with-questions-not-yet-saved)): only the fields count, since "Ask this" saves itself as it is ticked and the key flags are intent, never sent; opening a step without an edit, or a form just saved, is not unsaved.
 It also reports the flag to Market Setup, whose phase move refuses while it holds.
 
 The CSV import's rule is its own ([importing a Google Form's responses](../../business/flows/import.md#h2a-first-import-everything-maps)): a file read and nothing of it written; Upload holds no file, the done step has written it, and an import running is not stopped by leaving, so none of those asks.
 "Cancel import" leaves by the router, so it asks through the same guard.
+
+Vendor notes ask their own question, one vendor at a time, and before some acts that are no move ([the words being written](../modules/vendor-notes.md#leaving-words-not-saved)).
 
 Market Setup's plan asks on unload alone ([the plan's autosave](../modules/plan-autosave.md#the-queue)): an in-app move unmounts the view, whose flush sends the edit, and nothing cancels it.
 A location's layout saves before an in-app move too, in its own route guards, registered before the question's ([its editor](../modules/floorplan-placement.md#the-editor)): so the question ("This layout's last changes are not saved. Leaving drops them.") is asked in the app only when that save failed or was refused, and on unload whenever a change is unsaved.
@@ -79,6 +84,8 @@ A location's layout saves before an in-app move too, in its own route guards, re
   [`the-import-asks-before-it-drops-a-mapping.spec.ts`](../../../front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts) walks it in a browser: a tab, "Cancel import", Back and the app bar asking, Stay keeping the mapping and the values settled, Leave going and writing nothing, the browser's question on a reload, and Upload, an import running and the done step leaving without a question.
 - [`a-layout-saves-once.spec.ts`](../../../front-end/e2e/a-layout-saves-once.spec.ts) walks a location's layout in a browser: a table whose save failed, a move to another location asking "Leave without saving?" and Stay keeping it, nothing asked once Retry stored it, and a reload inside the save's wait asked by the browser and the change sent as the page goes.
 - [`unsaved-questions-ask-first.spec.ts`](../../../front-end/e2e/unsaved-questions-ask-first.spec.ts) walks the form builder in a browser: the question on a tab with focus on Stay and `expectAccessible`, each way of staying and Leave, the steps and a saved form asking nothing, Back asking, the browser's own question on a reload, Sign out never stopping on it, the move refused, and "Ask this" saving only its choice.
+
+- [`aNoteNotSavedIsAskedAbout.test.ts`](../../../front-end/src/__tests__/aNoteNotSavedIsAskedAbout.test.ts) holds vendor notes to it on One by one, in the drawer and on Attendance, and [`a-note-not-saved-is-asked-about.spec.ts`](../../../front-end/e2e/a-note-not-saved-is-asked-about.spec.ts) walks a phone's Back over the drawer and a card's key, "Save it" and reviewed row in a browser.
 
 ## What breaks it
 

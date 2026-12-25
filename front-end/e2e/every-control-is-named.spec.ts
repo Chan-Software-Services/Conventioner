@@ -499,6 +499,12 @@ test('every control of a vendor notes panel has a name, wherever it opens', asyn
     await expect(page.getByTestId(`vendor-drawer-panel-${tab}`)).toBeVisible();
     expect(await namelessControls(page), `a vendor's panel, ${tab}`).toEqual([]);
   }
+
+  await page.getByTestId('vendors-detail-notes-note-input').fill('Chair taken');
+  await page.getByTestId('vendors-detail-close').click();
+  await expect(page.getByTestId('unsaved-work-submit-button')).toBeVisible();
+  expect(await namelessControls(page), 'the question over a note not saved').toEqual([]);
+  expect(await namelessLinksAndButtons(page), 'the question over a note not saved').toEqual([]);
 });
 
 test("every control of a layout's zones card, Floorplan menu and Layout settings, and the types' dialogs, has a name", async ({

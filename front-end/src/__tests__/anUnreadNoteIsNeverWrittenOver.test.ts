@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
 import ApplicationsAll from '@/components/application/ApplicationsAll.vue';
+import UnsavedWorkDialog from '@/components/UnsavedWorkDialog.vue';
 import VendorNotes from '@/components/VendorNotes.vue';
 import { ApplicationStatus, type Application, type Market } from '@/assets/types/datatypes';
 import { SERVER_FAULT_MESSAGE } from '@/utils/api';
@@ -20,6 +21,8 @@ vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-router')>();
   return {
     ...actual,
+    onBeforeRouteLeave: vi.fn(),
+    onBeforeRouteUpdate: vi.fn(),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useRoute: () => route,
   };
@@ -746,75 +749,80 @@ describe("the vendor's notes on One by one, once the reviewer moves to the next 
     expect(document.activeElement).not.toBe(box().element);
   });
 
-  it('open an empty box, not the words left unsaved on the last card', async () => {
-    queue = [NADIA, OMAR];
-    notesRead = noNotes;
-    await oneByOne(NOTE_WRITER);
-
-    await box().setValue(TYPED);
-    await byId('app-monitor-next-button').trigger('click');
-    await flushPromises();
-
-    expectCardOf(NEXT_VENDOR);
-    expect((box().element as HTMLTextAreaElement).value).toBe('');
-    expect(byId('app-monitor-notes-note-save').attributes('disabled')).toBeDefined();
-  });
-
   const NOT_SAVED = { isAxiosError: true, response: { status: 400, data: {} } };
   const saidOfTheSave = () => byId('app-monitor-notes').find('[role="alert"]');
+  const boxValue = () => (box().element as HTMLTextAreaElement).value;
+  const asking = () => byId('unsaved-work-window').exists();
 
-  async function saveANote() {
-    await box().setValue(TYPED);
-    await byId('app-monitor-notes-note-save').trigger('click');
+  let question: VueWrapper | null = null;
+
+  beforeEach(() => {
+    queue = [NADIA, OMAR];
+    notesRead = noNotes;
+    question = mount(UnsavedWorkDialog, { attachTo: document.body });
+  });
+
+  afterEach(() => question?.unmount());
+
+  async function click(testid: string) {
+    await byId(testid).trigger('click');
     await flushPromises();
   }
 
-  it('say nothing of a note that did not save on the last card', async () => {
-    queue = [NADIA, OMAR];
-    notesRead = noNotes;
+  async function saveANote() {
+    await box().setValue(TYPED);
+    await click('app-monitor-notes-note-save');
+  }
+
+  it('keep a note that did not save, and its line, with its card on "Stay"', async () => {
     await oneByOne(NOTE_WRITER);
     api.put.mockRejectedValueOnce(NOT_SAVED);
     await saveANote();
     expect(saidOfTheSave().text()).toBe('The note did not save.');
 
-    await byId('app-monitor-next-button').trigger('click');
-    await flushPromises();
+    await click('app-monitor-next-button');
+    await click('unsaved-work-cancel-button');
+
+    expectCardOf(VENDOR);
+    expect(boxValue()).toBe(TYPED);
+    expect(saidOfTheSave().text()).toBe('The note did not save.');
+  });
+
+  it('drop the words and the line on "Drop it", for the next card and on coming back', async () => {
+    await oneByOne(NOTE_WRITER);
+    api.put.mockRejectedValueOnce(NOT_SAVED);
+    await saveANote();
+
+    await click('app-monitor-next-button');
+    await click('unsaved-work-drop-button');
 
     expectCardOf(NEXT_VENDOR);
+    expect(boxValue()).toBe('');
+    expect(saidOfTheSave().exists()).toBe(false);
+
+    await click('app-monitor-next-button');
+
+    expect(asking()).toBe(false);
+    expectCardOf(VENDOR);
+    expect(boxValue()).toBe('');
     expect(saidOfTheSave().exists()).toBe(false);
   });
 
-  it("say nothing when the last card's save fails after the move", async () => {
-    queue = [NADIA, OMAR];
-    notesRead = noNotes;
+  it('wait for a save still out before the card moves, and ask when it fails', async () => {
     await oneByOne(NOTE_WRITER);
     let fail!: (fault: unknown) => void;
     api.put.mockImplementationOnce(() => new Promise((_land, reject) => (fail = reject)));
     await saveANote();
 
-    await byId('app-monitor-next-button').trigger('click');
-    await flushPromises();
+    await click('app-monitor-next-button');
+    expectCardOf(VENDOR);
+    expect(asking()).toBe(false);
+
     fail(NOT_SAVED);
     await flushPromises();
 
-    expectCardOf(NEXT_VENDOR);
-    expect(saidOfTheSave().exists()).toBe(false);
-  });
-
-  it('say so again once the reviewer is back on the card whose note did not save', async () => {
-    queue = [NADIA, OMAR];
-    notesRead = noNotes;
-    await oneByOne(NOTE_WRITER);
-    api.put.mockRejectedValueOnce(NOT_SAVED);
-    await saveANote();
-
-    await byId('app-monitor-next-button').trigger('click');
-    await flushPromises();
-    await byId('app-monitor-next-button').trigger('click');
-    await flushPromises();
-
     expectCardOf(VENDOR);
-    expect(saidOfTheSave().text()).toBe('The note did not save.');
+    expect(asking()).toBe(true);
   });
 });
 
@@ -836,6 +844,7 @@ describe("a row's notes, shown only once there is one", () => {
           keep: () => {},
           take: () => {},
           drop: () => {},
+          holdBox: () => () => {},
         },
         canWrite: true,
         onlyWhenNoted: true,

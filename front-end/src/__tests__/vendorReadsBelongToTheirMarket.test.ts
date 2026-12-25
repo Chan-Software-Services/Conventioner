@@ -37,6 +37,8 @@ const route = reactive({
 });
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => route,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));

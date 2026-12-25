@@ -129,6 +129,10 @@ The queue is triage: one application at a time, carrying every answer it holds, 
    The box is the vendor's note being written on that page: it opens on the words typed in the card's or the drawer's notes, or else on the note as it stands; a changed note is saved before the status, an emptied box saving an empty note, and a note that cannot be saved leaves the application unmarked (`markFollowUp`).
    A note someone else saved since is never replaced unseen: the dialog says the mark was refused, or the page's read brings their note while it is open, and either way it is shown above the typed words, "Mark for follow-up" held until "Keep my words" or "Use theirs" ([a newer note](../../implementation/modules/vendor-notes.md#a-newer-note)).
    Cancel, the close, Escape and the scrim drop nothing: the typed words are in the notes block, unsaved.
+   With words on the card not saved, Next, "Back to the queue", a verdict, Undo, a change on the card's own row in the reviewed list, unticking the follow-ups on a follow-up, the All view and leaving the review, by button or by key, first ask "Your note on <name> is not saved" ([vendor notes](../../implementation/modules/vendor-notes.md#leaving-words-not-saved)).
+   "Stay" does none of it, "Drop it" and "Save it" carry it out once, and no card key acts while the question is open.
+   A save still out is waited for first, the card's buttons disabled.
+   A "Refresh" that would take such a card off, decided elsewhere, keeps it up with "This application changed since you opened it.".
    Until the vendor's notes have been read the box is not offered: "Loading…" stands in its place while they are on their way, and when they could not be read, what went wrong with "Try again".
    A follow-up marked then saves no note, and once the notes arrive the box opens on the note as it stands.
    Nothing closes it while it marks, and a refusal is said in it; leaving the review, or the All view's drawer going to another vendor, closes it, and an answer landing after says nothing in the next opening (T411, [dialogs](../../implementation/conventions/dialogs.md)).

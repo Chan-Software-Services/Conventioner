@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import EmailAddress from '@/components/EmailAddress.vue';
-import type { NewerEntry } from '@/utils/noteDraft';
+import { changedSentence, type NewerEntry } from '@/utils/noteDraft';
 import { signedInEmail } from '@/utils/signedIn';
 import { getFormattedTimestamp } from '@/utils/utils';
 
@@ -16,16 +16,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ keep: []; take: [] }>();
 
-const sentence = computed(() => {
-  const shown = props.newer;
-  if (!shown) return '';
-  const again = shown.again ? ' again' : '';
-  if (!shown.editedBy) return `This note changed${again} while you were writing.`;
-  if (shown.editedBy.toLowerCase() === signedInEmail()?.toLowerCase()) {
-    return `You changed this note${again} somewhere else while you were writing.`;
-  }
-  return `${shown.editedBy} changed this note${again} while you were writing.`;
-});
+const sentence = computed(() => (props.newer ? changedSentence(props.newer, signedInEmail()) : ''));
 
 const justSwapped = ref(false);
 let release: ReturnType<typeof setTimeout> | undefined;

@@ -69,6 +69,7 @@ The business name, where the screen gives one, and the address under the name st
    The notes are read again each time the drawer opens from closed.
    Words typed and not saved stay with the screen under the drawer, so they are there when it opens on that vendor again.
    A note someone else saved meanwhile is shown above them, and "Save note" waits for "Keep my words" or "Use theirs" ([vendor notes](../rules/vendor-notes.md)).
+   With words not saved, closing the drawer, Back, the scrim, Escape and a vendor named in History first ask "Your note on <name> is not saved", with "Stay", "Drop it" and "Save it"; changing tab asks nothing ([vendor notes](../../implementation/modules/vendor-notes.md#leaving-words-not-saved)).
    The drawer hands the notes it holds to the screen that opened it (`writing`, `loadNotes`, `notesUnread`): the review's All view writes its follow-up's note through the words the drawer holds and has the drawer read the notes again once the follow-up's write is answered ([I1](review.md#i1-work-through-the-queue)).
    A note is refused past 10,000 characters after it is trimmed, with its sentence ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 4. Four tabs, moved between with the arrow keys; History is held only for whoever the row "Read the market's history" allows, a row of its own that may be raised above a role that still opens the drawer, and an address asking for it opens on Application for anyone else:

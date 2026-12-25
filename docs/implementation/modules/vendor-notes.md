@@ -65,7 +65,7 @@ Its labels take `--mm-text-muted-on-beige`, the muted ink that holds AA on the r
 ## The words being written
 
 `useVendorNotes` holds what is being written by vendor, not in the block on screen, for as long as the page that uses it stands, and hands a block its vendor's `writing(email)`: the words, the newer note if one stands, the refusal, whether a save is out, and `type`, `save`, `keep`, `take` and `drop`.
-So words typed on a card are there when One by one comes back to it, words typed under a row at the door are there after a search hides the row and is cleared, and the drawer's are there when it is opened again.
+So words typed under a row at the door are there after a search hides the row and is cleared, and words on a card that a hand-out replaced are there when One by one comes back to it.
 A page moved to another market drops them all, and a save answering after the move changes nothing.
 The drawer over Attendance reads the notes apart from the rows under it, so each holds its own words: a save in one reaches the other's unsaved words as a newer note.
 The follow-up dialog's box ([needs follow-up](../../business/rules/needs-follow-up.md), [the review](../../business/flows/review.md#i1-work-through-the-queue)) is the same vendor's words, handed to it as `writing`, so what is typed in either place is in both, and closing the dialog drops nothing.
@@ -89,6 +89,23 @@ A save unanswered after 15 seconds fails, the words kept.
 A block opens itself when its vendor has unsaved words or a newer note it did not have before, and never closes itself.
 Words changed in the follow-up dialog are ones it did not have, so a block shut over unsaved words opens again for them.
 A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its block after a choice, though the note is now empty, so nothing is removed from under the person's hands.
+
+## Leaving words not saved
+
+`useVendorNotes` registers the page's one [leave guard](../conventions/unsaved-work-asks-before-it-is-dropped.md) for its words and returns `mayLeave(email?)`.
+It first waits for a save that is out, then asks about each vendor whose words are not saved, or the one named, one after another, and answers false at the first "Stay".
+The words "Drop it" gave up are dropped only once every question has been answered, so a "Stay" loses none.
+
+The question is "Your note on <name> is not saved", "Going on without saving drops the words you typed.", with "Stay", "Drop it" and "Save it".
+`options.nameFor` gives the name the page calls the vendor, "" for one with none, which reads as their address, and null for a vendor the page no longer has, whose question says so and shows the words.
+The words are shown too wherever the vendor's box is not drawn: a block holds its box (`writing(email).holdBox`) while the textarea is mounted.
+While a newer note stands there is no "Save it", and the sentence says who changed the note and "Stay to choose which words to keep.".
+
+What counts as leaving is each screen's:
+
+- [the drawer](../../business/flows/vendor-drawer.md), `options.leaves`: a move that takes `?vendor=` off its vendor, by its close, the scrim, Escape, Back or a vendor named in History; a tab of the drawer is none;
+- One by one, `options.leaves`: a move to the All view; and its own acts, which are no move, ask through `mayLeave` first and are carried out only when it answers true with the same card still up (`overWords` in [`ApplicationMonitor.vue`](../../../front-end/src/components/application/ApplicationMonitor.vue));
+- [Attendance](../../business/flows/market-day-door.md): only leaving the page, since a search, a filter, the date, the map and the roster's re-read keep the words.
 
 ## A newer note
 
@@ -123,7 +140,7 @@ A box opened before then would open empty and be saved over a note nobody was sh
 A reviewer who has pressed a key, put focus elsewhere or moved to another vendor since is left where they are, so a word being typed or a card key never lands in the box.
 A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
 A failed re-read says nothing: the box keeps the words in it, and a refusal keeps its sentence.
-Words typed and not saved are the vendor's they were typed for: a block shown another vendor, as One by one does from card to card, opens on that vendor's note or words.
+Words typed and not saved are the vendor's they were typed for: a block shown another vendor opens on that vendor's note or words.
 So is the line of a save that failed, the server's sentence or "The note did not save.": it is drawn only on the vendor the save was for, until that vendor's words are saved or a read ends the difference.
 A handled mark that did not save has a line of its own, kept with the vendor and the market it was for, until the block starts another mark.
 `front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins what an unread note offers and the follow-up dialog's box on both of its screens, `aNoteBeingWritten.test.ts` each row of `noteStep`, and `aNewerNoteIsNeverReplacedUnseen.test.ts` the block.

@@ -32,6 +32,8 @@ const fetchMarketApplications = vi.fn();
 const route = reactive({ query: {} as Record<string, string> });
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(async ({ query }: { query: Record<string, string> }) => {

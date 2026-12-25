@@ -23,6 +23,8 @@ import { answersRefusing, VIEWER_ANSWERS } from './support/servedAnswers';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => route,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));

@@ -16,6 +16,7 @@ export function noteBeingWritten(words: string) {
     keep: () => {},
     take: () => {},
     drop: () => {},
+    holdBox: () => () => {},
   });
   return writing satisfies NoteWriting;
 }

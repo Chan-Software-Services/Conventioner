@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, shallowReadonly, shallowRef } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router';
 
-type Move = (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean;
+export type Move = (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean;
 
 export type UnsavedWorkOptions =
   | ({

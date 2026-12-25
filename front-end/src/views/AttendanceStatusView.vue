@@ -485,7 +485,14 @@ async function write(row: RosterRow, what: DoorWrite) {
   }
 }
 
-const { load: loadNotes, entryFor, writing: noteWriting } = useVendorNotes(marketId);
+const {
+  load: loadNotes,
+  entryFor,
+  writing: noteWriting,
+} = useVendorNotes(marketId, {
+  nameFor: (email) =>
+    roster.value.find((row) => row.vendorEmail.toLowerCase() === email)?.vendorName ?? null,
+});
 const canWriteNotes = computed(() => mayTake(market.value, MarketAction.WriteVendorNotes));
 
 const details = useVendorDetails(marketId, market);

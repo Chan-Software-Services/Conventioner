@@ -1,15 +1,20 @@
 import { computed, reactive, watch, type Ref } from 'vue';
 import { api, getApiErrorMessage, isNoteChanged } from '@/utils/api';
 import {
+  changedSentence,
   isUnsaved,
   noteStep,
   type NewerEntry,
   type NoteDraft,
   type NoteEvent,
 } from '@/utils/noteDraft';
+import { signedInEmail } from '@/utils/signedIn';
 import { useServerRead } from '@/utils/useServerRead';
+import { Refusal } from '@/utils/useSubmit';
+import { useUnsavedWork, type LeaveQuestion, type Move } from '@/utils/useUnsavedWork';
 
 const NOTE_SAVE_TIMEOUT_MS = 15_000;
+const NOT_SAVED = 'The note did not save.';
 
 export interface VendorNoteEntry {
   request: string;
@@ -42,11 +47,20 @@ export interface NoteWriting {
   keep(): void;
   take(): void;
   drop(): void;
+  holdBox(): () => void;
 }
 
-export function useVendorNotes(marketId: Ref<string>, options: { changed?: () => void } = {}) {
+export interface VendorNotesOptions {
+  changed?: () => void;
+  nameFor?: (email: string) => string | null;
+  leaves?: Move;
+}
+
+export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOptions = {}) {
   const drafts = reactive(new Map<string, NoteDraft>());
   const saves = reactive(new Map<string, Promise<boolean>>());
+  const boxes = reactive(new Map<string, number>());
+  const addresses = new Map<string, string>();
   let visit = 0;
 
   function act(key: string, event: NoteEvent): void {
@@ -112,7 +126,7 @@ export function useVendorNotes(marketId: Ref<string>, options: { changed?: () =>
     } catch (err) {
       if (sentOn !== visit) return false;
       saves.delete(key);
-      act(key, { kind: 'refused', sentence: getApiErrorMessage(err, 'The note did not save.') });
+      act(key, { kind: 'refused', sentence: getApiErrorMessage(err, NOT_SAVED) });
       if (isNoteChanged(err)) readAfterASave();
       return false;
     }
@@ -134,6 +148,63 @@ export function useVendorNotes(marketId: Ref<string>, options: { changed?: () =>
     return sent;
   }
 
+  function unsavedFor(key: string): boolean {
+    return isUnsaved(drafts.get(key) ?? null);
+  }
+
+  function holdBox(key: string): () => void {
+    boxes.set(key, (boxes.get(key) ?? 0) + 1);
+    return () => boxes.set(key, (boxes.get(key) ?? 1) - 1);
+  }
+
+  async function saveFromQuestion(key: string, email: string): Promise<void> {
+    if (!(await save(key, email))) throw new Refusal(drafts.get(key)?.refusal || NOT_SAVED);
+  }
+
+  function questionFor(key: string): LeaveQuestion {
+    const email = addresses.get(key) ?? key;
+    const name = () => (options.nameFor ? options.nameFor(key) : '');
+    const newer = () => drafts.get(key)?.newer;
+    return {
+      get title() {
+        return `Your note on ${name() || email} is not saved`;
+      },
+      get sentence() {
+        if (name() === null) {
+          return 'This vendor is no longer on this page. These are the words you typed:';
+        }
+        const shown = newer();
+        if (!shown) return 'Going on without saving drops the words you typed.';
+        return `${changedSentence(shown, signedInEmail())} Stay to choose which words to keep.`;
+      },
+      dropLabel: 'Drop it',
+      get words() {
+        return name() === null || !boxes.get(key) ? drafts.get(key)?.words : undefined;
+      },
+      get save() {
+        return newer() ? undefined : () => saveFromQuestion(key, email);
+      },
+    };
+  }
+
+  async function mayLeave(email?: string): Promise<boolean> {
+    const dropped: string[] = [];
+    for (const key of email ? [keyFor(email)] : [...drafts.keys()]) {
+      await saves.get(key);
+      if (!unsavedFor(key)) continue;
+      if (!(await screen.askFromThisScreen(questionFor(key)))) return false;
+      if (unsavedFor(key)) dropped.push(key);
+    }
+    for (const key of dropped) act(key, { kind: 'drop' });
+    return true;
+  }
+
+  const screen = useUnsavedWork({
+    unsaved: () => [...drafts.keys()].some(unsavedFor),
+    ask: () => mayLeave(),
+    leaves: options.leaves,
+  });
+
   function writing(email: string): NoteWriting {
     const key = keyFor(email);
     return {
@@ -147,20 +218,24 @@ export function useVendorNotes(marketId: Ref<string>, options: { changed?: () =>
         return drafts.get(key)?.refusal ?? '';
       },
       get unsaved() {
-        return isUnsaved(drafts.get(key) ?? null);
+        return unsavedFor(key);
       },
       get saving() {
         return saves.has(key);
       },
-      type: (words) => act(key, { kind: 'type', words, stored: notes.value[key]?.note ?? '' }),
+      type: (words) => {
+        addresses.set(key, email);
+        act(key, { kind: 'type', words, stored: notes.value[key]?.note ?? '' });
+      },
       save: () => save(key, email),
       keep: () => act(key, { kind: 'keep' }),
       take: () => act(key, { kind: 'take' }),
       drop: () => act(key, { kind: 'drop' }),
+      holdBox: () => holdBox(key),
     };
   }
 
-  return { notes, unread, load, entryFor, writing };
+  return { notes, unread, load, entryFor, writing, mayLeave };
 }
 
 export async function saveVendorNote(

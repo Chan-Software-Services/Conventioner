@@ -30,6 +30,7 @@ Neither is one field with two authors, and the vendor never sees the organizer's
   A save replaces only the note it was edited from: one over a note saved since the page last read it is refused and says so.
   Words typed are never replaced by a note read again: the newer note is shown above them, with who changed it and when, and saving waits until the person chooses "Keep my words" or "Use theirs".
   A blank note is no note.
+  Words typed and not saved are never dropped unasked: leaving them, or acting on a card over them, asks first whether to stay, drop them or save them.
 - **A sheet's own column**, the notes an organizer kept beside the responses in their spreadsheet, can be mapped on import to a third, read-only line, "From your sheet".
   Each import replaces every vendor's line, a vendor the file no longer has a line for loses theirs, and it never touches the note written in the product.
   It is never a verdict: a review decided in the sheet does not come in as approvals.
