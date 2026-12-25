@@ -35,7 +35,7 @@ The table row by row, the interface and every screen on it: [reads keyed by mark
 - A change to what an event does in a phase is one row of one table, and a test per row (`aReadBelongsToItsKey.test.ts`) sees it.
 - A failed re-read keeps the data as last read, where several screens emptied themselves, and Stats and a vendor's Payment tab keep it without a word; the frame says a failed re-read of the market once, for every market screen.
 - A screen that needs to forget what it showed on a move (a fold, a refusal) watches its read's `key`, a reset and never a read.
-- The vendor page's store holds one signed-in vendor rather than a market read, so it keeps no keyed read: its sign-in is one `session`, and an epoch moved by `clearSession` (on a sign-out or an ended sign-in), by a sign-in with a code, and by a remembered sign-in of another vendor, or for another market, held in place of one still standing, keeps a late answer from landing.
+- The vendor page's store holds one signed-in vendor rather than a market read, so it keeps no keyed read: its sign-in is one `session`, and an epoch moved by `clearSession` (on a sign-out or an ended sign-in), by a sign-in with a code unless the same vendor is already signed in for that market, and by a remembered sign-in of another vendor, or for another market, held in place of one still standing, keeps a late answer from landing.
 
 ## Considered and rejected
 
