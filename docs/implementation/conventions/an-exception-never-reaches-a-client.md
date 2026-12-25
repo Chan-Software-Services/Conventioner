@@ -352,7 +352,7 @@ A second response interceptor, `installMarketChanged` in [`front-end/src/stores/
 **A vendor's save from a page drawn from an older form** answers 409 with `code: "form_changed"`, which `isFormChanged` in `api.ts` tells apart by its `code`; no interceptor reads it, since it is never `market_changed` and re-reads nothing.
 The vendor page's store marks it (`formChanged`), and the form shows the server's sentence where any refused save's shows, with Reload beside it ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md#on-the-page)).
 
-**A vendor note's save over a note that changed** answers 409 with `code: "note_changed"`, which `isNoteChanged` in `api.ts` tells apart by its `code`; no interceptor reads it either.
+**A vendor note's save over a note that changed to other words** answers 409 with `code: "note_changed"`, which `isNoteChanged` in `api.ts` tells apart by its `code`; no interceptor reads it either.
 The screen that saved reads the market's notes again and shows the newer note above the words ([vendor notes](../modules/vendor-notes.md#a-newer-note)).
 
 **The mount (`main.ts`) and the session probe ([`App.vue`](../../../front-end/src/App.vue)) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
