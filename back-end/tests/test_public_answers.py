@@ -38,6 +38,22 @@ from public_answers import instagram_handle, public_name, public_website
     ("Em\x01ber", "Ember"),
     ("Ember \U0001F469\u200d\U0001F3A8", "Ember \U0001F469\u200d\U0001F3A8"),
     ("\u202e", None),
+    ("\u3164", None),
+    ("\u2800", None),
+    ("\uffa0", None),
+    ("\u115f\u1160", None),
+    ("\u200d", None),
+    ("\ufe0f", None),
+    ("\u034f", None),
+    (" \u3164 \u2800 ", None),
+    ("jane@\u2800example.org", None),
+    ("Ember\u3164Ash", "Ember Ash"),
+    ("\u3164Ember\u2800", "Ember"),
+    ("\ub3c4\uc790\uae30 \uac00\uac8c", "\ub3c4\uc790\uae30 \uac00\uac8c"),
+    ("e\u0301", "e\u0301"),
+    ("!!!", "!!!"),
+    ("\U0001FAE9", "\U0001FAE9"),
+    ("\u0301" * 80 + "A", None),
 ])
 def test_a_public_name(raw, cleaned):
     assert public_name(raw) == cleaned

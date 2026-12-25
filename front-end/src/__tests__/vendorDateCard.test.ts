@@ -52,6 +52,38 @@ describe('the three states read differently', () => {
     );
   });
 
+  it('more dates than they asked for is named last, after the tier', () => {
+    const wrapper = card({
+      placement: 'Hall A 1 (Full Table)',
+      overrides: ['max_dates', 'tier'],
+    });
+
+    expect(wrapper.attributes('data-state')).toBe('overridden');
+    expect(wrapper.get('[data-testid="vendor-date-card-override"]').text()).toBe(
+      'Assigned by hand against their answer: a tier they did not accept, which sets their price; more dates than they asked for',
+    );
+  });
+
+  it('more dates than they asked for is named alone when nothing else is crossed', () => {
+    const wrapper = card({ placement: 'Hall A 1 (Full Table)', overrides: ['max_dates'] });
+
+    expect(wrapper.attributes('data-state')).toBe('overridden');
+    expect(wrapper.get('[data-testid="vendor-date-card-override"]').text()).toBe(
+      'Assigned by hand against their answer: more dates than they asked for',
+    );
+  });
+
+  it('more dates than they asked for follows the verdict for someone not approved', () => {
+    const wrapper = card({
+      placement: 'Hall A 1 (Full Table)',
+      overrides: ['not_approved', 'max_dates'],
+    });
+
+    expect(wrapper.get('[data-testid="vendor-date-card-override"]').text()).toBe(
+      'Assigned by hand, though not approved, and against their answer: more dates than they asked for',
+    );
+  });
+
   it('an unplaced date is a different state, before any of its text is read', () => {
     const wrapper = card({ placement: null, reason: 'taken' });
 
