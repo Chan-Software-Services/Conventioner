@@ -266,9 +266,9 @@ export const useApplicationStore = defineStore('application', () => {
     keepSession(session.value);
   }
 
-  function anotherSignInStands(slug: string, email: string): boolean {
+  function signedInAs(slug: string, email: string): boolean {
     const standing = session.value;
-    return !!standing && (standing.marketSlug !== slug || standing.applicantEmail !== email);
+    return !!standing && standing.marketSlug === slug && standing.applicantEmail === email;
   }
 
   async function verifyCode(
@@ -288,7 +288,7 @@ export const useApplicationStore = defineStore('application', () => {
           humanCheckRequired: false,
         };
       }
-      epoch += 1;
+      if (!signedInAs(slug, result.applicantEmail)) epoch += 1;
       holdSignIn(slug, { ...result, token: result.token });
       return { ok: true };
     } catch (err: unknown) {
@@ -310,7 +310,7 @@ export const useApplicationStore = defineStore('application', () => {
       if (renewing !== null && result.applicantEmail !== renewing) return false;
       const signedInHereSince = !signedInHereWhenAsked && isAuthenticatedFor(slug);
       if (epoch !== asked || signedInHereSince) return false;
-      if (anotherSignInStands(slug, result.applicantEmail)) epoch += 1;
+      if (session.value && !signedInAs(slug, result.applicantEmail)) epoch += 1;
       holdSignIn(slug, { ...result, token: result.token });
       return true;
     } catch {

@@ -1700,6 +1700,39 @@ describe('Remember me on this device (ADR 0022)', () => {
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '{}').token).toBe('a-resumed-token');
   });
 
+  it('shows a remembered vendor their application when their own code lands while it is read', async () => {
+    const page = { global: { stubs: { RouterLink: RouterLinkStub } } };
+    let landTheCode: (answer: typeof SIGNED_IN) => void = () => {};
+    let landTheRead: (answer: Application) => void = () => {};
+    fetchVendorPage.mockResolvedValue(pageOf());
+    requestLoginCode.mockResolvedValue({ message: "We've sent a code to this address." });
+    verifyLoginCode.mockReturnValue(new Promise((resolve) => (landTheCode = resolve)));
+    resumeSignIn
+      .mockRejectedValueOnce(unauthorized())
+      .mockResolvedValueOnce({ ...SIGNED_IN, token: 'a-resumed-token' });
+    fetchApplicantApplication
+      .mockReturnValueOnce(new Promise((resolve) => (landTheRead = resolve)))
+      .mockResolvedValue(application());
+    setActivePinia(createPinia());
+
+    const opened = mount(VendorPage, page);
+    await flushPromises();
+    await opened.get('[data-testid="vendor-sign-in-email-input"]').setValue('vendor@example.com');
+    await opened.get('[data-testid="vendor-sign-in-email-step"]').trigger('submit');
+    await flushPromises();
+    await enterTheCode(opened);
+    opened.unmount();
+    const openedAgain = mount(VendorPage, page);
+    await flushPromises();
+    landTheCode(SIGNED_IN);
+    await flushPromises();
+    landTheRead(application());
+    await flushPromises();
+
+    expect(openedAgain.get('[data-testid="vendor-page-status"]').text()).toContain('Submitted');
+    expect(has(openedAgain, 'vendor-page-info')).toBe(false);
+  });
+
   it.each([
     ['nothing to resume', () => unauthorized()],
     ['no answer at all', () => new AxiosError('Network Error', 'ERR_NETWORK')],
