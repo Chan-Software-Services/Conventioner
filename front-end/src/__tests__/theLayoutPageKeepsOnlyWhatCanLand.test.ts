@@ -657,6 +657,131 @@ describe("a save still out when the page takes the server's layout", () => {
       expect(editor.saveState.value).toBe('failed');
     });
   });
+
+  describe("a write of the layout's own fields that waited behind a failed save sent again", () => {
+    const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+
+    async function writeBehindAResend() {
+      const onRefused = vi.fn();
+      const { editor, outcomes } = anEditorWithItsSavesHeld();
+      const read = { ...STORED, scalePxPerUnit: null, tables: [...STORED.tables] };
+      editor.adopt(read);
+      editor.moveTables(['g-2'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+      editor.moveTables(['g-1'], 1000, 0);
+      const written = editor.write(
+        { ...editor.layout.value!, scalePxPerUnit: STORED.scalePxPerUnit },
+        { rollBack: true, onRefused },
+      );
+      outcomes[0].fail(offline());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+      outcomes[1].land();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(3);
+      return { editor, outcomes, onRefused, written };
+    }
+
+    it("answers that it landed, and keeps its fields, when a later change's save fails", async () => {
+      const { editor, outcomes, onRefused, written } = await writeBehindAResend();
+      editor.moveTables(['g-1'], 500, 0);
+      await vi.advanceTimersByTimeAsync(700);
+
+      outcomes[2].land();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(4);
+      outcomes[3].fail(offline());
+
+      expect(await written).toBe(true);
+      expect(onRefused).not.toHaveBeenCalled();
+      expect(editor.layout.value).toMatchObject({
+        scalePxPerUnit: STORED.scalePxPerUnit,
+        tables: [table('g-1', 1, 5500), table('g-2', 2, 7000)],
+      });
+      expect(editor.pending()).toBe(true);
+    });
+
+    it('answers that it landed when its copy was dropped before its answer', async () => {
+      const { editor, outcomes, onRefused, written } = await writeBehindAResend();
+      const served = { ...STORED, revision: 9, tables: [table('g-1', 1, 4000)] };
+      editor.reload(served);
+
+      outcomes[2].land();
+
+      expect(await written).toBe(true);
+      expect(onRefused).not.toHaveBeenCalled();
+      expect(editor.layout.value).toEqual(served);
+    });
+  });
+
+  describe("two writes of the layout's own fields at once", () => {
+    const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+
+    function writeTwice() {
+      const refusedOfTheFirst = vi.fn();
+      const refusedOfTheSecond = vi.fn();
+      const { editor, outcomes } = anEditorWithItsSavesHeld();
+      const read = { ...STORED, tables: [...STORED.tables] };
+      const served = { ...STORED, revision: 9, tables: [...STORED.tables] };
+      editor.adopt(read);
+      const first = editor.write(
+        { ...read, scalePxPerUnit: 0.5 },
+        { rollBack: true, onRefused: refusedOfTheFirst },
+      );
+      const second = editor.write(
+        { ...read, imageGridfsId: 'img-2' },
+        { rollBack: true, onRefused: refusedOfTheSecond },
+      );
+      return { editor, outcomes, served, first, second, refusedOfTheFirst, refusedOfTheSecond };
+    }
+
+    it('answers that neither landed when their copy was dropped and a change made since landed', async () => {
+      const { editor, outcomes, served, first, second, refusedOfTheFirst, refusedOfTheSecond } =
+        writeTwice();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(1);
+      editor.reload(served);
+      editor.moveTables(['g-1'], 1000, 0);
+      await vi.advanceTimersByTimeAsync(700);
+
+      outcomes[0].fail(offline());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+      outcomes[1].land();
+
+      expect(await first).toBe(false);
+      expect(await second).toBe(false);
+      expect(refusedOfTheFirst.mock.calls).toEqual([
+        ['You seem to be offline. Check the connection and try again.'],
+      ]);
+      expect(refusedOfTheSecond.mock.calls).toEqual([
+        ['Could not save the layout. Retry in a moment.'],
+      ]);
+      expect(editor.layout.value).toMatchObject({
+        scalePxPerUnit: STORED.scalePxPerUnit,
+        imageGridfsId: 'img-1',
+        tables: [table('g-1', 1, 5000), table('g-2', 2, 6000)],
+      });
+    });
+
+    it('answers that each landed when their copy was dropped before the second answer', async () => {
+      const { editor, outcomes, served, first, second, refusedOfTheFirst, refusedOfTheSecond } =
+        writeTwice();
+      await vi.advanceTimersByTimeAsync(0);
+      outcomes[0].land();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outcomes).toHaveLength(2);
+      editor.reload(served);
+
+      outcomes[1].land();
+
+      expect(await first).toBe(true);
+      expect(await second).toBe(true);
+      expect(refusedOfTheFirst).not.toHaveBeenCalled();
+      expect(refusedOfTheSecond).not.toHaveBeenCalled();
+      expect(editor.layout.value).toEqual(served);
+    });
+  });
 });
 
 describe('a save refused with a later move waiting', () => {
