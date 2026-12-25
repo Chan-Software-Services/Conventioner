@@ -81,8 +81,27 @@ describe('the heading space loads at boot', () => {
     expect(loaded(faces)).toHaveLength(1);
   });
 
-  it('is called once as the app boots', () => {
-    const main = readFileSync(join(process.cwd(), 'src/main.ts'), 'utf8');
-    expect(main.match(/loadTheHeadingSpace\(\)/g)).toHaveLength(1);
+  it('is called once as the app boots', async () => {
+    const load = vi.fn(() => new Promise<void>(() => {}));
+    vi.resetModules();
+    vi.doMock('@/App.vue', () => ({ default: { render: () => 'the app is mounted' } }));
+    vi.doMock('@/router', () => ({ default: { install: vi.fn() } }));
+    vi.doMock('@/utils/routerReady', () => ({ routerSettled: () => Promise.resolve() }));
+    vi.doMock('@/utils/headingSpace', () => ({ loadTheHeadingSpace: load }));
+    vi.doMock('@/utils/sessionEnded', () => ({ installSessionEnded: vi.fn() }));
+    vi.doMock('@/stores/market', () => ({ installMarketChanged: vi.fn() }));
+    vi.doMock('@/utils/pageFailed', () => ({ PAGE_FAILED: Symbol(), watchPageFailed: vi.fn() }));
+    vi.doMock('@/utils/errorTracking', () => ({
+      installErrorTracking: vi.fn(),
+      loadErrorTrackingAfterFirstPaint: vi.fn(),
+    }));
+    document.body.innerHTML = '<div id="app"></div>';
+
+    await import('@/main');
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('#app')?.textContent).toBe('the app is mounted'),
+    );
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });
