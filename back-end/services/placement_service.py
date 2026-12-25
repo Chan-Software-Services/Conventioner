@@ -3,10 +3,10 @@ from __future__ import annotations
 import logging
 import math
 import time
-from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 import numpy as np
-from shapely.geometry import Polygon, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform, unary_union
 from shapely.validation import make_valid
@@ -45,11 +45,12 @@ def _order_wall_vertices(
         return None
 
     edges: List[Tuple[Tuple[float, float], Tuple[float, float]]] = []
-    all_verts: List[Tuple[float, float]] = []
+    ends: List[Tuple[float, float]] = []
     for w in walls:
         edges.append((w.start, w.end))
-        all_verts.append(w.start)
-        all_verts.append(w.end)
+        ends.append(w.start)
+        ends.append(w.end)
+    all_verts = _dedupe_vertices(ends, tol)
 
     adj: Dict[int, List[int]] = {}
     for i, vi in enumerate(all_verts):
@@ -87,11 +88,50 @@ def _order_wall_vertices(
             _points_are_close(all_verts[last], b, tol) and _points_are_close(all_verts[first], a, tol)
             for a, b in edges
         )
-        if closes:
+        if closes and not _is_one_part_of_a_divided_room(visited, adj, all_verts, tol):
             ordered = [all_verts[i] for i in visited]
             return ordered
 
     return None
+
+
+def _is_one_part_of_a_divided_room(
+    walked: List[int],
+    neighbours: Dict[int, List[int]],
+    corners: List[Tuple[float, float]],
+    tol: float,
+) -> bool:
+    outline = Polygon([corners[i] for i in walked])
+    if not outline.is_valid:
+        return False
+    within_reach = outline.buffer(tol)
+    on_the_walk = set(walked)
+    left_out = {
+        frozenset((corner, neighbour))
+        for corner, joined in neighbours.items() for neighbour in joined
+    } - {frozenset(wall) for wall in zip(walked, walked[1:] + walked[:1])}
+    met_from_outside: Set[int] = set()
+    while left_out:
+        group = [left_out.pop()]
+        met: Set[int] = set()
+        reaches_outside = False
+        while group:
+            wall = group.pop()
+            drawn = LineString([corners[end] for end in wall])
+            if drawn.difference(within_reach).length > tol:
+                reaches_outside = True
+            for end in wall:
+                if end in on_the_walk:
+                    met.add(end)
+                    continue
+                for neighbour in neighbours[end]:
+                    joined_wall = frozenset((end, neighbour))
+                    if joined_wall in left_out:
+                        left_out.discard(joined_wall)
+                        group.append(joined_wall)
+        if reaches_outside:
+            met_from_outside |= met
+    return len(met_from_outside) >= 2
 
 
 def _build_room_polygon(
@@ -109,14 +149,12 @@ def _build_room_polygon(
 
     ordered = _order_wall_vertices(walls)
     if ordered and len(ordered) >= 3:
-        deduped = _dedupe_vertices(ordered)
-        if len(deduped) >= 3:
-            try:
-                poly = Polygon(deduped)
-                if poly.is_valid and not poly.is_empty and poly.area > 0:
-                    return poly
-            except Exception:
-                pass
+        try:
+            poly = Polygon(ordered)
+            if poly.is_valid and not poly.is_empty and poly.area > 0:
+                return poly
+        except Exception:
+            pass
 
     from shapely.geometry import MultiPoint
     hull = MultiPoint(all_points).convex_hull
