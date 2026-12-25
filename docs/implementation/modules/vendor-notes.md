@@ -59,6 +59,7 @@ A reviewer who has pressed a key, put focus elsewhere or moved to another vendor
 A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
 A failed re-read says nothing: the box stays, on the note last read.
 Words typed and not saved are the vendor's they were typed for: when the block is shown another vendor, as One by one does from card to card, the box opens on that vendor's note.
+So is the line of a save that failed, "The note did not save.": it is kept with the vendor and the market the save was for, so the block shown another vendor does not draw it, whether the save failed before the move or after it, and draws it again when it is back on that vendor, unless the block has started another save since, for any vendor.
 `front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
 
 `back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
