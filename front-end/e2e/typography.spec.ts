@@ -294,8 +294,11 @@ test.describe('A heading draws its spaces from a face the app ships', () => {
     expect(drawn.serif.unbroken).toEqual(drawn.serif.spaced);
 
     const wordsAlone = WORDS.reduce((sum, _, index) => sum + drawn.serif[`word${index}`].width, 0);
-    const eachSpaceEm = (drawn.serif.spaced.width - wordsAlone) / (WORDS.length - 1) / SIZE_PX;
-    expect(eachSpaceEm).toBeCloseTo(SPACE_EM, 2);
+    const eachSpacePx = (drawn.serif.spaced.width - wordsAlone) / (WORDS.length - 1);
+    const withinAWholePixelAdvance = 0.5;
+    expect(Math.abs(eachSpacePx - SPACE_EM * SIZE_PX)).toBeLessThanOrEqual(
+      withinAWholePixelAdvance,
+    );
 
     const lineOf = ({ height, baseline, middle, ex }: (typeof drawn.serif)[string]) => ({
       height,
