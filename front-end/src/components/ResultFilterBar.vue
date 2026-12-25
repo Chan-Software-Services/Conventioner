@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * The Assignments and Vendors pages' filter bar: date, section, tier and table size, with a chip for each filter
- * that is set (E28/F02/S02).
- *
- * One bar for the tables and the vendors, under the same address keys, so the two pages filter
- * alike and a filter set on one is still set on the other. Each page says which filters it offers
- * (`filtersBeside`): a filter it does not offer draws neither a picker nor a chip, so nothing on
- * screen claims to narrow a list it does not. What the filters MEAN is `utils/resultFilters.ts`'s.
- */
 import { computed } from 'vue';
 import { getFormattedDate } from '@/utils/utils';
 import { useResultFilters } from '@/utils/useResultFilters';
@@ -16,7 +7,6 @@ import type { FilterOptions, ResultFilterName } from '@/utils/resultFilters';
 const props = defineProps<{
   options: FilterOptions;
   offered: ResultFilterName[];
-  /** The page's testid prefix: `tables` or `vendors`. */
   testid: string;
 }>();
 
@@ -24,14 +14,12 @@ const { filters, setFilter, clearFilters } = useResultFilters();
 
 const offers = (name: ResultFilterName) => props.offered.includes(name);
 
-/** The Vendors page's search is its own field under the same address key, and no filter of this bar. */
 const clearAll = () => clearFilters(offers('search') ? [] : ['search']);
 
 const formatDate = (date: string) => getFormattedDate(date) ?? date;
 
 const CHOICE_LABELS: Record<string, string> = { full: 'Full tables', half: 'Half tables' };
 
-/** One chip per filter that is set and offered, each saying what it narrows to. */
 const chips = computed(() => {
   const f = filters.value;
   const all: Array<{ name: ResultFilterName; text: string; what: string }> = [
@@ -49,8 +37,6 @@ const chips = computed(() => {
 <template>
   <div class="filter-bar" :data-testid="`${testid}-filter-bar`">
     <div class="filter-pickers">
-      <!-- Finds a table by its label, or by someone at it: their name, address or business
-           (E35/F02/S01). In the address with the rest, so a found table is a link. -->
       <label v-if="offers('search')" class="filter-picker filter-search">
         <span class="field-label">Search</span>
         <input
@@ -93,7 +79,6 @@ const chips = computed(() => {
           </option>
         </select>
       </label>
-      <!-- A market planned without tiers has nothing to filter by tier (bug 23). -->
       <label v-if="offers('tier') && options.tiers.length" class="filter-picker">
         <span class="field-label">Tier</span>
         <select
@@ -172,7 +157,6 @@ const chips = computed(() => {
   min-width: 0;
 }
 
-/* The search leads the bar and takes the room the pickers leave. */
 .filter-search {
   flex: 1 1 16rem;
   max-width: 24rem;
@@ -190,7 +174,6 @@ const chips = computed(() => {
   color: var(--mm-black);
 }
 
-/* A chip that removes its filter: a button, so it is not the label-only `.chip`. */
 .filter-chip {
   display: inline-flex;
   align-items: center;
@@ -225,8 +208,6 @@ const chips = computed(() => {
   border-style: dashed;
 }
 
-/* A phone (T142): each field fills its row, and two share one where both fit (Tier and Table); a
-   date or a section's name needs the row to itself. */
 @media (width <= 640px) {
   .filter-picker {
     flex: 1 1 auto;

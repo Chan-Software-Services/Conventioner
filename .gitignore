@@ -52,3 +52,7 @@ flask_session/
 
 # A developer's own Compose override, such as publishing a port beyond 127.0.0.1 (docs/STARTUP.md).
 docker-compose.override.yml
+
+# The index of a code search tool the project no longer uses, still in worktrees made before it was
+# dropped. This line goes once no machine holds one.
+/.codegraph/

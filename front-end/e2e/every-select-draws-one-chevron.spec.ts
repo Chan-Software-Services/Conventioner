@@ -387,7 +387,7 @@ test.describe('the editors, at a desk', () => {
     await form.openStep('preview');
     const preview = form.previewField(SELECT_KEY).locator('select');
     await expectTheChevron(preview, CHEVRON_DISABLED);
-    expect((await preview.boundingBox())!.height).toBeCloseTo(32, 1);
+    expect((await preview.boundingBox())!.height).toBeCloseTo(28, 1);
   });
 
   test("a layout calibration's Unit and its Length are one kind of field", async ({

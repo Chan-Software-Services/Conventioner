@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve as resolvePath } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { parse } from 'vue/compiler-sfc';
+import { elementsOf, vueFiles, type TemplateNode } from './helpers/componentSources';
 
 /**
  * Every select in the app draws one look (F06 of the 2026-11-02 walk): `.field field--select`, whose
@@ -29,38 +30,12 @@ const SRC = resolvePath(process.cwd(), 'src');
 
 const DRAWS = /^(?:-webkit-|-moz-)?(?:padding|background|appearance)(?:-[a-z-]+)?$/;
 
-function vueFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return vueFiles(full);
-    return full.endsWith('.vue') ? [full] : [];
-  });
-}
-
-/** As much of the template's tree as this reads; `compiler-sfc` does not export its types. */
-type TemplateNode = {
-  tag?: string;
-  loc: { source: string };
-  children?: TemplateNode[];
-  props?: {
-    name: string;
-    value?: { content: string };
-    arg?: { content?: string };
-    exp?: { loc: { source: string } };
-  }[];
-};
-
 /**
  * The `<select>` elements of a component's template, by Vue's own parser, so that a comment's, a
  * script's or a style's `<select>` is no control, and an attribute's `>` ends no tag.
  */
 function selectsOf(source: string): TemplateNode[] {
-  const walk = (node: TemplateNode): TemplateNode[] => [
-    ...(node.tag === 'select' ? [node] : []),
-    ...(node.children ?? []).flatMap(walk),
-  ];
-  const root = parse(source).descriptor.template?.ast as unknown as TemplateNode | undefined;
-  return root ? walk(root) : [];
+  return elementsOf(source).filter((element) => element.tag === 'select');
 }
 
 /**
@@ -140,7 +115,7 @@ describe('faultsOf, on a component written for it', () => {
   it('passes a select wearing the primitive, and a class that only sizes it', () => {
     const source = sfc(
       '<select class="field field--select narrow"></select>',
-      '.narrow { max-width: 260px; height: 28px; }',
+      '.narrow { max-width: 260px; }',
     );
     expect(faultsOf(source)).toEqual([]);
   });

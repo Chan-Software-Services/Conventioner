@@ -16,9 +16,12 @@
  */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
+import ReadFailed from '@/components/ReadFailed.vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import { PEOPLE_CAP, findsPerson, personOption } from '@/utils/personChoice';
+import { useRetryFocus } from '@/utils/retryFocus';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
+import type { NotesUnread } from '@/utils/vendorNotes';
 
 const props = defineProps<{
   open: boolean;
@@ -29,6 +32,7 @@ const props = defineProps<{
   me: string;
   /** The vendor's note as it stands, which the box opens on. */
   note?: string;
+  unread?: NotesUnread | null;
   /** Whether this person may write the vendor's notes: the box is offered only then. */
   writesNotes: boolean;
   /** The parent's write of the follow-up, keyed by this dialog's opening. */
@@ -36,10 +40,20 @@ const props = defineProps<{
 }>();
 
 /** What is needed rides along only when the box was offered. */
-const emit = defineEmits<{ close: []; confirm: [{ ownerEmail: string; note?: string }] }>();
+const emit = defineEmits<{
+  close: [];
+  confirm: [{ ownerEmail: string; note?: string }];
+  readNotes: [];
+}>();
 
 const owner = ref(props.me);
 const needed = ref('');
+const notesPlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notesPlace.value,
+  () => props.unread,
+);
+const offersTheBox = computed(() => props.writesNotes && !props.unread);
 
 /** The reviewer is offered when the read offers no one, so the field names what would be sent. */
 const groups = computed(() => [
@@ -49,11 +63,24 @@ const groups = computed(() => [
 watch(
   () => props.open,
   (opened) => {
+    retry.stopWaiting();
     if (!opened) return;
     owner.value = props.people.includes(props.me) ? props.me : (props.people[0] ?? props.me);
     needed.value = props.note ?? '';
   },
   { immediate: true },
+);
+
+function readAgain() {
+  retry.wait();
+  emit('readNotes');
+}
+
+watch(
+  () => props.note ?? '',
+  (note, noteTheBoxWasFilledWith) => {
+    if (needed.value === noteTheBoxWasFilledWith) needed.value = note;
+  },
 );
 </script>
 
@@ -69,7 +96,7 @@ watch(
     @submit="
       emit(
         'confirm',
-        writesNotes ? { ownerEmail: owner, note: needed.trim() } : { ownerEmail: owner },
+        offersTheBox ? { ownerEmail: owner, note: needed.trim() } : { ownerEmail: owner },
       )
     "
   >
@@ -84,19 +111,34 @@ watch(
       placeholder="Type an address…"
       testid="follow-up-owner"
     />
-    <template v-if="writesNotes">
-      <label class="follow-up-label" for="follow-up-note"
-        >Their notes: what is needed (optional)</label
-      >
-      <textarea
-        id="follow-up-note"
-        v-model="needed"
-        class="field"
-        rows="3"
-        data-testid="follow-up-note"
-        placeholder="Kept in their notes"
-      ></textarea>
-    </template>
+    <div v-if="writesNotes" ref="notesPlace" class="follow-up-notes" tabindex="-1">
+      <template v-if="unread">
+        <p class="follow-up-label">Their notes</p>
+        <ReadFailed
+          v-if="unread.why === 'failed'"
+          class="follow-up-unread"
+          name="follow-up-notes"
+          :message="unread.message"
+          @retry="readAgain"
+        />
+        <p v-else class="follow-up-waiting" role="status" data-testid="follow-up-notes-loading">
+          Loading…
+        </p>
+      </template>
+      <template v-else>
+        <label class="follow-up-label" for="follow-up-note"
+          >Their notes: what is needed (optional)</label
+        >
+        <textarea
+          id="follow-up-note"
+          v-model="needed"
+          class="field field--textarea"
+          rows="3"
+          data-testid="follow-up-note"
+          placeholder="Kept in their notes"
+        ></textarea>
+      </template>
+    </div>
   </AppDialog>
 </template>
 
@@ -107,12 +149,27 @@ watch(
   color: var(--mm-black);
 }
 
-/* The dialog spaces its children; a label sits on the control it names. */
+.follow-up-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .follow-up-label {
-  display: block;
-  margin: 0 0 calc(-1 * var(--space-2));
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--mm-black);
+}
+
+.follow-up-notes > .follow-up-unread {
+  margin: 0;
+}
+
+.follow-up-waiting {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--mm-text-muted);
 }
 
 /* The picker's label reads as the box's below it does, as far above its field. */

@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * What a market screen shows while its market is not in hand (E21/F02/S01).
- *
- * Nothing about a market is kept in the browser any more, so a reload has nothing to paint until
- * the server answers. A market that does not exist and one this organizer cannot reach read the
- * same, word for word: telling them apart would confirm to anyone guessing ids that a market is
- * real.
- */
 import type { MarketStatus } from '@/stores/market';
 
 defineProps<{ status: MarketStatus }>();

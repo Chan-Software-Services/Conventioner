@@ -42,6 +42,7 @@ A replacing `aria-label` and a control inside a control are caught by the access
 
 **An application's answers, on the review card, the import's rows, the vendor drawer, its Discord offer included, and the vendor's own application, are rendered through [`AnswerValue.vue`](../../../front-end/src/components/AnswerValue.vue)**, which makes each `http:` or `https:` address in it a link and nothing else ([`answerLinks.ts`](../../../front-end/src/utils/answerLinks.ts)).
 The answer is the applicant's own text, so that line is what keeps a `javascript:` address planted in a form from becoming a link.
+Each link wraps anywhere (`overflow-wrap: anywhere`), since an address has no spaces to wrap at and a long one ran past a phone's edge, and takes `--mm-text-link`, which `contrast.test.ts` holds to AA on white and on `--mm-beige`, the review card's ground.
 
 ## How it is enforced
 

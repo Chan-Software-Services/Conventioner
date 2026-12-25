@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * A screen's own read that failed: what happened, and a way to read it again (E38/F11/S01).
- *
- * The message is `getApiErrorMessage`'s, so it already says which kind of failure it was; Try again
- * runs the screen's read once more. `name` prefixes the test ids, one per screen:
- * `<name>-read-failed` and `<name>-retry`. A market that could not be loaded at all is
- * `MarketArrival`'s to say.
- */
 defineProps<{ name: string; message: string }>();
 defineEmits<{ retry: [] }>();
 </script>

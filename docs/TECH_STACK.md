@@ -219,7 +219,7 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
   - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
-  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) refuses the [copy tells](implementation/conventions/copy-carries-no-ai-tells.md), a Title Case run not on its list of proper names and an import of a sparkle, magic, wand or AI icon, and `vue/no-restricted-class` refuses an eyebrow class in a template
+  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` hold the copy rules, and [copy carries no AI tells](implementation/conventions/copy-carries-no-ai-tells.md) lists what they refuse
   - Vue-specific linting rules from `eslint-plugin-vue` 10 (its `flat/essential` set, plus `vue/no-v-html` as an error, so no template renders raw HTML)
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.8`, the line that has upstream's hardening
@@ -241,7 +241,7 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Uses the `happy-dom` environment (configured in `vitest.config.ts`)
 - **@vue/test-utils 2** - Vue component testing utilities
   - Since 2.6 a prop given as a plain object or array is not made deeply reactive, so a test that needs a setup element's in-place edit of the plan to re-render, as `assignmentPriority.test.ts` and `aRowAddedOnSetupHasAnId.test.ts` do, mounts it with the plan wrapped in `reactive()`, as the market screen hands it a reactive plan
-- **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` reads, which read every rule they check through it and no other way
+- **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` and `src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts` read, which read every rule they check through it and no other way
 - **Playwright 1.65** - End-to-end browser testing
   - Drives Chromium against the running Docker stack (`npm run test:e2e`)
   - Configured in `playwright.config.ts`

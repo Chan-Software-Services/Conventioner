@@ -190,7 +190,7 @@ function updateOption(idx: number, value: string) {
       <label class="field-label" :for="`question-${index}-label`">Label</label>
       <input
         :id="`question-${index}-label`"
-        class="field field-input"
+        class="field field--compact field-input"
         :value="local.label"
         @input="updateLabel(($event.target as HTMLInputElement).value)"
         :disabled="readonly"
@@ -204,7 +204,7 @@ function updateOption(idx: number, value: string) {
       <div class="key-control">
         <input
           :id="`question-${index}-key`"
-          class="field field-input field-input-sm key-input"
+          class="field field--compact field-input field-input-sm key-input"
           :value="local.key"
           @input="updateKey(($event.target as HTMLInputElement).value)"
           @blur="keyBlurred()"
@@ -229,7 +229,7 @@ function updateOption(idx: number, value: string) {
       <label class="field-label" :for="`question-${index}-type`">Type</label>
       <select
         :id="`question-${index}-type`"
-        class="field field--select field-input"
+        class="field field--select field--compact field-input"
         :value="local.type"
         @change="changeType(($event.target as HTMLSelectElement).value)"
         :disabled="readonly"
@@ -272,6 +272,7 @@ function updateOption(idx: number, value: string) {
           <SearchPicker
             v-if="optionsOfferAnswers"
             class="option-picker"
+            compact
             :model-value="opt"
             :groups="answersGroups(optIdx)"
             :finds="answerMatches"
@@ -286,7 +287,7 @@ function updateOption(idx: number, value: string) {
           />
           <input
             v-else
-            class="field field-input"
+            class="field field--compact field-input"
             :value="opt"
             @input="updateOption(optIdx, ($event.target as HTMLInputElement).value)"
             :disabled="readonly"
@@ -348,7 +349,7 @@ function updateOption(idx: number, value: string) {
       <label class="field-label" :for="`question-${index}-help`">Help text</label>
       <input
         :id="`question-${index}-help`"
-        class="field field-input"
+        class="field field--compact field-input"
         :value="local.helpText || ''"
         @input="emitUpdate({ helpText: ($event.target as HTMLInputElement).value || undefined })"
         :disabled="readonly"
@@ -411,7 +412,7 @@ function updateOption(idx: number, value: string) {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  min-height: 28px;
+  min-height: var(--control-height-compact);
   margin-bottom: 0;
 
   font-size: var(--text-xs);
@@ -425,7 +426,6 @@ function updateOption(idx: number, value: string) {
 /* The primitive, smaller: the editor's rows are a compact column, one 12px text inset down it. */
 .field-input {
   flex: 1;
-  height: 28px;
   font-size: var(--text-xs);
 }
 
@@ -471,14 +471,12 @@ function updateOption(idx: number, value: string) {
   gap: var(--space-1);
 }
 
-/* The row's field in the compact height and text of `.field-input`, which cannot reach a child. */
 .option-picker {
   flex: 1;
   min-width: 0;
 }
 
 .option-picker :deep(.field) {
-  height: 28px;
   font-size: var(--text-xs);
 }
 
@@ -494,7 +492,7 @@ function updateOption(idx: number, value: string) {
 
 /* As tall as the field, so its mark sits on the field's line with the row aligned to its top. */
 .icon-remove {
-  height: 28px;
+  height: var(--control-height-compact);
   color: var(--mm-red);
 }
 
@@ -519,6 +517,7 @@ function updateOption(idx: number, value: string) {
   border: 1px dashed var(--mm-border);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
+  min-height: var(--target-min);
   cursor: pointer;
   font-size: var(--text-xs);
   color: var(--mm-black);

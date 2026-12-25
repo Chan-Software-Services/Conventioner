@@ -4,13 +4,10 @@ import { useUpdatedWords } from '@/utils/useUpdatedWords';
 
 const props = withDefaults(
   defineProps<{
-    /** When the list was last read from the server, in milliseconds, or null before the first. */
     readAt: number | null;
     refreshing: boolean;
-    /** Why the last refresh failed, in one line; empty when it did not. */
     failed: string;
     testid: string;
-    /** `false` draws no time, only Refresh and a failed refresh, for a screen that says it elsewhere. */
     showTime?: boolean;
   }>(),
   { showTime: true },

@@ -44,6 +44,7 @@ One drawer opens over the page from the side, the same on every one of those pag
 On a phone, over a page that fits one, it opens inside the window, 92% of its width, and so do its tabs, Update info and the payment dialogs ([the design language](../../design-system.md#layout), T180).
 The open vendor and tab are kept in the address (`?vendor=<email>&vendorTab=assignments`), so a reload or a shared link opens the same drawer ([`vendorDrawer.ts`](../../../front-end/src/utils/vendorDrawer.ts)).
 Closed, it stays in the page and is hidden once it has slid out, so nothing of it, its shadow included, is drawn down the window's right edge ([the design language](../../design-system.md#the-primitive-layer)).
+For a person who asked their device for reduced motion it does not slide: it opens in place, the page behind dims with no fade, and closed it is hidden at once.
 
 **Status:** Works (read from the code as of E35/F01: `the-vendor-drawer.spec.ts`, `a-seat-and-an-entry-open-the-drawer.spec.ts`; the History tab as of E40/F01/S04, `the-vendors-history.spec.ts`; Back as of E38/F13/S01, `back-closes-the-drawer.spec.ts`).
 
@@ -55,6 +56,7 @@ Closed, it stays in the page and is hidden once it has slid out, so nothing of i
    On an application already approved or rejected those are a change, offered only to someone the row "Change a verdict, or overturn an automatic rejection" lets change one, and a reviewer it refuses reads its sentence in their place (E38/F06/S01).
    The drawer offers verdicts on the server's answers, the verdicts row's, the change row's and `verdictsSettledReason`, never on a list of phases of its own, so it and the review cannot disagree.
 3. The vendor's notes, pinned above the tabs and shown on every one: their request ("Request", or "Request handled" once ticked), "Your note", and "From your sheet" for a note an import brought in; a vendor with no notes on a read-only market shows none.
+   Until the notes have been read, "Your note" offers no box to someone who may write notes: "Loading…" while they are on their way, and when they could not be read, what went wrong with "Try again"; anyone else sees no notes until then.
    A note is refused past 10,000 characters after it is trimmed, with its sentence ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 4. Four tabs, moved between with the arrow keys; History is held only for whoever the row "Read the market's history" allows, and an address asking for it opens on Application for anyone else:
    - **Application:** a table-share request that needs attention; then "Discord" ([`VendorDiscordOffer.vue`](../../../front-end/src/components/VendorDiscordOffer.vue)), when the last "Check Discord" asks something about the vendor ([J20](vendors.md#j20-answer-a-possible-discord-match), [possible matches](../../implementation/modules/discord.md#possible-matches)): how many members look alike, then each offered as a possible match, at most five, "Possible match: <their name> @<username>" with "Confirm…" and "Not them" for whoever may update the vendor's info (the row for an answer a price reads too, where a price group reads the username question), and "And 3 more not shown." past five, or, once their username was updated after the check, "Their username was updated after the last check. Check Discord again to see whether they are in the server."; then "Submission", the vendor's answers to the market's own questions, the essential ones left out ("This market asks no questions of its own." when it asks none).
@@ -101,7 +103,7 @@ The applications stand on their own read, so a refused applications read fails t
 Where the tables read names a vendor too, its name wins (`vendorNames`).
 Covered by:
 
-- `a-closed-side-panel-draws-nothing.spec.ts`, closed, on a browser that draws classic scroll bars
+- `a-closed-side-panel-draws-nothing.spec.ts`, closed, on a browser that draws classic scroll bars, and opening and closing with reduced motion on and off
 - `a-seat-and-an-entry-open-the-drawer.spec.ts`
 - `a-stored-assignment-reads-with-an-answer-missing.spec.ts`
 - `back-closes-the-drawer.spec.ts`

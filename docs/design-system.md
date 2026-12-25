@@ -28,6 +28,7 @@ describes:
   - front-end/src/__tests__/designTokenGate.test.ts
   - front-end/src/__tests__/everyIconIsUsed.test.ts
   - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
+  - front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts
   - front-end/src/__tests__/spacingScale.test.ts
   - front-end/src/__tests__/theBrandHasOneFolder.test.ts
   - front-end/src/assets/base.css
@@ -44,8 +45,10 @@ describes:
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
   - front-end/src/components/PagedList.vue
+  - front-end/src/components/PhaseBadge.vue
   - front-end/src/components/PinnedTools.vue
   - front-end/src/components/RowGroup.vue
+  - front-end/src/components/RowMenu.vue
   - front-end/src/components/SegmentedControl.vue
   - front-end/src/components/SidePanel.vue
   - front-end/src/components/ToolGroup.vue
@@ -176,6 +179,8 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 **Weight does not inherit here.**
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
 The one exception is bold text: `base.css` gives `strong` and `b` 600 after the reset, so a bare `<strong>` is bold without a rule of its own.
+A span that follows its parent's weight says so with `font-weight: inherit`, as a `FilterToggles` toggle's label and count take their button's, 600 when it is pressed.
+A rule that makes a drawn name bold therefore reaches the elements that draw it: the placement dialog's occupant and swap names give every piece of an `EmailAddress`, which draws an address in spans of its own, 600 with `:deep(*)`, and a whole table's occupant on the Assignments page takes 600 on `VendorIdentity`'s name itself (`.vendor-identity-name`), since on the wrapper it reaches nothing.
 
 **A CSV column's heading reads on one line.**
 A Google Form writes each question as asked, line breaks and all, so the import's ledger and the proposal's ledger pass a heading through `oneLine` in [`utils.ts`](../front-end/src/utils/utils.ts), clamp it to two lines and give the whole of it as hover text.
@@ -225,6 +230,8 @@ The market screen's `height: 80%`, which pinned it to most of the window and hid
 **The organizer's screens are designed for 1920x1080**, and since T79 the [layout sweep](#what-keeps-this-true) also measures them at 1440x900; no other width is a layout requirement new work is held to (wayfinding/readable-journey/06), though the focus sweep walks every state at a phone's width but those marked `deskOnly` ([what keeps this true](#what-keeps-this-true)).
 The vendor page, where vendors check in, and the market page are the carve-out: neither is an organizer screen, the vendor page is held in a hand at a door, and it works on a phone ([attendance and the door](implementation/modules/attendance-and-door.md#sharp-edges)).
 The [account pages](business/flows/accounts.md) are the way to it, so they work on a phone too: sign in with its tabs, both password-reset pages and email verification stand in one [`AuthCard`](../front-end/src/components/AuthCard.vue), 600px wide at most, with a 16px page gutter at each side, and `sign-in-fits-a-phone.spec.ts` fails on any of them that scrolls sideways at 390px (T73).
+`AuthCard` owns the card, its width, its `--radius-card` and its `--shadow-card` ([elevation](#elevation)), so an account page cannot choose a width of its own, and the page's `--space-4` padding is the gutter that keeps the card off a phone's edges.
+It sets the `h1` a page puts in it to `--text-xl`, the scale's step for a page title, since an `h1` with no size of its own is the browser's `2em`, 28px on the 14px body, between the scale's 26 and 32.
 `the-sign-in-fits-a-small-phone.spec.ts` holds the sign-in's tabs and fields inside their column and their boxes at 320px, at 390px and at a desk (T211).
 The sign-in's three tabs are equal thirds wherever they fit and never wrap: on a phone a third is narrower than "Sign-in code", so the longest takes the room it needs, and their side padding is `--space-1`, which lets all three fit at 320px (T73, T211).
 A sign-in's email or password field is a box that holds its input and, for a password but not its confirmation, the Show button, so it takes `.field`'s border, radius, text size and side padding (`--space-2` on the right beside a Show button) rather than the class; the code field wears the class (E16/F05).
@@ -559,6 +566,7 @@ A token is only AA on the grounds it was measured against, so the phase rail's g
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.
 Translucent tints took on the beige review card beneath them and fell below AA there (E26/F10/S01).
 Nor does an ink carry over from white to a tone's own tint: `--mm-green` reads 3.75:1 on `--mm-chip-positive` and `--mm-red` 4.40:1 on `--mm-chip-destructive`, which no walked screen showed until the reviewed list put a "Rejected" chip on it (bug 43), so those chips take inks of their own, `--mm-text-green` and `--mm-text-red-on-tint`.
+The panel of a refused move's blockers (`BlockerPanel.vue`) is drawn on the destructive chip's ground, `--mm-chip-destructive`, with `--mm-text-red-on-tint` as the ink of its heading, blockers and links for the same reason, and its border and the lines between its blockers are `--mm-red` at 14% over that ground.
 
 ## Brand files and icons
 
@@ -658,6 +666,7 @@ A choice from a set that can grow is [`ChoiceField.vue`](../front-end/src/compon
 It counts the whole set, `wholeCount` where the screen gives it, else the options drawn, so a set that shrinks as it is used never turns into the other control under the caret; the import's value fixes give it the question's answers, leaving "Ignore this value" out of the count, and pass that choice as `leads`, the select's first row after "Choose…" and the picker's `leads`, so neither the cap nor the words hide it; `leads` count toward no threshold (T263).
 At 12 or fewer the select carries the `testid` and the `name`, a group with a label is an `optgroup`, and `placeholder` is its empty row.
 Past 12 the picker's root carries the `testid`, it draws 50 of what the words find, its words find by the label unless the screen gives `finds`, and its list lies over what follows, at least 22rem wide, or the window's width less twice `--space-8` where that is narrower, with its right edge on the field's, so a long answer reads on a line or two in a narrow column.
+That rule is `ChoiceField`'s own, written on two of the root's classes (`.choice-field-picker.search-picker--list-over`), so it out-ranks the picker's own `left: 0` whichever of the two stylesheets loads first.
 A card's body scrolls nothing and clips nothing ([`ElementSettingContainer.vue`](../front-end/src/components/elements/ElementSettingContainer.vue)), so such a list passes a card's foot whole.
 A host that clips or scrolls, as the frame of Pricing's table does, gives `listInFlow`, so the list pushes what follows down rather than being cut off; `ChoiceConditions` does, on either card.
 An option that is `disabled` is an `option` that is `disabled` in the select, its `detail` on its line, since a select's row has one, and in the field a row as above.
@@ -667,16 +676,17 @@ The applicant's form compares a question's options against the same number ([`Lo
 The question's words stay where every question has them, hidden from a reader and tied to no control, a press on them putting the caret in the field, and the field takes those words as its name, required mark and all, so the question is heard once.
 It is never `holdsChoice`, as a form acts on Save: the first word lets a choice go, and words not chosen clear on leaving the field.
 A locked question is `disabled`, a question in error is `invalid` and described by its error, and a stored answer no option offers is a chip among several; on one choice the field is empty, and the form's required check counts it as no answer, at either size.
-`FormPreview` mounts the same component disabled, so the organizer sees what an applicant will get ([applying online](business/flows/applying-online.md#h3a-a-new-vendor-applies)).
+`FormPreview` mounts the same component disabled and `compact`, as tall as the preview's other fields, so the organizer sees what an applicant will get ([applying online](business/flows/applying-online.md#h3a-a-new-vendor-applies)).
 The emailed six-digit sign-in code has one field, [`CodeInput.vue`](../front-end/src/components/CodeInput.vue), which both sign-ins use: the vendor page's code step and the organizer's "Sign-in code" step (T191 F21).
-It is a `.field` 48px tall at `--text-xl`, the one field read at a glance, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
+It is a `.field` 48px tall at `--text-xl`, the one field read at a glance and the one height [the check of typed heights](#what-keeps-this-true) lists, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
 Its placeholder, `000000`, clears on focus, so the empty field's caret, drawn at the box's centre, is never drawn inside the digit group; the label over it names it, as every label does.
 [`the-code-field.spec.ts`](../front-end/e2e/the-code-field.spec.ts) holds both sign-ins' field inside its card with its digits centred within 1px, at 1280, 390 and 320 wide.
 A row of pressed buttons that filters a list or switches a view is [`FilterToggles.vue`](../front-end/src/components/FilterToggles.vue) (T200): compact secondary `.btn`s in a named `role="group"`, one choice by default or several with `multiple`, each named by the words it shows, its label then an optional count.
 The row wraps and a long label wraps inside its toggle, so it never scrolls sideways, and on a phone a toggle is at least 44px each way.
 One rule holds in every row, Daniel's choice on 2026-11-04: pressing the chosen toggle again lets it go, and nothing pressed means all, so a row needs no All toggle, and Markets' phase filter has none.
 With one choice, letting go empties the value, unless the row names in `rest` an option to return to: its default, or the All toggle a row still draws, which stays pressed when it is pressed again.
-Several emit in the options' order.
+Several emit in the options' order, and an id in the value that no option offers goes with the next press, since no toggle could let it go.
+A toggle given a `count` draws it after its label, 0 as 0, in tabular figures, so a row of counts keeps its width, and muted until the toggle is pressed; a toggle given none draws none.
 Export vendors' Status and Discord filters mount it, with `multiple`; the library's `filter-toggles` entry lists the eight rows it would replace.
 
 **A screen's toolbar is built from four shared parts** (T466, release walk F5 and F7), and the library's `toolbars` entry draws each.
@@ -693,20 +703,28 @@ With `wrapsOnAPhone`, at 640px and under the options wrap `--space-1` apart, eac
 From 1024px, the market frame's own break, the block is `position: sticky` at `calc(var(--banner-h) + var(--market-frame-h))`, white, at `z-index` 10, under the frame's 20 and over the rows, so it never moves as the page scrolls and only the list or the map passes under it; under 1024px it scrolls away with the page, as the frame's rail does.
 It draws no rule: its last row's is the block's bottom rule.
 A screen puts it where it spans the card's whole width with nothing between it and the frame, so at rest it already stands where it pins.
+It pads nothing: the rows inside pad themselves.
 It measures the block with a `ResizeObserver`, as `MarketFrame` measures itself, and publishes the height, unrounded as the frame's is, as `--pinned-tools-h` on its root (`0px` before the first measure and with no observer, and outside a block, where `base.css` defines it), so a second sticky row in the screen stands under it at `calc(var(--banner-h) + var(--market-frame-h) + var(--pinned-tools-h))`, read only inside its own `width >= 1024px` rule; the block grows with a failed refresh's line or a wrapped row, and the height follows.
 A field in a toolbar, a select, a text field or a search, takes `.field--compact`, which gives it `--control-height-compact`, so it stands as tall as the `.btn--compact` beside it; its text stays the field's `--text-sm`.
+The form tab's two columns of small fields take it too: at `--text-xs`, a question's fields in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue), whose captions and remove buttons take the same token to stand on their line, and the organizer's own questions in [`FormPreview.vue`](../front-end/src/components/application/FormPreview.vue), drawn disabled; and over those, at their own text size, the essential questions' typed fields, by the `compact` the preview alone passes to [`EssentialApplicationFields.vue`](../front-end/src/components/application/EssentialApplicationFields.vue), so every typed or select field of the preview but the request's text area is one height (T1028).
 
 A list that can grow with a market is [`ListFrame.vue`](../front-end/src/components/ListFrame.vue) (T200), generic over the row: a find field once the whole list passes `findFrom` rows (12), the screen's own filters beside it, a count line, the first `pageSize` rows (50) and "Show N more".
 The screen narrows `items` by its filters and brings `finds`, `itemKey` and the `row` slot; the frame does the finding and the paging on what is already read.
+The field also stays while it holds words, which would otherwise narrow the rows with no way to clear them, and once focused it stays until `items` next change while the focus is elsewhere: leaving as the focus left would move what follows it under the press that took the focus, and leaving as it was cleared would drop the caret.
+The field shows its text as typed, so a space can be typed on the way to a second word, and the frame finds by that text trimmed; with `findKey`, text that is only spaces drops the key from the query.
+The count line is a `role="status"` line, so a reader who stays in the field hears it as the rows change under it.
 A screen whose rows are its own gives the `rows` slot instead, its `ul` or `table` over the rows on screen, each row carrying `data-list-row` and `tabindex="-1"`, which is how "Show N more" hands the focus on in either slot.
+It hands the focus to the first new row, since the button goes once the last page is drawn.
 `aboveRows` stands between the tools and the count line in every state, for what acts on the rows, and `drawn` says the rows on screen at mount and whenever they change, none while `state` draws none, with how many the cap leaves off, for a screen that acts on exactly those.
 A screen with filters gives `wholeCount`, so a narrow filter never takes the field away and the count line names the whole, "Showing 50 of 110 (359 in all)" or "110 of 359 applications", and `filterKey`, its filters as one string.
 On a page, `findKey` puts the words in the route's query, written with `router.replace`; a dialog gives none, since they would outlive it, and a screen that sets the words itself holds them with `v-model:words`.
+In the query the words survive a refresh, a link and coming Back, and since `router.replace` writes them, Back leaves the page rather than stepping through each word.
 The shown count goes back to one page only when the words or `filterKey` change, so a read again or a verdict that changes the rows holds the place.
 `state` draws loading and failed (`ReadFailed`, unless the `failed` slot replaces it), the `empty` slot says why there are no `items`, and the count line says when the words find nothing.
 A screen whose own field stands elsewhere gives no `finds`: the frame draws no field, `items` are final, so `filterKey` must carry the screen's words too, and the count line shows only while the cap leaves rows off, "Showing 50 of 120", since the screen's own line counts the rest.
 The screen's own count line takes the frame count line's size, `--text-sm`, since past 50 the two stand one over the other, as Markets' "N markets" stands over the frame's "Showing 50 of N" (T223).
 A list read whole by asking gives `showAll`, its `pageSize` the first page: the button reads "Show all N" and draws every row the words find, handing the focus to the first new one, then "Show fewer", which goes back to one page, keeps the focus and brings itself into view, as `useFold` does; the count line shows only with the field or while rows are cut, since a list that short is read at a glance, often under a heading that counts it.
+The frame's button is one element through "Show all N" and "Show fewer", or the fold would drop the focus.
 Manage market's "Users with access", Manage organization's Admins and Members, Applications All, One by one's reviewed applications and Organizations are its screens, and the Discord role report's dialog, which gives `finds` only past 12 vendors, so a short report draws no count line.
 Vendors and Payments, whose searches stay pinned in `MarketFrame`, and [Markets](business/flows/finding-a-market.md#c2-the-markets-list), whose finder stands above its cards and draws its search only past 12 markets or while it holds words, are on it with no `finds`.
 The import's four lists of rows and each question's answers on the proposal are on it with `showAll` and a first page of 20.
@@ -721,9 +739,18 @@ Its count line is then `--text-xs`, the frame's 12px under the row's rule and 4p
 **A list is `ListFrame` when its rows are already read whole, and [`PagedList.vue`](../front-end/src/components/PagedList.vue) when the server pages them** (T224), since a list the server pages knows no total and cannot find among rows it has not read.
 `PagedList` holds any rows, its default slot, and knows nothing of what they are: the screen gives `hasMore`, `loading` and `error`, and reads the next page on `more`.
 `box="own"`, the default, stands them in a [`ScrollBox`](#the-primitive-layer) at most `min(28rem, 45dvh)` tall, with a hairline border, and names it `label` while it scrolls; a scroll past its end carries on to what is around it, where a `ScrollBox` alone would stop it.
+The height is a maximum, so a short list is only as tall as it is, and low enough that what stands above the box in a dialog's body stays in sight at a laptop's height; the box's rounded corners clip its shades, as a table's do, and in print it has no maximum, so all that was read prints.
+A `ScrollBox` stops a scroll at its end so that a dialog's body never moves the page behind it, but this box stands inside such a body, and a reader on a phone must be able to scroll on past it (`overscroll-behavior-y: auto`).
 `box="parent"` has no scroller, for rows in the flow of a dialog's body or the drawer's, so no scroller stands inside another with nothing beside it.
-It asks as an `aria-hidden` sentinel over the last 12rem of the rows comes into view through every scroller around it, so it asks before the reader reaches the end and a keyboard reaches it too, and it observes the sentinel again whenever the rows change, so a page too short to fill the box leads on to the next.
+It asks as an `aria-hidden` sentinel over the last 12rem of the rows, about two or three entries of reach, comes into view through every scroller around it, so it asks before the reader reaches the end and a keyboard reaches it too, and it observes the sentinel again whenever the rows change, so a page too short to fill the box leads on to the next.
+The sentinel lies over the last rows and never past them, so it adds nothing to what scrolls, and takes no pointer, so the rows under it still answer; and since it lies over them, focusing the last control brings the next page, where a thin line beneath that control would stay just out of view past its `scroll-margin`.
+Its observer keeps the default root, which clips by every scroller on the way up, so one observer serves both boxes and a closed `v-show` section asks for nothing.
+An observer does not fire while its target stays in view, which is why the sentinel is observed again, and that fires once at once: when the rows change, and when `loading` does, since a page can land with no new row.
+Where there is no `IntersectionObserver`, as in a test's DOM, it makes none, and only "Try again" asks.
 At the end of the rows it says "Loading…" in a `role="status"` line, or `ReadFailed` on `error`, whose "Try again" also emits `more` and moves focus to the first control of what landed; a failed page brings that line into view only for a reader already at the end of the rows.
+The `role="status"` line is in the page before it speaks, so a screen reader hears the words arrive.
+Whether the reader is at the end is read before the failed line is drawn, since it is where they stood that counts and the line lands below the rows; the line's `scroll-margin-block-end` of `--space-6` brings it past the padding of whichever scroller it stands in, so that end's shade goes and does not lie over it, and may be larger than any scroller's padding, since a scroll stops at the end of what scrolls.
+"Try again" takes its own button away, so the focus waits on the rows' box, which is `tabindex="-1"`, no Tab stop, and inside the scroller so the keys still scroll it; from there it goes to the first control that was not there at the press, or back to "Try again" should the page fail again, and a reader who moved the focus meanwhile keeps it where they put it.
 Manage market's History, the organization's History, the vendor drawer's History tab and the Assignment history dialog are its screens, read through [`useHistoryPages`](../front-end/src/utils/useHistoryPages.ts).
 The permission changes stand in it too, showing rows their screen read whole 25 at a time, since the box is what keeps a long record from pushing the rest of the dialog away.
 The library's `list-frame` entry shows it in each box mode, with a page that fails.
@@ -731,14 +758,24 @@ The library's `list-frame` entry shows it in each box mode, with a page that fai
 People named above the work rather than listed are [`NameList.vue`](../front-end/src/components/NameList.vue) (T200): one paragraph, so it reads as a sentence, "12 reviewers: Ana, Ben, Cai and 9 more", naming `named` (3), and its text button, "and 9 more", which a `.visually-hidden` noun names on its own, emits `more` for the screen to open the whole list.
 With `named` or fewer names it says them all and draws no button, so a screen keeps its own way to that list.
 Its `name` slot draws a name the screen's way and its `end` slot ends the sentence after the button.
+The button never wraps, so it stays whole on the sentence's last line, and is `--target-min` tall, a target of its own on a phone.
 The Reviewers panel on the Applications tab is its screen ([`ReviewersPanel.vue`](../front-end/src/components/market/ReviewersPanel.vue)), which the library's `summaries` entry also draws.
 
 A long list a screen keeps grouped folds by group, in [`RowGroup.vue`](../front-end/src/components/RowGroup.vue) (T200): a heading, the first `fold` (20) rows of `items`, and "Show all 31 in North Wing", which unfolds the rest in place and becomes "Show fewer"; at `fold` rows or fewer it draws no button.
 Its `heading` slot draws more beside the name, as a section's location and tier, and the `heading` prop still names the group on the button.
+What a row is belongs to the screen, in the `row` slot, and `level` (3) sets the heading at the level the page's outline needs.
+It is a plain block and no named region: a page repeats the same groups date after date, and a landmark's name must be its own.
+"Show fewer" ends in `.visually-hidden` words, " in North Wing", since a page has one such button a group and a reader must hear which.
+The button names the heading however long that is, so it wraps inside itself, never off the page.
 A page that must keep a group's fold while the group is off the page, as when a filter takes it away and brings it back, or unfold its groups together, holds the folds with [`useGroupFolds`](../front-end/src/utils/useGroupFolds.ts) and each group's `v-model:unfolded` (T223): one "Show all 59 tables" above the groups, drawn only while one on the page passes the fold, which keeps the focus and stays where it stood, says "Show fewer" once all of them are unfolded however they came to be, and leaves a group a filter has hidden as it was.
 It keeps each fold by the group's key, on the Assignments page `date|section`, until a press changes it or the page calls `reset`, as that page does on a move to another market.
-[`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
-In a card wider than 32rem, a container query on the card, each `BarLedger` row is one line (T201): the label, the bar, then the count and its share, every row on the list's one grid (a subgrid each), so the label's column is at most 40% of the card, the bars start and end together, and the figures stand as wide as the widest; in a narrower card the count sits beside the label and the bar under both.
+[`BarLedger.vue`](../front-end/src/components/BarLedger.vue) folds the same way with `fold`: the rows by count, largest first and rows of one count in the order they came, the first `fold`, then "N more answers"; without it the rows are drawn in the order they came, all of them.
+In a card wider than 32rem, a container query on the card, each `BarLedger` row is one line (T201), so a label is not a card's width from its count: the label, the bar, then the count and its share, every row on the list's one grid (a subgrid each), so the label's column is at most 40% of the card, the bars start and end together, and the figures stand as wide as the widest; in a narrower card the count sits beside the label and the bar under both.
+In either card the markup keeps one order, the label, the count, the share, then the bar, which is `aria-hidden`: only the grid moves the bar and the figures.
+A `BarLedger` row is named by the words it shows, with `.visually-hidden` words between and after them: what its share is of (`whole`) and, on a row that leads somewhere, what choosing it does (`action`).
+A row given `to` is a link, as each row of the Assignments page's statistics leads to the grid filtered to its answer, and a row without one is a `div` that is only read, as the Stats tab's answers are.
+A linked row's hover is `--mm-beige` inside a `--mm-border` line, where its share takes `--mm-text-muted-on-beige`, since `--mm-text-muted` reads 4.23 there.
+A `BarLedger`'s fold button ends in hidden words that name the card, "N more answers to" and "Show fewer answers to" the card's title, since a tab of questions has one such button a card.
 Both take the fold from [`useFold`](../front-end/src/utils/useFold.ts): unfolding by a group's own button hands the focus to the first new row, and folding keeps it on the button and brings the button back into view.
 The button is one element at the list's foot through both states, so the fold settles where the focus and the eye go: without the move to the first new row, Tab would go on past every row just shown, and the button is brought back to the middle of the window because a phone's sticky header would cover it at the top edge.
 The focus moves only on a press of the list's own button, and a fold stays as it was when the rows change, where a list frame goes back to one page on new words or filters.
@@ -750,7 +787,24 @@ A question's options on the form builder take the same fold in [`FormFieldEditor
 A list someone puts in order is [`OrderedList.vue`](../front-end/src/components/OrderedList.vue) (T200), generic over the item: each row has the `.drag-handle` and its own move up and move down buttons, named by `itemLabel`, so the keyboard can do what the mouse can, the first's up and the last's down disabled.
 A move keeps the focus on the moved row's button, or on its other button once that one is disabled.
 A row takes its container's width, its words wrapping and its buttons never shrinking, so nothing is clipped on the right inside a dialog's scrolling body or tray; its words are the `row` slot's when given.
+It holds nothing itself: `modelValue` is the order, and each change emits a new array.
+A move button is drawn as the application form's order arrows are ([`RankedChoiceInput.vue`](../front-end/src/components/application/RankedChoiceInput.vue)), and disabled it is the one disabled state, `--mm-beige`.
+The first and last rows take the list's corners, since a row is filled white and would square them, and an empty list draws nothing, its box being a border around no row.
+The assignment priority, the tier setup and the form builder do not mount it: their rows are ordered by drag alone.
 Export vendors' cart mounts it, and the library's `export-vendors` entry shows it alone.
+
+A row's few actions stand behind one button in [`RowMenu.vue`](../front-end/src/components/RowMenu.vue), so a list of lines does not repeat a row of buttons on each: three dots named by `label`, which open a `role="menu"` list of the same name.
+It is a menu button as the phase rail's "More…" is: opening it focuses the first item, the arrow keys, Home and End walk the items, which are no Tab stops, Tab closes it, and Escape closes it and gives the focus back to the button.
+It takes Escape for itself (`preventDefault`), so a handler under it that reads `defaultPrevented`, as the layout editor's keys do, does nothing with the same press.
+A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+A choice gives the focus back to the button before the menu closes and `select` is emitted, so a dialog the choice opens returns the focus to the button when it closes.
+The `trigger` slot puts words on the button in place of the dots, with the same keys, presses and focus, as [the app bar](implementation/modules/app-bar.md)'s account menu does: the words then name the button and `label` names the open menu alone.
+`disabled` draws the dots as the one disabled state, `--mm-beige` inside a `--mm-border` line, for a row whose actions may not be taken now; the dots carry that line at rest, transparent, so nothing moves when it shows.
+A button with words and no `buttonClass` draws no line, so its box is its words' own size: no screen disables one, and the contrast sweep fails a disabled box that draws no line.
+An item with `checked` is a choice that stays chosen, a `menuitemcheckbox` with its tick before its label: choosing it keeps the menu open with the focus on it, so the next choice is a key away, and a menu of them is a small card of ticks, as wide as its words.
+An item `disabled` is walked by the arrows, as a menu's disabled items are, and does nothing.
+`opens="above"` hangs the list above the button, for a menu at the foot of what it stands on, and `buttonClass` gives the button another look in place of the row's, as a toolbar's button.
+The Payment tab's lines and entries, the app bar's account menu, the layout panel's sections, table types and selection, and the layout map's Floorplan menu are its screens, and [the component library](implementation/modules/component-library.md) draws it.
 
 **No in-app scroller draws a bar, on any browser** (T217): one rule in `base.css` hides it on everything under `body`, and a box that scrolls is a [`ScrollBox`](../front-end/src/components/ScrollBox.vue), whose shades say there is more.
 Two things keep their bars: the page, since `html` is outside the rule and its bar says how long the page is, along with its `scrollbar-gutter` (while a modal holds the page still, its bar is gone and its gutter kept); and a `textarea`, a field with no room for a shade.
@@ -760,14 +814,22 @@ A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather th
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept.
 
 A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `dark` on a dark ground), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
+It is a region only then, so a strip that fits at a desk adds no landmark there.
 While it overflows with nothing inside it to take focus it carries `tabindex="0"`, since Safari gives a scroller no Tab stop of its own and the bar is gone; otherwise it carries none, since a focusable child already takes the keys.
 A text entry (a field, a select, a text area) keeps the arrows, Page Down and Space for itself, which a strip of fields can, as Tab brings each field's column into view, but a find field over rows nothing else focuses cannot: so a box that may hold one says `fieldsLeaveTheStop`, and keeps its stop beside a text entry, one Shift+Tab before the field; a dialog's scrollers say it (T223).
+A radio is read as a text entry there (`TEXT_ENTRY`), since its arrows move the choice.
 A stop holding focus stays one until focus leaves it, so a control arriving inside it cannot drop that focus to `<body>`, as a browser that gives a scroller no stop of its own may.
+A stop carries `data-scroll-stop`, which is how a dialog tells it from a control.
+It measures as it scrolls, as it or its content is resized, since content growing inside a box already at its cap resizes the content alone, and as a control comes or goes inside it, since a row's words swapped for a button change no size and move the Tab stop alone.
+An edge has more beyond it only past a pixel of slack at the far edges, since a zoomed browser stops a scroll a fraction short.
 `focusable` keeps that stop whatever it holds, for a panel that puts focus on its body as it opens.
 `listbox` makes the scroller a combobox's listbox, named by its field and never a Tab stop: the field keeps the focus and keys it by `aria-activedescendant`, and its `tabindex="-1"` stops Chromium making a stop of the scroller by itself, which took a Tab press into a list that closes as its field is left and dropped focus to `<body>`.
-It draws a shade at each edge that has more beyond it, only then, and none in print, where nothing clips, the root's own class included, and a sideways table takes the page's width; a class passed to it lands on its root, which is what a screen sizes and borders, and padding goes in the slot's content, so a shade lies at the box's edge and a control's focus halo has room inside.
+It draws a shade at each edge that has more beyond it, only then, and none in print, where nothing clips, not even a screen's class on the root, which may clip its border's corners and which the print rule outranks with `!important`, and a sideways table takes the page's width; a class passed to it lands on its root, which is what a screen sizes and borders, and padding goes in the slot's content, so a shade lies at the box's edge and a control's focus halo has room inside.
+A shade lies above whatever scrolls beneath it and takes no pointer, so what it lies over still answers.
+The scroller is `position: relative`, or something absolute inside it, a chip's `.visually-hidden` words, would answer to a box around it, neither scrolling nor clipped with the scroller, and could run past a window's foot.
 It exposes its `scroller` element for the few screens that move it themselves.
-Sideways, its content is as wide as the box or as what cannot give way, so a table whose cells can wrap fits before it scrolls.
+Its content is a formatting context of its own (`display: flow-root`), so its height holds its children's margins and the observer sees them.
+Sideways, its content is as wide as the box or as what cannot give way, so a table whose cells can wrap fits before it scrolls, and a table that outgrows the box resizes the content, which the observer sees; `max-content` would run such a table one line wide.
 A strip that scrolls only under its own media or container rule sets `--scroll-box-overflow: visible` on the root where it does not scroll, since there a scroller only clips a child's outer halo, and `inherit` under the rule that lets it, to take the value in `base.css` back.
 Only `axis="x"` reads that property, and it inherits, so a sideways `ScrollBox` nested in such a root takes it too.
 Every dialog scrolls in one ([dialogs](implementation/conventions/dialogs.md)), a long dialog only its body at most 80% of the window's height at a desk, and a short one whole; the library's `components` entry shows each axis and tone.
@@ -781,7 +843,11 @@ Moved one width past the edge, its box is out of the window and its `--shadow-ca
 So a closed panel is `visibility: hidden`, taken after the 0.25s of its slide so the slide out is still seen, and given back at once as it opens, with no transition to wait out, since an element still hidden takes no focus.
 Hidden, it also takes no focus and no pointer, and a screen reader does not meet it.
 `SidePanel` hides its root, the scrim with the window, and the vendor drawer, which draws its own panel, keeps the same rule in [`VendorDrawer.vue`](../front-end/src/components/VendorDrawer.vue).
+**Under `prefers-reduced-motion: reduce` neither slides.**
+Each ends its sliding rules with a block for that preference that takes the transition off the panel, its scrim and `SidePanel`'s root, so a panel opens in place, its scrim does not fade, and a closed one is hidden at once.
+It is a block in the component's own styles, as the public map's bubble has one for its animation.
 [`a-closed-side-panel-draws-nothing.spec.ts`](../front-end/e2e/a-closed-side-panel-draws-nothing.spec.ts) holds both on a browser that draws classic bars: the 64px at the window's right edge are drawn the same with the closed panel as with it taken out of the page, on the review's All view in a window taller than the page and in one shorter, and on the library's `proposals` entry; and the drawer still opens flush with the page's right edge with focus on its close, and is hidden again once closed.
+Its reduced-motion test opens and closes both with reduced motion on and then off, recording each transition of `transform`, `opacity` or `visibility` the browser starts on a panel, its scrim or an element that holds them: none with it on, and the slide of each with it off.
 
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
 It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
@@ -800,6 +866,9 @@ The import and the start from a Google Form take their CSV on it, and a location
 **A chip holds one line, its status and no more**: who made the status is not in it, but on a plain line after it at `--text-xs` in `--mm-text-muted`, beside the chip at a desk and under it, ending where it ends, on a phone, as Attendance's "Checked in 9:41 AM" and "by" an organizer's address (T501).
 A pill made for one line ran its words into its rounded ends when an address wrapped it to two, and stretched across the row though its first line was short.
 An application's status takes its chip and tone from `statusChip` in [`verdicts.ts`](../front-end/src/utils/verdicts.ts), never a solid fill, which once made a "Rejected" status and the "Approve instead" button beside it read as two pills of one kind, with nothing to say which was the verdict and which the action.
+A market's phase on the Markets list takes its chip from [`PhaseBadge.vue`](../front-end/src/components/PhaseBadge.vue), in one of three tones for the state's character, its label saying which phase it is: neutral where the market is not running and nothing is asked of the organizer (draft, archived), attention where work waits on them (the applications stage, assignment, offers), and positive in its market days; a phase the build does not know is neutral.
+Three tones, and no colour per phase, is a trade taken knowingly: on the Markets list, where the phase tells rows apart, the label does that alone, and the phase rail still shows the whole lifecycle; the tones stand in for eight solid fills, none of them a token, and a need for a colour per phase would be a follow-up, never a reason to bring those back.
+The chip's words are semibold, the one thing a phase chip adds to `.chip`.
 The [Vendors page](business/flows/vendors.md)'s "Assigned" and "Unassigned" badge is a chip's ground and ink in its own type (`.vendor-badge` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue), `--font-display` in a pill): the opaque `--mm-chip-positive` under `--mm-text-green`, 5.34:1, and `--mm-chip-attention` under `--mm-text-yellow-on-tint`, 5.20:1, the two pairs `contrast.test.ts` holds for a chip.
 "Unassigned" once took `--mm-text-yellow`, which is 3.62:1 on that ground and was 3.96:1 on the paler one the badge had; the Vendors page's sweep had no unassigned vendor on screen to measure until one added by hand counted as one.
 
@@ -937,7 +1006,7 @@ An entry merges its selectors' rules as a state merges with its base, except tha
 
 ## What keeps this true
 
-A convention nothing enforces is how the product got here. Six checks, the first three in `E16/F01` and `E16/F02`:
+A convention nothing enforces is how the product got here. Seven checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
@@ -1020,6 +1089,23 @@ A convention nothing enforces is how the product got here. Six checks, the first
    Its phone walk found a dialog's buttons running out past the window's left edge where they were wider than it, and the actions row now wraps.
    It landed with what it found fixed: the seat buttons' and the drawer tabs' own rings, and the buttons whose own `box-shadow`, `none` included, outranked the halo they then wore: the start page's, New market, New organization, the vendor rows, and the floorplan's Save & Continue and Sections buttons.
    It needed the floorplan wizard walked at each step with a plan uploaded, which the other sweeps then walked too, and they found the beta's step labels below AA on their beige, its progress bar with no name and an invalid value, its empty table types in a 40% grey, and its Export PNG button named something other than its words; all are fixed.
+7. **A check of typed heights**, [`noFieldOrButtonHeightIsTypedByHand.test.ts`](../front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts), reads each component's template and styles together and fails on a height typed by hand that reaches a shared field or button (T1028).
+   A shared control is an element whose `class`, or the words whose `:class` can give it, hold `field` or `btn`.
+   It reads a `:class` as the expression it is: a string, each element of an array, each key of an object and either branch of a choice; a word the expression only compares or hands to a function is no class.
+   A rule reaches one when the last part of its selector names `.field`, `.btn` or one of their modifiers, or a class such an element of the same file wears, inside `:deep()`, `:slotted()`, `:global()`, `:is()` and `:where()` too, and not inside `:not()` or `:has()`, nor when it ends in a pseudo-element, which is drawn beside the control.
+   It reads `height`, `min-height`, `max-height` and their logical forms, and a value holding a number with a unit is typed by hand, a sum on a token included: `var(--control-height)`, `var(--control-height-compact)`, `auto`, a zero, a percentage and a keyword pass.
+   Each failure names the file, the selector and the declaration.
+   A typed height neither grows to 44px on a phone nor follows the token when it moves: the question editor's fields were 28px and the form preview's fields for the organizer's own questions 32px at every width, on a screen the layout sweep walks at no phone size.
+   A text area is left alone, as `.field--textarea` has a minimum and no control height.
+   A height that is right as it is goes in the test's list, `ALLOWED_HEIGHTS`, with its file, selector, declaration and reason, and an entry that matches nothing fails too; it holds one, the sign-in code's 48px.
+   It does not see shapes such as these, which review reads:
+   - a value with no number and unit of its own: a product of a token (`calc(var(--control-height) * 1.5)`), another token (`var(--space-8)`), or a custom property that holds the height, one of the two control tokens set again on the control's own rule included;
+   - a rule that reaches the control by its tag (`.row input`), an id, an attribute or `*`;
+   - a class of the control's own that another file styles, through `:deep()` or `:slotted()` or in a style block that is not scoped, and a class a parent hands to a child component's root;
+   - a class a `:class` gives by a template string or a `+`, by `&&`, `||` or `??`, under `as`, `!` or `satisfies`, or by a variable or a function's answer;
+   - a height set straight in an at-rule nested in a rule, such as a media or a container query, and a nested rule whose own selector names the control only by `&` (`&:hover`);
+   - a control's `style` attribute, and a bound `:style`;
+   - a sheet that is no component's.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
 All four are checks of one walk, the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), over one list, `SCREENS` in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts), so a state added for one is walked by all.

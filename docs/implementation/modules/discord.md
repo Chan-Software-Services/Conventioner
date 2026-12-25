@@ -207,6 +207,9 @@ It confirms first, by the role's name and how many vendors hold a seat on any da
   The dialog is a [`ListFrame`](../../design-system.md#the-primitive-layer) over one row per vendor, each knowing its group (`roleRunRows`), with no `findKey`, so its words go with the dialog (T223): past `LIST_FIND_FROM` (12) vendors it opens on "Find by name or address", which finds by the name the page shows, the address and the name on their identification, as the Vendors page's search does, and draws 50 at a time; the `rows` slot puts each group's outcome, whole count, reason and possible-match line over its first drawn row (`roleRunGroupsDrawn`), and a group with no row drawn is not there.
   A vendor the page no longer lists is a row no words find, drawn with no words typed.
   At 12 or fewer the frame is given no `finds`, so the dialog has no field and no count line, as before.
+  Given `finds` there, the frame would say "12 vendors" over groups that each count themselves.
+  The `rows` slot draws the groups in one box of its own, since what the slot holds stands straight in the frame's column, whose gap would otherwise come between the groups in place of their own.
+  The report's section is named by an id of its own (`useId`), since the component library draws two reports on one page.
   A vendor not found whom the market's `discordVendors` now show as a possible match is counted beside "not found" ("1 not found (1 possible match)"), so the report and their row agree.
   It is about the server and the username question it read against, so connecting to another server, choosing another username question (`CHECK_FIELDS`, on the card or when connecting again chooses afresh) or disconnecting forgets it, as each forgets the check, even when the run finished after the card was read; restating the same question keeps it, and so does a later check, which writes only its own fields.
 

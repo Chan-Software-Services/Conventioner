@@ -245,6 +245,17 @@ const formSaveStatus = computed<'idle' | 'saving' | 'saved' | 'error'>(() => {
   return status === 'failed' || status === 'refused' ? 'error' : status;
 });
 
+const SAVING = 'Saving…';
+const SAVED = 'Saved';
+
+const formSaveSaid = computed(() => {
+  if (!formEditable.value) return '';
+  if (formSaveStatus.value === 'saving') return SAVING;
+  if (formSaveStatus.value === 'saved') return SAVED;
+  if (formSaveStatus.value === 'error') return formErrorMessage.value ?? '';
+  return '';
+});
+
 const canSaveForm = computed(
   () =>
     formEditable.value &&
@@ -342,7 +353,7 @@ async function rereadAfterARefusal(err: unknown) {
  * Switch a preference ordering on or off for this market (E01/F06).
  *
  * Saved as it is ticked rather than on the form's Save button: it is a property of what the market
- * asks, not of the custom fields being edited, and Save is disabled until a custom field exists.
+ * asks, not of the custom fields being edited.
  * The back end refuses anything but a ranking, so this cannot turn off a constraint.
  *
  * The choice is the working copy's at once, so the box shows it while it saves and a second tick
@@ -687,14 +698,14 @@ watch(formLocked, (locked, wasLocked) => {
               @click="saveApplicationForm()"
               data-testid="form-builder-save-button"
             >
-              {{ formSaveStatus === 'saving' ? 'Saving…' : 'Save form' }}
+              {{ formSaveStatus === 'saving' ? SAVING : 'Save form' }}
             </button>
             <span
               v-if="formSaveStatus === 'saved'"
               class="save-status success"
               data-testid="form-builder-save-success"
             >
-              Saved
+              {{ SAVED }}
             </span>
             <span
               v-else-if="formSaveStatus === 'error'"
@@ -710,7 +721,7 @@ watch(formLocked, (locked, wasLocked) => {
               class="save-status hint"
               data-testid="form-builder-saving"
             >
-              Saving…
+              {{ SAVING }}
             </span>
             <span
               v-else-if="savesHere && formValidationError"
@@ -750,6 +761,9 @@ watch(formLocked, (locked, wasLocked) => {
         Next: {{ nextStep.label }}
       </button>
     </div>
+    <p class="visually-hidden" aria-live="polite" data-testid="form-builder-save-said">
+      {{ formSaveSaid }}
+    </p>
   </div>
 </template>
 

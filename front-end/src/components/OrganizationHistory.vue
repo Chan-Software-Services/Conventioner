@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * The organization's own changes, newest first: Manage organization's History section
- * (E40/F02/S01). Its people, its name, ownership transferred, the markets created in it or deleted
- * and its floorplan templates, worded as the market's history words them and read a page at a
- * time in a box of its own, as `MarketHistory.vue` reads; an organization's changes are few, so it
- * is not filtered.
- */
 import { computed, ref, watch } from 'vue';
 import HistoryEntries from '@/components/HistoryEntries.vue';
 import PagedList from '@/components/PagedList.vue';
@@ -16,19 +9,15 @@ import { useHistoryPages, type HistoryPage } from '@/utils/useHistoryPages';
 
 const props = defineProps<{
   orgId: string;
-  /** Counts the changes the dialog holding it has made: each reads the first page again, so the
-   * change shows without reopening the dialog. */
   changesMade?: number;
 }>();
 
 interface OrganizationHistoryPage extends HistoryPage {
-  /** The table's rows by label, on the first page, for a change to the default rows. */
   rowLabels?: Record<string, string>;
 }
 
 const labels = ref<Record<string, string>>({});
 
-/** What the entries' words are given, one input a line. */
 const context = computed<HistoryContext>(() => ({
   labels: labels.value,
 }));
@@ -66,7 +55,6 @@ watch(() => props.changesMade, load);
       Nothing has changed on this organization yet.
     </p>
 
-    <!-- Only with entries to stand in it, so a new first page starts the box at its top. -->
     <PagedList
       v-if="!loading && entries.length"
       :has-more="!!next"
