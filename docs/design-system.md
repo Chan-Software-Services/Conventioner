@@ -133,7 +133,20 @@ Each is a token in `base.css`, and a rule names a family only through its token,
 | A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
+Both fonts are under the SIL Open Font License; Outfit's copy of it sits beside the font in `public/fonts/Outfit/OFL.txt`.
 Outfit's face declares `font-weight: 100 900`: without it the face claims `normal` alone, and every 600 is a smear the browser synthesises from the regular.
+
+**A heading's space is Outfit's, drawn under Merge One's name.**
+Merge One maps neither the space (U+0020) nor the no-break space (U+00A0), in the file the app ships and in the one Google Fonts publishes alike, so each device once drew a heading's gaps from its own fallback font and one heading was a different width on each.
+A second `@font-face` rule of family `Merge One` in `main.css` takes the shipped Outfit file as its source and holds `unicode-range: U+0020, U+00A0`, so those two characters, and no other, come from it.
+Its `size-adjust: 133.6%` draws Outfit's 0.208 em space at 0.278 em, and its `ascent-override: 68.1%`, `descent-override: 20%` and `line-gap-override: 0%` are Merge One's own ascent, descent and line gap (0.91, 0.267 and 0 em) over that 1.336, so a `line-height: normal` line that holds a space is no taller than one that holds none.
+The Merge One file itself is never edited to gain a space: its licence reserves the name "Merge" to the font as published, and [`everyFamilyDrawsItsOwnSpace.test.ts`](../front-end/src/__tests__/everyFamilyDrawsItsOwnSpace.test.ts) holds the file to the published one's SHA-256.
+The same test reads the font files and fails when a family of `main.css` has no shipped face that maps its space or its no-break space, when a face that draws only a family's space does not keep the letters' line box, and when the faces the exported layout image embeds are not the ones `main.css` declares.
+A browser loads a face only when a page draws a character in its range, and `document.fonts.check`, whose text is a space when none is given, answers false for the family until the space's face has loaded, so [`main.ts`](../front-end/src/main.ts) calls `loadTheHeadingSpace` in [`front-end/src/utils/headingSpace.ts`](../front-end/src/utils/headingSpace.ts) once as the app boots, and a screen whose first heading holds no space has the face ready all the same.
+The space's rule stands before the letters' rule in `main.css`: of a family's faces, the last declared whose range admits a space is the one a line is measured by (its height, its baseline and its `ex`), so the letters' face is the later one, which the same test holds.
+Safari before 17 ignores `size-adjust` and draws the space at Outfit's 0.208 em, still the same on every such device.
+Safari before 27.3 ignores the three overrides, so there a `line-height: normal` line in Merge One that holds a space is about half an em taller than one that holds none.
+A heading's line height is a number, which the space's face does not reach; a button is a `line-height: normal` line, so one in the display font whose label holds a space is the line this reaches.
 
 **The family is `Outfit`, not `Outfit Regular`.** The old name put a _weight_ in the _family_ slot, which is why nobody added the other weights: static Medium, SemiBold and Bold files shipped alongside the variable Outfit, which covers the whole axis, and none of them were ever declared. The variable face (`public/fonts/Outfit-VariableFont_wght.woff2`) is the only Outfit that ships now; the unused statics are gone. 65 declarations asked for 500, 600 or bold and got a browser-synthesised smear of the regular.
 
@@ -143,7 +156,7 @@ Outfit's face declares `font-weight: 100 900`: without it the face claims `norma
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
 The layout's SVG text (the map, its table and its row preview) and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS, and `textWidthPx` in [`front-end/src/components/layout/layoutDrawing.ts`](../front-end/src/components/layout/layoutDrawing.ts) defaults its `family` argument to `Outfit`, which measures the layout's words, the printed layout's among them.
 
 ### The scale
@@ -950,7 +963,7 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them, except that a `font-family` takes only `inherit`.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
-   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
+   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the three `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
    - Each of these is refused with a message of its own, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
      - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
      - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.
