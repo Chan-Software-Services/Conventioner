@@ -178,6 +178,7 @@ Its own types are client errors too:
 - [`back-end/organization_people.py`](../../../back-end/organization_people.py), the one writer of an organization's people, raises the table's `BadRequestError`, `ForbiddenError` and `NotFoundError`, and `OrganizationChanged`, a 409 whose `body()` adds `code: "organization_changed"`, for a change that met another ([the organization's people](../modules/organization-people.md)).
 - [Placements](../modules/placements.md): `PlacementError` is a `BadRequestError`, `SeatTakenError` one with status 409, and `AssignPhaseError` a `ConflictError`.
 - [Placements](../modules/placements.md): `VendorIsHere` is a `ConflictError` whose `body()` adds `code: "vendor_is_here"`, a free, a move or a swap of a vendor who has checked in that day, asked first (T318).
+- [Vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from): `NoteChanged` is a `ConflictError` whose `body()` adds `code: "note_changed"`, for a save over a note that changed since it was read.
 - `AddVendorInvalid` is a `BadRequestError` and `AddVendorRefused` a `ConflictError`, in [`back-end/api/added_vendors.py`](../../../back-end/api/added_vendors.py) ([adding a vendor who never applied](../../business/rules/adding-a-vendor-who-never-applied.md)).
 - The vendor export's `ExportInvalid` is a `BadRequestError`, in [`back-end/api/vendor_export.py`](../../../back-end/api/vendor_export.py).
 - Updating a vendor's info refuses with `BadRequestError` (an answer the form refuses, a question it does not ask), `ForbiddenError` (an answer the assignment or a price group reads, to whoever the row "Update info the assignment or price reads" refuses, before the answer is judged) and `NotFoundError` (an application not on the market), in [`back-end/api/vendor_info.py`](../../../back-end/api/vendor_info.py).
@@ -349,6 +350,9 @@ A second response interceptor, `installMarketChanged` in [`front-end/src/stores/
 
 **A vendor's save from a page drawn from an older form** answers 409 with `code: "form_changed"`, which `isFormChanged` in `api.ts` tells apart by its `code`; no interceptor reads it, since it is never `market_changed` and re-reads nothing.
 The vendor page's store marks it (`formChanged`), and the form shows the server's sentence where any refused save's shows, with Reload beside it ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md#on-the-page)).
+
+**A vendor note's save over a note that changed** answers 409 with `code: "note_changed"`, which `isNoteChanged` in `api.ts` tells apart by its `code`; no interceptor reads it either.
+The screen that saved reads the market's notes again and shows the newer note above the words ([vendor notes](../modules/vendor-notes.md#a-newer-note)).
 
 **The mount (`main.ts`) and the session probe ([`App.vue`](../../../front-end/src/App.vue)) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
 `router.isReady()` cannot serve both: when the first navigation fails (a lazy chunk a deploy replaced, or a guard that threw), vue-router rejects the promises it has handed out and stays not ready, so a later `isReady()` waits for another navigation that nothing need ever start, and the probe would never run, leaving an organizer on an empty shell, never sent to `/login`.

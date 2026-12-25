@@ -1,14 +1,28 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 
+from pymongo.errors import DuplicateKeyError
+
 import usage_limits as UsageLimits
-from client_errors import BadRequestError
+from client_errors import BadRequestError, ConflictError
 from db_config import get_database
 from utils.email_address import normalized_email
 
 VENDOR_NOTES_COLLECTION = "vendor_notes"
 MARKET_ID_FIELD = "market_id"
 VENDOR_EMAIL_FIELD = "vendor_email"
+
+NOTE_CHANGED = "This note changed while you were writing, so yours was not saved."
+PAGE_OLDER_THAN_THE_APP = (
+    "This page is older than the app, so your note was not saved. "
+    "Copy your words, then reload the page."
+)
+
+
+class NoteChanged(ConflictError):
+    def body(self) -> Dict[str, Any]:
+        return {"error": self.message, "code": "note_changed"}
+
 
 db = get_database()
 vendor_notes_collection = db[VENDOR_NOTES_COLLECTION]
@@ -22,21 +36,39 @@ def _key(market_id: str, vendor_email: str) -> Dict[str, str]:
     return {MARKET_ID_FIELD: market_id, VENDOR_EMAIL_FIELD: normalized_email(vendor_email)}
 
 
+def _upsert(market_id: str, vendor_email: str, update: Dict[str, Any]) -> Dict[str, Any]:
+    key = _key(market_id, vendor_email)
+    under_one_id = {**update, "$setOnInsert": {"_id": f"{market_id}:{key[VENDOR_EMAIL_FIELD]}"}}
+    try:
+        return vendor_notes_collection.find_one_and_update(key, under_one_id, upsert=True) or {}
+    except DuplicateKeyError:
+        return vendor_notes_collection.find_one_and_update(key, under_one_id) or {}
+
+
 def _set(market_id: str, vendor_email: str, fields: Dict[str, Any]) -> Dict[str, Any]:
-    return vendor_notes_collection.find_one_and_update(
-        _key(market_id, vendor_email), {"$set": fields}, upsert=True,
-    ) or {}
+    return _upsert(market_id, vendor_email, {"$set": fields})
 
 
-def write_note(market_id: str, vendor_email: str, text: str, by: str) -> Tuple[str, str]:
+def write_note(
+    market_id: str, vendor_email: str, text: str, by: str, edited_from: Optional[str] = None,
+) -> Tuple[str, str]:
     note = str(text or "").strip()
     too_long = UsageLimits.note_refusal(note)
     if too_long:
         raise BadRequestError(too_long)
-    was = _set(market_id, vendor_email, {
-        "note": note, "note_edited_by": by, "note_edited_at": _now(),
-    })
-    return was.get("note") or "", note
+    key = _key(market_id, vendor_email)
+    if not edited_from:
+        _upsert(market_id, vendor_email, {})
+    was = vendor_notes_collection.find_one_and_update(
+        {**key, "note": edited_from or {"$in": [None, ""]}},
+        {"$set": {"note": note, "note_edited_by": by, "note_edited_at": _now()}},
+    )
+    if was is not None:
+        return was.get("note") or "", note
+    stored = vendor_notes_collection.find_one(key) or {}
+    if (stored.get("note") or "") == note:
+        return note, note
+    raise NoteChanged(PAGE_OLDER_THAN_THE_APP if edited_from is None else NOTE_CHANGED)
 
 
 def mark_request_handled(market_id: str, vendor_email: str, handled: bool, by: str) -> bool:

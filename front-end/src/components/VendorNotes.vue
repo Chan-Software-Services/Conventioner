@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import NewerNote from '@/components/NewerNote.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
 import { useRetryFocus } from '@/utils/retryFocus';
@@ -8,7 +9,7 @@ import {
   hasNotes,
   markRequestHandled,
   requestOutstanding,
-  saveVendorNote,
+  type NoteWriting,
   type NotesUnread,
   type VendorNoteEntry,
 } from '@/utils/vendorNotes';
@@ -18,6 +19,7 @@ const props = withDefaults(
     marketId: string;
     email: string;
     entry?: VendorNoteEntry;
+    writing: NoteWriting;
     canWrite: boolean;
     unread?: NotesUnread | null;
     showRequest?: boolean;
@@ -34,46 +36,59 @@ const request = computed(() => (props.showRequest ? (props.entry?.request ?? '')
 const outstanding = computed(() => props.showRequest && requestOutstanding(props.entry));
 const anything = computed(() => hasNotes(props.entry));
 
-const draft = ref(props.entry?.note ?? '');
-watch([() => props.email, () => props.entry?.note], ([, note]) => {
-  draft.value = note ?? '';
+const draft = computed({
+  get: () => props.writing.words,
+  set: (words: string) => props.writing.type(words),
 });
-const dirty = computed(() => draft.value.trim() !== (props.entry?.note ?? ''));
+const unsavedOrNewer = computed(
+  () => props.canWrite && (props.writing.unsaved || !!props.writing.newer),
+);
+
+const block = ref<HTMLDetailsElement | null>(null);
+watch(
+  [block, unsavedOrNewer, () => props.writing.newer?.note, () => props.email],
+  () => {
+    if (block.value && unsavedOrNewer.value) block.value.open = true;
+  },
+  { flush: 'post' },
+);
+
+const box = ref<HTMLTextAreaElement | null>(null);
+const chosenOn = ref<string | null>(null);
+
+async function choose(choice: 'keep' | 'take'): Promise<void> {
+  chosenOn.value = props.email;
+  props.writing[choice]();
+  await nextTick();
+  box.value?.focus();
+}
+
 const busy = ref(false);
 const failed = ref<{ marketId: string; email: string; sentence: string } | null>(null);
-const error = computed(() =>
+const handledError = computed(() =>
   failed.value?.marketId === props.marketId && failed.value.email === props.email
     ? failed.value.sentence
     : '',
 );
+const noteError = computed(() => (props.writing.saving ? '' : props.writing.refusal));
 
-async function run(write: () => Promise<void>, failure: string): Promise<void> {
+async function setHandled(event: Event): Promise<void> {
+  const handled = (event.target as HTMLInputElement).checked;
   const { marketId, email } = props;
   busy.value = true;
   failed.value = null;
   try {
-    await write();
+    await markRequestHandled(marketId, email, handled);
     emit('changed');
   } catch (err) {
-    failed.value = { marketId, email, sentence: getApiErrorMessage(err, failure) };
+    failed.value = {
+      marketId,
+      email,
+      sentence: getApiErrorMessage(err, 'That did not save. Try again.'),
+    };
   } finally {
     busy.value = false;
   }
-}
-
-function save(): Promise<void> {
-  return run(
-    () => saveVendorNote(props.marketId, props.email, draft.value),
-    'The note did not save.',
-  );
-}
-
-function setHandled(event: Event): Promise<void> {
-  const handled = (event.target as HTMLInputElement).checked;
-  return run(
-    () => markRequestHandled(props.marketId, props.email, handled),
-    'That did not save. Try again.',
-  );
 }
 
 const noteId = computed(() => `${props.testid}-note-${props.email}`);
@@ -94,7 +109,8 @@ watch(() => props.email, retry.stopWaiting);
 
 <template>
   <details
-    v-if="anything || (canWrite && !onlyWhenNoted)"
+    v-if="anything || unsavedOrNewer || chosenOn === email || (canWrite && !onlyWhenNoted)"
+    ref="block"
     class="vendor-notes"
     :open="open"
     :data-testid="testid"
@@ -121,7 +137,7 @@ watch(() => props.email, retry.stopWaiting);
           <input
             type="checkbox"
             :checked="!!entry?.requestHandledAt"
-            :disabled="busy"
+            :disabled="busy || writing.saving"
             :data-testid="`${testid}-handled`"
             @change="setHandled"
           />
@@ -153,26 +169,40 @@ watch(() => props.email, retry.stopWaiting);
           </p>
         </template>
         <template v-else-if="canWrite">
+          <NewerNote
+            :key="email"
+            :newer="writing.newer"
+            :saving="writing.saving"
+            :waitsId="`${testid}-newer-waits`"
+            :testid="testid"
+            @keep="choose('keep')"
+            @take="choose('take')"
+          />
           <textarea
             :id="noteId"
+            ref="box"
             v-model="draft"
             class="field field--textarea"
             rows="2"
-            :disabled="busy"
+            :disabled="busy || writing.saving"
             :data-testid="`${testid}-note-input`"
           />
           <button
             type="button"
             class="btn btn--secondary btn--compact vendor-notes-save"
-            :disabled="busy || !dirty"
+            :disabled="busy || writing.saving || !writing.unsaved || !!writing.newer"
+            :aria-describedby="writing.newer ? `${testid}-newer-waits` : undefined"
             :data-testid="`${testid}-note-save`"
-            @click="save"
+            @click="writing.save()"
           >
-            Save note
+            {{ writing.saving ? 'Saving…' : 'Save note' }}
           </button>
         </template>
         <p v-else class="vendor-notes-text">{{ entry?.note || 'None yet.' }}</p>
-        <p v-if="entry?.note && entry.noteEditedBy" class="vendor-notes-meta">
+        <p
+          v-if="entry?.note && entry.noteEditedBy && !(canWrite && writing.newer)"
+          class="vendor-notes-meta"
+        >
           {{ entry.noteEditedBy }}, {{ getFormattedTimestamp(entry.noteEditedAt) }}
         </p>
       </section>
@@ -182,7 +212,8 @@ watch(() => props.email, retry.stopWaiting);
         <p class="vendor-notes-text">{{ entry.fromSheet }}</p>
       </section>
 
-      <p v-if="error" class="vendor-notes-error" role="alert">{{ error }}</p>
+      <p v-if="handledError" class="vendor-notes-error" role="alert">{{ handledError }}</p>
+      <p v-if="noteError" class="vendor-notes-error" role="alert">{{ noteError }}</p>
     </div>
   </details>
 </template>

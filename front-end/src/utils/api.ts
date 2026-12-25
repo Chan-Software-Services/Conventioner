@@ -147,6 +147,16 @@ export function isVendorHere(err: unknown): boolean {
   );
 }
 
+export const NOTE_CHANGED_CODE = 'note_changed';
+
+export function isNoteChanged(err: unknown): boolean {
+  if (!axios.isAxiosError(err) || err.response?.status !== 409) return false;
+  const data: unknown = err.response.data;
+  return (
+    !!data && typeof data === 'object' && (data as { code?: unknown }).code === NOTE_CHANGED_CODE
+  );
+}
+
 export const FORM_CHANGED_CODE = 'form_changed';
 
 export function isFormChanged(err: unknown): boolean {
