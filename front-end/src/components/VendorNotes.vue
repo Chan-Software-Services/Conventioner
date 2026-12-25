@@ -36,10 +36,6 @@ const request = computed(() => (props.showRequest ? (props.entry?.request ?? '')
 const outstanding = computed(() => props.showRequest && requestOutstanding(props.entry));
 const anything = computed(() => hasNotes(props.entry));
 
-const draft = computed({
-  get: () => props.writing.words,
-  set: (words: string) => props.writing.type(words),
-});
 const unsavedOrNewer = computed(
   () => props.canWrite && (props.writing.unsaved || !!props.writing.newer),
 );
@@ -195,11 +191,12 @@ watch(() => props.email, retry.stopWaiting);
           <textarea
             :id="noteId"
             ref="box"
-            v-model="draft"
+            :value="writing.words"
             class="field field--textarea"
             rows="2"
             :disabled="busy || writing.saving"
             :data-testid="`${testid}-note-input`"
+            @input="writing.type(($event.target as HTMLTextAreaElement).value)"
           />
           <button
             type="button"

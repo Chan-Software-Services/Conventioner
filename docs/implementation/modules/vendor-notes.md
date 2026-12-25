@@ -65,6 +65,7 @@ Its labels take `--mm-text-muted-on-beige`, the muted ink that holds AA on the r
 ## The words being written
 
 `useVendorNotes` holds what is being written by vendor, not in the block on screen, for as long as the page that uses it stands, and hands a block its vendor's `writing(email)`: the words, the newer note if one stands, the refusal, whether a save is out, and `type`, `save`, `keep`, `take` and `drop`.
+A box calls `type` from its `input` event and binds the words with `:value`, never `v-model`, which holds back the words an input method is composing: the draft would then start late, naming a note read meanwhile as the one edited from.
 So words typed under a row at the door are there after a search hides the row and is cleared, and words on a card that a hand-out replaced are there when One by one comes back to it.
 A page moved to another market drops them all, and a save answering after the move changes nothing.
 The drawer over Attendance reads the notes apart from the rows under it, so each holds its own words: a save in the drawer reaches the rows' unsaved words as a newer note.

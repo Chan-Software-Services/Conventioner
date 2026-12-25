@@ -168,6 +168,23 @@ describe('words being typed when the notes are read again', () => {
     expect(newer().text()).toMatch(/2026/);
   });
 
+  it('are held over the note the box showed, when a read lands while a word is composed', async () => {
+    await block();
+    const input = byId('notes-note-input');
+    await input.trigger('compositionstart');
+    box().value = TYPED;
+    await input.trigger('input');
+
+    await colleagueSaves(THEIRS);
+    await input.trigger('compositionend');
+    await flushPromises();
+
+    expect(box().value).toBe(TYPED);
+    expect(newer().text()).toContain(THEIRS);
+    expect(save().disabled).toBe(true);
+    expect(writes()).toEqual([]);
+  });
+
   it('are not there to keep: the box follows a note read again with nothing typed', async () => {
     await block();
 

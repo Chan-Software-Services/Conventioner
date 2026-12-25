@@ -497,6 +497,28 @@ describe.each(VIEWS)(
       expect(followUpWrites()).toHaveLength(1);
     });
 
+    it('holds words still being composed over the note its box showed, not one read meanwhile', async () => {
+      await show(NOTE_WRITER);
+      await byId(`${notesBlock}-note-input`).setValue(TYPED);
+      const read = holdTheRead();
+      await byId(`${notesBlock}-note-save`).trigger('click');
+      await flushPromises();
+      await askForAFollowUp(followUpButton);
+      await noteBox().trigger('compositionstart');
+      (noteBox().element as HTMLTextAreaElement).value = `${TYPED} today`;
+      await noteBox().trigger('input');
+
+      read.land(await servedNoting(THEIRS)());
+      await flushPromises();
+      await noteBox().trigger('compositionend');
+      await flushPromises();
+
+      expect(noteBoxValue()).toBe(`${TYPED} today`);
+      expect(dialogNewer().text()).toContain(THEIRS);
+      expect(markButton().disabled).toBe(true);
+      expect(noteWrites()).toHaveLength(1);
+    });
+
     it('writes no note when nothing was typed', async () => {
       await show(NOTE_WRITER);
       await askForAFollowUp(followUpButton);

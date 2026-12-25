@@ -35,10 +35,6 @@ const retry = useRetryFocus(
 const offeredWriting = computed(() =>
   props.writesNotes && !props.unread ? props.writing : undefined,
 );
-const words = computed({
-  get: () => offeredWriting.value?.words ?? '',
-  set: (typed: string) => offeredWriting.value?.type(typed),
-});
 const WAITS_ID = 'follow-up-note-newer-waits';
 
 const box = ref<HTMLTextAreaElement | null>(null);
@@ -123,12 +119,13 @@ function readAgain() {
         <textarea
           id="follow-up-note"
           ref="box"
-          v-model="words"
+          :value="offeredWriting.words"
           class="field field--textarea"
           rows="3"
           :disabled="offeredWriting.saving"
           data-testid="follow-up-note"
           placeholder="Kept in their notes"
+          @input="offeredWriting.type(($event.target as HTMLTextAreaElement).value)"
         ></textarea>
       </template>
     </div>
