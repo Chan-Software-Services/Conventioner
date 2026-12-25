@@ -52,16 +52,22 @@ watch([() => props.email, () => props.entry?.note], ([, note]) => {
 });
 const dirty = computed(() => draft.value.trim() !== (props.entry?.note ?? ''));
 const busy = ref(false);
-const error = ref('');
+const failed = ref<{ marketId: string; email: string; sentence: string } | null>(null);
+const error = computed(() =>
+  failed.value?.marketId === props.marketId && failed.value.email === props.email
+    ? failed.value.sentence
+    : '',
+);
 
 async function run(write: () => Promise<void>, failure: string): Promise<void> {
+  const { marketId, email } = props;
   busy.value = true;
-  error.value = '';
+  failed.value = null;
   try {
     await write();
     emit('changed');
   } catch (err) {
-    error.value = getApiErrorMessage(err, failure);
+    failed.value = { marketId, email, sentence: getApiErrorMessage(err, failure) };
   } finally {
     busy.value = false;
   }

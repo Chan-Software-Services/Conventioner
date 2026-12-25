@@ -162,7 +162,7 @@ export interface WriteOptions {
   /** Put the layout back as it was and keep nothing unsaved, as for a replaced image, which the
    *  page deletes when it is given up; unsaid, the working copy keeps the change for Retry. */
   rollBack?: boolean;
-  /** Told why a write was rolled back, or lost its copy unlanded; never of a stale refusal. */
+  /** Told why a write was rolled back, unless stale, or why one that lost its copy did not land. */
   onRefused?: (sentence: string) => void;
 }
 
