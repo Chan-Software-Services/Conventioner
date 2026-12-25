@@ -77,7 +77,7 @@ A reload, or a phone discarding the tab, opens the form again by itself on those
 A save the server takes, "Cancel", "Sign out" and another address signing in to the market on that tab drop them; answers kept for one address never open for another.
 The tab keeps one set of answers at a time, for one market and one address, so they never open at another market.
 "Sign out" drops them before it asks the server anything, so on a shared device they go even when signing out fails.
-It drops them again once the server has accepted the sign-out, since a save that was out and is refused meanwhile keeps its answers to be saved after the next sign-in.
+It drops them again once the server has accepted the sign-out, since a save that was out and is refused meanwhile because the sign-in has ended keeps its answers to be saved after the next sign-in.
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
 Signed in again as the same address, the form opens on those answers and sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
