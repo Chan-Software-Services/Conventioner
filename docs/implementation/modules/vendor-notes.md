@@ -68,7 +68,8 @@ Its labels take `--mm-text-muted-on-beige`, the muted ink that holds AA on the r
 So words typed on a card are there when One by one comes back to it, words typed under a row at the door are there after a search hides the row and is cleared, and the drawer's are there when it is opened again.
 A page moved to another market drops them all, and a save answering after the move changes nothing.
 The drawer over Attendance reads the notes apart from the rows under it, so each holds its own words: a save in one reaches the other's unsaved words as a newer note.
-The follow-up dialog keeps a box of its own, and its save names the note as the page last read it.
+The follow-up dialog's box ([needs follow-up](../../business/rules/needs-follow-up.md), [the review](../../business/flows/review.md#i1-work-through-the-queue)) is the same vendor's words, handed to it as `writing`, so what is typed in either place is in both, and closing the dialog drops nothing.
+"Mark for follow-up" calls `save()` first, for someone who may write notes, and marks nothing when it answers false (`markFollowUp` in [`front-end/src/utils/verdictActions.ts`](../../../front-end/src/utils/verdictActions.ts)).
 
 What happens to a vendor's words is one pure function, `noteStep` in [`front-end/src/utils/noteDraft.ts`](../../../front-end/src/utils/noteDraft.ts).
 Each vendor holds the words and the note they were edited from, or nothing while the box only shows the stored note:
@@ -90,12 +91,13 @@ A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its 
 
 ## A newer note
 
-[`front-end/src/components/NewerNote.vue`](../../../front-end/src/components/NewerNote.vue) is drawn above the box while a newer note stands: who changed it ("You changed this note somewhere else while you were writing." for the person's own address), the note or "The note is now empty.", when it was edited, "Keep my words" and "Use theirs", and "Saving waits until you choose.", which describes the held "Save note".
+[`front-end/src/components/NewerNote.vue`](../../../front-end/src/components/NewerNote.vue) is drawn above the box, in the notes block and in the follow-up dialog, while a newer note stands: who changed it ("You changed this note somewhere else while you were writing." for the person's own address), the note or "The note is now empty.", when it was edited, "Keep my words" and "Use theirs", and "Saving waits until you choose.", which describes the held button, "Save note" or the dialog's "Mark for follow-up".
 Its look is the review card's `.changed-since` band.
 A visually hidden status line stands beside the box before any newer note and only changes its words, so a screen reader hears the first one.
 A note that takes the place of one already shown reads "changed this note again", and both choices are held for a second after the swap, so a press aimed at the one before never covers a note not read.
 Both are held too while a save is out, so a choice is never made on an answer still coming.
-Either choice puts focus in the box, and the line naming the last editor is hidden while the newer note stands, since it would name that note.
+Either choice puts focus in the box, and in the dialog clears the refusal it showed.
+In the notes block, the line naming the last editor is hidden while the newer note stands, since it would name that note.
 
 ## Sharp edges
 
