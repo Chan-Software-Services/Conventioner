@@ -27,11 +27,18 @@ const at = (phase: AutosavePhase, hold = false): AutosaveState => ({ phase, hold
 const clean = (saved = false): AutosavePhase => ({ kind: 'clean', saved });
 const pausing: AutosavePhase = { kind: 'pausing' };
 const held: AutosavePhase = { kind: 'held' };
-const sending = (after: 'none' | 'pausing' | 'wanted' = 'none', drop = false): AutosavePhase => ({
+const sending = (
+  after: 'none' | 'pausing' | 'wanted' = 'none',
+  drop = false,
+  forgotten = false,
+): AutosavePhase => ({
   kind: 'sending',
   after,
   drop,
+  forgotten,
 });
+const forgottenSending = (after: 'none' | 'pausing' | 'wanted' = 'none', drop = false) =>
+  sending(after, drop, true);
 const failed = (sentence = 'The plan was not saved.'): AutosavePhase => ({
   kind: 'failed',
   sentence,
@@ -280,11 +287,45 @@ describe('from sending', () => {
     expectNotInTable(at(sending('wanted')), EVENTS.flush);
   });
 
-  it('forget: nothing after the save out; not in the table when nothing is', () => {
-    expectStep(at(sending('pausing')), EVENTS.forget, at(sending('none')));
-    expectStep(at(sending('wanted', true), true), EVENTS.forget, at(sending('none', true), true));
-    expectNotInTable(at(sending('none')), EVENTS.forget);
+  it('forget: the copy out forgotten, with nothing after it; not in the table when it is so', () => {
+    expectStep(at(sending('none')), EVENTS.forget, at(forgottenSending('none')));
+    expectStep(at(sending('pausing')), EVENTS.forget, at(forgottenSending('none')));
+    expectStep(
+      at(sending('wanted', true), true),
+      EVENTS.forget,
+      at(forgottenSending('none', true), true),
+    );
+    expectStep(at(forgottenSending('pausing')), EVENTS.forget, at(forgottenSending('none')));
+    expectNotInTable(at(forgottenSending('none')), EVENTS.forget);
   });
+
+  it('edit, of a forgotten copy out: a pause behind it, or wanted under the hold, as of any', () => {
+    expectStep(at(forgottenSending('none')), EVENTS.edit, at(forgottenSending('pausing')));
+    expectStep(
+      at(forgottenSending('none'), true),
+      EVENTS.edit,
+      at(forgottenSending('wanted'), true),
+    );
+  });
+
+  it.each([
+    ['ok', EVENTS.ok],
+    ['failed', EVENTS.failed],
+    ['refused', EVENTS.refused],
+    ['refused, on a screen that keeps its copy', EVENTS.refusedKept],
+  ])(
+    '%s, of a forgotten copy out: clean and not saved, the pause running on, the wanted save sent, or held',
+    (_answer, event) => {
+      expectStep(at(forgottenSending('none')), event, at(clean()));
+      expectStep(at(forgottenSending('none'), true), event, at(clean(), true));
+      expectStep(at(forgottenSending('pausing')), event, at(pausing));
+      expectStep(at(forgottenSending('wanted')), event, at(sending('none')), true);
+      expectStep(at(forgottenSending('wanted'), true), event, at(held, true));
+      expectStep(at(forgottenSending('none', true)), event, at(clean()));
+      expectStep(at(forgottenSending('pausing', true)), event, at(clean()));
+      expectStep(at(forgottenSending('wanted', true), true), event, at(clean(), true));
+    },
+  );
 
   it('savedEnds: not in the table', () => {
     expectNotInTable(at(sending()), EVENTS.savedEnds);
@@ -404,6 +445,7 @@ describe('the words, read from the phase', () => {
     [sending('none'), 'saving', true],
     [sending('pausing'), 'saving', true],
     [sending('wanted', true), 'saving', true],
+    [forgottenSending('none'), 'saving', true],
     [failed(), 'failed', true],
     [refused(false), 'refused', false],
     [refused(true), 'refused', true],
@@ -566,6 +608,93 @@ describe('the failed line gives way to the next edit', () => {
     await writes.fail(new Error('offline'));
     expect(autosave.status.value).toBe('failed');
     expect(autosave.message.value).toBe('The list was not saved.');
+  });
+});
+
+describe('a save still out when the screen forgets its copy', () => {
+  const STALE = 'This layout changed elsewhere. Reload to see the latest.';
+  type Kept = ReturnType<typeof setUp>;
+  const answers: [string, (writes: Kept['writes']) => Promise<void>][] = [
+    ['refused', (writes) => writes.fail(answered(409, STALE))],
+    ['failed', (writes) => writes.fail(noAnswer)],
+    ['ok', (writes) => writes.answer()],
+  ];
+
+  it.each(answers)(
+    'answered %s: nothing is unsaved, no line stands, and the screen is told of no refusal',
+    async (_answer, answer) => {
+      const { writes, edit, autosave, afterRefusal } = setUp({ keepOnRefusal: true });
+      edit('a');
+      await vi.advanceTimersByTimeAsync(600);
+      expect(autosave.status.value).toBe('saving');
+
+      autosave.forget();
+      await answer(writes);
+
+      expect(autosave.unsaved.value).toBe(false);
+      expect(autosave.status.value).toBe('idle');
+      expect(autosave.message.value).toBe('');
+      expect(afterRefusal).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(writes.send).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(answers)(
+    'answered %s: an edit made after the forget is sent by its pause, and saved',
+    async (_answer, answer) => {
+      const { copy, writes, edit, autosave } = setUp({ keepOnRefusal: true });
+      edit('a');
+      await vi.advanceTimersByTimeAsync(600);
+
+      autosave.forget();
+      copy.marks = [];
+      edit('b');
+      await answer(writes);
+      expect(autosave.status.value).toBe('idle');
+      expect(autosave.message.value).toBe('');
+      expect(autosave.unsaved.value).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(600);
+      expect(writes.sent[1]).toEqual({ marks: ['b'] });
+      await writes.answer();
+      expect(autosave.status.value).toBe('saved');
+      expect(autosave.unsaved.value).toBe(false);
+    },
+  );
+
+  it.each(answers)(
+    'answered %s: a flush waits for it, then sends the edit made after the forget',
+    async (_answer, answer) => {
+      const { copy, writes, edit, autosave } = setUp({ keepOnRefusal: true });
+      edit('a');
+      await vi.advanceTimersByTimeAsync(600);
+
+      autosave.forget();
+      copy.marks = [];
+      edit('b');
+      let settled: string | null | undefined;
+      void autosave.flush().then((sentence) => (settled = sentence));
+      await answer(writes);
+      expect(settled).toBeUndefined();
+      expect(writes.sent[1]).toEqual({ marks: ['b'] });
+
+      await writes.answer();
+      expect(settled).toBeNull();
+    },
+  );
+
+  it('answers a flush with no sentence when nothing was edited after the forget', async () => {
+    const { writes, edit, autosave } = setUp({ keepOnRefusal: true });
+    edit('a');
+    await vi.advanceTimersByTimeAsync(600);
+
+    autosave.forget();
+    let settled: string | null | undefined;
+    void autosave.flush().then((sentence) => (settled = sentence));
+    await writes.fail(answered(409, STALE));
+
+    expect(settled).toBeNull();
   });
 });
 
