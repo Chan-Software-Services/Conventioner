@@ -516,6 +516,27 @@ describe("a remembered sign-in asked for as the vendor's page opens", () => {
     expectNobodySignedIn(store);
   });
 
+  it("leaves a sign-in with a code that overtook the asking of the market's page they left", async () => {
+    const store = nobodySignedIn();
+    const forThePageLeft = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockReturnValue(forThePageLeft.promise);
+
+    const resumingThePageLeft = store.resume('autumn-market');
+    await benSignsInWithACode(store);
+    forThePageLeft.settle({ ...ANA_RENEWED, marketId: 'market-2', token: 'ana-autumn' });
+
+    expect(await resumingThePageLeft).toBe(false);
+    expect(store.isAuthenticatedFor('spring-market')).toBe(true);
+    expect(store.marketId).toBe(BEN.marketId);
+    expect(store.applicantEmail).toBe(BEN.applicantEmail);
+    expect(store.token).toBe('ben-token');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      marketSlug: 'spring-market',
+      applicantEmail: BEN.applicantEmail,
+      token: 'ben-token',
+    });
+  });
+
   it("signs the vendor in over a sign-in remembered for the market's page they left", async () => {
     const store = nobodySignedIn();
     const forThePageLeft = held<typeof ANA_RENEWED>();
