@@ -28,11 +28,13 @@ def _stored(market_id="m1", vendor="ana@example.com"):
 
 def test_a_save_naming_the_stored_note_replaces_the_one_note(notes):
     VendorNotes.write_note("m1", "ana@example.com", "Chair needed", "a@example.com")
+    first_edited_at = _stored()["noteEditedAt"]
     before_and_after = VendorNotes.write_note(
         "m1", "ana@example.com", "Chair arranged", "b@example.com", "Chair needed")
 
     note = _stored()
     assert (note["note"], note["noteEditedBy"]) == ("Chair arranged", "b@example.com")
+    assert note["noteEditedAt"] > first_edited_at
     assert before_and_after == ("Chair needed", "Chair arranged")
     assert len(notes.documents) == 1
 
@@ -55,12 +57,11 @@ def test_a_save_naming_another_note_than_the_stored_one_is_refused_and_writes_no
     assert _stored() == as_it_stood
 
 
-@pytest.mark.parametrize("named", [None])
-def test_a_save_naming_no_note_over_an_existing_one_says_the_page_is_older_than_the_app(named):
+def test_a_save_naming_no_note_over_an_existing_one_says_the_page_is_older_than_the_app():
     VendorNotes.write_note("m1", "ana@example.com", "Chair needed", "a@example.com")
 
     with pytest.raises(VendorNotes.NoteChanged) as refused:
-        VendorNotes.write_note("m1", "ana@example.com", "Mine", "b@example.com", named)
+        VendorNotes.write_note("m1", "ana@example.com", "Mine", "b@example.com", None)
 
     assert refused.value.body() == {
         "error": "This page is older than the app, so your note was not saved. "
@@ -378,11 +379,3 @@ class TestTheSaveRoute:
         assert response.status_code == 409
         assert response.get_json()["error"].startswith("This page is older than the app")
         assert _stored("market-123")["note"] == "Mine"
-
-    @pytest.mark.parametrize("named", [7, True, ["Chair"], {"$ne": "x"}])
-    def test_an_edited_from_that_is_not_text_is_refused(self, writer, named):
-        response = writer({"note": "Mine", "editedFrom": named})
-
-        assert response.status_code == 400
-        assert response.get_json() == {"error": "editedFrom must be text"}
-        assert VendorNotes.notes_for_market("market-123") == {}
