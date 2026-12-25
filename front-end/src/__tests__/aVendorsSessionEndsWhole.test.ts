@@ -257,6 +257,23 @@ describe('a request answering after the vendor signed out', () => {
     expectNobodySignedIn(store);
   });
 
+  it('keeps none of the answers a save was refused while the sign-out was out', async () => {
+    const store = anaSignedIn();
+    const save = held<Application>();
+    const signOut = held<void>();
+    applicantApi.saveApplicantApplication.mockReturnValue(save.promise);
+    applicantApi.endRememberedSignIn.mockReturnValue(signOut.promise);
+
+    const saving = store.saveApplication({ business_name: 'Fixture Goods' });
+    const signingOut = store.signOut('spring-market');
+    save.refuse(unauthorized());
+    expect(await saving).toBeNull();
+    signOut.settle();
+
+    expect(await signingOut).toBe(true);
+    expectNobodySignedIn(store);
+  });
+
   it('puts back no application a save answered with', async () => {
     const store = anaSignedIn();
     const save = held<Application>();

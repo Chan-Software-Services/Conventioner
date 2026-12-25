@@ -525,6 +525,7 @@ export const useApplicationStore = defineStore('application', () => {
     } catch {
       return false;
     }
+    dropDraft();
     clearSession();
     return true;
   }
