@@ -2,6 +2,7 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/elements/ElementOrgSelect.vue
   - front-end/src/views/NewMarketOverlay.vue
 sources:
   - E24/F03
@@ -61,6 +62,7 @@ Covered by:
 
 **Status:** Works (walked live).
 With more than one approved organization the Organization field is a dropdown starting on "Select organization", and "Create market" stays disabled until one is chosen; with exactly one it is plain text.
+[`ElementOrgSelect.vue`](../../../front-end/src/components/elements/ElementOrgSelect.vue) chooses that one for the organizer and names it, since a dropdown offering one option looks like a decision, is not one, and would still have to be operated before the dialog submits (E20/F01/S01).
 It lists only the approved organizations ([only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md)), so an unapproved one beside an approved one is not offered, and a person with one of each sees the plain text of the approved one.
 "Organization" names the dropdown by `aria-labelledby` and is no `label`, since with one organization there is no control for a label to point to (T263).
 Covered by:
