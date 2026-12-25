@@ -125,6 +125,8 @@ Where the tables read names a vendor too, its name wins (`vendorNames`).
 Covered by:
 
 - `a-closed-side-panel-draws-nothing.spec.ts`, closed, on a browser that draws classic scroll bars, and opening and closing with reduced motion on and off
+- `a-note-names-what-it-was-edited-from.spec.ts`
+- `a-note-not-saved-is-asked-about.spec.ts`
 - `a-seat-and-an-entry-open-the-drawer.spec.ts`
 - `a-stored-assignment-reads-with-an-answer-missing.spec.ts`
 - `back-closes-the-drawer.spec.ts`
