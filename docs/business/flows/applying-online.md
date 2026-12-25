@@ -175,7 +175,9 @@ A code that lands while the same vendor is already signed in for that market lea
 
 `fetchApplication` answers theirs, none or failed, and reports no failed read as none but a 401, which signs the tab out, since a vendor told they had not applied would save an empty form over their answers; one answering after the sign-out writes nothing.
 
-[`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when the store's sign-in appears, by a watch of it, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
+[`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when a vendor comes to be signed in for its market, by a watch of the address the store's sign-in holds, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
+A renewal of the same vendor's sign-in changes no address, so the page reads nothing again and keeps what was typed.
+When another vendor's sign-in comes to stand while the page is drawn or its own read is out, the page goes back to loading before it draws again, so nothing of the earlier vendor stays on screen, and reads again; of two such reads out, the later alone settles what the page shows.
 Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys
