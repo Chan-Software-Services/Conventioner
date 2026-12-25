@@ -71,7 +71,7 @@ A pair outranks the half-table share because two pairs were split on one date wh
 - The cases are in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md) (`TestATableShareRequest`) and `tests/test_table_share_notice.py`.
 
 The front end declares `TableShareNotice` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
-`TableShareNotice.vue` decides only the wording: it holds one sentence per reason in a record keyed by that type's `reason`, so a reason added to the type with no sentence fails the type check, not the page.
+`TableShareNotice.vue` decides only the wording: it holds the wording for each reason in a record keyed by that type's `reason`, so a reason added to the type with no wording fails the type check, not the page.
 
 ## Superseded
 
