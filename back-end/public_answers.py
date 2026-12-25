@@ -15,6 +15,8 @@ _INSTAGRAM_PAGES = frozenset(
     {"p", "reel", "reels", "explore", "stories", "accounts", "direct", "tv", "about", "legal"})
 _WHITESPACE = re.compile(r"\s+")
 _NAME_SPACE = re.compile(r"[\s\u115f\u1160\u2800\u3164\uffa0]+")
+_NEVER_DRAWN = frozenset(map(chr, (0x2065, *range(0xfff0, 0xfffd), *range(0xe0000, 0xe1000))))
+_INKLESS_CATEGORIES = frozenset({"Cc", "Cf", "Mn", "Mc", "Me"})
 _BARE_DOMAIN = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(/\S*)?$")
 _HOST = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
 _HANDLE = re.compile(rf"^(?=[._]*[A-Za-z0-9])[A-Za-z0-9._]{{1,{HANDLE_LIMIT}}}$")
@@ -22,8 +24,22 @@ _INSTAGRAM_ADDRESS = re.compile(
     r"^(?:https?://)?(?:www\.)?instagram\.com/([^/?#\s]+)/?(?:\?\S*)?$", re.IGNORECASE)
 
 
+def _without_what_shows_nothing(text: str) -> str:
+    unseen = {
+        ord(char): None for char in set(text) if not char.isspace() and _shows_nothing(char)
+    }
+    return _NAME_SPACE.sub(" ", text.translate(unseen))
+
+
 def _has_email(text: str) -> bool:
     text = unicodedata.normalize("NFKC", text)
+    if "@" not in text:
+        return False
+    seen = _without_what_shows_nothing(text)
+    return _spells_an_address(text) or (seen != text and _spells_an_address(seen))
+
+
+def _spells_an_address(text: str) -> bool:
     at = text.find("@")
     while at != -1:
         before = text[max(0, at - _AT_GAP - 1):at].rstrip()
@@ -38,7 +54,9 @@ def _drawn(char: str) -> bool:
 
 
 def _shows_nothing(char: str) -> bool:
-    return char in " \u200d" or unicodedata.category(char).startswith("M")
+    return (
+        char == " " or char in _NEVER_DRAWN
+        or unicodedata.category(char) in _INKLESS_CATEGORIES)
 
 
 def _text(raw: Any) -> Optional[str]:

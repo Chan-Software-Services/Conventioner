@@ -58,6 +58,7 @@ describes:
   - front-end/src/components/ToolRow.vue
   - front-end/src/components/application/LongQuestion.vue
   - front-end/src/components/charts/
+  - front-end/src/components/elements/ElementSettingContainer.vue
   - front-end/src/components/icons/
   - front-end/src/utils/splitBar.ts
   - front-end/src/utils/useFold.ts
@@ -138,7 +139,28 @@ Each is a token in `base.css`, and a rule names a family only through its token,
 | A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
+Both fonts are under the SIL Open Font License; Outfit's copy of it sits beside the font in `public/fonts/Outfit/OFL.txt`, and Merge One's licence file does not ship yet.
 Outfit's face declares `font-weight: 100 900`: without it the face claims `normal` alone, and every 600 is a smear the browser synthesises from the regular.
+
+**A heading's space comes from a font file of the app's own.**
+Merge One maps neither the space (U+0020) nor the no-break space (U+00A0), in the file the app ships and in the one Google Fonts publishes alike, so each device once drew a heading's gaps from its own fallback font and one heading was a different width on each.
+`public/fonts/HeadingSpace.woff2`, 352 bytes, is a font named `Conventioner Heading Space` that holds none of Merge One's or Outfit's outlines and maps those two characters, and no other, to one empty glyph 0.278 em wide.
+Its glyph 0, which the format requires and no character maps to, is a plain box.
+A second `@font-face` rule of family `Merge One` in `main.css` takes that file as its source and holds `unicode-range: U+0020, U+00A0`, so a heading's letters come from Merge One and its spaces from the app's file.
+The file holds Merge One's own ascent, descent, line gap, x-height and cap height (0.91, 0.267, 0, 0.493 and 0.679 em), so whichever of the two faces an engine measures a line by, its height, its baseline and its `ex` are the same.
+No rule resizes a face or overrides a metric, and nothing depends on the order of the two rules.
+`npm run heading-space-font` in `front-end/` writes the file from [`front-end/scripts/heading-space-font.ts`](../front-end/scripts/heading-space-font.ts), with Node's own modules and no package.
+The Merge One file itself is never edited to gain a space: its licence reserves the name "Merge" to the font as published, and [`everyFamilyDrawsItsOwnSpace.test.ts`](../front-end/src/__tests__/everyFamilyDrawsItsOwnSpace.test.ts) holds the shipped file to a fixed SHA-256, so an edit to it fails.
+The same test reads the font files and fails when a family of `main.css` has no shipped face that maps its space or its no-break space, when the file of a family's space and the file of its letters differ in a metric, when a `@font-face` rule resizes a face or overrides a metric, when a heading's space is not 0.278 em wide or draws anything, when its file maps another character, goes by a name not the app's own or is not the one the script writes, and when the faces the exported layout image embeds are not the ones `main.css` declares.
+Chromium asks for a face's file only when a page draws a character in its range, and for the space's file only once the letters' file has arrived, so with nothing more a heading's gaps move by a fraction of a pixel for the time of one request.
+So [`main.ts`](../front-end/src/main.ts) calls `loadTheHeadingSpace` in [`front-end/src/utils/headingSpace.ts`](../front-end/src/utils/headingSpace.ts) once as the app boots, which calls `FontFace.load()` on the one face of `document.fonts` whose range admits a space and no letter.
+In Chromium, where it was measured, that is one request for the 352-byte file as the app boots, before any heading is drawn, and none for the letters' file on a screen with no heading.
+In Firefox and Safari `FontFace.load()` is specified to fetch the same one file, which was not seen in either.
+Safari was not run at all: that a line there is the same height with a space as without is reasoned from the two files' equal metrics.
+0.278 em is the space of Arial, Helvetica and Liberation Sans, so a device whose `sans-serif` was one of them, and which places text by the fraction of a pixel, draws a heading as wide as it did and wraps it where it did.
+Two kinds of device draw the space wider than their fallback did, and on them a very long heading on a phone may take one more line, with nothing cut off.
+The headless Chromium the E2E suite runs, measured on a Linux machine, draws a web font's advance in whole pixels and a system font's by the fraction, so there a 20px space went from 5.56px to 6px: the result view's table code, built from a section's name, takes a third line at 390px wide when the name is as long as the screens fixture's "Mezzanine and the long gallery by the loading doors".
+Android's fallback, Roboto, drew a space of about 0.248 em, so each space of a heading grows about 0.03 em there.
 
 **The family is `Outfit`, not `Outfit Regular`.** The old name put a _weight_ in the _family_ slot, which is why nobody added the other weights: static Medium, SemiBold and Bold files shipped alongside the variable Outfit, which covers the whole axis, and none of them were ever declared. The variable face (`public/fonts/Outfit-VariableFont_wght.woff2`) is the only Outfit that ships now; the unused statics are gone. 65 declarations asked for 500, 600 or bold and got a browser-synthesised smear of the regular.
 
@@ -148,7 +170,7 @@ Outfit's face declares `font-weight: 100 900`: without it the face claims `norma
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
 
-Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the two `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
+Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
 The layout's SVG text (the map, its table and its row preview) and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS, and `textWidthPx` in [`front-end/src/components/layout/layoutDrawing.ts`](../front-end/src/components/layout/layoutDrawing.ts) defaults its `family` argument to `Outfit`, which measures the layout's words, the printed layout's among them.
 
 ### The scale
@@ -326,6 +348,38 @@ It is one written rule rather than a rearrangement per screen: the design langua
 On the plan, Market dates, Section setup and Pricing are wide (Section setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier setup sits beside Location setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
 Two other rules were prototyped and rejected: two columns by purpose truncated the tier select at 1280, and packing cards by content width changed the screen's shape with the window.
 
+**The plan's card is [`ElementSettingContainer.vue`](../front-end/src/components/elements/ElementSettingContainer.vue), and it styles what a screen slots into it.**
+The card sets no height of its own, so it ends at its content: `height: 100%` in a grid resolves against the whole row, and a card of three tiers beside nine locations grows a blank box.
+It styles the title slotted into its black bar, since a rule in the parent view's scoped style stops matching once the card's content moves into a component of its own, and the title then takes the body's dark ink, 1.42:1 on the bar.
+A setup card's list of rows, the Assignment tab's options among them, never scrolls down on its own: a scroller sized to the card rather than to what it holds hides what lies below it under a bar nobody sees, so the page is the scroller.
+A list of rows stands in `.rows`, whose `--space-2` padding is the room a row's shadow takes, so a row spans the list with no margin or `calc` width of its own.
+A heading row is a label, not a field, so it has no box, shadow or radius, only a rule under it.
+It is a sibling of `.rows`, so it takes the same inset as a margin rather than padding: the columns line up and the rule stops where the rows do.
+A heading in `.column-titles` never wraps.
+The Pricing card sets its text in `--mm-black`: unset, its labels take the body's `--color-text`, a slate beside the other cards' black.
+
+**A list of rows under column headings in a card**, as Tier, Location and Section setup and the priority rules have, gives its heading row and its rows the same grid template, so a heading stands over its column; the Pricing card's is an HTML table.
+Tier setup's rank track is a fixed 3.5rem, which clears "Priority": `max-content` resolves against each grid's own content, so the heading's grid and the rows' put the column edge in different places.
+Section setup gives a section's name and its location the widest tracks, since they are the organizer's own words, gives a count and the remove icon narrow ones, and widens the count's track where a count is read from a layout and says so under it.
+That two-line cell takes the height of a field, so a laid-out row is as tall as a typed one.
+A field in a Section setup cell takes its column's width and its own height, so the cell centres it on the row's line.
+A line under a table, such as Section setup's "Total tables", stands in the flow with the `.rows` inset, so it starts on the rows' left edge; positioned absolutely, it sits on the last row of a plan with no add button (bug 30).
+The card centres a row's text, so where a column holds sentences, as the priority rules' do, its heading is left-aligned by the inset a cell has.
+A row that grows starts its cells at the top, so what stands beside a tall cell stays level with its first line: a priority rule's rank, question and remove control, each one control tall, beside its first answer, and a price group's prices beside its name.
+"Everyone else" on the Pricing card holds nothing taller than its prices, so its row stays centred.
+The priority rules' remove column is 3rem, little wider than its 36px button, so its cell takes `--space-1` at each side, where a full inset squeezes the button under its size.
+Their ordered answers are pulled out by each answer row's own padding, so the text keeps the cell's edge, level with "Add an answer", while a hovered row's band has room around its rank.
+Each part of an answer row (handle, rank, answer, remove) names its grid track: a settled market draws no handle and no remove, and placed by order the rank and the answer fall into those two narrow tracks.
+An answer's remove is quieter than its rule's, since taking one answer out is not taking the rule.
+On the Assignment tab's options, a cell stacks its label over its help, which side by side wraps to a word a line, and its label is left-aligned as the priority rules' headings are: centring shows only on a label long enough to wrap, and leaves two options aligned differently.
+With no price group, the Pricing card's table is as wide as its columns, since a price is a short field that a stretched column strands at one side.
+A group's name field has a floor, so a name of a few words shows whole in a narrow card and a longer one scrolls in its field.
+
+**The Market dates card** ([`ElementMarketDates.vue`](../front-end/src/components/elements/ElementMarketDates.vue)) draws its month steps' chevrons as SVG, not as a `‹` glyph, which sits on the font's baseline, low in the button, with thin ink.
+In its list, the month the calendar shows is one beige band of heading and days, square, so it reads as one piece rather than a stack of pills.
+A day under the pointer is outlined, not filled, since the fill already says which month is on show.
+A month's name is a button only as wide as its words, so its focus border hugs them.
+
 **A market screen's frame stays put** (E21/F04, from the-market-frame ticket 01).
 `MarketFrame` pins the screen's bar and the whole phase rail directly under [the app bar](implementation/modules/app-bar.md), at `top: var(--banner-h)`, while the page scrolls; whatever the rail grows is pinned with it.
 Up to 1023px only the market bar pins; from 1024px the whole frame does.
@@ -409,6 +463,7 @@ The product has one theme, light: nothing in `front-end/src` answers `prefers-co
 **A refusal reads in red (`--mm-red`), whatever the card.**
 A line saying why something was not done, a save the server refused or a check that failed, takes the red the Vendors row's refusal reads in; yellow is a warning, as the Discord card's role above the bot's is, and never a refusal (T263).
 `aRefusalReadsRed.test.ts` holds the Discord card's refusals and Market Setup's failed plan save to the Vendors row's red.
+A warning that stands all through a draft, as Tier setup's "No tables" does (`.tier-no-tables` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)), is a small yellow chip at `--text-xs`, the size of a note, and never an error's red.
 
 ### The contrast contract
 
@@ -420,6 +475,8 @@ One more paints no text (T465): `--mm-border-soft` (alpha 0.16) is the finer edg
 
 **Ink on light and ink on dark are separate families** (`--mm-text-muted` and `--mm-text-muted-on-dark`), because contrast belongs to a pair: one muted grey cannot serve white and the near-black bar both, and two families make white text on a white page unwritable.
 Where the beige card needs a darker ink than white does, that is a token of its own (`--mm-text-muted-on-beige`).
+An import's preview row heading is beige under the pointer, so its caret, email and row number take that ink at rest too ([`ImportRowList.vue`](../front-end/src/components/csvImport/ImportRowList.vue)).
+The × on a chosen market day (`.dates-remove` in [`ElementMarketDates.vue`](../front-end/src/components/elements/ElementMarketDates.vue)) takes it as well, since the rows of the month the calendar shows are beige, where `--mm-text-muted` reads 4.23.
 An application's answers take it for their labels and their fold's `summary` (`ApplicationAnswers.vue`), since the review card they stand on is beige; on white it reads darker still.
 These quiet lines of the card take it too ([`ApplicationMonitor.vue`](../front-end/src/components/application/ApplicationMonitor.vue)), since `--mm-text-muted` reads 4.23 on that beige: the submitted date, the reviewer's line, who has the card open, the owner a reader of a follow-up is shown, and "Choose what leads the card"; who gave a verdict takes it on the reviewed list's white rows, and on the card, where it stands only in the refused band, that band's `--mm-text-yellow-on-tint`; the card's "This application carries no answers." (`.no-answers`) takes `--mm-text-muted` still.
 Why a verdict is not the reader's to change takes `--mm-text-muted` over the reviewed list, on white, and `--mm-text-muted-on-beige` on the card, and the "Followed up by" chooser's label takes `--mm-black` there, where a field label's own `--mm-text-muted` falls below AA.
@@ -464,7 +521,7 @@ The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`,
 **A mark that carries no text is held to the non-text bar, 3:1**: the bar's current-tab dot, `--mm-green` on `--mm-black`, measures 3.39:1, and the test pins it, so a bar retinted darker or a green lightened for a light ground cannot take it under unnoticed.
 A chart's marks are held to the same 3:1 on the white card they are drawn on (T201): the review's split bar, whose parts each name their fill ([`splitBar.ts`](../front-end/src/utils/splitBar.ts)), fills Open, Needs follow-up, Approved and Rejected with `--mm-blue`, `--mm-chart-yellow`, `--mm-green` and `--mm-red`, every application in one of the four, each part set apart by a 2px white gap so neighbouring fills need no contrast with each other.
 `--mm-yellow` is 2.15:1 on white, too faint for a mark, so a chart's yellow is its own token, `--mm-chart-yellow` (`#bd8619`, 3.19:1), darker and never under text; `contrast.test.ts` lists the chart marks and holds each to 3:1 on white.
-A meter bar (`MeterBar`, the Stats tab's room, money and check-in) fills its value in `--mm-green` up to its mark and in `--mm-chart-yellow`, the charts' attention fill, past it, on a `--mm-beige` track; the mark is a 2px `--mm-black` line standing a hairline over and under the track, and a row's bars in one card share one scale, the card's largest value or mark.
+A meter bar (`MeterBar`, the Stats tab's room, money and check-in) fills its value in `--mm-green` up to its mark and in `--mm-chart-yellow`, the charts' attention fill, past it, on a `--mm-beige` track; the mark is a 2px `--mm-black` line standing a hairline over and under the track, so it reads on a full bar too, centred on its point over a ground inset by half its width at each end, so it stays inside the track at 0 and at the whole, and a row's bars in one card share one scale, the card's largest value or mark.
 Room marks the tables on every row; Money marks owed only when more was paid, and Check-in a day's expected only when that day is short of the card's largest, since a mark at the track's end says nothing the end does not.
 What its caller puts beside a row's figures, Check-in's "6 not checked in" link, stays with them at the row's end, wrapping under them there on a narrow card, and a reader hears it after a comma.
 The How full table (`FillGrid`, the Stats tab's sections against days) shades each cell by how full it is in four fills that carry its figures, `--mm-fill-third`, `--mm-fill-two-thirds`, `--mm-fill-nearly` and `--mm-fill-full`, `--mm-green` laid over white at 14%, 32%, 52% and 75% (`--mm-black` on them 13.10, 10.26, 7.64 and 5.26:1), an empty cell keeping the card's white with its edge drawn; the cells are set apart by 2px white gaps, and each cell's step is also said in words, so a shade carries nothing alone.
@@ -531,7 +588,7 @@ A table in no section is grey, `--layout-no-section-fill` and `-edge` (12.36:1, 
 
 **How a layout is drawn** ([`LayoutMap.vue`](../front-end/src/components/layout/LayoutMap.vue), [the drawing](implementation/modules/floorplan-placement.md#the-drawing)):
 
-- the floor is `--layout-floor`, and on a screen the venue's floorplan lies on it at half strength and in grey, so the sections' colours are the only colours, unless the person viewing unticks Greyscale or Faded (`imageInGrey`, `imageFaded`), which draw it in its own colours or at full strength;
+- the floor is `--layout-floor`, and on a screen the venue's floorplan lies on it at half strength and in grey, so the tables stand out over a busy plan and the sections' colours are the only colours, unless the person viewing unticks Greyscale or Faded (`imageInGrey`, `imageFaded`), which draw it in its own colours or at full strength;
 - a table is a rectangle at its true size with a 40 mm corner, its edge 1.5px, its number in Outfit 600 at 14px (`--text-sm`) where the table has the room, smaller to fit, and left out below 6px; the number turns with the table and never reads upside down;
 - a section's name is `--text-xs` at 600 in a white pill 22px tall, edged 1.5px in the section's edge, 6px from its tables;
 - a no-table zone is hatched at 45°, 10px apart, inside a 1.5px dashed edge with a 4px corner, its label at 14px where it fits; a turned zone is drawn turned about its centre, its label upright;
@@ -625,6 +682,7 @@ Tokens alone cannot fix what is actually wrong. A `--radius-control` does not st
 
 `.btn` and `.field` own height, padding, radius, type and the disabled state, `.chip` its padding, radius and type, and `primitives.css` holds the shared focus rules, a border for a button and a halo for a link, a `summary` and any other keyboard stop but a field, which a component's own rule may redraw, as set out below.
 They live in `front-end/src/assets/primitives.css`, and `src/__tests__/primitives.test.ts` is the reference a migration checks against.
+A field's wrapper, such as `.input-container` in [`ElementAssignmentOptions.vue`](../front-end/src/components/elements/ElementAssignmentOptions.vue), holds the field and nothing else: the `.field` inside draws the box and sets its height, where an input stripped of every style renders as a blank white area with no edge (bug 13).
 
 **Every rule of the global sheets is in one cascade layer, `global`**: `main.css` imports `base.css` and `primitives.css` into it and holds its own rules in it, so a component's own rule, which is in no layer, outranks each of theirs whatever its specificity or the order the sheets arrive in.
 The order is not the same everywhere: the dev server injects `main.css` before each component's style, while a production build links a shared chunk's CSS before the entry's.
@@ -637,7 +695,11 @@ The searchable picker is the app's own, and the ADR records why that combobox di
 Two smaller controls had no owner either, each re-decided per file, and are primitives of their own: `.add-row`, the button that adds a row to a plan card (it was an icon with a click handler, unreachable from a keyboard), and `.drag-handle`, the control that reorders a row (E17/F01).
 `.add-row`'s plus is sized in `em`, so it follows the control's type, and is drawn with a 1.25 stroke, since the icon's 1px stroke on its 24px viewBox thins as it is scaled down.
 `.drag-handle` draws its icon in `currentColor`, so the handle's own colour and hover reach it, and sets no height, which is each consumer's to decide.
+A consumer keeps the handle inside its row, as the tier card's 24px grip in a 48px row does (`.click-drag` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)): taller than the row, its grip is painted outside it and reads as a rendering error rather than a handle.
+Its grip, `IconClickDrag.vue`, is a grid of six dots rather than two strokes, since two parallel lines read as a rule and a grid of dots as something to grip (E17/F01/S02), and it sets no colour or opacity of its own.
 A row's remove control in the plan's Tier, Location and Section setup cards is quiet rather than hidden: `.hidden-icon` in `main.css` draws it at 35% opacity until the pointer is over its row, where `visibility: hidden` had each of those screens read as though only the row under the pointer could be removed.
+A row's remove control, in those cards and in the priority rules, is a `<button>` with an accessible name, at least 24px each way (WCAG 2.5.8), never an icon with a click handler, which a keyboard cannot reach and nothing names (bug 44).
+Its icon in those cards is a fixed square (`.icon-close-round`), never a percentage of its cell, which draws it 8px by 20px in a narrow column.
 `.visually-hidden` is a utility rather than a primitive, words for assistive technology alone, such as the address after an invitation's "Withdraw": out of sight but in the accessibility tree, which `display: none` would take them out of.
 `PaymentsView.vue` copies its rule for its figures' headings on a phone, so the two change together.
 A choice between a few ways of doing something is a `.choice-card`, each with its label and a line of help (E24/F04): how vendors apply, asked as a market is created and on Market Setup.
@@ -1001,6 +1063,7 @@ Measured, the green glow is 1.58:1 against white and 1.50:1 against beige, below
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is the one selected state the language had: a `--mm-chip-positive` ground inside a `--mm-green` border.
 **A tool that is on is filled instead** (T422, the QC walk of 2026-11-16): the layout editor's toolbar draws its tool on in `--mm-green` with white ink, its key white too, deepening to `--mm-green-hover` and `--mm-green-pressed` under the pointer and held down (white 4.59, 5.23 and 5.91:1), since the tool is a mode every press on the map obeys, where a filter's toggle only narrows a list; each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, the disabled ink on a tool that cannot be used.
+The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as the app's checkbox is, a `--mm-green` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
 The [Vendors page](business/flows/vendors.md)'s open vendor takes the same pair (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), where it drew a 2px black outline; its row keeps its own ink, and a focused row keeps its white ground and draws the green border.
@@ -1038,6 +1101,21 @@ They load with the Stats page's chunk, never the entry's.
 | `FillGrid`    | a `<table>` of sections against days, each cell "28/30" shaded by how full it is                      | a real table with a caption and row and column headers; the figures are hidden and each cell says itself in words ("28 of 30 used, more than two thirds full")              |
 
 The answers' cards are [`BarLedger`](#the-primitive-layer)s, a row an answer with its count, share and bar, folded past 8.
+
+**The column chart's columns are equal and share the width**, so 42 days, the most before a column is a week, are still a few pixels each on a 320px phone.
+None is wider than 3rem, so a few weeks are not a few slabs across a desk: the room left spreads them, the first at the left edge and the last at the right, where the axis names them.
+A lone column stands in the middle with its name under it, and a column with any count stands at least 2px, so a lone application shows.
+
+**The split bar's parts are sized by `flex-grow` from nothing**, so the gaps come out of the parts and the shares hold, and a part with anything in it is at least 2px wide, so one application of hundreds still shows.
+A bar with nothing in it is a beige track, so it still shows where the parts would stand.
+A legend line that is a link is `--target-min` tall and one that only tells, a zero say, is a line of text; the lines are centred on their row, so a short one stands level with a link's text beside it.
+A line is named by the words it shows, and shows its hover at once (`transition: none`), both as a `BarLedger` row does.
+
+**A meter bar's words carry every figure its bar draws** (`words`), and stand with what follows them at the row's end, so every row's figures stand in one column, on the label's line or wrapped under it.
+
+**The How full table fills a card wider than it**, as a phone's column is, so its cells end at the card's edge.
+Its section names are held at the left past the table's spacing, their white running over the spacing on both sides, so no cell shows through beside them as the days scroll under.
+That column is at least 7rem wide, room for a name of two words on its line where the days would squeeze it to one word each; a longer name wraps.
 
 **One scale a card.**
 Every bar in a card is drawn against one figure, the card's largest value or mark, so its rows compare: a `MeterBar` row is given the card's scale, a `BarLedger` draws against its largest answer, and a `ColumnChart` against its largest bucket, which its top line marks.
@@ -1089,7 +1167,7 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
    - A `box-shadow` or `text-shadow` is `none` or a `--shadow-*` or `--focus-halo-*` token.
    - A CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) is the whole value of any of them, except that a `font-family` takes only `inherit`.
    - A `font-size` is a `--text-*` token; a print rule's size in `pt` is print's own unit, as its margin is, and carries a `stylelint-disable-next-line` with that reason on its line.
-   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the two `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
+   - A `font-family` is `var(--font-ui)`, `var(--font-display)`, `var(--font-code)` or `inherit`, and a `font` shorthand is only a CSS-wide keyword such as `inherit`; the three `@font-face` rules of `main.css` name a face and carry a `stylelint-disable-next-line` that says so.
    - Each of these is refused with a message of its own, and the Don'ts of [`DESIGN.md`](../DESIGN.md) name each:
      - **A blur**, in `filter` or `backdrop-filter`, and `backdrop-filter` itself: a blurred layer is a glass the product does not use, and it costs a repaint on every scroll.
      - **A `radial-gradient`, a `conic-gradient` or a `repeating-` gradient**: the one gradient is the linear fade between two tokens, which the colour rule above already holds to `to <side>`.

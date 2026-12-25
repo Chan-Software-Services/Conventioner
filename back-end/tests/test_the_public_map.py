@@ -461,6 +461,18 @@ class TestTheBuiltInBusinessName:
         assert ben["name"] is None
         assert "@" not in _map(client).get_data(as_text=True)
 
+    @pytest.mark.parametrize("unseen", ["\u200d", "\ufe0f", "\u034f"])
+    def test_an_address_hidden_by_a_character_that_draws_nothing_is_withheld(
+        self, client, world, applications, unseen,
+    ):
+        applications.update_one({"applicant_email": "ben@kiln.test"}, {"$set": {
+            f"form_data.{BUSINESS_NAME_KEY}": f"orders@{unseen}kiln-studio.test"}})
+
+        ben = next(seat for seat in _map(client).get_json()["seats"] if seat["half"] == "left")
+
+        assert ben["name"] is None
+        assert "@" not in _map(client).get_data(as_text=True)
+
     def test_a_long_one_is_cut_as_any_published_name(self, client, world, applications):
         applications.update_one({"applicant_email": "ana@ember.test"},
                                 {"$set": {f"form_data.{BUSINESS_NAME_KEY}": "P" * 200}})

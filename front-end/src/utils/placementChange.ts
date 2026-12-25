@@ -100,16 +100,16 @@ export function placementWarnings(
 
   if (vendor.notApproved) warnings.push(notApprovedWarning(vendor.notApproved));
 
-  const unanswered = vendor.addedByHand && vendor.availableDates.length === 0;
-  if (unanswered) {
+  const offersNoDateUnasked = vendor.addedByHand && vendor.availableDates.length === 0;
+  if (offersNoDateUnasked && !vendor.tableChoice) {
     warnings.push('Added by hand: they gave no answers to check this seat against.');
   }
 
-  if (!unanswered && !vendor.availableDates.includes(date)) {
+  if (!offersNoDateUnasked && !vendor.availableDates.includes(date)) {
     warnings.push('They did not say they were available on this date.');
   }
 
-  if (!unanswered) warnings.push(...seatWarnings(vendor, date, tier, seat));
+  warnings.push(...seatWarnings(vendor, date, tier, seat));
 
   const dates = new Set([...datesHeld, date]).size;
   const gives = `This gives them ${dates} ${dates === 1 ? 'date' : 'dates'}`;

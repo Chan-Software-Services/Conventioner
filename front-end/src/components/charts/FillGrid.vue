@@ -1,26 +1,10 @@
 <script setup lang="ts">
-/**
- * How full a market is (T201): a table of sections down the side and market days across, each cell
- * "28/30", its tables used of its tables, shaded by its step (`fillStep` in `utils/fillGrid.ts`),
- * and a total row per day.
- *
- * A real `<table>`: captioned by the title, a row header per section with its tier under the name,
- * a column header per day. The shade is a class on the cell, `--mm-fill-*` from `base.css`, an
- * empty cell the card's white; each cell's figures are hidden from a screen reader, which hears the
- * same in words with the step ("28 of 30 used, more than two thirds full"), so the shade never
- * carries anything alone. The title is drawn over the scroller, so it stays put while the table
- * scrolls, and given to the table as its caption for a screen reader.
- *
- * A table wider than its card scrolls inside its own box (`ScrollBox`), the section names held at
- * the left, so the page itself never scrolls sideways.
- */
 import ScrollBox from '@/components/ScrollBox.vue';
 import type { FillGridModel } from '@/utils/fillGrid';
 
 defineProps<{
   title: string;
   grid: FillGridModel;
-  /** The stem of the `data-testid`s: `-scroller`, `-row`, `-cell`, `-figures`, `-total`. */
   testid: string;
 }>();
 </script>
@@ -92,8 +76,6 @@ defineProps<{
 </template>
 
 <style scoped>
-/* As wide as its table and no wider, so a few days leave no empty band at its right; a table
-   wider than the room scrolls in its box. */
 .fill-grid {
   display: flex;
   flex-direction: column;
@@ -114,9 +96,6 @@ defineProps<{
   color: var(--mm-text-muted);
 }
 
-/* Cells set apart by white gaps, as the split bar's parts are, so neighbouring shades need no
-   contrast with each other. The table fills a card wider than it, as a phone's column is, so the
-   cells end at the card's edge. */
 .fill-grid-table {
   min-width: 100%;
   border-collapse: separate;
@@ -136,14 +115,10 @@ defineProps<{
   text-align: center;
 }
 
-/* Held at the left where it rests, past the table's spacing, while the days scroll under it; its
-   white runs over the spacing on both sides, so no cell shows through beside it. */
 .fill-grid-section {
   position: sticky;
   left: var(--space-hairline);
   z-index: 1;
-  /* Room for a name of two words on its line, where the days would squeeze it to one word each;
-     a longer name wraps. */
   min-width: 7rem;
   text-align: left;
   padding: var(--space-1) var(--space-3) var(--space-1) 0;
@@ -180,7 +155,6 @@ thead .fill-grid-section {
   white-space: nowrap;
 }
 
-/* An empty cell keeps the card's white, its edge drawn so it still reads as a cell. */
 .fill-grid-cell--none {
   outline: 1px solid var(--mm-border);
   outline-offset: -1px;
@@ -202,7 +176,6 @@ thead .fill-grid-section {
   background: var(--mm-fill-full);
 }
 
-/* The total row, set apart from the sections above it. */
 tfoot th,
 tfoot td {
   font-weight: 600;

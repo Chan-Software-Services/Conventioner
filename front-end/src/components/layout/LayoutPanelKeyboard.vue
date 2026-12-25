@@ -1,29 +1,16 @@
 <script setup lang="ts">
-/**
- * The layout editor's keyboard shortcuts (T257), in the panel the keyboard button or `?` shows
- * beside the page (T422): what each key does is `LayoutEditor.vue`'s to do; this list only names
- * them, group by group, the tools' keys first, as the hint under the map says the few that matter
- * where the keys are.
- *
- * Past Draft (`settled`) it leaves out the keys that add or remove tables, which do nothing there:
- * Delete, Ctrl+D, Add table's Enter, and the Row of tables and Fill an area groups.
- */
 import { computed } from 'vue';
 
 const props = defineProps<{
-  /** Whether the layout's seats are settled, so no table is added or removed. */
   settled?: boolean;
 }>();
 
-/** A key, what it does, and whether it adds or removes tables. */
 type Key = readonly [string[], string, 'seats'?];
 
 const GROUPS: readonly {
   title: string;
   keys: readonly Key[];
-  /** Every key of it adds tables. */
   seats?: true;
-  /** Its title once its keys that add tables are left out. */
   settledTitle?: string;
 }[] = [
   {
@@ -115,7 +102,6 @@ const GROUPS: readonly {
   },
 ];
 
-/** The groups and keys that do something now. */
 const shown = computed(() =>
   props.settled
     ? GROUPS.filter((group) => !group.seats).map((group) => ({
@@ -170,10 +156,8 @@ const shown = computed(() =>
   font-weight: 600;
 }
 
-/* The keys in one column and what they do beside them, every group's columns the same width. */
 .keyboard-keys {
   display: grid;
-  /* Room for the longest keys on one line. */
   grid-template-columns: 9rem minmax(0, 1fr);
   gap: var(--space-1) var(--space-2);
   margin: 0;

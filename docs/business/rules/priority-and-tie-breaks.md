@@ -48,6 +48,8 @@ How to order follows from the target's type, and there is nothing to declare:
   A blank answer stands behind every placed position, `<All others>` included; the rule editor's hint says how several answers and a blank sort.
   The answers are added one at a time from "Add an answer", `<All others>` first so that a long list never hides it: a select while the question's answers and `<All others>` come to 12 or fewer, past that a field that finds an answer by typing and stands empty for the next, whichever are placed already.
   The question a rule orders by is the same choice, by how many questions there are, and choosing the one it already orders by keeps the answers placed.
+  Choosing another drops them, since they were the old question's, and a question ordered by magnitude starts with an end already picked (`PriorityDirection.Ascending`).
+  The question's choice offers its empty row only while the rule names none of the questions it offers, since going back to none would throw away the answers placed.
 - **By magnitude** (a number, a date, a checkbox, the submission time): the organizer picks an end, lowest or highest, earliest or latest, ticked or unticked first.
   An answer with no usable value sorts last whichever end is picked: an absent answer is not evidence of anything.
 
@@ -74,6 +76,8 @@ Most constrained first places the vendors with the fewest chances while they sti
 - The order of turns is `MarketAssignment.sort_vendors` in [`back-end/assignment/assignment.py`](../../../back-end/assignment/assignment.py), and a rule's score is `_rule_score`, `_arranged_score` and `_magnitude_score`; the module is [the assignment solver](../../implementation/modules/assignment-solver.md).
 - The rule editor is [`ElementAssignmentPriority.vue`](../../../front-end/src/components/elements/ElementAssignmentPriority.vue): it offers the market's select, multi-select, number, date and checkbox fields, and the built-in attributes; a free-text question has nothing to arrange and is not offered.
   Its question column is a little wider than its answers column, so "When the application arrived", the longest built-in target, reads whole beside the chevron at 1280.
+  Its list of placed answers is hidden with `v-show`, not `v-if`: the cell's children are diffed by key, and a list coming in where a placeholder stood moves the add field, which loses the focus just after the first answer is added.
+  Once the rules lock, it shows them as they were run and offers no change, mirroring the plan write's refusal, which is the rule.
 - The import's warning is `orders_by_submitted_at` in [`back-end/csv_import.py`](../../../back-end/csv_import.py), which normalises each row's timestamp ([the CSV import](../../implementation/modules/csv-import.md)).
 - Once the market can no longer reach `assignment`, the rules lock ([the assignment rules close with the assignment](the-assignment-rules-close-with-the-assignment.md)).
 - The cases are pinned in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md).

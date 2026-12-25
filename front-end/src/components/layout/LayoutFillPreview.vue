@@ -1,33 +1,17 @@
 <script setup lang="ts">
-/**
- * What the Fill an area tool draws over the map (T257): the box a drag is drawing, or the shape
- * whose corners are being clicked, with each corner, the first ringed while a click on it would
- * close the shape; the area once closed, shaded, while its dialog is open; and the crosshair the
- * keys move, with a lead from the last corner to it. A shape whose sides cross is drawn in the
- * refusal's red, since it cannot be closed. It is a picture of `layoutFill.ts`'s state, in the
- * map's millimetres, and takes no press: the editor finds a corner under the pointer by where it
- * is.
- */
 import { computed } from 'vue';
 import LayoutCrosshair from './LayoutCrosshair.vue';
 import { cornersOf, type Bounds, type PointMm } from './layoutGeometry';
 import type { FillArea } from './layoutFill';
 
 const props = defineProps<{
-  /** The corners clicked, and the pointer's place after them. */
   outline: readonly PointMm[];
-  /** The corners clicked. */
   points: readonly PointMm[];
-  /** The box a drag in hand is drawing. */
   box: Bounds | null;
-  /** The area closed, or what is in view, while the dialog asks how to fill it. */
   area: FillArea | null;
-  /** Whether a click on the first corner would close the shape: that corner wears a ring. */
   closes?: boolean;
-  /** Whether the shape's sides cross, so it cannot be closed. */
   crosses?: boolean;
   crosshair: PointMm | null;
-  /** A screen pixel in the map's millimetres. */
   mmPerPx: number;
 }>();
 
@@ -35,8 +19,6 @@ const px = (value: number) => value * props.mmPerPx;
 const spelled = (points: readonly PointMm[]) =>
   points.map((point) => `${point.xMm},${point.yMm}`).join(' ');
 
-/** The shaded shape: the box in hand, the area closed, or the corners as a click on the first
- *  would close them. */
 const shaded = computed(() => {
   if (props.box) return spelled(cornersOf(props.box));
   if (props.area) {
@@ -47,7 +29,6 @@ const shaded = computed(() => {
 const line = computed(() => (props.outline.length > 1 ? spelled(props.outline) : null));
 const colour = computed(() => (props.crosses ? 'var(--mm-text-red-on-tint)' : 'var(--mm-blue)'));
 
-/** From the last corner laid to the crosshair: where the next corner would carry the shape. */
 const lead = computed(() => {
   const from = props.points.at(-1);
   const to = props.crosshair;
@@ -127,7 +108,6 @@ const lead = computed(() => {
 </template>
 
 <style scoped>
-/* A picture only: a press goes through it to the floor, where the editor reads it. */
 .layout-fill {
   pointer-events: none;
   user-select: none;

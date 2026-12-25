@@ -2,7 +2,10 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/elements/ElementMarketDates.vue
   - front-end/src/components/elements/ElementPricing.vue
+  - front-end/src/components/elements/ElementSectionSetup.vue
+  - front-end/src/components/elements/ElementTierSetup.vue
   - front-end/src/components/market/MarketPlanTab.vue
   - front-end/src/utils/calendarMonth.ts
   - front-end/src/utils/tierDefaults.ts
@@ -59,7 +62,7 @@ Covered by:
 
 **Status:** Works (walked live; the list beside the calendar read from the code as of E28/F01/S01).
 
-1. In "Market dates", step months with the arrows and click days to toggle them.
+1. In "Market dates" ([`ElementMarketDates.vue`](../../../front-end/src/components/elements/ElementMarketDates.vue)), step months with the arrows and click days to toggle them.
 2. Expect the chosen days listed one to a row under their month, flowing in columns beside the calendar ("Sat 3 ×"), with a count ("2 market days", or "No market days yet").
 3. Remove a day with its "×" or by clicking it again; a month's name in the list shows that month on the calendar, and the month on show is marked in the list.
 
@@ -67,10 +70,15 @@ The calendar sits on the left at 360px and the list beside it takes the rest of 
 The calendar always shows six weeks, the most any month spans, so stepping through months moves nothing under it (E28/F01/S01).
 The list grows by months, a heading per month with its days a row each, flowing in columns as tall as the calendar, so twenty dates fill the room beside it rather than running below it, and every year stays in view where a market crosses one.
 A month's heading never ends a column, which therefore holds at least two lines, and dates that need more columns than fit across make the columns grow taller rather than run off the card ([`calendarMonth.ts`](../../../front-end/src/utils/calendarMonth.ts)).
+A month's heading and a day are one height (`LINE_PX`), so the room in a column is a count of lines.
+The card measures that room rather than assuming it, since the calendar's height follows its width, and where the list goes under the calendar a column is still held to the calendar's height.
 
 Dates are a calendar with the market's days marked because it reads the same for a two-day market and a twelve-day one, and leaves no native date input whose popup has to be placed.
 Dates are calendar days and must show as the same day in every time zone; a calendar does month arithmetic, the likeliest place to read a day as an instant, which `date-display-timezone.spec.ts` guards.
-The calendar opens on the current month and has no month or year jump.
+The card does its date arithmetic in `calendarMonth.ts`, in UTC, carrying days as `YYYY-MM-DD` strings.
+The calendar opens on the month of the first date in the plan's list, or the current month when the plan has none, and has no month or year picker.
+The card's setup takes that month, and a watcher follows the plan's dates until the organizer steps the calendar, since a later read of the market can change them while the card is mounted.
+Once the organizer steps a month or picks one in the list, the calendar stays there, so a save's round trip never moves it.
 It accepts a date in the past without comment; leaving Draft is refused while one is in the plan.
 Each day is a toggle button named by its full date ("Monday, November 20, 2023").
 The solver fills the dates one at a time, in the order they were picked ([dates fill one at a time, in the plan's order](../rules/dates-fill-in-calendar-order.md)).
@@ -83,6 +91,9 @@ Covered by:
 
 **Status:** Works (walked live).
 "+" adds a row; drag to set priority (1 is best); "×" removes; a tier no section uses shows "No tables", and leaving Draft is refused until it has some.
+"No tables" on the card ([`ElementTierSetup.vue`](../../../front-end/src/components/elements/ElementTierSetup.vue)) is a warning, not an error, since a plan being built has such a tier constantly.
+The plan alone says it, with no applications or assignment: tables come from sections and each section carries at most one tier.
+The settled card turns off dragging itself, since the disabled fieldset it sits in does not stop a drag handle (bug 30).
 The organizer names the tiers, and neither this card nor [`tierDefaults.ts`](../../../front-end/src/utils/tierDefaults.ts) reads them out of vendors' answers, since a tier is the organizer's decision rather than something to infer; [a start from a Google Form](starting-from-a-google-form.md#g2-from-an-existing-draft) proposes tiers from the file, which the organizer confirms before anything is written.
 
 ## E3. Locations
@@ -96,8 +107,12 @@ Removing a location that has a layout ([E6](#e6-a-locations-layout)) asks first,
 
 **Status:** Works (walked live).
 "+" adds a row of name, Location, Tier and Count; "Total tables" sums the counts; tables are named after their section ("North Row 1" to "North Row 4").
+The card is [`ElementSectionSetup.vue`](../../../front-end/src/components/elements/ElementSectionSetup.vue).
+A section takes a random `id` when it is added, which a rename keeps, since a location layout's table names its section by it (T257).
+A new row's location is null, so the location select's placeholder option binds `:value="null"`: an empty string never matches it, and the select renders blank.
 A section of a location whose layout was started in Draft ([E6](#e6-a-locations-layout)) has no Count to type: the cell reads the number of tables the layout places in it, "13" with "from the layout" under it, and "Total tables" sums those with the typed ones.
 A layout started after Draft follows the plan, so its location's sections keep their typed Count ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
+The card reads a count from the layout wherever the server does (`derive_counts` in `back-end/layout.py`), since a typed count there is overwritten by the next save.
 A section may have no tier; a plan without tiers assigns, and its form asks no tier preference (bug 23; re-walked live as P1).
 Covered by:
 
@@ -232,6 +247,7 @@ Optional: a market with no prices shows no price anywhere ([a price follows the 
 1. In "Pricing" ([`ElementPricing.vue`](../../../front-end/src/components/elements/ElementPricing.vue)), the columns are the plan's tiers and the last row is "Everyone else"; type a full table's price for one market day in each tier's cell ("35", "35.50" or "$35"), paste one ("$1,234.50"), or leave it blank for no price.
    "Add a group" adds a row above it, its name field focused, with a column "In the group when" beside its prices: name it ("Example College student + club member"), add a condition on one of the form's questions with answers to choose ("Do you belong to any of these clubs? includes any of", then tick the answers that meet it, or past 12 answers find them by typing and see them as chips), as many as must all hold, and price it per tier.
    A group with another group's name says "Another group is called this.", and one left with no name "Name this group."; either way the plan waits to save until it is fixed; "Remove group", under the name, takes the row away.
+   "Name this group." waits until the name field is left, so a group just added is not met with an error before anything is typed; another group's name shows at once.
    A vendor pays the cheapest group they are in at their table's tier, and "Everyone else" when they are in none ([a price follows the table](../rules/a-price-follows-the-table.md#price-groups)).
    A condition on a question the form no longer asks, or an answer it no longer offers, is drawn red with what is missing, headed "A question no longer on the form" where the question is gone, and until it is fixed Open applications waits, the rail naming the group, and from another page of the market the rail offers "Fix the price groups".
    A form that asks no question with answers to choose offers no group: the card says every vendor pays "Everyone else".
