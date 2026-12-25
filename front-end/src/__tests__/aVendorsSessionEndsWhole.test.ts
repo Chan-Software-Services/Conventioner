@@ -573,6 +573,29 @@ describe("a remembered sign-in asked for as the vendor's page opens", () => {
     expect(store.marketId).toBe(ANA.marketId);
     expect(store.token).toBe('ana-renewed');
   });
+
+  it("leaves the remembered sign-in a later asking for the market's page put in place", async () => {
+    const store = nobodySignedIn();
+    const askedFirst = held<typeof ANA_RENEWED>();
+    const askedLater = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn
+      .mockReturnValueOnce(askedFirst.promise)
+      .mockReturnValueOnce(askedLater.promise);
+
+    const resumingFirst = store.resume('spring-market');
+    const resumingLater = store.resume('spring-market');
+    askedLater.settle({ ...BEN, token: 'ben-remembered' });
+    expect(await resumingLater).toBe(true);
+    askedFirst.settle(ANA_RENEWED);
+
+    expect(await resumingFirst).toBe(false);
+    expect(store.applicantEmail).toBe(BEN.applicantEmail);
+    expect(store.token).toBe('ben-remembered');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      applicantEmail: BEN.applicantEmail,
+      token: 'ben-remembered',
+    });
+  });
 });
 
 describe('a sign-in that replaces another vendor in this tab', () => {
