@@ -53,14 +53,21 @@ async function load() {
   state.value = 'ready';
 }
 
+let signedInReadOut: object | null = null;
+
 async function loadSignedIn() {
+  const mine = (signedInReadOut = {});
   state.value = 'loading';
   const read = await store.loadVendorRead();
+  if (signedInReadOut !== mine) return;
+  signedInReadOut = null;
   state.value = read.notFound ? 'not-found' : read.failed ? 'failed' : 'ready';
 }
 
-watch(signedIn, (now, before) => {
-  if (now && !before && state.value === 'ready') void loadSignedIn();
+const signedInVendor = computed(() => (signedIn.value ? store.applicantEmail : null));
+
+watch(signedInVendor, (vendor) => {
+  if (vendor && (state.value === 'ready' || signedInReadOut)) void loadSignedIn();
 });
 
 const signingOut = ref(false);
