@@ -474,6 +474,151 @@ class TestAHandPlacementPastTheDatesTheyAskedFor:
         assert PlacementOverride.MAX_DATES.value == "max_dates"
 
 
+def unanswered(email="walk.in@example.com"):
+    return replace(vendor(email=email, available=(), table_choice=None), max_dates=None)
+
+
+class TestAHandPlacementOfAVendorAddedByHand:
+    def test_one_past_the_dates_they_asked_for_is_marked(self):
+        result = overridden_placements(
+            [],
+            [
+                pinned("walk.in@example.com", DATES[0], "Section Gold 1"),
+                pinned("walk.in@example.com", DATES[1], "Section Gold 1"),
+            ],
+            added_by_hand=[replace(unanswered(), max_dates=1)],
+        )
+
+        assert [(o.email, o.date, o.overrides) for o in result] == [
+            ("walk.in@example.com", DATES[0], (PlacementOverride.MAX_DATES,)),
+            ("walk.in@example.com", DATES[1], (PlacementOverride.MAX_DATES,)),
+        ]
+
+    def test_one_at_a_tier_they_did_not_accept_is_marked(self):
+        result = overridden_placements(
+            [], [pinned("walk.in@example.com", DATES[0], "Section Gold 1", tier="Gold")],
+            added_by_hand=[vendor(email="walk.in@example.com", tiers=("Silver",))],
+        )
+
+        assert [o.overrides for o in result] == [(PlacementOverride.TIER,)]
+
+    def test_one_at_a_table_size_they_did_not_ask_for_is_marked(self):
+        result = overridden_placements(
+            [],
+            [pinned("walk.in@example.com", DATES[0], "Section Gold 1", "Half Table (Left)")],
+            added_by_hand=[vendor(email="walk.in@example.com", table_choice="full")],
+        )
+
+        assert [o.overrides for o in result] == [(PlacementOverride.TABLE_CHOICE,)]
+
+    def test_one_on_a_date_they_did_not_offer_is_marked_when_they_offered_another(self):
+        result = overridden_placements(
+            [], [pinned("walk.in@example.com", DATES[1], "Section Gold 1")],
+            added_by_hand=[vendor(email="walk.in@example.com", available=DATES[:1])],
+        )
+
+        assert [o.overrides for o in result] == [(PlacementOverride.DATE,)]
+
+    def test_one_that_crosses_nothing_they_answered_is_not_marked(self):
+        result = overridden_placements(
+            [], [pinned("walk.in@example.com", DATES[0], "Section Gold 1")],
+            added_by_hand=[vendor(email="walk.in@example.com")],
+        )
+
+        assert result == []
+
+    def test_one_who_gave_no_answers_is_not_marked(self):
+        result = overridden_placements(
+            [],
+            [
+                pinned("walk.in@example.com", DATES[0], "Section Gold 1"),
+                pinned("walk.in@example.com", DATES[1], "Section Gold 2", "Half Table (Left)"),
+            ],
+            added_by_hand=[unanswered()],
+        )
+
+        assert result == []
+
+    def test_one_who_offered_no_date_is_marked_for_a_table_size_they_did_not_ask_for(self):
+        result = overridden_placements(
+            [],
+            [pinned("walk.in@example.com", DATES[0], "Section Gold 1", "Half Table (Left)")],
+            added_by_hand=[replace(unanswered(), table_choice="full")],
+        )
+
+        assert [o.overrides for o in result] == [(PlacementOverride.TABLE_CHOICE,)]
+
+    def test_one_who_offered_no_date_is_not_marked_at_the_table_size_they_asked_for(self):
+        result = overridden_placements(
+            [], [pinned("walk.in@example.com", DATES[0], "Section Gold 1", tier="Gold")],
+            added_by_hand=[replace(unanswered(), table_choice="full")],
+        )
+
+        assert result == []
+
+    def test_one_the_review_rejected_who_offered_no_date_is_marked_for_no_date(self):
+        rejected = replace(unanswered(), table_choice="full")
+
+        result = overridden_placements(
+            [],
+            [pinned("walk.in@example.com", DATES[0], "Section Gold 1", "Half Table (Left)")],
+            not_approved=[rejected], added_by_hand=[rejected],
+        )
+
+        assert [o.overrides for o in result] == [
+            (PlacementOverride.NOT_APPROVED, PlacementOverride.TABLE_CHOICE)]
+
+    def test_they_are_never_marked_not_approved(self):
+        result = overridden_placements(
+            [], [pinned("walk.in@example.com", DATES[0], "Section Gold 1", tier="Gold")],
+            added_by_hand=[vendor(email="walk.in@example.com", tiers=("Silver",))],
+        )
+
+        assert PlacementOverride.NOT_APPROVED not in result[0].overrides
+
+    def test_one_the_review_rejected_is_marked_not_approved_first(self):
+        rejected = replace(unanswered(), max_dates=1)
+
+        result = overridden_placements(
+            [],
+            [
+                pinned("walk.in@example.com", DATES[0], "Section Gold 1"),
+                pinned("walk.in@example.com", DATES[1], "Section Gold 1"),
+            ],
+            not_approved=[rejected], added_by_hand=[rejected],
+        )
+
+        assert [(o.date, o.overrides) for o in result] == [
+            (DATES[0], (PlacementOverride.NOT_APPROVED, PlacementOverride.MAX_DATES)),
+            (DATES[1], (PlacementOverride.NOT_APPROVED, PlacementOverride.MAX_DATES)),
+        ]
+
+    def test_a_seat_the_run_gave_is_never_marked(self):
+        result = overridden_placements(
+            [], [placement("walk.in@example.com", DATES[0], "Section Gold 1")],
+            added_by_hand=[vendor(email="walk.in@example.com", tiers=("Silver",))],
+        )
+
+        assert result == []
+
+    def test_their_address_is_matched_however_it_was_written(self):
+        result = overridden_placements(
+            [], [pinned(" Walk.In@Example.com ", DATES[0], "Section Gold 1", tier="Gold")],
+            added_by_hand=[vendor(email="walk.in@example.com", tiers=("Silver",))],
+        )
+
+        assert [(o.email, o.overrides) for o in result] == [
+            ("walk.in@example.com", (PlacementOverride.TIER,))]
+
+    def test_anyone_else_outside_the_run_is_still_never_marked(self):
+        result = overridden_placements(
+            [], [pinned("stranger@example.com", DATES[0], "Section Gold 1")],
+            added_by_hand=[vendor(email="walk.in@example.com")],
+        )
+
+        assert result == []
+
+
 class TestAPinThePlanNoLongerHolds:
     def test_a_seat_the_plan_still_has_is_not_an_orphan(self):
         assert orphaned_pins(

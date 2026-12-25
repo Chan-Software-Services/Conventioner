@@ -1238,7 +1238,10 @@ def get_assignment_statistics(market_id: str, requesting_user: Optional[str] = N
         }
         for entry in overridden_placements(
             vendors, placed_rows,
-            [vendor for vendor, application in outside if is_not_approved(application)],
+            not_approved=[
+                vendor for vendor, application in outside if is_not_approved(application)],
+            added_by_hand=[
+                vendor for vendor, application in outside if was_added_by_hand(application)],
         )
     ]
     payload["vendorNames"] = ApplicationsApi.vendor_names_for_market(market_id)
@@ -1393,6 +1396,10 @@ def is_not_approved(application: Application) -> bool:
     return not is_approved(application)
 
 
+def was_added_by_hand(application: Application) -> bool:
+    return ReviewState.is_added(application.model_dump())
+
+
 def needs_a_table(outside: Optional[Application]) -> bool:
     return outside is None or is_approved(outside)
 
@@ -1438,7 +1445,7 @@ def _placeable(vendor: SolverVendor, outside: Optional[Application]) -> Dict[str
     return {
         "inTheRun": outside is None,
         "needsATable": needs_a_table(outside),
-        "addedByHand": bool(outside is not None and ReviewState.is_added(outside.model_dump())),
+        "addedByHand": outside is not None and was_added_by_hand(outside),
         "email": vendor.email,
         "tableChoice": vendor.table_choice,
         "availableDates": sorted(vendor.available_dates),

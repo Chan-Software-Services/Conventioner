@@ -140,12 +140,14 @@ class OverriddenPlacement:
     overrides: Tuple[PlacementOverride, ...]
 
 
-def _overrides_of(vendor: SolverVendor, placement: Any) -> Tuple[PlacementOverride, ...]:
+def _overrides_of(
+    vendor: SolverVendor, placement: Any, was_asked_their_dates: bool = True,
+) -> Tuple[PlacementOverride, ...]:
     date = _placement_key(placement, "date")
     found: List[PlacementOverride] = []
 
     offered_the_date = date in vendor.available_dates
-    if not offered_the_date:
+    if was_asked_their_dates and not offered_the_date:
         found.append(PlacementOverride.DATE)
 
     tier = _placement_key(placement, "tier")
@@ -179,32 +181,50 @@ def _holding_more_dates_than_asked(
     return past_their_number
 
 
+def _by_address(vendors: Iterable[SolverVendor]) -> Dict[str, SolverVendor]:
+    return {(vendor.email or "").strip().lower(): vendor for vendor in vendors}
+
+
+def _outside(
+    vendors: Iterable[SolverVendor], in_the_run: Dict[str, SolverVendor],
+) -> Dict[str, SolverVendor]:
+    return {
+        address: vendor for address, vendor in _by_address(vendors).items()
+        if address not in in_the_run
+    }
+
+
 def overridden_placements(
     vendors: Iterable[SolverVendor], placements: Sequence[Any],
     not_approved: Iterable[SolverVendor] = (),
+    added_by_hand: Iterable[SolverVendor] = (),
 ) -> List[OverriddenPlacement]:
-    by_email = {(vendor.email or "").strip().lower(): vendor for vendor in vendors}
-    outside = {(vendor.email or "").strip().lower(): vendor for vendor in not_approved}
-    past_their_number = _holding_more_dates_than_asked(placements, {**outside, **by_email})
+    in_the_run = _by_address(vendors)
+    refused = _outside(not_approved, in_the_run)
+    added = _outside(added_by_hand, in_the_run)
+    compared = {**added, **refused, **in_the_run}
+    past_their_number = _holding_more_dates_than_asked(placements, compared)
 
     overridden: List[OverriddenPlacement] = []
     for placement in placements:
         if not _placement_flag(placement, "hand_placed"):
             continue
         address = _placement_key(placement, "email").strip().lower()
-        vendor = by_email.get(address)
-        if vendor is not None:
-            overrides = _overrides_of(vendor, placement)
-        elif address in outside:
-            overrides = (PlacementOverride.NOT_APPROVED,) + _overrides_of(outside[address], placement)
-        else:
+        vendor = compared.get(address)
+        if vendor is None:
             continue
+        overrides: Tuple[PlacementOverride, ...] = ()
+        if address in refused:
+            overrides += (PlacementOverride.NOT_APPROVED,)
+        offers_no_date_unasked = address in added and not vendor.available_dates
+        overrides += _overrides_of(
+            vendor, placement, was_asked_their_dates=not offers_no_date_unasked)
         if address in past_their_number:
             overrides += (PlacementOverride.MAX_DATES,)
         if overrides:
             overridden.append(
                 OverriddenPlacement(
-                    email=_placement_key(placement, "email").strip().lower(),
+                    email=address,
                     date=_placement_key(placement, "date"),
                     table_code=_placement_key(placement, "table_code"),
                     overrides=overrides,
