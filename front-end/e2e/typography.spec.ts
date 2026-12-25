@@ -214,3 +214,102 @@ test.describe('No element falls through to a user-agent font', () => {
     await expectNoUserAgentFont(page, '/<slug>');
   });
 });
+
+test.describe('A heading draws its spaces from a face the app ships', () => {
+  const WORDS = ['Harbour', 'Baseline', 'Market'];
+  const SIZE_PX = 24;
+  const SPACE_EM = 0.278;
+
+  test('a heading is as wide behind any fallback font, and its line is the one its letters make', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    const drawn = await page.evaluate(
+      async ({ words, sizePx }) => {
+        const texts = {
+          spaced: words.join(' '),
+          unbroken: words.join('\u00a0'),
+          ...Object.fromEntries(words.map((word, index) => [`word${index}`, word])),
+        };
+        const lettersAlone = new FontFace(
+          'Merge One Letters',
+          "url('/fonts/MergeOne-Regular.woff2')",
+        );
+        document.fonts.add(await lettersAlone.load());
+        await document.fonts.load(`400 ${sizePx}px 'Merge One'`, Object.values(texts).join(''));
+
+        const marker = (verticalAlign: string) => {
+          const mark = document.createElement('span');
+          Object.assign(mark.style, {
+            display: 'inline-block',
+            width: '1ex',
+            height: '0',
+            verticalAlign,
+          });
+          return mark;
+        };
+        const line = (text: string, families: string, lineHeight: string) => {
+          const heading = document.createElement('h1');
+          const letters = document.createElement('span');
+          letters.textContent = text;
+          const onTheBaseline = marker('baseline');
+          const atTheMiddle = marker('middle');
+          heading.append(letters, onTheBaseline, atTheMiddle);
+          Object.assign(heading.style, {
+            position: 'absolute',
+            margin: '0',
+            whiteSpace: 'nowrap',
+            font: `400 ${sizePx}px / ${lineHeight} ${families}`,
+          });
+          document.body.append(heading);
+          const box = heading.getBoundingClientRect();
+          const measured = {
+            width: letters.getBoundingClientRect().width,
+            height: box.height,
+            baseline: onTheBaseline.getBoundingClientRect().top - box.top,
+            middle: atTheMiddle.getBoundingClientRect().top - box.top,
+            ex: onTheBaseline.getBoundingClientRect().width,
+          };
+          heading.remove();
+          return measured;
+        };
+        const lines = (families: string, lineHeight = 'normal') =>
+          Object.fromEntries(
+            Object.entries(texts).map(([name, text]) => [name, line(text, families, lineHeight)]),
+          );
+        return {
+          serif: lines("'Merge One', serif"),
+          monospace: lines("'Merge One', monospace"),
+          spacedOut: lines("'Merge One', serif", '1.6'),
+          lettersAlone: lines("'Merge One Letters', serif"),
+          lettersAloneSpacedOut: lines("'Merge One Letters', serif", '1.6'),
+        };
+      },
+      { words: WORDS, sizePx: SIZE_PX },
+    );
+
+    expect(drawn.serif.spaced.width).toBeGreaterThan(0);
+    expect(drawn.monospace.spaced).toEqual(drawn.serif.spaced);
+    expect(drawn.monospace.unbroken).toEqual(drawn.serif.unbroken);
+    expect(drawn.serif.unbroken).toEqual(drawn.serif.spaced);
+
+    const wordsAlone = WORDS.reduce((sum, _, index) => sum + drawn.serif[`word${index}`].width, 0);
+    const eachSpacePx = (drawn.serif.spaced.width - wordsAlone) / (WORDS.length - 1);
+    const withinAWholePixelAdvance = 0.5;
+    expect(Math.abs(eachSpacePx - SPACE_EM * SIZE_PX)).toBeLessThanOrEqual(
+      withinAWholePixelAdvance,
+    );
+
+    const lineOf = ({ height, baseline, middle, ex }: (typeof drawn.serif)[string]) => ({
+      height,
+      baseline,
+      middle,
+      ex,
+    });
+    expect(drawn.lettersAlone.word0.height).toBeGreaterThan(0);
+    expect(lineOf(drawn.serif.word0)).toEqual(lineOf(drawn.lettersAlone.word0));
+    expect(lineOf(drawn.serif.spaced)).toEqual(lineOf(drawn.lettersAlone.word0));
+    expect(lineOf(drawn.spacedOut.word0)).toEqual(lineOf(drawn.lettersAloneSpacedOut.word0));
+    expect(lineOf(drawn.spacedOut.spaced)).toEqual(lineOf(drawn.lettersAloneSpacedOut.word0));
+  });
+});
