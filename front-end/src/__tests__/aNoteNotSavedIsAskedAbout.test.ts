@@ -259,13 +259,15 @@ async function approvedFirst() {
 }
 
 const ACTS = [
-  { act: '"Next"', run: () => click('app-monitor-next-button') },
-  { act: '"Approve"', run: () => click('app-monitor-approve-button') },
-  { act: '"Reject"', run: () => click('app-monitor-reject-button') },
-  { act: 'the N key', run: () => pressKey('n') },
-  { act: 'the A key', run: () => pressKey('a') },
-  { act: 'the R key', run: () => pressKey('r') },
+  { act: '"Next"', run: () => click('app-monitor-next-button'), verdicts: 0 },
+  { act: '"Approve"', run: () => click('app-monitor-approve-button'), verdicts: 1 },
+  { act: '"Reject"', run: () => click('app-monitor-reject-button'), verdicts: 1 },
+  { act: 'the N key', run: () => pressKey('n'), verdicts: 0 },
+  { act: 'the A key', run: () => pressKey('a'), verdicts: 1 },
+  { act: 'the R key', run: () => pressKey('r'), verdicts: 1 },
 ];
+
+const undoes = () => api.post.mock.calls.filter(([url]) => String(url).includes('undo'));
 
 describe('words not saved on a card of One by one', () => {
   it.each(ACTS)('are asked about before $act, which does nothing on "Stay"', async ({ run }) => {
@@ -292,19 +294,22 @@ describe('words not saved on a card of One by one', () => {
     expect(noteWrites()).toEqual([]);
   });
 
-  it.each(ACTS)('are saved by "Save it", and $act is carried out once', async ({ run }) => {
-    await oneByOne();
-    await type(TYPED);
-    await run();
+  it.each(ACTS)(
+    'are saved by "Save it", and $act is carried out once',
+    async ({ run, verdicts }) => {
+      await oneByOne();
+      await type(TYPED);
+      await run();
 
-    await saveIt();
+      await saveIt();
 
-    expect(asking()).toBe(false);
-    expect(noteWrites()).toHaveLength(1);
-    expect(card()).toBe(OMAR_EMAIL);
-    expect(verdictWrites().length).toBeLessThanOrEqual(1);
-    expect(stored[NADIA_EMAIL].note).toBe(TYPED);
-  });
+      expect(asking()).toBe(false);
+      expect(noteWrites()).toHaveLength(1);
+      expect(card()).toBe(OMAR_EMAIL);
+      expect(verdictWrites()).toHaveLength(verdicts);
+      expect(stored[NADIA_EMAIL].note).toBe(TYPED);
+    },
+  );
 
   it('are gone from the card when it is back after "Drop it"', async () => {
     await oneByOne();
@@ -358,7 +363,41 @@ describe('words not saved on a card of One by one', () => {
     expect(asking()).toBe(true);
     await stay();
     expect(card()).toBe(OMAR_EMAIL);
-    expect(api.post.mock.calls.filter(([url]) => String(url).includes('undo'))).toEqual([]);
+    expect(undoes()).toEqual([]);
+
+    await click('app-monitor-undo-button');
+    await saveIt();
+    expect(undoes()).toHaveLength(1);
+    expect(noteWrites()).toHaveLength(1);
+  });
+
+  it('ask nothing for the N key where "Next" is disabled, and keep the words', async () => {
+    queue = [NADIA];
+    await oneByOne();
+    await type(TYPED);
+    expect(pressable('app-monitor-next-button').disabled).toBe(true);
+
+    await pressKey('n');
+
+    expect(asking()).toBe(false);
+    expect(box().value).toBe(TYPED);
+  });
+
+  it('are shown in the question while the notes block is shut over them', async () => {
+    await oneByOne();
+    await type(TYPED);
+    const block = byId('app-monitor-notes');
+    (block.element as HTMLDetailsElement).open = false;
+    await block.trigger('toggle');
+
+    await click('app-monitor-next-button');
+    expect(byId('unsaved-work-words').text()).toBe(TYPED);
+    await stay();
+
+    (block.element as HTMLDetailsElement).open = true;
+    await block.trigger('toggle');
+    await click('app-monitor-next-button');
+    expect(byId('unsaved-work-words').exists()).toBe(false);
   });
 
   it('are asked about before the All view, which "Stay" keeps away', async () => {
@@ -376,10 +415,11 @@ describe('words not saved on a card of One by one', () => {
 
     const again = router.push('/review');
     await flushPromises();
-    await dropIt();
+    await saveIt();
     await again;
     await flushPromises();
     expect(byId('the-all-view').exists()).toBe(true);
+    expect(stored[NADIA_EMAIL]!.note).toBe(TYPED);
   });
 
   it('are asked about before the follow-ups are unticked over a follow-up, left ticked on "Stay"', async () => {
@@ -410,6 +450,27 @@ describe('words not saved on a card of One by one', () => {
     expect(byId('app-monitor-card').exists()).toBe(false);
   });
 
+  it('are saved by "Save it", and the follow-ups are then unticked', async () => {
+    queue = [
+      {
+        ...NADIA,
+        status: ApplicationStatus.NeedsFollowUp,
+        ...servedReview('follow_up'),
+      } as Application,
+    ];
+    await oneByOne();
+    await byId('app-monitor-include-follow-ups').setValue(true);
+    await flushPromises();
+    await type(TYPED);
+    await byId('app-monitor-include-follow-ups').setValue(false);
+    await flushPromises();
+
+    await saveIt();
+
+    expect(noteWrites()).toHaveLength(1);
+    expect(followUpsTick().checked).toBe(false);
+  });
+
   it('are asked about before the refused card’s own row changes its verdict', async () => {
     await oneByOne();
     await type(TYPED);
@@ -423,7 +484,8 @@ describe('words not saved on a card of One by one', () => {
     expect(verdictWrites()).toEqual([]);
 
     await click('app-monitor-decided-reject-button');
-    await dropIt();
+    await saveIt();
+    expect(noteWrites()).toHaveLength(1);
     expect(verdictWrites()).toHaveLength(1);
   });
 
@@ -442,8 +504,14 @@ describe('words not saved on a card of One by one', () => {
 
     await click('app-monitor-next-button');
     expect(asking()).toBe(true);
-    await dropIt();
+    await stay();
+    expect(card()).toBe(NADIA_EMAIL);
+    expect(box().value).toBe(TYPED);
+
+    await click('app-monitor-next-button');
+    await saveIt();
     expect(card()).toBe(OMAR_EMAIL);
+    expect(noteWrites()).toHaveLength(1);
     expect(byId('app-monitor-changed').exists()).toBe(false);
   });
 
@@ -637,6 +705,27 @@ describe('words not saved on a card of One by one', () => {
     await moved;
     expect(stored[NADIA_EMAIL].note).toBe(TYPED);
     expect(router.currentRoute.value.path).toBe('/elsewhere');
+  });
+
+  it('offer no "Save it" for a vendor gone from the list once a newer note stands', async () => {
+    await oneByOne();
+    await type(TYPED);
+    stored[NADIA_EMAIL] = { note: THEIRS, noteEditedBy: 'sam@market.test' };
+    api.put.mockRejectedValueOnce(NOTE_CHANGED);
+    await click('app-monitor-notes-note-save');
+    queue = [OMAR];
+    await monitor.value!.refresh();
+    await flushPromises();
+
+    const moved = router.push('/elsewhere');
+    await flushPromises();
+    if (card() === NADIA_EMAIL) throw new Error('the card stayed up');
+
+    expect(sentence()).toBe(GONE);
+    expect(byId('unsaved-work-words').text()).toBe(TYPED);
+    expect(byId('unsaved-work-submit-button').exists()).toBe(false);
+    await stay();
+    await moved;
   });
 
   it('show the words and the newer note’s warning for a card a hand-out replaced', async () => {
@@ -855,6 +944,8 @@ const rowBox = (email: string) =>
 const typeInRow = (email: string, words: string) =>
   byId(`attendance-notes-${email}-note-input`).setValue(words);
 
+const LATER = '2099-01-01';
+
 async function atTheDoor() {
   market.value = { ...marketRefusing(), phase: MarketPhase.MarketDays };
   stored[OMAR_EMAIL] = { note: KEPT, noteEditedBy: ME };
@@ -863,7 +954,7 @@ async function atTheDoor() {
     url === '/markets/m1/attendance'
       ? Promise.resolve({
           data: {
-            dates: [calendarToday()],
+            dates: [calendarToday(), LATER],
             roster: [
               rosterRow(NADIA_EMAIL, 'Ember Ceramics', 'A1'),
               rosterRow(OMAR_EMAIL, 'Kiln Works', 'A2'),
@@ -900,11 +991,16 @@ describe('words not saved on Attendance', () => {
     expect(noteWrites()).toEqual([]);
   });
 
-  it('are kept without a question over a search and the map, and shown once out of sight', async () => {
+  it('are kept without a question over a search, a filter, the date and the map, and shown once out of sight', async () => {
     await atTheDoor();
     await typeInRow(NADIA_EMAIL, TYPED);
 
     await byId('attendance-search').setValue('Kiln');
+    for (const chip of page().findAll('[data-testid^="attendance-show-"]')) {
+      await chip.trigger('click');
+    }
+    await byId('attendance-date-select').setValue(LATER);
+    await flushPromises();
     await go('/door/m1?view=map');
 
     expect(asking()).toBe(false);
@@ -920,9 +1016,17 @@ describe('words not saved on Attendance', () => {
     expect(asking()).toBe(false);
     await typeInDrawer(OTHER_WORDS);
 
-    await go('/elsewhere');
+    const { moved } = await go('/elsewhere');
     await dropIt();
     expect(asking()).toBe(true);
+    await stay();
+    await moved;
+
+    expect(drawerBox().value).toBe(OTHER_WORDS);
+    expect(rowBox(NADIA_EMAIL).value).toBe(TYPED);
+
+    await go('/elsewhere');
+    await dropIt();
     await dropIt();
 
     expect(path()).toBe('/elsewhere');

@@ -47,7 +47,7 @@ export interface NoteWriting {
   keep(): void;
   take(): void;
   drop(): void;
-  holdBox(): () => void;
+  holdBox(shows: () => boolean): () => void;
 }
 
 export interface VendorNotesOptions {
@@ -59,7 +59,7 @@ export interface VendorNotesOptions {
 export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOptions = {}) {
   const drafts = reactive(new Map<string, NoteDraft>());
   const saves = reactive(new Map<string, Promise<boolean>>());
-  const boxes = reactive(new Map<string, number>());
+  const boxes = reactive(new Map<string, Set<() => boolean>>());
   const addresses = new Map<string, string>();
   let visit = 0;
 
@@ -152,9 +152,14 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
     return isUnsaved(drafts.get(key) ?? null);
   }
 
-  function holdBox(key: string): () => void {
-    boxes.set(key, (boxes.get(key) ?? 0) + 1);
-    return () => boxes.set(key, (boxes.get(key) ?? 1) - 1);
+  function holdBox(key: string, shows: () => boolean): () => void {
+    const held = boxes.get(key) ?? new Set();
+    boxes.set(key, held.add(shows));
+    return () => boxes.get(key)?.delete(shows);
+  }
+
+  function onScreen(key: string): boolean {
+    return [...(boxes.get(key) ?? [])].some((shows) => shows());
   }
 
   async function saveFromQuestion(key: string, email: string): Promise<void> {
@@ -179,7 +184,7 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
       },
       dropLabel: 'Drop it',
       get words() {
-        return name() === null || !boxes.get(key) ? drafts.get(key)?.words : undefined;
+        return name() === null || !onScreen(key) ? drafts.get(key)?.words : undefined;
       },
       get save() {
         return newer() ? undefined : () => saveFromQuestion(key, email);
@@ -187,21 +192,29 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
     };
   }
 
-  async function mayLeave(email?: string): Promise<boolean> {
-    const dropped: string[] = [];
+  async function agreeToLeave(email?: string): Promise<false | (() => void)> {
+    const givenUp: string[] = [];
     for (const key of email ? [keyFor(email)] : [...drafts.keys()]) {
       await saves.get(key);
       if (!unsavedFor(key)) continue;
-      if (!(await screen.askFromThisScreen(questionFor(key)))) return false;
-      if (unsavedFor(key)) dropped.push(key);
+      if (!(await leaveGuard.askFromThisScreen(questionFor(key)))) return false;
+      if (unsavedFor(key)) givenUp.push(key);
     }
-    for (const key of dropped) act(key, { kind: 'drop' });
+    return () => {
+      for (const key of givenUp) act(key, { kind: 'drop' });
+    };
+  }
+
+  async function mayLeave(email?: string): Promise<boolean> {
+    const drop = await agreeToLeave(email);
+    if (!drop) return false;
+    drop();
     return true;
   }
 
-  const screen = useUnsavedWork({
+  const leaveGuard = useUnsavedWork({
     unsaved: () => [...drafts.keys()].some(unsavedFor),
-    ask: () => mayLeave(),
+    ask: () => agreeToLeave(),
     leaves: options.leaves,
   });
 
@@ -231,7 +244,7 @@ export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOption
       keep: () => act(key, { kind: 'keep' }),
       take: () => act(key, { kind: 'take' }),
       drop: () => act(key, { kind: 'drop' }),
-      holdBox: () => holdBox(key),
+      holdBox: (shows) => holdBox(key, shows),
     };
   }
 

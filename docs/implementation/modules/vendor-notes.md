@@ -92,13 +92,14 @@ A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its 
 
 ## Leaving words not saved
 
-`useVendorNotes` registers the page's one [leave guard](../conventions/unsaved-work-asks-before-it-is-dropped.md) for its words and returns `mayLeave(email?)`.
+`useVendorNotes` registers a [leave guard](../conventions/unsaved-work-asks-before-it-is-dropped.md) for the words it holds and returns `mayLeave(email?)`.
+At the door the rows and the drawer over them hold their own words, so each has its guard.
 It first waits for a save that is out, then asks about each vendor whose words are not saved, or the one named, one after another, and answers false at the first "Stay".
-The words "Drop it" gave up are dropped only once every question has been answered, so a "Stay" loses none.
+The words "Drop it" gave up are dropped only as the act or the move goes ahead, so a "Stay" at any question, a sibling guard's included, loses none.
 
 The question is "Your note on <name> is not saved", "Going on without saving drops the words you typed.", with "Stay", "Drop it" and "Save it".
 `options.nameFor` gives the name the page calls the vendor, "" for one with none, which reads as their address, and null for a vendor the page no longer has, whose question says so and shows the words.
-The words are shown too wherever the vendor's box is not drawn: a block holds its box (`writing(email).holdBox`) while the textarea is mounted.
+The words are shown too wherever the vendor's box is not on the screen: a block holds its box (`writing(email).holdBox`) while the textarea is mounted, and says whether it is open.
 While a newer note stands there is no "Save it", and the sentence says who changed the note and "Stay to choose which words to keep.".
 
 What counts as leaving is each screen's:

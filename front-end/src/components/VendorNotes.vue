@@ -65,7 +65,7 @@ const chosenOn = ref<string | null>(null);
 watch(
   [box, () => props.email],
   ([shown], _, onCleanup) => {
-    if (shown) onCleanup(props.writing.holdBox());
+    if (shown) onCleanup(props.writing.holdBox(() => !!block.value?.open));
   },
   { flush: 'post' },
 );

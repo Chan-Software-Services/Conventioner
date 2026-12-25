@@ -1,5 +1,10 @@
 import { onMounted, onUnmounted, shallowReadonly, shallowRef } from 'vue';
-import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router';
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRouter,
+  type RouteLocationNormalized,
+} from 'vue-router';
 
 export type Move = (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean;
 
@@ -8,7 +13,7 @@ export type UnsavedWorkOptions =
       unsaved: () => boolean;
       inApp?: true;
       leaves?: Move;
-    } & ({ sentence: string } | { ask: () => Promise<boolean> }))
+    } & ({ sentence: string } | { ask: () => Promise<boolean | (() => void)> }))
   | { unsaved: () => boolean; inApp: false };
 
 export interface LeaveQuestion {
@@ -78,10 +83,21 @@ export function useUnsavedWork(options: UnsavedWorkOptions) {
   const screen = { askFromThisScreen };
   if (options.inApp === false) return screen;
 
+  const router = useRouter();
+  function onArrival(arrived: () => void): void {
+    const stop = router.afterEach((_to, _from, failure) => {
+      stop();
+      if (!failure) arrived();
+    });
+  }
+
   const guard = async (to: RouteLocationNormalized, from: RouteLocationNormalized) => {
     const leaving = to.path !== from.path || !!options.leaves?.(to, from);
     if (to.name === 'login' || !leaving || !unsaved()) return true;
-    return 'ask' in options ? options.ask() : askFromThisScreen(options.sentence);
+    if (!('ask' in options)) return askFromThisScreen(options.sentence);
+    const agreed = await options.ask();
+    if (typeof agreed === 'function') onArrival(agreed);
+    return !!agreed;
   };
   onBeforeRouteLeave(guard);
   onBeforeRouteUpdate(guard);

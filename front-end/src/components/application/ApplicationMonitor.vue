@@ -200,6 +200,7 @@ const leaving = ref(false);
 const awaitingSave = computed(
   () => leaving.value && !!current.value && noteWriting(current.value.applicantEmail).saving,
 );
+const cardBusy = computed(() => saving.value || awaitingSave.value);
 
 function overWords(act: () => void): void {
   if (leaving.value) return;
@@ -429,12 +430,12 @@ async function refresh() {
   errorMessage.value = '';
   const at = up ? undecided.value.findIndex((app) => app.id === up) : -1;
   if (at >= 0) cursor.value = at;
-  else if (keptUpOverWords(up)) return;
+  else if (keepUpOverWords(up)) return;
   else if (decides.value) await takeNext(null);
   else cursor.value = Math.min(cursor.value, Math.max(undecided.value.length - 1, 0));
 }
 
-function keptUpOverWords(up: string | null): boolean {
+function keepUpOverWords(up: string | null): boolean {
   const app = applications.value.find((a) => a.id === up);
   if (!app || !noteWriting(app.applicantEmail).unsaved) return false;
   refusedOn.value = app.id;
@@ -686,7 +687,9 @@ function onKey(event: KeyboardEvent) {
   if (!current.value) return;
   if (key === 'n') {
     event.preventDefault();
-    overWords(next);
+    const nowhere = !refusedOn.value && !anotherToWalk.value;
+    const app = current.value;
+    if (!nowhere || !app || !noteWriting(app.applicantEmail).unsaved) overWords(next);
     return;
   }
   if (!decidesCurrent.value || (key !== 'a' && key !== 'r' && key !== 's')) return;
@@ -814,7 +817,7 @@ function submittedOn(app: Application): string {
         class="monitor-undo"
         :line="undoOffered.line"
         :refusal="undoRefusal"
-        :busy="undoing || saving || awaitingSave"
+        :busy="undoing || cardBusy"
         shortcut="Z"
         testid="app-monitor-undo"
         @undo="takeBack"
@@ -951,7 +954,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent"
             class="btn btn--destructive"
-            :disabled="saving || awaitingSave"
+            :disabled="cardBusy"
             @click="decideCurrent(ApplicationStatus.ReviewerRejected)"
             data-testid="app-monitor-reject-button"
           >
@@ -960,7 +963,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent && current.status !== ApplicationStatus.NeedsFollowUp"
             class="btn btn--secondary"
-            :disabled="saving || awaitingSave"
+            :disabled="cardBusy"
             @click="followUpOpen = true"
             data-testid="app-monitor-follow-up-button"
           >
@@ -968,7 +971,7 @@ function submittedOn(app: Application): string {
           </button>
           <button
             class="btn btn--secondary"
-            :disabled="saving || awaitingSave || (!refusedOn && !anotherToWalk)"
+            :disabled="cardBusy || (!refusedOn && !anotherToWalk)"
             @click="overWords(next)"
             data-testid="app-monitor-next-button"
           >
@@ -977,7 +980,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent"
             class="btn btn--primary"
-            :disabled="saving || awaitingSave"
+            :disabled="cardBusy"
             @click="decideCurrent(ApplicationStatus.ReviewerApproved)"
             data-testid="app-monitor-approve-button"
           >
