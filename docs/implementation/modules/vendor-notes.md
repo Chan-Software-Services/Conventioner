@@ -6,7 +6,10 @@ describes:
   - back-end/app.py#mark_vendor_request_handled
   - back-end/app.py#save_vendor_note
   - back-end/vendor_notes.py
+  - front-end/src/components/NewerNote.vue
   - front-end/src/components/VendorNotes.vue
+  - front-end/src/utils/api.ts#isNoteChanged
+  - front-end/src/utils/noteDraft.ts
   - front-end/src/utils/retryFocus.ts
   - front-end/src/utils/vendorNotes.ts
 sources:
@@ -59,6 +62,41 @@ It is drawn for a vendor with anything noted, and for one with nothing noted to 
 The review card turns its request off (`showRequest`), since the card shows the request among the answers already.
 Its labels take `--mm-text-muted-on-beige`, the muted ink that holds AA on the review card's beige as well as on white.
 
+## The words being written
+
+`useVendorNotes` holds what is being written by vendor, not in the block on screen, for as long as the page that uses it stands, and hands a block its vendor's `writing(email)`: the words, the newer note if one stands, the refusal, whether a save is out, and `type`, `save`, `keep`, `take` and `drop`.
+So words typed on a card are there when One by one comes back to it, words typed under a row at the door are there after a search hides the row and is cleared, and the drawer's are there when it is opened again.
+A page moved to another market drops them all, and a save answering after the move changes nothing.
+The drawer over Attendance reads the notes apart from the rows under it, so each holds its own words: a save in one reaches the other's unsaved words as a newer note.
+The follow-up dialog keeps a box of its own, and its save names the note as the page last read it.
+
+What happens to a vendor's words is one pure function, `noteStep` in [`front-end/src/utils/noteDraft.ts`](../../../front-end/src/utils/noteDraft.ts).
+Each vendor holds the words and the note they were edited from, or nothing while the box only shows the stored note:
+
+- a read with nothing typed: the box follows the note read;
+- a read that brings the words in the box, or the note edited from: there is no newer note, and the words stay as typed, a space or new line at their end included;
+- a read that differs from the words only by the space around them: that note is the one edited from, since the server trims what it stores;
+- any other note read over unsaved words stands as the newer note, the words kept;
+- a save that landed: the words sent, trimmed, are the note edited from, so the next save is not refused though the re-read fails;
+- "Keep my words" takes the newer note as the one edited from, and "Use theirs" drops the words for it.
+
+`save()` answers true at once with nothing unsaved, false while a newer note stands, and the save already out when there is one.
+It answers as soon as the server does, never waiting for a re-read.
+After a save that landed, and after a `note_changed` refusal (`isNoteChanged` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts)), the notes are read again and `options.changed` is called, by which the drawer tells the screen under it.
+A save unanswered after 15 seconds fails, the words kept.
+
+A block opens itself when its vendor has unsaved words, or a newer note it did not have before, and never closes itself.
+A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its block after a choice, though the note is now empty, so nothing is removed from under the person's hands.
+
+## A newer note
+
+[`front-end/src/components/NewerNote.vue`](../../../front-end/src/components/NewerNote.vue) is drawn above the box while a newer note stands: who changed it ("You changed this note somewhere else while you were writing." for the person's own address), the note or "The note is now empty.", when it was edited, "Keep my words" and "Use theirs", and "Saving waits until you choose.", which describes the held "Save note".
+Its look is the review card's `.changed-since` band.
+A visually hidden status line stands beside the box before any newer note and only changes its words, so a screen reader hears the first one.
+A note that takes the place of one already shown reads "changed this note again", and both choices are held for a second after the swap, so a press aimed at the one before never covers a note not read.
+Both are held too while a save is out, so a choice is never made on an answer still coming.
+Either choice puts focus in the box, and the line naming the last editor is hidden while the newer note stands, since it would name that note.
+
 ## Sharp edges
 
 **The vendor never sees any of it, so it is a collection of its own.**
@@ -81,12 +119,13 @@ A box opened before then would open empty and be saved over a note nobody was sh
 "Try again" leaves with the read, so focus waits on the notes' own part of the page, which takes no typing, and goes to the box once it stands, or to the new "Try again" when the read fails again ([`front-end/src/utils/retryFocus.ts`](../../../front-end/src/utils/retryFocus.ts), the one rule both use).
 A reviewer who has pressed a key, put focus elsewhere or moved to another vendor since is left where they are, so a word being typed or a card key never lands in the box.
 A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
-A failed re-read says nothing: the box stays, on the note last read.
-Words typed and not saved are the vendor's they were typed for: when the block is shown another vendor, as One by one does from card to card, the box opens on that vendor's note.
-So is the line of a save that failed, "The note did not save.": it is kept with the vendor and the market the save was for, so the block shown another vendor does not draw it, whether the save failed before the move or after it, and draws it again when it is back on that vendor, unless the block has started another save since, for any vendor.
-`front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
+A failed re-read says nothing: the box keeps the words in it, and a refusal keeps its sentence.
+Words typed and not saved are the vendor's they were typed for: a block shown another vendor, as One by one does from card to card, opens on that vendor's note or words.
+So is the line of a save that failed, the server's sentence or "The note did not save.": it is drawn only on the vendor the save was for, until that vendor's words are saved or a read ends the difference.
+A handled mark that did not save has a line of its own, kept with the vendor and the market it was for, until the block starts another mark.
+`front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins what an unread note offers, `aNoteBeingWritten.test.ts` each row of `noteStep`, and `aNewerNoteIsNeverReplacedUnseen.test.ts` the block.
 
-`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py` races the writes on a server ([the real MongoDB suite](../testing/real-mongo-suite.md)); `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.
+`back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py` races the writes on a server ([the real MongoDB suite](../testing/real-mongo-suite.md)); `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled, and `front-end/e2e/a-note-names-what-it-was-edited-from.spec.ts` a colleague's note saved while the drawer was open.
 
 **A note that changes, and a handled mark that changes, record into [the market's history](../data/history.md)** (`note`, `request_handled`) with the value each replaced, which `write_note` and `mark_request_handled` return; an import's sheet lines record nothing of their own, as part of the import's one entry.
 

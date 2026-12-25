@@ -67,6 +67,8 @@ The business name, where the screen gives one, and the address under the name st
 3. The vendor's notes, pinned above the tabs and shown on every one: their request ("Request", or "Request handled" once ticked), "Your note", and "From your sheet" for a note an import brought in; a vendor with no notes shows none to someone who may not write them, on a read-only market or under the row "Write vendor notes", so no empty band stands there.
    Until the notes have been read, "Your note" offers no box to someone who may write notes: "Loading…" while they are on their way, and when they could not be read, what went wrong with "Try again"; anyone else sees no notes until then.
    The notes are read again each time the drawer opens from closed.
+   Words typed and not saved stay with the screen under the drawer, so they are there when it opens on that vendor again.
+   A note someone else saved meanwhile is shown above them, and "Save note" waits for "Keep my words" or "Use theirs" ([vendor notes](../rules/vendor-notes.md)).
    The drawer hands the notes it holds to the screen that opened it (`entryFor`, `loadNotes`, `notesUnread`): the review's All view opens its follow-up on the note the drawer holds and has the drawer read the notes again once the follow-up's write is answered ([I1](review.md#i1-work-through-the-queue)).
    A note is refused past 10,000 characters after it is trimmed, with its sentence ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 4. Four tabs, moved between with the arrow keys; History is held only for whoever the row "Read the market's history" allows, a row of its own that may be raised above a role that still opens the drawer, and an address asking for it opens on Application for anyone else:
