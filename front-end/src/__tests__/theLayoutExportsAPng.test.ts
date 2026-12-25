@@ -81,13 +81,6 @@ const FONT_DATA: EmbeddedFont[] = FONTS.map(({ url, ...face }) => ({
   ...face,
   dataUrl: `data:font/woff2;base64,${btoa(url)}`,
 }));
-const DESCRIPTORS = {
-  unicodeRange: 'unicode-range',
-  sizeAdjust: 'size-adjust',
-  ascentOverride: 'ascent-override',
-  descentOverride: 'descent-override',
-  lineGapOverride: 'line-gap-override',
-} as const;
 
 let wrapper: VueWrapper | null = null;
 afterEach(() => {
@@ -247,11 +240,8 @@ describe("the page's SVG", () => {
       expect(rules[at]).toContain(
         `@font-face { font-family: '${font.family}'; src: url(${font.dataUrl}) format('woff2'); font-weight: ${font.weight};`,
       );
-      for (const [key, descriptor] of Object.entries(DESCRIPTORS)) {
-        const value = font[key as keyof typeof DESCRIPTORS];
-        if (value === undefined) expect(rules[at]).not.toContain(`${descriptor}:`);
-        else expect(rules[at]).toContain(` ${descriptor}: ${value};`);
-      }
+      if (font.unicodeRange === undefined) expect(rules[at]).not.toContain('unicode-range:');
+      else expect(rules[at]).toContain(` unicode-range: ${font.unicodeRange};`);
     });
     const texts = [...root.querySelectorAll('text')];
     expect(texts.length).toBeGreaterThan(5);
@@ -300,6 +290,7 @@ describe('the fonts', () => {
     const faces = await fontFaces();
     expect(fetched.mock.calls.map(([url]) => url)).toEqual([
       '/fonts/Outfit-VariableFont_wght.woff2',
+      '/fonts/HeadingSpace.woff2',
       '/fonts/MergeOne-Regular.woff2',
     ]);
     expect(faces.map((face) => face.family)).toEqual(['Outfit', 'Merge One', 'Merge One']);
@@ -308,7 +299,7 @@ describe('the fonts', () => {
     );
   });
 
-  it("carry each face's own range and metrics, and the file two faces share once", async () => {
+  it("carry each face's own range, and a heading's space from the file of its own", async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(
       async (url) => new Response(new Blob([String(url)])),
     );
@@ -320,7 +311,7 @@ describe('the fonts', () => {
     );
     const space = faces.find((face) => face.unicodeRange !== undefined);
     expect(space?.family).toBe('Merge One');
-    expect(space?.dataUrl).toBe(faces[0].dataUrl);
+    expect(space?.dataUrl).toBe(`data:font/woff2;base64,${btoa('/fonts/HeadingSpace.woff2')}`);
   });
 
   it('refuse a font the server does not have, rather than a PNG in a fallback', async () => {

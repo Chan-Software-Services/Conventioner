@@ -56,24 +56,16 @@ interface FaceDescriptors {
   family: string;
   weight: string;
   unicodeRange?: string;
-  sizeAdjust?: string;
-  ascentOverride?: string;
-  descentOverride?: string;
-  lineGapOverride?: string;
 }
 
-/** The app's faces as the PNG embeds them, each with the family, file, weight, range and metrics of its `@font-face` rule of `main.css`. */
+/** The app's faces as the PNG embeds them, each with the family, file, weight and range of its `@font-face` rule of `main.css`. */
 export const FONTS: readonly (FaceDescriptors & { url: string })[] = [
   { family: 'Outfit', url: '/fonts/Outfit-VariableFont_wght.woff2', weight: '100 900' },
   {
     family: 'Merge One',
-    url: '/fonts/Outfit-VariableFont_wght.woff2',
+    url: '/fonts/HeadingSpace.woff2',
     weight: '400',
     unicodeRange: 'U+0020, U+00A0',
-    sizeAdjust: '133.6%',
-    ascentOverride: '68.1%',
-    descentOverride: '20%',
-    lineGapOverride: '0%',
   },
   { family: 'Merge One', url: '/fonts/MergeOne-Regular.woff2', weight: '400' },
 ];
@@ -392,19 +384,15 @@ function dataUrlOf(blob: Blob): Promise<string> {
   });
 }
 
-async function fontDataUrl(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const blob = await response.blob();
-  return dataUrlOf(new Blob([blob], { type: 'font/woff2' }));
-}
-
-/** The app's faces, each file fetched from `/fonts/` once as a data URL. */
+/** The app's faces, each file fetched from `/fonts/` as a data URL. */
 export async function fontFaces(): Promise<EmbeddedFont[]> {
-  const fetched = new Map<string, Promise<string>>();
-  for (const { url } of FONTS) if (!fetched.has(url)) fetched.set(url, fontDataUrl(url));
   return Promise.all(
-    FONTS.map(async ({ url, ...face }) => ({ ...face, dataUrl: await fetched.get(url)! })),
+    FONTS.map(async ({ url, ...face }) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+      const blob = await response.blob();
+      return { ...face, dataUrl: await dataUrlOf(new Blob([blob], { type: 'font/woff2' })) };
+    }),
   );
 }
 
@@ -415,10 +403,6 @@ function fontFaceRule(font: EmbeddedFont): string {
     `font-weight: ${font.weight}`,
     'font-style: normal',
     font.unicodeRange && `unicode-range: ${font.unicodeRange}`,
-    font.sizeAdjust && `size-adjust: ${font.sizeAdjust}`,
-    font.ascentOverride && `ascent-override: ${font.ascentOverride}`,
-    font.descentOverride && `descent-override: ${font.descentOverride}`,
-    font.lineGapOverride && `line-gap-override: ${font.lineGapOverride}`,
   ];
   return `@font-face { ${descriptors.filter(Boolean).join('; ')}; }`;
 }

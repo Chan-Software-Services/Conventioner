@@ -117,7 +117,7 @@ function isUnicode(platform: number, encoding: number): boolean {
   return platform === 0 || (platform === 3 && (encoding === 1 || encoding === 10));
 }
 
-function segmentedCodePoints(cmap: Buffer, subtable: number, mapped: Set<number>): void {
+function segmentedGlyphs(cmap: Buffer, subtable: number, glyphs: Map<number, number>): void {
   const segments = cmap.readUInt16BE(subtable + 6) / 2;
   const ends = subtable + 14;
   const starts = ends + segments * 2 + 2;
@@ -136,26 +136,14 @@ function segmentedCodePoints(cmap: Buffer, subtable: number, mapped: Set<number>
         );
         glyph = held === 0 ? 0 : (held + delta) & 0xffff;
       }
-      if (glyph !== 0) mapped.add(code);
+      if (glyph !== 0) glyphs.set(code, glyph);
     }
   }
 }
 
-function groupedCodePoints(cmap: Buffer, subtable: number, mapped: Set<number>): void {
-  const groups = cmap.readUInt32BE(subtable + 12);
-  for (let group = 0; group < groups; group += 1) {
-    const start = cmap.readUInt32BE(subtable + 16 + group * 12);
-    const end = cmap.readUInt32BE(subtable + 20 + group * 12);
-    const firstGlyph = cmap.readUInt32BE(subtable + 24 + group * 12);
-    for (let code = start; code <= end; code += 1) {
-      if (firstGlyph + code - start !== 0) mapped.add(code);
-    }
-  }
-}
-
-export function mappedCodePoints(tables: FontTables): Set<number> {
+export function glyphsByCodePoint(tables: FontTables): Map<number, number> {
   const cmap = tables.cmap;
-  const mapped = new Set<number>();
+  const glyphs = new Map<number, number>();
   const subtables = cmap.readUInt16BE(2);
   for (let record = 0; record < subtables; record += 1) {
     const platform = cmap.readUInt16BE(4 + record * 8);
@@ -163,25 +151,87 @@ export function mappedCodePoints(tables: FontTables): Set<number> {
     if (!isUnicode(platform, encoding)) continue;
     const subtable = cmap.readUInt32BE(8 + record * 8);
     const format = cmap.readUInt16BE(subtable);
-    if (format === 4) segmentedCodePoints(cmap, subtable, mapped);
-    else if (format === 12) groupedCodePoints(cmap, subtable, mapped);
-    else throw new Error(`a Unicode cmap subtable of format ${format} is not read here`);
+    if (format !== 4) {
+      throw new Error(`a Unicode cmap subtable of format ${format} is not read here`);
+    }
+    segmentedGlyphs(cmap, subtable, glyphs);
   }
-  return mapped;
+  return glyphs;
 }
 
-export interface LineMetrics {
-  ascentEm: number;
-  descentEm: number;
-  lineGapEm: number;
+export function mappedCodePoints(tables: FontTables): Set<number> {
+  return new Set(glyphsByCodePoint(tables).keys());
 }
 
-export function lineMetrics(tables: FontTables): LineMetrics {
-  const unitsPerEm = tables.head.readUInt16BE(18);
+export function glyphCount(tables: FontTables): number {
+  return tables.maxp.readUInt16BE(4);
+}
+
+export function advanceUnits(tables: FontTables, glyph: number): number {
+  const measured = tables.hhea.readUInt16BE(34);
+  return tables.hmtx.readUInt16BE(Math.min(glyph, measured - 1) * 4);
+}
+
+export function outlineBytes(tables: FontTables, glyph: number): number {
+  const long = tables.head.readInt16BE(50) === 1;
+  const offset = (index: number): number =>
+    long ? tables.loca.readUInt32BE(index * 4) : tables.loca.readUInt16BE(index * 2) * 2;
+  return offset(glyph + 1) - offset(glyph);
+}
+
+export function namesOf(tables: FontTables): string[] {
+  const name = tables.name;
+  const strings = name.readUInt16BE(4);
+  return Array.from({ length: name.readUInt16BE(2) }, (_, record) => {
+    const at = 6 + record * 12;
+    const bytes = name.subarray(
+      strings + name.readUInt16BE(at + 10),
+      strings + name.readUInt16BE(at + 10) + name.readUInt16BE(at + 8),
+    );
+    return new TextDecoder('utf-16be').decode(bytes);
+  });
+}
+
+export interface FaceMetrics {
+  unitsPerEm: number;
+  headFlags: number;
+  ascender: number;
+  descender: number;
+  lineGap: number;
+  typoAscender: number;
+  typoDescender: number;
+  typoLineGap: number;
+  winAscent: number;
+  winDescent: number;
+  selection: number;
+  xHeight: number;
+  capHeight: number;
+  strikeoutSize: number;
+  strikeoutPosition: number;
+  underlinePosition: number;
+  underlineThickness: number;
+}
+
+export function faceMetrics(tables: FontTables): FaceMetrics {
+  const os2 = tables['OS/2'];
   return {
-    ascentEm: tables.hhea.readInt16BE(4) / unitsPerEm,
-    descentEm: -tables.hhea.readInt16BE(6) / unitsPerEm,
-    lineGapEm: tables.hhea.readInt16BE(8) / unitsPerEm,
+    unitsPerEm: tables.head.readUInt16BE(18),
+    headFlags: tables.head.readUInt16BE(16),
+    ascender: tables.hhea.readInt16BE(4),
+    descender: tables.hhea.readInt16BE(6),
+    lineGap: tables.hhea.readInt16BE(8),
+    typoAscender: os2.readInt16BE(68),
+    typoDescender: os2.readInt16BE(70),
+    typoLineGap: os2.readInt16BE(72),
+    winAscent: os2.readUInt16BE(74),
+    winDescent: os2.readUInt16BE(76),
+    selection: os2.readUInt16BE(62),
+    xHeight: os2.readInt16BE(86),
+    capHeight: os2.readInt16BE(88),
+    strikeoutSize: os2.readInt16BE(26),
+    strikeoutPosition: os2.readInt16BE(28),
+    underlinePosition: tables.post.readInt16BE(8),
+    underlineThickness: tables.post.readInt16BE(10),
   };
 }
 
@@ -190,10 +240,6 @@ export interface FontFaceRule {
   url: string;
   weight: string;
   unicodeRange?: string;
-  sizeAdjust?: string;
-  ascentOverride?: string;
-  descentOverride?: string;
-  lineGapOverride?: string;
 }
 
 function descriptor(block: string, name: string): string | undefined {
@@ -207,16 +253,8 @@ export function fontFaceRules(css: string): FontFaceRule[] {
     const url = descriptor(block, 'src')?.match(/url\(['"]?([^'")]+)['"]?\)/)?.[1];
     if (!family || !url) throw new Error(`a @font-face rule names no family or file: ${block}`);
     const rule: FontFaceRule = { family, url, weight: descriptor(block, 'font-weight') ?? '400' };
-    const optional = {
-      unicodeRange: descriptor(block, 'unicode-range'),
-      sizeAdjust: descriptor(block, 'size-adjust'),
-      ascentOverride: descriptor(block, 'ascent-override'),
-      descentOverride: descriptor(block, 'descent-override'),
-      lineGapOverride: descriptor(block, 'line-gap-override'),
-    };
-    for (const [key, value] of Object.entries(optional)) {
-      if (value !== undefined) rule[key as keyof typeof optional] = value;
-    }
+    const unicodeRange = descriptor(block, 'unicode-range');
+    if (unicodeRange !== undefined) rule.unicodeRange = unicodeRange;
     return rule;
   });
 }
@@ -225,14 +263,8 @@ export function rangeAdmits(unicodeRange: string | undefined, codePoint: number)
   if (unicodeRange === undefined) return true;
   return unicodeRange.split(',').some((part) => {
     const [from, to = from] = part.trim().replace(/^U\+/i, '').split('-');
-    const low = parseInt(from.replace(/\?/g, '0'), 16);
-    const high = parseInt(to.replace(/\?/g, 'F'), 16);
+    const low = parseInt(from, 16);
+    const high = parseInt(to, 16);
     return codePoint >= low && codePoint <= high;
   });
-}
-
-export function percent(value: string | undefined): number {
-  const read = value?.match(/^(\d+(?:\.\d+)?)%$/)?.[1];
-  if (read === undefined) throw new Error(`"${value}" is not a percentage`);
-  return Number(read) / 100;
 }
