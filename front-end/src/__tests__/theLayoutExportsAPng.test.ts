@@ -2,8 +2,8 @@
  * Export PNG (T257 ticket 13), `exportLayoutPng.ts` in what a test's DOM can read: the file's name,
  * the map's size on the page, the legend's entries, the drawn map made standalone (each token a
  * colour, each stroke held at its screen size written in the map's millimetres), and the page's SVG
- * with the app's two families embedded and every word set in one of them. The PNG itself, drawn on
- * a canvas, is the E2E's (`the-layout-exports-a-png.spec.ts`).
+ * with the app's families embedded, face by face, and every word set in one of them. The PNG itself,
+ * drawn on a canvas, is the E2E's (`the-layout-exports-a-png.spec.ts`).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
@@ -77,10 +77,9 @@ function layout(changes: Partial<FloorplanObject> = {}): FloorplanObject {
   };
 }
 
-const FONT_DATA: EmbeddedFont[] = FONTS.map((font) => ({
-  family: font.family,
-  weight: font.weight,
-  dataUrl: `data:font/woff2;base64,${btoa(font.family)}`,
+const FONT_DATA: EmbeddedFont[] = FONTS.map(({ url, ...face }) => ({
+  ...face,
+  dataUrl: `data:font/woff2;base64,${btoa(url)}`,
 }));
 
 let wrapper: VueWrapper | null = null;
@@ -235,10 +234,15 @@ describe("the page's SVG", () => {
     const svg = await page();
     const root = new DOMParser().parseFromString(svg.markup, 'image/svg+xml').documentElement;
     const faces = root.querySelector('style')?.textContent ?? '';
-    for (const font of FONT_DATA)
-      expect(faces).toContain(
-        `@font-face { font-family: '${font.family}'; src: url(${font.dataUrl}) format('woff2');`,
+    const rules = faces.split('\n');
+    expect(rules).toHaveLength(FONT_DATA.length);
+    FONT_DATA.forEach((font, at) => {
+      expect(rules[at]).toContain(
+        `@font-face { font-family: '${font.family}'; src: url(${font.dataUrl}) format('woff2'); font-weight: ${font.weight};`,
       );
+      if (font.unicodeRange === undefined) expect(rules[at]).not.toContain('unicode-range:');
+      else expect(rules[at]).toContain(` unicode-range: ${font.unicodeRange};`);
+    });
     const texts = [...root.querySelectorAll('text')];
     expect(texts.length).toBeGreaterThan(5);
     for (const text of texts)
@@ -286,12 +290,28 @@ describe('the fonts', () => {
     const faces = await fontFaces();
     expect(fetched.mock.calls.map(([url]) => url)).toEqual([
       '/fonts/Outfit-VariableFont_wght.woff2',
+      '/fonts/HeadingSpace.woff2',
       '/fonts/MergeOne-Regular.woff2',
     ]);
-    expect(faces.map((face) => face.family)).toEqual(['Outfit', 'Merge One']);
+    expect(faces.map((face) => face.family)).toEqual(['Outfit', 'Merge One', 'Merge One']);
     expect(faces[0].dataUrl).toBe(
       `data:font/woff2;base64,${btoa('/fonts/Outfit-VariableFont_wght.woff2')}`,
     );
+  });
+
+  it("carry each face's own range, and a heading's space from the file of its own", async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async (url) => new Response(new Blob([String(url)])),
+    );
+    const faces = await fontFaces();
+    const without = (face: object, file: string) =>
+      Object.fromEntries(Object.entries(face).filter(([key]) => key !== file));
+    expect(faces.map((face) => without(face, 'dataUrl'))).toEqual(
+      FONTS.map((face) => without(face, 'url')),
+    );
+    const space = faces.find((face) => face.unicodeRange !== undefined);
+    expect(space?.family).toBe('Merge One');
+    expect(space?.dataUrl).toBe(`data:font/woff2;base64,${btoa('/fonts/HeadingSpace.woff2')}`);
   });
 
   it('refuse a font the server does not have, rather than a PNG in a fallback', async () => {
