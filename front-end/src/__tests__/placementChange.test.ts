@@ -400,10 +400,21 @@ describe('placing a vendor added by hand (E36/F03/S01)', () => {
       expect(placementWarnings(answered, at({ tier: 'Silver' }))).toEqual([]);
     });
 
-    it('warns of nothing about the seat of one who offered no date, whatever size they asked for', () => {
+    describe('one an update gave a table size and no date', () => {
       const sized = vendor({ ...walkIn, tableChoice: 'full' });
+      const SIZE = 'They asked for a whole table. This gives them half of one.';
 
-      expect(placementWarnings(sized, at({ seat: HALF_TABLE_LEFT }))).toEqual([NO_ANSWERS]);
+      it('is warned of a size they did not ask for, and not that they gave no answers', () => {
+        expect(placementWarnings(sized, at({ seat: HALF_TABLE_LEFT }))).toEqual([SIZE]);
+      });
+
+      it('is warned of the same on a move or a swap', () => {
+        expect(seatWarnings(sized, DATE, 'Gold', HALF_TABLE_LEFT)).toEqual([SIZE]);
+      });
+
+      it('is warned of nothing at the size they asked for, the date least of all', () => {
+        expect(placementWarnings(sized, at())).toEqual([]);
+      });
     });
 
     it('warns first that one the review rejected is not approved, and of no date', () => {
