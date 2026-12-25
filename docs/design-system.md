@@ -848,7 +848,7 @@ A component puts the returned `list` ref on the rows' parent, whose first childr
 `toggle` reads which way it goes before it writes, since a fold the page holds through `v-model:unfolded` reads as written only once the page has drawn it.
 The Assignments page's sections are `RowGroup`s; the Stats tab folds each question's answers past 8 with `BarLedger` ([the market's statistics](business/flows/stats.md#n7-see-what-they-answered)); the library's `folds` entry shows both, and its `charts` entry the Stats tab's one-line rows.
 A question's options on the form builder take the same fold in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue), past 20, and "Add option" unfolds them, so a new row is never behind it.
-Its fold button ends in a hidden "for <label>", since a form can hold several such questions and a screen reader must hear which question's options it folds.
+On a question that has a label, its fold button ends in a hidden "for <label>", since a form can hold several such questions and a screen reader must hear which question's options it folds.
 Its option rows stand first in their list, before the fold's button and "Add option", since `useFold` finds the row to focus by its place among the list's children.
 
 A list someone puts in order is [`OrderedList.vue`](../front-end/src/components/OrderedList.vue) (T200), generic over the item: each row has the `.drag-handle` and its own move up and move down buttons, named by `itemLabel`, so the keyboard can do what the mouse can, the first's up and the last's down disabled.
