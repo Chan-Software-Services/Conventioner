@@ -32,16 +32,19 @@ const retry = useRetryFocus(
   () => notesPlace.value,
   () => props.unread,
 );
-const written = computed(() => (props.writesNotes && !props.unread ? props.writing : undefined));
-const needed = computed({
-  get: () => written.value?.words ?? '',
-  set: (words: string) => written.value?.type(words),
+const offeredWriting = computed(() =>
+  props.writesNotes && !props.unread ? props.writing : undefined,
+);
+const words = computed({
+  get: () => offeredWriting.value?.words ?? '',
+  set: (typed: string) => offeredWriting.value?.type(typed),
 });
+const WAITS_ID = 'follow-up-note-newer-waits';
 
 const box = ref<HTMLTextAreaElement | null>(null);
 
 async function choose(choice: 'keep' | 'take'): Promise<void> {
-  written.value?.[choice]();
+  offeredWriting.value?.[choice]();
   props.submission.edit();
   await nextTick();
   box.value?.focus();
@@ -73,8 +76,8 @@ function readAgain() {
     title="Needs a follow-up"
     testid="follow-up"
     confirm-label="Mark for follow-up"
-    :confirm-disabled="!owner || !!written?.newer"
-    :confirm-described-by="written?.newer ? 'follow-up-note-newer-waits' : undefined"
+    :confirm-disabled="!owner || !!offeredWriting?.newer"
+    :confirm-described-by="offeredWriting?.newer ? WAITS_ID : undefined"
     :submission="submission"
     @close="emit('close')"
     @submit="emit('confirm', { ownerEmail: owner })"
@@ -104,15 +107,15 @@ function readAgain() {
           Loading…
         </p>
       </template>
-      <template v-else-if="written">
+      <template v-else-if="offeredWriting">
         <label class="follow-up-label" for="follow-up-note"
           >Their notes: what is needed (optional)</label
         >
         <NewerNote
           :key="applicantEmail"
-          :newer="written.newer"
-          :saving="written.saving"
-          waitsId="follow-up-note-newer-waits"
+          :newer="offeredWriting.newer"
+          :saving="offeredWriting.saving"
+          :waitsId="WAITS_ID"
           testid="follow-up-note"
           @keep="choose('keep')"
           @take="choose('take')"
@@ -120,10 +123,10 @@ function readAgain() {
         <textarea
           id="follow-up-note"
           ref="box"
-          v-model="needed"
+          v-model="words"
           class="field field--textarea"
           rows="3"
-          :disabled="written.saving"
+          :disabled="offeredWriting.saving"
           data-testid="follow-up-note"
           placeholder="Kept in their notes"
         ></textarea>

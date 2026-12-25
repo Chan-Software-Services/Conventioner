@@ -569,6 +569,21 @@ describe.each(VIEWS)(
       expect(followUpWrites()).toEqual([]);
     });
 
+    it('opens a block shut over unsaved words for the new ones the dialog leaves', async () => {
+      await show(NOTE_WRITER);
+      await byId(`${notesBlock}-note-input`).setValue(TYPED);
+      await flushPromises();
+      block().open = false;
+      await askForAFollowUp(followUpButton);
+      await noteBox().setValue(IN_THE_DIALOG);
+
+      await byId('follow-up-cancel-button').trigger('click');
+      await flushPromises();
+
+      expect(box().value).toBe(IN_THE_DIALOG);
+      expect(block().open).toBe(true);
+    });
+
     it.each(CLOSERS)('keeps a newer note not chosen on above them after $by', async ({ close }) => {
       await show(NOTE_WRITER);
       await askForAFollowUp(followUpButton);

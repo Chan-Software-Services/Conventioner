@@ -46,7 +46,13 @@ const unsavedOrNewer = computed(
 
 const block = ref<HTMLDetailsElement | null>(null);
 watch(
-  [block, unsavedOrNewer, () => props.writing.newer?.note, () => props.email],
+  [
+    block,
+    unsavedOrNewer,
+    () => props.writing.words,
+    () => props.writing.newer?.note,
+    () => props.email,
+  ],
   () => {
     if (block.value && unsavedOrNewer.value) block.value.open = true;
   },

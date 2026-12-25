@@ -86,7 +86,8 @@ It answers as soon as the server does, never waiting for a re-read.
 After a save that landed, and after a `note_changed` refusal (`isNoteChanged` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts)), the notes are read again and `options.changed` is called, by which the drawer tells the screen under it.
 A save unanswered after 15 seconds fails, the words kept.
 
-A block opens itself when its vendor has unsaved words, or a newer note it did not have before, and never closes itself.
+A block opens itself when its vendor has unsaved words or a newer note it did not have before, and never closes itself.
+Words changed in the follow-up dialog are ones it did not have, so a block shut over unsaved words opens again for them.
 A row that shows its notes only once there are some (`onlyWhenNoted`) keeps its block after a choice, though the note is now empty, so nothing is removed from under the person's hands.
 
 ## A newer note
