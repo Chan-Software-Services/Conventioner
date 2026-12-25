@@ -1,18 +1,4 @@
 <script setup lang="ts">
-/**
- * One vendor, wherever a vendor appears (E35/F01/S01): the Vendors list, a seat in the results, an
- * attendance entry, the bulk review.
- *
- * Their notes are pinned at the top - what the organizer knows and did about them reads on every
- * tab - and below them four tabs: Application (the submission), Assignments (their seats, each one
- * click from changing), Payment (what they owe and paid, E44/F01/S01) and History (everything the
- * market's history holds about them, E40/F01/S04, for whoever may read that history). The drawer
- * used to stack all of it on the
- * Vendors page alone, with the assignments and the history at the bottom where nobody found them.
- *
- * The screen that opens it holds which vendor and which tab - in the address, so a link, a refresh
- * or Back returns to the same panel - and hands it the market's vendors (`useVendorDetails`).
- */
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -55,7 +41,6 @@ const TABS: readonly { id: VendorTab; label: string }[] = [
 const props = defineProps<{
   market: Market | null | undefined;
   details: VendorDetails;
-  /** The vendor shown, or null while the drawer is closed. */
   email: string | null;
   tab: VendorTab;
 }>();
@@ -63,15 +48,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   'update:tab': [tab: VendorTab];
-  /** Their notes were written: a screen that shows notes reads them again. */
   notesChanged: [];
-  /**
-   * Their answers were updated (E41/F01/S01), with the application as the organizer now reads it:
-   * a screen that shows answers takes it at once, since a verdict carries the answers' version, and
-   * reads them again.
-   */
   infoUpdated: [application: Application];
-  /** Their payments or what they owe changed (E44/F02/S01): the Payments page reads it again. */
   paymentChanged: [];
 }>();
 
@@ -82,17 +60,11 @@ const vendor = computed(() => (props.email ? props.details.rowFor(props.email) :
 const names = computed(() => props.details.vendorNames.value);
 const submission = computed(() => (vendor.value ? props.details.submission(vendor.value) : []));
 
-/**
- * The History tab is the market's history narrowed to the vendor, read at its own row: an owner may
- * raise it above a role that still opens the drawer, so the tab is held only for someone it lets
- * in, and an address asking for it opens on the Application tab instead.
- */
 const readsHistory = computed(() => mayTake(props.market, MarketAction.ReadHistory));
 const tabs = computed(() => TABS.filter((t) => t.id !== 'history' || readsHistory.value));
 const shownTab = computed<VendorTab>(() =>
   tabs.value.some((t) => t.id === props.tab) ? props.tab : 'application',
 );
-/** The market's own table's labels by row id, for a history entry about a row of it. */
 const rowLabels = computed(() =>
   Object.fromEntries((props.market?.permissionTable ?? []).map((row) => [row.id, row.label])),
 );
@@ -103,8 +75,6 @@ const showNotes = computed(
   () => !!props.email && (writesNotes.value || hasNotes(entryFor(props.email))),
 );
 
-// The market's vendors and notes are read the first time the drawer opens on a screen that had no
-// call for them before.
 watch(
   open,
   (opened) => {
@@ -120,18 +90,12 @@ function notesChanged() {
   emit('notesChanged');
 }
 
-/**
- * Updating their info (E41/F01/S01): one button, offered on the table's row, opening a dialog of
- * their answers. Once it saves, the screen is told at once, with the application as saved, and the
- * drawer's answers are read again.
- */
 const updatesInfo = computed(() => mayTake(props.market, MarketAction.UpdateVendorInfo));
 const updating = ref(false);
 const application = computed<Application | null>(
   () =>
     props.details.applications.value.find((app) => app.id === vendor.value?.applicationId) ?? null,
 );
-/** Their business name as the organizer reads it, an update standing over their answer, or none. */
 const business = computed(() => businessName(application.value?.formData));
 watch(
   () => props.email,
@@ -143,24 +107,12 @@ async function infoSaved(saved: Application): Promise<void> {
   await infoRefreshed(saved);
 }
 
-/**
- * An update saved after the dialog it was sent from was closed (the drawer moved to another vendor
- * meanwhile, T411): the screen is told and the answers read again, as on a save, but what is open
- * now stays open.
- */
 async function infoRefreshed(saved: Application): Promise<void> {
   emit('infoUpdated', saved);
-  // The market read says what the last Discord check now shows of this vendor ("Check again" once
-  // their username changed), so it is read again too where a check has run (E46/F01/S05).
   if (props.market?.discordVendors?.length) void useMarketStore().refresh();
   await props.details.load();
 }
 
-/**
- * What the last "Check Discord" asks about this vendor (E46/F01/S05): a member offered as a possible
- * match, or a username updated since the check. Answering an offer is updating their info, so it is
- * that row's, and the row for an answer a price reads where a price group reads the username.
- */
 const discordVendor = computed(() =>
   application.value ? (discordVendors(props.market).get(application.value.id) ?? null) : null,
 );
@@ -173,13 +125,8 @@ const answersDiscord = computed(
     ),
 );
 
-/** The notes as the drawer holds them, for a screen that writes one from beside it (E34/F02/S01). */
 defineExpose({ entryFor, loadNotes, notesUnread });
 
-/**
- * Where to change this vendor's seat on a date; null where nothing can be changed (bug 30). The
- * results open searched to them on that date, so their table is the one shown (E35/F02/S02).
- */
 function resultLinkFor(date: string): string | null {
   const id = props.market?.id;
   if (!id || !props.email || !mayTake(props.market, MarketAction.Assign)) return null;
@@ -192,7 +139,6 @@ function goToResult(date: string): void {
   if (href) void router.push(href);
 }
 
-/** The tab list moves with the arrow keys, as a tab list does. */
 const tabButtons = ref<HTMLButtonElement[]>([]);
 function onTabKey(event: KeyboardEvent) {
   const held = tabs.value;
@@ -207,10 +153,6 @@ function onTabKey(event: KeyboardEvent) {
 
 useEscapeToClose(open, () => emit('close'));
 
-/**
- * The drawer is modal, so the rest of the page is out of play while it is open - to the keyboard as
- * well as to the mouse. The scrim only ever stopped the mouse (E14/F02/S02).
- */
 const overlay = ref<HTMLElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
 useInertBehind(
@@ -218,16 +160,6 @@ useInertBehind(
   () => [overlay.value, panel.value],
 );
 
-/**
- * Focus moves in as the drawer opens, and goes back to what opened it as it closes, as a dialog's
- * does (`docs/implementation/conventions/dialogs.md`): the row or name that opened it is
- * inert behind the drawer, and closing unmounts the drawer's controls, which dropped focus to
- * `<body>`. It opens on its close, its first control, since what follows may be a verdict or a note.
- * Another vendor shown in the open drawer is a fresh start too, so focus moves to its close again:
- * a vendor named in the History tab is shown in place, and the name that was focused goes with the
- * panel it sat in, which left focus on `<body>` (T162). Closing still gives focus back to what
- * opened the drawer.
- */
 const closeButton = ref<HTMLButtonElement | null>(null);
 useFocusGoesBack(() => open.value);
 watch(
@@ -262,20 +194,14 @@ watch(
     @click.stop
   >
     <template v-if="open && email">
-      <!-- Pinned over what scrolls, so a shade starts at its foot rather than on its dark ground. -->
       <div class="detail-header" data-testid="vendors-detail-head">
         <div class="detail-title-wrap">
           <h2 id="vendor-drawer-title" class="detail-title" data-testid="vendors-detail-title">
             {{ vendorHeadline(email, names) }}
           </h2>
-          <!-- The name they trade under (T502), as the organizer reads their application: never
-               the title, and no line for a vendor with none. Whole, wrapping as the address does:
-               the row on Attendance cuts it, so this is where a phone reads it all. -->
           <p v-if="business" class="detail-subtitle" data-testid="vendors-detail-business">
             {{ business }}
           </p>
-          <!-- The address always, beneath the name: it is what ties this panel to a check-in,
-               a CSV row and an application, and two vendors can share a name. -->
           <p
             v-if="vendorName(email, names)"
             class="detail-subtitle"
@@ -300,11 +226,8 @@ watch(
       </div>
 
       <ScrollBox class="detail-content" testid="vendors-detail-content">
-        <!-- What the screen that opened it offers here: the review's verdicts (E34/F04/S01). -->
         <slot name="actions" />
 
-        <!-- Pinned above the tabs: what the organizer knows reads on every tab. A reader with nothing
-           noted sees no empty band for it. -->
         <section v-if="showNotes" class="detail-section">
           <VendorNotes
             :marketId="marketId"
@@ -346,8 +269,6 @@ watch(
           class="detail-panel-body"
           :data-testid="`vendor-drawer-panel-${shownTab}`"
         >
-          <!-- What the read could not get, on every tab: the server's reason when where anyone sits
-             could not be read (T123). -->
           <p
             v-if="details.loadError.value && !details.isLoading.value"
             class="detail-error"
@@ -394,7 +315,6 @@ watch(
               <dl v-if="submission.length" class="detail-grid">
                 <template v-for="field in submission" :key="field.key">
                   <dt>{{ field.label }}</dt>
-                  <!-- Through AnswerValue, as every answer is, so an address is a link (E28/F04/S03). -->
                   <dd :data-testid="`vendors-detail-answer-${field.key}`">
                     <AnswerValue :value="field.value" />
                     <AnswerUpdateNote
@@ -443,8 +363,6 @@ watch(
             />
           </div>
 
-          <!-- Everything the market's history holds about this vendor, newest first, in the words
-             of Manage market's History section (E40/F01/S04). -->
           <div v-else class="detail-section">
             <MarketHistory
               v-if="market?.id"
@@ -497,8 +415,6 @@ watch(
   position: fixed;
   top: 0;
   right: 0;
-  /* `dvh`, since a phone's browser bar would otherwise cover the panel's foot; `vh` first for a
-     browser that has no `dvh`. */
   height: 100vh;
   height: 100dvh;
   width: min(480px, 92vw);
@@ -558,7 +474,6 @@ watch(
   overflow-wrap: anywhere;
 }
 
-/* The panel head is dark, so the muted-on-dark token rather than the on-white one. */
 .detail-subtitle {
   margin: var(--space-hairline) 0 0;
   font-size: var(--text-xs);
@@ -566,13 +481,6 @@ watch(
   overflow-wrap: anywhere;
 }
 
-/*
- * On the name's first line, as a dialog's close is on its title's (T422): half the name's line,
- * from the head's top, with its middle there; a relative offset, so the head is as tall as
- * before. Its glyph as far in from the right as the name is from the left, the button's 4px
- * padding taken back into the head's 24px. Where `--target-min` is 44px the glyph stands centred
- * in it, a few px further in.
- */
 .detail-close {
   flex-shrink: 0;
   position: relative;
@@ -608,7 +516,6 @@ watch(
   border-bottom: none;
 }
 
-/* The tabs sit under the pinned notes, a row of their own across the panel. */
 .detail-tabs {
   display: flex;
   gap: var(--space-1);
@@ -632,7 +539,6 @@ watch(
   color: var(--mm-black);
 }
 
-/* Rounded only while focused, since at rest a radius would curl the current tab's underline. */
 .detail-tab:focus-visible {
   border-radius: var(--radius-control);
 }
@@ -643,7 +549,6 @@ watch(
   font-weight: 600;
 }
 
-/* The submission's title, with "Update info" at its end. */
 .detail-section-head {
   display: flex;
   align-items: flex-end;
@@ -700,7 +605,6 @@ watch(
   font-size: var(--text-sm);
 }
 
-/* As the Vendors page says its own read failed: red ink, 5.44 on white. */
 .detail-error {
   margin: 0;
   padding: var(--space-4) var(--space-6) 0;

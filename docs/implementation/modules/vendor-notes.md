@@ -54,7 +54,10 @@ The text itself is what is named, not a time or a counter: it needs no new field
 
 On the front end, [`front-end/src/utils/vendorNotes.ts`](../../../front-end/src/utils/vendorNotes.ts) reads a market's notes as a page opens on it and re-reads after every write, never patching, as every market write does.
 The read is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), so a page moved to another market drops the last market's notes in the same tick, and an answer for the market left never lands on this market's rows, where a vendor who sells at both would carry the other market's note (T421).
-[`front-end/src/components/VendorNotes.vue`](../../../front-end/src/components/VendorNotes.vue) is the one disclosure every page draws, its summary marked when anything is inside and at least `--target-min` each way, a thumb's 44px on a phone.
+[`front-end/src/components/VendorNotes.vue`](../../../front-end/src/components/VendorNotes.vue) is the one disclosure every page draws, its summary marked when anything is inside and at least `--target-min` each way, a thumb's 44px on a phone, since "Notes" alone is narrower.
+It is drawn for a vendor with anything noted, and for one with nothing noted to whoever may write notes, who needs the box; the door's roster gives it `onlyWhenNoted`, which leaves the second out, so a long roster carries no empty disclosure on each row.
+The review card turns its request off (`showRequest`), since the card shows the request among the answers already.
+Its labels take `--mm-text-muted-on-beige`, the muted ink that holds AA on the review card's beige as well as on white.
 
 ## Sharp edges
 
@@ -80,6 +83,7 @@ A reviewer who has pressed a key, put focus elsewhere or moved to another vendor
 A row that shows its notes only once there are some (`onlyWhenNoted`, the door's roster) shows nothing until they are read.
 A failed re-read says nothing: the box stays, on the note last read.
 Words typed and not saved are the vendor's they were typed for: when the block is shown another vendor, as One by one does from card to card, the box opens on that vendor's note.
+So is the line of a save that failed, "The note did not save.": it is kept with the vendor and the market the save was for, so the block shown another vendor does not draw it, whether the save failed before the move or after it, and draws it again when it is back on that vendor, unless the block has started another save since, for any vendor.
 `front-end/src/__tests__/anUnreadNoteIsNeverWrittenOver.test.ts` pins each of these.
 
 `back-end/tests/test_vendor_notes.py` pins the writes, the roles, the archive and the deletion; `back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py` races the writes on a server ([the real MongoDB suite](../testing/real-mongo-suite.md)); `front-end/e2e/vendor-notes.spec.ts` walks a request and a note from Vendors to the door, where it is handled.

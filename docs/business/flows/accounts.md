@@ -2,6 +2,7 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/SignInMessage.vue
   - front-end/src/views/EmailVerificationView.vue
   - front-end/src/views/LoginView.vue
 sources:
@@ -119,6 +120,10 @@ Each form says one line at a time, the newer replacing the older, and says what 
   Asked a second time it says "We couldn't confirm you're a person. Try again.", and a check that cannot load says "The check that you're a person didn't load. Check your connection, then reload the page.".
   Until the server asks, the sign-in loads no script of the check's.
 - A right password on an account not yet verified says "Verify your email address first: we sent you a link when you registered.", with "Send the link again" (A1a).
+
+The password form and the code form each say their line through [`SignInMessage.vue`](../../../front-end/src/components/SignInMessage.vue): its error line, an alert, and its success line, a status, both stay in the page, hidden while empty, so a screen reader announces each as it changes.
+Tab never stops on either line (`tabindex="-1"`), and each can still take the focus when "Send the link again" goes (A1a).
+Both forms hand it the one resend in flight, so only the form whose "Send the link again" was pressed moves the focus when the send ends.
 
 Covered by:
 

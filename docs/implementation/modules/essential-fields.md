@@ -46,6 +46,7 @@ Why the set is exactly what it is: [essential fields are exactly what the solver
 ## The questions
 
 `ESSENTIAL_QUESTIONS` lists the eleven in the order the form asks them: full name, preferred name, business name, available dates, number of dates wanted, table choice, table-share partner, tier preference, section preference, table-type preference, and the vendor's request.
+The request stands last because it is about the day, not about which table.
 The import lists its targets in that order and the CSV proposal its unanswered questions, so neither drifts from the form.
 
 - **Asked** is `asked_essential_keys(options)`, the one statement of which questions an offering asks: the name, preferred name, business name and request always; the dates, the number wanted, the table choice and the partner when the plan has dates; the tiers when it has tiers; a ranking only over two or more options (`asks_ranking`), since a list of one has one order.
@@ -56,6 +57,9 @@ The import lists its targets in that order and the CSV proposal its unanswered q
 - **Updated by an organizer** ([an update of a vendor's answer](../../business/rules/an-update-is-kept-beside-the-vendors-answer.md)) through `validated_essential_update`, which runs the form's own steps over the update and the answers it leaves, judges only the steps the update touches, and returns the stored answers each updated question writes (`UPDATABLE_ESSENTIAL_QUESTIONS`: the table-share words write the addresses read out of them too).
   A question whose stored answers meet `SOLVER_RELEVANT_KEYS` also asks the row "Update info the assignment or price reads", an Admin's by default; the solver and the other readers read the update through `effective_answers`.
   The dialog asks them with the applicant's own component ([`EssentialApplicationFields.vue`](../../../front-end/src/components/application/EssentialApplicationFields.vue), its `locked` questions read-only and its `after` slot under each), on the offering `marketEssentialOptions` in `essentialFields.ts` mirrors from `effective_essential_options_for_market`.
+  The day grid, which answers the dates and the tiers together, is one question to both: `TIER_PREFERENCE_KEY` in `locked` locks it, and its `after` slot is named by that key.
+  The dialog passes `tableShareAcceptsWords`, which makes the table-share field a `text` input, since the dialog shows the vendor's own words there and an `email` input refuses to submit them; the applicant's form keeps the `email` input.
+  It passes `maxDatesOptional` where an empty number of dates is accepted ([who may](../../business/rules/an-update-is-kept-beside-the-vendors-answer.md#who-may)), which takes the required mark off that question.
   A `locked` question is drawn in the `.field` primitive's one disabled state, as the dialog draws the market's own locked questions: its choice rows and its ranking ([`RankedChoiceInput.vue`](../../../front-end/src/components/application/RankedChoiceInput.vue)'s `locked`) beige with muted ink and a `not-allowed` cursor, the chosen row and the ranks marked by a line rather than the applicant's mint and green.
   A locked ranking draws no arrows, so it has no "Use the arrows ..." line above it either.
   `disabled`, which the Form preview passes, takes every input away and keeps the applicant's look and words, the arrows' line included, since the preview shows what a vendor sees; only `locked` changes the look ([`aLockedEssentialLooksLocked.test.ts`](../../../front-end/src/__tests__/aLockedEssentialLooksLocked.test.ts)).
@@ -70,6 +74,12 @@ A snapshot frozen before the stub is read as it stands (`essential_options_from_
 **Dates and tiers are stored in one shape** however the form asked: `reconciled_dates_and_tiers` turns a per-date grid (the dates named are the dates available) or one flat list of tiers (those tiers on every available date) into a per-date tier answer and a list of dates.
 It is the one statement of that conversion, read by the applicant form and the import alike (`csv_import.py` calls it rather than widening rows itself).
 The applicant form asks the two as one grid, a row per market date with its tiers and "Not available" (`EssentialApplicationFields.vue`), as a real Google Form does; with no tiers it asks the dates alone.
+Asked as two questions, the tiers would wait on the dates, an order the applicant has to find, and the two answers could disagree.
+With no tiers `setAvailable` writes each ticked day into the tier answer's per-date shape with no tier under it, beside the list of dates, so the form writes one shape either way.
+
+**A ranking is put in order with up and down buttons, not by dragging** ([`RankedChoiceInput.vue`](../../../front-end/src/components/application/RankedChoiceInput.vue)): a drag shows no affordance on a phone, where a numbered list with arrows and "1st choice" explains itself.
+A ranking is total, so the applicant only reorders: the `options` watch in `EssentialApplicationFields.vue` writes the plan's order as the answer of each ranking the form asks and has no answer to, as soon as it has the offering.
+A `disabled` or `locked` ranking is never written that way; it is drawn from the answer it is given, else in the plan's order, and [`FormPreview.vue`](../../../front-end/src/components/application/FormPreview.vue) hands the preview the plan's order as its answers (`essentialPreviewData`).
 
 **The name to call a vendor** is `display_name`: their preferred name, else their full name.
 `VendorIdentity.vue` shows the name it is handed on every screen that names a vendor; the review card alone shows both, labelled, since deciding about a person is not scanning a list.
@@ -84,6 +94,7 @@ It is never the name a vendor is called by: `display_name` does not read it.
 An answer that is exactly a none word, in any capitals (`NONE_WORDS`, "N/A", "none" and the rest, the set the import reads a per-day grid's empty cell against), is no business name, stored as a blank is (`given_business_name`, T502): an organizer's update to one is `""`, and "N/A Studios" is a name.
 An applicant's save and an import compare the whole stored `form_data` ([the transition table](../data/application-document.md#the-transition-table)), so a key every save wrote empty would make each application stored before the question read as changed, and send a person's verdict back to open on an unchanged file.
 `business_name(form_data)`, and `businessName(formData)` in the mirror, read it as the stripped text, or `""` for an absent key, a blank one or a value that is not text; the door, the drawer, the export, the public map and the review search go through them.
+The form's own field does not: `businessNameAnswer` in `EssentialApplicationFields.vue` shows the answer as it is held, untrimmed, since a field bound to the stripped text eats a space typed between two words as it is typed.
 An organizer's update of it left blank, or to a none word, is the exception to "as the form stores them": `validated_essential_update` returns `""`, the update standing over the vendor's answer, since no key cannot say the organizer removed it, and `update_vendor_info` reads a blank one over a vendor who gave none as their own answer, which takes any update away.
 The search on the results finds a vendor by it (`vendor_search_terms_for_market`), the review's find field too (`findsApplication`), and the vendors' export offers it as a column ([exporting vendors](../../business/flows/vendors.md)).
 `back-end/tests/test_the_built_in_business_name.py` and `front-end/src/__tests__/theBuiltInBusinessName.test.ts` pin it.

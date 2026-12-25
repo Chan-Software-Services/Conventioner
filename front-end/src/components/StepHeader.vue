@@ -1,22 +1,11 @@
 <script setup lang="ts" generic="Id extends string">
-/**
- * The steps of a piece of work, in order, any of them one click away (E33/F01/S01).
- *
- * A list of buttons in a named navigation landmark, the current one marked `aria-current="step"`,
- * so assistive technology hears which step is open as well as where the others are. It decides
- * nothing: the screen holds the current step and moves it on `select`, as it does with its own
- * Back and Next. Its focus border is the primitives' (`.step-button` in primitives.css).
- */
 import { computed } from 'vue';
 
 const props = defineProps<{
   steps: readonly { id: Id; label: string }[];
   current: Id;
-  /** What the steps are of, for the landmark's name: "Application form setup". */
   label: string;
-  /** The header's test id. */
   testid: string;
-  /** Each step's test id is this, a dash, and the step's id. */
   stepTestid: string;
 }>();
 
@@ -56,7 +45,6 @@ const currentIndex = computed(() => props.steps.findIndex((step) => step.id === 
   list-style: none;
 }
 
-/* A rule between steps, so the header reads as one sequence rather than four buttons. */
 .step-item + .step-item::before {
   content: '';
   display: inline-block;
@@ -80,9 +68,6 @@ const currentIndex = computed(() => props.steps.findIndex((step) => step.id === 
   cursor: pointer;
 }
 
-/* The first step starts at the header's edge, so its number lines up with the card below. It was
-   pulled back by a negative margin, which left the list 8px outside its header (T79). With no
-   padding its focus border runs clear of its number rather than over it. */
 .step-item:first-child .step-button {
   --focus-border-offset: var(--focus-border-width);
   padding-left: 0;

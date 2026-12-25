@@ -551,6 +551,63 @@ describe("the vendor's notes on One by one, once the reviewer moves to the next 
     expect((box().element as HTMLTextAreaElement).value).toBe('');
     expect(byId('app-monitor-notes-note-save').attributes('disabled')).toBeDefined();
   });
+
+  const NOT_SAVED = { isAxiosError: true, response: { status: 400, data: {} } };
+  const saidOfTheSave = () => byId('app-monitor-notes').find('[role="alert"]');
+
+  async function saveANote() {
+    await box().setValue(TYPED);
+    await byId('app-monitor-notes-note-save').trigger('click');
+    await flushPromises();
+  }
+
+  it('say nothing of a note that did not save on the last card', async () => {
+    queue = [NADIA, OMAR];
+    notesRead = noNotes;
+    await oneByOne(NOTE_WRITER);
+    api.put.mockRejectedValueOnce(NOT_SAVED);
+    await saveANote();
+    expect(saidOfTheSave().text()).toBe('The note did not save.');
+
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+
+    expectCardOf(NEXT_VENDOR);
+    expect(saidOfTheSave().exists()).toBe(false);
+  });
+
+  it("say nothing when the last card's save fails after the move", async () => {
+    queue = [NADIA, OMAR];
+    notesRead = noNotes;
+    await oneByOne(NOTE_WRITER);
+    let fail!: (fault: unknown) => void;
+    api.put.mockImplementationOnce(() => new Promise((_land, reject) => (fail = reject)));
+    await saveANote();
+
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+    fail(NOT_SAVED);
+    await flushPromises();
+
+    expectCardOf(NEXT_VENDOR);
+    expect(saidOfTheSave().exists()).toBe(false);
+  });
+
+  it('say so again once the reviewer is back on the card whose note did not save', async () => {
+    queue = [NADIA, OMAR];
+    notesRead = noNotes;
+    await oneByOne(NOTE_WRITER);
+    api.put.mockRejectedValueOnce(NOT_SAVED);
+    await saveANote();
+
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+    await byId('app-monitor-next-button').trigger('click');
+    await flushPromises();
+
+    expectCardOf(VENDOR);
+    expect(saidOfTheSave().text()).toBe('The note did not save.');
+  });
 });
 
 describe("a row's notes, shown only once there is one", () => {

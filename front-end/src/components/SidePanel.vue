@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * What a side panel is (T200): a modal that slides in from a side of the window, its title and close
- * pinned at its top and only its body scrolling. A proposal for now, with the vendor drawer drawing its
- * own (`dev/library`'s `proposals` entry): no screen mounts it.
- *
- * Modal the way `AppDialog` is, through the same composables: Escape and the scrim close it, focus
- * moves in and goes back, and the page behind is inert. It never closes itself: it emits `close`, and
- * the screen that holds `open` closes it. A dialog it opens is mounted beside it, never inside it
- * (`dialogs.md`).
- *
- * Focus moves in to the body, the one thing here the keys can scroll: from the head they would scroll
- * the page behind. So one stray Enter takes nothing, and a panel does not open scrolled down to its
- * first control. The close button lies one Shift+Tab behind.
- *
- * Its content goes as it closes, as a dialog's window does, which drops focus to `<body>` so
- * `useFocusGoesBack` can return it. So the emptied panel is what slides out, as the vendor drawer's
- * does today.
- */
 import { nextTick, ref, watch } from 'vue';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 import { useFocusGoesBack } from '@/utils/useFocusGoesBack';
@@ -27,10 +9,8 @@ const props = withDefaults(
   defineProps<{
     open: boolean;
     title: string;
-    /** Test id prefix: `<testid>-window`, `-title`, `-close-button`, `-background`, `-body`. */
     testid: string;
     side?: 'right' | 'left';
-    /** A step and never a free width, as a dialog's: `narrow` (20rem) or `wide` (30rem). */
     width?: 'narrow' | 'wide';
   }>(),
   { side: 'right', width: 'narrow' },
@@ -45,7 +25,6 @@ useEscapeToClose(
 
 const modalRoot = useModalRoot(() => props.open);
 
-/** Takes the opener as the panel opens, so focus moves in after a `nextTick`, below. */
 useFocusGoesBack(() => props.open);
 
 const body = ref<InstanceType<typeof ScrollBox> | null>(null);
@@ -109,11 +88,6 @@ watch(
 </template>
 
 <style scoped>
-/*
- * Hidden at once as far as a pointer goes, and in sight until the panel has slid out. It shows at
- * once on opening, with no transition to wait out: a `visibility` transition would still read as
- * hidden when focus moves in, and an element that is hidden takes no focus.
- */
 .side-panel {
   position: fixed;
   inset: 0;
@@ -142,7 +116,6 @@ watch(
   opacity: 1;
 }
 
-/* The scrim always shows beside it, a gutter a thumb can press, however narrow the window. */
 .side-panel__window {
   position: absolute;
   top: 0;

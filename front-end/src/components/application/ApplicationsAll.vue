@@ -1,28 +1,4 @@
 <script setup lang="ts">
-/**
- * Every application at once (E34/F04/S01), beside the one-by-one review.
- *
- * A row is an application: who, the answers a reviewer reads first, its status, who gave it, and who
- * holds it open. Filtered by status - follow-ups among them - and by Mine, the follow-ups the viewer
- * owns, all in the address. A row opens the vendor drawer, which carries Approve, Reject and Needs
- * follow-up while the market is still deciding, each written only on what the reviewer saw. Export
- * opens the vendor export on the filter and Mine (E42/F01/S03), so the review's lists leave as a CSV.
- * With reviewers chosen, a row names whose share it is, and deciding someone else's says so in the
- * drawer and in a selection's confirmation (E38/F07/S03); "Assigned to" narrows the rows to one
- * reviewer's share, and a chosen reviewer lands on their own (E38/F07/S04).
- * A verdict just given, a row's or a selection's, offers its giver Undo for the window the server
- * gives, until their next verdict (E38/F10/S01).
- *
- * The rows stand in a `ListFrame` (T223): a find field by name or address, its words in the address
- * as `search`, 50 rows and "Show 50 more". A selection only ever holds rows on screen, so `drawn`
- * drives it: Select all, what it says it left out and the ticks all read what the frame drew. Export
- * opens on the words too. The field, the statuses, Mine and Assigned to stand on one compact line
- * pinned flush under the tab's toolbar, with no words over them on screen (T466).
- *
- * The tab's toolbar draws the list's read time, Refresh and Export from what this view exposes
- * (`ReviewViewTools`, T466), and the tab's `lead` slot, its lines while applications are open, stands
- * over the rows, under the filters.
- */
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { whoMayTake } from '@/utils/permissionTable';
 import { PEOPLE_CAP } from '@/utils/personChoice';
@@ -81,52 +57,33 @@ import type { ReviewViewTools } from '@/components/application/reviewViewTools';
 
 const props = defineProps<{
   market: Market | null;
-  /** Counts the changes of reviewers: each one dealt applications anew, so the list is read again. */
   dealt?: number;
 }>();
 
 const route = useRoute();
 const router = useRouter();
-/** A verdict is a write: the store re-reads the market, so the rail's count moves (E21/F02/S02). */
 const marketStore = useMarketStore();
 const marketId = computed(() => props.market?.id ?? '');
 
-/**
- * The list, one keyed read of the open market (T421): a move to another market drops the last
- * one's list in the same tick, and an answer for a market no longer open, or one a newer read has
- * overtaken, never lands. Every verdict, follow-up and undo below is a write held on it, so a read
- * asked before or during one never puts the application back as it was, and each ends in a re-read.
- */
 const listRead = useServerRead(() => marketId.value || null, fetchMarketApplications, {
   failure: 'The applications could not be loaded.',
   refreshFailure: 'Could not refresh. The list is as it was last read.',
 });
 const applications = computed<Application[]>(() => listRead.data.value ?? []);
-/** Why the first read of this market failed: the list then says it in place of rows. */
 const errorMessage = computed(() =>
   listRead.phase.value === 'failed' ? listRead.sentence.value : '',
 );
-/** When the list was last read from the server, by any of the reads below (E38/F05/S03). */
 const readAt = listRead.readAt;
-/** Refresh's own read is out: the button waits for it, but not for a re-read it did not ask. */
 const refreshing = ref(false);
-/** A failed re-read keeps the list as last read, and says so beside Refresh until one lands. */
 const refreshError = computed(() =>
   listRead.phase.value === 'refresh_failed' || listRead.phase.value === 'refreshing'
     ? listRead.sentence.value
     : '',
 );
-/** A read is out: a re-read asked now would only overtake it. */
 const reading = computed(
   () => listRead.phase.value === 'loading' || listRead.phase.value === 'refreshing',
 );
 
-/**
- * Read again every half minute while the tab is in view, so who holds what and what others decided
- * show without a reload (E34/F03/S02) - a tick is refused rather than written over someone's card,
- * but a row should not invite the tick in the first place. A failed re-read keeps the list, says so
- * beside Refresh, and the time it was last read goes on ageing on screen.
- */
 const REREAD_MS = 30_000;
 let rereading: ReturnType<typeof setInterval> | null = null;
 function rereadOnTheClock() {
@@ -134,12 +91,7 @@ function rereadOnTheClock() {
   void listRead.reread();
 }
 
-/**
- * Refresh, at once (E38/F05/S03): a re-read, not a reset - the ticks of rows still shown stay, as
- * on every re-read - and a failed one says so beside the button and keeps the list.
- */
 async function refresh() {
-  // Not while a verdict is being written, as the background re-read waits too.
   if (refreshing.value || saving.value) return;
   refreshing.value = true;
   try {
@@ -148,10 +100,8 @@ async function refresh() {
     refreshing.value = false;
   }
 }
-/** A re-read overtakes one already out, so who holds what is read as the deal left it. */
 async function readAgain() {
   await listRead.reread();
-  // The rail counts what is left as well: it should agree with the list just read.
   if (listRead.phase.value === 'ready') void marketStore.refresh();
 }
 watch(
@@ -165,20 +115,14 @@ onUnmounted(() => {
   if (rereading) clearInterval(rereading);
 });
 
-/** The status filter and Mine, in the address beside the view itself. */
 const filter = computed(() => allViewFilter(route.query.status));
 const mine = computed(() => route.query.mine === '1');
-/** The words in the find field, which `ListFrame` holds in the address, for the export to open on. */
 const SEARCH_KEY = 'search';
 const words = computed(() => {
   const asked = route.query[SEARCH_KEY];
   return typeof asked === 'string' ? asked.trim() : '';
 });
 
-/**
- * Giving verdicts, as the one-by-one review gives them too (`useVerdictActions`). Each answer is
- * taken into the list for the market it was given on, and only while that market is open.
- */
 function adoptInto(id: string, app: Application) {
   listRead.adopt(id, (list) => mergeApplication(list, app));
 }
@@ -188,29 +132,18 @@ const verdicts = useVerdictActions(
 );
 const { me, people, writesNotes } = verdicts;
 
-/**
- * The drawer saved an update of their answers: the row takes the application as saved at once, so
- * a verdict given before the list is read again carries the answers' version the update moved, and
- * is not refused as answers changed since (T270); then the list is read again.
- */
 function infoUpdated(saved: Application) {
   const wasRereading = listRead.phase.value === 'refreshing';
   verdicts.adopt(saved, saved.marketId);
-  // A re-read out was asked before the update, and the adopt has already asked again past it.
   if (!wasRereading) void listRead.reread();
 }
 
-/**
- * The undo of the verdict just given (E38/F10/S01): a row's, said in its drawer while it is open and
- * over the list once it is closed, or a selection's, on its done line.
- */
 const undo = useVerdictUndo(
   computed(() => props.market),
   verdicts.adopt,
 );
 const { offered: undoOffered, refusal: undoRefusal, undoing } = undo;
 const undoFrom = ref<'row' | 'selection' | null>(null);
-/** The row whose verdict is on offer to undo, when its drawer is the one open. */
 const undoInDrawer = computed(
   () =>
     undoFrom.value === 'row' &&
@@ -227,14 +160,9 @@ function setQuery(change: Record<string, string | null>) {
   void router.replace({ query });
 }
 
-/**
- * Whose share the rows show, in the address too, offered only with reviewers chosen: with none
- * named, a chosen reviewer's own and everyone's for anyone else (E38/F07/S04).
- */
 const assignedGroups = computed(() => assignedToGroups(me.value, props.market));
 const findsAssigned = computed(() => findsAssignedTo(me.value));
 const assignedTo = computed(() => assignedToIn(route.query.reviewer, me.value, props.market));
-/** Taking what it holds writes nothing, so a default stays out of the address. */
 function assignTo(choice: string) {
   if (choice !== assignedTo.value) setQuery({ reviewer: choice });
 }
@@ -251,14 +179,12 @@ const shown = computed(() =>
 
 const APPLICATION_NOUN = { one: 'application', many: 'applications' };
 const applicationKey = (app: Application) => app.id;
-/** The filters as one string: a change is the reader's own choice of rows, so the list folds back. */
 const filterKey = computed(() => `${filter.value}|${mine.value}|${assignedTo.value}`);
 const listState = computed(() => {
   if (listRead.phase.value === 'failed') return 'failed';
   return listRead.phase.value === 'loading' ? 'loading' : 'ready';
 });
 
-/** The rows on screen, as the frame drew them, and whether the cap leaves any off. */
 const onScreen = shallowRef<Application[]>([]);
 const capped = ref(false);
 function rowsDrawn(rows: Application[], left: number): void {
@@ -270,7 +196,6 @@ function nameOf(app: Application): string {
   return applicantName(app.formData);
 }
 
-/** The answers a reviewer reads first (E19/F03), as one line per row. */
 function leading(app: Application): string {
   return reviewAnswers(app, props.market?.applicationForm, props.market?.reviewHighlights ?? [])
     .leading.map((row) => row.value)
@@ -278,8 +203,6 @@ function leading(app: Application): string {
     .join(' · ');
 }
 
-// With no leading answer in any listed row, the rows hold no leading column, so the status lines
-// take its room rather than wrap beside an empty band; with one, every row keeps it to line up.
 const leadingShown = computed(() => shown.value.some((app) => leading(app)));
 
 function holderOf(app: Application): string | null {
@@ -290,14 +213,11 @@ function holderOf(app: Application): string | null {
     : `${holder} is looking at this`;
 }
 
-/** Whose share the application is, while reviewers are chosen (E38/F07/S03). */
 function reviewerOf(app: Application): AddressPart[] | null {
   return reviewerLine(app, me.value, props.market);
 }
 
-/** The applications shown, as a CSV: the dialog opens on the filter, Mine and the words, taken as it opens. */
 const exporting = ref(false);
-/** Export is the table's Export CSV row (E39/F01/S02): a market that raises it hides the button. */
 const mayExport = computed(() => mayTake(props.market, MarketAction.ExportCsv));
 const exportSeed = ref<ExportFilters>(NO_FILTERS);
 function openExport(): void {
@@ -309,10 +229,6 @@ function openExport(): void {
   exporting.value = true;
 }
 
-/**
- * The tab's toolbar draws this view's read time, Refresh and Export (T466): the read stays here,
- * held by every verdict, and the toolbar only shows it and asks.
- */
 const freshness = computed<ReviewViewTools['freshness']>(() => ({
   readAt: readAt.value,
   refreshing: refreshing.value || saving.value,
@@ -320,8 +236,6 @@ const freshness = computed<ReviewViewTools['freshness']>(() => ({
   ready: true,
 }));
 defineExpose({ freshness, refresh, mayExport, openExport });
-
-// --- The drawer, and the verdicts it carries during review -----------------------------------
 
 const details = useVendorDetails(
   marketId,
@@ -335,45 +249,30 @@ const opened = computed(() =>
     : null,
 );
 
-/** For someone who may give verdicts, while the market can still use them: they are in the drawer. */
 const decides = computed(
   () => mayTake(props.market, MarketAction.GiveVerdicts) && !props.market?.verdictsSettledReason,
 );
-/**
- * Whether this person may also change a verdict already given, an automatic rejection included:
- * the table's change row, on top of giving one (E38/F06/S01). A reviewer it refuses gets no tick on
- * a decided row and no verdict in its drawer, and is told why once.
- */
 const changes = computed(() => decides.value && mayTake(props.market, MarketAction.ChangeVerdicts));
 const changeRefusal = computed(() =>
   decides.value && !changes.value ? actionRefusal(props.market, MarketAction.ChangeVerdicts) : null,
 );
-/** Who the market's table lets change a verdict, for what Select all says it left out. */
 const whoChanges = computed(() =>
   whoMayTake(props.market?.permissionTable, MarketAction.ChangeVerdicts),
 );
-/** Whether this person may give the opened application a verdict: a decided one is a change. */
 const decidesOpened = computed(
   () => decides.value && (changes.value || !opened.value || !isDecided(opened.value)),
 );
-/**
- * The reviewer the opened application is dealt to, when it is undecided and not this person's: said
- * above the verdicts, to someone who may give one, so the drawer is no way around the warning.
- */
 const openedDealtElsewhere = computed(() =>
   opened.value && decidesOpened.value ? dealtElsewhere(opened.value, me.value, props.market) : null,
 );
 
-/** A verdict on the drawer's application is being written, its follow-up's included. */
 const saving = ref(false);
 const verdictMessage = ref('');
 const followUpOpen = ref(false);
-/** The follow-up's write, for the dialog's one opening (T411). */
 const followUp = useDialogSubmit({
   opening: () => followUpOpen.value,
   failure: 'The verdict was not saved.',
 });
-/** The drawer holds the vendor's notes; the follow-up opens on them and writes beside them. */
 const drawerPanel = ref<InstanceType<typeof VendorDrawer> | null>(null);
 const noteBefore = computed(() =>
   opened.value ? (drawerPanel.value?.entryFor(opened.value.applicantEmail)?.note ?? '') : '',
@@ -382,10 +281,6 @@ const notesUnread = computed<NotesUnread | null>(() =>
   drawerPanel.value ? drawerPanel.value.notesUnread : { why: 'waiting' },
 );
 
-/**
- * A row's verdict written is the last action: it takes away a selection's answer, which spoke of an
- * older one, and offers its own undo, replacing any on offer (E38/F10/S01).
- */
 function rowVerdictWritten(
   before: Application,
   outcome: VerdictOutcome,
@@ -405,12 +300,9 @@ async function give(status: ApplicationStatus) {
   const before = { ...app };
   try {
     const held = await listRead.holdWhile(() => verdicts.give(app, status));
-    // A verdict answers its own refusals; one left unanswered here was given on a market no longer
-    // open, so nothing of it is said or offered on this one.
     if (held.kind !== 'ok') return;
     const outcome = held.answer;
     rowVerdictWritten(before, outcome, status);
-    // Someone decided it first (E34/F03/S01): the drawer shows what is really there, and who.
     if (outcome.kind !== 'written') verdictMessage.value = outcome.message;
     else void details.load();
   } finally {
@@ -418,11 +310,6 @@ async function give(status: ApplicationStatus) {
   }
 }
 
-/**
- * The notes take the answer whichever opening it lands in, and the list while the market it was
- * given on is open; the dialog hears it only in the opening it was sent from, closing on it or
- * saying its refusal (T411).
- */
 async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
   const app = opened.value;
   if (!app || saving.value) return;
@@ -434,7 +321,6 @@ async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
         const held = await listRead.holdWhile(() =>
           verdicts.markFollowUp(app, choice, noteBefore.value),
         );
-        // Marked on a market no longer open: nothing of it is said or offered on this one.
         if (held.kind === 'left') return null;
         if (held.kind === 'failed') throw held.error;
         const outcome = held.answer;
@@ -457,7 +343,6 @@ async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
   }
 }
 
-// Another application in the drawer: what was said, and a follow-up asked for, were the last one's.
 watch(
   () => drawer.email.value,
   () => {
@@ -466,32 +351,19 @@ watch(
   },
 );
 
-// --- A verdict on a selection (E34/F04/S02) ---------------------------------------------------
-
-/**
- * The ticked applications. Only ever rows ticked on screen, one by one or by Select all, which
- * ticks the rows shown (E38/F05/S02), the first page's alone while the list is capped: there is no
- * action on "everything matching" beyond them, so no verdict reaches an application whose row was not
- * in front of the reviewer, counted.
- */
 const selected = ref<Set<string>>(new Set());
-/** One another reviewer has open cannot be ticked; it says who. */
 function heldElsewhere(app: Application): string | null {
   return heldBySomeoneElse(app, me.value);
 }
-/** One already decided cannot be ticked by someone who may not change it (E38/F06/S01). */
 function decidedForMe(app: Application): boolean {
   return !changes.value && isDecided(app);
 }
-/** Why a row cannot be ticked, or null when it can. */
 function untickable(app: Application): string | null {
   const holder = heldElsewhere(app);
   if (holder) return `${holder} has it open`;
   return decidedForMe(app) ? changeRefusal.value : null;
 }
-/** Said once over the list while it shows a row this person may not change (E38/F06/S01). */
 const showsUnchangeable = computed(() => onScreen.value.some((a) => decidedForMe(a)));
-/** How many rows Select all left unticked, by why, to say so. */
 const skippedHeld = ref(0);
 const skippedDecided = ref(0);
 const notSelected = computed(() =>
@@ -518,16 +390,10 @@ function clearSelection() {
   selected.value = new Set();
   forgetSkipped();
 }
-// Another filter is another set of rows: what Select all skipped was said of the last one.
 watch([filter, mine, assignedTo, words], forgetSkipped);
-// A filter or words that hide a ticked row leave it unticked, as does a list folded back past it:
-// what is decided is what is on screen. A row decided since it was ticked is a change now, which
-// leaves the selection as it leaves the ticks for someone who may not change a verdict (E38/F06/S01).
 watch(onScreen, (rows) => {
   const tickable = new Set(rows.filter((a) => !decidedForMe(a)).map((a) => a.id));
   selected.value = new Set([...selected.value].filter((id) => tickable.has(id)));
-  // What Select all left out is said only while it is still held: a re-read that shows a row let
-  // go, or gone, says fewer (E38/F05/S02).
   skippedHeld.value = Math.min(skippedHeld.value, rows.filter((a) => heldElsewhere(a)).length);
   skippedDecided.value = Math.min(
     skippedDecided.value,
@@ -545,15 +411,10 @@ const VERDICT_WORDS: Partial<Record<ApplicationStatus, { verb: string; done: str
 };
 const asking = ref<ApplicationStatus | null>(null);
 const result = ref<(SelectionResult & { done: string }) | null>(null);
-/** The selection's verdict, for the confirmation's one opening on this market (T411). */
 const selection = useDialogSubmit({
   opening: () => (asking.value ? `${marketId.value}:${asking.value}` : null),
   failure: 'Could not decide the selection.',
 });
-// Another market's list: a confirmation asked over the last one's selection is no question here,
-// and the last one's done line and the undo it offered are nothing of this one (an undo pressed
-// here would be sent to this market). A reset of what the page shows on a change of the list's
-// key, never a read.
 watch(listRead.key, () => {
   asking.value = null;
   result.value = null;
@@ -564,7 +425,6 @@ const plural = (n: number) => `${n} application${n === 1 ? '' : 's'}`;
 const askingTitle = computed(() =>
   asking.value ? `${VERDICT_WORDS[asking.value]?.verb} ${plural(selected.value.size)}?` : '',
 );
-/** What the confirmation adds for the ticked rows dealt to other reviewers (E38/F07/S03). */
 const askingDealtLine = computed(() =>
   selectionDealtLine(
     applications.value.filter(
@@ -573,11 +433,6 @@ const askingDealtLine = computed(() =>
   ),
 );
 
-/**
- * A selection's verdict offers the undo of everything it wrote, as the list now reads each one, on
- * its done line (E38/F10/S01); the server gives no window when any of it changed a verdict already
- * given.
- */
 function offerSelectionUndo(written: string[], seconds: number) {
   undoFrom.value = 'selection';
   undo.offer(
@@ -590,15 +445,10 @@ function offerSelectionUndo(written: string[], seconds: number) {
   );
 }
 
-/**
- * Undo the verdict on offer, a row's or a selection's; a selection's says what it skipped. The undo
- * is a write held on the list, which it ends by reading again.
- */
 async function undoLast() {
   if (!undoOffered.value || undoRefusal.value || undoing.value) return;
   const from = undoFrom.value;
   const held = await listRead.holdWhile(() => undo.undo());
-  // Undone on a market no longer open: nothing of it is said on this one.
   if (held.kind !== 'ok') return;
   const outcome: UndoOutcome = held.answer;
   if (outcome.kind !== 'undone') return;
@@ -609,11 +459,6 @@ async function undoLast() {
   void details.load();
 }
 
-/**
- * One verdict however often it is pressed, held until it answers (T411), and a write held on the
- * list, which it ends by reading again. An answer that lands after the confirmation was taken away,
- * by another market, closes nothing and says nothing: that market's list is not the one open.
- */
 async function decideSelection() {
   const status = asking.value;
   const market = props.market;
@@ -632,7 +477,6 @@ async function decideSelection() {
         result.value = { ...answer, done: VERDICT_WORDS[status]?.done ?? '' };
         asking.value = null;
         clearSelection();
-        // The undo is offered on each application as the re-read that ended the write reads it.
         await listRead.settled();
         offerSelectionUndo(answer.written, answer.undoSeconds ?? 0);
         void details.load();
@@ -661,7 +505,6 @@ async function decideSelection() {
       @drawn="rowsDrawn"
     >
       <template #filters>
-        <!-- Named for a screen reader, with what the statuses that are not plain mean (E38/F05/S01). -->
         <SegmentedControl
           :options="ALL_VIEW_FILTERS"
           :model-value="filter"
@@ -701,11 +544,8 @@ async function decideSelection() {
         <p id="applications-all-filter-hint" class="visually-hidden">
           Open is not decided yet. Needs follow-up waits on someone reaching out to the applicant.
         </p>
-        <!-- What the tab says over the review while applications are open: under the tools, over
-             the rows, so the tools stand still in every stage (T466). -->
         <slot name="lead" />
 
-        <!-- The rows shown, ticked at once (E38/F05/S02); a reviewer's, as the ticks are. -->
         <div v-if="decides && onScreen.length" class="all-select-all">
           <button
             type="button"
@@ -723,8 +563,6 @@ async function decideSelection() {
             >{{ notSelected }}</span
           >
         </div>
-        <!-- Why a decided row has no tick, said once rather than on every row (E38/F06/S01), unless
-             what Select all left out says it already. -->
         <p
           v-if="showsUnchangeable && changeRefusal && !skippedDecided"
           class="all-meta change-reason"
@@ -733,7 +571,6 @@ async function decideSelection() {
           {{ changeRefusal }}
         </p>
 
-        <!-- The selection's verdicts, on the rows ticked (E34/F04/S02, E38/F05/S02). -->
         <div
           v-if="decides && selected.size"
           class="all-selection"
@@ -774,7 +611,6 @@ async function decideSelection() {
           </button>
         </div>
 
-        <!-- A row's verdict just given, once its drawer is closed (E38/F10/S01). -->
         <VerdictUndoLine
           v-if="undoOffered && undoFrom === 'row' && !undoInDrawer"
           :line="undoOffered.line"
@@ -826,7 +662,6 @@ async function decideSelection() {
       <template #failed>
         <ReadFailed name="applications" :message="errorMessage" @retry="listRead.reread()" />
       </template>
-      <!-- Nothing has come in is not nothing matching: the tab opens here now (E38/F05/S01). -->
       <template #empty>
         <p data-testid="applications-all-empty">
           {{ applications.length ? 'No application matches.' : 'No applications received yet.' }}
@@ -843,7 +678,6 @@ async function decideSelection() {
             class="all-row"
             data-testid="applications-all-row"
           >
-            <!-- The box inside a square of its own, the target a thumb taps on a phone. -->
             <label v-if="decides" class="all-tick">
               <input
                 type="checkbox"
@@ -958,7 +792,6 @@ async function decideSelection() {
           >
             {{ changeRefusal }}
           </p>
-          <!-- On every such application, never a dialog to click through: helping stays easy. -->
           <p
             v-if="openedDealtElsewhere"
             class="drawer-dealt"
@@ -1055,17 +888,11 @@ async function decideSelection() {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  /* The label is the target, the box inside it. */
   min-height: var(--target-min);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
 
-/*
- * A width that holds an address and stays put as the choice changes, since the list it opens is as
- * wide. The label stands beside the field until the field would be too short to read an address, and
- * then over it.
- */
 .all-view .all-assigned {
   flex: 1 1 22rem;
   flex-flow: row wrap;
@@ -1082,7 +909,6 @@ async function decideSelection() {
   white-space: nowrap;
 }
 
-/* Compact, by the picker's own `compact`, as the statuses and the find field beside it are. */
 .all-view .all-assigned :deep(.field) {
   flex: 1 1 14rem;
   width: auto;
@@ -1116,7 +942,6 @@ async function decideSelection() {
   margin: 0;
 }
 
-/* What a selection did, and its Undo beside it while it may be undone (E38/F10/S01). */
 .all-result-line {
   display: flex;
   align-items: center;
@@ -1162,12 +987,9 @@ async function decideSelection() {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The label is the target, the box inside it. */
   min-height: var(--target-min);
 }
 
-/* The leading answers shorten to fit, so the status lines share the row's room with them, and
-   never take less than 22rem. */
 .all-row-button {
   display: grid;
   grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(22rem, 1fr);
@@ -1224,11 +1046,6 @@ async function decideSelection() {
   gap: var(--space-1);
 }
 
-/*
- * On a phone a row is one column, read down: who, the leading answers, then the status lines, each
- * the row's width. Three columns squeezed the name to two characters a line and stood the status
- * chip outside the row (T180), and the tick stands in a square a thumb can tap.
- */
 @media (width <= 640px) {
   .all-row-button,
   .all-list-no-leading .all-row-button {
@@ -1236,7 +1053,6 @@ async function decideSelection() {
     gap: var(--space-1);
   }
 
-  /* Its width only here: at a desk a 24px square would push every row 11px right. */
   .all-tick {
     min-width: var(--target-min);
   }
@@ -1258,7 +1074,6 @@ async function decideSelection() {
   margin: 0;
 }
 
-/* Why a verdict already given is not this reviewer's to change (E38/F06/S01), as a meta line. */
 .change-reason {
   margin: 0;
 }
