@@ -62,7 +62,7 @@ interface FaceDescriptors {
   lineGapOverride?: string;
 }
 
-/** The app's faces as the PNG embeds them, each as its `@font-face` rule of `main.css` has it. */
+/** The app's faces as the PNG embeds them, each with the family, file, weight, range and metrics of its `@font-face` rule of `main.css`. */
 export const FONTS: readonly (FaceDescriptors & { url: string })[] = [
   { family: 'Outfit', url: '/fonts/Outfit-VariableFont_wght.woff2', weight: '100 900' },
   {

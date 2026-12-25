@@ -22,7 +22,7 @@ const SPACE = 0x20;
 const NO_BREAK_SPACE = 0xa0;
 const A_LETTER = 0x41;
 
-const MERGE_ONE_AS_PUBLISHED_SHA256 =
+const MERGE_ONE_UNEDITED_SHA256 =
   'deab4640a31d9a07d80fcc2c02c6f50be9c847dd8bcceaee3b4623c0e6816850';
 
 function fileOf(rule: FontFaceRule): Buffer {
@@ -76,13 +76,13 @@ describe('every family draws its own space', () => {
     },
   );
 
-  it('ships Merge One as it was published, with no glyph added to it', () => {
-    const published = RULES.find(
+  it('ships the Merge One file unedited, with no glyph added to it', () => {
+    const unedited = RULES.find(
       (rule) => rule.family === 'Merge One' && rule.unicodeRange === undefined,
     );
-    expect(published).toBeDefined();
-    expect(createHash('sha256').update(fileOf(published!)).digest('hex')).toBe(
-      MERGE_ONE_AS_PUBLISHED_SHA256,
+    expect(unedited).toBeDefined();
+    expect(createHash('sha256').update(fileOf(unedited!)).digest('hex')).toBe(
+      MERGE_ONE_UNEDITED_SHA256,
     );
   });
 
