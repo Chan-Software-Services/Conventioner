@@ -28,7 +28,7 @@ def _without_what_shows_nothing(text: str) -> str:
     unseen = {
         ord(char): None for char in set(text) if not char.isspace() and _shows_nothing(char)
     }
-    return _NAME_SPACE.sub(" ", text.translate(unseen)) if unseen else text
+    return _NAME_SPACE.sub(" ", text.translate(unseen))
 
 
 def _has_email(text: str) -> bool:

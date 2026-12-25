@@ -152,6 +152,8 @@ def test_a_long_name_is_read_at_once(raw):
     ("https://example.com/#jane@exam%CD%8Fple.org", None),
     ("https://example.com/%E2%80%8D@exampleshop", "https://example.com/%E2%80%8D@exampleshop"),
     ("https://example.com/?q=%E2%80%8D@example.org", None),
+    ("https://example.com/?c=jane@%E2%A0%80example.org", None),
+    ("https://example.com/?c=jane@%20%20%20%20example.org", None),
 ])
 def test_a_website(raw, cleaned):
     assert public_website(raw) == cleaned
