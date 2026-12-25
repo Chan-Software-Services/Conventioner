@@ -149,6 +149,10 @@ The space's rule stands before the letters' rule in `main.css`: of a family's fa
 Safari before 17 ignores `size-adjust` and draws the space at Outfit's 0.208 em, still the same on every such device.
 Safari before 27.3 ignores the three overrides, so there a `line-height: normal` line in Merge One that holds a space is about half an em taller than one that holds none.
 A heading's line height is a number, which the space's face does not reach; a button is a `line-height: normal` line, so one in the display font whose label holds a space is the line this reaches.
+0.278 em is the space of Arial, Helvetica and Liberation Sans, so a device whose `sans-serif` was one of them, and which places text by the fraction of a pixel, draws a heading as wide as it did and wraps it where it did.
+Two kinds of device draw the space wider than their fallback did, and on them a very long heading on a phone may take one more line, with nothing cut off.
+The headless Chromium the E2E suite runs, measured on a Linux machine, draws a web font's advance in whole pixels and a system font's by the fraction, so there a 20px space went from 5.56px to 6px: the result view's table code, built from a section's name, takes a third line at 390px wide when the name is as long as the screens fixture's "Mezzanine and the long gallery by the loading doors".
+Android's fallback, Roboto, drew a space of about 0.248 em, so each space of a heading grows about 0.03 em there.
 
 **The family is `Outfit`, not `Outfit Regular`.** The old name put a _weight_ in the _family_ slot, which is why nobody added the other weights: static Medium, SemiBold and Bold files shipped alongside the variable Outfit, which covers the whole axis, and none of them were ever declared. The variable face (`public/fonts/Outfit-VariableFont_wght.woff2`) is the only Outfit that ships now; the unused statics are gone. 65 declarations asked for 500, 600 or bold and got a browser-synthesised smear of the regular.
 
