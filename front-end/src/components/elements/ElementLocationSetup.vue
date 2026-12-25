@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * Market Setup's Location setup: the market's locations, each a name.
- *
- * A location that has a layout takes it with it when it is removed (the plan write drops a layout
- * whose location is gone, T257), so its Remove asks first, naming the tables that would go, and
- * Cancel keeps both. A location with no layout is removed at once.
- */
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { type SetupObject } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -36,15 +29,12 @@ const hoverIndex = ref<number | null>(null);
 
 const addRow = () => {
   const newLocation: LocationObject = {
-    // Stable across renames: a location's layout names it by it (T257).
     id: crypto.randomUUID(),
     name: '',
   };
   locationObjects.value.push(newLocation);
 };
 
-/** The location whose removal is asked about, one with a layout, and whether the question is up:
- * the location stays named while the dialog closes, so its title never loses the name. */
 const asking = ref<{ id: string; name: string; tables: number } | null>(null);
 const askingOpen = ref(false);
 const addButton = ref<HTMLButtonElement | null>(null);
@@ -73,8 +63,6 @@ const removeRow = (index: number | null) => {
   locationObjects.value.splice(index, 1);
 };
 
-/** Remove the location asked about; its Remove button goes with its row, so the focus goes to
- * "Add a location" rather than being lost. */
 async function removeAsked() {
   const index = locationObjects.value.findIndex((location) => location.id === asking.value?.id);
   askingOpen.value = false;
@@ -216,10 +204,6 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section setup, side by side on one screen. */
-/* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
-   accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {
   display: flex;
   align-items: center;

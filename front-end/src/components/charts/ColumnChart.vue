@@ -1,25 +1,9 @@
 <script setup lang="ts">
-/**
- * A column chart (T201): counts in buckets drawn as columns from a baseline, one `--mm-green` column
- * per bucket, so a quiet day shows as a gap on the baseline and a rush stands out. The Stats tab
- * draws applications over time with it (`utils/appliedOverTime.ts` buckets them).
- *
- * A line at the top marks the largest count, which the tallest column reaches, and the first and
- * last bucket are named under the axis: enough to read the shape and its span, while the exact
- * figures are one press away.
- *
- * Its text equivalent: the plot is one image, named by the caller's one-sentence summary, and under
- * it a native disclosure ("Numbers by day") opens a table of every bucket, empty ones included, so
- * a reader who cannot see the columns learns the same.
- */
 import { computed } from 'vue';
 
 export interface Column {
-  /** What the bucket stands for, unique: its first day. */
   key: string;
-  /** Under the axis: "Oct 3". */
   label: string;
-  /** In the table: "Sat, Oct 3, 2026". */
   name: string;
   count: number;
 }
@@ -27,20 +11,15 @@ export interface Column {
 const props = defineProps<{
   title: string;
   columns: Column[];
-  /** The chart in one sentence, the image's name. */
   summary: string;
-  /** The disclosure's words: "Numbers by day". */
   numbers: string;
-  /** The table's column heads: "Day", "Applications". */
   keyHead: string;
   countHead: string;
-  /** The test ids' stem. */
   testid: string;
 }>();
 
 const most = computed(() => Math.max(0, ...props.columns.map((column) => column.count)));
 
-/** A column's height, a percent of the largest. */
 function height(count: number): string {
   return `${most.value ? Math.round((count / most.value) * 10000) / 100 : 0}%`;
 }
@@ -112,15 +91,12 @@ const ends = computed(() => {
   color: var(--mm-text-muted);
 }
 
-/* The plot spans the card, so no empty band stands at its right; its columns spread across it. */
 .column-chart-plot {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-/* The largest count's line at the top, its figure standing on it at the left; the columns rise
-   from the baseline to it. */
 .column-chart-area {
   position: relative;
   padding-top: var(--space-6);
@@ -146,11 +122,6 @@ const ends = computed(() => {
   border-bottom: 1px solid var(--mm-black);
 }
 
-/* Equal columns that share the width, however many: a day of six weeks is still a few pixels on
-   a 320px phone. No wider than 3rem, so a few weeks are not a few slabs across a desk: the room
-   left spreads them, the first at the left edge and the last at the right, where the axis names
-   them; a lone column stands in the middle. A column with any count stands at least 2px, so a
-   lone application shows. */
 .column-chart-column {
   flex: 1 1 0;
   min-width: 0;
@@ -175,7 +146,6 @@ const ends = computed(() => {
   color: var(--mm-text-muted);
 }
 
-/* A single bucket is named under it, in the middle, where its column stands. */
 .column-chart-axis span:only-child {
   margin-inline: auto;
 }

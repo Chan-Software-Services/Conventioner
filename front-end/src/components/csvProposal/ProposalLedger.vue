@@ -1,18 +1,4 @@
 <script setup lang="ts">
-/**
- * The proposal ledger (E24/F03, variant A of the form-started-from-a-CSV ticket 05).
- *
- * The import's own ledger, in the file's order, so the organizer learns one screen: a row per
- * column - a grid's columns are one - saying what it becomes, under a band of what the file says
- * about the plan, and over a band of the essential questions no column answers. A row worth a
- * second look is tinted yellow and gives the reason. Beside it, a rail sticks under the market's
- * frame with the counts, the promise that nothing is written yet, and the way out.
- *
- * Every row can be corrected where it stands (S02): what the column becomes, and for a question of
- * the organizer's own its type, whether it is required and which options to keep; a value the plan
- * lacks gets the import's own fix. The corrections are the view's working copy, so this emits them
- * and never changes what it was handed.
- */
 import { computed, ref } from 'vue';
 import ListFrame from '@/components/ListFrame.vue';
 import ValueFixes from '@/components/ValueFixes.vue';
@@ -43,10 +29,8 @@ const props = defineProps<{
   proposal: Proposal;
   draft: ProposalDraft;
   year: number;
-  /** The plan's own dates and tiers, which a value the file holds may be settled to. */
   planDates: string[];
   planTiers: string[];
-  /** The plan's own ceiling, which wins over the file's, or null. */
   planCeiling: number | null;
   busy?: boolean;
 }>();
@@ -61,35 +45,20 @@ const emit = defineEmits<{
 
 const rows = computed(() => draftRows(props.proposal, props.draft));
 
-/**
- * How many options a question draws before "Show all N". A checkbox question's one-off answers run
- * to hundreds; every one is there to keep, but listing them all at once buried the ledger (bug 4).
- * As chips, 228 kept answers would stand 5,120px tall in this column, so each stays a tick with its
- * count, in a frame (T223).
- */
 const FIRST_OPTIONS = 20;
 
-/** Each question's words are its own, and last as long as its row, whatever it becomes meanwhile. */
 const optionWords = ref<Record<number, string>>({});
 
 function findsAnswer(option: ProposedOption, words: string): boolean {
   return option.value.toLowerCase().includes(words.toLowerCase());
 }
 
-/**
- * What follows an option: its count, and for one left unticked by default, why and a question.
- * One that names someone is unticked however many chose it, so it says so (T352).
- */
 function optionNote(option: ProposedOption): string | number {
   if (option.namesSomeone) return `names someone, chosen by ${option.count} - keep?`;
   if (option.rare) return `chosen by ${option.count} - keep?`;
   return option.count;
 }
 
-/**
- * What "Keep all" says: how many options it keeps, and how many of them name someone, in the words
- * each such option says it in, since the press publishes each link or handle on the market's form.
- */
 function keepAllLabel(options: ProposedOption[]): string {
   const named = options.filter((option) => option.namesSomeone).length;
   const all = `Keep all ${options.length}`;
@@ -97,7 +66,6 @@ function keepAllLabel(options: ProposedOption[]): string {
   return `${all}, ${named} ${named === 1 ? 'names' : 'name'} someone`;
 }
 
-/** Keep every option of the row's reading, one-offs included, in one click (bug 4). */
 function keepAll(row: LedgerRow) {
   const choice = props.draft.rows[first(row)];
   if (!choice || !row.field) return;
@@ -111,18 +79,13 @@ const plan = computed(() => props.proposal.plan);
 const planChecks = computed(() => planRowsToCheck(props.proposal, props.draft));
 const unasked = computed(() => notAsked(props.proposal, props.draft));
 
-/** A ceiling from 1 to 10 days, as the rule and TypeSafe read one. */
-const CEILINGS = Array.from({ length: 10 }, (_, i) => i + 1);
+const CEILINGS_TYPESAFE_OFFERS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 function chooseCeiling(event: Event) {
   const value = (event.target as HTMLSelectElement).value;
   emit('ceiling', value === '' ? null : Number(value));
 }
 
-/**
- * A grid's columns are one question with a column per option, which only an essential question
- * reads that way; as one question of the organizer's own, or as who applied, it would be several.
- */
 function onlyEssential(row: LedgerRow): boolean {
   return row.members.length > 1;
 }
@@ -140,7 +103,6 @@ function first(row: LedgerRow): number {
   return row.indexes[0];
 }
 
-/** Why a target is not on offer for this row: another column already is it. */
 function takenNote(target: string, row: LedgerRow): string {
   const other = takenBy(props.draft, target, first(row));
   return other === null ? '' : ` (column ${other + 1})`;
@@ -290,7 +252,7 @@ function onSettle(kind: string, value: string, choice: string) {
                 @change="chooseCeiling"
               >
                 <option value="">No limit</option>
-                <option v-for="days in CEILINGS" :key="days" :value="days">
+                <option v-for="days in CEILINGS_TYPESAFE_OFFERS" :key="days" :value="days">
                   At most {{ days }} day{{ days === 1 ? '' : 's' }}
                 </option>
               </select>
@@ -437,8 +399,6 @@ function onSettle(kind: string, value: string, choice: string) {
                         :name="`proposal-option-${first(row)}`"
                         @change="emit('toggle', first(row), option.value)"
                       />
-                      <!-- One run of text, so the count follows the option's last word (bug 43): as
-                           two flex items, a long option took the line and pushed it to the far edge. -->
                       <span class="option-text" data-testid="proposal-option-text"
                         >{{ option.value }}
                         <span class="muted">{{ optionNote(option) }}</span></span
@@ -447,8 +407,6 @@ function onSettle(kind: string, value: string, choice: string) {
                   </div>
                 </template>
               </ListFrame>
-              <!-- Said before it happens: a required question an applicant has no kept answer to
-                   refuses their whole application at the import (bug 4). -->
               <p
                 v-if="row.fate === 'custom' && row.field?.required && row.field.dropped"
                 class="dropped"
@@ -600,9 +558,6 @@ function onSettle(kind: string, value: string, choice: string) {
   gap: var(--space-2);
 }
 
-/* One width for every choice in the column, so they read as one column (bug 43). As wide as its
-   words, the ceiling's select was half the width of the rest, and a long "already used" note
-   widened its own row's. */
 .becomes .fate {
   width: 100%;
   max-width: 18rem;
@@ -626,7 +581,6 @@ function onSettle(kind: string, value: string, choice: string) {
   white-space: nowrap;
 }
 
-/* The box, the option and its count on one baseline; a long option wraps, its count never splits. */
 .option {
   display: inline-flex;
   align-items: baseline;
@@ -643,12 +597,10 @@ function onSettle(kind: string, value: string, choice: string) {
   gap: var(--space-1) var(--space-3);
 }
 
-/* Rare or naming someone: unticked by default, so quieter than the options kept. */
 .option.rare {
   color: var(--mm-text-muted);
 }
 
-/* Ends on the field's line where the two fit; where they do not, the frame wraps it under. */
 .keep-all {
   align-self: flex-end;
 }
@@ -682,7 +634,6 @@ function onSettle(kind: string, value: string, choice: string) {
 
 .rail {
   position: sticky;
-  /* Under the market's frame, whose height it publishes (MarketFrame). */
   top: calc(var(--banner-h) + var(--market-frame-h) + var(--space-4));
   display: flex;
   flex-direction: column;

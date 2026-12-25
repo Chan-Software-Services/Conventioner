@@ -10,6 +10,7 @@ describes:
   - back-end/csv_import.py
   - front-end/src/components/ValueFixes.vue
   - front-end/src/components/csvImport/ImportRefusedRows.vue
+  - front-end/src/components/csvImport/ImportRowList.vue
   - front-end/src/utils/csvFile.ts
   - front-end/src/utils/importWizard.ts
   - front-end/src/views/CsvImportView.vue#holdsAMapping
@@ -161,6 +162,13 @@ The preview's refused rows and the done step's are [`ImportRefusedRows.vue`](../
 Each finds by what `utils/importPreview.ts` says it holds: a refused row by address, row number and reason, a replaced row by address and either row it names, a rejected row by name and address.
 None has a `findKey`, since the words last as long as the step.
 The samples are not a frame: they are a few rows, with the first open.
+
+**The preview's sample rows, the first that will import, and the rows the rules reject are a list of rows that expand** ([`ImportRowList.vue`](../../../front-end/src/components/csvImport/ImportRowList.vue), E38/F03/S01), chosen over a list beside a detail pane.
+Each is headed by the vendor and its row in the file, the header row being row 1, so the organizer can find it in their spreadsheet, and opens to its answers in the review card's own layout (`ApplicationAnswers`), so a preview row reads like the application it becomes.
+The first sample opens on its own, so the list shows what a row holds without a click.
+A heading is a native `summary`, a disclosure to the keyboard and to a screen reader that takes the shared focus treatment with no rule of its own, and each row is a `data-list-row` with `tabindex="-1"`, as a list frame's `rows` slot asks, so "Show all N" over the rejected rows hands the focus on.
+The list is not clipped to its rounded corners, since a focused heading's halo is drawn outside its box, so the first and last headings round their own corners to keep the halo and a hover's beige inside the list's.
+An opened row's answers stand under the heading's text, not its caret, and `--space-2` clear of it, so they never sit squashed against the row's title; a phone has no room to indent them, so there they take the row's width.
 
 **A grid is never split; one column is split where the comma is not inside an option.**
 A grid carries its option in each column's heading, so a cell is never cut up; a checkbox question in one column holds its chosen options joined by commas, and an option may hold a comma of its own.

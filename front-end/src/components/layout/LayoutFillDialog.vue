@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * Fill an area's dialog (T257): what to fill the area with, asked once it is drawn. The section
- * and the table type the tables take, how many (a number, or as many as fit), which way the rows
- * run and the aisle between them; and "Fill what is in view", which fills the part of the hall
- * the map shows instead of a drawn area, the way in for someone who draws none. Its choices but
- * the section and the type are `layoutFill.ts`'s `fillChoices`, kept for the next area.
- *
- * It asks nothing of the server itself: Fill hands the choice to the editor, whose `submission`
- * (T411) holds the dialog open and its controls still while the placement runs, and has the shell
- * say a refusal in it.
- */
 import { computed } from 'vue';
 import type { SectionObject, TableTypeObject } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -26,24 +15,18 @@ import { lengthMmOf, saidNoLength } from './layoutLength';
 
 const props = defineProps<{
   open: boolean;
-  /** The location's sections. */
   sections: readonly SectionObject[];
   tableTypes: readonly TableTypeObject[];
-  /** The area drawn; null when the dialog was opened to fill what is in view. */
   area: FillArea | null;
-  /** The editor's write of the fill, which holds the dialog while the placement runs. */
   submission: DialogSubmission;
 }>();
 
 const emit = defineEmits<{ close: []; fill: [choice: FillChoice] }>();
 
-/** The section a new table takes: '' is no section. */
 const sectionId = defineModel<string>('sectionId', { required: true });
 const tableTypeId = defineModel<string>('tableTypeId', { required: true });
-/** Whether what the map shows is filled, in place of the area drawn. */
 const inView = defineModel<boolean>('inView', { required: true });
 
-/** The placement is running. */
 const sending = computed(() => props.submission.sending.value);
 
 const count = computed(() => countOf(fillChoices.count));
@@ -224,7 +207,6 @@ function fill() {
   margin: 0;
 }
 
-/* A legend's own inline padding would set "How many" apart from the labels above and below it. */
 .fill-field legend {
   padding: 0;
 }

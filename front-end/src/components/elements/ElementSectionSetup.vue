@@ -28,14 +28,12 @@ const hoverIndex = ref<number | null>(null);
 
 const handleCountInput = (index: number, value: number) => {
   if (value < 0 || isNaN(value)) {
-    // if value is less than zero or is not a number, set to zero
     sections.value[index].count = 0;
   }
 };
 
 const addRow = () => {
   const newSection: SectionObject = {
-    // Stable across renames: a layout's table names its section by it (T257).
     id: crypto.randomUUID(),
     name: '',
     location: null,
@@ -51,14 +49,6 @@ const removeRow = (index: number | null) => {
   }
 };
 
-/**
- * How many tables a section has on its location's layout, or null where its location has none
- * (T257). A laid-out location's sections are counted from the layout, as the server counts them
- * on every write (`derive_counts` in `back-end/layout.py`), so the cell is read, not typed: a
- * typed count would be overwritten by the next save. A layout that follows the plan (one started
- * after Draft, T422) is never counted: its sections keep their typed counts, so the cell stays a
- * field.
- */
 const layoutCount = (section: SectionObject): number | null => {
   const locationId = section.location?.id;
   if (!locationId) return null;
@@ -89,7 +79,6 @@ const countTables = () => {
       <h3>Location</h3>
       <h3>Tier</h3>
       <h3>Count</h3>
-      <!-- The remove column, so the heading row declares as many cells as the grid has tracks. -->
       <h3></h3>
     </div>
     <div class="rows" ref="rows">
@@ -119,8 +108,6 @@ const countTables = () => {
             :aria-label="`Section ${index + 1} location`"
             :data-testid="'setup-section-location-select-' + index"
           >
-            <!-- :value="null", not value="": a new row's location IS null, and a string ""
-                 placeholder never matches it, which left the select rendering blank. -->
             <option disabled :value="null">{{ 'Location' }}</option>
             <option
               class="display-list"
@@ -201,9 +188,6 @@ const countTables = () => {
 
 <style scoped>
 .container {
-  /* A section's name and its location are the organizer's own words and need room for them; a
-     count is at most three digits, and the remove control is an icon. The even quarters clipped
-     a name to about eight characters and cut the last letters off a location name. */
   --section-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(0, 1fr) 4.5rem 2rem;
   width: 100%;
   height: 100%;
@@ -214,7 +198,6 @@ const countTables = () => {
   align-items: center;
 }
 
-/* A count read from a layout says so under it, which needs more room than three typed digits. */
 .container--from-a-layout {
   --section-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(0, 1fr) 6.5rem 2rem;
 }
@@ -225,7 +208,6 @@ const countTables = () => {
   width: 100%;
   margin: 0;
   font-size: var(--text-sm);
-  /* Two lines in the height a field takes, so a laid-out row is as tall as a typed one. */
   line-height: 1.2;
   color: var(--mm-black);
 }
@@ -236,11 +218,6 @@ const countTables = () => {
   white-space: nowrap;
 }
 
-/* In the flow, under the rows. It was positioned absolutely below the card, and cleared the last
-   row only because the add button happened to sit between them - so on a plan with no add button
-   (an archived one, bug 30) it sat on top of the row. Inset as far as the rows are, by
-   ElementSettingContainer's `.rows` padding, so it starts on their left edge: a 5px inset left it
-   3px short of them (T73). */
 .table-count {
   align-self: flex-start;
   margin: var(--space-2) 0 0 var(--space-2);
@@ -248,7 +225,6 @@ const countTables = () => {
   color: var(--mm-black);
 }
 
-/* One template, shared, so a heading always sits over the control it names. */
 .column-titles {
   display: grid;
   grid-template-columns: var(--section-columns);
@@ -292,8 +268,6 @@ const countTables = () => {
 }
 
 .input-container {
-  /* The column already decides how much room this field gets; 80% of it threw a fifth away. Its own
-     height, so the cell centres the field on the row's line, with the selects beside it. */
   width: 100%;
   border-radius: var(--radius-card);
 }
@@ -308,10 +282,6 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section setup, side by side on one screen. */
-/* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
-   accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {
   display: flex;
   align-items: center;

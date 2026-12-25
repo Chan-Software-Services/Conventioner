@@ -7,7 +7,6 @@
 </script>
 
 <template>
-  <!-- 1em, so the font-size around it sizes it. -->
   <svg
     width="1em"
     height="1em"

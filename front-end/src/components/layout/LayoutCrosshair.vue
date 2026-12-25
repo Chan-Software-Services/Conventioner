@@ -1,12 +1,6 @@
 <script setup lang="ts">
-/**
- * The crosshair the keys move over the map (T257), for the tools that take points from it: Row of
- * tables and Fill an area. White under black, so it reads over any floorplan; in the map's
- * millimetres.
- */
 defineProps<{
   at: { xMm: number; yMm: number };
-  /** A screen pixel in the map's millimetres. */
   mmPerPx: number;
 }>();
 

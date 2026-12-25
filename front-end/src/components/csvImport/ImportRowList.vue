@@ -1,36 +1,19 @@
 <script setup lang="ts">
-/**
- * Rows of an import's file, as the applications they will become: a list of rows that expand
- * (E38/F03/S01, layout A of the walk's prototype, chosen over a list beside a detail pane).
- *
- * Each row is headed by who it is and its file row, so the organizer can find it in their
- * spreadsheet, and opens to the answers as the review card lays them out (`ApplicationAnswers`):
- * a preview row should read like the application it becomes. A row the automatic rejections
- * reject (E38/F03/S02) opens led by the reason the review will show on it.
- *
- * A heading is a native `summary`, so it is a disclosure to the keyboard and to a reader, and it
- * takes the shared focus treatment with no rule of its own. Each row carries what a list frame's
- * `rows` slot asks of a row, so "Show all N" over the rows a rule rejects hands the focus on.
- */
 import type { AnswerRow } from '@/utils/essentialFields';
 import ApplicationAnswers from '@/components/application/ApplicationAnswers.vue';
 import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 
 export interface ImportRow {
-  /** The row's number in the file, its header row being row 1. */
   row: number;
   email: string;
-  /** The name to call them by, or empty: the heading then reads the address alone. */
   name: string;
   leading: AnswerRow[];
   rest: AnswerRow[];
-  /** Why an automatic rejection rejects it, in the review's words; absent on a row it does not. */
   reason?: string;
 }
 
 defineProps<{
   rows: ImportRow[];
-  /** Opens the first row, so the list shows what a row holds without a click. */
   openFirst?: boolean;
   rowTestid: string;
 }>();
@@ -73,8 +56,6 @@ defineProps<{
 </template>
 
 <style scoped>
-/* Not clipped to its rounded corners (no `overflow: hidden`): a focused heading's halo is drawn
-   outside its box, and a clipped one would be cut at the list's edge. */
 .import-rows {
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
@@ -95,7 +76,6 @@ defineProps<{
   cursor: pointer;
 }
 
-/* A hovered heading's beige, and a focused one's halo, keep to the list's own rounded corners. */
 .import-row:first-child > .import-row-heading {
   border-start-start-radius: var(--radius-card);
   border-start-end-radius: var(--radius-card);
@@ -110,7 +90,6 @@ defineProps<{
   display: none;
 }
 
-/* A hovered row is beige, as across the product, so the heading's muted ink is the beige-safe one. */
 .import-row-heading:hover {
   background: var(--mm-beige);
 }
@@ -163,8 +142,6 @@ defineProps<{
   white-space: nowrap;
 }
 
-/* Under the heading's text, not its caret, and clear of the heading by `--space-2`, so what opens
-   never sits squashed against the row's title (Daniel's note on the prototype). */
 .import-row-body {
   display: flex;
   flex-direction: column;
@@ -186,7 +163,6 @@ defineProps<{
   font-size: var(--text-xs);
 }
 
-/* A phone has no room to indent the answers under the name: they take the row's width. */
 @media (width <= 640px) {
   .import-row-body {
     padding-left: var(--space-4);

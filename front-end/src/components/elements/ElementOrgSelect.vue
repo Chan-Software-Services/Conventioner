@@ -6,7 +6,6 @@ import { getApiErrorMessage } from '@/utils/api';
 import { fetchOrganizations } from '@/utils/organizations';
 
 const props = defineProps<{
-  /** The id of the words that name the select; with one organization there is no select. */
   labelledby?: string;
 }>();
 const model = defineModel<string>({ required: true });
@@ -16,14 +15,6 @@ const hasUnapproved = ref(false);
 const loading = ref(true);
 const errorMessage = ref('');
 
-/**
- * With exactly one organization, say which it is rather than ask a question with one answer
- * (E20/F01/S01).
- *
- * A select offering a single option is a control that looks like a decision and is not one, and it
- * still has to be operated before the dialog will submit. The organization is named instead, and
- * chosen below, so an organizer with one organization types a name and presses Enter.
- */
 const onlyOrganization = computed(() =>
   organizations.value.length === 1 ? organizations.value[0] : null,
 );
@@ -100,7 +91,6 @@ onMounted(() => {
   gap: var(--space-1);
 }
 
-/* Named, not offered. Reads as a value the dialog already knows, which is what it is. */
 .org-select-only {
   margin: 0;
   font-size: var(--text-sm);
