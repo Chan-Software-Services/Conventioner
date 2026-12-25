@@ -97,7 +97,7 @@ Covered by:
    Either way it is held to the browser, not the network: a phone that moves from the venue's wifi to cellular stays signed in, and the same cookies in another browser are refused (T318, [the cookies](../../implementation/conventions/security-invariants.md#the-cookies)).
 2. Expect the Markets list (`/markets`), or the page the address carried in `next` (E38/F11/S01).
 3. Choose "Sign out" in the app bar ([C4](finding-a-market.md#c4-the-navigation-menu)); expect `/login`.
-   With a vendor note typed and not saved, "Your note on <name> is not saved" is asked first, with "Stay", "Drop it" and "Save it" ([vendor notes](../rules/vendor-notes.md)): "Stay" signs nobody out, and "Sign out everywhere" asks the same before its own dialog opens.
+   With a vendor note typed and not saved, "Your note on <name> is not saved" is asked first, with "Stay", "Drop it" and, unless a newer note is waiting for a choice, "Save it" ([vendor notes](../rules/vendor-notes.md)): "Stay" signs nobody out, and "Sign out everywhere" asks the same before its own dialog opens.
    Sign out ends the sign-in on the server, so a copy of the browser's cookies taken before is signed out with it ([a sign-in is kept on the server](../../implementation/data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
 4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too, and every app connected to it ([connecting an app](connecting-an-app.md)).
    It asks first, "Sign out everywhere?", opening on Cancel; confirmed, expect `/login` saying "You are signed out on every device."
