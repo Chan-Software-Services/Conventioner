@@ -65,6 +65,9 @@ On the Google Form path the essential questions are the answers each import read
 5. "Ask this" and "Save form" save one at a time, the whole form each, every save carrying the revision the one before it answered (T420).
    A tick shows at once, and one made while a save is out, a tick's or Save form's, waits for its answer and is then sent with every choice ticked since, so two quick ticks are both kept and neither is refused as the market changed by the other.
    While any save of the form is out, "Save form" is disabled and reads "Saving…", a step without it says "Saving…" where "Saved" shows, and "Saved" shows for 2 seconds once the last save waiting lands.
+   A screen reader is told the same words, "Saving…", then "Saved" or the sentence of a save that did not land, by one polite live region that is in the tab before any save and only changes its words: a line that arrived together with its words was often not read (`aSaveIsSaidToAScreenReader.test.ts`).
+   The sentence beside a held "Save form" is not said there, since it changes as a question is typed.
+   The region is empty while the form may not be changed, when the row is not drawn either, and a save that met a changed market is said once, after the form is read again.
    A tick that does not land, refused or failed on the way, puts the boxes back as the server holds them and says why where a save's error shows, "The form was not saved." when the answer gives no sentence, and a waiting tick goes with it, since the tab has no Retry.
    The questions not yet saved stay, unless the market changed or the form locked, which reads the form again as for "Save form".
    A tick waiting when the form locks is dropped, and one waiting as the organizer leaves the tab is sent on the way out.
@@ -72,6 +75,7 @@ On the Google Form path the essential questions are the answers each import read
 What the questions offer follows the plan until the first applicant answers, and is frozen from then on ([essential fields](../../implementation/modules/essential-fields.md)).
 Covered by:
 
+- `aSaveIsSaidToAScreenReader.test.ts`
 - `ask-this-stays-off.spec.ts`
 - `essential-fields.spec.ts`
 - `section-preference.spec.ts`

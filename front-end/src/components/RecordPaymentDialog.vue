@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * Recording one payment a vendor made (E44/F01/S01): the amount, e-transfer or cash, the day it was
- * paid, and an optional note (Daniel, T92 Q15). Who recorded it and when the server keeps.
- *
- * The same fields record a refund once the money is given back, and edit an entry already there
- * (E44/F01/S02, an Admin's): Save is the confirmation, the dialog saying what it will do.
- *
- * Each opening to record is one entry, however often Record is pressed (T270): it makes a request
- * key as it opens and sends it on every press, so pressing again after an answer that never came
- * records nothing new. A press that differs from the entry already recorded with the key is
- * refused with the account as it stands, which the dialog hands on (`refreshed`) and keeps its
- * error shown, so the entry appears behind it. An edit of an entry that changed or was removed
- * before it was saved is refused the same way, so the entry shows as it now reads (T335).
- *
- * Its write belongs to its opening (T411): nothing closes it while it records, and an answer that
- * lands after it was closed and opened again leaves the new opening alone, handing on the account it
- * carries (`refreshed`) so the account behind the dialog is true.
- *
- * `sending` hands its parent each write as it is sent: how a parent hears of a write that outlives
- * the dialog, since once the dialog is gone nothing it would say is heard.
- */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import { getApiErrorMessage } from '@/utils/api';
@@ -45,19 +24,14 @@ const props = defineProps<{
   open: boolean;
   marketId: string;
   email: string;
-  /** The market's currency code, shown beside the amount; omitted on a market that prices nothing. */
   currency?: string | null;
-  /** A payment, a refund, or the entry given in `entry`, edited. */
   mode?: 'payment' | 'refund' | 'edit';
   entry?: Payment | null;
 }>();
 const emit = defineEmits<{
   close: [];
   saved: [account: VendorAccount];
-  /** A press refused as already recorded, or an edit of an entry changed meanwhile: the account
-   * as it stands, with the dialog still open. */
   refreshed: [account: VendorAccount];
-  /** A write as it is sent, for a parent that outlives the dialog to hear how it answered. */
   sending: [write: Promise<VendorAccount>];
 }>();
 
@@ -70,12 +44,10 @@ const submission = useDialogSubmit({
   failure: 'It could not be recorded.',
 });
 const { sending } = submission;
-/** This opening's one press of Record, made as it opens; an edit sends none. */
 let requestKey = '';
 
 const account = computed(() => ({ currency: props.currency ?? null }));
 
-/** The amount reads as currency once left, in the account's (Canadian dollars where none is set). */
 const amountField = useAmountField(amount, () => currencyOf(account.value));
 
 const isRefund = computed(
@@ -104,7 +76,6 @@ watch(
   { immediate: true },
 );
 
-/** The amount as cents, once it is one: a payment is never nothing. */
 const cents = computed(() => {
   const typed = centsFromText(amount.value);
   return typed ? typed : null;
@@ -146,7 +117,6 @@ async function save(): Promise<void> {
         if (standing) emit('refreshed', standing);
         return getApiErrorMessage(err, failure);
       },
-      // An earlier opening's answer: the account behind the dialog takes it, and this opening stays.
       late: (answer) => {
         const standing = answer.ok ? answer.answer : accountAsItStands(answer.error);
         if (standing) emit('refreshed', standing);
@@ -263,7 +233,6 @@ async function save(): Promise<void> {
   margin: 0;
 }
 
-/* A legend's own inline padding would set "Paid by" apart from the labels above and below it. */
 .record-payment-field legend {
   padding: 0;
 }

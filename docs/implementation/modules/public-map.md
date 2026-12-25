@@ -80,7 +80,9 @@ A vendor's address joins a seat to its answers here and is never in the answer.
 
 **The cleaning is `public_answers.py`, pure, with a table of inputs for each value**:
 
-- `public_name`: trimmed, inner whitespace made one space, cut at 80 characters, and null when empty or when an email address stands anywhere in it;
+- `public_name`: trimmed, inner whitespace made one space, cut at 80 characters, and null when empty, when it has nothing to see in it or when an email address stands anywhere in it;
+  five characters that draw as blank count as spaces in it (U+115F, U+1160, U+2800, U+3164 and U+FFA0), so a name spelled with one between two words reads with a space there, and an address spelled with one is withheld as one spelled with a space is;
+  a name has nothing to see in it when, after the cut, every character left is a space, the joiner of an emoji or a mark (a variation selector, a combining mark), and a character Python's Unicode tables do not know still counts as something to see, since a newer emoji is one;
   its control and format characters are left out (a control, a zero-width space, a direction override; the joiner of an emoji stays), and an address written with spaces round its at sign, with a look-alike at sign or with a literal host in brackets reads as an email address too;
   markup is kept as written, since the page renders it as text, never as HTML, and the cut comes before the trim, so no name ends in a space;
 - `public_website`: trimmed, a bare domain (letters, digits, dots and hyphens, a dot, a top-level label of 2 letters or more, an optional path) given `https://`, and kept only as an `http` or `https` address with a host and no user part, of at most 200 characters with no whitespace;

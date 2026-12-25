@@ -1,26 +1,9 @@
 <script setup lang="ts">
-/**
- * Export vendors' column choice: a find field over the product's groups, each group's heading kept
- * while it has matches, so a market's many columns are found by typing and take a short height.
- *
- * A label is one line, its whole text on hover and in the cart once ticked; on a phone, where nothing
- * hovers, it wraps instead.
- *
- * A tick says so and holds nothing: the ticks are read from `chosen`, so a column taken out of the
- * cart unticks here, whatever the words typed.
- *
- * With a full cart the dialog's body is short, so the field can stand at its foot with all it finds
- * below: whatever the words find first is brought into view.
- *
- * Enter here does nothing, since the rows narrow as they are typed over and a tick is pressed by
- * Space, or it would submit the dialog around it and download what the person was still choosing.
- */
 import { computed, ref, watch } from 'vue';
 import type { ColumnGroup, ExportColumn } from '@/utils/vendorExport';
 
 const props = defineProps<{
   groups: ColumnGroup[];
-  /** The chosen columns' ids. */
   chosen: string[];
 }>();
 
@@ -65,7 +48,6 @@ watch(
         name="vendor-export-columns-find"
         data-testid="vendor-export-columns-find"
       />
-      <!-- In the page from the start, so a screen reader hears the words when they come. -->
       <div role="status">
         <p
           v-if="!found.length"
@@ -131,7 +113,6 @@ watch(
   margin-bottom: var(--space-1);
 }
 
-/* As many to a row as fit: three at the broad width, one on a phone. */
 .column-checklist__picks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
@@ -161,7 +142,6 @@ watch(
   white-space: nowrap;
 }
 
-/* Nothing hovers here, so the whole text wraps rather than hiding behind a title. */
 @media (width <= 640px) {
   .column-checklist__label {
     overflow-wrap: anywhere;

@@ -2,6 +2,7 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/MarketSummaryCard.vue
   - front-end/src/utils/marketList.ts
   - front-end/src/views/MarketsView.vue
 sources:
@@ -29,7 +30,7 @@ Every market page has its own address, built from the market's id, so a link to 
 
 ## What a market's row says
 
-A market is one row on the Markets list, drawn by `MarketSummaryCard.vue`: its name, its phase badge, its dates, and its organization.
+A market is one row on the Markets list, drawn by [`MarketSummaryCard.vue`](../../../front-end/src/components/MarketSummaryCard.vue): its name, its phase badge, its dates, and its organization.
 A market whose organization is gone says "No longer available" there rather than dropping the line, which kept the rows from lining up.
 
 - **Dates, not when it was created**: an organizer knows a market by when it runs.
@@ -38,6 +39,7 @@ A market whose organization is gone says "No longer available" there rather than
 - **No progress counts**: the list does not carry them, and each would cost a query per row on a list that grows.
 
 **The row itself opens the market**, on its own pages, in every phase, and on the keyboard its name is the button that does; Manage is the one control beside it, visible rather than behind a menu, since renaming, sharing and deleting a market are what an owner looks for there.
+Manage is offered to whoever may read the market, since Manage market is where everyone reads what each role may do on it, and each control inside asks its own row of the table ([the market's actions](../../implementation/modules/market-actions.md#what-the-screens-read)).
 Opening never leads to the market's public page: a Google Form market has none before its results are published or it reaches its market days; opening a published one by its public page once answered "Page not found" for every market of the first release, and what an organizer wants of a published market, its check-in address, is on its rail ([the market lifecycle](lifecycle.md#where-the-check-in-address-lives)).
 
 ## C1. Signing in lands on Markets

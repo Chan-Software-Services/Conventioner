@@ -300,10 +300,14 @@ export const useApplicationStore = defineStore('application', () => {
   }
 
   async function resume(slug: string, renewing: string | null = null): Promise<boolean> {
+    const asked = epoch;
+    const signedInHereWhenAsked = isAuthenticatedFor(slug);
     try {
       const result = await resumeSignIn(slug);
       if (!result.token) return false;
       if (renewing !== null && result.applicantEmail !== renewing) return false;
+      const signedInHereSince = !signedInHereWhenAsked && isAuthenticatedFor(slug);
+      if (epoch !== asked || signedInHereSince) return false;
       holdSignIn(slug, { ...result, token: result.token });
       return true;
     } catch {

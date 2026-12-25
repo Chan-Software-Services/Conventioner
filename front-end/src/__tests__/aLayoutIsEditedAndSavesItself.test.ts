@@ -489,6 +489,29 @@ describe('the save queue', () => {
     expect(onUnload.at(-1)).toEqual({ revision: 4, x: 5200 });
   });
 
+  it('as the page goes with a write out of a copy it dropped, names the revision it read', async () => {
+    const server = aServer();
+    const onUnload: { revision: number; x: number }[] = [];
+    const editor = useLayoutEditor({
+      save: server.save,
+      saveOnUnload: (layout, revision) => {
+        onUnload.push({ revision, x: layout.tables[0].xMm });
+        return true;
+      },
+    });
+    editor.adopt(aLayout([table('a', 'gold', 1)]));
+    server.held = true;
+    editor.moveTables(['a'], 100, 0);
+    await settle();
+    expect(server.waiting).toHaveLength(1);
+
+    editor.reload(aLayout([table('a', 'gold', 1)], 9));
+    editor.moveTables(['a'], 100, 0);
+    editor.sendOnUnload();
+
+    expect(onUnload.at(-1)).toEqual({ revision: 9, x: 5100 });
+  });
+
   it('saves at once on the way out of the page, and waits for the answer', async () => {
     const { editor, server } = anEditor([table('a', 'gold', 1)]);
     editor.moveTables(['a'], 100, 0);

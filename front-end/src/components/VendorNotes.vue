@@ -9,13 +9,16 @@
  * never one field with two authors (map ticket 03).
  */
 import { computed, ref, watch } from 'vue';
+import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
+import { useRetryFocus } from '@/utils/retryFocus';
 import { getFormattedTimestamp } from '@/utils/utils';
 import {
   hasNotes,
   markRequestHandled,
   requestOutstanding,
   saveVendorNote,
+  type NotesUnread,
   type VendorNoteEntry,
 } from '@/utils/vendorNotes';
 
@@ -26,6 +29,7 @@ const props = withDefaults(
     entry?: VendorNoteEntry;
     /** The table's "Write vendor notes" answer for this person, on a market not archived. */
     canWrite: boolean;
+    unread?: NotesUnread | null;
     /** The review card shows the request among the answers already. */
     showRequest?: boolean;
     /** Drawn only for a vendor with something noted: the door's list is eighty rows long. */
@@ -33,22 +37,19 @@ const props = withDefaults(
     open?: boolean;
     testid: string;
   }>(),
-  { entry: undefined, showRequest: true, onlyWhenNoted: false, open: false },
+  { entry: undefined, unread: null, showRequest: true, onlyWhenNoted: false, open: false },
 );
 
-const emit = defineEmits<{ changed: [] }>();
+const emit = defineEmits<{ changed: []; retry: [] }>();
 
 const request = computed(() => (props.showRequest ? (props.entry?.request ?? '') : ''));
 const outstanding = computed(() => props.showRequest && requestOutstanding(props.entry));
 const anything = computed(() => hasNotes(props.entry));
 
 const draft = ref(props.entry?.note ?? '');
-watch(
-  () => props.entry?.note,
-  (note) => {
-    draft.value = note ?? '';
-  },
-);
+watch([() => props.email, () => props.entry?.note], ([, note]) => {
+  draft.value = note ?? '';
+});
 const dirty = computed(() => draft.value.trim() !== (props.entry?.note ?? ''));
 const busy = ref(false);
 const error = ref('');
@@ -82,6 +83,19 @@ function setHandled(event: Event): Promise<void> {
 }
 
 const noteId = computed(() => `${props.testid}-note-${props.email}`);
+
+const notePlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notePlace.value,
+  () => props.unread,
+);
+
+function readAgain() {
+  retry.wait();
+  emit('retry');
+}
+
+watch(() => props.email, retry.stopWaiting);
 </script>
 
 <template>
@@ -122,12 +136,29 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
         <p v-else-if="entry?.requestHandledAt" class="vendor-notes-meta">Handled</p>
       </section>
 
-      <section class="vendor-notes-kind" :data-testid="`${testid}-note`">
+      <section
+        ref="notePlace"
+        class="vendor-notes-kind"
+        tabindex="-1"
+        :data-testid="`${testid}-note`"
+      >
         <h3 class="vendor-notes-label">
-          <label v-if="canWrite" :for="noteId">Your note</label>
+          <label v-if="canWrite && !unread" :for="noteId">Your note</label>
           <template v-else>Your note</template>
         </h3>
-        <template v-if="canWrite">
+        <template v-if="canWrite && unread">
+          <ReadFailed
+            v-if="unread.why === 'failed'"
+            class="vendor-notes-unread"
+            :name="`${testid}-note`"
+            :message="unread.message"
+            @retry="readAgain"
+          />
+          <p v-else class="vendor-notes-meta" role="status" :data-testid="`${testid}-note-loading`">
+            Loading…
+          </p>
+        </template>
+        <template v-else-if="canWrite">
           <textarea
             :id="noteId"
             v-model="draft"
@@ -221,6 +252,10 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
 
 .vendor-notes-save {
   align-self: flex-start;
+}
+
+.vendor-notes-kind > .vendor-notes-unread {
+  margin: 0;
 }
 
 .vendor-notes-error {

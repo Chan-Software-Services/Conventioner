@@ -112,22 +112,26 @@ def _seeded_market(
 def seed_test_market(test_market: TestMarket, organization_id: str, owner: User,
                      today: date) -> str:
     context = _seeded_market(test_market, organization_id, owner)
-    market_id = context.document["id"]
-    if context.market.phase != MarketPhase.DRAFT:
-        return context.market.phase.value
-    if not Actions.may(Actions.MOVE_PHASE, owner.email, context.market, context.organization):
+    market, market_id = context.market, context.document["id"]
+    if market.phase != MarketPhase.DRAFT:
+        return market.phase.value
+    if not Actions.may(Actions.MOVE_PHASE, owner.email, market, context.organization):
         raise SeedError(f"{owner.email} may not move {test_market.name!r}.")
 
-    MarketsApi.save_plan(market_id, {
-        "setupObject": test_plan(today),
-        "intakeMode": test_market.intake_mode.value,
-        "planRevision": context.market.plan_revision,
-    }, owner.email)
-    MarketsApi.save_application_form(market_id, {
-        "fields": TEST_FORM_FIELDS, "form_revision": context.market.form_revision,
-    }, owner.email)
-    MarketsApi.save_review_highlights(market_id, [], owner.email, nothing_leads_the_card=True)
-    MarketsApi.save_rejection_rules(market_id, [], owner.email, no_automatic_rejections=True)
+    if market.setup_object is None:
+        MarketsApi.save_plan(market_id, {
+            "setupObject": test_plan(today),
+            "intakeMode": test_market.intake_mode.value,
+            "planRevision": market.plan_revision,
+        }, owner.email)
+    if market.application_form is None:
+        MarketsApi.save_application_form(market_id, {
+            "fields": TEST_FORM_FIELDS, "form_revision": market.form_revision,
+        }, owner.email)
+    if market.review_highlights is None:
+        MarketsApi.save_review_highlights(market_id, [], owner.email, nothing_leads_the_card=True)
+    if market.rejection_rules is None:
+        MarketsApi.save_rejection_rules(market_id, [], owner.email, no_automatic_rejections=True)
     if test_market.intake_mode is IntakeMode.CSV:
         return MarketPhase.DRAFT.value
     blockers = MarketsApi.take_move(

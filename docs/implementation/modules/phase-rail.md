@@ -80,6 +80,9 @@ A market read with no phase is shown and filtered as a draft (`effectivePhase`).
 **Forward, back and destructive are read off the spine** (`transitionDirection`), never special-cased per phase.
 Only the one forward step is on the rail; every other move is in the "More…" menu behind `phase-rail-menu-button`, a real menu whose arrow keys walk its items and whose Escape or an outside press closes it.
 A focused item draws the green focus border of every button, inside its edge, so the menu's rounded box does not clip it ([the design language](../../design-system.md#the-primitive-layer)).
+In the menu a back move is led by a muted arrow and the destructive move is `--mm-red`, so going back never reads as going on.
+A refused move stays in the menu with its reason under it at `--text-xs`, wrapping within 24rem, in the one disabled look `.btn` has, `--mm-beige` under `--mm-text-muted-on-beige`, the ink measured for beige: it keeps its place and loses its affordance.
+The rail's fix, its forward move and More… are the `.btn` primitive, and an address chip's Copy has a rule of its own; `rail-button--forward` and `data-forward` mark the main one and draw nothing.
 Choosing an item also closes it and hands focus back to `phase-rail-menu-button`, before the Publish, Archive or Back to review confirm opens, so that confirm gives focus back there when it closes ([dialogs](../conventions/dialogs.md)).
 A spec that clicks `phase-transition-<phase>` for a back or destructive edge opens that menu first.
 A move that cannot be undone (`transitionNeedsConfirmation`, derived from the table: today `market_days` and `archived`) asks first in a dialog.
@@ -90,6 +93,7 @@ Below the picker the dialog names the review setup it opens, as the market serve
 The rail opens the dialog only while the move has no blocker, so both read decided; a market that reached it undecided all the same reads "not decided yet" rather than a decision nobody took.
 Its "Change" leads to `form?step=review` and closes the dialog, and is drawn only for someone who may take `change-form`.
 A save the server refuses keeps that dialog open with its error and makes no move; a move refused after a save re-reads the market, as every refused move does, so the rail and a second try show the reviewers chosen.
+A 409 has read the market again by then, so the rail reads it again itself only after any other failure.
 A move and a re-read that both fail after a save leave the market held from before it, and a second try still starts from the team written, and writes nothing unless it changes.
 During its write the dialog holds, by its submission ([dialogs](../conventions/dialogs.md), T411), and "Change" is hidden with its box kept, and a confirm first waits on a write left unanswered by a dialog browser history took (`unansweredWrite`), so nothing moves before its answer and a refusal shows here.
 A Google Form market's way into the stage is its first import, so its rail offers no picker, and nor does it to someone who may move the phase but not choose reviewers.
@@ -97,9 +101,12 @@ Someone the table's Move the phase row refuses (`mayTake(market, MarketAction.Mo
 
 **A move lands on the guide's page for the phase entered**, in any direction (`landingPage`), and the router starts a new page at its top.
 The page reads the phase moved to and the market's served `allocation` ([the assignment's lifecycle](assignment-lifecycle.md)), from the re-read market or the one the rail had, since a move may change whether a run reads as out of date but never whether tables are allocated: Begin assignment on tables assigned by hand alone lands on Settings.
+The phase is the one moved to and not the re-read market's, since the move is done once the server has answered, and a re-read that fails leaves the store holding the market as it was before the move.
 The rail navigates there itself: it once emitted an event no screen listened to, so every move landed on the server and the organizer stayed where they had clicked, an import's result still drawn (E32/F01/S01).
+It navigates once the move's own failures are handled, so a navigation that goes wrong is never reported as a move that failed.
 A spec that clicks a move follows it to that page; it does not stay on the tab it clicked from.
 Before posting, the rail awaits the screen's `beforeTransition` (the plan flushes its pending autosave there), and after the move it calls the store's `refresh()`.
+Every guard reads the market as the server holds it, and the plan saves itself on a delay, so without that wait a move pressed right after a change is refused over the organizer's own work, not yet saved.
 A sentence answered by `beforeTransition` stops the move: the rail shows it as its error (`phase-rail-error`) and posts nothing, so a market never moves over a plan that did not save ([the plan's autosave](plan-autosave.md), T271).
 A screen's `refuseMove`, answered at once with no request, is asked as a move is pressed, before any of the move's dialogs opens (Open applications' reviewers, a confirm), and again before `beforeTransition`: a sentence stops the move the same way, so the organizer is never walked through a dialog for a move already refused.
 Market Setup refuses so over questions the form builder has not saved ("The market did not move: the form has changes that are not saved. Save form first.", [building the application form](../../business/flows/form-tab.md#leaving-with-questions-not-yet-saved)); "Open applications" once opened its dialog first and refused only after its confirm (T271 review).
@@ -108,13 +115,21 @@ Market Setup refuses so over questions the form builder has not saved ("The mark
 Strikethrough alone reads as stopped, not as archived; the prototype proved it, so an archived rail says what became of the market ("It was published and ran its market days.") and keeps the strikethrough only as reinforcement.
 An archived market's frozen stage is the furthest phase in `phasesReached`, the server's [phase record](phase-record.md); it was once read off evidence, and told a market that ran that no check-in page ever went on the air (bug 8).
 Without a complete record (`phaseRecordComplete: false`) the rail says only what is proven and strikes nothing through.
+The next step and the archived note are plain sentences, `--text-xs` in `--mm-black`, not alerts; of the rail's lines of words only its error is `--mm-red`.
 
 **The addresses give way, and the rail's end travels as one piece.**
 On a phone they are not on the rail at all (below).
 On a desk an address chip is the one flexible part of the row: it drops the scheme every address shares and ellipses the rest, so the part naming the market shows, while the link, its hover text and Copy keep the whole address.
+The address is one clamped line that may break anywhere (`word-break: break-all`), so its narrowest is one character: the rail's end measures its own narrowest to decide whether it fits beside the spine, an address that could not break never fitted, and one cut at the slug's last hyphen left a gap before Copy.
+The chip's floor is a length, `min-width: 18rem`, never a percentage, which counts as nothing while the end measures its narrowest and so left the end beside a spine it could not fit beside.
+The link's line is `--target-min` tall, so the address is a target (WCAG 2.5.8) no taller than the Copy beside it, and the chip pads only `--space-hairline` above and below and stretches to the buttons' height, so the rail is no taller with an address on it.
 Copy stands at the chip's end (`margin-left: auto`), so a chip wider than its words, an 18rem floor round a short address, leaves its room between the address and Copy; with a short address it stood mid-chip (T260), which `the-rail-addresses.spec.ts` holds at 1280.
 The addresses and the moves are one item of the row; where the row cannot hold them beside the spine, they take a second row together, addresses at its start and moves at its end, rather than leaving one button alone beside an empty band.
+The end is never narrower than its content (`min-width: min-content`), so a row that cannot hold it moves the whole end to a row of its own; at `0` it stayed beside the spine and More… ran off the card's edge at 1440 on a form market in Assignment.
+The moves stand at the row's end (`margin-left: auto`), opposite the spine, so where the market stands and the step it takes next are at the row's two ends.
 With both addresses (`phase-rail-end--both`) the end may wrap: above the phone break each chip shortens alike to an 18rem floor and grows no wider than its whole address, so at a desk the end stays beside the spine where both whole addresses and the moves fit there, and for a longer address takes the row under the spine with both addresses whole and the moves at its end, and in a rail under 45rem (a tablet) each chip takes a row of its own, More… beside the second; `the-market-frame-holds-still.spec.ts` and `the-rail-addresses.spec.ts` fail a cut address.
+The rail is a size container (`phase-rail`), so the 45rem rule reads the rail's own width and not the window's, since the screens that fit a phone reach every width between a phone and a desk.
+Under 45rem each chip is at least `--control-height` tall, as More… is, so the first, alone on its row, and the second, beside More…, read as a pair.
 When the addresses show is [a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md) for the vendor page ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
 
 **The rail is one row at the workspace width, and on a phone it is laid out for one** (T142), at the app's phone break (`width <= 640px`); see [the design language](../../design-system.md#layout).
@@ -134,12 +149,15 @@ The step link is `--target-min` (44px) tall, and the buttons are through `.btn`.
 At the door in market days on a form market the door starts within the top 290px of 844 on first paint, which `phase-rail.spec.ts` holds it to; it started at 325px with the two chips, and at 409px before the phone's own layout.
 The spine stands in a [`ScrollBox`](../../../front-end/src/components/ScrollBox.vue) with `axis="x"`, whose shades say which end has more (T217), the `ol` of steps inside it, so the list and its name hold; the test id `phase-rail-spine` names the scroller, and the class `phase-spine` the list.
 On a phone, where the scroller clips, a current first step is inset by its ring, an outline 4px outside the dot, so the ring is whole and its outer edge stands on the rail's line: a draft's Draft step had its ring cut at the left edge, which `a-draft-market-lines-up-on-a-phone.spec.ts` holds whole on Stats at 390, and at 1440, where nothing clips and nothing moved.
+The ring is an outline, 2px at 2px of offset, which takes no room, so the current step's gap between its dot and its label is `--space-2` where the other steps' is `--space-1`: at theirs the ring reached nearly to the label.
 While the spine scrolls that box is a keyboard stop and a region named "Phases", so the phases past the window's edge can be reached (axe's `scrollable-region-focusable`); on a desk, where it fits, it sets `--scroll-box-overflow: visible` and is neither a stop nor a region (T82).
 Focused, it wears the inset halo of every `ScrollBox` that is a stop ([the design language](../../design-system.md#the-primitive-layer)), with no rule of its own.
 The layout sweep walks the rail on Attendance at 390 in every phase the screens seed holds, both intake paths among them, so a squeezed chip, an overlap or a control past the window fails it; a link drawn on a line of its own is a tap target to it, and only a link inside a run of text is exempt.
 
 **Crowding is measured between labels, never by overflow.**
 The steps shrink below their labels rather than overflowing the row, so the row reports that it fits while the labels paint over each other; `phase-rail.spec.ts` checks that no two adjacent labels' boxes overlap at 1920x1080 with a long check-in address.
+At a desk the spine's box never shrinks below its content (`flex: 0 0 auto`), so a row too narrow wraps the rail's end to a second row instead: labels painted over each other are worse than a rail two rows tall.
+The prototype measured the labelled spine beside a 69-character check-in address clean at 1440 and above and colliding below, which is why the workspace is 1440 wide ([the design language](../../design-system.md#layout)).
 
 ## Why
 

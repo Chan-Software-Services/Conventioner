@@ -27,9 +27,11 @@ export type AutosavePhase =
   | { kind: 'clean'; saved: boolean }
   | { kind: 'pausing' }
   | { kind: 'held' }
-  | { kind: 'sending'; after: 'none' | 'pausing' | 'wanted'; drop: boolean }
+  | { kind: 'sending'; after: 'none' | 'pausing' | 'wanted'; drop: boolean; forgotten: boolean }
   | { kind: 'failed'; sentence: string }
   | { kind: 'refused'; sentence: string; kept: boolean };
+
+type SendingPhase = Extract<AutosavePhase, { kind: 'sending' }>;
 
 export interface AutosaveState {
   phase: AutosavePhase;
@@ -55,7 +57,7 @@ export interface AutosaveStep {
 }
 
 const CLEAN: AutosavePhase = { kind: 'clean', saved: false };
-const SENDING: AutosavePhase = { kind: 'sending', after: 'none', drop: false };
+const SENDING: AutosavePhase = { kind: 'sending', after: 'none', drop: false, forgotten: false };
 
 export function transition(state: AutosaveState, event: AutosaveEvent): AutosaveStep {
   const { phase, hold } = state;
@@ -67,6 +69,12 @@ export function transition(state: AutosaveState, event: AutosaveEvent): Autosave
   const holdOn = () => (hold ? same : to(phase, true));
   const holdOff = () => (hold ? to(phase, false) : same);
   const waiting: AutosavePhase = hold ? { kind: 'held' } : { kind: 'pausing' };
+  const sendWanted = () => (hold ? to({ kind: 'held' }) : to(SENDING, hold, true));
+  const afterAForgottenCopy = (sent: SendingPhase) => {
+    if (sent.drop || sent.after === 'none') return to(CLEAN);
+    if (sent.after === 'pausing') return to({ kind: 'pausing' });
+    return sendWanted();
+  };
   switch (phase.kind) {
     case 'clean':
       if (event.kind === 'edit') return to(waiting);
@@ -102,18 +110,22 @@ export function transition(state: AutosaveState, event: AutosaveEvent): Autosave
         case 'lost':
           return phase.drop ? same : to({ ...phase, drop: true });
         case 'forget':
-          return phase.after === 'none' ? same : to({ ...phase, after: 'none' });
+          if (phase.forgotten && phase.after === 'none') return same;
+          return to({ ...phase, after: 'none', forgotten: true });
         case 'ok':
+          if (phase.forgotten) return afterAForgottenCopy(phase);
           if (phase.drop) return to({ kind: 'clean', saved: phase.after === 'none' });
           if (phase.after === 'none') return to({ kind: 'clean', saved: true });
           if (phase.after === 'pausing') return to({ kind: 'pausing' });
-          return hold ? to({ kind: 'held' }) : to(SENDING, hold, true);
+          return sendWanted();
         case 'failed':
+          if (phase.forgotten) return afterAForgottenCopy(phase);
           if (phase.drop) return to(CLEAN);
           if (phase.after === 'none') return to({ kind: 'failed', sentence: event.sentence });
           if (phase.after === 'pausing') return to({ kind: 'pausing' });
-          return hold ? to({ kind: 'held' }) : to(SENDING, hold, true);
+          return sendWanted();
         case 'refused':
+          if (phase.forgotten) return afterAForgottenCopy(phase);
           return to({ kind: 'refused', sentence: event.sentence, kept: event.keep && !phase.drop });
         default:
           return same;
@@ -167,6 +179,10 @@ export function unsavedIn(phase: AutosavePhase): boolean {
 function behindIn(phase: AutosavePhase): boolean {
   if (phase.kind === 'sending') return phase.after !== 'none';
   return unsavedIn(phase);
+}
+
+function forgottenIn(phase: AutosavePhase): boolean {
+  return phase.kind === 'sending' && phase.forgotten;
 }
 
 function pauseRuns(state: AutosaveState): boolean {
@@ -234,12 +250,15 @@ export function useAutosave(options: AutosaveOptions) {
         out = null;
         const sentence = getApiErrorMessage(err, options.failure);
         if (!options.may()) feed({ kind: 'lost' });
-        if (refusal(err)) {
-          feed({ kind: 'refused', sentence, keep: Boolean(options.keepOnRefusal) });
-          await options.afterRefusal(sentence);
-          return sentence;
-        }
-        feed({ kind: 'failed', sentence });
+        const refused = refusal(err);
+        const forgotten = forgottenIn(state.value.phase);
+        feed(
+          refused
+            ? { kind: 'refused', sentence, keep: Boolean(options.keepOnRefusal) }
+            : { kind: 'failed', sentence },
+        );
+        if (forgotten) return null;
+        if (refused) await options.afterRefusal(sentence);
         return sentence;
       },
     );

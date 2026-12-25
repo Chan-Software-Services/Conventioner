@@ -148,6 +148,10 @@ Anyone else is refused with "Only the organization's owner or its admins may cha
 Setting the role a row already asks, or resetting a row it does not set, writes and records nothing; a stored field that is not a map is replaced by one holding the row, as Mongo cannot set a key inside it, and a whole reset leaves a row this build cannot read where it is.
 Manage organization's "Default permissions for new markets" ([`OrganizationPermissions.vue`](../../../front-end/src/components/OrganizationPermissions.vue)) is a line in Manage organization and a dialog over it (T217), showing the table with Manage market's rows and changes; a change confirms first and says it reaches only markets created from now on.
 Each confirmation, a row's change and the reset, writes through its own `useDialogSubmit` handle keyed by what it was opened on (T411), so no close of its own closes it while its write is out, a second press sends nothing, and a late table is shown as a timely one is.
+Its line in Manage organization says how the default stands, so the section says whether there is anything to look at before it is opened.
+The dialog's body holds the read-only line, the rows and the changes in one box, as Manage market's Permissions dialog does, since the body's gap would otherwise come between each group as well as the group's own margins.
+It empties its changes and reads them afresh at each opening, so their box comes after the dialog has placed its focus, and a member, with no dropdown, opens on the dialog's body and not on the box.
+The reset's confirmation is destructive, since it throws away every row the organization set, so it opens on Cancel; after it "Reset to built-in defaults" is disabled, and focusing a disabled control does nothing, so the dialog takes focus in again.
 
 ## The organization's history
 
@@ -159,6 +163,8 @@ Creating the organization and deleting it record nothing here: its history start
 **Its owner, its admins and its members read it**, in Manage organization's History section ([`ManageOrgOverlay.vue`](../../../front-end/src/views/ManageOrgOverlay.vue), with its entries drawn by [`OrganizationHistory.vue`](../../../front-end/src/components/OrganizationHistory.vue)), through `get_history` (`GET /organizations/:id/history`), 25 at a time as the end of its box scrolls into view ([`PagedList`](../../../front-end/src/components/PagedList.vue)); anyone else is refused, 403.
 So every one of its people has "Manage" on the organization's card; a member's dialog holds the owner, the default permissions (read-only) and the History, and none of the other people or controls the owner and the admins manage.
 A change made in the dialog shows in its History as it lands: the section reads its first page again after each.
+Its box is drawn only with entries to stand in it, so it goes while a first page is read and the new first page starts it at its top.
+The section has no filters, since an organization's changes are few.
 A first page that fails says so in its place, "The history could not be loaded." unless the failure says more, with "Try again", which reads it again ([`ReadFailed`](../../../front-end/src/components/ReadFailed.vue)), as the market's history does.
 **The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it. It serves `approved` and none of the stored `approval`, as the organizations list does.
 The screens read an organization only through the list, `get_organizations_for_user`, which was always scoped.
