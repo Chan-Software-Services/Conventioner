@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * Which answers reject an application automatically (E33/F03/S01).
- *
- * A rule names one choice question and the answers to it that reject, drawn by the one condition
- * builder the price groups use too (`ChoiceConditions.vue`). Which questions may carry a rule, and
- * which answers each offers, are the server's (`rejectionQuestions` on the market, from
- * `back-end/rejection_rules.py`): this writes the whole list on every change, as the highlights
- * beside it do. Settled rules - the review is closed - are shown fixed, with the server's reason.
- */
 import { computed } from 'vue';
 import type { RejectionQuestion, RejectionRule } from '@/assets/types/datatypes';
 import ChoiceConditions from '@/components/application/ChoiceConditions.vue';
@@ -15,19 +6,9 @@ import ChoiceConditions from '@/components/application/ChoiceConditions.vue';
 const props = defineProps<{
   questions: RejectionQuestion[];
   rules: RejectionRule[];
-  /** Why the rules can no longer change, or null while they can. */
   lockReason: string | null;
-  /** True for a person who may not change the market at all; the step says why. */
   disabled?: boolean;
-  /**
-   * Who may overturn an automatic rejection on this market, from its table: "an Admin or the
-   * owner" (E38/F06/S01). Null when the market read carries no such row.
-   */
   overturnedBy?: string | null;
-  /**
-   * "No automatic rejections" is chosen and read back above this (T206), so the empty list is not
-   * said again here.
-   */
   noneReadBack?: boolean;
 }>();
 
@@ -47,7 +28,6 @@ const fixed = computed(() => props.disabled || !!props.lockReason);
       </template>
       <template v-else>The applicant never sees the reason.</template>
     </p>
-    <!-- Review setup's decision (T206): under the help, which explains the rules below it. -->
     <slot name="decision" />
     <p v-if="lockReason" class="rejections-locked" data-testid="rejection-rules-locked">
       {{ lockReason }}

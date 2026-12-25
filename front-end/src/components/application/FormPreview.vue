@@ -16,10 +16,6 @@ const sortedFields = computed(() => {
 
 const hasFields = computed(() => sortedFields.value.length > 0);
 
-/**
- * The preview renders the same essential component the applicant gets, disabled. Rankings are
- * seeded here (the disabled component never writes), so the preview shows the plan's order.
- */
 const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   essential_section_ranking: props.essentialOptions?.sections ?? [],
   essential_table_type_ranking: props.essentialOptions?.tableTypes ?? [],
@@ -56,8 +52,6 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         class="preview-field"
         :data-testid="`form-preview-field-${field.key}`"
       >
-        <!-- Each question names its control, as the live form does: the preview's labels pointed at
-             nothing, so a screen reader announced every field here as unnamed (bug 44). -->
         <component
           :is="isLongQuestion(field) || field.type === 'multi_select' ? 'span' : 'label'"
           :id="`preview-${field.key}-label`"
@@ -80,7 +74,6 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
 
         <p v-if="field.helpText" class="preview-help">{{ field.helpText }}</p>
 
-        <!-- Past 12 options, as an applicant gets it: its field takes these words as its name. -->
         <LongQuestion
           v-if="isLongQuestion(field)"
           class="preview-long"

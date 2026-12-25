@@ -4,6 +4,7 @@ kind: rule
 describes:
   - back-end/api/markets.py#save_review_highlights
   - back-end/app.py#save_review_highlights
+  - front-end/src/components/application/ApplicationAnswers.vue
   - front-end/src/components/application/ReviewHighlights.vue
   - front-end/src/utils/reviewHighlights.ts
   - front-end/src/utils/reviewQueue.ts#reviewAnswers
@@ -59,7 +60,14 @@ An Editor or above changes them; nobody changes an archived market's ([what each
 - The same write is the one writer of `nothingLeadsTheCard`: `{keys: [], nothingLeadsTheCard: true}` decides that nothing leads, a flag that is not a JSON boolean is refused, and so is the flag beside a marked answer, in the organizer's words; it answers `{reviewHighlights, nothingLeadsTheCard}` as stored, and the market read serves the flag, false when absent.
   `NOTHING_LEADS_BESIDE_A_MARK` is the refusal of "Nothing leads the card" beside a marked answer (T206): it would read as decided both ways at once.
 - [`front-end/src/utils/reviewHighlights.ts`](../../../front-end/src/utils/reviewHighlights.ts) is the one list both screens change, and [`ReviewHighlights.vue`](../../../front-end/src/components/application/ReviewHighlights.vue) the control on both, which also offers a mark the current offering no longer asks, so it can always be taken off.
-- `reviewAnswers` in [`front-end/src/utils/reviewQueue.ts`](../../../front-end/src/utils/reviewQueue.ts) splits a card into the marked answers, in their order, and the rest, in the card's own order; the review card, the All view and the import preview's rows read it, the card and the preview through one layout of the answers (`ApplicationAnswers.vue`).
+  The two screens offer different lists, the form tab what the plan asks now, until the form locks, and the review card the offering frozen onto the form, so without that a mark made on one could lead the card and be on no list of the other to untick (E19/F03/S02).
+  The review card reads that frozen offering off the form (`applicationForm.essentialOptions`, in `ApplicationMonitor.vue`) and never works it out again from the plan: by the time anyone reviews, the plan may have moved on, and a question the applicants were never asked would mark an answer no card can show.
+  The control lists the organizer's own questions first and the essential ones after, the order the card reads an application in when nothing leads (`highlightCandidates`, `reviewAnswers`).
+  An essential answer's row is labelled "essential question", which names the kind of question and claims nothing of every market: a market can stop asking Section preference, and a plan with no tiers asks no Tier preference (bug 42).
+  Review setup's decision ([review waits on the Review setup](review-waits-on-the-review-setup.md)) is drawn inside the control through its `decision` slot, under the help line, which explains the answers below it.
+- `reviewAnswers` in [`front-end/src/utils/reviewQueue.ts`](../../../front-end/src/utils/reviewQueue.ts) splits a card into the marked answers, in their order, and the rest, in the card's own order; the review card, the All view and the import preview's rows read it, the card and the preview through one layout of the answers ([`ApplicationAnswers.vue`](../../../front-end/src/components/application/ApplicationAnswers.vue)), so neither reads an application in a style of its own.
+  That layout folds the rest only when something leads, and its disclosure counts the answers it hides, never the total, since the question before the click is what is not being shown; a rule sets it apart from the marked answers, so the two read as "these first, then the rest" and not as one long list that happens to fold.
+  The disclosure's `summary` draws its own marker, the native one being hidden so the marker and the words are one flex row.
 - A mark may outlive its question, and one naming nothing the market asks decides nothing: `liveHighlights` in [`reviewHighlights.ts`](../../../front-end/src/utils/reviewHighlights.ts) mirrors `live_highlights` in [`back-end/review_highlights.py`](../../../back-end/review_highlights.py), which the guard on leaving draft reads.
 - `back-end/tests/test_review_highlights.py`, `front-end/src/__tests__/reviewQueue.test.ts` and `front-end/e2e/review-highlights.spec.ts` pin it, and `back-end/tests/test_the_review_setup_decisions.py` its "none"; the composable's `chooseNone` writes it, through `useSavedOnTheMarket` (`front-end/src/utils/savedOnTheMarket.ts`), which holds a list's "none" beside it.
   `test_review_highlights.py` asserts the update handed to Mongo and not only the answer: a first cut wrapped a `$set` in a second `$set`, which passed every test of the return value and answered 500 live.

@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * The applicant's editable rendering of a market's application form: every field type the builder
- * can produce, with no per-field special-casing.
- *
- * It is one component because every surface that asks a market's questions renders the same form:
- * the vendor page's application form, and the organizer's Add vendor and Update info dialogs. Two
- * copies of a type switch drift: a field type only one copy knows renders there as an input and
- * here as a bare label, and if it is required the person is blocked from saving by an error they
- * have no control to clear. A field type added to the builder must reach every one of them at
- * once, so it is added here, once.
- *
- * Update info shows the answers this person may not update read-only, by `locked` (E43/F01/S03).
- *
- * A question of more than 12 options is a field to type in rather than a select or a wall of
- * checkboxes (`LongQuestion`). Its words stand here, as every question's do, and it takes those words
- * as its field's name, so the words here reach no control and are hidden from a reader, who would
- * hear the question twice; a press on them still puts the caret in the field, as a label's does.
- */
 import { computed } from 'vue';
 import type { FormField } from '@/assets/types/datatypes';
 import LongQuestion, { isLongQuestion } from '@/components/application/LongQuestion.vue';
@@ -56,7 +38,6 @@ function errorId(field: FormField): string {
   return `${props.prefix}-error-${field.key}`;
 }
 
-/** Only a long question's words are no label, so only they need this. */
 function pressedWords(field: FormField) {
   if (isLongQuestion(field)) document.getElementById(controlId(field))?.focus();
 }
@@ -82,9 +63,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
     class="form-field"
     :data-testid="`${prefix}-field-${field.key}`"
   >
-    <!-- A long question's words name no control: its field takes them as its name (`LongQuestion`).
-         A short multi_select's words name its group of checkboxes by `aria-labelledby`, and no
-         label's `for` can point to a group, so neither is a label. -->
     <component
       :is="isLongQuestion(field) || field.type === 'multi_select' ? 'span' : 'label'"
       :id="`${prefix}-${field.key}-label`"
@@ -99,7 +77,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
 
     <p v-if="field.helpText" class="form-help">{{ field.helpText }}</p>
 
-    <!-- a question of more than 12 options -->
     <LongQuestion
       v-if="isLongQuestion(field)"
       :field="field"
@@ -112,7 +89,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       @update:model-value="onFieldChange(field, $event)"
     />
 
-    <!-- text / email -->
     <input
       v-else-if="field.type === 'text' || field.type === 'email'"
       :id="`${prefix}-${field.key}`"
@@ -125,7 +101,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       :data-testid="`${prefix}-input-${field.key}`"
     />
 
-    <!-- number -->
     <input
       v-else-if="field.type === 'number'"
       :id="`${prefix}-${field.key}`"
@@ -138,7 +113,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       :data-testid="`${prefix}-input-${field.key}`"
     />
 
-    <!-- date -->
     <input
       v-else-if="field.type === 'date'"
       :id="`${prefix}-${field.key}`"
@@ -151,9 +125,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       :data-testid="`${prefix}-input-${field.key}`"
     />
 
-    <!-- checkbox -->
-    <!-- The id ties the question's own label to it too: on its own the box was named only "Yes"
-         (bug 44). -->
     <label v-else-if="field.type === 'checkbox'" class="form-checkbox-label">
       <input
         :id="`${prefix}-${field.key}`"
@@ -166,7 +137,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       <span>Yes</span>
     </label>
 
-    <!-- select -->
     <select
       v-else-if="field.type === 'select'"
       :id="`${prefix}-${field.key}`"
@@ -183,7 +153,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
       </option>
     </select>
 
-    <!-- multi_select -->
     <div
       v-else-if="field.type === 'multi_select'"
       class="form-multiselect"
@@ -255,7 +224,6 @@ function toggleOption(field: FormField, option: string, checked: boolean) {
   border-color: var(--mm-red);
 }
 
-/* A locked answer reads as the `.field` primitive's one disabled state: beige, muted, not taken. */
 .form-input:disabled,
 .form-multiselect:has(input:disabled) {
   background: var(--mm-beige);

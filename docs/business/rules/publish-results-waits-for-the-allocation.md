@@ -51,6 +51,7 @@ Back to review keeps the stored run, but it was made before the review the marke
 **The outcome is read off the stored seats, never the verdict.**
 An applicant seated on any date has a table; everyone else (rejected, or approved and not placed) reads "You did not get assigned", with no reason (`back-end/result_outcome.py`).
 The publish confirmation counts both by that same rule (`publishOutcomes`), counting main applications only: 'N vendors will read "You have a table". M will read "You did not get assigned".'.
+It quotes each outcome in the applicant's own words, from `outcomeHeadline` in [`applicantOutcome.ts`](../../../front-end/src/utils/applicantOutcome.ts), so the two are worded once.
 
 ## Who may
 

@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * Marking an application as needing a follow-up (E34/F02/S01).
- *
- * Who will reach out - the reviewer, unless they name someone else with a role on the market,
- * explicit or through its organization, found by typing part of their address (T204) - and, if they
- * like, what is needed. Words in the field that choose no one hold the button back, so a follow-up
- * never goes to someone the field does not name. What is needed is the vendor's notes, where every
- * surface reads them, so the box opens on the note already there: the reviewer
- * adds to it, and never writes over it unseen. The box is offered only to someone the table lets
- * write vendor notes: a chosen Viewer marks the follow-up without it (E38/F07/S03).
- * Nothing is sent to the owner.
- *
- * Its parent writes the follow-up, so its parent makes the write's `submission` and hands it down
- * (T411): the shell holds the dialog while it is out and says its refusal.
- */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
@@ -26,20 +11,14 @@ import type { NotesUnread } from '@/utils/vendorNotes';
 const props = defineProps<{
   open: boolean;
   applicantEmail: string;
-  /** The addresses of everyone with a role on the market, as the market read serves them. */
   people: string[];
-  /** The reviewer's own address: the owner unless they choose another. */
   me: string;
-  /** The vendor's note as it stands, which the box opens on. */
   note?: string;
   unread?: NotesUnread | null;
-  /** Whether this person may write the vendor's notes: the box is offered only then. */
   writesNotes: boolean;
-  /** The parent's write of the follow-up, keyed by this dialog's opening. */
   submission: DialogSubmission;
 }>();
 
-/** What is needed rides along only when the box was offered. */
 const emit = defineEmits<{
   close: [];
   confirm: [{ ownerEmail: string; note?: string }];
@@ -55,7 +34,6 @@ const retry = useRetryFocus(
 );
 const offersTheBox = computed(() => props.writesNotes && !props.unread);
 
-/** The reviewer is offered when the read offers no one, so the field names what would be sent. */
 const groups = computed(() => [
   { options: (props.people.length ? props.people : [props.me]).map(personOption) },
 ]);
@@ -172,7 +150,6 @@ watch(
   color: var(--mm-text-muted);
 }
 
-/* The picker's label reads as the box's below it does, as far above its field. */
 .follow-up-owner :deep(.field-label) {
   margin-bottom: var(--space-2);
   font-size: var(--text-sm);

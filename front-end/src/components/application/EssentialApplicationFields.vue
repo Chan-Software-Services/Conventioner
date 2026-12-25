@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * The essential questions every applicant answers: their name, available dates, how many dates
- * they want, which tiers they accept, and ranked section and table type preferences. Most are
- * what the assignment solver reads, so the shape is fixed - the market plan only decides what
- * they offer. The name is the exception: it is asked whatever the plan offers, because identity
- * does not depend on it, and the solver never reads it (E13/F01/S01).
- *
- * Tier and section are asked differently on purpose. Tier is a hard filter - it sets what the
- * applicant pays for a table, and they are never placed at one they did not accept - so it is a
- * multi-select. Section is a preference they may not get, so it is a total ranking.
- *
- * One component for both applicant surfaces and the organizer's preview (`disabled`), for the
- * same no-drift reason as ApplicationFormFields: what the organizer previews must be what the
- * applicant gets. Updating a vendor's info asks the same questions (E41/F01/S02): `locked` shows
- * the answers the person may not update read-only, in the locked look the dialog's own questions
- * wear, and the `after` slot sets what the dialog says of each question under it. `disabled` alone
- * keeps the applicant's look, since the preview shows what a vendor sees.
- */
 import { computed, watch } from 'vue';
 import type { EssentialFormOptions } from '@/assets/types/datatypes';
 import {
@@ -58,20 +40,8 @@ const props = withDefaults(
     email?: string | null;
     disabled?: boolean;
     compact?: boolean;
-    /** The questions shown read-only, by key; the tier grid is `TIER_PREFERENCE_KEY`'s. */
     locked?: readonly string[];
-    /**
-     * "Number of dates you want" may stay empty where the vendor's own answer holds no limit (an
-     * imported row from a form that never asked), so a number an update put over it may be taken
-     * away again (`validated_essential_update` takes the requiredness from `limit_required`). The
-     * form always asks it.
-     */
     maxDatesOptional?: boolean;
-    /**
-     * The table-share answer accepts the vendor's own words, as an import keeps them. Update info
-     * shows those words here, so an email-only control would refuse to submit any other answer in
-     * the dialog; the applicant's own form keeps its address constraint.
-     */
     tableShareAcceptsWords?: boolean;
   }>(),
   {
@@ -87,7 +57,6 @@ const props = withDefaults(
 );
 
 defineSlots<{
-  /** Under each question, named by its key; the tier grid, which answers the dates too, by the tiers'. */
   after?: (props: { question: string }) => unknown;
 }>();
 
@@ -95,11 +64,6 @@ function isLocked(key: string): boolean {
   return props.disabled || props.locked.includes(key);
 }
 
-/**
- * Whether a question is drawn in the locked look: the `.field` primitive's one disabled state, as
- * Update info draws the market's own locked questions (T136). Only `locked` changes the look; the
- * preview's `disabled` takes the input away and keeps the applicant's white box and mint.
- */
 function looksLocked(key: string): boolean {
   return props.locked.includes(key);
 }
@@ -109,11 +73,6 @@ const emit = defineEmits<{
   (e: 'field-change', key: string): void;
 }>();
 
-/**
- * Tier is answered per date (E01/F05), because a tier is a hard filter and it sets the price: one
- * set for the whole application would let someone be placed at a tier they offered on one day, and
- * charged for it, on another. So this is a grid - one row per date the applicant ticked.
- */
 const tiersByDate = computed(
   () => (props.modelValue[TIER_PREFERENCE_KEY] as Record<string, string[]>) ?? {},
 );
@@ -122,15 +81,9 @@ function tiersOn(date: string): string[] {
   return tiersByDate.value[date] ?? [];
 }
 
-/**
- * A ranking is asked when there are two or more options AND the market has not switched it off
- * ("Ask this", E01/F06). The switch was honoured by the server and ignored here, so applicants
- * were still shown, and told they must answer, a question the organizer had turned off.
- */
 const asksSectionRanking = computed(
   () => props.options.sections.length > 1 && isEssentialAsked(SECTION_RANKING_KEY, props.options),
 );
-/** The vendor's request, unless the organizer switched it off (E31/F04/S01). */
 const asksRequest = computed(() => isEssentialAsked(REQUEST_KEY, props.options));
 const request = computed(() => (props.modelValue[REQUEST_KEY] as string) ?? '');
 
@@ -146,11 +99,6 @@ const tableTypeRanking = computed(
   () => (props.modelValue[TABLE_TYPE_RANKING_KEY] as string[]) ?? props.options.tableTypes,
 );
 
-/**
- * A ranking is total, so it always holds every offered option - seed it from the plan's order
- * the moment the offering is known, and the applicant only ever reorders. Fewer than two options
- * is not a question, so nothing is seeded and nothing is asked.
- */
 watch(
   () => props.options,
   (options) => {
@@ -181,16 +129,8 @@ function setAnswer(key: string, value: unknown) {
   emit('field-change', key);
 }
 
-/** The choice that says "not this day", which is what makes the grid one question. */
 const NOT_AVAILABLE_LABEL = 'Not available';
 
-/**
- * Store the grid and the availability it implies, together (E19/F01/S02).
- *
- * Availability is no longer asked; it is DERIVED from the grid, through the same rule the import
- * path calls. Writing both here is what keeps the two stored answers agreeing by construction -
- * the back end refuses an available date with no tiers, and tiers for a date not available.
- */
 function storeGrid(grid: Record<string, string[]>) {
   const { tiers, dates } = reconciledDatesAndTiers(grid, []);
   emit('update:modelValue', {
@@ -211,15 +151,10 @@ function toggleTier(date: string, tier: string, checked: boolean) {
   storeGrid(all);
 }
 
-/** Whether this applicant said they can attend that day. */
 function availableOn(date: string): boolean {
   return ((props.modelValue[AVAILABLE_DATES_KEY] as string[]) ?? []).includes(date);
 }
 
-/**
- * A market with dates and no tiers has nothing to tick per day, so the day itself is the answer.
- * Stored as the grid's shape all the same, so there is still only one stored form.
- */
 function setAvailable(date: string, checked: boolean) {
   const all = { ...tiersByDate.value };
   if (checked) all[date] = all[date] ?? [];
@@ -233,7 +168,6 @@ function setAvailable(date: string, checked: boolean) {
   emit('field-change', AVAILABLE_DATES_KEY);
 }
 
-/** Ticking "not available" clears that day; unticking it leaves the day waiting for a tier. */
 function setUnavailable(date: string, checked: boolean) {
   if (!checked) return;
   const all = { ...tiersByDate.value };
@@ -249,8 +183,6 @@ function onPreferredNameInput(event: Event) {
   setAnswer(PREFERRED_NAME_KEY, (event.target as HTMLInputElement).value);
 }
 
-/** As the answers hold it, an organizer's blank update included: no `businessName` trim here, or
- *  a space typed between two words would be eaten as it is typed. */
 const businessNameAnswer = computed(() => {
   const given = props.modelValue[BUSINESS_NAME_KEY];
   return typeof given === 'string' ? given : '';
@@ -289,15 +221,11 @@ function errorFor(key: string): string {
       <span class="essential-email-note">You signed in with it; every update goes there.</span>
     </div>
 
-    <!-- Full name. No `v-if`: unlike every other question here it is not gated on the plan
-         offering anything, because who you are does not depend on the plan. -->
     <div class="essential-field" :data-testid="`${prefix}-essential-full-name`">
       <label class="essential-label" :for="`${prefix}-essential-full-name-input`">
         {{ FULL_NAME_LABEL }}
         <span class="essential-required">*</span>
       </label>
-      <!-- The official name, as the builder describes it. "As you would like it read out" was the
-           preferred name's job, asked just below (E26 re-walk). -->
       <p class="essential-help" :data-testid="`${prefix}-essential-full-name-help`">
         Your full name, as it appears officially. One field: write it however you write it.
       </p>
@@ -322,8 +250,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="FULL_NAME_KEY" />
     </div>
 
-    <!-- Preferred name. Optional, and asked of everyone: identity does not depend on the plan
-         (E19/F02/S01). The legal name stays stored and stays on the review card. -->
     <div class="essential-field" :data-testid="`${prefix}-essential-preferred-name`">
       <label class="essential-label" :for="`${prefix}-essential-preferred-name-input`">
         {{ PREFERRED_NAME_LABEL }}
@@ -346,8 +272,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="PREFERRED_NAME_KEY" />
     </div>
 
-    <!-- Business name. Optional, and asked of every form with no switch (T502): the name on some
-         vendors' name tags, shown under their name at the door and never in its place. -->
     <div class="essential-field" :data-testid="`${prefix}-essential-business-name`">
       <label class="essential-label" :for="`${prefix}-essential-business-name-input`">
         {{ BUSINESS_NAME_LABEL }}
@@ -369,7 +293,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="BUSINESS_NAME_KEY" />
     </div>
 
-    <!-- Max dates -->
     <div
       v-if="options.dates.length"
       class="essential-field"
@@ -379,8 +302,6 @@ function errorFor(key: string): string {
         {{ MAX_DATES_LABEL }}
         <span v-if="!maxDatesOptional" class="essential-required">*</span>
       </label>
-      <!-- The days are answered below, in the tier grid's "Not available": this pointed "above",
-           at a question the form no longer asks on its own. -->
       <p class="essential-help">
         Being free on a day doesn't commit you to it: you'll be given at most this many of the days
         you can come.
@@ -408,7 +329,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="MAX_DATES_KEY" />
     </div>
 
-    <!-- Tier preference: a hard filter, so a multi-select rather than a ranking -->
     <div
       v-if="options.dates.length"
       class="essential-field"
@@ -423,22 +343,7 @@ function errorFor(key: string): string {
         <strong>{{ NOT_AVAILABLE_LABEL }}</strong> for a day you cannot attend. You will never be
         placed in a tier you leave unticked, even if it means going unplaced.
       </p>
-      <!-- A market with dates but no tiers still asks about the DAYS: `asked_essential_keys` gates
-           availability on dates and tier preference on tiers, so the grid follows the dates and
-           the tier column simply is not there. Merging the two questions must not make one of them
-           vanish with the other's offering. -->
       <p v-else class="essential-help">Tick every market day you could attend.</p>
-      <!--
-        ONE question, not two (E19/F01/S02).
-
-        It used to ask availability first and then tiers per ticked date. An organizer's own form
-        has always asked it as a single grid - for each day, every tier the applicant would take, or
-        None on a day they cannot come - so availability is implicit in the tier answer.
-        Asking twice made an applicant discover an order, and made two answers that could disagree.
-
-        The stored shape has not changed: availability is DERIVED here through the same rule the
-        importer calls, so the solver, the review card and the dashboard all still read one shape.
-      -->
       <div
         v-for="date in options.dates"
         :key="date"
@@ -476,8 +381,6 @@ function errorFor(key: string): string {
             <span>{{ tier }}</span>
           </label>
 
-          <!-- With tiers, "not available" is what makes the grid one question. Without them there
-               is nothing to tick per day, so the day itself is the answer. -->
           <label
             v-if="options.tiers.length"
             class="essential-choice essential-choice--unavailable"
@@ -521,7 +424,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="TIER_PREFERENCE_KEY" />
     </div>
 
-    <!-- Table choice: fixed options, not plan-derived -->
     <div
       v-if="options.dates.length"
       class="essential-field"
@@ -569,7 +471,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="TABLE_CHOICE_KEY" />
     </div>
 
-    <!-- Table-share partner: optional, and usually blank -->
     <div
       v-if="options.dates.length"
       class="essential-field"
@@ -597,7 +498,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="TABLE_SHARE_EMAIL_KEY" />
     </div>
 
-    <!-- Section preference -->
     <div
       v-if="asksSectionRanking"
       class="essential-field"
@@ -607,8 +507,6 @@ function errorFor(key: string): string {
         {{ SECTION_RANKING_LABEL }}
         <span class="essential-required">*</span>
       </span>
-      <!-- A locked ranking draws no arrows, so it says nothing of them. The preview's `disabled`
-           keeps the line: it is what a vendor reads. -->
       <p v-if="!looksLocked(SECTION_RANKING_KEY)" class="essential-help">
         Use the arrows to order the sections, first choice on top.
       </p>
@@ -622,7 +520,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="SECTION_RANKING_KEY" />
     </div>
 
-    <!-- Table type preference -->
     <div
       v-if="asksTableTypeRanking"
       class="essential-field"
@@ -645,8 +542,6 @@ function errorFor(key: string): string {
       <slot name="after" :question="TABLE_TYPE_RANKING_KEY" />
     </div>
 
-    <!-- What else they need, in their own words (E31/F04/S01). Optional, and last: it is about the
-         day, not about which table. -->
     <div v-if="asksRequest" class="essential-field" :data-testid="`${prefix}-essential-request`">
       <label class="essential-label" :for="`${prefix}-essential-request-input`">
         {{ REQUEST_LABEL }}
@@ -696,10 +591,6 @@ function errorFor(key: string): string {
   color: var(--mm-black);
 }
 
-/*
- * On beige, not on white. `--mm-text-muted` is 4.63 on white and 4.23 on `--mm-beige`, so this note
- * was the one place the palette's "only --mm-black is ever set on beige" assumption was untrue.
- */
 .essential-email-note {
   font-size: var(--text-xs);
   color: var(--mm-black);
@@ -773,12 +664,6 @@ function errorFor(key: string): string {
   cursor: pointer;
 }
 
-/*
- * A locked answer (Update info) reads as the `.field` primitive's one disabled state, as the
- * dialog's own locked questions do (`ApplicationFormFields.vue`): beige, muted, not taken. The
- * chosen row keeps its line and its tick, without the applicant's mint, which says "your choice,
- * change it".
- */
 .essential-choice-list.locked {
   background: var(--mm-beige);
 }
@@ -799,12 +684,10 @@ function errorFor(key: string): string {
   border-color: var(--mm-border);
 }
 
-/* The fields are the `.field` primitive, which owns their box and their one disabled state. */
 .essential-text-input.error {
   border-color: var(--mm-red);
 }
 
-/* A few lines of the vendor's own words: as tall as they need, resized by them. */
 .essential-request-input {
   line-height: 1.4;
 }
