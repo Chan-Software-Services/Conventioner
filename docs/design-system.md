@@ -135,20 +135,24 @@ Each is a token in `base.css`, and a rule names a family only through its token,
 | A key or a code | `monospace` | `--font-code`    | The browser's own monospace.                     |
 
 Both ship as WOFF2 from `front-end/public/fonts/`, converted losslessly from Google Fonts' TTFs with the variable `wght` axis kept; a new face ships as WOFF2 too.
-Both fonts are under the SIL Open Font License; Outfit's copy of it sits beside the font in `public/fonts/Outfit/OFL.txt`.
+Both fonts are under the SIL Open Font License; Outfit's copy of it sits beside the font in `public/fonts/Outfit/OFL.txt`, and Merge One's licence file does not ship yet.
 Outfit's face declares `font-weight: 100 900`: without it the face claims `normal` alone, and every 600 is a smear the browser synthesises from the regular.
 
-**A heading's space is Outfit's, drawn under Merge One's name.**
+**A heading's space comes from a font file of the app's own.**
 Merge One maps neither the space (U+0020) nor the no-break space (U+00A0), in the file the app ships and in the one Google Fonts publishes alike, so each device once drew a heading's gaps from its own fallback font and one heading was a different width on each.
-A second `@font-face` rule of family `Merge One` in `main.css` takes the shipped Outfit file as its source and holds `unicode-range: U+0020, U+00A0`, so those two characters, and no other, come from it.
-Its `size-adjust: 133.6%` draws Outfit's 0.208 em space at 0.278 em, and its `ascent-override: 68.1%`, `descent-override: 20%` and `line-gap-override: 0%` are Merge One's own ascent, descent and line gap (0.91, 0.267 and 0 em) over that 1.336, so a `line-height: normal` line that holds a space is no taller than one that holds none.
+`public/fonts/HeadingSpace.woff2`, 352 bytes, is a font named `Conventioner Heading Space` that holds none of Merge One's or Outfit's outlines and maps those two characters, and no other, to one empty glyph 0.278 em wide.
+Its glyph 0, which the format requires and no character maps to, is a plain box.
+A second `@font-face` rule of family `Merge One` in `main.css` takes that file as its source and holds `unicode-range: U+0020, U+00A0`, so a heading's letters come from Merge One and its spaces from the app's file.
+The file holds Merge One's own ascent, descent, line gap, x-height and cap height (0.91, 0.267, 0, 0.493 and 0.679 em), so whichever of the two faces an engine measures a line by, its height, its baseline and its `ex` are the same.
+No rule resizes a face or overrides a metric, and nothing depends on the order of the two rules.
+`npm run heading-space-font` in `front-end/` writes the file from [`front-end/scripts/heading-space-font.ts`](../front-end/scripts/heading-space-font.ts), with Node's own modules and no package.
 The Merge One file itself is never edited to gain a space: its licence reserves the name "Merge" to the font as published, and [`everyFamilyDrawsItsOwnSpace.test.ts`](../front-end/src/__tests__/everyFamilyDrawsItsOwnSpace.test.ts) holds the shipped file to a fixed SHA-256, so an edit to it fails.
-The same test reads the font files and fails when a family of `main.css` has no shipped face that maps its space or its no-break space, when a face that draws only a family's space does not keep the letters' line box, and when the faces the exported layout image embeds are not the ones `main.css` declares.
-A browser loads a face only when a page draws a character in its range, and `document.fonts.check`, whose text is a space when none is given, answers false for the family until the space's face has loaded, so [`main.ts`](../front-end/src/main.ts) calls `loadTheHeadingSpace` in [`front-end/src/utils/headingSpace.ts`](../front-end/src/utils/headingSpace.ts) once as the app boots, and a screen whose first heading holds no space has the face ready all the same.
-The space's rule stands before the letters' rule in `main.css`: of a family's faces, the last declared whose range admits a space is the one a line is measured by (its height, its baseline and its `ex`), so the letters' face is the later one, which the same test holds.
-Safari before 17 ignores `size-adjust` and draws the space at Outfit's 0.208 em, still the same on every such device.
-Safari before 27.3 ignores the three overrides, so there a `line-height: normal` line in Merge One that holds a space is about half an em taller than one that holds none.
-A heading's line height is a number, which the space's face does not reach; a button is a `line-height: normal` line, so one in the display font whose label holds a space is the line this reaches.
+The same test reads the font files and fails when a family of `main.css` has no shipped face that maps its space or its no-break space, when the file of a family's space and the file of its letters differ in a metric, when a `@font-face` rule resizes a face or overrides a metric, when a heading's space is not 0.278 em wide or draws anything, when its file maps another character, goes by a name not the app's own or is not the one the script writes, and when the faces the exported layout image embeds are not the ones `main.css` declares.
+Chromium asks for a face's file only when a page draws a character in its range, and for the space's file only once the letters' file has arrived, so with nothing more a heading's gaps move by a fraction of a pixel for the time of one request.
+So [`main.ts`](../front-end/src/main.ts) calls `loadTheHeadingSpace` in [`front-end/src/utils/headingSpace.ts`](../front-end/src/utils/headingSpace.ts) once as the app boots, which calls `FontFace.load()` on the one face of `document.fonts` whose range admits a space and no letter.
+In Chromium, where it was measured, that is one request for the 352-byte file as the app boots, before any heading is drawn, and none for the letters' file on a screen with no heading.
+In Firefox and Safari `FontFace.load()` is specified to fetch the same one file, which was not seen in either.
+Safari was not run at all: that a line there is the same height with a space as without is reasoned from the two files' equal metrics.
 0.278 em is the space of Arial, Helvetica and Liberation Sans, so a device whose `sans-serif` was one of them, and which places text by the fraction of a pixel, draws a heading as wide as it did and wraps it where it did.
 Two kinds of device draw the space wider than their fallback did, and on them a very long heading on a phone may take one more line, with nothing cut off.
 The headless Chromium the E2E suite runs, measured on a Linux machine, draws a web font's advance in whole pixels and a system font's by the fraction, so there a 20px space went from 5.56px to 6px: the result view's table code, built from a section's name, takes a third line at 390px wide when the name is as long as the screens fixture's "Mezzanine and the long gallery by the loading doors".
