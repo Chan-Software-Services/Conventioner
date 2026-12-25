@@ -36,7 +36,6 @@
   "migrations/migrate_to_uuid.py": [102],
   "migrations/migrate_user_emails.py": [101],
   "migrations/rename_location.py": [101],
-  "placement_reasons.py": [102],
   "pricing.py": [102],
   "rejection_rules.py": [104, 102],
   "review_team.py": [103],

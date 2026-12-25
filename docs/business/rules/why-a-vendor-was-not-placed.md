@@ -50,7 +50,7 @@ A section at a tier they accept that has no tables counts as none: counting it w
 **Only "free" is something to do.**
 It offers "Assign them", which opens the Assignments page on that date searched for the vendor; every other reason is a report whose answer is in the plan or in their answers as the organizer reads them.
 
-**One card says what happened to a vendor on a date**, in one of three states: placed, placed against their answer as the organizer reads it (for a vendor in the run, a hand placement at a tier, date or table size they did not ask for or one that gives them more dates than they asked for; or any hand placement of an applicant the review did not approve), or not placed and why.
+**One card says what happened to a vendor on a date**, in one of three states: placed, placed against their answer as the organizer reads it (for a vendor in the run, a hand placement at a tier, date or table size they did not ask for or one that gives them more dates than they asked for; the same for a vendor added by hand, by the answers an organizer's update gave them, the date never held against one who offers none; or any hand placement of an applicant the review did not approve), or not placed and why.
 A hand placement's line names the review's verdict first, ahead of any answer, then the tier, which sets what the vendor pays, then the date, the table size and last the number of dates.
 The mark on a placement that overrides an answer is that card's second state, not a feature of its own; it is in [placements](../../implementation/modules/placements.md#pins).
 
@@ -65,6 +65,7 @@ Market Setup marks such a tier "No tables" while it is built, leaving draft refu
 - [`front-end/src/utils/placementReason.ts`](../../../front-end/src/utils/placementReason.ts) holds the words and which reason is actionable, and [`front-end/src/components/VendorDateCard.vue`](../../../front-end/src/components/VendorDateCard.vue) is the card, on the vendor drawer's Assignments tab ([find out why a vendor was not placed](../flows/vendors.md#j12-find-out-why-a-vendor-was-not-placed)).
 - `NoAskedForTierWithoutTablesGuard` in [`back-end/guards.py`](../../../back-end/guards.py) is the refusal on `review -> assignment`, kept by [the guards](../../implementation/modules/guards.md).
 - `back-end/tests/test_placement_reasons.py` and `front-end/src/__tests__/vendorDateCard.test.ts` pin it.
+- `back-end/tests/test_an_added_vendors_hand_seat_is_marked.py` pins the marks of a vendor added by hand, as the statistics serve them.
 
 ## Superseded
 
