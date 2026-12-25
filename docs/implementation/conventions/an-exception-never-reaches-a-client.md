@@ -213,7 +213,7 @@ An organization or a market that does not exist answers 404 on each of them, and
 Removing someone already gone says what is true now, as the client half asks: "They are no longer in this organization." and "They no longer have a role on this market.", each a 404 ([the organization document](../data/organization-document.md#the-organization)); the two removal routes answer nothing of their own.
 
 So do the market setup routes: reading a market and listing a user's markets, creating, renaming, planning and deleting one, and its vendor notes, review highlights, rejection rules and permission rows, with their history.
-None catches anything, and each keeps its literal answers (`note is required`, `editedFrom must be text`, `keys is required`, `Market not found or access denied`).
+None catches anything, and each keeps its literal answers (`note is required`, `keys is required`, `Market not found or access denied`).
 Creating a market answers a body the model refuses with its field-named 400, a refusal the markets API decides (no organization, an address another market holds) with that refusal's status, and anything else, its one-owner invariant included, with the generic 500.
 Deleting a market that does not exist answers 404.
 

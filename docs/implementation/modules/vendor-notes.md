@@ -39,7 +39,7 @@ The read joins each vendor's request in from their application, so the screens g
 ## A save names the note it was edited from
 
 `editedFrom` is the note's text as the read served it, `""` for a vendor with none.
-The write is one `find_one_and_update` filtered on the stored note still reading that text, so the server judges and writes in one step and a note someone else saved since is never replaced unseen ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)).
+The write is one `find_one_and_update` filtered on the stored note still reading that text, so the server judges and writes in one step and a save never replaces a note other than the one it names ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)).
 An empty or missing `editedFrom` matches a note that is missing, null or empty.
 
 A write whose filter matches nothing reads the record once:
