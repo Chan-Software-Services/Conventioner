@@ -1,15 +1,9 @@
 <script setup lang="ts">
-/**
- * "Export PNG" (T257): what the layout's PNG carries, the venue's floorplan under the tables
- * (unticked) and the tables' numbers (ticked), then "Export", which the page answers by making and
- * saving the PNG (`exportLayoutPng.ts`). Anyone who can read the market may export, in any phase.
- */
 import { ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 
 const props = defineProps<{
   open: boolean;
-  /** The location exported, as the dialog's note names it. */
   locationName: string;
   busy?: boolean;
   error?: string;
