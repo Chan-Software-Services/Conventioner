@@ -2,6 +2,7 @@
 layer: implementation
 kind: module
 describes:
+  - front-end/src/components/market/PlanSaveStatus.vue
   - front-end/src/utils/useAutosave.ts
   - front-end/src/views/MarketSetupView.vue
 sources:
