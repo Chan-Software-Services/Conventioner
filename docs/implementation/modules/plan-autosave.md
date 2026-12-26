@@ -127,7 +127,7 @@ On Settings, where the assignment rules ride in the plan, the failed and refused
 
 **The echo rule** (`serverPlan`, bug 25): the plan cards deep-watch the working copy and report every change to it, the page's own adoption of a re-read included, so a report that leaves the plan as the server sent it, while nothing is unsaved, is not an edit.
 Without it one edit saved every 625 ms until the page was left (`plan-saves-once.spec.ts`).
-`MarketSetupView.vue` does not watch the working copy, so a card's edit reaches the save through the `update:setupObject` it emits (`handleUpdateSetupObject`), whether or not the card changed the working copy in place, and an edit that is not reported is not saved.
+`MarketSetupView.vue` does not watch the working copy, so a card's edit starts a save through the `update:setupObject` it emits (`handleUpdateSetupObject`), whether or not the card changed the working copy in place, and an edit that is not reported starts none.
 
 **The revision** (`planRevision`, ADR 0024): the working copy's revision, taken with it from the market (`adoptPlan`, a market that never stored one reading as 0), sent with every save, the keepalive write's included, and replaced by the one each save answers, before the answer frees a wanted save.
 The saves go one at a time, so each carries the revision the last one answered, and a page's own second save is never refused for its first; a save refused as the market changed drops the edits as every refusal does, and the page takes the store's plan and its revision, with the server's sentence on the refused line.
