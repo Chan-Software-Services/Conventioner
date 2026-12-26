@@ -211,7 +211,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Error Tracking
 
-- **@sentry/browser 11.28** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
+- **@sentry/browser 11.28** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint, or at the first caught error if that comes sooner; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
 
 ### Development Tools
 
