@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * "Save these types" (T257): the market's table types saved under a name, for "Use saved types"
- * in another market. The card saves them through the `submission` it hands here (T411), which
- * holds the dialog while it sends and says its refusal.
- */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
@@ -11,9 +6,7 @@ import { plural } from '@/utils/utils';
 
 const props = defineProps<{
   open: boolean;
-  /** How many types are saved. */
   count: number;
-  /** The card's write of the saved types, which holds the dialog while it sends. */
   submission: DialogSubmission;
 }>();
 

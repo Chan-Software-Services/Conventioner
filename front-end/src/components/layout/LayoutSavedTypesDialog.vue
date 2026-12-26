@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * "Use saved types" (T257): the sets of table types the person saved, and their organization's,
- * one to choose; "Use these types" adds each of its types the market has none of by that name.
- * It lists them itself when it opens (`list`), and says so while they are on their way, when there
- * are none, and when they could not be had. The list grows with every set saved, so only its body
- * scrolls, the title and the actions pinned. The card adds the chosen set's types through the
- * `submission` it hands here (T411), which holds the dialog while it sends and says its refusal.
- */
 import { computed, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import { getApiErrorMessage } from '@/utils/api';
@@ -16,9 +8,7 @@ import { sizeInWords, type SavedTypes } from './layoutTypes';
 
 const props = defineProps<{
   open: boolean;
-  /** The saved sets of types this person may use. */
   list: () => Promise<SavedTypes[]>;
-  /** The card's write of the chosen set's types, which holds the dialog while it sends. */
   submission: DialogSubmission;
 }>();
 
@@ -53,7 +43,6 @@ watch(
 
 const choice = computed(() => saved.value?.find((one) => one.id === chosen.value) ?? null);
 
-/** A set's types in words: "Standard 6 ft (183 x 76 cm), Square 4 ft (122 x 122 cm)". */
 const typesOf = (one: SavedTypes) =>
   one.tableTypes.map((type) => `${type.name} (${sizeInWords(type)})`).join(', ') || 'No types';
 
