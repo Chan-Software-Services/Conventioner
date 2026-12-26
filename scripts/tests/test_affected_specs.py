@@ -301,6 +301,46 @@ class TestRuleThreeBackEndFunctions:
         assert chosen(choose(repo)) == {}
 
 
+PICTURE = "front-end/e2e/a.spec.ts-snapshots/x-1920.png"
+PICTURE_WHY = "keeps the picture a.spec.ts-snapshots/x-1920.png"
+
+
+class TestAChangedPicture:
+    @pytest.mark.parametrize("text", ["new", None], ids=["changed", "deleted"])
+    def test_a_picture_the_change_touches_chooses_only_its_spec(self, repo, text):
+        base(repo, {PICTURE: "old"})
+        write(repo, {PICTURE: text})
+        rows = chosen(choose(repo))
+        assert set(rows) == {"a.spec.ts"}
+        assert rows["a.spec.ts"]["score"] == 1
+        assert rows["a.spec.ts"]["why"] == [PICTURE_WHY]
+
+    def test_a_picture_the_change_adds_chooses_only_its_spec(self, repo):
+        write(repo, {PICTURE: "new"})
+        rows = chosen(choose(repo))
+        assert set(rows) == {"a.spec.ts"}
+        assert rows["a.spec.ts"]["score"] == 1
+        assert rows["a.spec.ts"]["why"] == [PICTURE_WHY]
+
+    def test_with_no_map_a_picture_still_chooses_its_spec(self, repo, tmp_path):
+        write(repo, {PICTURE: "new"})
+        gh = TestWhereTheMapComesFrom().fake_gh(tmp_path, "import sys\nsys.exit(1)\n")
+        rows = chosen(choose(repo, env=gh, fixture_map=False))
+        assert set(rows) == {"a.spec.ts"}
+        assert rows["a.spec.ts"]["score"] == 1
+        assert rows["a.spec.ts"]["why"] == [PICTURE_WHY]
+
+    @pytest.mark.parametrize("text", ["new", None], ids=["changed", "deleted"])
+    def test_a_picture_of_a_spec_the_change_deletes_chooses_nothing(self, repo, text):
+        base(repo, {PICTURE: "old"})
+        write(repo, {PICTURE: text, "front-end/e2e/a.spec.ts": None})
+        assert chosen(choose(repo)) == {}
+
+    def test_a_picture_beside_no_spec_chooses_nothing(self, repo):
+        write(repo, {"front-end/e2e/z.spec.ts-snapshots/x-1920.png": "new"})
+        assert chosen(choose(repo)) == {}
+
+
 DOCUMENTED_PY = '"""The door.\n\nIt lets vendors in.\n"""\n' + DOOR_PY.replace(
     "def check_in(vendor):\n",
     'def check_in(vendor):\n    """Mark the vendor here.\n\n    Once a day.\n    """\n',
@@ -1210,6 +1250,12 @@ class TestTheCiDecision:
         assert decision["specs"] == []
         assert decision["shards"] == 7
         assert decision["map"] is None
+
+    def test_a_change_of_one_picture_names_its_spec(self, repo):
+        self.commit(repo, {PICTURE: "new"})
+        decision = self.decide(repo)
+        assert decision["scope"] == "named"
+        assert decision["specs"] == ["a.spec.ts"]
 
     def gh_lists_a_map(self, repo, tmp_path, age):
         made = (datetime.now(timezone.utc) - age).strftime("%Y-%m-%dT%H:%M:%SZ")
