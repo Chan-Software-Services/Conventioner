@@ -30,7 +30,10 @@ For a change to shared setup or a helper many tests use, it runs a few of those 
 
 - **Back end**: the tests the change reaches (those you wrote or changed, and those of the behaviour you changed), with `cd back-end && python -m pytest <file>::<test> -q`, or `python -m pytest <file> -k '<names>' -q`.
   The real-MongoDB tests among them run through `scripts/real-mongo-test.sh tests/real_mongo/<file>::<test> -q`, since a plain pytest run skips them.
+  For a test in a class, pytest and the script both take `<file>::<Class>::<test>`.
 - **Front end**: the Vitest tests the change reaches, with `cd front-end && npm run test:unit -- <file> -t '<part of the name>'`, and `npm run type-check`.
+  `-t` reads a regular expression, so the part given holds none of its special characters, such as brackets, `?`, `+` or `$`.
+  A pattern that matches nothing skips every test and exits 0, so a run counts only when its `Tests` line says the tests named passed.
 - **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
 - **Lint**: `cd front-end && npm run lint:check` for a front-end change, and `python3 scripts/ruff_gate.py` (run with the ruff that `back-end/requirements-dev.txt` pins) for a Python one, since each refuses [constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): on the front end `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec, and on the back end ([the ruff gate](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)) an unused import or variable, a blank-line slip or whitespace on a blank line, and a new line past 100 characters.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
