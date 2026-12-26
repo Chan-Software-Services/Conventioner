@@ -27,7 +27,8 @@ It never raises, so each handler keeps its own words and status, and answers Non
 - creating and renaming an organization (`back-end/app.py`) answer 400 for a name that is not a string or is blank;
 - transferring an organization's ownership, changing someone's market role, and inviting an address to a market or an organization (`back-end/app.py`) answer their "required" 400 for an address, a role or a place that is not a string;
 - saving a floorplan to a market and placing its tables (`back-end/api/floorplans_save.py`, `back-end/api/floorplans_placement.py`) answer 400 for the market id they name;
-- creating and updating a floorplan template (`back-end/api/floorplans_templates.py`) answer 400 for an `organizationId` that is neither a string nor null.
+- creating and updating a floorplan template (`back-end/api/floorplans_templates.py`) answer 400 for an `organizationId` that is neither a string nor null;
+- saving a vendor's note (`back-end/app.py`) answers 400 for an `editedFrom` that is neither a string nor null; a null one is taken as a missing one is ([vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from)).
 
 A reviewer's verdict reads the times its `seen` names, `verdictAt` and `updatedAt`, as a string or null in the review state's owner (`_as_seen` in [`back-end/application_status.py`](../../../back-end/application_status.py)), not through `string_field`: a missing `updatedAt` falls back to the one the server read, and a missing `verdictAt` reads as null, so a time of any other type is answered as a `seen` that matches nothing instead, 409 on one verdict and a skip with its reason in a selection.
 

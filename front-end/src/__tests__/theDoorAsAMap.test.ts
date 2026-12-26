@@ -42,6 +42,8 @@ const router = {
 };
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => route,
   useRouter: () => router,
 }));

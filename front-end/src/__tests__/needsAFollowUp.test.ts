@@ -17,6 +17,7 @@ import { followUps, reviewQueue, reviewed } from '@/utils/reviewQueue';
 import { useVerdictActions } from '@/utils/verdictActions';
 import { PEOPLE_CAP } from '@/utils/personChoice';
 import FollowUpDialog from '@/components/application/FollowUpDialog.vue';
+import { noteBeingWritten } from './support/noteBeingWritten';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
 import { answeredWith, servedReview } from './support/servedReview';
@@ -85,7 +86,7 @@ describe('marking a follow-up', () => {
   beforeEach(() => localStorage.setItem('user', JSON.stringify('alex@market.test')));
   afterEach(() => localStorage.removeItem('user'));
 
-  function mountDialog(people = PEOPLE, me = 'alex@market.test') {
+  function mountDialog(people = PEOPLE, me = 'alex@market.test', writing = noteBeingWritten('')) {
     return mount(FollowUpDialog, {
       props: {
         open: true,
@@ -93,6 +94,7 @@ describe('marking a follow-up', () => {
         people,
         me,
         writesNotes: true,
+        writing,
         submission: useDialogSubmit({ opening: () => true, failure: '' }),
       },
       global: { stubs: { teleport: true } },
@@ -110,7 +112,8 @@ describe('marking a follow-up', () => {
     wrapper.get('[data-testid="follow-up-submit-button"]').element as HTMLButtonElement;
 
   it('names the reviewer its owner unless they choose someone else, and takes a note', async () => {
-    const wrapper = mountDialog();
+    const writing = noteBeingWritten('');
+    const wrapper = mountDialog(PEOPLE, 'alex@market.test', writing);
     expect(fieldValue(wrapper)).toBe('alex@market.test');
 
     await field(wrapper).setValue('sam');
@@ -120,8 +123,8 @@ describe('marking a follow-up', () => {
 
     expect(wrapper.emitted('confirm')?.[0]?.[0]).toEqual({
       ownerEmail: 'sam@market.test',
-      note: 'Ask for a portfolio link',
     });
+    expect(writing.words).toBe('Ask for a portfolio link');
     wrapper.unmount();
   });
 

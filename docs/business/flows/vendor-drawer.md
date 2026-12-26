@@ -67,7 +67,9 @@ The business name, where the screen gives one, and the address under the name st
 3. The vendor's notes, pinned above the tabs and shown on every one: their request ("Request", or "Request handled" once ticked), "Your note", and "From your sheet" for a note an import brought in; a vendor with no notes shows none to someone who may not write them, on a read-only market or under the row "Write vendor notes", so no empty band stands there.
    Until the notes have been read, "Your note" offers no box to someone who may write notes: "Loading…" while they are on their way, and when they could not be read, what went wrong with "Try again"; anyone else sees no notes until then.
    The notes are read again each time the drawer opens from closed.
-   The drawer hands the notes it holds to the screen that opened it (`entryFor`, `loadNotes`, `notesUnread`): the review's All view opens its follow-up on the note the drawer holds and has the drawer read the notes again once the follow-up's write is answered ([I1](review.md#i1-work-through-the-queue)).
+   A save over a note someone else changed meanwhile to other words is refused, their note shows above the words typed, and "Save note" waits for "Keep my words" or "Use theirs" ([vendor notes](../rules/vendor-notes.md)).
+   With words not saved, closing the drawer, Back, the scrim, Escape and a vendor named in History first ask "Your note on <name> is not saved", with "Stay", "Drop it" and, unless a newer note is waiting for a choice, "Save it"; changing tab asks nothing ([vendor notes](../../implementation/modules/vendor-notes.md#leaving-words-not-saved)).
+   The drawer hands the notes it holds to the screen that opened it (`writing`, `loadNotes`, `notesUnread`): the review's All view writes its follow-up's note through the words the drawer holds and has the drawer read the notes again once the follow-up's write is answered ([I1](review.md#i1-work-through-the-queue)).
    A note is refused past 10,000 characters after it is trimmed, with its sentence ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 4. Four tabs, moved between with the arrow keys; History is held only for whoever the row "Read the market's history" allows, a row of its own that may be raised above a role that still opens the drawer, and an address asking for it opens on Application for anyone else:
    - **Application:** a table-share request that needs attention; then "Discord" ([`VendorDiscordOffer.vue`](../../../front-end/src/components/VendorDiscordOffer.vue)), when the last "Check Discord" asks something about the vendor ([J20](vendors.md#j20-answer-a-possible-discord-match), [possible matches](../../implementation/modules/discord.md#possible-matches)): how many members look alike, then each offered as a possible match, at most five, "Possible match: <their name> @<username>" with "Confirm…" and "Not them" for whoever may update the vendor's info (the row for an answer a price reads too, where a price group reads the username question), and "And 3 more not shown." past five, or, once their username was updated after the check, "Their username was updated after the last check. Check Discord again to see whether they are in the server."; then "Submission", the vendor's answers to the market's own questions, the essential ones left out ("This market asks no questions of its own." when it asks none).
@@ -123,6 +125,8 @@ Where the tables read names a vendor too, its name wins (`vendorNames`).
 Covered by:
 
 - `a-closed-side-panel-draws-nothing.spec.ts`, closed, on a browser that draws classic scroll bars, and opening and closing with reduced motion on and off
+- `a-note-names-what-it-was-edited-from.spec.ts`
+- `a-note-not-saved-is-asked-about.spec.ts`
 - `a-seat-and-an-entry-open-the-drawer.spec.ts`
 - `a-stored-assignment-reads-with-an-answer-missing.spec.ts`
 - `back-closes-the-drawer.spec.ts`

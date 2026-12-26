@@ -27,7 +27,11 @@ Neither is one field with two authors, and the vendor never sees the organizer's
   On the Google Form path it is an import target, so a Google Form's own "anything else" column maps onto it.
   It is the vendor's answer: they see it, and the organizer reads it; an organizer who updates it in Update info has the update kept beside it, never written over it, and the vendor still sees their own.
 - **The organizer's note** is one editable text per vendor, shared by everyone who works on the market, carrying who last edited it and when.
-  Writing again replaces it; a blank note is no note.
+  A save replaces only the note it was edited from: one over a note saved since the page last read it is refused and says so, unless that note already reads the same words.
+  Words typed are never replaced by a note read again: the newer note is shown above them, with who changed it and when, and saving waits until the person chooses "Keep my words" or "Use theirs".
+  A blank note is no note.
+  Words typed and not saved are never dropped unasked: leaving them, acting on a card over them, or signing out, asks first whether to stay, drop them or, unless a newer note is waiting for a choice, save them.
+  A session that ends by itself cannot save them, so the sign-in page names each note that was not saved.
 - **A sheet's own column**, the notes an organizer kept beside the responses in their spreadsheet, can be mapped on import to a third, read-only line, "From your sheet".
   Each import replaces every vendor's line, a vendor the file no longer has a line for loses theirs, and it never touches the note written in the product.
   It is never a verdict: a review decided in the sheet does not come in as approvals.

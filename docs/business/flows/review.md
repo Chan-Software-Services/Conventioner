@@ -126,7 +126,13 @@ The queue is triage: one application at a time, carrying every answer it holds, 
    Above them, on an open application or a follow-up dealt to another reviewer and not in the reader's share, so never on a follow-up the reader owns ([a follow-up is in its owner's share too](../rules/the-review-is-dealt-among-chosen-reviewers.md#why)), someone who may decide it reads "This application is dealt to <email>. If you decide it, its history will say you decided it for them."
 4. "Needs follow-up" opens "Needs a follow-up": "<email>'s application waits until someone reaches out.", "Who will follow up" (found by typing part of an address, anyone with a role on the market, the organization's owner, admins and members included, or, to a reviewer from outside the organization, only the people the market's roles name; the reviewer unless they choose another; nothing is sent to them) and, to someone who may write vendor notes, "Their notes: what is needed (optional)"; "Mark for follow-up".
    A chosen Viewer, who writes no notes, marks the follow-up without that box.
-   The box opens on the vendor's note as it stands, so what is there is edited; a changed note is saved before the status, an emptied box saving an empty note, and a note that cannot be saved leaves the application unmarked (`markFollowUp`).
+   The box is the vendor's note being written on that page: it opens on the words typed in the card's or the drawer's notes, or else on the note as it stands; a changed note is saved before the status, an emptied box saving an empty note, and a note that cannot be saved leaves the application unmarked (`markFollowUp`).
+   A note someone else saved since is never replaced unseen: the dialog says the mark was refused, or the page's read brings their note while it is open, and either way it is shown above the typed words, "Mark for follow-up" held until "Keep my words" or "Use theirs" ([a newer note](../../implementation/modules/vendor-notes.md#a-newer-note)).
+   Cancel, the close, Escape and the scrim drop nothing: the typed words are in the notes block, unsaved.
+   With words on the card not saved, Next, "Back to the queue", a verdict, Undo, a change on the card's own row in the reviewed list, unticking the follow-ups on a follow-up, the All view and leaving the review, by button or by key, first ask "Your note on <name> is not saved" ([vendor notes](../../implementation/modules/vendor-notes.md#leaving-words-not-saved)).
+   "Stay" does none of it, "Drop it" and "Save it" carry it out once, and no card key acts while the question is open.
+   A save still out is waited for first, the card's buttons disabled.
+   A "Refresh" that would take such a card off, decided elsewhere, keeps it up with "This application changed since you opened it.".
    Until the vendor's notes have been read the box is not offered: "Loading…" stands in its place while they are on their way, and when they could not be read, what went wrong with "Try again".
    A follow-up marked then saves no note, and once the notes arrive the box opens on the note as it stands.
    Nothing closes it while it marks, and a refusal is said in it; leaving the review, or the All view's drawer going to another vendor, closes it, and an answer landing after says nothing in the next opening (T411, [dialogs](../../implementation/conventions/dialogs.md)).
@@ -164,6 +170,8 @@ It always ends "The form is frozen for this market, so nothing can be added to i
 Covered by:
 
 - `a-chosen-reviewer-decides.spec.ts`
+- `a-note-names-what-it-was-edited-from.spec.ts` ("a colleague’s note saved while the follow-up dialog was open holds the mark")
+- `a-note-not-saved-is-asked-about.spec.ts`
 - `a-reviewer-holds-what-they-look-at.spec.ts`
 - `a-verdict-says-who.spec.ts`
 - `market-journey.spec.ts`

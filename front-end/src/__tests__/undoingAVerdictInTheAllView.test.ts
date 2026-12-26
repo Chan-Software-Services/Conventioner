@@ -139,7 +139,7 @@ async function allView() {
       stubs: {
         VendorDrawer: {
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         AppDialog: {
           props: ['open'],
@@ -282,7 +282,7 @@ describe('the dialogs that write', () => {
         stubs: {
           VendorDrawer: {
             template: '<div><slot name="actions" /></div>',
-            methods: { entryFor: () => null, loadNotes: () => undefined },
+            methods: { writing: () => undefined, loadNotes: () => undefined },
           },
           ExportVendorsDialog: true,
           ListFreshness: true,

@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
+import NewerNote from '@/components/NewerNote.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import { PEOPLE_CAP, findsPerson, personOption } from '@/utils/personChoice';
 import { useRetryFocus } from '@/utils/retryFocus';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
-import type { NotesUnread } from '@/utils/vendorNotes';
+import type { NoteWriting, NotesUnread } from '@/utils/vendorNotes';
 
 const props = defineProps<{
   open: boolean;
   applicantEmail: string;
   people: string[];
   me: string;
-  note?: string;
+  writing?: NoteWriting;
   unread?: NotesUnread | null;
   writesNotes: boolean;
   submission: DialogSubmission;
@@ -21,18 +22,29 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
-  confirm: [{ ownerEmail: string; note?: string }];
+  confirm: [{ ownerEmail: string }];
   readNotes: [];
 }>();
 
 const owner = ref(props.me);
-const needed = ref('');
 const notesPlace = ref<HTMLElement | null>(null);
 const retry = useRetryFocus(
   () => notesPlace.value,
   () => props.unread,
 );
-const offersTheBox = computed(() => props.writesNotes && !props.unread);
+const offeredWriting = computed(() =>
+  props.writesNotes && !props.unread ? props.writing : undefined,
+);
+const WAITS_ID = 'follow-up-note-newer-waits';
+
+const box = ref<HTMLTextAreaElement | null>(null);
+
+async function choose(choice: 'keep' | 'take'): Promise<void> {
+  offeredWriting.value?.[choice]();
+  props.submission.edit();
+  await nextTick();
+  box.value?.focus();
+}
 
 const groups = computed(() => [
   { options: (props.people.length ? props.people : [props.me]).map(personOption) },
@@ -44,7 +56,6 @@ watch(
     retry.stopWaiting();
     if (!opened) return;
     owner.value = props.people.includes(props.me) ? props.me : (props.people[0] ?? props.me);
-    needed.value = props.note ?? '';
   },
   { immediate: true },
 );
@@ -53,13 +64,6 @@ function readAgain() {
   retry.wait();
   emit('readNotes');
 }
-
-watch(
-  () => props.note ?? '',
-  (note, noteTheBoxWasFilledWith) => {
-    if (needed.value === noteTheBoxWasFilledWith) needed.value = note;
-  },
-);
 </script>
 
 <template>
@@ -68,15 +72,11 @@ watch(
     title="Needs a follow-up"
     testid="follow-up"
     confirm-label="Mark for follow-up"
-    :confirm-disabled="!owner"
+    :confirm-disabled="!owner || !!offeredWriting?.newer"
+    :confirm-described-by="offeredWriting?.newer ? WAITS_ID : undefined"
     :submission="submission"
     @close="emit('close')"
-    @submit="
-      emit(
-        'confirm',
-        offersTheBox ? { ownerEmail: owner, note: needed.trim() } : { ownerEmail: owner },
-      )
-    "
+    @submit="emit('confirm', { ownerEmail: owner })"
   >
     <p class="follow-up-who">{{ applicantEmail }}'s application waits until someone reaches out.</p>
     <SearchPicker
@@ -103,17 +103,29 @@ watch(
           Loading…
         </p>
       </template>
-      <template v-else>
+      <template v-else-if="offeredWriting">
         <label class="follow-up-label" for="follow-up-note"
           >Their notes: what is needed (optional)</label
         >
+        <NewerNote
+          :key="applicantEmail"
+          :newer="offeredWriting.newer"
+          :saving="offeredWriting.saving"
+          :waitsId="WAITS_ID"
+          testid="follow-up-note"
+          @keep="choose('keep')"
+          @take="choose('take')"
+        />
         <textarea
           id="follow-up-note"
-          v-model="needed"
+          ref="box"
+          :value="offeredWriting.words"
           class="field field--textarea"
           rows="3"
+          :disabled="offeredWriting.saving"
           data-testid="follow-up-note"
           placeholder="Kept in their notes"
+          @input="offeredWriting.type(($event.target as HTMLTextAreaElement).value)"
         ></textarea>
       </template>
     </div>

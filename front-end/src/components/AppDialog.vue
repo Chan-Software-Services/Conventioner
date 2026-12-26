@@ -15,6 +15,7 @@ const props = withDefaults(
     testid: string;
     confirmLabel?: string;
     confirmDisabled?: boolean;
+    confirmDescribedBy?: string;
     closeDisabled?: boolean;
     cancelLabel?: string;
     destructive?: boolean;
@@ -237,6 +238,7 @@ watch(
                   class="btn"
                   :class="destructive ? 'btn--destructive' : 'btn--primary'"
                   :disabled="confirmOff"
+                  :aria-describedby="confirmDescribedBy"
                   :data-testid="`${testid}-submit-button`"
                 >
                   {{ confirmLabel }}

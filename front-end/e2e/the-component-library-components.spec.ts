@@ -34,6 +34,7 @@ const COMPONENTS = [
   'ListFreshness',
   'InvitationsWaiting',
   'InvitationSent',
+  'NewerNote',
 ];
 
 /**
@@ -162,6 +163,23 @@ eachWindow('the existing components entry', (size) => {
     await expect(
       page.getByRole('region', { name: 'Refresh, pressed', exact: true }).getByTestId('read-out'),
     ).toHaveText('Asked to read again: 1 time');
+  });
+
+  test('NewerNote reads out the choice pressed, and takes none while a save is out', async ({
+    page,
+  }) => {
+    await openEntry(page, 'components');
+    const press = inTheWindow(size).press;
+    const chosen = page
+      .getByRole('region', { name: 'A choice, pressed', exact: true })
+      .getByTestId('read-out');
+
+    await press(page.getByTestId('library-newer-newer-keep'));
+    await expect(chosen).toHaveText('Chose: Keep my words');
+    await press(page.getByTestId('library-newer-newer-theirs'));
+    await expect(chosen).toHaveText('Chose: Use theirs');
+    await expect(page.getByTestId('library-newer-saving-newer-keep')).toBeDisabled();
+    await expect(page.getByTestId('library-newer-saving-newer-theirs')).toBeDisabled();
   });
 
   test('its drop zone reads out the file it takes, and takes none while reading one', async ({

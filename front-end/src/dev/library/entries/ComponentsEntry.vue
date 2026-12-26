@@ -15,6 +15,7 @@ import FileDropZone from '@/components/FileDropZone.vue';
 import InvitationSent from '@/components/InvitationSent.vue';
 import InvitationsWaiting from '@/components/InvitationsWaiting.vue';
 import ListFreshness from '@/components/ListFreshness.vue';
+import NewerNote from '@/components/NewerNote.vue';
 import PhaseBadge from '@/components/PhaseBadge.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import RowMenu from '@/components/RowMenu.vue';
@@ -26,6 +27,7 @@ import VendorNameButton from '@/components/VendorNameButton.vue';
 import { OFFLINE_MESSAGE, SERVER_FAULT_MESSAGE, SESSION_ENDED_MESSAGE } from '@/utils/api';
 import { ledgerRows } from '@/utils/barLedger';
 import { formSteps, type FormStepId } from '@/utils/marketGuide';
+import type { NewerEntry } from '@/utils/noteDraft';
 import { getRoleDisplayName } from '@/utils/permissions';
 import { LINK_RESENT, type SignInNotice } from '@/utils/signInNotice';
 import type { SummaryFact } from '@/utils/summary';
@@ -55,6 +57,35 @@ const longestEmail = applications.reduce(
 const names: VendorNames = Object.fromEntries(
   applications.map((application) => [application.email.toLowerCase(), application.name]),
 );
+
+const theirNote: NewerEntry = {
+  note: 'Asked for a table by the door.\nBrings two chairs of their own.',
+  editedBy: owner.email,
+  editedAt: '2026-05-09T16:30:00.000Z',
+  again: false,
+};
+const NEWER_NOTES = [
+  { id: 'library-newer', label: "A colleague's note", newer: theirNote, saving: false },
+  {
+    id: 'library-newer-again',
+    label: 'Changed again while it was shown',
+    newer: { ...theirNote, editedBy: longestEmail, again: true },
+    saving: false,
+  },
+  {
+    id: 'library-newer-emptied',
+    label: 'Emptied, by no address on record',
+    newer: { ...theirNote, note: '', editedBy: null, editedAt: null },
+    saving: false,
+  },
+  {
+    id: 'library-newer-saving',
+    label: 'While a save is out (disabled)',
+    newer: theirNote,
+    saving: true,
+  },
+];
+const newerChoice = ref('nothing yet');
 
 const FAILURES = [
   { label: 'Failed: offline', message: OFFLINE_MESSAGE },
@@ -817,6 +848,27 @@ const invitee = people[1]!.email;
     <LibraryPanel label="Empty: nothing sent yet">
       <InvitationSent :sent="null" testid="library-nothing-sent" />
       <p class="library-quiet">Nothing is drawn, and the region stays for a screen reader.</p>
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection
+    title="NewerNote"
+    about="Used on: the notes block (Applications one by one, the vendor drawer, Attendance) and Needs a follow-up"
+  >
+    <LibraryPanel v-for="shown in NEWER_NOTES" :key="shown.id" :label="shown.label">
+      <div class="library-stack">
+        <NewerNote
+          :newer="shown.newer"
+          :saving="shown.saving"
+          :waitsId="`${shown.id}-waits`"
+          :testid="shown.id"
+          @keep="newerChoice = 'Keep my words'"
+          @take="newerChoice = 'Use theirs'"
+        />
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="A choice, pressed">
+      <ReadOut label="Chose" :value="newerChoice" />
     </LibraryPanel>
   </LibrarySection>
 

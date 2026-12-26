@@ -115,7 +115,7 @@ async function allView(market: Market = MARKET) {
           name: 'VendorDrawer',
           emits: ['infoUpdated'],
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         ExportVendorsDialog: {
           name: 'ExportVendorsDialog',

@@ -214,6 +214,12 @@ An invitation is one upsert by its target and address, and only the boot's uniqu
 [`real_mongo/test_invitations_on_the_server.py`](../../../back-end/tests/real_mongo/test_invitations_on_the_server.py) races two through `POST /markets/<id>/invitations`, by the owner and an Admin, which leave one document whose `id` both are answered and send two emails, and eight `invite` calls, which leave one; it also reads the three indexes the boot builds and a stored time served in UTC.
 The index's two builds and its refusal over planted records are in the boot-index rows above.
 
+## A note names what it was edited from
+
+A vendor's note is written only over the note its save names, and a record takes one fixed `_id` ([vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from)).
+[`real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py) races, 20 rounds each, two saves from one note, which land one and refuse the other; two first notes and eight, which leave one record; and a first note with a handled mark, which leave one record holding both.
+It also reads, writes and marks a record stored under an ObjectId `_id`.
+
 ## A payment entry holds what it read
 
 An edit or a removal of a payment entry lands only on the entry as its request read it: still standing, with as many lines in its own history as it read ([payments](../data/payments.md#the-amount-paid)).

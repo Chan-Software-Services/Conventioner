@@ -11,6 +11,7 @@ import {
   queueCountWord,
   reviewAnswers,
   reviewQueue,
+  reviewView,
   reviewed,
 } from '@/utils/reviewQueue';
 import AppDialog from '@/components/AppDialog.vue';
@@ -30,6 +31,7 @@ import EmailAddress from '@/components/EmailAddress.vue';
 import VendorNotes from '@/components/VendorNotes.vue';
 import { isDecided, statusChip, statusLabel, verdictGiverLine } from '@/utils/verdicts';
 import { useVendorNotes } from '@/utils/vendorNotes';
+import { leaveQuestion } from '@/utils/useUnsavedWork';
 import { useReviewClaims } from '@/utils/reviewClaims';
 import {
   dealtElsewhere,
@@ -180,7 +182,40 @@ const decidesCurrent = computed(
 );
 
 const notesMarketId = computed(() => props.market?.id ?? '');
-const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(notesMarketId);
+const {
+  load: loadNotes,
+  entryFor,
+  unread: notesUnread,
+  writing: noteWriting,
+  mayLeave,
+} = useVendorNotes(notesMarketId, {
+  nameFor: (email) => {
+    const app = applications.value.find((a) => a.applicantEmail.toLowerCase() === email);
+    return app ? nameOf(app) : null;
+  },
+  leaves: (to) => reviewView(to.query) !== 'one',
+});
+
+const leaving = ref(false);
+const awaitingSave = computed(
+  () => leaving.value && !!current.value && noteWriting(current.value.applicantEmail).saving,
+);
+const cardBusy = computed(() => saving.value || awaitingSave.value);
+
+function overWords(act: () => void): void {
+  if (leaving.value) return;
+  const app = current.value;
+  const writing = app && noteWriting(app.applicantEmail);
+  if (!writing?.unsaved && !writing?.saving) {
+    act();
+    return;
+  }
+  leaving.value = true;
+  void mayLeave(app!.applicantEmail).then((may) => {
+    leaving.value = false;
+    if (may && current.value?.id === app!.id) act();
+  });
+}
 
 const verdicts = useVerdictActions(
   computed(() => props.market),
@@ -395,8 +430,17 @@ async function refresh() {
   errorMessage.value = '';
   const at = up ? undecided.value.findIndex((app) => app.id === up) : -1;
   if (at >= 0) cursor.value = at;
+  else if (keepUpOverWords(up)) return;
   else if (decides.value) await takeNext(null);
   else cursor.value = Math.min(cursor.value, Math.max(undecided.value.length - 1, 0));
+}
+
+function keepUpOverWords(up: string | null): boolean {
+  const app = applications.value.find((a) => a.id === up);
+  if (!app || !noteWriting(app.applicantEmail).unsaved) return false;
+  refusedOn.value = app.id;
+  errorMessage.value = 'This application changed since you opened it.';
+  return true;
 }
 
 const freshness = computed<ReviewViewTools['freshness']>(() => ({
@@ -450,6 +494,11 @@ function sayBesideTheCard(words: string) {
 async function changeVerdict(app: Application, status: ApplicationStatus, event: Event) {
   if (!props.market || saving.value) return;
   const row = (event.currentTarget as HTMLElement).closest<HTMLElement>('li');
+  if (app.id === refusedOn.value) overWords(() => void writeChange(app, status, row));
+  else await writeChange(app, status, row);
+}
+
+async function writeChange(app: Application, status: ApplicationStatus, row: HTMLElement | null) {
   row?.focus({ preventScroll: true });
   saving.value = true;
   deciding = app.id;
@@ -503,7 +552,23 @@ async function undoLast() {
 }
 
 function decideCurrent(status: ApplicationStatus) {
-  if (current.value) void decide(current.value, status);
+  overWords(() => {
+    if (current.value) void decide(current.value, status);
+  });
+}
+
+function takeBack() {
+  overWords(() => void undoLast());
+}
+
+function setFollowUps(event: Event) {
+  const tick = event.target as HTMLInputElement;
+  if (tick.checked || current.value?.review.state !== 'follow_up') {
+    includeFollowUps.value = tick.checked;
+    return;
+  }
+  tick.checked = true;
+  overWords(() => (includeFollowUps.value = false));
 }
 
 function holdKey(key: NonNullable<typeof heldKey>) {
@@ -516,13 +581,13 @@ watch(waiting, (busy) => {
   heldKey = null;
   if (!props.visible) return;
   if ('undo' in key) {
-    if (!dialogOverCard.value && undoOffered.value && !undoRefusal.value) void undoLast();
+    if (!dialogOverCard.value && undoOffered.value && !undoRefusal.value) takeBack();
     return;
   }
   const app = current.value;
   const handedOver = app?.id === key.on && claims.held.value === key.on;
   if (!errorMessage.value && handedOver && decidesCurrent.value && !dialogOverCard.value) {
-    void decide(app, key.status);
+    decideCurrent(key.status);
     return;
   }
   const again = app ? ' Press it again on this card.' : '';
@@ -550,10 +615,15 @@ const followUp = useDialogSubmit({
 });
 
 const dialogOverCard = computed(
-  () => followUpOpen.value || choosingHighlights.value || showingReviewed.value,
+  () =>
+    followUpOpen.value ||
+    choosingHighlights.value ||
+    showingReviewed.value ||
+    leaving.value ||
+    leaveQuestion.value !== null,
 );
 
-async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
+async function markFollowUp(choice: { ownerEmail: string }) {
   const app = current.value;
   if (!app || saving.value) return;
   saving.value = true;
@@ -562,11 +632,7 @@ async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
   try {
     await followUp.submit(
       async () => {
-        const outcome = await verdicts.markFollowUp(
-          app,
-          choice,
-          entryFor(app.applicantEmail)?.note ?? '',
-        );
+        const outcome = await verdicts.markFollowUp(app, choice, noteWriting(app.applicantEmail));
         void loadNotes();
         if (outcome.kind === 'failed') throw new Refusal(outcome.message);
         return outcome;
@@ -614,14 +680,16 @@ function onKey(event: KeyboardEvent) {
     if (saving.value) holdKey({ undo: true });
     else {
       heldKey = null;
-      void undoLast();
+      takeBack();
     }
     return;
   }
   if (!current.value) return;
   if (key === 'n') {
     event.preventDefault();
-    next();
+    const nowhere = !refusedOn.value && !anotherToWalk.value;
+    const app = current.value;
+    if (!nowhere || !app || !noteWriting(app.applicantEmail).unsaved) overWords(next);
     return;
   }
   if (!decidesCurrent.value || (key !== 'a' && key !== 'r' && key !== 's')) return;
@@ -717,9 +785,10 @@ function submittedOn(app: Application): string {
         </span>
         <label v-if="followingUp.length" class="include-follow-ups">
           <input
-            v-model="includeFollowUps"
             type="checkbox"
+            :checked="includeFollowUps"
             data-testid="app-monitor-include-follow-ups"
+            @change="setFollowUps"
           />
           Include the {{ followingUp.length }}
           {{ followingUp.length === 1 ? 'follow-up' : 'follow-ups' }}
@@ -748,10 +817,10 @@ function submittedOn(app: Application): string {
         class="monitor-undo"
         :line="undoOffered.line"
         :refusal="undoRefusal"
-        :busy="undoing || saving"
+        :busy="undoing || cardBusy"
         shortcut="Z"
         testid="app-monitor-undo"
-        @undo="undoLast"
+        @undo="takeBack"
       />
 
       <p v-if="nothingToJudge" class="advisory" data-testid="app-monitor-advisory">
@@ -847,6 +916,7 @@ function submittedOn(app: Application): string {
           :marketId="market.id"
           :email="current.applicantEmail"
           :entry="entryFor(current.applicantEmail)"
+          :writing="noteWriting(current.applicantEmail)"
           :canWrite="writesNotes"
           :unread="notesUnread"
           :showRequest="false"
@@ -884,7 +954,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent"
             class="btn btn--destructive"
-            :disabled="saving"
+            :disabled="cardBusy"
             @click="decideCurrent(ApplicationStatus.ReviewerRejected)"
             data-testid="app-monitor-reject-button"
           >
@@ -893,7 +963,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent && current.status !== ApplicationStatus.NeedsFollowUp"
             class="btn btn--secondary"
-            :disabled="saving"
+            :disabled="cardBusy"
             @click="followUpOpen = true"
             data-testid="app-monitor-follow-up-button"
           >
@@ -901,8 +971,8 @@ function submittedOn(app: Application): string {
           </button>
           <button
             class="btn btn--secondary"
-            :disabled="saving || (!refusedOn && !anotherToWalk)"
-            @click="next"
+            :disabled="cardBusy || (!refusedOn && !anotherToWalk)"
+            @click="overWords(next)"
             data-testid="app-monitor-next-button"
           >
             {{ refusedOn ? 'Back to the queue' : 'Next' }} <kbd>N</kbd>
@@ -910,7 +980,7 @@ function submittedOn(app: Application): string {
           <button
             v-if="decidesCurrent"
             class="btn btn--primary"
-            :disabled="saving"
+            :disabled="cardBusy"
             @click="decideCurrent(ApplicationStatus.ReviewerApproved)"
             data-testid="app-monitor-approve-button"
           >
@@ -961,7 +1031,7 @@ function submittedOn(app: Application): string {
         :applicantEmail="current?.applicantEmail ?? ''"
         :people="people"
         :me="me"
-        :note="current ? (entryFor(current.applicantEmail)?.note ?? '') : ''"
+        :writing="current ? noteWriting(current.applicantEmail) : undefined"
         :unread="notesUnread"
         :writesNotes="writesNotes"
         :submission="followUp"

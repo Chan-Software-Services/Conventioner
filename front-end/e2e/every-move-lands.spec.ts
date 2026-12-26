@@ -76,8 +76,11 @@ test.describe('Every move lands on its phase’s page', () => {
     await page.setViewportSize({ width: 1440, height: 480 });
     await page.goto(marketScreenPath(seed.marketId, 'assignments'));
     await expect(page.getByTestId('phase-transition-market_days')).toBeVisible({ timeout: 15000 });
-    await page.mouse.wheel(0, 2000);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const scrollDownAtOnce = () => {
+      window.scrollTo({ top: 2000, behavior: 'instant' });
+      return window.scrollY;
+    };
+    await expect.poll(() => page.evaluate(scrollDownAtOnce)).toBeGreaterThan(0);
 
     await page.getByTestId('phase-transition-market_days').click();
     await page.getByTestId('sweep-confirm-submit-button').click();

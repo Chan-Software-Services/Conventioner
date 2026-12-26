@@ -270,6 +270,24 @@ class TestNamingSomeoneForARole:
         assert asked == []
 
 
+class TestSavingAVendorsNote:
+
+    @pytest.mark.parametrize("named", NOT_STRINGS)
+    def test_a_note_named_as_anything_but_text_is_refused(self, signed_in, monkeypatch, named):
+        asked = []
+        monkeypatch.setattr(MarketsApi, "save_vendor_note", lambda *args: asked.append(args))
+
+        response = signed_in.put(
+            f"/markets/a-market-id/vendor-notes/{FIXTURE_EMAIL}",
+            json={"note": "Mine", "editedFrom": named},
+        )
+
+        assert (response.status_code, response.get_json()) == (
+            400, {"error": "editedFrom must be text"},
+        )
+        assert asked == []
+
+
 class TestRedeemingAnApprovalLink:
 
     @pytest.fixture

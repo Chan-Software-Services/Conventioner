@@ -81,6 +81,7 @@ const WRITES: Readonly<Record<string, Writer>> = {
   'components/application/AmendFormDialog.vue': { handle: 'here' },
   'components/DoorCodeScreen.vue': { handle: 'here' },
   'components/SignOutEverywhereDialog.vue': { handle: 'here' },
+  'components/UnsavedWorkDialog.vue': { handle: 'here' },
   'components/InvitationsWaiting.vue': { handle: 'here' },
   'views/ConnectedAppsView.vue': { handle: 'here' },
   'views/ApprovalsView.vue': {
@@ -111,7 +112,6 @@ const WRITES: Readonly<Record<string, Writer>> = {
 const WRITES_NOTHING: Readonly<Record<string, string>> = {
   'components/AssignmentHistoryDialog.vue': 'reads the assignment history',
   'components/DiscordRoleReport.vue': 'reads who has the role',
-  'components/UnsavedWorkDialog.vue': 'answers its asker, which does the dropping',
   'components/elements/ElementLocationSetup.vue': 'answers locally; the setup saves the location',
   'views/StartFromCsvView.vue': 'answers locally; the import writes after it',
   'components/layout/LayoutExportDialog.vue': 'draws a PNG, held by `closeDisabled`',
