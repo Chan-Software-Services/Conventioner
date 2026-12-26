@@ -147,7 +147,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Core Framework
 
-- **Vue 3.5.46** - Progressive JavaScript framework
+- **Vue 3.5.48** - Progressive JavaScript framework
   - Composition API (`<script setup>`)
   - Reactive data binding
   - Component-based architecture
@@ -184,26 +184,26 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### State Management
 
-- **Pinia 4.1.0** - Vue state management
+- **Pinia 4.1.1** - Vue state management
   - Stores in `src/stores/`: the open market (`market.ts`) and the applicant's application (`application.ts`)
   - The signed-in user is held by `App.vue` and handed down with provide/inject
 
 ### Routing
 
-- **Vue Router 5.5.1** - Official router for Vue.js
+- **Vue Router 5.7.5** - Official router for Vue.js
   - Client-side routing
   - Route guards for authentication
   - Public and protected routes
 
 ### HTTP Client
 
-- **Axios 1.21.1** - Promise-based HTTP client
+- **Axios 1.22.0** - Promise-based HTTP client
   - API communication through one instance, `src/utils/api.ts`
   - Cookie-based authentication support
 
 ### Utilities
 
-- **VueUse 15.0.0** - Collection of Vue composition utilities
+- **VueUse 15.1.0** - Collection of Vue composition utilities
   - Reusable composition functions
 - **VueDraggable 4.1.0** - Drag and drop component, resolved to the ES source it publishes (`vite.config.ts`), since its UMD builds evaluate a string and carry a second Vue
   - Drag-and-drop functionality for UI elements
@@ -211,7 +211,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Error Tracking
 
-- **@sentry/browser 11.17** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
+- **@sentry/browser 11.28** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
 
 ### Development Tools
 
