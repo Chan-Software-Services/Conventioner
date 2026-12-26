@@ -1,14 +1,14 @@
 import { PNG } from 'pngjs';
 
-export type Size = { width: number; height: number };
+import type { ScreenSize } from './keyScreens';
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 
 export type PictureDifference = {
   pixels: number;
   box: Box | null;
-  expectedSize: Size;
-  actualSize: Size;
+  expectedSize: ScreenSize;
+  actualSize: ScreenSize;
   picture: Buffer;
 };
 
@@ -28,7 +28,7 @@ export function pictureDifference(expected: Buffer, actual: Buffer): PictureDiff
   for (let y = 0; y < marked.height; y++) {
     for (let x = 0; x < marked.width; x++) {
       const differs = !samePixel(pixelAt(before, x, y), pixelAt(after, x, y));
-      marked.data.set(differs ? DIFFERING : UNCHANGED, (y * marked.width + x) * 4);
+      marked.data.set(differs ? DIFFERING : UNCHANGED, offsetOf(marked, x, y));
       if (differs) {
         pixels++;
         box = widened(box, x, y);
@@ -47,8 +47,12 @@ export function pictureDifference(expected: Buffer, actual: Buffer): PictureDiff
 
 function pixelAt(png: PNG, x: number, y: number): Buffer | null {
   if (x >= png.width || y >= png.height) return null;
-  const start = (y * png.width + x) * 4;
+  const start = offsetOf(png, x, y);
   return png.data.subarray(start, start + 4);
+}
+
+function offsetOf(png: PNG, x: number, y: number): number {
+  return (y * png.width + x) * 4;
 }
 
 function samePixel(one: Buffer | null, other: Buffer | null): boolean {

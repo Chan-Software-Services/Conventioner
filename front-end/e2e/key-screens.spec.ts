@@ -34,7 +34,7 @@ for (const screen of keyScreens) {
     for (const size of screen.sizes) {
       await page.setViewportSize(size);
       await page.goto(ADDRESSES[screen.name]);
-      await expect(page.getByTestId(screen.ready)).toBeVisible();
+      await expect(page.getByTestId(screen.ready).first()).toBeVisible();
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
       await nameEveryStackAlike(page);

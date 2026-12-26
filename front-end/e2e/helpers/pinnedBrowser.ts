@@ -48,73 +48,76 @@ const PULL_AGAIN_AFTER = 10_000;
 const LISTENING_WITHIN = 60_000;
 const ASKED_EVERY = 250;
 const DOCKER_ANSWERS_WITHIN = 10_000;
+const A_FAILED_TRY_IS_REMOVED_WITHIN = 5_000;
 const LIVES_SECONDS = 1800;
 const SAYS_ITS_LAST_FOR_SECONDS = 5;
 const TEAM_LABELS = ['owner', 'task', 'kind', 'worktree', 'expires'];
 
 export async function startPinnedBrowser(pin: Pin, host: DockerHost): Promise<PinnedBrowser> {
   const image = `mcr.microsoft.com/playwright:v${pin.playwright}-noble@${pin.digest}`;
-  await pulled(image, host);
+  await pullIfMissing(image, host);
 
-  let said = '';
+  let lastOutput = '';
   for (let attempt = 1; attempt <= TRIES; attempt++) {
+    const name = `pinned-browser-${randomBytes(8).toString('hex')}`;
     const secret = randomBytes(16).toString('hex');
     const deadline = host.now() + LISTENING_WITHIN;
-    let container: string | null = null;
-    said = '';
+    const answersInTime = () => Math.max(1, Math.min(DOCKER_ANSWERS_WITHIN, deadline - host.now()));
+    lastOutput = '';
     try {
-      const run = await host.docker(runArguments(image, pin, secret, host.env), LISTENING_WITHIN);
-      container = run.stdout.trim();
-      while (!said.includes('Listening on')) {
-        if (host.now() >= deadline) throw new Error(said);
+      await host.docker(runArguments(image, name, pin, secret, host.env), LISTENING_WITHIN);
+      while (!lastOutput.includes('Listening on')) {
+        if (host.now() >= deadline) throw new Error(lastOutput);
         await host.pause(ASKED_EVERY);
-        const logs = await host.docker(['logs', container], DOCKER_ANSWERS_WITHIN);
-        said = logs.stdout + logs.stderr;
+        const logs = await host.docker(['logs', name], answersInTime());
+        lastOutput = logs.stdout + logs.stderr;
       }
-      const published = await host.docker(
-        ['port', container, `${PORT}/tcp`],
-        DOCKER_ANSWERS_WITHIN,
-      );
+      const published = await host.docker(['port', name, `${PORT}/tcp`], answersInTime());
       const port = published.stdout.split('\n')[0]!.split(':').at(-1);
-      const started = container;
       return {
         wsEndpoint: `ws://127.0.0.1:${port}/${secret}`,
-        remove: () => removed(started, host),
+        remove: () => removeContainer(name, host, DOCKER_ANSWERS_WITHIN),
       };
     } catch (error) {
-      said ||= (error as Error).message;
-      if (container) await removed(container, host).catch(() => undefined);
+      lastOutput ||= (error as Error).message;
+      await removeContainer(name, host, A_FAILED_TRY_IS_REMOVED_WITHIN).catch(() => undefined);
     }
   }
   throw new Error(
     `The pinned browser did not start in ${TRIES} tries, so no picture was compared. ` +
-      `Its last log lines:\n${lastLines(said)}`,
+      `Its last log lines:\n${lastLines(lastOutput)}`,
   );
 }
 
-async function pulled(image: string, host: DockerHost): Promise<void> {
+async function pullIfMissing(image: string, host: DockerHost): Promise<void> {
   try {
     await host.docker(['image', 'inspect', image], DOCKER_ANSWERS_WITHIN);
     return;
   } catch {
-    let said = '';
+    let lastError = '';
     for (let attempt = 1; attempt <= TRIES; attempt++) {
       if (attempt > 1) await host.pause(PULL_AGAIN_AFTER);
       try {
         await host.docker(['pull', image], PULL_WITHIN);
         return;
       } catch (error) {
-        said = (error as Error).message;
+        lastError = (error as Error).message;
       }
     }
     throw new Error(
       "The pinned browser's image could not be pulled, so no picture was compared. " +
-        `Pull it with: docker pull ${image}\n${lastLines(said)}`,
+        `Pull it with: docker pull ${image}\n${lastLines(lastError)}`,
     );
   }
 }
 
-function runArguments(image: string, pin: Pin, secret: string, env: DockerHost['env']): string[] {
+function runArguments(
+  image: string,
+  name: string,
+  pin: Pin,
+  secret: string,
+  env: DockerHost['env'],
+): string[] {
   const labels = TEAM_LABELS.flatMap((label) => [
     '--label',
     `io.github.chanjdaniel.team.${label}=${env[`TEAM_${label.toUpperCase()}`] ?? ''}`,
@@ -124,6 +127,8 @@ function runArguments(image: string, pin: Pin, secret: string, env: DockerHost['
     '--detach',
     '--rm',
     '--init',
+    '--name',
+    name,
     '--user',
     'pwuser',
     '--workdir',
@@ -158,12 +163,12 @@ function runArguments(image: string, pin: Pin, secret: string, env: DockerHost['
   ];
 }
 
-async function removed(container: string, host: DockerHost): Promise<void> {
-  await host.docker(['rm', '--force', container], DOCKER_ANSWERS_WITHIN);
+async function removeContainer(name: string, host: DockerHost, within: number): Promise<void> {
+  await host.docker(['rm', '--force', name], within);
 }
 
-function lastLines(said: string): string {
-  return said.trim().split('\n').slice(-20).join('\n');
+function lastLines(output: string): string {
+  return output.trim().split('\n').slice(-20).join('\n');
 }
 
 const NOTE = 'pinned-browser-failed.txt';
@@ -183,12 +188,15 @@ export async function unlessItFailedThisRun<T>(
   }
 }
 
-const run = promisify(execFile);
+const execFileAsync = promisify(execFile);
 
 const thisMachine: DockerHost = {
   docker: async (args, timeoutMs) => {
     try {
-      return await run('docker', args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
+      return await execFileAsync('docker', args, {
+        timeout: timeoutMs,
+        maxBuffer: 16 * 1024 * 1024,
+      });
     } catch (error) {
       const { stderr, message } = error as Error & { stderr?: string };
       throw new Error(stderr?.trim() || message);
@@ -207,8 +215,8 @@ export const connectToThePinnedBrowser: [
 ] = [
   async ({}, use, workerInfo) => {
     if (!drawsHere) throw new Error(DRAWN_ON_LINUX_X64);
-    const moved = pinMismatch(installedPlaywright(), pin);
-    if (moved) throw new Error(moved);
+    const mismatch = pinMismatch(installedPlaywright(), pin);
+    if (mismatch) throw new Error(mismatch);
     const browser = await unlessItFailedThisRun(workerInfo.project.outputDir, () =>
       startPinnedBrowser(pin, thisMachine),
     );

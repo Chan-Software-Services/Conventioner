@@ -49,18 +49,20 @@ describe('the pinned browser', () => {
 type Answers = {
   imageIsHere?: boolean;
   pull?: (nth: number) => boolean;
-  logs?: (container: string) => string | null;
+  run?: (nth: number) => boolean;
+  logs?: (nth: number) => string | null;
 };
 
 function fakeDocker({
   imageIsHere = true,
   pull = () => true,
+  run = () => true,
   logs = () => 'Listening on ws://0.0.0.0:3000/',
 }: Answers = {}) {
   let time = 0;
   let pulls = 0;
-  let runs = 0;
   const calls: { args: string[]; at: number }[] = [];
+  const names: string[] = [];
   const answer = (stdout: string) => Promise.resolve({ stdout, stderr: '' });
   const refuse = (why: string) => Promise.reject(new Error(why));
 
@@ -73,9 +75,10 @@ function fakeDocker({
         case 'pull':
           return pull(++pulls) ? answer('') : refuse('dial tcp: no route to host');
         case 'run':
-          return answer(`container-${++runs}\n`);
+          names.push(args[args.indexOf('--name') + 1]!);
+          return run(names.length) ? answer('') : refuse('timed out');
         case 'logs': {
-          const said = logs(args[1]!);
+          const said = logs(names.indexOf(args[1]!) + 1);
           return said === null ? refuse('No such container') : answer(said);
         }
         case 'port':
@@ -93,12 +96,13 @@ function fakeDocker({
   };
 
   const called = (command: string) => calls.filter(({ args }) => args[0] === command);
-  return { host, called };
+  const started = () => called('run').map(({ args }) => args[args.indexOf('--name') + 1]);
+  return { host, called, started };
 }
 
 describe('starting the pinned browser', () => {
   it('serves on a path of its own, at the port Docker gave, until it is removed', async () => {
-    const { host, called } = fakeDocker();
+    const { host, called, started } = fakeDocker();
 
     const browser = await startPinnedBrowser(PIN, host);
 
@@ -110,7 +114,7 @@ describe('starting the pinned browser', () => {
 
     await browser.remove();
 
-    expect(called('rm').map(({ args }) => args)).toEqual([['rm', '--force', 'container-1']]);
+    expect(called('rm').map(({ args }) => args)).toEqual([['rm', '--force', started()[0]]]);
   });
 
   it('runs the pinned image, limited, labelled for the team and published to this machine alone', async () => {
@@ -146,7 +150,6 @@ describe('starting the pinned browser', () => {
     ]) {
       expect(flags).toContain(flag);
     }
-    expect(flags).not.toContain('--name');
     expect(run.join(' ')).toContain(
       'timeout 1800 npx -y playwright@1.66.1 run-server --port 3000 --host 0.0.0.0',
     );
@@ -179,14 +182,14 @@ describe('starting the pinned browser', () => {
   });
 
   it('starts again a browser that exits before it listens', async () => {
-    const { host, called } = fakeDocker({
-      logs: (container) => (container === 'container-1' ? null : 'Listening on ws://'),
+    const { host, called, started } = fakeDocker({
+      logs: (nth) => (nth === 1 ? null : 'Listening on ws://'),
     });
 
     await startPinnedBrowser(PIN, host);
 
     expect(called('run')).toHaveLength(2);
-    expect(called('rm').map(({ args }) => args[2])).toEqual(['container-1']);
+    expect(called('rm').map(({ args }) => args[2])).toEqual([started()[0]]);
   });
 
   it('gives each browser a minute, and says what the third one said', async () => {
@@ -202,12 +205,52 @@ describe('starting the pinned browser', () => {
     expect(called('rm')).toHaveLength(3);
   });
 
+  it('removes by its name the container of a start Docker did not answer in time', async () => {
+    const { host, called, started } = fakeDocker({ run: () => false });
+
+    await expect(startPinnedBrowser(PIN, host)).rejects.toThrow('timed out');
+
+    expect(new Set(started()).size).toBe(3);
+    expect(called('rm').map(({ args }) => args[2])).toEqual(started());
+  });
+
+  it("gives up inside the fixture's ten minutes when Docker is slow at every turn", async () => {
+    let time = 0;
+    let pulls = 0;
+    const answersLate = (timeoutMs: number, stdout: string) => {
+      time += timeoutMs - 1;
+      return Promise.resolve({ stdout, stderr: '' });
+    };
+    const neverAnswers = (timeoutMs: number) => {
+      time += timeoutMs;
+      return Promise.reject(new Error('timed out'));
+    };
+    const { host } = fakeDocker();
+
+    const failure = startPinnedBrowser(PIN, {
+      ...host,
+      now: () => time,
+      pause: (ms) => {
+        time += ms;
+        return Promise.resolve();
+      },
+      docker: ([command], timeoutMs) => {
+        if (command === 'run') return answersLate(timeoutMs, '');
+        if (command === 'pull' && ++pulls === 3) return answersLate(timeoutMs, '');
+        return neverAnswers(timeoutMs);
+      },
+    });
+
+    await expect(failure).rejects.toThrow('did not start in 3 tries');
+    expect(time).toBeLessThan(600_000);
+  });
+
   it('keeps what a browser said before its container went', async () => {
-    const said = new Map<string, number>();
+    const timesAsked = new Map<number, number>();
     const { host } = fakeDocker({
-      logs: (container) => {
-        const asked = (said.get(container) ?? 0) + 1;
-        said.set(container, asked);
+      logs: (nth) => {
+        const asked = (timesAsked.get(nth) ?? 0) + 1;
+        timesAsked.set(nth, asked);
         return asked === 1 ? 'the last thing it said' : null;
       },
     });
