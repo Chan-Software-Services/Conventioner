@@ -202,7 +202,7 @@ function paddedLength(length: number): number {
   return (length + 3) & ~3;
 }
 
-export function headingSpaceTables(): [string, Buffer][] {
+function headingSpaceTables(): [string, Buffer][] {
   const notdef = notdefOutline();
   return [
     ['OS/2', os2()],

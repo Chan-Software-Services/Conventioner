@@ -220,7 +220,7 @@ Unassigned vendors are a list of bare addresses, so the payload carries `vendorN
 The same `vendorNames` ride with the rows rather than being fetched separately, so the grid and its occupants' names can never be a request apart.
 `vendorSearch` is what the page's search finds each vendor by beyond their address (E35/F02/S01): every vendor at a table, and every one the place dialog offers, whose picker searches by the same terms (E38/F08/S03).
 `vendors` (the route's `placeable`) is who may be put in a seat and what they asked for, sent with the grid because the view has to warn, before the change and not after, when a placement would alter a vendor's table choice away from their own answer (E11/F03/S01): every applicant, those outside the run with why (E36/F02/S02), since an organizer may seat anyone by hand, warned, and the run's own come first.
-`_placeable` gives one such vendor: what they answered, whether the run reads them, and for an applicant outside it their status, who gave it and whether the review left them `undecided`, which the dialog's "Not approved" warning reads and never the status; or that they were added by hand with nothing answered to check a seat against.
+`_placeable` gives one such vendor: what they answered and whether the run reads them; for an applicant outside it whom the review did not approve, their status, who gave it and whether the review left them `undecided`, which word the dialog's "Not approved" warning; and whether an applicant outside the run was added by hand.
 Each carries `acceptedTiersByDate` (empty when never asked, which accepts any) and how many dates they want (none for no personal limit), the two answers a hand change could override without a word (bugs 18 and 32).
 
 ## The trail
