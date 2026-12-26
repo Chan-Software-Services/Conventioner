@@ -328,7 +328,7 @@ fi
 # may keep a Turnstile test site key (a script from Cloudflare on /login) or a Sentry DSN; a variable
 # of the process wins over the file, so each is set blank here.
 # Vite's own file, exec'd, so the process this script stops is the server, not a launcher above it.
-(cd front-end && VITE_TURNSTILE_SITE_KEY='' VITE_SENTRY_DSN='' exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$PORT" --strictPort >"$work/vite.log" 2>&1) &
+(cd front-end && VITE_TURNSTILE_SITE_KEY='' VITE_SENTRY_DSN='' exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$PORT" --strictPort --bypass-lock >"$work/vite.log" 2>&1) &
 server_pid=$!
 ready=false
 for _ in $(seq 1 120); do

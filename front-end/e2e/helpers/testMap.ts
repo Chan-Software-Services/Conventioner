@@ -267,7 +267,7 @@ let backEnd: string | undefined;
  * (`requestKey`, at `backendOrigin`).
  *
  * The class's `get`, `post`, `put`, `patch`, `delete` and `head` all call its `fetch` (Playwright
- * 1.65; `theTestMapRecords.test.ts` fails should `get` or `post` stop doing so), so wrapping that
+ * 1.66; `theTestMapRecords.test.ts` fails should `get` or `post` stop doing so), so wrapping that
  * once counts every context's calls, the `request` fixture's, `page.request`'s and each
  * `playwright.request.newContext()`'s alike. A call that throws counts for none, and one started
  * with no test running counts for no test, only for the stretch between tests when one is open;

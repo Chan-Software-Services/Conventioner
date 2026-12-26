@@ -263,6 +263,7 @@ def test_findings_unscannable_pages_and_unreadable_output_report_and_never_fail_
     assert vite["argv"][vite["argv"].index("--host") + 1] == "127.0.0.1"
     assert vite["argv"][vite["argv"].index("--port") + 1] == repo["env"]["IMPECCABLE_PORT"]
     assert "--strictPort" in vite["argv"]
+    assert "--bypass-lock" in vite["argv"]
 
     after = run(repo, SCRIPT.read_text(), "--judge", str(out))
 

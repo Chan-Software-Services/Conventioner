@@ -154,7 +154,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Build Tool
 
-- **Vite 8.3.8** - Next-generation frontend build tool, bundling with Rolldown
+- **Vite 8.4.4** - Next-generation frontend build tool, bundling with Rolldown
   - CI holds the entry JavaScript of a build to a gzipped limit, the [bundle budget](implementation/testing/ci-and-the-gate.md#the-bundle-budget), and fails a build that calls `eval` or `Function`, which the [Content-Security-Policy](implementation/conventions/security-invariants.md#security-headers) refuses ([the eval check](implementation/testing/ci-and-the-gate.md#no-string-evaluated-as-script)), and the build itself fails when it holds any module of the development-only [component library](implementation/modules/component-library.md) ([no development page in the build](implementation/testing/ci-and-the-gate.md#no-development-page-in-the-build))
   - `vite preview` serves `front-end/vercel.json`'s security headers, so a production build runs locally under the policy production sends
   - Minifying keeps legal comments (`/*!` and `@license`, in [`vite.config.ts`](../front-end/vite.config.ts)), so the licence notices of copied icons and bundled libraries reach the shipped bundle ([ADR 0015](adr/0015-the-app-owns-its-components.md))
@@ -215,7 +215,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Development Tools
 
-- **ESLint 10.15.0** - JavaScript/TypeScript linter
+- **ESLint 10.17.0** - JavaScript/TypeScript linter
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
   - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
@@ -224,14 +224,14 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.8`, the line that has upstream's hardening
   - Drop the entry once `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` all ask for 11
-- **Prettier 3.10.1** - Code formatter, configured in `front-end/.prettierrc.json` (semicolons, single quotes, a 100-character line, trailing commas everywhere)
+- **Prettier 3.10.3** - Code formatter, configured in `front-end/.prettierrc.json` (semicolons, single quotes, a 100-character line, trailing commas everywhere)
   - `npm run format` fixes and `npm run format:check` verifies; both cover `front-end/`, `docs/` and the Markdown files at the repository's root (`"../*.md"`) with that config, leaving out the generated `docs/schema.d.ts`, which its test compares byte for byte, the root `DESIGN.md`, which its generator writes and its check compares byte for byte, and `CHANGELOG.md`, which release-please writes (`front-end/.prettierignore`); the root glob is quoted so Prettier expands it, passing over the `CLAUDE.md` link to `AGENTS.md`, which it refuses when the shell names it; CI runs the check in `frontend-lint-and-types`, so unformatted front-end code or docs fail the build: run `npm run format` before committing
   - The one-time reformat commits, of the front end, of `docs/` and of the root Markdown, are listed in `.git-blame-ignore-revs`, which `git blame` skips once `git config blame.ignoreRevsFile .git-blame-ignore-revs` is set
 - **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`: outside `base.css` and `primitives.css`, which it ignores, it holds colour, radius, shadow, font family, font size and spacing to the tokens, refuses a blur, a side stripe that one border declaration draws with a literal width, a border image, a radial, conic or repeating gradient, uppercase, a transform, a margin or an inset on hover, `transition: all` and an eyebrow, kicker, overline or pretitle class name, and with `stylelint-value-no-unknown-custom-properties` (pinned exactly, as its 7.x needs a Stylelint newer than 18) refuses a `var(--x)` that names no property
-- **@google/design.md 0.4.0** (pinned exactly; the format is alpha) - The DESIGN.md linter, whose `lint()` checks the [design contract](design-system.md#the-contract-agents-read-designmd) at the repository's root
+- **@google/design.md 0.5.0** (pinned exactly; the format is alpha) - The DESIGN.md linter, whose `lint()` checks the [design contract](design-system.md#the-contract-agents-read-designmd) at the repository's root
   - `npm run design-md` writes `DESIGN.md` from `base.css` and `primitives.css`; `npm run design-md:check` fails when the committed file is not what it writes, or lints with an error or any warning but `orphaned-tokens`, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
 - **Impeccable 4.13.16** (pinned exactly, with its engine's digest, in `scripts/impeccable-detect.sh`; installed by that script, never a dependency of the app) - A deterministic detector of slop and quality rules, run over the front end's source and against the dev server by CI's `impeccable-detect` job and by hand, which fails on a few of its rules: [Impeccable's detector](implementation/testing/impeccable-detect.md)
-- **Vue TSC 3.3.14** - TypeScript type checker for Vue
+- **Vue TSC 3.4.3** - TypeScript type checker for Vue
   - Type checking for Vue components
 
 ### Testing Tools
@@ -242,7 +242,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **@vue/test-utils 2** - Vue component testing utilities
   - Since 2.6 a prop given as a plain object or array is not made deeply reactive, so a test that needs a setup element's in-place edit of the plan to re-render, as `assignmentPriority.test.ts` and `aRowAddedOnSetupHasAnId.test.ts` do, mounts it with the plan wrapped in `reactive()`, as the market screen hands it a reactive plan
 - **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` and `src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts` read, which read every rule they check through it and no other way
-- **Playwright 1.65** - End-to-end browser testing
+- **Playwright 1.66** - End-to-end browser testing
   - Drives Chromium against the running Docker stack (`npm run test:e2e`)
   - Configured in `playwright.config.ts`
   - Page Object Model + fixtures under `front-end/e2e/`; selectors use
