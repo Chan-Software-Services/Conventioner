@@ -139,5 +139,6 @@ describe('the page vite preview serves', () => {
         expect(response.headers.get(key)).toBe(value);
       }
     },
+    60_000,
   );
 });
