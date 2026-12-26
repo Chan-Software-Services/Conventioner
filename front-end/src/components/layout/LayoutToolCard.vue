@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The card of the layout editor's tool on (T422, the QC walk of 2026-11-16): Add table, Row of
- * tables or Fill an area, in the layout page's panel under the sections, in place of the selection's
- * card, so the map never moves as the tool changes. The page renders it beside the editor
- * (`LayoutView.vue`), which holds the tool on and the section and type it adds; the editor holds
- * what the tool does with them.
- *
- * Section and Table type stand once at its head and carry from one adding tool to the next. Row of
- * tables adds where its tables stand on the line, Centred on the line first and at first (item
- * 17), the gap, the rows, the aisle between rows of more than one, and Spread evenly to the ends;
- * their values are the app's while it is open (`rowChoices`). Fill an area adds "Fill what is in
- * view". Both take Group tables, so many to a group with a spacer between groups, one choice for
- * the two (`groupChoices`, item 15); a group field that holds no usable number says so under them
- * (D9). Its last line says a right-click on the map or Escape goes back to Select.
- */
 import { computed, useId } from 'vue';
 import type { SectionObject, TableTypeObject } from '@/assets/types/datatypes';
 import { groupChoices, groupFieldErrors } from './layoutGroups';
@@ -21,31 +6,21 @@ import { rowChoices, rowFieldErrors, rowsOf } from './layoutRow';
 import { TOOL_NAMES, type AddingTool } from './layoutTools';
 
 defineProps<{
-  /** The tool on, one that adds tables. */
   tool: AddingTool;
-  /** The location's sections a table may be put in. */
   sections: readonly SectionObject[];
   tableTypes: readonly TableTypeObject[];
-  /** Whether the row being drawn is a closed shape, whose tables cannot be spread to its ends. */
   rowClosed?: boolean;
 }>();
-/** The section a new table takes: '' is "No section", null no choice made yet. */
 const sectionId = defineModel<string | null>('sectionId', { default: null });
-/** The type a new table takes. */
 const typeId = defineModel<string>('typeId', { default: '' });
 const emit = defineEmits<{
-  /** Swap the side of the line a row's tables stand on. */
   flip: [];
-  /** Fill what the map shows of the floorplan. */
   fillInView: [];
 }>();
 
 const toolCardTitleId = useId();
-/** What Gap and Aisle say of a value that is no length, each under its own id. */
 const rowErrors = computed(rowFieldErrors);
-/** What Per group and Spacer say of a value they cannot use, while grouping is on. */
 const groupErrors = computed(() => groupFieldErrors());
-/** The Aisle's sentence, only while the field stands: one row has no aisle. */
 const aisleError = computed(() => (rowsOf(rowChoices.rows) > 1 ? rowErrors.value.aisle : ''));
 </script>
 
@@ -257,7 +232,6 @@ const aisleError = computed(() => (rowsOf(rowChoices.rows) > 1 ? rowErrors.value
 </template>
 
 <style scoped>
-/* The tool's card in the panel, drawn as the panel's cards are. */
 .layout-tool-card {
   display: flex;
   flex-direction: column;
@@ -281,7 +255,6 @@ const aisleError = computed(() => (rowsOf(rowChoices.rows) > 1 ? rowErrors.value
   color: var(--mm-text-muted);
 }
 
-/* Each field beside its name, the names in one column, as the selection's card has them. */
 .layout-tool-card__fields {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

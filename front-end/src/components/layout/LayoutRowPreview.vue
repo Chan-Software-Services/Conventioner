@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * What the Row of tables tool draws over the map while a path is pending (T257): the tables the row
- * would place, in their section's colour and dashed, since they are not tables yet; over them, the
- * tables a point at the pointer would lay, less those of the row it keeps where they stand, as
- * faint dashed ghosts, never placed (T422, item 17); the path through the points; each point
- * clicked, the first ringed while a click on it would close the path into a shape; how many tables
- * it holds, written at the pointer, "3 tables (7 with a point here)" while ghosts show; and the
- * crosshair the keys move, with a lead from the last point to it while the path takes a further
- * point. A line being drawn by hand has no points yet: it is its line, its tables and its count,
- * and a ring where it began while letting go would close it. It is a picture of `layoutRow.ts`'s
- * state, in the map's millimetres, and takes no press: the editor finds a point under the pointer
- * by where it is.
- */
 import { computed } from 'vue';
 import { plural } from '@/utils/utils';
 import LayoutCrosshair from './LayoutCrosshair.vue';
@@ -21,33 +8,22 @@ import type { PathPose, PointMm, Run, SizeMm } from './layoutGeometry';
 const props = defineProps<{
   runs: readonly Run[];
   poses: readonly PathPose[];
-  /** The tables a point at the pointer would lay, less those of the row it keeps where they
-   *  stand, compared index by index: drawn faint over the row, as they are not the row's yet. */
   ghosts?: readonly PathPose[];
-  /** How many tables the row holds with a point at the pointer, while ghosts show. */
   withAPoint?: number;
   size: SizeMm;
   points: readonly PointMm[];
-  /** Where the count is written; null writes none. */
   countAt: PointMm | null;
   crosshair: PointMm | null;
-  /** Where letting go would close the path, which wears a ring: its first point, or the place
-   *  a line drawn by hand began; null draws none. */
   closeAt?: PointMm | null;
-  /** Whether the path takes no further point (a closed shape, a line drawn by hand): the
-   *  crosshair leads nowhere from it. */
   finished?: boolean;
-  /** The colours of the section the tables would join. */
   paint: Paint;
-  /** A screen pixel in the map's millimetres. */
   mmPerPx: number;
 }>();
 
 const COUNT_TEXT_PX = 12;
 const COUNT_PAD_PX = 8;
 const COUNT_HEIGHT_PX = 22;
-/** How far from the pointer the count stands, clear of its arrow. */
-const COUNT_OFF_PX = 14;
+const COUNT_CLEAR_OF_ARROW_PX = 14;
 
 const px = (value: number) => value * props.mmPerPx;
 const lines = computed(() =>
@@ -63,12 +39,11 @@ const count = computed(() => {
   if (!at) return null;
   const width = px(textWidthPx(countText.value, COUNT_TEXT_PX) + COUNT_PAD_PX * 2);
   const height = px(COUNT_HEIGHT_PX);
-  const x = at.xMm + px(COUNT_OFF_PX);
-  const y = at.yMm + px(COUNT_OFF_PX);
+  const x = at.xMm + px(COUNT_CLEAR_OF_ARROW_PX);
+  const y = at.yMm + px(COUNT_CLEAR_OF_ARROW_PX);
   return { x, y, width, height, textX: x + width / 2, textY: y + height / 2 };
 });
 
-/** From the last point laid to the crosshair: where the next point would carry the path. */
 const lead = computed(() => {
   const from = props.points.at(-1);
   const to = props.crosshair;
@@ -96,7 +71,6 @@ const lead = computed(() => {
       vector-effect="non-scaling-stroke"
       data-testid="layout-row-table"
     />
-    <!-- Over the row's tables, so a table the point would move shows where it would go. -->
     <rect
       v-for="(pose, index) in ghosts ?? []"
       :key="`ghost-${index}`"
@@ -191,7 +165,6 @@ const lead = computed(() => {
 </template>
 
 <style scoped>
-/* A picture only: a press goes through it to the floor, where the editor reads it. */
 .layout-row {
   pointer-events: none;
   user-select: none;

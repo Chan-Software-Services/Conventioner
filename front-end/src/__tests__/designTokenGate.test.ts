@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve as resolvePath } from 'node:path';
 import stylelint from 'stylelint';
 
@@ -16,6 +16,8 @@ async function findings(file: string, declaration: string, selector = '.x') {
   });
   return results[0].warnings;
 }
+
+beforeAll(() => findings(VIEW, 'color: inherit'), 60_000);
 
 async function ruleFindings(declaration: string, rule: string, file = VIEW) {
   return (await findings(file, declaration)).filter((w) => w.rule === rule);

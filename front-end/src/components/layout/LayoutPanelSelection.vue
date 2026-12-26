@@ -1,23 +1,4 @@
 <script setup lang="ts">
-/**
- * The layout page's selection card (T257): nothing selected, "Select tables to change them."; one
- * table, its code and where its centre stands, in metres from the floorplan's top-left corner;
- * several, how many and how many of them are in each section. Its fields put the selection in a
- * section or give it a table type, each reading "Mixed" while the selected tables differ; its
- * buttons turn the selection a quarter, duplicate it, line it up or space it evenly (the Align
- * menu) and remove it, with no question asked first, since Undo takes a removal back. For one
- * table, "Row of N…" opens a count to type and "Add row", which asks for that many more tables
- * going on along the table's line: the quick straight row, with no path to draw.
- *
- * Past Draft (`settled`) a table's seat is settled: the Section and Table type fields, Duplicate,
- * "Row of N…" and Remove are disabled, and Turn 90° and Align, which only move tables, stay.
- *
- * On a layout that follows the plan (`followsPlan`, T422) the seat's controls stay enabled past
- * Draft, the Table type field alone settled with the market's types (`typesSettled`), and one
- * table of a section gains a Number field: a whole number from 1 to the section's count in the
- * plan, a number another table holds swapping the two (`useLayoutEditor`'s `setNumber`), and
- * anything else saying what to type under it.
- */
 import { computed, ref, useId, watch } from 'vue';
 import type { FloorplanTable, TableTypeObject } from '@/assets/types/datatypes';
 import RowMenu from '@/components/RowMenu.vue';
@@ -28,21 +9,14 @@ import type { Alignment } from './layoutGeometry';
 import { MAX_LENGTH_CM } from './layoutLength';
 import { rowFieldErrors } from './layoutRow';
 
-/** What the Align menu offers: an edge or a centre to line up by, or an even spacing. */
 export type Arrangement = Alignment | 'across' | 'down';
 
 const props = defineProps<{
-  /** The selected tables. */
   tables: readonly FloorplanTable[];
-  /** The location's sections, as the map draws them. */
   sections: readonly LayoutSection[];
   tableTypes: readonly TableTypeObject[];
-  /** Whether the layout's seats are settled, so no table is added, removed, re-sectioned or
-   *  re-typed. */
   settled?: boolean;
-  /** Whether the market's table types are settled, so no table is re-typed; unsaid, as the seats. */
   typesSettled?: boolean;
-  /** Whether the layout follows the plan, so one table of a section is numbered by hand. */
   followsPlan?: boolean;
 }>();
 
@@ -51,12 +25,9 @@ const emit = defineEmits<{
   remove: [];
   duplicate: [];
   arrange: [how: Arrangement];
-  /** The section chosen for the selection; null is no section. */
   section: [sectionId: string | null];
   type: [tableTypeId: string];
-  /** That many more tables, going on along the one selected table's line. */
   row: [count: number];
-  /** The number typed for the one selected table, a whole one from 1 to its section's count. */
   number: [number: number];
 }>();
 
@@ -68,19 +39,14 @@ const rowCountId = useId();
 const numberFieldId = useId();
 const numberErrorId = useId();
 
-/** The most tables one "Add row" asks for. */
 const MOST_IN_A_ROW = 100;
-/** Whether the count of "Row of N…" is open, and what is typed in it. */
 const rowOpen = ref(false);
 const rowCount = ref('5');
-/** The count typed, as a whole number from 1; null while it is none. */
 const rowAsked = computed(() => {
   const count = Number(rowCount.value);
   return Number.isInteger(count) && count >= 1 && count <= MOST_IN_A_ROW ? count : null;
 });
 
-/** Why "Add row" is off while Row of tables' gap, which the row takes, is no length: the Gap
- *  field and its own sentence stand only in the tool card, off the screen here. */
 const gapRefusal = computed(() =>
   rowFieldErrors().gap
     ? `Row of tables' gap is no length. Type it in centimetres, 0 to ${MAX_LENGTH_CM.toLocaleString('en')}, with Row of tables on.`
@@ -92,8 +58,6 @@ function addRow() {
   if (rowAsked.value !== null && !gapRefusal.value) emit('row', rowAsked.value);
 }
 
-// The count is one table's: it closes when the selection is no longer the one table, or once no
-// table may be added.
 watch(
   () => props.tables.length === 1 && !props.settled,
   (open) => {
@@ -102,7 +66,6 @@ watch(
 );
 
 const NO_SECTION = 'Table in no section';
-/** The value a field holds while the selected tables differ. */
 const MIXED = '\u0000mixed';
 
 function sectionOf(table: FloorplanTable) {
@@ -110,9 +73,6 @@ function sectionOf(table: FloorplanTable) {
   return props.sections.find(({ section }) => section.id === table.sectionId)?.section ?? null;
 }
 
-/** Several tables, counted by section in the sections' order, no section last: "15 in B, 12 in
- *  no section" (the QC walk of 2026-11-16). A list of every table's code said one name many
- *  times over and the rest as "and 17 more", which told nothing a count does not. */
 const counts = computed(() => {
   const counted = new Map<string | null, number>();
   for (const table of props.tables) {
@@ -126,17 +86,14 @@ const counts = computed(() => {
   return parts.join(', ');
 });
 
-/** Whether a table's type may change here. */
 const typeSettled = computed(() => props.typesSettled ?? props.settled);
 
-/** The one selected table's section and its count in the plan, on a layout that follows it. */
 const numbered = computed(() => {
   if (!props.followsPlan || props.tables.length !== 1) return null;
   const table = props.tables[0];
   const section = sectionOf(table);
   return section ? { id: table.id, number: table.number, count: section.count } : null;
 });
-/** What the Number field holds, and what it says of what was typed that is no number to take. */
 const numberTyped = ref('');
 const numberError = ref('');
 watch(
@@ -152,7 +109,6 @@ function setNumber() {
   const held = numbered.value;
   if (!held) return;
   const typed = numberTyped.value.trim();
-  // Digits alone: `Number` would read "0x3", "1e0" and "3.0" as whole numbers too.
   const number = /^\d+$/.test(typed) ? Number(typed) : NaN;
   if (!Number.isInteger(number) || number < 1 || number > held.count) {
     numberError.value = `Type a number from 1 to ${held.count}.`;
@@ -162,7 +118,6 @@ function setNumber() {
   if (number !== held.number) emit('number', number);
 }
 
-/** The one selected table, as the card reads it. */
 const one = computed(() => {
   if (props.tables.length !== 1) return null;
   const table = props.tables[0];
@@ -172,17 +127,14 @@ const one = computed(() => {
   };
 });
 
-/** The one value every selected table has, or `MIXED`. */
 function shared(values: string[]): string {
   return values.every((value) => value === values[0]) ? (values[0] ?? '') : MIXED;
 }
 
-/** The selection's section: '' is no section. */
 const sectionValue = computed(() =>
   shared(props.tables.map((table) => sectionOf(table)?.id ?? '')),
 );
 const typeValue = computed(() => shared(props.tables.map((table) => table.tableTypeId)));
-/** A type that is not one of the market's is offered by no option: the field reads it as unknown. */
 const typeKnown = computed(
   () => typeValue.value === MIXED || props.tableTypes.some((type) => type.id === typeValue.value),
 );
@@ -391,7 +343,6 @@ const ARRANGEMENTS: readonly { id: Arrangement; label: string }[] = [
   overflow-wrap: anywhere;
 }
 
-/* Each field beside its name, the names in one column. */
 .selection-fields {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -410,7 +361,6 @@ const ARRANGEMENTS: readonly { id: Arrangement; label: string }[] = [
   text-align: right;
 }
 
-/* The Number field, its sentence under it when what was typed is no number to take. */
 .selection-number {
   display: flex;
   flex-direction: column;
@@ -436,7 +386,6 @@ const ARRANGEMENTS: readonly { id: Arrangement; label: string }[] = [
   gap: var(--space-2);
 }
 
-/* "Row of N…": the count beside its name and its button, the note under them. */
 .selection-row {
   display: flex;
   flex-wrap: wrap;
@@ -464,8 +413,6 @@ const ARRANGEMENTS: readonly { id: Arrangement; label: string }[] = [
   color: var(--mm-red);
 }
 
-/* The menu's button stands in the row of buttons as one of them: the secondary button's edge and
-   height round its words. */
 .selection-align :deep(.row-menu-button--words) {
   height: var(--control-height);
   padding: 0 var(--space-4);
