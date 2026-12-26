@@ -13,6 +13,7 @@ SCREEN_LIST = "front-end/e2e/helpers/keyScreens.ts"
 PIN = "front-end/e2e/pinned-browser.json"
 PICTURES = "front-end/e2e/key-screens.spec.ts-snapshots"
 NEW_DIGEST = "sha256:" + "ab" * 32
+OWN_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 FAKE = """#!/usr/bin/env bash
 name=$(basename "$0")
@@ -199,6 +200,27 @@ def test_a_stack_named_by_the_environment_is_the_one_drawn(tmp_path):
     assert checkout.npx_env()["BACKEND_URL"] == "https://127.0.0.1:40002"
 
 
+@pytest.mark.parametrize("slotted", [True, False])
+def test_containers_left_named_in_the_shell_are_not_the_drawn_stacks(tmp_path, slotted):
+    checkout = Checkout(tmp_path, root=None if slotted else tmp_path / "checkout")
+    named = {}
+    if not slotted:
+        named = {
+            "COMPOSE_PROJECT_NAME": "named",
+            "TH_MONGO_PORT": "40001",
+            "TH_BACKEND_PORT": "40002",
+            "TH_FRONTEND_PORT": "40003",
+        }
+
+    result = checkout.run(
+        E2E_MONGO_CONTAINER="other-mongodb-1", E2E_BACKEND_CONTAINER="other-backend-1", **named
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert checkout.npx_env()["E2E_MONGO_CONTAINER"] == ""
+    assert checkout.npx_env()["E2E_BACKEND_CONTAINER"] == ""
+
+
 def test_primary_draws_the_default_stack_and_names_its_containers(tmp_path):
     checkout = Checkout(tmp_path, root=tmp_path / "checkout")
 
@@ -222,6 +244,7 @@ def test_told_no_stack_it_refuses(tmp_path, slotted, args):
 
     assert result.returncode == 2
     assert "refusing to guess which stack to draw" in result.stderr
+    assert "~/agent-team/bin/team-stack env" in result.stderr
     assert checkout.calls("npx") == []
     assert checkout.calls("curl") == []
 
@@ -334,7 +357,7 @@ def test_a_picture_that_comes_and_goes_fails_the_remake(tmp_path):
     assert "Look at each" not in result.stdout
 
 
-def test_a_remake_of_named_screens_leaves_the_others_changed_pictures_alone(tmp_path):
+def test_a_remake_of_named_screens_repeats_every_screen_whose_picture_differs(tmp_path):
     checkout = Checkout(tmp_path)
     checkout.lists_screens(*SCREENS)
 
@@ -348,8 +371,95 @@ def test_a_remake_of_named_screens_leaves_the_others_changed_pictures_alone(tmp_
     assert result.returncode == 0, result.stderr
     drawing, repeat = checkout.calls("npx")
     assert screens_picked(drawing) == ["sign-in"]
-    assert screens_picked(repeat) == ["sign-in"]
-    assert picture("markets") not in result.stdout
+    assert screens_picked(repeat) == ["sign-in", "markets"]
+    ending = result.stdout.split("Look at each of these before you commit it:")[1]
+    assert ending.split() == [picture("markets"), picture("sign-in")]
+
+
+def test_a_remake_reads_what_differs_from_the_commit_in_its_pictures_and_pin(tmp_path):
+    checkout = Checkout(tmp_path)
+    checkout.lists_screens(*SCREENS)
+    (checkout.root.parent / "bin" / "git").unlink()
+
+    def write(path, content):
+        target = checkout.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+
+    def git(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.com", *args],
+            cwd=checkout.root,
+            env=clean_env(**OWN_GIT),
+            check=True,
+            capture_output=True,
+        )
+
+    write(".gitignore", "*-actual.png\n")
+    for screen in ("sign-in", "markets", "all-markets"):
+        write(picture(screen), "kept")
+    write("notes.txt", "kept")
+    git("init", "-q")
+    git("add", ".gitignore", "notes.txt", PICTURES, PIN)
+    git("commit", "-q", "-m", "fixture")
+    write(picture("markets"), "drawn again")
+    git("add", picture("markets"))
+    (checkout.root / picture("all-markets")).unlink()
+    write(picture("market-overview"), "new")
+    write(picture("sign-in").replace(".png", "-actual.png"), "a failed run's")
+    write("notes.txt", "edited")
+    write(PIN, (checkout.root / PIN).read_text() + "\n")
+
+    result = checkout.run("--update-snapshots", **OWN_GIT)
+
+    assert result.returncode == 0, result.stderr
+    _, repeat = checkout.calls("npx")
+    assert screens_picked(repeat) == ["markets", "all-markets", "market-overview"]
+    ending = result.stdout.split("Look at each of these before you commit it:")[1]
+    assert sorted(ending.split()) == sorted(
+        [PIN, picture("all-markets"), picture("markets"), picture("market-overview")]
+    )
+
+
+def test_a_remake_that_moves_only_the_pin_still_asks_for_a_look_at_it(tmp_path):
+    checkout = Checkout(tmp_path)
+    checkout.installs_playwright("9.8.7")
+
+    result = checkout.run("--update-snapshots", FAKE_DIGEST=NEW_DIGEST, FAKE_CHANGED=PIN)
+
+    assert result.returncode == 0, result.stderr
+    assert "Every picture is the one already kept." in result.stdout
+    ending = result.stdout.split("Look at each of these before you commit it:")[1]
+    assert ending.split() == [PIN]
+    assert len(checkout.calls("npx")) == 1
+
+
+def test_a_moved_pin_is_put_back_when_the_pictures_are_not_drawn(tmp_path):
+    checkout = Checkout(tmp_path)
+    checkout.installs_playwright("9.8.7")
+    pinned = (checkout.root / PIN).read_text()
+
+    result = checkout.run("--update-snapshots", FAKE_DIGEST=NEW_DIGEST, FAKE_DRAW="1")
+
+    assert result.returncode == 1
+    assert len(checkout.calls("npx")) == 1
+    assert (checkout.root / PIN).read_text() == pinned
+
+
+def test_a_moved_pin_stays_with_pictures_drawn_but_not_holding(tmp_path):
+    checkout = Checkout(tmp_path)
+    checkout.lists_screens(*SCREENS)
+    checkout.installs_playwright("9.8.7")
+
+    result = checkout.run(
+        "--update-snapshots",
+        FAKE_DIGEST=NEW_DIGEST,
+        FAKE_CHANGED=picture("markets"),
+        FAKE_REPEAT="1",
+    )
+
+    assert result.returncode == 1
+    assert checkout.pin() == {"playwright": "9.8.7", "digest": NEW_DIGEST}
 
 
 def test_a_moved_playwright_pins_its_browser_and_draws_every_screen(tmp_path):

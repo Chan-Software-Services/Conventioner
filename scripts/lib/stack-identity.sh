@@ -1,6 +1,4 @@
-# Which stack a seed writes to: told, never guessed. Sourced by seed_fixture.sh and
-# seed_walk_market.sh, so the one guard that keeps a seed off a stack it was not told (Daniel's own,
-# or another task's) has one copy, which a fix reaches for both.
+# Which stack a seed writes to: told, never guessed.
 #
 # A seed takes its stack from, in this order:
 #   1) COMPOSE_PROJECT_NAME and the three TH_*_PORT variables, as `th-compose.sh ports` exports them
