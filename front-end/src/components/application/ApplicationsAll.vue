@@ -274,8 +274,8 @@ const followUp = useDialogSubmit({
   failure: 'The verdict was not saved.',
 });
 const drawerPanel = ref<InstanceType<typeof VendorDrawer> | null>(null);
-const noteBefore = computed(() =>
-  opened.value ? (drawerPanel.value?.entryFor(opened.value.applicantEmail)?.note ?? '') : '',
+const noteWriting = computed(() =>
+  opened.value ? drawerPanel.value?.writing(opened.value.applicantEmail) : undefined,
 );
 const notesUnread = computed<NotesUnread | null>(() =>
   drawerPanel.value ? drawerPanel.value.notesUnread : { why: 'waiting' },
@@ -310,17 +310,16 @@ async function give(status: ApplicationStatus) {
   }
 }
 
-async function markFollowUp(choice: { ownerEmail: string; note?: string }) {
+async function markFollowUp(choice: { ownerEmail: string }) {
   const app = opened.value;
   if (!app || saving.value) return;
   saving.value = true;
   const before = { ...app };
+  const writing = noteWriting.value;
   try {
     await followUp.submit(
       async () => {
-        const held = await listRead.holdWhile(() =>
-          verdicts.markFollowUp(app, choice, noteBefore.value),
-        );
+        const held = await listRead.holdWhile(() => verdicts.markFollowUp(app, choice, writing));
         if (held.kind === 'left') return null;
         if (held.kind === 'failed') throw held.error;
         const outcome = held.answer;
@@ -866,7 +865,7 @@ async function decideSelection() {
       :applicantEmail="opened?.applicantEmail ?? ''"
       :people="people"
       :me="me"
-      :note="noteBefore"
+      :writing="noteWriting"
       :unread="notesUnread"
       :writesNotes="writesNotes"
       :submission="followUp"

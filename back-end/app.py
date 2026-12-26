@@ -1026,7 +1026,11 @@ def save_vendor_note(market_id: str, vendor_email: str) -> Response:
     data = json_object(required=False)
     if not isinstance(data.get("note"), str):
         return jsonify({"error": "note is required"}), 400
-    MarketsApi.save_vendor_note(market_id, vendor_email, data["note"], authenticated_email())
+    edited_from = string_field(data, "editedFrom")
+    if edited_from is None and data.get("editedFrom") is not None:
+        return jsonify({"error": "editedFrom must be text"}), 400
+    MarketsApi.save_vendor_note(
+        market_id, vendor_email, data["note"], authenticated_email(), edited_from)
     return jsonify({"message": "Note saved"}), 200
 
 

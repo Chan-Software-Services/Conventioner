@@ -113,7 +113,7 @@ async function allView(props: { market: Market }) {
       stubs: {
         VendorDrawer: {
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         ExportVendorsDialog: {
           name: 'ExportVendorsDialog',

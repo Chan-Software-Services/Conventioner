@@ -2687,9 +2687,13 @@ def get_vendor_notes(market_id: str, requesting_user: str) -> Dict[str, Dict[str
     return notes
 
 
-def save_vendor_note(market_id: str, vendor_email: str, text: str, requesting_user: str) -> None:
+def save_vendor_note(
+    market_id: str, vendor_email: str, text: str, requesting_user: str,
+    edited_from: Optional[str] = None,
+) -> None:
     asked = _market_change(market_id, requesting_user, Actions.WRITE_VENDOR_NOTES).asked
-    before, after = VendorNotes.write_note(market_id, vendor_email, text, requesting_user)
+    before, after = VendorNotes.write_note(
+        market_id, vendor_email, text, requesting_user, edited_from)
     _record_note(asked, vendor_email, History.NOTE, "note", before, after)
 
 

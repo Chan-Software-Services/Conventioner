@@ -12,7 +12,7 @@ import {
 } from '@/utils/essentialFields';
 import { dateLabel, type VendorDetails } from '@/utils/vendorDetails';
 import { vendorHeadline, vendorName } from '@/utils/vendorIdentity';
-import type { VendorTab } from '@/utils/vendorDrawer';
+import { vendorIn, type VendorTab } from '@/utils/vendorDrawer';
 import { hasNotes, useVendorNotes } from '@/utils/vendorNotes';
 import { discordAsks, discordVendors } from '@/utils/discordCheck';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
@@ -69,7 +69,19 @@ const rowLabels = computed(() =>
   Object.fromEntries((props.market?.permissionTable ?? []).map((row) => [row.id, row.label])),
 );
 
-const { load: loadNotes, entryFor, unread: notesUnread } = useVendorNotes(marketId);
+const {
+  load: loadNotes,
+  entryFor,
+  unread: notesUnread,
+  writing,
+} = useVendorNotes(marketId, {
+  changed: () => emit('notesChanged'),
+  nameFor: (email) => vendorName(email, names.value),
+  leaves: (to, from) => {
+    const on = vendorIn(from.query);
+    return !!on && vendorIn(to.query) !== on;
+  },
+});
 const writesNotes = computed(() => mayTake(props.market, MarketAction.WriteVendorNotes));
 const showNotes = computed(
   () => !!props.email && (writesNotes.value || hasNotes(entryFor(props.email))),
@@ -125,7 +137,7 @@ const answersDiscord = computed(
     ),
 );
 
-defineExpose({ entryFor, loadNotes, notesUnread });
+defineExpose({ writing, loadNotes, notesUnread });
 
 function resultLinkFor(date: string): string | null {
   const id = props.market?.id;
@@ -233,6 +245,7 @@ watch(
             :marketId="marketId"
             :email="email"
             :entry="entryFor(email)"
+            :writing="writing(email)"
             :canWrite="writesNotes"
             :unread="notesUnread"
             open

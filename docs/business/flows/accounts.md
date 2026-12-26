@@ -97,6 +97,7 @@ Covered by:
    Either way it is held to the browser, not the network: a phone that moves from the venue's wifi to cellular stays signed in, and the same cookies in another browser are refused (T318, [the cookies](../../implementation/conventions/security-invariants.md#the-cookies)).
 2. Expect the Markets list (`/markets`), or the page the address carried in `next` (E38/F11/S01).
 3. Choose "Sign out" in the app bar ([C4](finding-a-market.md#c4-the-navigation-menu)); expect `/login`.
+   With a vendor note typed and not saved, "Your note on <name> is not saved" is asked first, with "Stay", "Drop it" and, unless a newer note is waiting for a choice, "Save it" ([vendor notes](../rules/vendor-notes.md)): "Stay" signs nobody out, and "Sign out everywhere" asks the same before its own dialog opens.
    Sign out ends the sign-in on the server, so a copy of the browser's cookies taken before is signed out with it ([a sign-in is kept on the server](../../implementation/data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
 4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too, and every app connected to it ([connecting an app](connecting-an-app.md)).
    It asks first, "Sign out everywhere?", opening on Cancel; confirmed, expect `/login` saying "You are signed out on every device."
@@ -107,6 +108,7 @@ Covered by:
 Branches: wrong password, unverified account, too many tries, "Show" password toggle, visiting an organizer URL while signed out (redirects to `/login`, which returns there after signing in), visiting `/login` while signed in (redirects to that `next`, else the Markets list).
 A market link opened while signed out returns there after sign-in, by password or by code, rather than to the Markets list.
 A session that ends mid-work lands on sign-in saying "Your session has ended. Sign in again.", and signing in returns to the page it was on.
+It says under that "Your note on <name> was not saved before your session ended." for each vendor note typed and not saved, until the page is left.
 A browser closed and reopened is signed out unless "Remember me" was ticked, or, if it restores its session cookies with its tabs, 12 hours after signing in.
 Signing in ends the sign-in the browser held before, whoever's it was, so a browser remembered for someone else, or remembered before an unticked sign-in, keeps no earlier sign-in on the server.
 Every sign-in by password or by code starts a fresh session, so no session cookie the browser held before it carries the new sign-in; signing back in by "Remember me" starts a fresh session too.
@@ -129,6 +131,7 @@ Covered by:
 
 - `a-changed-network-keeps-the-organizer-signed-in.spec.ts`
 - `a-failure-says-what-to-do.spec.ts`
+- `a-note-not-saved-is-asked-about.spec.ts`, which signs out over a note not saved
 - `an-organizer-signs-in-past-others-wrong-tries.spec.ts`, which fills the address's count as many others' wrong tries would, for the password and the code
 - `auth.spec.ts`
 - `remember-me.spec.ts`

@@ -15,16 +15,18 @@ function sameQuery(a: LocationQuery, b: LocationQuery): boolean {
   return [...keys].every((key) => key in a && key in b && values(a[key]) === values(b[key]));
 }
 
+export function vendorIn(query: LocationQuery): string | null {
+  const asked = String(query.vendor ?? '')
+    .trim()
+    .toLowerCase();
+  return asked || null;
+}
+
 export function useVendorDrawer() {
   const route = useRoute();
   const router = useRouter();
 
-  const email = computed(() => {
-    const asked = String(route.query.vendor ?? '')
-      .trim()
-      .toLowerCase();
-    return asked || null;
-  });
+  const email = computed(() => vendorIn(route.query));
   const tab = computed<VendorTab>(() => {
     const asked = String(route.query.vendorTab ?? '') as VendorTab;
     return TABS.includes(asked) ? asked : 'application';
