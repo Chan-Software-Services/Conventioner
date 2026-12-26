@@ -1,19 +1,31 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+import { chromium } from '@playwright/test';
 
 import { frontendURL, stack } from '../e2e/helpers/stack.ts';
 import {
   captureExit,
   type CaptureOptions,
   type Manifest,
+  MANIFEST_FILE,
+  type Outcome,
+  OUTLINE_WIDTH,
   outRefusal,
   parseCapture,
+  planMark,
+  runBatches,
+  runCheck,
 } from './tilesPass.ts';
 
 const FRONT_END = join(import.meta.dirname, '..');
-const USAGE =
-  'usage: npm run tiles -- capture --out <dir> [--only <regex>] [--windows <n>] [--scale <n>]';
+const OUTLINE_COLOUR = '#ff00ff';
+const USAGE = `usage: npm run tiles -- <command> --out <dir>
+  capture --out <dir> [--only <regex>] [--windows <n>] [--scale <n>]
+  batches --out <dir> [--size <n>]
+  check --out <dir>
+  mark --out <dir> --tile <id> --box <x>,<y>,<width>,<height> --to <file.png>`;
 
 async function stackRefusal(): Promise<string | null> {
   const url = frontendURL(Number(process.env.FRONTEND_PORT) || stack().frontendPort);
@@ -39,20 +51,60 @@ async function capture(args: string[]): Promise<number> {
     stdio: 'inherit',
     env: { ...process.env, TILES_CAPTURE: JSON.stringify({ ...options, out }) },
   });
-  const file = join(out, 'manifest.json');
+  const file = join(out, MANIFEST_FILE);
   const manifest = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Manifest) : null;
   console.log(
     manifest
       ? `${manifest.tiles.length} pictures and ${manifest.missed.length} states missed: ${file}`
-      : `The capture could not run, so it wrote no manifest.json: the error is above.`,
+      : `The capture could not run, so it wrote no ${MANIFEST_FILE}: the error is above.`,
   );
   return captureExit(manifest);
 }
 
+async function mark(args: string[]): Promise<number> {
+  const { picture, crop, outline, to } = planMark(args);
+  const shot = readFileSync(picture).toString('base64');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: crop.width, height: crop.height },
+      deviceScaleFactor: 1,
+    });
+    await page.setContent(
+      `<body style="margin:0;overflow:hidden">` +
+        `<img src="data:image/png;base64,${shot}" ` +
+        `style="position:absolute;left:${-crop.x}px;top:${-crop.y}px">` +
+        `<div style="position:absolute;box-sizing:border-box;` +
+        `left:${outline.x}px;top:${outline.y}px;` +
+        `width:${outline.width}px;height:${outline.height}px;` +
+        `border:${OUTLINE_WIDTH}px solid ${OUTLINE_COLOUR}"></div></body>`,
+    );
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, await page.screenshot(), { flag: 'wx' });
+  } finally {
+    await browser.close();
+  }
+  console.log(to);
+  return 0;
+}
+
+function printOutcome({ code, lines }: Outcome): number {
+  for (const line of lines) console.log(line);
+  return code;
+}
+
+const COMMANDS = new Map<string, (args: string[]) => number | Promise<number>>([
+  ['capture', capture],
+  ['batches', (args) => printOutcome(runBatches(args))],
+  ['check', (args) => printOutcome(runCheck(args))],
+  ['mark', mark],
+]);
+
 const [command, ...args] = process.argv.slice(2);
 try {
-  if (command !== 'capture') throw new Error(USAGE);
-  process.exitCode = await capture(args);
+  const run = COMMANDS.get(command ?? '');
+  if (!run) throw new Error(USAGE);
+  process.exitCode = await run(args);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

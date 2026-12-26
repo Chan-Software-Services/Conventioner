@@ -11,6 +11,7 @@ import {
   type AppRoute,
   type CaptureOptions,
   type Manifest,
+  MANIFEST_FILE,
   pictureName,
   planWindows,
   type SizeName,
@@ -47,7 +48,8 @@ async function newContext(
   baseURL: string,
   size: Size,
   scale: number | null,
-): Promise<BrowserContext> {  const context = await browser.newContext({
+): Promise<BrowserContext> {
+  const context = await browser.newContext({
     ...devices['Desktop Chrome'],
     baseURL,
     ignoreHTTPSErrors: true,
@@ -286,5 +288,5 @@ test('the screens', async ({ browser, baseURL, request }) => {
     manifest.undrawnFiles = undrawnFiles(componentFiles(), drawn);
   }
   manifest.minutes = Math.round((Date.now() - started) / 6_000) / 10;
-  writeFileSync(join(options.out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(join(options.out, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
 });
