@@ -89,7 +89,7 @@ The tab keeps one set of answers at a time, for one market and one address, so t
 It drops them again once the server has accepted the sign-out, since a save that was out and is refused meanwhile because the sign-in has ended keeps its answers to be saved after the next sign-in.
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
-Signed in again as the same address, the form opens on those answers and sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
+Signed in again as the same address, the form opens on those answers and, where the page's own checks pass, sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
 A save from a page drawn from an older form, the market taken back to draft and its form or plan changed while the page was open, is refused, storing nothing: "This form changed since you opened it. Reload to continue." above "Save application", with "Reload" beside it ([a vendor's save is held to the form they saw](../rules/a-vendors-save-is-held-to-the-form-they-saw.md)).
 Reload reloads the page, which opens the form again by itself on the answers typed, with the note above, drawn as the form now asks: an answer to a question it still asks is there, a question taken away is gone, and a new one is blank.
 A browser that keeps no site data loses the typed answers on that reload, as on any reload.
@@ -154,7 +154,7 @@ After the fifth wrong try, or once the code has expired or been replaced, the st
 A refused code request or sign-in reaches the sign-in step in that request's own answer (`CodeAnswer`): the sentence, for a code tried where the code stands (`codeState`), and whether the server asked for the human check, which the step answers once with a new token.
 The step ([`VendorSignIn.vue`](../../../front-end/src/components/vendorPage/VendorSignIn.vue)) shows the store's `error` only until its first send, since another read may write it while a request is out.
 Until then it is how a vendor whose sign-in ended reads why they are asked again.
-Both steps are one native form (E20/F01/S03), so Enter runs a step's handler only while its button can be pressed, and the human check above the button stays mounted, with its token, from one step to the next.
+Both steps are one native form (E20/F01/S03), so Enter runs a step's handler only while its button can be pressed, and the human check above the button stays mounted from one step to the next, reset for a new token after each send.
 A sign-in reply with no token is a failure, "Sign-in did not complete. Please request a new code and try again.", since every successful sign-in carries one, applied or not (bug 6).
 Covered by:
 
