@@ -82,7 +82,7 @@ A ranking is total, so the applicant only reorders: the `options` watch in `Esse
 A `disabled` or `locked` ranking is never written that way; it is drawn from the answer it is given, else in the plan's order, and [`FormPreview.vue`](../../../front-end/src/components/application/FormPreview.vue) hands the preview the plan's order as its answers (`essentialPreviewData`).
 
 **The name to call a vendor** is `display_name`: their preferred name, else their full name.
-`VendorIdentity.vue` shows the name it is handed on every screen that names a vendor; the review card alone shows both, labelled, since deciding about a person is not scanning a list.
+`VendorIdentity.vue` shows the name it is handed; the review card alone shows both, labelled, since deciding about a person is not scanning a list.
 `applicantName` in `essentialFields.ts` is the same rule read from an application's answers, for a screen that holds the answers rather than the served names: the All view's rows and the import preview's.
 The Vendors page and its drawer read it too, so a refused placement read still names every vendor, the served name winning where the server has one (T123).
 The preferred name is asked of everyone, after the full name, and is never required, never solver-relevant and never switched off.

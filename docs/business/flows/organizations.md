@@ -87,7 +87,7 @@ Covered by:
    Admins, Members and Invited are each a [list frame](../../design-system.md), so 150 members never push the sections below thousands of pixels down: Members says "Showing 50 of 150", draws 50 rows and "Show 50 more", and past 12 has a field, "Find in admins", "Find in members" or "Find in invited", that finds by any part of an address, capitals aside, since an account holds no name.
    Admins' and Members' rows are cards, each with a border of its own, so they stand further apart than the frame sets its rows.
    The words last as long as the dialog and never reach the address.
-   An address breaks before its "@" or a dot, never just after a hyphen, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
+   A long address wraps, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
    The invitations are a read of their own, made as the dialog opens and again after each invitation and withdrawal; when the first read fails, "Could not read the invitations." with "Try again" stands in its place, a later read that fails says it above the list as last read, and the rest of the dialog works.
 5. Nobody invited is under Admins or Members, or in any count, until they accept on their [Invitations page](answering-an-invitation.md); the dialog then lists them in their place when it next reads the organization.
    Signed in as that person: an admin runs every market of the organization as its Admin (Manage on each market's card, the rail's phase moves, the seats on Assignments), and a member sees every one as a Viewer; each market's Manage market lists them as "Admin, through <organization>" or "Viewer, through <organization>".
