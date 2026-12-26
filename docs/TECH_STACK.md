@@ -190,7 +190,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Routing
 
-- **Vue Router 5.7.5** - Official router for Vue.js
+- **Vue Router 5.7.6** - Official router for Vue.js
   - Client-side routing
   - Route guards for authentication
   - Public and protected routes
