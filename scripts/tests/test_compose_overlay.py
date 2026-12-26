@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -347,3 +348,36 @@ def test_the_back_end_reloads_on_a_change_to_its_code(worktree_and_env):
             "--port=5001",
             "--cert=adhoc",
         ]
+
+
+def seconds(duration):
+    units = {"h": 3600, "m": 60, "s": 1}
+    parts = re.findall(r"(\d+)([hms])", duration)
+    assert "".join(number + unit for number, unit in parts) == duration, duration
+    return sum(int(number) * units[unit] for number, unit in parts)
+
+
+def test_mongodb_is_checked_often_only_while_it_starts(worktree_and_env):
+    worktree, env = worktree_and_env
+    for config in (render(worktree, **env), primary_config()):
+        check = config["services"]["mongodb"]["healthcheck"]
+        assert seconds(check["interval"]) >= 60
+        assert seconds(check["start_interval"]) <= 2
+        assert seconds(check["start_period"]) >= 60
+
+
+def test_a_hung_mongodb_is_named_within_five_minutes(worktree_and_env):
+    worktree, env = worktree_and_env
+    for config in (render(worktree, **env), primary_config()):
+        check = config["services"]["mongodb"]["healthcheck"]
+        slowest_check = seconds(check["interval"]) + seconds(check["timeout"])
+        assert check["retries"] >= 2
+        assert check["retries"] * slowest_check <= 300
+
+
+def test_mongodbs_check_never_reaches_the_first_starts_temporary_server(worktree_and_env):
+    worktree, env = worktree_and_env
+    for config in (render(worktree, **env), primary_config()):
+        command = " ".join(config["services"]["mongodb"]["healthcheck"]["test"])
+        assert "mongodb://mongodb:27017/" in command
+        assert "localhost" not in command

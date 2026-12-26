@@ -17,7 +17,7 @@ This guide will help you set up and run the Conventioner application for develop
 
 Before starting, ensure you have the following installed:
 
-- **Docker** and **Docker Compose v2** (recommended - see Docker Setup below)
+- **Docker**, Engine 25 or newer, and **Docker Compose v2** (recommended - see Docker Setup below): `docker-compose.yml` checks MongoDB every second only while it starts, by a `start_interval`, which an older engine does not take (`docker version` prints the server's)
   - OR **Python 3.12**, **Node.js 24.22.1** (with the npm 11.19.1 it bundles), and **MongoDB** (for local development)
 - **`comment-check`**, at the version `.github/workflows/test.yml` pins as `COMMENT_CHECK_VERSION`, on your `PATH`: `scripts/nm-test.sh` (without `--real-data-only`) and the no-mistakes gate's lint step run it; download the release archive for your platform from agent-team's `comment-check-v<version>` release (check the linux-amd64 one against `COMMENT_CHECK_SHA256`, which is that archive's checksum alone), or, on a team machine, install what agent-team's `bin/lib/tools.lock` pins, which may be newer than CI's (the gate's lint step then warns and runs on)
 
@@ -399,6 +399,7 @@ docker system prune -f
 - Ensure MongoDB container is healthy: `docker compose ps`
 - Check MongoDB logs: `docker compose logs mongodb`
 - Wait for MongoDB to be fully initialized (healthcheck passes)
+- `docker compose ps` can still say healthy for up to four and a half minutes after a running MongoDB stops answering, since a started one is checked every two minutes; ask it at once with `docker compose exec mongodb mongosh --quiet --eval 'db.runCommand("ping").ok'`, which prints 1 if it answers
 
 **Backend can't connect to MongoDB**:
 
