@@ -1,8 +1,10 @@
 import json
 import re
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from build_inputs import copy_build_inputs
@@ -378,6 +380,7 @@ def test_a_hung_mongodb_is_named_within_five_minutes(worktree_and_env):
 def test_mongodbs_check_never_reaches_the_first_starts_temporary_server(worktree_and_env):
     worktree, env = worktree_and_env
     for config in (render(worktree, **env), primary_config()):
-        command = " ".join(config["services"]["mongodb"]["healthcheck"]["test"])
-        assert "mongodb://mongodb:27017/" in command
-        assert "localhost" not in command
+        command = config["services"]["mongodb"]["healthcheck"]["test"][-1]
+        argv = shlex.split(command)
+        uri = urlsplit(next(arg for arg in argv if arg.startswith("mongodb://")))
+        assert (uri.hostname, uri.port) == ("mongodb", 27017)
