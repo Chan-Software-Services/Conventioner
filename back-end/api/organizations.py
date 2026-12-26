@@ -579,7 +579,7 @@ def organization_invitations(org_id: str, requesting_user_email: str) -> List[Di
 
 
 def withdraw_organization_invitation(
-    org_id: str, invitation_id: str, requesting_user_email: str,
+    org_id: str, invitation_id: str, sent_at: Optional[str], requesting_user_email: str,
 ) -> None:
     _org, people, requester = _people_and_requester(org_id, requesting_user_email)
     _refused_unless_it_invites(people, requester)
@@ -587,6 +587,8 @@ def withdraw_organization_invitation(
     invitation = Invitations.waiting(Invitations.ORGANIZATION, org_id, invitation_id)
     if invitation is None:
         raise NotFoundError(Invitations.ALREADY_ENDED)
+    if not Invitations.stands_at(invitation, sent_at):
+        raise ConflictError(Invitations.CHANGED_MEANWHILE)
     place = invitation["role"]
     OrganizationPeople.may(people, OrganizationPeople.INVITED_TO[place], requester.id)
 

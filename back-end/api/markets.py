@@ -1711,7 +1711,9 @@ def market_invitations(market_id: str, requesting_user: str) -> List[Dict[str, A
             for invitation in Invitations.waiting_for(Invitations.MARKET, context.market.id)]
 
 
-def withdraw_market_invitation(market_id: str, invitation_id: str, requesting_user: str) -> None:
+def withdraw_market_invitation(
+    market_id: str, invitation_id: str, sent_at: Optional[str], requesting_user: str,
+) -> None:
     context = _people_context(market_id)
     market = context.market
     refused = _refused_every_role(requesting_user, context)
@@ -1721,6 +1723,8 @@ def withdraw_market_invitation(market_id: str, invitation_id: str, requesting_us
     invitation = Invitations.waiting(Invitations.MARKET, market.id, invitation_id)
     if invitation is None:
         raise NotFoundError(Invitations.ALREADY_ENDED)
+    if not Invitations.stands_at(invitation, sent_at):
+        raise ConflictError(Invitations.CHANGED_MEANWHILE)
 
     role = MarketRole(invitation["role"])
     asked = Actions.ask(Actions.roles_row(role), requesting_user, market, context.organization)
