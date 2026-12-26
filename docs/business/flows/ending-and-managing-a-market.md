@@ -107,7 +107,7 @@ Covered by:
    The list is a [list frame](../../design-system.md), so 154 people never push "Invite someone" and the sections below 4,900px down: it says "Showing 50 of 154", draws 50 rows and "Show 50 more", and past 12 people has a field, "Find in users with access", that finds by any part of an address, capitals aside, since an account holds no name.
    Its rows are cards, each with a border of its own, so they stand further apart than the frame sets its rows.
    The words last as long as the dialog and never reach the address; a role change, a removal and the re-read after them keep the words and the rows shown, and only new words go back to the first 50.
-   An address breaks before its "@" or a dot, never just after a hyphen, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
+   A long address wraps, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
 2. A role that comes from the organization says where: "Admin, through <organization>" for its owner and admins, "Viewer, through <organization>" for a member, with no select and no Remove, since only Manage organization changes it.
    In a row the address keeps at least 12rem, or the row's whole width where that is less, so a role through an organization with a long name takes a line of its own rather than squeezing the address, and such a role wraps inside the card rather than running past it.
    A person whose market role adds nothing beside the organization's (the organization's reaches it, a tie included) reads, under that, "Also Editor on this market: this adds nothing while they are an admin of <organization>." ("a member of" for a member), with a Remove that takes only the market role, to tidy it away.
