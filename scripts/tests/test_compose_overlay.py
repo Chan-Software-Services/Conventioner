@@ -214,6 +214,26 @@ def test_every_service_runs_within_its_limits(worktree_and_env):
     }
 
 
+def cgroup_parents(config):
+    return {name: spec.get("cgroup_parent") for name, spec in config["services"].items()}
+
+
+def test_every_service_of_every_profile_runs_under_the_callers_cgroup_parent(worktree_and_env):
+    worktree, env = worktree_and_env
+    config = render(worktree, "--profile", "*", **env, TEAM_CGROUP_PARENT="team-containers.slice")
+
+    assert "mongo-express" in config["services"]
+    assert cgroup_parents(config) == {name: "team-containers.slice" for name in config["services"]}
+
+
+@pytest.mark.parametrize("given", [{}, {"TEAM_CGROUP_PARENT": ""}], ids=["unset", "empty"])
+def test_no_service_names_a_cgroup_parent_when_the_caller_gives_none(worktree_and_env, given):
+    worktree, env = worktree_and_env
+    config = render(worktree, "--profile", "*", **env, **given)
+
+    assert cgroup_parents(config) == {name: None for name in config["services"]}
+
+
 def test_mongodb_keeps_its_flags_and_sizes_its_cache_for_its_limit(worktree_and_env):
     worktree, env = worktree_and_env
     config = render(worktree, **env)

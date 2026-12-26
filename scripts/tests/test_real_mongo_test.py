@@ -103,6 +103,19 @@ def test_the_server_is_the_compose_files_mongodb_on_a_loopback_port_docker_picks
     assert "--ulimit nofile=64000:64000" in run_call
 
 
+def test_the_server_runs_under_the_callers_cgroup_parent(tmp_path):
+    _, calls = run(tmp_path, TEAM_CGROUP_PARENT="team-containers.slice")
+
+    assert "--cgroup-parent=team-containers.slice" in the_run(calls).split()
+
+
+@pytest.mark.parametrize("given", [{}, {"TEAM_CGROUP_PARENT": ""}], ids=["unset", "empty"])
+def test_the_server_names_no_cgroup_parent_when_the_caller_gives_none(tmp_path, given):
+    _, calls = run(tmp_path, **given)
+
+    assert "--cgroup-parent" not in the_run(calls)
+
+
 def test_the_server_carries_the_team_labels_from_the_environment(tmp_path):
     _, calls = run(
         tmp_path,
