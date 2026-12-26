@@ -268,7 +268,7 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
 1. **MongoDB** - Database service
    - `mongo:7`, port 27017
    - Persistent data volumes
-   - Health checks configured
+   - Its health check runs every second until the database first answers, for its first three minutes at most, then every two minutes, since each one starts a `mongosh`; it needs Docker Engine 25 or newer
 
 2. **Backend** - Flask API service
    - Port: 5001 (HTTPS with adhoc certificate; not 5000, [why](TESTING.md#testing-gotchas))
