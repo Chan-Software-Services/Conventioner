@@ -374,7 +374,7 @@ One block per action, in the order its constants stand in `history.py`; a new ki
 
 **`manage-organization-admins`**
 
-- `role_given`, `role_changed`, `role_taken`: an admin added, a member made an admin, an admin removed
+- `role_given`, `role_changed`, `role_taken`: an admin added, a member made an admin or an admin made a member, an admin removed
   - Subject: `user_id`, `email`
   - Detail: `role`: `admin`, `member`, or null
 - `invited`, `invitation_withdrawn`, `invitation_declined`: an invitation to be an admin sent, withdrawn, or declined by the person it was sent to, its actor their address ([invitations](../modules/invitations.md#inviting-to-an-organization))

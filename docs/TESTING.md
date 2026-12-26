@@ -198,8 +198,9 @@ It refuses a `mongodb+srv://` URI, a host that is not loopback and the primary c
 Run it with `scripts/real-mongo-test.sh`, which starts a MongoDB of its own for the run and removes it however the run ends:
 
 ```bash
-scripts/real-mongo-test.sh                                                  # the whole package
-scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py -q  # pytest's arguments, from back-end/
+scripts/real-mongo-test.sh  # the whole package
+# One test: the arguments are pytest's, from back-end/.
+scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py::TestOneApplicantIsOneApplication::test_a_waitlist_application_beside_it_is_its_own -q
 ```
 
 Its server is made and removed as [the real-MongoDB suite](implementation/testing/real-mongo-suite.md) describes; its Python is `PYTHON_CMD` (default `python3`), with both requirements files installed.

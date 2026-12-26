@@ -68,7 +68,7 @@ They name as its owner one of the people they are offered: everyone with a role 
   The picker's label is drawn as the box's label below it is, in its size and ink and as far above its field, so the dialog's two questions read alike.
   Until the vendor's notes have been read (`unread` from `useVendorNotes`) the box is not offered: "Loading…" stands in its place while the read is out, and the failure's sentence with "Try again" when it failed.
   A follow-up marked then sends no note, and once the notes arrive the box opens on the note as it stands.
-  It keeps the notes block's rules ([the words being written](../../implementation/modules/vendor-notes.md#the-words-being-written)): a box nobody typed in follows a note read again, and typed words stay, with a colleague's newer note above them and "Mark for follow-up" held until the reviewer chooses.
+  It keeps the notes block's rules ([the words being written](../../implementation/modules/vendor-notes.md#the-words-being-written)): a box nobody typed in follows a note read again, and typed words stay; where a colleague has changed the note to other words, theirs shows above them and "Mark for follow-up" is held until the reviewer chooses.
   "Mark for follow-up" saves unsaved words first and marks nothing when they did not save, saying why.
   Cancel, the close, Escape and the scrim drop nothing: the words stay, unsaved, in the notes block.
   Its parent marks the follow-up and hands it the write's submission, so it holds while it marks and an answer after it was closed stays out of the next opening (T411).
