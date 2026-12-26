@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test';
+import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import { mongoEval } from './mongo';
 import { approvedVendorApplication, insertApplications } from './seedApplication';
 import { seedDraftMarket } from './seedDraftMarket';
@@ -27,6 +27,8 @@ import { seedMarketDayMap, type SeededMarketDayMap } from './seedMarketDayMap';
 import { uniqueMarketName } from './uniqueName';
 import { ensureVerifiedUser } from './verifiedUser';
 import { withStackLock } from './stackLock';
+import { askToConnect, exchangeCode } from './connectAnApp';
+import { seedFakeClientDocument } from './fakeClientDocument';
 import { invitationsWaitingFor, inviteToMarket, inviteToOrganization } from './invitations';
 import { saveApplicationForm } from './saveApplicationForm';
 import {
@@ -742,6 +744,35 @@ async function checkInHalfOfTheFirstDay(
   recordCheckIns(marketId, firstDay.slice(0, Math.ceil(firstDay.length / 2)), email);
 }
 
+export const SCREENS_APP_OWNER = {
+  email: 'e2e-screens-app-owner@example.com',
+  password: 'e2epassword123',
+};
+
+async function ensureConnectedApp(backend: string): Promise<void> {
+  ensureVerifiedUser(SCREENS_APP_OWNER.email, SCREENS_APP_OWNER.password);
+  seedFakeClientDocument();
+  const owner = await playwrightRequest.newContext();
+  try {
+    await loginViaApi(owner, backend, SCREENS_APP_OWNER.email, SCREENS_APP_OWNER.password);
+    const held = await owner.get(`${backend}/connected-apps`);
+    if (!held.ok()) throw new Error(`Connected apps failed: ${held.status()} ${await held.text()}`);
+    if (((await held.json()) as unknown[]).length > 0) return;
+    const asked = await askToConnect(owner, backend, {
+      scope: 'markets:read markets:write offline_access',
+      state: 'the-screens',
+    });
+    const allowed = await owner.post(`${backend}/oauth/requests/${asked.requestId}/allow`, {
+      data: { changes: true },
+    });
+    if (!allowed.ok()) throw new Error(`Allow failed: ${allowed.status()} ${await allowed.text()}`);
+    const { redirect } = (await allowed.json()) as { redirect: string };
+    await exchangeCode(owner, backend, asked, new URL(redirect).searchParams.get('code')!);
+  } finally {
+    await owner.dispose();
+  }
+}
+
 export async function seedTheScreens(
   api: APIRequestContext,
   backend: string,
@@ -902,6 +933,7 @@ export async function seedTheScreens(
   );
   const approvalClub = await withStackLock('the approval club', ensureApprovalClub);
   const approvedNewcomer = await withStackLock('the approved newcomer', ensureApprovedNewcomer);
+  await withStackLock('the screens connected app', () => ensureConnectedApp(backend));
   const ofTheOrganization = await organizationMarket(api, backend, email, organizationId);
   await twoInvitationsWaiting(api, draft.marketId);
 
