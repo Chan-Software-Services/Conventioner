@@ -24,10 +24,13 @@ Before a merge, the suites run only in CI's required jobs: Playwright on the lap
 
 ## What a builder runs
 
-Before it delivers, a builder runs only the tests its change reaches:
+Before it delivers, a builder runs only the tests its change reaches.
+On the back end and the front end it runs them by their names, and runs a whole test file only when the change reaches every test in it.
+For a change to shared setup or a helper many tests use, it runs a few of those tests by name.
 
-- **Back end**: each test file the change reaches (those you wrote or changed, and those of the modules you changed), alone, with `cd back-end && python -m pytest <files> -q`, and the real-MongoDB tests among them through `scripts/real-mongo-test.sh tests/real_mongo/<file> -q`, since a plain pytest run skips them.
-- **Front end**: each Vitest file the change reaches, alone, with `cd front-end && npm run test:unit -- <files>`, and `npm run type-check`.
+- **Back end**: the tests the change reaches (those you wrote or changed, and those of the behaviour you changed), with `cd back-end && python -m pytest <file>::<test> -q`, or `python -m pytest <file> -k '<names>' -q`.
+  The real-MongoDB tests among them run through `scripts/real-mongo-test.sh tests/real_mongo/<file>::<test> -q`, since a plain pytest run skips them.
+- **Front end**: the Vitest tests the change reaches, with `cd front-end && npm run test:unit -- <file> -t '<part of the name>'`, and `npm run type-check`.
 - **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
 - **Lint**: `cd front-end && npm run lint:check` for a front-end change, and `python3 scripts/ruff_gate.py` (run with the ruff that `back-end/requirements-dev.txt` pins) for a Python one, since each refuses [constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): on the front end `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec, and on the back end ([the ruff gate](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)) an unused import or variable, a blank-line slip or whitespace on a blank line, and a new line past 100 characters.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
