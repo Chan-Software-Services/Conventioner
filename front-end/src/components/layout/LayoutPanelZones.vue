@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * The layout page's "No-table zones" card (T257): each zone the layout keeps tables off, a stage,
- * a pillar, an exit, with its size; its name in a field, saved as the field is left or Enter is
- * pressed, and Remove. It is the No-table zone tool's card, shown while that tool is on: a box
- * drawn on the map is a draft to move, size and turn, which Enter adds (T422), and the page then
- * gives the new zone's field the focus (`focusZone`), so it is named where it is listed.
- */
 import { nextTick, ref, useId } from 'vue';
 import type { FloorplanZone } from '@/assets/types/datatypes';
 import { metres } from './layoutDrawing';
@@ -18,26 +11,22 @@ const titleId = useId();
 const list = ref<HTMLElement | null>(null);
 const card = ref<HTMLElement | null>(null);
 
-/** The name a zone is called by in its controls: its own, or its place in the list. */
 const nameOf = (zone: FloorplanZone, index: number) => zone.label.trim() || `Zone ${index + 1}`;
 
 function commit(zone: FloorplanZone, event: Event) {
   emit('label', zone.id, (event.target as HTMLInputElement).value);
 }
 
-/** Give a zone's name field the focus, once it is drawn. */
 async function focusZone(id: string) {
   await nextTick();
   list.value?.querySelector<HTMLInputElement>(`[data-zone-id="${CSS.escape(id)}"]`)?.focus();
 }
 
-/** A zone removed takes its controls: the focus goes to the next zone's field, else the card. */
 async function remove(zone: FloorplanZone, index: number, zones: readonly FloorplanZone[]) {
   const next = zones[index + 1] ?? zones[index - 1];
   emit('remove', zone.id);
   if (next) await focusZone(next.id);
   else {
-    // The last one gone takes the list with it: the card itself has the focus.
     await nextTick();
     card.value?.focus();
   }
@@ -131,7 +120,6 @@ defineExpose({ focusZone });
   list-style: none;
 }
 
-/* The name over its size, beside Remove. */
 .zones-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

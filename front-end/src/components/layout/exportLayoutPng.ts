@@ -1,18 +1,3 @@
-/**
- * A location's layout as a PNG fit to print (T257): the market's name over the map, the location
- * and the market's dates beside it, the map as the page draws it (`LayoutMap.vue` in `print`), and
- * under it a legend of the sections it shows, with "No tables" for its zones. The page is drawn as
- * one standalone SVG 1600 px wide and rendered on a canvas at twice that, 3200 px wide, then saved
- * as `<market-slug>-<location-slug>-layout.png`.
- *
- * A standalone SVG drawn as an image reads nothing of the page: not its stylesheet, its fonts or
- * its session. So every token the drawing names (`var(--layout-section-1-fill)`) is resolved by
- * `canvasColor()`, the app's faces are embedded as data URLs fetched from `/fonts/`, and the
- * floorplan image, read on its market with the session (T272), is embedded as a data URL too, so
- * the canvas is never tainted and the image is the one the page shows. A stroke the map holds at
- * its screen size (`vector-effect: non-scaling-stroke`) is written at the size the map was drawn
- * at instead, so the picture is the same at any size it is rendered.
- */
 import { createApp, nextTick } from 'vue';
 import type {
   FloorplanObject,
@@ -29,13 +14,10 @@ import LayoutMap from './LayoutMap.vue';
 import { NO_SECTION_PAINT, layoutSections, textWidthPx, type Paint } from './layoutDrawing';
 import { hallOf } from './layoutGeometry';
 
-/** The page's width in the SVG's pixels; the PNG is twice it. */
 const PAGE_WIDTH_PX = 1600;
-/** How much larger than the SVG the PNG is drawn. */
 const PNG_SCALE = 2;
 const MARGIN_PX = 56;
 const MAP_WIDTH_PX = PAGE_WIDTH_PX - MARGIN_PX * 2;
-/** The tallest a map is drawn, so a long, thin hall still makes a canvas a browser can hold. */
 const MAX_MAP_HEIGHT_PX = 8000;
 
 const NAME_SIZE_PX = 44;
@@ -58,7 +40,6 @@ interface FaceDescriptors {
   unicodeRange?: string;
 }
 
-/** The app's faces as the PNG embeds them, each with the family, file, weight and range of its `@font-face` rule of `main.css`. */
 export const FONTS: readonly (FaceDescriptors & { url: string })[] = [
   { family: 'Outfit', url: '/fonts/Outfit-VariableFont_wght.woff2', weight: '100 900' },
   {
@@ -70,20 +51,16 @@ export const FONTS: readonly (FaceDescriptors & { url: string })[] = [
   { family: 'Merge One', url: '/fonts/MergeOne-Regular.woff2', weight: '400' },
 ];
 
-/** What the export draws: the market, the location and its layout, and what the dialog chose. */
 export interface LayoutExport {
   market: { name: string; slug?: string; dates: readonly string[] };
   location: Pick<LocationObject, 'name'>;
   layout: FloorplanObject;
   sections: readonly SectionObject[];
   tableTypes: readonly TableTypeObject[];
-  /** "Include the venue's floorplan": the image under the tables. */
   withImage: boolean;
-  /** "Show table numbers". */
   withNumbers: boolean;
 }
 
-/** The PNG's file name: `<market-slug>-<location-slug>-layout.png`. */
 export function layoutPngName(
   market: { name: string; slug?: string },
   location: Pick<LocationObject, 'name'>,
@@ -95,13 +72,11 @@ export function layoutPngName(
   return `${parts.filter(Boolean).join('-')}-layout.png`;
 }
 
-/** Make the layout's PNG and save it under its name. */
 export async function exportLayoutPng(what: LayoutExport): Promise<void> {
   const png = await layoutPng(what);
   saveFile(png, layoutPngName(what.market, what.location));
 }
 
-/** The layout's PNG, 3200 px wide. */
 async function layoutPng(what: LayoutExport): Promise<Blob> {
   const hall = hallOf(what.layout);
   if (!hall) throw new Error('A layout with no scale has no map to export');
@@ -109,7 +84,6 @@ async function layoutPng(what: LayoutExport): Promise<Blob> {
     fontFaces(),
     what.withImage && what.layout.imageGridfsId ? imageDataUrl(what.layout.imageGridfsId) : '',
   ]);
-  // The words are measured in the app's type, so it must be at hand before the page is laid out.
   await Promise.all(
     [
       `400 ${NAME_SIZE_PX}px 'Merge One'`,
@@ -123,7 +97,6 @@ async function layoutPng(what: LayoutExport): Promise<Blob> {
   return render(svg.markup, svg.width, svg.height);
 }
 
-/** The map's size on the page: the page's width, at the hall's shape, no taller than the most. */
 export function mapSizePx(hall: { widthMm: number; heightMm: number }): {
   width: number;
   height: number;
@@ -136,12 +109,6 @@ export function mapSizePx(hall: { widthMm: number; heightMm: number }): {
   };
 }
 
-// ── The map, drawn and made standalone ───────────────────────────────────────
-
-/**
- * The layout drawn by `LayoutMap` in `print` at its size on the page, off the screen, and taken
- * as a standalone `<svg>` element.
- */
 async function drawnMap(
   what: LayoutExport,
   imageUrl: string,
@@ -171,7 +138,6 @@ async function drawnMap(
   });
   try {
     app.mount(host);
-    // Drawn once it has measured its box, and again once its type has loaded.
     await nextTick();
     await document.fonts?.ready;
     await nextTick();
@@ -184,11 +150,6 @@ async function drawnMap(
   }
 }
 
-/**
- * A copy of a drawn map that holds its picture alone: each token resolved to its colour, each
- * stroke held at its screen size written at that size in the map's millimetres, and placed at the
- * size it was drawn at.
- */
 export function standaloneMap(
   drawn: SVGSVGElement,
   size: { width: number; height: number },
@@ -197,7 +158,6 @@ export function standaloneMap(
   const [, , viewWidth, viewHeight] = (map.getAttribute('viewBox') ?? '0 0 1 1')
     .split(/\s+/)
     .map(Number);
-  // The view is drawn whole in its box, as `preserveAspectRatio` fits it.
   const mmPerPx = Math.max(viewWidth / size.width, viewHeight / size.height);
   for (const el of [map, ...map.querySelectorAll('*')]) {
     for (const name of ['class', 'style', 'tabindex', 'data-testid']) el.removeAttribute(name);
@@ -225,21 +185,16 @@ export function standaloneMap(
   return map;
 }
 
-// ── The page ─────────────────────────────────────────────────────────────────
-
-/** An `@font-face` the PNG embeds: a face's descriptors and its file as a data URL. */
 export interface EmbeddedFont extends FaceDescriptors {
   dataUrl: string;
 }
 
-/** A legend's entry: a swatch, a name and what follows it (the section's tier). */
 interface LegendEntry {
   swatch: Paint | 'zone';
   name: string;
   tier: string;
 }
 
-/** The sections the map shows, then the tables in none and the zones, as the legend names them. */
 export function legendEntries(
   layout: FloorplanObject,
   sections: readonly SectionObject[],
@@ -248,7 +203,6 @@ export function legendEntries(
   const entries: LegendEntry[] = drawn
     .filter(({ tables }) => tables.length)
     .map(({ section, paint }) => ({
-      // A section's tint and hue: a printed layout draws no day's seats, so no out shade.
       swatch: { fill: paint.fill, edge: paint.edge },
       name: section.name,
       tier: section.tier?.name ?? '',
@@ -265,7 +219,6 @@ const escape = (text: string) =>
 
 const color = (token: string) => escape(canvasColor(`var(${token})`));
 
-/** Words cut to a width, with an ellipsis where they were cut. */
 function fitted(text: string, widthPx: number, sizePx: number, weight: number, family?: string) {
   if (textWidthPx(text, sizePx, weight, family) <= widthPx) return text;
   let kept = text;
@@ -274,11 +227,6 @@ function fitted(text: string, widthPx: number, sizePx: number, weight: number, f
   return `${kept.trimEnd()}…`;
 }
 
-/**
- * The PNG's page as SVG markup, in the SVG's pixels: the head (the market's name in Merge One at
- * the left, shrunk to share the line, the location and the dates at the right), the map under it,
- * and the legend, its entries flowing in rows. Its size says the PNG's, twice the page.
- */
 export function layoutPngSvg(page: {
   market: { name: string; dates: readonly string[] };
   location: Pick<LocationObject, 'name'>;
@@ -292,7 +240,6 @@ export function layoutPngSvg(page: {
   const muted = color('--mm-text-muted');
   const right = PAGE_WIDTH_PX - MARGIN_PX;
 
-  // The head: the place and the dates at the right, the name in what is left of the line.
   const place = page.location.name;
   const dates = getDatesInWords(page.market.dates);
   const placeWidth = Math.max(
@@ -314,7 +261,6 @@ export function layoutPngSvg(page: {
       : '',
   ];
 
-  // The map, centred under the head, edged as the page edges it.
   const mapTop = MARGIN_PX + HEAD_HEIGHT_PX + GAP_PX;
   const mapLeft = (PAGE_WIDTH_PX - page.mapSize.width) / 2;
   page.map.setAttribute('x', String(mapLeft));
@@ -322,7 +268,6 @@ export function layoutPngSvg(page: {
   const mapMarkup = new XMLSerializer().serializeToString(page.map);
   const mapEdge = `<rect x="${mapLeft - 0.5}" y="${mapTop - 0.5}" width="${page.mapSize.width + 1}" height="${page.mapSize.height + 1}" fill="none" stroke="${color('--mm-border')}" stroke-width="1"/>`;
 
-  // The legend, its entries in rows.
   const legend: string[] = [];
   let x = MARGIN_PX;
   let row = 0;
@@ -372,9 +317,6 @@ export function layoutPngSvg(page: {
   return { markup, width, height };
 }
 
-// ── What the page embeds ─────────────────────────────────────────────────────
-
-/** A blob as a data URL. */
 function dataUrlOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -384,7 +326,6 @@ function dataUrlOf(blob: Blob): Promise<string> {
   });
 }
 
-/** The app's faces, each file fetched from `/fonts/` as a data URL. */
 export async function fontFaces(): Promise<EmbeddedFont[]> {
   return Promise.all(
     FONTS.map(async ({ url, ...face }) => {
@@ -407,7 +348,6 @@ function fontFaceRule(font: EmbeddedFont): string {
   return `@font-face { ${descriptors.filter(Boolean).join('; ')}; }`;
 }
 
-/** The floorplan image, read on its market with the session, as a data URL. */
 async function imageDataUrl(gridfsId: string): Promise<string> {
   const { data } = await api.get<Blob>(`/floorplans/${encodeURIComponent(gridfsId)}`, {
     responseType: 'blob',
@@ -415,9 +355,6 @@ async function imageDataUrl(gridfsId: string): Promise<string> {
   return dataUrlOf(data);
 }
 
-// ── The PNG ──────────────────────────────────────────────────────────────────
-
-/** The page's SVG rendered on a canvas at its own size, twice the page, as a PNG. */
 async function render(markup: string, width: number, height: number): Promise<Blob> {
   const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
   try {
