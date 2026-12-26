@@ -25,6 +25,7 @@
     "format:check": "prettier --config .prettierrc.json --check . ../docs \"../*.md\"",
     "test:unit": "vitest run",
     "test:e2e": "npx playwright test",
+    "tiles": "node scripts/tiles.ts",
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.{css,vue}\""
   },
   "dependencies": {
