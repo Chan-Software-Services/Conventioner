@@ -1,9 +1,3 @@
-/**
- * A layout's geometry, pure (T257): what the drawing (`LayoutMap.vue`) and, later, the editor
- * compute from a layout's millimetres. Lengths are millimetres from the floorplan image's top-left
- * corner, y downwards; a rotation is degrees clockwise about a table's centre, as the layout is
- * stored.
- */
 import type { FloorplanObject, FloorplanZone, SectionStyle } from '@/assets/types/datatypes';
 import type { Grouping } from './layoutGroups';
 
@@ -12,13 +6,11 @@ export interface PointMm {
   yMm: number;
 }
 
-/** A table type's sides: `widthMm` along the table before it is turned, `depthMm` across. */
 export interface SizeMm {
   widthMm: number;
   depthMm: number;
 }
 
-/** A box with its sides along the page's, in millimetres. */
 export interface Bounds {
   left: number;
   top: number;
@@ -26,16 +18,13 @@ export interface Bounds {
   bottom: number;
 }
 
-/** The hall a layout is drawn in: its floorplan image's extent at the layout's scale. */
 export interface Hall {
   widthMm: number;
   heightMm: number;
 }
 
-/** The size a table is drawn at when its type is not one of the market's: a 6 ft trestle table. */
 export const STANDARD_TABLE: SizeMm = { widthMm: 1830, depthMm: 760 };
 
-/** The hall of a calibrated layout; null before it has an image and a scale. */
 export function hallOf(
   floorplan: Pick<FloorplanObject, 'imageWidth' | 'imageHeight' | 'scalePxPerUnit'>,
 ): Hall | null {
@@ -44,7 +33,6 @@ export function hallOf(
   return { widthMm: imageWidth / scalePxPerUnit, heightMm: imageHeight / scalePxPerUnit };
 }
 
-/** A turned table's four corners, from its top-left as drawn before the turn, clockwise. */
 export function tableCorners(
   table: PointMm & { rotation: number },
   size: SizeMm,
@@ -66,7 +54,6 @@ export function tableCorners(
   ];
 }
 
-/** The box a turned table stands in. */
 export function tableBounds(table: PointMm & { rotation: number }, size: SizeMm): Bounds {
   const corners = tableCorners(table, size);
   const xs = corners.map((corner) => corner.xMm);
@@ -79,7 +66,6 @@ export function tableBounds(table: PointMm & { rotation: number }, size: SizeMm)
   };
 }
 
-/** The box that holds every one of `boxes`; null for none. */
 export function unionOf(boxes: readonly Bounds[]): Bounds | null {
   if (!boxes.length) return null;
   return boxes.reduce((all, box) => ({
@@ -90,21 +76,12 @@ export function unionOf(boxes: readonly Bounds[]): Bounds | null {
   }));
 }
 
-/** Whether two boxes share any floor; boxes that only touch do not. */
 export function overlaps(a: Bounds, b: Bounds): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-// ── The section palette ──────────────────────────────────────────────────────
-
-/** How many colours the section palette holds: `--layout-section-1-…` to `-8-…` in `base.css`. */
 export const PALETTE_SIZE = 8;
 
-/**
- * Each section's place in the palette, 1 to 8. A section keeps the colour its style names; one
- * with no style takes the next colour unused in its layout, in the sections' order, and once all
- * eight are used the palette starts again, so a ninth unstyled section takes the first.
- */
 export function sectionColors(
   sectionIds: readonly string[],
   styles: readonly Pick<SectionStyle, 'sectionId' | 'color'>[],
@@ -137,30 +114,15 @@ export function sectionColors(
   return colors;
 }
 
-// ── A section's name beside its tables ───────────────────────────────────────
-
 export interface LabelPlacement {
-  /** The boxes of the section's own tables. */
   own: readonly Bounds[];
-  /** What the label must not cover: every table's box, and the labels already placed. */
   taken: readonly Bounds[];
-  /** The hall the label stays inside; null where the layout has none yet. */
   hall: Hall | null;
-  /** The label's own size, and the gap it keeps from its tables. */
   widthMm: number;
   heightMm: number;
   gapMm: number;
 }
 
-/**
- * Where a section's name goes when its style names no place: its centre, just outside its tables
- * on the longer side of their box, the side toward the hall's centre, at that side's middle. It
- * stands against the section's own tables there, not against the box, so the name of an L-shaped
- * section is beside one of its arms and never out on the floor between them. Where that would
- * cover a table or another label, or leave the hall, it slides along the side, nearest the middle
- * first, then tries the opposite side and the two shorter ones. With nowhere free it stays at the
- * first choice, held inside the hall. Null for a section with no tables.
- */
 export function sectionLabelAt(placement: LabelPlacement): PointMm | null {
   const { own, taken, hall, widthMm, heightMm, gapMm } = placement;
   const box = unionOf(own);
@@ -193,10 +155,6 @@ export function sectionLabelAt(placement: LabelPlacement): PointMm | null {
     }
     return !taken.some((other) => overlaps(label, other));
   };
-  /**
-   * The label's centre on a side, `slide` along it from the side's middle, against the section's
-   * tables that stand level with it there; null where none does.
-   */
   const onSide = (side: Side, slide: number): PointMm | null => {
     if (side === 'top' || side === 'bottom') {
       const xMm = middle.xMm + slide;
@@ -233,7 +191,6 @@ export function sectionLabelAt(placement: LabelPlacement): PointMm | null {
     }
   }
 
-  // A section always has a table level with some place on its first side, so `first` is set.
   const fallback = first ?? middle;
   if (!hall) return fallback;
   const hold = (value: number, half: number, length: number) =>
@@ -244,15 +201,8 @@ export function sectionLabelAt(placement: LabelPlacement): PointMm | null {
   };
 }
 
-// ── The focus, moved by the arrow keys ───────────────────────────────────────
-
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-/**
- * The table an arrow key moves the focus to: the nearest centre within 45° of the arrow's
- * direction, the one most in line winning a tie, then the earlier in the list. Null when none
- * stands that way.
- */
 export function nearestInDirection<T extends PointMm>(
   from: PointMm,
   others: readonly T[],
@@ -265,7 +215,6 @@ export function nearestInDirection<T extends PointMm>(
     const level = direction === 'left' || direction === 'right';
     const ahead = (level ? dx : dy) * (direction === 'left' || direction === 'up' ? -1 : 1);
     const aside = Math.abs(level ? dy : dx);
-    // Float error must not drop a table standing exactly on the cone's edge.
     if (ahead <= 0 || aside > ahead + 1e-6) continue;
     const distance = Math.hypot(dx, dy);
     if (
@@ -279,75 +228,45 @@ export function nearestInDirection<T extends PointMm>(
   return best?.table ?? null;
 }
 
-// ── Sizes on the screen ──────────────────────────────────────────────────────
-
-/** The scale 100% zoom draws a layout at, in screen pixels per millimetre: 1 px to 25 mm, at which
- *  a 6 ft table is 73 by 30 px and a 36 m hall 1,440 px across. */
 export const PX_PER_MM_AT_100 = 0.04;
 
-/** The zoom a scale is, as a whole percentage of 100%'s. */
 export function zoomPercent(pxPerMm: number): number {
   return Math.round((pxPerMm / PX_PER_MM_AT_100) * 100);
 }
 
-/** A table's number is never drawn larger than this, in screen pixels (`--text-sm`). */
 export const MAX_NUMBER_PX = 14;
-/** Nor smaller than this: a number that cannot fit its table at this size is left out. */
 const MIN_NUMBER_PX = 6;
+const OUTFIT_SEMIBOLD_DIGIT_EM = 0.6;
 
-/**
- * The size a table's number is drawn at, in screen pixels: `MAX_NUMBER_PX` wherever the table has
- * the room, so it holds its size as the layout is zoomed in; smaller to fit a table drawn small,
- * within 70% of its depth and 85% of its width; and 0, left out, below `MIN_NUMBER_PX`.
- */
 export function numberSizePx(size: SizeMm, digits: number, pxPerMm: number): number {
-  // Outfit's digits at weight 600 are about 0.6 of the type size wide.
   const fits = Math.min(
     MAX_NUMBER_PX,
     size.depthMm * pxPerMm * 0.7,
-    (size.widthMm * pxPerMm * 0.85) / (0.6 * Math.max(digits, 1)),
+    (size.widthMm * pxPerMm * 0.85) / (OUTFIT_SEMIBOLD_DIGIT_EM * Math.max(digits, 1)),
   );
   return fits < MIN_NUMBER_PX ? 0 : fits;
 }
 
-/** Whether a number turned with its table would read upside down, and so is drawn a half turn
- *  further: a table turned past a quarter, up to three quarters. */
 export function readsUpsideDown(rotation: number): boolean {
   const turn = ((rotation % 360) + 360) % 360;
   return turn > 90 && turn <= 270;
 }
 
-// ── Rounding ─────────────────────────────────────────────────────────────────
-
-/**
- * A length as the editor keeps it: to a hundredth of a millimetre. Tables that touch along a curve
- * are each turned to their own angle, so a coarser length would lay one a hair over the next.
- */
 export function roundMm(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** A turn as the editor keeps it: 0 up to 360, to a thousandth of a degree, which is a hundredth
- *  of a millimetre at the end of a table. */
 export function roundTurn(degrees: number): number {
   const turn = Math.round((((degrees % 360) + 360) % 360) * 1000) / 1000;
   return turn === 360 ? 0 : turn;
 }
 
-/** The one step, 15°, that a turn and a row's line hold to (the QC walk of 2026-11-16, item 16): a
- *  selection's turn knob and R with Shift turn by it, and a zone drawn's knob and a point-to-point
- *  row's line from its last point hold to it from the page's axis (D11: absolute, not from the
- *  last line). */
 export const ANGLE_STEP = 15;
 
-/** An angle held to the nearest whole `step`, as a corner's turn knob does in 15° steps. */
 export function snapAngle(degrees: number, step: number): number {
   return Math.round(degrees / step) * step;
 }
 
-// ── Hit tests ────────────────────────────────────────────────────────────────
-
-/** Whether a point lies on a turned table, its edge included. */
 export function tableHit(point: PointMm, table: PointMm & { rotation: number }, size: SizeMm) {
   const turn = (-table.rotation * Math.PI) / 180;
   const dx = point.xMm - table.xMm;
@@ -357,12 +276,8 @@ export function tableHit(point: PointMm, table: PointMm & { rotation: number }, 
   return Math.abs(along) <= size.widthMm / 2 && Math.abs(across) <= size.depthMm / 2;
 }
 
-/** A trestle table's corner, 40 mm. */
 export const TABLE_CORNER_MM = 40;
 
-/** A table's rectangle about its centre, in its own turn, grown by `byMm` on every side: its top
- *  at 0, an outline round it further out. Shrunk by more than its corner (a border drawn inside
- *  the edge at a zoom where a pixel is wider than the corner) it has none. */
 export function grownTable(size: SizeMm, byMm: number) {
   return {
     x: -size.widthMm / 2 - byMm,
@@ -373,17 +288,9 @@ export function grownTable(size: SizeMm, byMm: number) {
   };
 }
 
-/** The selection's outline, in screen pixels: 1.5 px of --mm-black (T422, the QC's item 1). */
 export const OUTLINE_WIDTH_PX = 1.5;
-/** How far outside a table's edge, in screen pixels, its selection's outline is drawn: its inner
- *  side on the outer side of the table's 1.5 px edge, with no floor between them, its middle so
- *  far out. */
 export const OUTLINE_OUT_PX = 0.75 + OUTLINE_WIDTH_PX / 2;
 
-// ── A shared table's halves ──────────────────────────────────────────────────
-
-/** A rectangle's outline as a path, each corner rounded by its own radius (top-left, top-right,
- *  bottom-right, bottom-left), drawn clockwise from the top-left. */
 function roundedPath(box: Bounds, [tl, tr, br, bl]: readonly [number, number, number, number]) {
   const arc = (r: number, x: number, y: number) => (r > 0 ? ` A ${r} ${r} 0 0 1 ${x} ${y}` : '');
   return (
@@ -399,25 +306,13 @@ function roundedPath(box: Bounds, [tl, tr, br, bl]: readonly [number, number, nu
   );
 }
 
-/** One half of a shared table, in the table's own turn about its centre. */
 export interface HalfTable {
-  /** Its box, grown as asked. */
   box: Bounds;
-  /** Its shape: its two outer corners round, as the table's are, and the split square. */
   d: string;
-  /** The middle of its box, where its label stands. */
   centre: PointMm;
-  /** The size of its box ungrown, which sizes its label as a number is sized for a table. */
   size: SizeMm;
 }
 
-/**
- * A half of a shared table (T422, D41), in the table's own turn, grown by `byMm` on every side for
- * an outline round it. The table is split across its longer side, so each half takes half of it;
- * left is the half on the reader's left when the table's number reads upright, which for a table
- * turned past a quarter (`readsUpsideDown`) is its own right end. A table deeper than it is wide
- * is split across its depth, left the half at its top as its number reads.
- */
 export function halfTable(
   size: SizeMm,
   side: 'left' | 'right',
@@ -442,7 +337,6 @@ export function halfTable(
     bottom: ungrown.bottom + byMm,
   };
   const r = Math.max(TABLE_CORNER_MM + byMm, 0);
-  // The corners on the table's own edge are round; those on the split are square.
   const radii: [number, number, number, number] = across
     ? first
       ? [r, 0, 0, r]
@@ -458,7 +352,6 @@ export function halfTable(
   };
 }
 
-/** Which half of a turned table a point of the hall lies on, as `halfTable` names them. */
 export function halfAt(
   point: PointMm,
   table: PointMm & { rotation: number },
@@ -473,9 +366,6 @@ export function halfAt(
   return first !== readsUpsideDown(table.rotation) ? 'left' : 'right';
 }
 
-// ── Snapping ─────────────────────────────────────────────────────────────────
-
-/** A guide the map draws while a snap holds: a line in millimetres. */
 export interface Guide {
   x1Mm: number;
   y1Mm: number;
@@ -484,34 +374,23 @@ export interface Guide {
 }
 
 export interface Snap {
-  /** What the snap adds to the move on each axis; 0 where nothing was near. */
   dxMm: number;
   dyMm: number;
   guides: Guide[];
 }
 
-/** The three lines of a box a snap reads on an axis: its near edge, its centre, its far edge. */
 function linesOf(box: Bounds, axis: 'x' | 'y'): [number, number, number] {
   return axis === 'x'
     ? [box.left, (box.left + box.right) / 2, box.right]
     : [box.top, (box.top + box.bottom) / 2, box.bottom];
 }
 
-/**
- * The snap of moving tables against the tables that stand still: each moving box's edges and
- * centre against each still box's, on each axis apart, within `withinMm`; the nearest pair wins
- * its axis, the earlier pair a tie. Only a still table within `reachMm` along the line it would
- * share is read, so a table lines up with its neighbours and those across an aisle, never with one
- * across the hall. The guide runs along the line they now share, across both boxes. `moving` are
- * the boxes where the move alone would put them.
- */
 export function snapMove(
   moving: readonly Bounds[],
   still: readonly Bounds[],
   withinMm: number,
   reachMm = Infinity,
 ): Snap {
-  /** How far apart two boxes stand along the line they would share: 0 where they overlap on it. */
   const apart = (a: Bounds, b: Bounds, axis: 'x' | 'y') =>
     axis === 'x'
       ? Math.max(a.top - b.bottom, b.top - a.bottom, 0)
@@ -539,7 +418,6 @@ export function snapMove(
   const dxMm = across?.by ?? 0;
   const dyMm = down?.by ?? 0;
   const guides: Guide[] = [];
-  // Each guide spans the two boxes it lines up, the moving one where both snaps leave it.
   if (across) {
     guides.push({
       x1Mm: across.line,
@@ -559,9 +437,6 @@ export function snapMove(
   return { dxMm, dyMm, guides };
 }
 
-// ── Inside the image ─────────────────────────────────────────────────────────
-
-/** A point held inside the hall: a table's centre never leaves the floorplan image's extent. */
 export function clampToHall(point: PointMm, hall: Hall | null): PointMm {
   if (!hall) return point;
   return {
@@ -570,11 +445,6 @@ export function clampToHall(point: PointMm, hall: Hall | null): PointMm {
   };
 }
 
-/**
- * A move of several tables held so that every centre stays inside the hall: the tables keep their
- * places beside each other, and the move stops where the first of them meets an edge. Centres
- * already outside are not pushed further out.
- */
 export function clampMove(
   centres: readonly PointMm[],
   move: { dxMm: number; dyMm: number },
@@ -601,11 +471,6 @@ export function clampMove(
   };
 }
 
-/**
- * The one shift that brings several centres back inside the hall together, so tables turned about
- * a point near a wall keep their places beside each other. Where they are wider than the hall, the
- * near side is held.
- */
 export function shiftInside(
   centres: readonly PointMm[],
   hall: Hall | null,
@@ -629,10 +494,6 @@ export function shiftInside(
   };
 }
 
-// ── Turning ──────────────────────────────────────────────────────────────────
-
-/** A table turned by `degrees` clockwise about `about`: its centre carried round, its own turn
- *  grown by as much. A table turned about its own centre stays where it is. */
 export function turnedAbout<T extends PointMm & { rotation: number }>(
   table: T,
   about: PointMm,
@@ -649,16 +510,12 @@ export function turnedAbout<T extends PointMm & { rotation: number }>(
   };
 }
 
-/** The angle of a point seen from a centre, in degrees clockwise from the page's right. */
 export function angleFrom(centre: PointMm, point: PointMm): number {
   return (Math.atan2(point.yMm - centre.yMm, point.xMm - centre.xMm) * 180) / Math.PI;
 }
 
-// ── Numbers ──────────────────────────────────────────────────────────────────
-
 type Numbered = { sectionId: string | null; number: number | null };
 
-/** The number a new table of a section takes: one past its highest. */
 export function nextNumber(tables: readonly Numbered[], sectionId: string): number {
   return (
     tables.reduce(
@@ -671,10 +528,6 @@ export function nextNumber(tables: readonly Numbered[], sectionId: string): numb
   );
 }
 
-/**
- * The tables with each section numbered 1 to N again, in the order of the numbers they had, so a
- * removal's later neighbours close its gap. A table in no section keeps no number.
- */
 export function closeGaps<T extends Numbered>(tables: readonly T[]): T[] {
   const bySection = new Map<string, T[]>();
   for (const table of tables) {
@@ -693,13 +546,9 @@ export function closeGaps<T extends Numbered>(tables: readonly T[]): T[] {
   });
 }
 
-// ── The view: pan and zoom ───────────────────────────────────────────────────
-
-/** The least and the most a layout is zoomed: 10% to 800%. */
 export const MIN_ZOOM_PX_PER_MM = PX_PER_MM_AT_100 * 0.1;
 export const MAX_ZOOM_PX_PER_MM = PX_PER_MM_AT_100 * 8;
 
-/** What the editor's stage shows: the hall's point at its middle, and its scale. */
 export interface Camera {
   xMm: number;
   yMm: number;
@@ -710,8 +559,6 @@ function clampZoom(pxPerMm: number): number {
   return Math.min(Math.max(pxPerMm, MIN_ZOOM_PX_PER_MM), MAX_ZOOM_PX_PER_MM);
 }
 
-/** The camera that shows a box of the hall whole in a stage of `width` by `height` pixels, with
- *  `marginPx` clear round it. */
 export function fitCamera(box: Bounds, width: number, height: number, marginPx = 0): Camera {
   const across = Math.max(box.right - box.left, 1);
   const down = Math.max(box.bottom - box.top, 1);
@@ -723,8 +570,6 @@ export function fitCamera(box: Bounds, width: number, height: number, marginPx =
   };
 }
 
-/** The camera zoomed by `factor` about a point of the stage (in pixels from its middle), which
- *  stays under the pointer. */
 export function zoomedAbout(
   camera: Camera,
   factor: number,
@@ -738,7 +583,6 @@ export function zoomedAbout(
   return { xMm: under.xMm - at.xPx / pxPerMm, yMm: under.yMm - at.yPx / pxPerMm, pxPerMm };
 }
 
-/** The next zoom a button steps to: the next of the round percentages above or below. */
 const ZOOM_STEPS = [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800];
 
 export function steppedZoom(pxPerMm: number, direction: 1 | -1): number {
@@ -750,19 +594,10 @@ export function steppedZoom(pxPerMm: number, direction: 1 | -1): number {
   return next === undefined ? clampZoom(pxPerMm) : (next / 100) * PX_PER_MM_AT_100;
 }
 
-// ── Reading by hand ──────────────────────────────────────────────────────────
-//
-// A read map (a phone's above all) is looked round by hand: one finger drags the view, two pinch
-// it, and a tap reads a table. Its view is a part of the hall in millimetres, of its box's shape.
-
-/** How far a pointer may move, in screen pixels, and still be a tap rather than a drag. */
 export const TAP_SLOP_PX = 6;
 
-/** How near a tap may fall to a table, in screen pixels, and still read it: a table drawn whole on
- *  a phone is a few pixels deep. */
 export const TAP_REACH_PX = 12;
 
-/** A part of the hall, in millimetres. */
 export interface ViewMm {
   xMm: number;
   yMm: number;
@@ -770,20 +605,13 @@ export interface ViewMm {
   heightMm: number;
 }
 
-/** A point on a map's box, in screen pixels from its top-left corner. */
 export interface PointPx {
   x: number;
   y: number;
 }
 
-/**
- * What a box of `width` by `height` pixels shows of a view drawn whole and centred in it (SVG's
- * `xMidYMid meet`): the view, widened or deepened about its middle to the box's shape. A box not
- * measured shows the view as given.
- */
 export function seenView(view: ViewMm, width: number, height: number): ViewMm {
   if (width <= 0 || height <= 0) return view;
-  // The side that fills the box is the view's own; the other is grown to the box's shape.
   const wider = width / view.widthMm > height / view.heightMm;
   const widthMm = wider ? (view.heightMm * width) / height : view.widthMm;
   const heightMm = wider ? view.heightMm : (view.widthMm * height) / width;
@@ -795,9 +623,6 @@ export function seenView(view: ViewMm, width: number, height: number): ViewMm {
   };
 }
 
-/** A view of a box `width` pixels across, zoomed by `factor` about a point of the box, the point
- *  of the hall under it staying there: Ctrl and the wheel at a desk, or a zoom button about the
- *  box's middle. */
 export function zoomedView(start: ViewMm, factor: number, at: PointPx, width: number): ViewMm {
   const mmPerPx = start.widthMm / width;
   const under = { xMm: start.xMm + at.x * mmPerPx, yMm: start.yMm + at.y * mmPerPx };
@@ -809,16 +634,11 @@ export function zoomedView(start: ViewMm, factor: number, at: PointPx, width: nu
   };
 }
 
-/** A view of a box `width` pixels across, dragged by a finger moved `dx`, `dy` pixels. */
 export function pannedView(start: ViewMm, dx: number, dy: number, width: number): ViewMm {
   const mmPerPx = start.widthMm / width;
   return { ...start, xMm: start.xMm - dx * mmPerPx, yMm: start.yMm - dy * mmPerPx };
 }
 
-/**
- * A view of a box `width` pixels across, pinched by two fingers gone from `from` to `to`: zoomed by
- * how far they spread, the point of the hall that was between them staying between them.
- */
 export function pinchedView(
   start: ViewMm,
   from: readonly [PointPx, PointPx],
@@ -847,11 +667,6 @@ export function pinchedView(
   };
 }
 
-/**
- * A view of a box `width` pixels across kept to `whole` (what the box shows of the whole hall,
- * `seenView`): zoomed in no further than the editor's most, about its middle; out no further than
- * the whole, which it then is; and moved back inside the whole where it went past an edge.
- */
 export function keptView(view: ViewMm, whole: ViewMm, width: number): ViewMm {
   if (view.widthMm >= whole.widthMm) return whole;
   const least = Math.min(width / MAX_ZOOM_PX_PER_MM, whole.widthMm);
@@ -876,7 +691,6 @@ export function keptView(view: ViewMm, whole: ViewMm, width: number): ViewMm {
   };
 }
 
-/** How far a point is from a table's top, along the table's own sides; 0 on it. */
 export function distanceToTable(
   point: PointMm,
   table: PointMm & { rotation: number },
@@ -890,9 +704,6 @@ export function distanceToTable(
   return Math.hypot(Math.max(along, 0), Math.max(across, 0));
 }
 
-// ── Many tables at once ──────────────────────────────────────────────────────
-
-/** The box between two points, whichever corner it was drawn from. */
 export function boxBetween(a: PointMm, b: PointMm): Bounds {
   return {
     left: Math.min(a.xMm, b.xMm),
@@ -902,9 +713,6 @@ export function boxBetween(a: PointMm, b: PointMm): Bounds {
   };
 }
 
-/** The tables a box drawn on the floor selects: those wholly in it, every corner of the table as
- *  turned, its edge included. A table the box only partly covers is left, so a few tables are
- *  picked out of a dense block by the box drawn round them (the QC walk of 2026-11-16). */
 export function tablesInBox<T extends PointMm & { id: string; rotation: number }>(
   tables: readonly T[],
   box: Bounds,
@@ -923,7 +731,6 @@ export function tablesInBox<T extends PointMm & { id: string; rotation: number }
     .map((table) => table.id);
 }
 
-/** A move of one table, in millimetres. */
 export interface MoveMm {
   dxMm: number;
   dyMm: number;
@@ -931,12 +738,6 @@ export interface MoveMm {
 
 export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
-/**
- * The move that lines each box up with the others: every left edge to the leftmost, right to the
- * rightmost, top to the topmost, bottom to the lowest, or every centre to the middle of the box
- * that holds them all, across (`centre`) or down (`middle`). A turned table is read by the box it
- * stands in.
- */
 export function alignMoves(boxes: readonly Bounds[], how: Alignment): MoveMm[] {
   const all = unionOf(boxes);
   if (!all) return [];
@@ -958,11 +759,6 @@ export function alignMoves(boxes: readonly Bounds[], how: Alignment): MoveMm[] {
   });
 }
 
-/**
- * The move that spaces boxes evenly across or down the page: read in the order they stand, the
- * first and the last stay where they are and the others move so the gaps between neighbours are
- * equal. Fewer than three have nothing to space.
- */
 export function spreadMoves(boxes: readonly Bounds[], axis: 'across' | 'down'): MoveMm[] {
   const still = boxes.map(() => ({ dxMm: 0, dyMm: 0 }));
   if (boxes.length < 3) return still;
@@ -979,14 +775,10 @@ export function spreadMoves(boxes: readonly Bounds[], axis: 'across' | 'down'): 
     still[index] = axis === 'across' ? { dxMm: by, dyMm: 0 } : { dxMm: 0, dyMm: by };
     edge += far(box) - near(box) + gap;
   }
-  // The last is where it was but for a float's width: it stays exactly.
   still[order[order.length - 1].index] = { dxMm: 0, dyMm: 0 };
   return still;
 }
 
-/** Whether two convex shapes, each its corners in order, share any floor; shapes that only touch
- *  do not, nor do shapes that meet no deeper than `slackMm`. Turned tables are judged as they
- *  stand, not by the boxes round them. */
 export function shapesOverlap(
   a: readonly PointMm[],
   b: readonly PointMm[],
@@ -996,7 +788,6 @@ export function shapesOverlap(
     for (let i = 0; i < shape.length; i += 1) {
       const from = shape[i];
       const to = shape[(i + 1) % shape.length];
-      // The line across this edge: the shapes are apart when their shadows on it are.
       const axis = { x: to.yMm - from.yMm, y: from.xMm - to.xMm };
       const length = Math.hypot(axis.x, axis.y);
       if (length === 0) continue;
@@ -1006,14 +797,12 @@ export function shapesOverlap(
       };
       const [aNear, aFar] = shadow(a);
       const [bNear, bFar] = shadow(b);
-      // A thousandth of a millimetre of float error is touching, not sharing.
       if (aFar <= bNear + slackMm || bFar <= aNear + slackMm) return false;
     }
   }
   return true;
 }
 
-/** A box's four corners, clockwise from its top-left. */
 export function cornersOf(box: Bounds): PointMm[] {
   return [
     { xMm: box.left, yMm: box.top },
@@ -1023,18 +812,8 @@ export function cornersOf(box: Bounds): PointMm[] {
   ];
 }
 
-/** How far a duplicate stands clear of its original, beyond a table's depth or the selection. */
 export const DUPLICATE_GAP_MM = 300;
 
-/**
- * Where the duplicates of a selection go, as one move from their originals: one table depth and
- * 300 mm down the page; or, where that would put one over a table or a no-table zone (`taken`,
- * the originals among them) or carry a centre out of the hall, the next free place to the right,
- * a selection's width and 300 mm at a time, then to the left, then up the page. With no free place
- * anywhere they go the first of those ways that stays in the hall, over what stands there, for the
- * organizer to move. `shapes` are the selected tables' corners
- * as they stand turned, and a table's centre the middle of its corners.
- */
 export function duplicateOffset(
   shapes: readonly (readonly PointMm[])[],
   taken: readonly (readonly PointMm[])[],
@@ -1067,8 +846,6 @@ export function duplicateOffset(
     });
   if (free(down)) return down;
   const step = Math.max(...xs) - Math.min(...xs) + DUPLICATE_GAP_MM;
-  // To the right first, then, against the east wall, to the left and up the page. Without a hall
-  // to end a search, a hundred places is far enough.
   const ways: MoveMm[] = [
     { dxMm: step, dyMm: 0 },
     { dxMm: -step, dyMm: 0 },
@@ -1081,17 +858,9 @@ export function duplicateOffset(
       if (free(there)) return there;
     }
   }
-  // Nowhere is free: the first way that stays in the hall, over what stands there, for the
-  // organizer to move, and down only where none does.
   return [down, ...ways].find(inside) ?? down;
 }
 
-/**
- * Tables in reading order, as Renumber by position numbers a section: in rows from the top of the
- * page, each row from the left. A row is the tables whose centres stand within half a table's
- * depth of the row's first, the highest not yet in a row, so a ragged row is still one row; the
- * depth is its type's, however the table is turned. Two on one spot keep the order given.
- */
 export function readingOrder<T extends PointMm>(
   tables: readonly T[],
   depthOf: (table: T) => number,
@@ -1111,11 +880,6 @@ export function readingOrder<T extends PointMm>(
   return ordered;
 }
 
-/**
- * The tables with each one whose section is not among `sectionIds` put in no section, numberless:
- * a section removed on Section setup, or moved to another location, leaves its tables on the
- * layout. The same array when every table's section stands.
- */
 export function inNoSection<T extends Numbered>(
   tables: readonly T[],
   sectionIds: readonly string[],
@@ -1126,14 +890,6 @@ export function inNoSection<T extends Numbered>(
   return tables.map((table) => (lost(table) ? { ...table, sectionId: null, number: null } : table));
 }
 
-// ── By keyboard ──────────────────────────────────────────────────────────────
-
-/**
- * Where a table added by keyboard goes: `at` (the middle of the view) held inside the hall, or,
- * where a table or a no-table zone stands there (`taken`, as turned shapes), the nearest clear
- * place a duplicate would find (`duplicateOffset`), so one Enter after another lays tables beside
- * each other, never one on another.
- */
 export function clearPlace(
   at: PointMm,
   size: SizeMm,
@@ -1147,13 +903,6 @@ export function clearPlace(
   return { xMm: held.xMm + by.dxMm, yMm: held.yMm + by.dyMm };
 }
 
-/**
- * The camera moved the least that brings a box of the hall into a stage of `width` by `height`
- * pixels with `marginPx` clear round it, at the same zoom; the same camera when the box is in view
- * already. Of a box too long for the stage one way, with its margins, the top or the left end is
- * shown, with the margin, wherever the view stood, so the view holds still from one key to the
- * next.
- */
 export function cameraShowing(
   camera: Camera,
   width: number,
@@ -1174,7 +923,6 @@ export function cameraShowing(
   return xMm === camera.xMm && yMm === camera.yMm ? camera : { ...camera, xMm, yMm };
 }
 
-/** The table whose centre is nearest a point, the earlier in the list of two as near; null of none. */
 export function nearestTo<T extends PointMm>(point: PointMm, tables: readonly T[]): T | null {
   let best: T | null = null;
   let least = Infinity;
@@ -1188,31 +936,19 @@ export function nearestTo<T extends PointMm>(point: PointMm, tables: readonly T[
   return best;
 }
 
-// ── Along a drawn path ───────────────────────────────────────────────────────
-//
-// A row of tables follows a path drawn through clicked points. The path is flattened to runs, each
-// a polyline with no corner inside it, and everything after works on a run: a straight drag, a
-// curve, and the two walls of a corner are one code path.
-
-/** A polyline with no corner inside it: a stretch of a path between two of its corners. */
 export type Run = PointMm[];
 
-/** Where a row's tables stand: to the right or the left of the direction drawn, as seen on the
- *  screen, or with the path through their centres. */
 export type RowSide = 'right' | 'left' | 'centre';
 
-/** A run with the length along it up to each of its points. */
 export interface MeasuredRun {
   points: PointMm[];
   cumulative: number[];
   length: number;
 }
 
-/** Where a table of a row stands, and the stretch of its run its back edge spans. */
 export interface PathPose {
   xMm: number;
   yMm: number;
-  /** Degrees clockwise, in (-90, 90], so a number never reads upside down. */
   rotation: number;
   startS: number;
   endS: number;
@@ -1223,14 +959,9 @@ export interface RowOptions {
   depthMm: number;
   gapMm: number;
   side: RowSide;
-  /** What a table of the row never overlaps: each a convex shape by its corners, as the tables
-   *  that stand already and the no-table zones. */
   obstacles?: readonly (readonly PointMm[])[];
-  /** The floorplan: a table whose centre would stand outside it is left out. */
   extent?: SizeMm;
   maxCount?: number;
-  /** Tables in groups of `size` along each run, `gapMm` apart within a group and the group's
-   *  `spacerMm` between one group and the next (`layoutGroups.ts`); null or none for no groups. */
   group?: Grouping | null;
 }
 
@@ -1248,19 +979,15 @@ const mix = (a: Vec, b: Vec, t: number): Vec => [
   a[1] + (b[1] - a[1]) * t,
 ];
 
-/** How far a middle point may stand off the line through its neighbours and still be on it. */
 const STRAIGHT_WITHIN_MM = 0.5;
-/** Points nearer each other than this are one point. */
 const SAME_POINT_MM = 1;
 
 interface Circle {
   centre: Vec;
   radius: number;
-  /** +1 where the angle grows from a to c, clockwise on the screen. */
   way: number;
 }
 
-/** The circle through three points; null where they stand in a line. */
 function circleThrough(a: Vec, b: Vec, c: Vec): Circle | null {
   const chord = between(a, c);
   const sagitta = Math.abs(cross(minus(c, a), minus(b, a))) / (chord || 1);
@@ -1276,8 +1003,6 @@ function circleThrough(a: Vec, b: Vec, c: Vec): Circle | null {
   return { centre, radius: between(centre, a), way: Math.sign(cross(minus(b, a), minus(c, b))) };
 }
 
-/** The angle a circle's arc sweeps from p to q, the way the circle was drawn; 0 exclusive to a
- *  whole turn. */
 function sweepOn(circle: Circle, p: Vec, q: Vec): number {
   const from = Math.atan2(p[1] - circle.centre[1], p[0] - circle.centre[0]);
   const to = Math.atan2(q[1] - circle.centre[1], q[0] - circle.centre[0]);
@@ -1287,7 +1012,6 @@ function sweepOn(circle: Circle, p: Vec, q: Vec): number {
   return sweep;
 }
 
-/** The arc of a circle from p to q, as a place for each t from 0 to 1. */
 function arcOn(circle: Circle, p: Vec, q: Vec): (t: number) => Vec {
   const from = Math.atan2(p[1] - circle.centre[1], p[0] - circle.centre[0]);
   const sweep = sweepOn(circle, p, q);
@@ -1300,7 +1024,6 @@ function arcOn(circle: Circle, p: Vec, q: Vec): (t: number) => Vec {
   };
 }
 
-/** A curve from t 0 to 1 as a polyline no further than `toleranceMm` off it, by halving. */
 function flattened(curve: (t: number) => Vec, toleranceMm: number): Vec[] {
   const out: Vec[] = [curve(0)];
   const halve = (t0: number, p0: Vec, t1: number, p1: Vec, depth: number) => {
@@ -1320,23 +1043,6 @@ function flattened(curve: (t: number) => Vec, toleranceMm: number): Vec[] {
   return out;
 }
 
-/**
- * The smooth path through clicked points, as runs split at its corners. Each span between two
- * points blends the circle through the point before it with the circle through the point after
- * (a circle-blend spline), so points clicked along a circular wall give back the circle exactly,
- * however many or unevenly they are. A point is a corner where either span beside it would sweep
- * more than `cornerDeg` on the circle through it and its two neighbours, or where the path turns
- * straight back: an L-shaped wall is two straight runs, with no bulge. A point in a line with its
- * neighbours carries that line on, so a span from a straight wall into a curve leaves the wall
- * along it and bends toward the curve. Two points are one straight run, and fewer are no path. A
- * span with no curve in it is its two ends alone.
- *
- * `closed` joins the last point to the first, of three points or more: every point then has two
- * neighbours and is judged by the same corner rule, the first among them, so the path is as
- * smooth at its seam as anywhere. With no corner it is one run that ends on the point it began
- * on; with corners its runs go round from the corner before the first point, the run that point
- * is on first, each beginning where the last ended.
- */
 export function smoothRuns(
   points: readonly PointMm[],
   options: { toleranceMm?: number; cornerDeg?: number; closed?: boolean } = {},
@@ -1356,30 +1062,19 @@ export function smoothRuns(
   return runs.map((one) => one.map(pointOf));
 }
 
-/** What the corner rule reads at a point b between its neighbours a and c: the circle through
- *  the three, none where they stand in a line, and the greater of the two sweeps beside b on it,
- *  in radians: half a turn where the path turns straight back, and 0 in a line. */
 function turnThrough(a: Vec, b: Vec, c: Vec): { circle: Circle | null; sweep: number } {
   const circle = circleThrough(a, b, c);
   if (!circle) return { circle, sweep: dot(minus(b, a), minus(c, b)) < 0 ? Math.PI : 0 };
   return { circle, sweep: Math.max(sweepOn(circle, a, b), sweepOn(circle, b, c)) };
 }
 
-/** A path through points, span by span, for `smoothRuns` and the fit of a stroke. */
 interface PathThrough {
-  /** The points, less any within a millimetre of the one before. */
   at: Vec[];
-  /** The point the first span leaves from: the last corner before the first point of a closed
-   *  path, else the first point. */
   start: number;
-  /** Each stretch of the path between two points, in order from `start`: span k goes from point
-   *  `start + k` to the next, round a closed path. */
   spans: Vec[][];
-  /** Whether each point is a corner. */
   corner: boolean[];
 }
 
-/** The path `smoothRuns` describes, as its spans; null where the points make none. */
 function pathThrough(
   points: readonly PointMm[],
   options: { toleranceMm?: number; cornerDeg?: number; closed?: boolean },
@@ -1391,7 +1086,6 @@ function pathThrough(
     const next = vec(point);
     if (!at.length || between(at[at.length - 1], next) >= SAME_POINT_MM) at.push(next);
   }
-  // A last point on the first is the closing itself.
   if (options.closed && at.length > 1 && between(at[0], at[at.length - 1]) < SAME_POINT_MM) {
     at.pop();
   }
@@ -1400,8 +1094,6 @@ function pathThrough(
   const closed = options.closed === true && count >= 3;
   const pointAt = (i: number) => at[((i % count) + count) % count];
 
-  /** The circle at point i; 'corner' where the path turns too sharply there; 'straight' where its
-   *  neighbours stand in a line with it; null at an end, which has one neighbour. */
   const turnAt = (i: number): Circle | 'corner' | 'straight' | null => {
     if (!closed && (i <= 0 || i >= count - 1)) return null;
     const { circle, sweep } = turnThrough(pointAt(i - 1), pointAt(i), pointAt(i + 1));
@@ -1410,8 +1102,6 @@ function pathThrough(
   };
   const turns = at.map((_, i) => turnAt(i));
 
-  // A closed path's runs begin at the last corner before its first point, so the run that point
-  // is on comes first; with no corner, at the first point itself.
   let start = 0;
   if (closed && turns[0] !== 'corner') start = Math.max(0, turns.lastIndexOf('corner'));
   const spans: Vec[][] = [];
@@ -1421,8 +1111,6 @@ function pathThrough(
     const before = turns[i];
     const after = turns[(i + 1) % count];
     const line = (t: number) => mix(p, q, t);
-    /** How the path leaves or reaches a point: on its circle, along its line, or (null) however
-     *  the span's other end has it. */
     const way = (turn: Circle | 'corner' | 'straight' | null) =>
       turn === 'straight' ? line : turn && turn !== 'corner' ? arcOn(turn, p, q) : null;
     const first = way(before);
@@ -1433,7 +1121,6 @@ function pathThrough(
       : first && second
         ? flattened((t) => mix(first(t), second(t), t), tolerance)
         : flattened((first ?? second)!, tolerance);
-    // The clicked points themselves, not where a cosine put them.
     span[0] = p;
     span[span.length - 1] = q;
     spans.push(span);
@@ -1441,7 +1128,6 @@ function pathThrough(
   return { at, start, spans, corner: turns.map((turn) => turn === 'corner') };
 }
 
-/** A run with the length along it up to each point. */
 export function measureRun(run: Run): MeasuredRun {
   const cumulative = [0];
   for (let i = 1; i < run.length; i += 1) {
@@ -1450,7 +1136,6 @@ export function measureRun(run: Run): MeasuredRun {
   return { points: run, cumulative, length: cumulative[cumulative.length - 1] ?? 0 };
 }
 
-/** The segment of a run that holds the length `s` along it, by its first point's index. */
 function segmentAt(run: MeasuredRun, s: number): number {
   let low = 0;
   let high = run.cumulative.length - 1;
@@ -1471,23 +1156,16 @@ function vecAtLength(run: MeasuredRun, s: number): Vec {
   return mix(vec(points[i]), vec(points[i + 1]), (s - cumulative[i]) / span);
 }
 
-/** The point of a run at a length along it, held to the run's ends. */
 export function pointAtLength(run: MeasuredRun, s: number): PointMm {
   return pointOf(vecAtLength(run, s));
 }
 
-/**
- * How far along a run the first point after `fromS` stands that is `chordMm` from the point at
- * `fromS` in a straight line: where the far end of a table's back edge meets the path. Null where
- * the run ends first.
- */
 export function chordEnd(run: MeasuredRun, fromS: number, chordMm: number): number | null {
   const a = vecAtLength(run, fromS);
   for (let i = segmentAt(run, fromS); i < run.points.length - 1; i += 1) {
     const p = vec(run.points[i]);
     const q = vec(run.points[i + 1]);
     if (between(q, a) < chordMm) continue;
-    // Where on p to q the distance from a is the chord: the further of the two answers.
     const along = minus(q, p);
     const from = minus(p, a);
     const A = dot(along, along);
@@ -1550,11 +1228,6 @@ function separationOf(a: readonly Vec[], b: readonly Vec[]): number {
   return least;
 }
 
-/**
- * How far apart two convex shapes stand, each its corners in order: the distance between them
- * where they are apart, 0 where they touch, and less than nothing, by how deep one is in the
- * other, where they overlap.
- */
 export function separation(a: readonly PointMm[], b: readonly PointMm[]): number {
   return separationOf(a.map(vec), b.map(vec));
 }
@@ -1581,7 +1254,6 @@ function poseAt(
   const along: Vec = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
   const right: Vec = [-along[1], along[0]];
   const middle = mix(a, b, 0.5);
-  // How far the path bows off the chord between the table's ends, to its right and to its left.
   let most = 0;
   let least = 0;
   for (
@@ -1613,13 +1285,6 @@ const shown = (pose: Pose): PathPose => ({
   endS: pose.endS,
 });
 
-/**
- * Where one table of a row stands, its back edge beginning `startS` along the run: the edge is a
- * chord of the path, as long as the table is wide, and the table stands off it to the side asked,
- * never across the path. Inside a bend its two back corners touch the path; outside one, the
- * middle of its back edge does. `centre` puts the path through the table's middle instead. Null
- * where the table does not fit before the run ends.
- */
 export function poseOnPath(
   run: MeasuredRun,
   startS: number,
@@ -1643,26 +1308,17 @@ function cornersAt(centre: Vec, rotation: number, widthMm: number, depthMm: numb
   ];
 }
 
-/** How near a place found by halving is to the first clear one, along the run. */
 const MARCH_WITHIN_MM = 0.05;
-/** How far off the gap asked a table's first try may stand and be taken as it is. */
 const MARCH_EXACT_MM = 0.01;
 
 interface Standing {
   centre: Vec;
-  /** As far as any of its corners stands from its centre. */
   reach: number;
   corners: Vec[];
 }
 
-/** The most a loop turns where it ends on its beginning: more is a corner there, and no loop. */
 const LOOP_SEAM_RAD = Math.PI / 6;
 
-/**
- * Whether a run is a loop: it ends on the point it began on, and turns there no more than a curve
- * does between two of its points, as a closed path with no corner does. A table may then stand
- * across its seam. A run that comes back to its start at a corner is not one.
- */
 function loops(points: readonly Vec[]): boolean {
   const count = points.length;
   if (count < 4 || between(points[0], points[count - 1]) > 1e-6) return false;
@@ -1671,16 +1327,9 @@ function loops(points: readonly Vec[]): boolean {
   return Math.abs(Math.atan2(cross(into, out), dot(into, out))) <= LOOP_SEAM_RAD;
 }
 
-/** How near its end a row spread evenly comes, along an open run or in the gap at a loop's seam. */
 const SPREAD_WITHIN_MM = 0.02;
-/** The most tries a run's spread takes: a few where the row is clear, more where what stands in
- *  its way makes the room left jump. */
 const SPREAD_TRIES = 12;
 
-/**
- * The march behind `placeAlongRuns` and `spreadEvenly`: each run in order, against every table
- * placed so far; with `spread`, each run's gap grown until its tables reach the run's end.
- */
 function rowAlong(
   runs: readonly Run[],
   options: RowOptions,
@@ -1695,12 +1344,9 @@ function rowAlong(
     reach: half,
     corners: cornersAt(centre, rotation, widthMm, depthMm),
   });
-  /** The tables of the row so far, with those before it. */
   const placed: Standing[] = placedBefore.map((pose) =>
     standing([pose.xMm, pose.yMm], pose.rotation),
   );
-  // Only what stands near the path can be in a table's way: the rest is left out once, here,
-  // rather than asked about at every place tried.
   const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (const run of runs) {
     for (const point of run) {
@@ -1731,8 +1377,6 @@ function rowAlong(
   }
   const out: PathPose[] = [];
 
-  // The places tried for one table stand within a table or two of each other: what stands round
-  // the first of them is found once, and asked again only when a try has gone far from it.
   const roundMm = widthMm * 2;
   let roundCentre: Vec | null = null;
   let round: Standing[] = [];
@@ -1746,7 +1390,6 @@ function rowAlong(
     return round;
   };
 
-  /** How clear a pose stands of everything, less the gap from the row's own: 0 or more is clear. */
   const slack = (pose: Pose, gap: number): number => {
     const corners = cornersAt(pose.centre, pose.rotation, widthMm, depthMm);
     let best = Infinity;
@@ -1754,7 +1397,6 @@ function rowAlong(
       const other = placed[i];
       if (between(pose.centre, other.centre) > half + other.reach + gap + 1) continue;
       best = Math.min(best, separationOf(corners, other.corners) - gap);
-      // Too near one is too near: how much nearer another stands changes nothing.
       if (best < -MARCH_EXACT_MM) return best;
     }
     for (const other of obstaclesNear(pose.centre)) {
@@ -1769,37 +1411,22 @@ function rowAlong(
     if (points.length < 2) continue;
     const whole = measureRun(points);
     const loop = loops(points.map(vec));
-    // Round a loop a table may stand across the seam: the run goes on into its own beginning,
-    // far enough for a table's back edge, and a table begins before the seam or not at all.
     const run = loop ? measureRun(lapped(points, widthMm * 2)) : whole;
     const at = (s: number) =>
       loop && s >= whole.length ? null : poseAt(run, s, widthMm, depthMm, side);
 
     const step = widthMm / 16;
-    /** Place the run's tables `rowGap` apart, in groups where asked: how many, the room left past
-     *  the last, and whether the row was cut short by the most it may place. */
     const march = (rowGap: number): { count: number; left: number; capped: boolean } => {
       const from = placed.length;
       const group = options.group;
-      /** The gap before the run's `k`th table, from 0: the group's spacer before the first of each
-       *  group but the run's first, widened by as much as a spread row widens its gap; else the
-       *  row's (D10). */
       const gapBefore = (k: number) =>
         group && k > 0 && k % group.size === 0 ? group.spacerMm + (rowGap - gapMm) : rowGap;
-      /** The gap the table being placed keeps from every table before it. */
       let gap = rowGap;
-      /**
-       * The first clear place between one that is not and one that is, each with how clear it
-       * stands where that is known: by where a straight line between the two would cross from
-       * too near to clear, which a few tries settle where halving takes a dozen, and by halving
-       * wherever that line is no guide.
-       */
       const firstClear = (blocked: number, blockedBy: number, clear: number, clearBy: number) => {
         let low = blocked;
         let high = clear;
         let lowBy = blockedBy;
         let highBy = clearBy;
-        /** How clear the place at `high` truly stands; `highBy` may be halved to steer. */
         let stands = clearBy;
         let pose: Pose | null = null;
         let kept = 0;
@@ -1819,7 +1446,6 @@ function rowAlong(
             highBy = by;
             stands = by;
             pose = there;
-            // The same end moved twice running: the other counts for half, or it never moves.
             if (kept === 1) lowBy /= 2;
             kept = 1;
           } else {
@@ -1831,8 +1457,6 @@ function rowAlong(
         }
         return pose ?? at(high)!;
       };
-      /** From a clear place, back to the first clear one after the last table: outside a bend
-       *  a table stands nearer the one before it than where that one's edge ended. */
       const backFrom = (clearAt: number, clearBy: number, lastS: number): Pose => {
         let found = clearAt;
         let foundBy = clearBy;
@@ -1851,12 +1475,6 @@ function rowAlong(
         }
         return blocked !== null ? firstClear(blocked, blockedBy, found, foundBy) : at(found)!;
       };
-      /**
-       * Where a table stands the gap from the last one alone, sought from `near` either way: the
-       * place to try where the search by steps found none, since the room left is narrower than
-       * a step, between the last table and the run's end or what stands ahead (a loop's first
-       * table, at its seam). Null where no table fits there, or it is not clear of the rest.
-       */
       const besideLast = (near: number, lastS: number): Pose | null => {
         if (!Number.isFinite(lastS)) return null;
         const last = placed[placed.length - 1];
@@ -1864,7 +1482,6 @@ function rowAlong(
           separationOf(cornersAt(pose.centre, pose.rotation, widthMm, depthMm), last.corners) -
             gap >=
           0;
-        /** The furthest place a table fits, between one where it does and one where none does. */
         const lastFit = (fits: number, past: number): number => {
           while (past - fits > MARCH_EXACT_MM) {
             const middle = (fits + past) / 2;
@@ -1873,7 +1490,6 @@ function rowAlong(
           }
           return fits;
         };
-        // No further than the run goes, however far on the try was.
         let from = Math.min(near, run.length);
         if (!at(from)) {
           let fits = from - step;
@@ -1887,7 +1503,6 @@ function rowAlong(
           low = lastS;
           high = from;
         } else {
-          // On to the first place clear of the last table, no further than a table fits.
           low = from;
           high = from;
           for (;;) {
@@ -1920,20 +1535,16 @@ function rowAlong(
       for (;;) {
         gap = gapBefore(placed.length - from);
         if (out.length >= maxCount) {
-          // Cut short only where another table would have fitted.
           capped = at(s) !== null;
           break;
         }
         let pose = at(s);
         if (!pose) {
-          // The try is past where a table fits before the run's end: outside a bend one may
-          // still fit nearer the last table.
           pose = besideLast(s, lastS);
           if (!pose) break;
         } else {
           const clear = slack(pose, gap);
           if (clear < -MARCH_EXACT_MM) {
-            // Too near: on to the first clear place.
             let blocked = s;
             let blockedBy = clear;
             let found: number | null = null;
@@ -1953,13 +1564,10 @@ function rowAlong(
             if (found !== null) {
               pose = firstClear(blocked, blockedBy, found, foundBy);
             } else {
-              // Nothing clear further on: what is too near may stand ahead, as a loop's first
-              // table does at the seam, with room still nearer the last table.
               pose = besideLast(s, lastS);
               if (!pose) break;
             }
           } else if (clear > MARCH_EXACT_MM) {
-            // Looser than asked, as outside a bend: back to the first clear place.
             pose = backFrom(s, clear, lastS);
           }
         }
@@ -1979,12 +1587,6 @@ function rowAlong(
       gap = rowGap;
       const count = placed.length - from;
       if (!count) return { count, left: 0, capped };
-      // Past the last table: the run's length left over, or round a loop the gap to the first
-      // table over the gap it should keep: the row's, or in groups the spacer, since the first
-      // table starts a group.
-      // Two tables round a loop are one pair both ways, nearest on the side they were marched:
-      // their room is the path left between the second and the first, over the path between
-      // the first and the second.
       const seam = group ? group.spacerMm + (rowGap - gapMm) : rowGap;
       const left = !loop
         ? whole.length - lastEnd
@@ -2001,19 +1603,12 @@ function rowAlong(
     const first = march(gapMm);
     if (!spread || first.capped || first.count < 2 || first.left <= SPREAD_WITHIN_MM) continue;
 
-    // Spread: the widest gap that still holds as many tables, so the last one ends at the run's
-    // end, or round a loop is as far from the first as from the one before it. The room left
-    // shrinks as the gap grows, by about one gap's worth for each gap in the row: each try aims
-    // at no room left by the rate the tries so far have shown, and a try that loses a table
-    // went too far.
     const keep = () => ({ placed: placed.slice(placedFrom), out: out.slice(outFrom) });
     let best = keep();
     let low = gapMm;
     let high = Infinity;
     let left = first.left;
     if (loop && first.count === 2) {
-      // Two tables round a loop: the widest gap at which the second still stands no further
-      // round than opposite the first, by halving. Past it there is no place for it at all.
       let high = gapMm + whole.length;
       while (high - low > MARCH_EXACT_MM) {
         const gap = (low + high) / 2;
@@ -2033,11 +1628,9 @@ function rowAlong(
       out.push(...best.out);
       continue;
     }
-    // Twice as fast as a straight row to begin with, so the first try falls short of the end.
     const gaps = loop ? first.count : first.count - 1;
     let rate = 2 * gaps;
     for (let tries = 0; tries < SPREAD_TRIES && left > SPREAD_WITHIN_MM; tries += 1) {
-      // A little short of all the room left, so a rate a little off does not lose a table.
       let gap = low + Math.min(left * 0.98, left - SPREAD_WITHIN_MM / 2) / rate;
       if (gap >= high) gap = (low + high) / 2;
       if (gap <= low || high - low < 0.001) break;
@@ -2049,10 +1642,7 @@ function rowAlong(
         low = gap;
         left = tried.left;
         best = keep();
-        // The room left that a wider gap did not take up is held by something that stands in
-        // the row's way, not by the gap: no gap closes it, and the row stays as it is.
         if (shown < gaps / 4) break;
-        // On a bend the room shrinks faster or slower than on a line, never by less than half.
         rate = Math.max(shown, gaps / 2);
       } else {
         high = gap;
@@ -2066,7 +1656,6 @@ function rowAlong(
   return out;
 }
 
-/** A loop's points with its beginning again after its end, for `furtherMm` or once round. */
 function lapped(points: readonly PointMm[], furtherMm: number): PointMm[] {
   const out = points.slice();
   let further = 0;
@@ -2077,22 +1666,6 @@ function lapped(points: readonly PointMm[], furtherMm: number): PointMm[] {
   return out;
 }
 
-/**
- * A row of tables along runs, in the order drawn: each table goes at the first place along its run
- * where it stands exactly `gapMm` clear of every table before it (further on inside a bend than
- * where the last one's edge ended, nearer outside one), so no two overlap at any radius and the
- * gap asked holds where they are nearest. On a straight run that is `floor((length + gap) /
- * (width + gap))` tables, a table's width and the gap apart. A table is placed only while its
- * whole back edge fits before its run ends. A place that would overlap one of `obstacles` is
- * passed over for the next clear one; a table whose centre would stand outside `extent` is left
- * out, the row going on as if it stood there; and no more than `maxCount` are placed.
- * `placedBefore` are tables of the same size the row keeps its gap from, as an earlier row of the
- * same gesture.
- *
- * A run that is a loop (a closed path with no corner) has no end to fit before: its tables go on
- * across the seam, the last begun before it, until the next would be nearer the first than the
- * gap. The room left there is whatever the loop's length leaves; `spreadEvenly` shares it out.
- */
 export function placeAlongRuns(
   runs: readonly Run[],
   options: RowOptions,
@@ -2101,16 +1674,6 @@ export function placeAlongRuns(
   return rowAlong(runs, options, placedBefore, false);
 }
 
-/**
- * The row of `placeAlongRuns` with each run's tables spread evenly along it: the gap between
- * them grown, never under the gap asked, until the last table's edge ends at its run's end, or
- * round a loop until the gap between the last table and the first is the gap between every other
- * two, so a ring closes with no ragged hole at its seam. Each run keeps the tables the march
- * gives it where it stands; a run spread to the corner it ends at can stand in the way of the
- * next run's first table, so a path with corners may hold one fewer spread than not. A run of
- * one table, one that fills its length already, one whose last table is held where it is by
- * something that stands in the way, and a row cut short by `maxCount` stay as they are.
- */
 export function spreadEvenly(
   runs: readonly Run[],
   options: RowOptions,
@@ -2119,33 +1682,17 @@ export function spreadEvenly(
   return rowAlong(runs, options, placedBefore, true);
 }
 
-/** Offset points are tried this far apart along a stretch, to find where it is swallowed. */
 const OFFSET_STEP_MM = 250;
-/** How much nearer the path than the distance asked an offset point may stand, for rounding. */
 const OFFSET_WITHIN_MM = 0.01;
-/** The most a point is carried out at a bend, in distances: past it the bend is too sharp. */
 const MITER_MOST = 4;
 
-/**
- * The runs of a path moved sideways by a distance, toward the right of the direction drawn where
- * it is positive: the line a parallel row stands on. Each run is offset on its own, a loop to a
- * loop; then whatever of it would stand nearer any run of the path than the distance is dropped,
- * cut where it comes that near. So inside a bend tighter than the distance nothing is left of the
- * bend, inside a corner each wall's offset stops short of the other wall, and a stretch swallowed
- * out of the middle of a run leaves two runs. A run left with no length is left out.
- */
 export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
   const paths = runs.map((run) => run.map(vec)).filter((run) => run.length > 1);
   if (distanceMm === 0) return paths.map((run) => run.map(pointOf));
   const away = Math.abs(distanceMm);
 
-  // The path's segments by the squares of a grid they pass through, so a point asks only the
-  // segments near it however long the path. A square is twice the distance across and a segment
-  // is entered every `away` along it, so every segment within the distance of a point is in the
-  // nine squares round the point's own.
   const cell = away * 2;
   const grid = new Map<number, [Vec, Vec][]>();
-  /** A square's key from its column and row: unlike for any two squares a floorplan holds. */
   const keyOf = (column: number, line: number) => column * 0x100000 + line;
   for (const path of paths) {
     for (let i = 0; i + 1 < path.length; i += 1) {
@@ -2163,7 +1710,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
       }
     }
   }
-  /** Whether a point stands as far from the whole path as the distance asked. */
   const clear = (v: Vec): boolean => {
     const column = Math.floor(v[0] / cell);
     const line = Math.floor(v[1] / cell);
@@ -2185,7 +1731,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
     const count = path.length;
     const moved: Vec[] = [];
     for (let i = 0; i < count; i += 1) {
-      // The direction into and out of the point; a loop's seam has both, an end has one.
       const before = i > 0 ? path[i - 1] : loop ? path[count - 2] : null;
       const after = i < count - 1 ? path[i + 1] : loop ? path[1] : null;
       const rightOf = (from: Vec, to: Vec): Vec | null => {
@@ -2198,8 +1743,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
       const length = sum ? Math.hypot(sum[0], sum[1]) : 0;
       if (!sum || length < 1e-9) continue;
       const normal = times(sum, 1 / length);
-      // At a bend the point is carried out along the bisector, so both stretches beside it
-      // stand the distance off.
       const miter = first && second ? 1 / Math.max(1 / MITER_MOST, dot(normal, first)) : 1;
       const at = plus(path[i], times(normal, distanceMm * miter));
       moved.push([at[0] + 0, at[1] + 0]);
@@ -2207,7 +1750,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
     if (moved.length < 2) continue;
     if (loop) moved[moved.length - 1] = moved[0];
 
-    // Along the offset, what is clear of the path is kept, cut where it stops being.
     const pieces: Vec[][] = [];
     let piece: Vec[] = [];
     let from = moved[0];
@@ -2222,7 +1764,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
         const here = j === steps ? to : mix(from, to, t);
         const hereClear = clear(here);
         if (hereClear !== fromClear) {
-          // Where it changes, by halving: the place on the clear side.
           let inT = fromClear ? lastT : t;
           let outT = fromClear ? t : lastT;
           for (let k = 0; k < 24; k += 1) {
@@ -2246,7 +1787,6 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
       from = to;
     }
     if (piece.length) pieces.push(piece);
-    // Round a loop, what is kept at its end goes on into what is kept at its beginning.
     if (loop && pieces.length > 1 && pieces[0][0] === moved[0] && fromClear) {
       const last = pieces.pop()!;
       pieces[0] = last.concat(pieces[0].slice(1));
@@ -2260,14 +1800,10 @@ export function offsetRuns(runs: readonly Run[], distanceMm: number): Run[] {
   return out.map((run) => run.map(pointOf));
 }
 
-/** How near the aisle asked two rows must stand, table to table, to be an aisle apart. */
 const AISLE_WITHIN_MM = 0.5;
-/** By how much a row's offset is widened over what its aisle is short of. */
 const AISLE_OVER = 1.05;
-/** How many times a row's offset is widened for the aisle its tables turned out short of. */
 const AISLE_TRIES = 6;
 
-/** The least distance between any table of one row and any of another; infinite of an empty row. */
 function leastBetween(a: readonly Standing[], b: readonly Standing[]): number {
   let least = Infinity;
   for (const one of a) {
@@ -2280,23 +1816,11 @@ function leastBetween(a: readonly Standing[], b: readonly Standing[]): number {
 }
 
 export interface RowsOptions extends RowOptions {
-  /** How many rows, the first on the path. */
   rows: number;
-  /** The clear floor between one row's tables and the next's. */
   aisleMm: number;
-  /** Each row spread evenly along its runs (`spreadEvenly`). */
   spread?: boolean;
 }
 
-/**
- * Rows of tables beside a path, the first along the path itself and each next one along the path
- * offset further toward the tables' side (the right, for rows centred on the line), so on a curve
- * they are concentric and each holds what its own length fits. The aisle is measured table to
- * table, where the two rows stand nearest: a row's offset starts a table's depth and the aisle
- * past the last and is widened, a few times, by what its tables turn out short of, since on a
- * bend a table's back stands off its line. A row with no room, inside a curve tighter than its
- * offset, is empty. `maxCount` holds across the rows, the first row whole first.
- */
 export function placeRows(runs: readonly Run[], options: RowsOptions): PathPose[][] {
   const { widthMm, depthMm, aisleMm, side } = options;
   const most = options.maxCount ?? Infinity;
@@ -2326,12 +1850,8 @@ export function placeRows(runs: readonly Run[], options: RowsOptions): PathPose[
       standing = standingOf(row);
       apart = leastBetween(stood[k - 1], standing);
       if (apart >= aisleMm - AISLE_WITHIN_MM || tries === AISLE_TRIES) break;
-      // A little over what it is short of: on a bend the tables come apart by less than their
-      // line is moved, and the next try should be the last.
       offset += (aisleMm - apart) * AISLE_OVER + AISLE_WITHIN_MM / 2;
     }
-    // Where no widening gives the aisle, as round a sharp corner whose two walls' rows close on
-    // each other, the tables that stand in it are left out: an aisle is never narrower than asked.
     if (apart < aisleMm - AISLE_WITHIN_MM) {
       const clear = standing.map(
         (table) => leastBetween(stood[k - 1], [table]) >= aisleMm - AISLE_WITHIN_MM,
@@ -2339,8 +1859,6 @@ export function placeRows(runs: readonly Run[], options: RowsOptions): PathPose[
       row = row.filter((_, i) => clear[i]);
       standing = standing.filter((_, i) => clear[i]);
     }
-    // Where a path comes back near itself a row can still meet an earlier one: it then goes
-    // round those tables as round anything else that stands.
     const earlier = stood.flat();
     if (row.length && leastBetween(earlier, standing) < -MARCH_EXACT_MM) {
       const path = offsetRuns(runs, way * offset);
@@ -2357,13 +1875,6 @@ export function placeRows(runs: readonly Run[], options: RowsOptions): PathPose[
   return rows;
 }
 
-/**
- * Where a point of a path being drawn snaps: to the nearest corner of a table within `withinMm`,
- * else to the nearest of the lines the tables' edges lie on within it, on the edge or up to
- * `reachMm` past its end, else nowhere. So a row begun on the end corner of another goes on from
- * it, touching, and one begun further along lines up with it. `shapes` are the tables as they
- * stand turned.
- */
 export function snapPoint(
   point: PointMm,
   shapes: readonly (readonly PointMm[])[],
@@ -2402,66 +1913,33 @@ export function snapPoint(
   return to ? pointOf(to) : point;
 }
 
-// ── A line drawn by hand ─────────────────────────────────────────────────────
-//
-// With Row of tables on, a press and a drag draw the row's line. The stroke is read on every move
-// (`readStroke`): a nearly straight one is the line between its ends, any other is resampled
-// evenly and smoothed, and the row is shown along that. On release the points are chosen
-// (`fitStroke`): a few places on the smoothed line whose path, by `smoothRuns`' own rules, has no
-// corner and stands within a tolerance of the line. The answer is points for `smoothRuns` and
-// nothing else, so a drawn path is a clicked path whose points the editor chose.
-
-/** How a stroke is read and fitted, in millimetres: the editor turns its screen pixels into them
- *  by the view (`strokeOptions` in `layoutRow.ts`). */
 export interface StrokeOptions {
-  /** The spacing the stroke is resampled to. */
   stepMm: number;
-  /** The deviation of the Gaussian that smooths it. */
   smoothMm: number;
-  /** How far the fitted path may stand off the smoothed stroke. */
   toleranceMm: number;
-  /** The least room between two points of the answer. */
   gapMm: number;
-  /** Let go this near its start, having been twice as far from it, a stroke closes. */
   closeWithinMm: number;
-  /** How far a straight stroke's samples may stand off its line: the least. */
   straightWithinMm: number;
-  /** And the most: between the two, 4% of the line's length. */
   straightMostMm: number;
-  /** A straight line whatever was drawn. */
   straight?: boolean;
 }
 
-/** What a stroke is before any point is chosen: nothing, the straight line between its ends, or
- *  its line resampled and smoothed, open or closed (a closed line does not repeat its first
- *  point), with the spacing of its points. */
 export type StrokeRead =
   | { kind: 'none' }
   | { kind: 'straight'; ends: [PointMm, PointMm] }
   | { kind: 'open' | 'closed'; line: PointMm[]; stepMm: number };
 
-/** A sample this near the one kept before it is dropped. */
 const STROKE_SAMPLE_MM = 1;
-/** The share of its line's length a straight stroke's samples may stand off it. */
 const STRAIGHT_SHARE = 0.04;
-/** The most points a stroke is resampled to: past them the step grows. */
 const MOST_RESAMPLED = 1000;
-/** The fewest spans a closed stroke is resampled to. */
 const LEAST_CLOSED_SPANS = 6;
-/** A chosen point's sweep over this, in degrees, is mended: 10° inside the corner rule's 70°, so
- *  the path handed over does not turn into a corner at the first nudge of a point. */
 const SHARP_DEG = 60;
-/** Where a sharp point is mended: the line's direction has turned this far from it, in degrees. */
 const MEND_TURN_DEG = 30;
-/** The points a closed line begins on: at 45° each they stay smooth, where six stand on the
- *  limit. */
 const CLOSED_START = 8;
-/** The most points a fit answers. */
 const MOST_POINTS = 48;
 
 const wrapped = (i: number, n: number) => ((i % n) + n) % n;
 
-/** How far a point is from the stretch of a polyline between two of its points. */
 function toPolyline(point: Vec, line: readonly Vec[]): number {
   let least = Infinity;
   for (let i = 0; i + 1 < line.length; i += 1) {
@@ -2471,9 +1949,6 @@ function toPolyline(point: Vec, line: readonly Vec[]): number {
   return least;
 }
 
-/** Points one spacing apart along a stroke, the step stretched so they divide its length evenly.
- *  An open stroke keeps both its ends; a closed one goes round from its first sample, through
- *  the bridge from its last back to it. */
 function resampled(samples: readonly Vec[], stepMm: number, closed: boolean) {
   const source = closed ? [...samples, samples[0]] : samples;
   const along = [0];
@@ -2500,9 +1975,6 @@ function resampled(samples: readonly Vec[], stepMm: number, closed: boolean) {
   return { points, stepMm: step };
 }
 
-/** Each point as the Gaussian-weighted mean of its neighbours along the line, the deviation in
- *  points, the kernel cut at three deviations. An open line is mirrored through each end, which
- *  leaves its ends where they are and its direction there unbent; a closed one wraps round. */
 function gaussed(points: readonly Vec[], deviation: number, closed: boolean): Vec[] {
   if (!(deviation > 0)) return [...points];
   const n = points.length;
@@ -2555,8 +2027,6 @@ function strokeRead(samples: readonly PointMm[], options: StrokeOptions): VecRea
   if (!closed) {
     let off = 0;
     for (const sample of kept) off = Math.max(off, toSegment(sample, first, last));
-    // A drag that doubles back along its own line is no straight row: its far point passes its
-    // end.
     const along = far <= chord + options.straightWithinMm;
     const within = Math.max(
       options.straightWithinMm,
@@ -2568,24 +2038,12 @@ function strokeRead(samples: readonly PointMm[], options: StrokeOptions): VecRea
   const even = resampled(kept, options.stepMm, closed);
   const line = gaussed(even.points, options.smoothMm / even.stepMm, closed);
   if (!closed) {
-    // The press and the release themselves, not where a sum of weights left them.
     line[0] = first;
     line[line.length - 1] = last;
   }
   return { kind: closed ? 'closed' : 'open', line, stepMm: even.stepMm };
 }
 
-/**
- * What a stroke is, read on every move of a drag and again by the fit. Samples within a
- * millimetre of the one kept before are dropped, and fewer than two kept are nothing. It is
- * closed when its last sample is within `closeWithinMm` of its first and some sample stood twice
- * that from the first. Else it is straight when no sample is further from the first than the last
- * is, by more than `straightWithinMm` (it does not double back along its own line), and every
- * sample is within 4% of the chord of the line between its ends, never less than
- * `straightWithinMm` nor more than `straightMostMm`. `straight` makes any stroke that line. Any
- * other is resampled to `stepMm` (1,000 points at most) and smoothed by a Gaussian of
- * `smoothMm`: an open line's first and last points are its first and last samples exactly.
- */
 export function readStroke(samples: readonly PointMm[], options: StrokeOptions): StrokeRead {
   const read = strokeRead(samples, options);
   if (read.kind === 'none') return read;
@@ -2595,8 +2053,6 @@ export function readStroke(samples: readonly PointMm[], options: StrokeOptions):
   return { kind: read.kind, line: read.line.map(pointOf), stepMm: read.stepMm };
 }
 
-/** What a drag shows its row along: no run, the line between a straight stroke's ends, the
- *  smoothed line as one run, or a closed one ending on its first point. */
 export function strokeRuns(read: StrokeRead): Run[] {
   if (read.kind === 'none') return [];
   if (read.kind === 'straight') return smoothRuns(read.ends);
@@ -2604,20 +2060,6 @@ export function strokeRuns(read: StrokeRead): Run[] {
   return [read.kind === 'closed' ? [...read.line, read.line[0]] : read.line];
 }
 
-/**
- * The points of a stroke's path, to hand to `smoothRuns`: none of no stroke, the two ends of a
- * straight one, else places chosen on the smoothed line. They begin as the two ends of an open
- * line, or eight evenly round a closed one. A chosen point the path would turn over 60° at, by
- * the corner rule's own measure, is mended by a point each side of it where the line's direction
- * has turned 30° from its direction there; with none sharp, the span whose smoothed points stand
- * furthest off the path between its two chosen points, past the tolerance, takes a point at its
- * furthest place. No two points are nearer than `gapMm` along the line, and there are 48 at
- * most. Then each point the path holds without is taken back, an open line's ends apart.
- *
- * So the path has no corner and stands within the tolerance of the smoothed stroke, except
- * where the hand turned tighter than the points can stand apart, or drew more than 48 points'
- * worth. An open stroke's first and last points are its press and release exactly.
- */
 export function fitStroke(
   samples: readonly PointMm[],
   options: StrokeOptions,
@@ -2633,8 +2075,6 @@ export function fitStroke(
   return { points: chosen.map((i) => pointOf(read.line[i])), closed };
 }
 
-/** The places on a smoothed line the fit keeps, by their indices; `gap` is the least count of
- *  the line's points between two of them. */
 function chosenPoints(
   line: readonly Vec[],
   closed: boolean,
@@ -2643,9 +2083,7 @@ function chosenPoints(
   const n = line.length;
   const { toleranceMm, gap } = options;
   const turn = (MEND_TURN_DEG * Math.PI) / 180;
-  /** The count of the line's points from one chosen point to the next. */
   const spanOf = (a: number, b: number) => (closed ? wrapped(b - a, n) || n : b - a);
-  /** The line's direction at a point: from the point before it to the point after. */
   const directionAt = (i: number): Vec => {
     const a = closed ? line[wrapped(i - 1, n)] : line[Math.max(0, i - 1)];
     const b = closed ? line[wrapped(i + 1, n)] : line[Math.min(n - 1, i + 1)];
@@ -2655,15 +2093,11 @@ function chosenPoints(
   const turned = (u: Vec, v: Vec) => Math.acos(Math.max(-1, Math.min(1, dot(u, v))));
 
   interface Furthest {
-    /** How far the span's furthest smoothed point stands off the path. */
     off: number;
     span: number;
-    /** That point's place in the span, counted from its first chosen point. */
     t: number;
     length: number;
   }
-  /** What the path through some chosen points is: which of them are sharp, and where each span's
-   *  smoothed points stand furthest off it; `path` false where the points make no path. */
   const judged = (chosen: readonly number[]) => {
     const points = chosen.map((i) => line[i]);
     const count = points.length;
@@ -2680,7 +2114,6 @@ function chosenPoints(
     const path = pathThrough(points.map(pointOf), { closed });
     const spans: Furthest[] = [];
     let worst = 0;
-    // A point dropped as one with its neighbour leaves the spans untold.
     const told =
       path !== null &&
       path.at.length === count &&
@@ -2710,14 +2143,11 @@ function chosenPoints(
     const first = Math.min(CLOSED_START, Math.floor(n / gap));
     chosen = [...new Set(Array.from({ length: first }, (_, i) => Math.round((i * n) / first)))];
   } else if (n >= 3 && between(line[0], line[n - 1]) < SAME_POINT_MM) {
-    // Let go on the very place it was pressed, too small a loop to close: its two ends are one
-    // place and no path, so it begins on its middle too.
     chosen = [0, Math.floor((n - 1) / 2), n - 1];
   } else {
     chosen = [0, n - 1];
   }
   let now = judged(chosen);
-  // Each round adds a point or ends the loop, so `MOST_POINTS` bounds it.
   while (chosen.length < MOST_POINTS) {
     const add: number[] = [];
     for (const c of now.sharp) {
@@ -2728,7 +2158,6 @@ function chosenPoints(
         const other = chosen[wrapped(c + way, chosen.length)];
         const length = way > 0 ? spanOf(at, other) : spanOf(other, at);
         if (length < 2 * gap) continue;
-        // Where the line never turns that far within the span, its middle.
         let t = Math.floor(length / 2);
         for (let s = 1; s <= length - gap; s += 1) {
           if (turned(here, directionAt(wrapped(at + way * s, n))) >= turn) {
@@ -2758,7 +2187,6 @@ function chosenPoints(
     now = judged(chosen);
   }
   if (now.holds) {
-    // Take back each point the path holds without, the ends of an open line apart.
     const least = closed ? 3 : 2;
     let k = closed ? 0 : 1;
     while (k < (closed ? chosen.length : chosen.length - 1) && chosen.length > least) {
@@ -2770,21 +2198,15 @@ function chosenPoints(
   return chosen;
 }
 
-// ── An area's outline ────────────────────────────────────────────────────────
-
-/** Which way c lies of the line from a to b: over 0 to its right on screen, under 0 to its left,
- *  0 on it. */
 const sideOf = (a: PointMm, b: PointMm, c: PointMm) =>
   (b.xMm - a.xMm) * (c.yMm - a.yMm) - (b.yMm - a.yMm) * (c.xMm - a.xMm);
 
-/** Whether c, on the line through a and b, lies between them, ends included. */
 const within = (a: PointMm, b: PointMm, c: PointMm) =>
   Math.min(a.xMm, b.xMm) <= c.xMm &&
   c.xMm <= Math.max(a.xMm, b.xMm) &&
   Math.min(a.yMm, b.yMm) <= c.yMm &&
   c.yMm <= Math.max(a.yMm, b.yMm);
 
-/** Whether two sides meet anywhere, an end of one on the other included. */
 function sidesMeet(a: PointMm, b: PointMm, c: PointMm, d: PointMm): boolean {
   const c1 = sideOf(a, b, c);
   const d1 = sideOf(a, b, d);
@@ -2801,12 +2223,6 @@ function sidesMeet(a: PointMm, b: PointMm, c: PointMm, d: PointMm): boolean {
   );
 }
 
-/**
- * Whether corners, joined in order and the last to the first, draw a shape an area can be: three
- * corners or more, enclosing some floor, no side crossing or touching another but its two
- * neighbours at the corner they share, and no side running back along the one before it. Fill an
- * area closes no other shape; the server refuses one too (`floorplan_limits.py`).
- */
 export function polygonIsSimple(points: readonly PointMm[]): boolean {
   const count = points.length;
   if (count < 3) return false;
@@ -2816,7 +2232,6 @@ export function polygonIsSimple(points: readonly PointMm[]): boolean {
     const b = points[(i + 1) % count];
     if (a.xMm === b.xMm && a.yMm === b.yMm) return false;
     twiceArea += a.xMm * b.yMm - b.xMm * a.yMm;
-    // The next side runs back along this one.
     const c = points[(i + 2) % count];
     if (
       sideOf(a, b, c) === 0 &&
@@ -2828,7 +2243,6 @@ export function polygonIsSimple(points: readonly PointMm[]): boolean {
   if (twiceArea === 0) return false;
   for (let i = 0; i < count; i += 1) {
     for (let j = i + 2; j < count; j += 1) {
-      // The last side and the first are neighbours too.
       if (i === 0 && j === count - 1) continue;
       if (sidesMeet(points[i], points[i + 1], points[j], points[(j + 1) % count])) return false;
     }
@@ -2836,12 +2250,8 @@ export function polygonIsSimple(points: readonly PointMm[]): boolean {
   return true;
 }
 
-// ── No-table zones ───────────────────────────────────────────────────────────
-
 type ZoneShape = Pick<FloorplanZone, 'xMm' | 'yMm' | 'widthMm' | 'depthMm' | 'rotation'>;
 
-/** A no-table zone's four corners, clockwise from its own top-left, as it stands turned about
- *  its centre (T422). */
 export function zoneCorners(zone: ZoneShape): PointMm[] {
   const box = cornersOf({
     left: zone.xMm,
@@ -2861,34 +2271,15 @@ export function zoneCorners(zone: ZoneShape): PointMm[] {
   }));
 }
 
-/** The box a no-table zone covers: square to the page round it, as it stands turned. */
 export function zoneBounds(zone: ZoneShape): Bounds {
   return boxOfPoints(zoneCorners(zone));
 }
 
-/** How far past a zone's edge a table is pushed, so the rounding of its place never takes it back
- *  over the edge. */
 const PAST_THE_EDGE_MM = 0.05;
-/** How deep a table may stand into a zone and still be touching it, to the push: the march of a
- *  row takes a table that far over what stands (`MARCH_EXACT_MM`), and a place kept to a hundredth
- *  of a millimetre and a turn to a thousandth of a degree add as much again, so a row the march
- *  laid clear is never pushed off a zone it only touches. */
 const TOUCHING_A_ZONE_MM = 0.03;
-/** How many places are tried before a push gives up, leaving the tables where they are. */
 const PUSH_TRIES = 400;
-/** How many table-and-zone pairs a push may look at before it gives up: a drag asks it every
- *  frame, so a thousand tables over a hall of pillars must not take more than a few milliseconds. */
 const PUSH_PAIRS = 60_000;
 
-/**
- * The move that takes tables off every no-table zone they stand on, together, to the nearest place
- * clear of all of them with every centre inside the hall; no move when they stand clear, or when
- * no such place is found. Tried nearest first: from where they stand, each zone a table meets
- * offers four ways off it (past each of its edges), and a way that lands on another zone offers
- * that zone's ways in turn. Touching a zone, to within `TOUCHING_A_ZONE_MM`, is clear of it. It looks at no more than `PUSH_PAIRS`
- * table and zone pairs, only the zones the tables' whole box meets at each place tried, and gives up
- * past that.
- */
 export function offZones(
   shapes: readonly (readonly PointMm[])[],
   zones: readonly Bounds[],
@@ -2913,10 +2304,8 @@ export function offZones(
         centre.yMm + by.dyMm >= 0 &&
         centre.yMm + by.dyMm <= hall.heightMm,
     );
-  /** Each table and zone that meet with the tables moved so; null once the pairs are spent. */
   const meeting = (by: MoveMm): [number, number][] | null => {
     const met: [number, number][] = [];
-    // Only the zones the tables' whole box meets there can meet a table.
     const near = zones.flatMap((zone, j) =>
       all.right + by.dxMm <= zone.left ||
       all.left + by.dxMm >= zone.right ||
@@ -2978,13 +2367,6 @@ export function offZones(
   return still;
 }
 
-/**
- * Whether any of the tables (`shapes`, their corners as they stand turned) stands on a no-table
- * zone as the zone itself stands turned, touching it being clear of it, as the push reads it. A
- * table in the corner of the box round a turned zone, clear of the zone, stands on none, so a
- * table a row, a fill or Add table laid clear of a turned zone is never pushed, while one put down
- * on the zone is pushed off the box round it (`offZones`, D15).
- */
 export function standsOnAZone(
   shapes: readonly (readonly PointMm[])[],
   zones: readonly Pick<FloorplanZone, 'xMm' | 'yMm' | 'widthMm' | 'depthMm' | 'rotation'>[],

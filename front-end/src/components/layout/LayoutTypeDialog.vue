@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * A table type, added or edited (T257): its name, its width and its depth, typed in centimetres
- * unless another unit is chosen. Each field says beneath it what it is refused for. The card
- * writes the type through the `submission` it hands here (T411), so the shell holds the dialog
- * while the write and its re-read are out and says a refusal of the write as a whole over the
- * actions.
- */
 import { computed, ref, watch } from 'vue';
 import type { TableTypeObject } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -15,11 +8,8 @@ import { SIDE_UNITS, sideIn, typeOf, typedTypeErrors, type TypedType } from './l
 
 const props = defineProps<{
   open: boolean;
-  /** The type edited; null to add one. */
   type: TableTypeObject | null;
-  /** The market's other types, whose names a type may not share. */
   others: readonly TableTypeObject[];
-  /** The card's write of the type, which holds the dialog while it sends. */
   submission: DialogSubmission;
 }>();
 
@@ -28,7 +18,6 @@ const emit = defineEmits<{ close: []; submit: [type: TableTypeObject] }>();
 const sending = computed(() => props.submission.sending.value);
 
 const typed = ref<TypedType>({ name: '', width: '', depth: '', unit: 'cm' });
-/** Whether a submit was tried, after which each field says what it lacks. */
 const tried = ref(false);
 
 watch(
@@ -49,7 +38,6 @@ watch(
   { immediate: true },
 );
 
-/** A change of unit carries the sides typed into it, so 183 cm reads 1.83 m. */
 function changeUnit(unit: LengthUnit) {
   const was = typed.value;
   const carried = (value: string) => {
@@ -177,7 +165,6 @@ function submit() {
   min-width: 0;
 }
 
-/* Width, depth and the unit they are typed in, on one line. */
 .type-sides {
   display: grid;
   grid-template-columns: 1fr 1fr 5.5rem;
