@@ -17,7 +17,7 @@
 # /data/configdb are tmpfs, and the container is started with --rm, so nothing of it outlives it.
 # A server started by hand without them left both of the image's anonymous volumes behind, about
 # 0.3 GB a run, with nothing saying whose they were. The container carries the team's labels from
-# TEAM_* when they are set, as docker-compose.worktree.yml puts them on a stack.
+# TEAM_* when they are set, and runs under TEAM_CGROUP_PARENT, as docker-compose.worktree.yml does.
 #
 # Requires: Docker, and Python with the back end's requirements.
 #
@@ -86,6 +86,7 @@ docker run --detach --rm --name "$NAME" \
   --label "io.github.chanjdaniel.team.expires=${TEAM_EXPIRES:-}" \
   --tmpfs /data/db --tmpfs /data/configdb \
   --ulimit nofile=64000:64000 \
+  ${TEAM_CGROUP_PARENT:+"--cgroup-parent=$TEAM_CGROUP_PARENT"} \
   -p 127.0.0.1::27017 \
   "$IMAGE" --wiredTigerCacheSizeGB 0.25 >/dev/null 9>&-
 
