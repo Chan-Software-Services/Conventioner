@@ -99,9 +99,15 @@ export async function fetchMarketInvitations(
   return (response.data.invitations ?? []) as SentInvitation<MarketInvitationRole>[];
 }
 
-export async function withdrawMarketInvitation(marketId: string, id: string): Promise<void> {
+export type InvitationSend = Pick<SentInvitation, 'id' | 'sentAt'>;
+
+export async function withdrawMarketInvitation(
+  marketId: string,
+  { id, sentAt }: InvitationSend,
+): Promise<void> {
   await api.delete(
     `/markets/${encodeURIComponent(marketId)}/invitations/${encodeURIComponent(id)}`,
+    { params: { sentAt } },
   );
 }
 
@@ -124,9 +130,13 @@ export async function fetchOrganizationInvitations(
   return (response.data.invitations ?? []) as SentInvitation<OrganizationPlace>[];
 }
 
-export async function withdrawOrganizationInvitation(orgId: string, id: string): Promise<void> {
+export async function withdrawOrganizationInvitation(
+  orgId: string,
+  { id, sentAt }: InvitationSend,
+): Promise<void> {
   await api.delete(
     `/organizations/${encodeURIComponent(orgId)}/invitations/${encodeURIComponent(id)}`,
+    { params: { sentAt } },
   );
 }
 

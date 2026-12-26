@@ -5,7 +5,7 @@ import AppDialog from '@/components/AppDialog.vue';
 import EmailAddress from '@/components/EmailAddress.vue';
 import ListFrame from '@/components/ListFrame.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
-import { invitedAs } from '@/utils/invitations';
+import { invitedAs, type InvitationSend } from '@/utils/invitations';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
 import { INVITATIONS_READ_FAILED, type InvitationsWaiting } from '@/utils/useInvitationsWaiting';
 
@@ -42,31 +42,41 @@ watch(
   { flush: 'post' },
 );
 
-const withdrawing = ref<{ id: string; email: string } | null>(null);
+const withdrawing = ref<(InvitationSend & { email: string }) | null>(null);
 const withdrawal = useDialogSubmit({
   opening: () => (props.open ? withdrawing.value : null),
   failure: 'The invitation was not withdrawn.',
 });
 watch([() => props.open, key], () => (withdrawing.value = null));
 
-function ask(invitation: SentInvitation<Role>) {
-  withdrawing.value = { id: invitation.id, email: invitation.email };
+let askedBy: Element | null = null;
+
+function ask(invitation: SentInvitation<Role>, press: Event) {
+  const { id, sentAt, email } = invitation;
+  askedBy = press.currentTarget as Element;
+  withdrawing.value = { id, sentAt, email };
 }
 
-function cancel() {
+async function cancel() {
+  const gone = !!askedBy && !askedBy.isConnected;
   withdrawing.value = null;
+  if (gone) await focusTheList();
+}
+
+async function focusTheList() {
+  await nextTick();
+  (list.value ?? props.focusWhenNoneLeft)?.focus();
 }
 
 async function withdraw() {
   const target = withdrawing.value;
   const on = key.value;
   if (!on || !target) return;
-  await withdrawal.submit((isCurrent) => props.waiting.withdraw(on, target.id, isCurrent), {
+  await withdrawal.submit((isCurrent) => props.waiting.withdraw(on, target, isCurrent), {
     done: async () => {
       withdrawing.value = null;
       emit('withdrawn');
-      await nextTick();
-      (list.value ?? props.focusWhenNoneLeft)?.focus();
+      await focusTheList();
     },
   });
 }
@@ -117,7 +127,7 @@ async function withdraw() {
               type="button"
               class="btn btn--secondary btn--destructive"
               :data-testid="`${testid}-invited-withdraw`"
-              @click="ask(invitation)"
+              @click="ask(invitation, $event)"
             >
               Withdraw<span class="visually-hidden"> {{ invitation.email }}</span>
             </button>

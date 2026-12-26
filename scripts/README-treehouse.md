@@ -152,6 +152,10 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   `TEAM_WORKTREE` and `TEAM_EXPIRES`, each empty when its variable is unset. A named
   volume keeps the labels it was created with, so a stack for another task needs a
   `down -v` first.
+- **A caller can put a whole stack under one shared limit.** The overlay gives every
+  service `cgroup_parent: ${TEAM_CGROUP_PARENT:-}`, so a stack started with that
+  variable set has its containers under the control group it names (a systemd slice
+  with a CPU limit, say), and one started with it unset or empty names none.
 - **Every service runs within limits.** The overlay sets `mem_limit`, `cpus` and
   `pids_limit` per service (mongodb 1g / 2 / 512, backend 768m / 1 / 256, frontend
   1g / 2 / 256, mongo-express 256m / 0.5 / 64), and MongoDB runs with

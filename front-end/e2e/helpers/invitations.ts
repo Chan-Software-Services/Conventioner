@@ -59,6 +59,16 @@ export async function inviteToOrganization(
   );
 }
 
+export function withdrawInvitation(
+  request: APIRequestContext,
+  target: `markets/${string}` | `organizations/${string}`,
+  invitation: Pick<SentInvitation, 'id' | 'sentAt'>,
+) {
+  return request.delete(`${BACKEND_URL}/${target}/invitations/${invitation.id}`, {
+    params: { sentAt: invitation.sentAt },
+  });
+}
+
 /** An invitation as its invitee reads it, `GET /invitations`'s rows. */
 export interface WaitingInvitation {
   id: string;
