@@ -12,7 +12,7 @@
  * on a padding or a gap, values ran together with no space between them, and the values a phone's
  * safe area needs were refused.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve as resolvePath } from 'node:path';
 import stylelint from 'stylelint';
 
@@ -28,6 +28,8 @@ async function findings(file: string, declaration: string) {
   });
   return results[0].warnings;
 }
+
+beforeAll(() => findings(VIEW, 'color: inherit'), 60_000);
 
 async function spacingFindings(file: string, declaration: string) {
   return (await findings(file, declaration)).filter((w) => w.rule === RULE);
