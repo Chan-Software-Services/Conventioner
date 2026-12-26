@@ -53,7 +53,7 @@ After `npm ci` in `front-end/`, from anywhere in the repository:
 scripts/impeccable-detect.sh --out /path/to/reports
 ```
 
-- it lists the engine's rules and scans the source, then starts Vite on `127.0.0.1:5199` (`IMPECCABLE_PORT` moves it) with no back end, and stops it at the end
+- it lists the engine's rules and scans the source, then starts Vite on `127.0.0.1:5199` (`IMPECCABLE_PORT` moves it) with no back end and a dependency cache of its own (`node_modules/.vite-impeccable`, set by `DEV_SERVER_CACHE_DIR`), and stops it at the end; so a dev server already running for the checkout on another port keeps its cache, and Vite, which locks a dev server by its cache, does not refuse the second one
 - it scans `/login`, `/reset-password-request` and [`/dev/components`](../modules/component-library.md) (every reusable component, development only) at 1280x800 and at the phone width 390x844
 - `--out` keeps the source scan's JSON (`src.json`), each page's (`<page>-<width>x<height>.json`, as `login-1280x800.json`) and the engine's rule catalog (`rules.json`, from `detect --list-rules --json`), each with its `.err`, else they are removed with the temporary directory; a report first removes the JSON an earlier run left there, so one that stops early is not judged on it
 - `--github` writes each finding of the report's JSON as a GitHub Actions notice, which CI uses; a source finding's notice names its file and line, so it lands on that line of a pull request's diff; elsewhere read the JSON

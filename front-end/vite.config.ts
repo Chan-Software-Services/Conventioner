@@ -340,6 +340,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    cacheDir: process.env.DEV_SERVER_CACHE_DIR,
     plugins: [
       vue(),
       vueJsx(),
