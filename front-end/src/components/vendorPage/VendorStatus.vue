@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * Where a signed-in vendor stands (ADR 0022): "Submitted" until the results are out, whatever
- * the review decided, then "You have a table" with each day's table, or "You did not get assigned".
- *
- * The server never serves an applicant a verdict, so there is none here to word; the seats are
- * read off the stored assignment on every read, so a vendor moved by hand reads their new table.
- *
- * On a Google Form market a signed-in address with no vendor there is told which address to use:
- * there is no application section to say it, since nobody applies on its page.
- *
- * In the market's days, and once it has ended after running, the seats are the check-in section's
- * (`VendorCheckIn`), which lists them with when the vendor came; here they would be said twice.
- */
 import { computed } from 'vue';
 import { IntakeMode } from '@/assets/types/datatypes';
 import { useApplicationStore } from '@/stores/application';
@@ -29,10 +16,6 @@ const seatsListedHere = computed(
   () =>
     !store.page || checkInSection(store.page, application.value, calendarToday()).mode === 'none',
 );
-/**
- * When they applied, on a market whose vendors apply on its page. An imported vendor submitted
- * nothing here: their row's date is when the organizer's import stored it, so it is left out.
- */
 const submittedAt = computed(() =>
   application.value?.submittedAt && store.page?.intakeMode === IntakeMode.Form
     ? getTimestampDate(application.value.submittedAt)
@@ -78,7 +61,6 @@ const noVendor = computed(() =>
   border-radius: var(--radius-card);
 }
 
-/* In the chip tones, each ink measured on its own ground (`contrast.test.ts`). */
 .status-card--neutral {
   background: var(--mm-chip-informational);
   border: 1px solid var(--mm-blue);
@@ -96,12 +78,10 @@ const noVendor = computed(() =>
   font-family: var(--font-display);
 }
 
-/* In the card's own ink, which is measured on its ground: dimmed by opacity it read 3.3:1. */
 .status-date {
   font-size: var(--text-xs);
 }
 
-/* Worded and drawn as the application section's notice that a vendor has none. */
 .status-none {
   margin: 0;
   background: var(--mm-chip-informational);
@@ -113,7 +93,6 @@ const noVendor = computed(() =>
   color: var(--mm-blue);
 }
 
-/* Where they sit, one line a date, under the outcome. */
 .status-seats {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-6);

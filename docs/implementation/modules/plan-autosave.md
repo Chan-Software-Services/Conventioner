@@ -117,6 +117,7 @@ Production calls `https://api.conventioner.io` from `https://conventioner.io`, s
 ## The view's side
 
 **The status line** is [`PlanSaveStatus.vue`](../../../front-end/src/components/market/PlanSaveStatus.vue), at the foot of the plan tab: "Saving…", "Plan saved", the failed line with Retry, or the refused line.
+The refused line is set `text-wrap: pretty`, which asks the browser not to leave its last word alone, since the server's sentence runs to several lines.
 There it is inset `--space-6` from the card's right and bottom edges (`.plan-actions`), the inset the plan's cards keep ([the design language](../../design-system.md#layout)): with no inset, "Plan saved" touched both edges of the card's bottom-right corner (E26 re-walk).
 A screen reader is told "Saving…" and "Plan saved" by a polite live region the status line always draws, unseen, whose words change with the status; the failed and refused lines are alerts, so the region says nothing for them and each is said once (`aSaveIsSaidToAScreenReader.test.ts`).
 On Settings, where the assignment rules ride in the plan, the failed and refused lines show too, through `MarketAssignmentTab`'s `planStatus` slot, above the allocation's own error, and in a row of their own when there is no allocation to offer.
@@ -126,6 +127,7 @@ On Settings, where the assignment rules ride in the plan, the failed and refused
 
 **The echo rule** (`serverPlan`, bug 25): the plan cards deep-watch the working copy and report every change to it, the page's own adoption of a re-read included, so a report that leaves the plan as the server sent it, while nothing is unsaved, is not an edit.
 Without it one edit saved every 625 ms until the page was left (`plan-saves-once.spec.ts`).
+`MarketSetupView.vue` does not watch the working copy, so a card's edit reaches the save through the `update:setupObject` it emits (`handleUpdateSetupObject`), whether or not the card changed the working copy in place, and an edit that is not reported is not saved.
 
 **The revision** (`planRevision`, ADR 0024): the working copy's revision, taken with it from the market (`adoptPlan`, a market that never stored one reading as 0), sent with every save, the keepalive write's included, and replaced by the one each save answers, before the answer frees a wanted save.
 The saves go one at a time, so each carries the revision the last one answered, and a page's own second save is never refused for its first; a save refused as the market changed drops the edits as every refusal does, and the page takes the store's plan and its revision, with the server's sentence on the refused line.

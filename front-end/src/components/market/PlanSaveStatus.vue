@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * Whether what the organizer just typed into the plan is on the server (T271).
- *
- * Nothing else on Market Setup says so, since the plan saves itself (`utils/useAutosave.ts`):
- * "Saving…", then "Plan saved"; a save that failed on the way says why and offers Retry, which sends
- * the whole plan again; a save the server refused says the server's sentence, and that the plan is
- * back as the server holds it, with nothing to retry, since the same plan would be refused again.
- */
 import type { AutosaveStatus } from '@/utils/useAutosave';
 
 defineProps<{ status: AutosaveStatus; message: string }>();
@@ -66,7 +58,6 @@ const SAID_POLITELY: Partial<Record<AutosaveStatus, string>> = { saving: SAVING,
   color: var(--mm-green);
 }
 
-/* A save that did not land reads in red, as every refusal does (the design language's Colour). */
 .plan-save-status--failed {
   color: var(--mm-red);
 }
@@ -75,7 +66,6 @@ const SAID_POLITELY: Partial<Record<AutosaveStatus, string>> = { saving: SAVING,
   color: var(--mm-red);
   text-align: right;
   max-width: 60ch;
-  /* The server's sentence runs to several lines; no last word stands alone. */
   text-wrap: pretty;
 }
 

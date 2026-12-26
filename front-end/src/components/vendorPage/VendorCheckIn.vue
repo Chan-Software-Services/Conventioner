@@ -1,21 +1,4 @@
 <script setup lang="ts">
-/**
- * The vendor's check-in, on their own page (ADR 0022).
- *
- * On a market day their seat today is on top with "Check in", and their other days below; once
- * checked in it says when, with "Undo" for a mis-tap. A check-in takes the market's door code: the
- * QR code at the entrance opens this page with it, and the page checks them in for today, after
- * signing them in when it has to; a vendor whose camera will not read it types the code here.
- * Checked in, they check out the same way, with the door code and an "Undo" of its own (T496); a
- * code scanned then is put in the check-out field and sends nothing, since a second scan by
- * accident must never end their day.
- * All of it stands behind the market's self check-in switch: while it is off the card shows the
- * day, the table and what the record has, and says an organizer checks them in or out at the door.
- * Once the market has ended the section is the record: each seat, and when they came and left.
- *
- * "Today" is the vendor's own calendar day, read again whenever the page comes back into view: a
- * phone left open at a door overnight must not keep marking yesterday.
- */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useApplicationStore } from '@/stores/application';
 import { calendarToday } from '@/utils/marketGuide';
@@ -48,22 +31,17 @@ const section = computed<CheckInSection>(() =>
     : { mode: 'none', today: null, others: [] },
 );
 
-/** Vendors check themselves in and out here: the market's switch, read with the page. */
 const selfCheckIn = computed(() => Boolean(store.page?.selfCheckIn));
 
-/** What today's card says in place of its controls while the switch is off. */
 const atTheDoor = computed(() =>
   !selfCheckIn.value && section.value.today ? atTheDoorLine(section.value.today) : null,
 );
 
 const typed = ref('');
-/** The door code for a check-out: typed, or put here by a scan and sent only by "Check out". */
 const typedOut = ref('');
-/** The one write that is out, which names its own button while it is. */
 const doing = ref<'in' | 'undo-in' | 'out' | 'undo-out' | null>(null);
 const busy = computed(() => doing.value !== null);
 const error = ref<string | null>(null);
-/** What a scanned code came to when it checked nobody in: said once, above the section. */
 const notice = ref<string | null>(null);
 
 const typedIsWhole = computed(() => isWholeDoorCode(typed.value));
@@ -81,8 +59,6 @@ async function checkIn(code: string, scanned: boolean) {
     typed.value = '';
     return;
   }
-  // A sign-in that ran out takes the page back to the sign-in; a scanned code waits through it,
-  // for this vendor's next sign-in and no one else's.
   if (result.signedOut && scanned) store.holdDoorCode(props.marketSlug, code, vendor);
   error.value = result.message;
 }
@@ -117,20 +93,15 @@ async function undo(what: 'undo-in' | 'undo-out') {
   if (!result.ok) error.value = result.message;
 }
 
-/** A door code scanned at the entrance, used once, for today. */
 async function useScannedCode() {
-  // Signed out (a sign-in that ran out mid-check-in), the code waits for the vendor's next sign-in.
   if (!store.isAuthenticatedFor(props.marketSlug)) return;
   const code = store.takeDoorCode(props.marketSlug);
   if (!code || !store.page) return;
-  // The page drops a code scanned while the switch is off, and says so; none is sent from here.
   if (onlyOrganizersCheckIn(store.page)) return;
   readToday();
   notice.value = scannedCodeRefusal(store.page, store.application, today.value);
   if (notice.value) return;
   const seat = section.value.today;
-  // Checked out, they are done for the day and the code is dropped; checked in, it waits in the
-  // check-out field for their own tap.
   if (seat?.checkedOutAt) return;
   if (seat?.checkedInAt) {
     typedOut.value = code;
@@ -162,12 +133,10 @@ function tableOf(seat: ApplicantSeat): string {
   return [tableInWords(seat.tableCode, seat.tableChoice), seat.location].filter(Boolean).join(', ');
 }
 
-/** When they came and left that day, as the other days say it in brackets. */
 function whenOf(seat: ApplicantSeat): string | null {
   return cameAndLeft(seat, getTimestampTime);
 }
 
-/** The same as the record's own line, which opens with a capital. */
 function recordOf(seat: ApplicantSeat): string {
   const said = whenOf(seat);
   return said ? said.charAt(0).toUpperCase() + said.slice(1) : 'Not checked in';
@@ -203,7 +172,6 @@ function recordOf(seat: ApplicantSeat): string {
         >
           Checked out at {{ getTimestampTime(section.today.checkedOutAt) }}
         </span>
-        <!-- One Undo, of the latest thing: a check-out is undone before its check-in may be. -->
         <template v-if="selfCheckIn">
           <button
             v-if="section.today.checkedOutAt"
@@ -361,7 +329,6 @@ function recordOf(seat: ApplicantSeat): string {
   margin: 0;
 }
 
-/* Today's seat is the one a vendor at the door acts on, so it is the one in a card. */
 .seat {
   display: flex;
   flex-direction: column;
@@ -444,12 +411,10 @@ function recordOf(seat: ApplicantSeat): string {
   color: var(--mm-text-muted);
 }
 
-/* In the record, when they came sits on its own line under where they sat. */
 .seat-record .seat-when {
   display: block;
 }
 
-/* Worded and drawn as the page's other notices. */
 .check-in-notice {
   margin: 0;
   background: var(--mm-chip-informational);

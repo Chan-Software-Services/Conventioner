@@ -123,6 +123,8 @@ The ledger is the import's because the later import opens on the same one, so th
 Above the tab's steps a notice says once "Drafted from <file name>. No responses were imported." ([`DraftedFrom.vue`](../../../front-end/src/components/market/DraftedFrom.vue), T205).
 On a Google Form market it goes on: "Import them with Import responses, the next step at the top of the market's pages, once the market is ready.", then "Still needed before the import:" and what the first import waits on, each as a link to where it is done ("Add a location, Add tables, Decide what reviewers read first, Decide the automatic rejections." after a file that named dates and tiers, Review setup's two leading to its step of the form tab); with nothing left it says only "Import them with Import responses, the next step at the top of the market's pages.".
 The list is the first import's own ([H2a](import.md#h2a-first-import-everything-maps)), the move into Review's served blockers less the import's, linked by the same rule as the rail's: a link only for someone who may take its action, and a blocker offered none said as its message.
+A blocker said as its message follows the links, as a sentence of its own, and the list is read off the market in hand, so a blocker fixed elsewhere drops from it on the market's next read.
+The notice is in the informational tone, since nothing has gone wrong, and a link's words never break across two lines (`.drafted-from-link`).
 The file's name rides in the browser history entry the confirm pushes ([`draftedFrom.ts`](../../../front-end/src/utils/draftedFrom.ts)), never the address, and the entry's mark is cleared as it is read, so a reload, Back to it or a later visit to the tab shows no notice.
 
 ## G6. Cancel

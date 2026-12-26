@@ -72,6 +72,9 @@ Its pick writes the table, and the half pressed when a seated half was ([below](
 No item is made for a no-table zone, while the zones and their labels stay drawn on the map to orient by (Daniel's Q3); "Taken" and "Free" are gone.
 It is a white pill named "Legend" over the hall's bottom-left corner, and in a box under 30rem a row under the hall beside the zoom, their feet on one line, its spacing tighter there so two short section names keep one line at 390px.
 Longer or more names wrap it upward, the zoom unmoved, so its corners there are the bubble's 18px, and each swatch, one line tall, stands beside its label's first line.
+A pill's ends would round a wrapped legend into a capsule, and the bubble's 18px still rounds one line whole.
+Each swatch is an `svg` rect, as `DayMap`'s legend swatches are, so a free one takes the map's own dash pattern (`FREE_DASHES`).
+`sectionLabel` leaves a longer name as it is, so a section never reads "Section Aisle A", and `hallLegend` judges a free table or half as `LayoutMap` draws them: a table with no whole seat and no half seat, or a half with no seat beside one that has.
 `tablePaints` gives every table in a section its `{ fill, edge }`, which the card's and the rows' code pills read.
 
 **The floorplan image is read through the API client as bytes** (`fetchPublicMapImage`) and drawn from an object URL, since the API is another origin in production and the Content-Security-Policy draws images only from the app and from blobs ([security invariants](../conventions/security-invariants.md#security-headers)).
@@ -89,11 +92,18 @@ Each part, the whole table or a half under "Left half" or "Right half", reads th
 A seat of the whole table wins over its halves, and the first seat of a part wins, as the drawing reads them.
 No card shows before a pick.
 It is no dialog: it holds nothing modal and traps no focus, and a live region round it announces each pick.
+The kind of each link is said to a reader alone since the address and the handle already show which link is which.
+Close is at least `--control-height-compact` wide as well as tall: a tap target's least width round a 16px cross, not a width for words.
 
 **At 1,000px and wider it speaks from its table in a bubble** ([`PublicMapBubble.vue`](../../../front-end/src/components/publicmap/PublicMapBubble.vue)), which `useWideSheet` ([`useWideSheet.ts`](../../../front-end/src/components/publicmap/useWideSheet.ts)) tells by `matchMedia('(width >= 1000px)')`, a window with none answering wide; one card is ever in the page.
 `placeBubble` ([`bubblePlacement.ts`](../../../front-end/src/components/publicmap/bubblePlacement.ts)) is pure: the bubble opens up and to the right of the table, to the left when it would pass the hall's right edge, under the table when the room over it is too short and shorter than the room under it, always held 8px inside the hall, its tail on the table's middle and at least 20px in from the bubble's corners, and hidden while the table is out of view.
 It keeps 8px clear of the day map's zoom and legend (its `floatingRects`) by sliding along, its tail still on the table, to the nearest place that clears both; where no such place is in the hall, it stands where it would with nothing to keep clear of.
 It places itself again when its anchor changes, when the day map's `viewed` says the map panned, zoomed or was measured at another size, and when the hall or the bubble is resized, with no animation-frame loop; it says where it opened by `data-side`, `data-vert` and `--tail-x`.
+`placeBubble`'s 8px `GAP` is `--space-2`'s and the 12px `TAIL` is `--space-3`'s, and the tail stays at least 20px (`TAIL_EDGE`) from the corners so it never meets a round one.
+A bubble larger than the hall keeps the gap at the hall's left and top, since `placeBubble` applies the low bound of each clamp last.
+Slid along, the bubble's `data-side` says which way it opened, judged by where its tail now stands: `right` when the tail is in the bubble's left half or at its middle, else `left`.
+The bubble's root, a layer the hall's size, is the live region and stays while the bubble comes and goes, so a pick is announced.
+`PublicMapBubble`'s watchers run after the render (`flush: 'post'`), so a bubble just drawn, and a table just drawn elsewhere, are what it measures.
 It fades in over 160ms, not under reduced motion, and keeps a press and a wheel on it to itself, so pressing it never pans the map.
 **Nothing holding the focus lies under it either**: the keyboard bringing the focus to something in the hall it lies over, a neighbouring table by the arrow keys, or a zoom button by Tab where the hall had no room to keep the bubble clear of the zoom, closes the card, the focus staying where it went; judged a frame later against the same card.
 A press is left alone, since it opens its own card or zooms the map: the keyboard's focus is told from a press's by the browser's own `:focus-visible`, and nothing tracks the pointer.
@@ -106,6 +116,7 @@ Its live region stays in the page while the card comes and goes, so a pick is an
 **Nothing holding the focus lies under it** (WCAG 2.4.11): the focus entering the search field, which the card always covers, closes the card as Close does, the focus staying on the field; a row the focus reaches is scrolled clear below the card by the list's `scroll-padding-top`, the card's reach over the list (`--public-map-card-reach`, measured as the card's box resizes), and closes the card if it is still under it once the browser has scrolled it; and a card opened or changed over what holds the focus, a row pressed by Enter or the field after a pick, scrolls that row clear, or gives the focus to the card's Close when it cannot.
 A row the focus reaches is judged a frame later, against the card shown when the focus arrived, since a row pressed opens another card, which the last of those rules answers.
 `measureReach` sets the reach on the panel's element with `style.setProperty`, not through a bound style, so a scroll in the same frame reads it.
+`WIDE_SHEET` in `useWideSheet.ts` repeats `PublicMapView.vue`'s `@media (width >= 1000px)`, so the two change together.
 **The card moves between the two as the window crosses 1,000px** (a tablet turned, a window resized): the focus in it goes to the same control of the card where it lands, and the focus outside it at the panel's top is kept in sight as when a card opens there, so the field after a pick at a desk gives the focus to the card's Close.
 At 640px and under the tokens raise `--control-height`, `--control-height-compact` and `--target-min` to 44px, so the card's Close and links, the selects, the zoom's buttons and the vendor rows are 44px tall.
 
@@ -128,11 +139,15 @@ Each row is a button: the table's code in a pill of its section's colours, hidde
 A press opens the vendor's location and picks their table, or their half; the page never scrolls, so the map is always in view, and when their table is zoomed out of view the map is fitted first.
 At rest the first row stands 12px into the list, the room scrolling away with the rows.
 Once the list has scrolled, a band under the field fades the rows passing under it; at the top it is not drawn, so nothing covers the first vendor.
+The field's box stands at `z-index: 2`, over the list and the band that fades it (`z-index: 1`), so the dropdown lies over the rows.
+The panel's inset is inside the list's scroller so a row's focus halo is never cut at its edge.
+Every row keeps a clear 2px border, so the picked one's ring moves nothing.
 
 **Every row is drawn, with no paging and no count line**, the one list that does not use [the list frame](component-library.md)'s pages: a market's day is a few hundred rows at most, already in memory, and the design scrolls them under the field; a reader hears the dropdown's matches through its listbox instead.
 
 **The search is the app's `SearchPicker`** ("Name, table, website or Instagram", `clearsOnChoice`, `listOver`, eight options at most): its dropdown offers the vendors the words find, a pick opens that vendor, and the field empties and keeps the focus, at a desk; on a phone the card then opens over the field, so the focus goes to its Close; the words never filter the list.
 `publicVendorEntries` ([`publicMapSearch.ts`](../../../front-end/src/components/publicmap/publicMapSearch.ts)) builds each vendor's entry by naming each field it copies, never by spreading a seat: the public name, the website's host, the Instagram handle, the table's code, the section's name and the hall, so an extra key the server sent by mistake is never searched.
+This is the second guard: the server's allowlist and its own test are the first (D26).
 `findsVendor` finds a vendor when the words, trimmed, lower-cased and their spaces made one, are inside the name, the host, the handle (a leading "@" dropped), the code, the code with its spaces out ("a13" finds "A 13") or the section's name; never by an email address, a full name or a preferred name, which the server never sends ([ADR 0035](../../adr/0035-the-public-map-publishes-a-vendors-chosen-answers.md)).
 
 ## Sharp edges

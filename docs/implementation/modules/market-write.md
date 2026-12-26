@@ -222,6 +222,7 @@ Beside it, `isVendorHere(err)` is the placements' other coded 409, `vendor_is_he
 
 The form tab ([F2](../../business/flows/form-tab.md#f2-custom-questions)) keeps the `formRevision` its form read answered, sends it with Save and with the unasked-essentials toggle, and takes the one each save answers.
 On a 409, the market changed or the form locked, it shows the server's sentence where a save's error shows and reads the form again, so the questions on screen are the ones stored, with their revision for the next save (`rereadAfterARefusal` in [`MarketFormTab.vue`](../../../front-end/src/components/market/MarketFormTab.vue)).
+The market-changed interceptor reads the market again by itself, so the tab reads it only for another 409, the lock's among them.
 Market Setup keeps the `planRevision` it took with the plan from the market, sends it with every plan save (the autosave, the keepalive write on leaving, and Allocate tables' save of the plan before a run, which goes through the same queue), and takes the one each save answers; the saves go one at a time ([the plan's autosave](plan-autosave.md)), so each carries the revision the last one answered.
 On that refusal the autosave drops the unsaved edits, the page takes the store's plan and its revision, and the server's sentence stands where the plan's status line shows a refusal (`MarketSetupView.vue`, [planning the market](../../business/flows/planning.md)).
 A seed or spec writes the plan through [`e2e/helpers/savePlan.ts`](../../../front-end/e2e/helpers/savePlan.ts), which reads the revision first.

@@ -34,7 +34,7 @@ sources:
 **Where they start:** the Application Form tab, called "Questions" on a market whose vendors apply on the organizer's own Google Form ([`MarketFormTab.vue`](../../../front-end/src/components/market/MarketFormTab.vue)).
 **Serves:** [Vendors come in from the organizer's own Google Form](../intents/vendors-come-in-from-the-organizers-own-google-form.md), [Vendors apply on the market's own page](../intents/vendors-apply-on-the-markets-own-page.md) and [Reviewing applications as a team](../intents/reviewing-applications-as-a-team.md).
 
-The tab is a sequence of steps, each with the page's whole width, under a step header ("Application form setup", or "Questions setup" on the Google Form path) with "Back" and "Next" below each step:
+The tab is a sequence of steps, each with the page's whole width since the builder and the preview side by side crowd each other, under a step header ("Application form setup", or "Questions setup" on the Google Form path) with "Back" and "Next" below each step:
 
 1. **Essential questions** (F1), read only but for "Ask this".
 2. **Your questions** (F2).
@@ -43,11 +43,15 @@ The tab is a sequence of steps, each with the page's whole width, under a step h
 
 The step header is a named navigation of buttons, the current one marked as the current step, so any step is one click away at any time; Back and Next are the obvious path, not the only one, and the step they open starts at the top of the page.
 Moving between steps never loses an unsaved edit; only "Save form" writes the questions, and it sits on Your questions and on Preview, while how the last save went shows on every step, since "Ask this" saves the moment it is ticked.
+"Save form" stands at the right of its row, so the row's status reads at its start, apart from the button.
+The tab's body takes the market screen's `--space-6` gutter, as Plan and Settings do, so moving between them does not shift the content.
 A locked form opens on Review setup, the step still the organizer's to change; the earlier steps stay one click away, read only under the lock's reason, and Review setup shows no lock.
 A person who may change nothing finds every step read only, Review setup included, and reads why once, above the page; a step's banner says only the form's own lock (T15).
 As the tab opens it shows the form the market already holds, if any, and reads the server's copy, saying "Loading the application form…" at the top of the step until it answers, unless a lock's reason stands there; the line is in the beige card's muted ink (`--mm-text-muted-on-beige`), since the plain muted ink is 4.23:1 on beige, below AA (T315), and nothing is editable until the answer comes.
+Neither the essential questions nor Your questions is editable while the market read has not said whether the form is locked (`formEditable`), since an edit to a form that proves locked is lost to a 409.
+With no form held and none read, the tab does not know even whether the market has one, so the steps draw nothing of it (`formStateUnknown`).
 The step is in the address, `form?step=review` for Review setup, so a link, a bookmark or a refresh opens the step it names ([every market page has an address](../../implementation/conventions/every-market-page-has-an-address.md), T206).
-Choosing a step from the header, Back or Next replaces the address rather than adding to the browser's history, so Back leaves the tab; a link naming another step while the tab is open moves there.
+Choosing a step from the header, Back or Next replaces the address rather than adding to the browser's history, so Back leaves the tab; a link naming another step while the tab is open moves there, at the top of the page.
 With no step named, or one the path lacks, the step is chosen once, as the tab opens: a lock that lands while the organizer is on a step does not move them off it.
 The preview is a step inside the tab rather than the public page in a new browser tab, because a draft market has no public page to open.
 On the Google Form path the essential questions are the answers each import reads from a column, nothing describes what an applicant would see, and the field editor offers no help text for applicants; the mapping of columns to questions stays in [the import](import.md), where the file is.
@@ -63,11 +67,13 @@ On the Google Form path the essential questions are the answers each import read
 3. A question with nothing to offer is hidden from applicants and says why ("No market dates yet - this question is hidden from applicants until you add dates under Market Setup.").
 4. Untick "Ask this" under Section preference to stop asking it; every applicant is then treated equally on sections.
    It saves at once, stays off through later form edits, and the applicant form then asks no ranking (bugs 29 and 45).
+   It saves as it is ticked rather than with "Save form" since it is a property of what the market asks, not of the questions being written.
    It saves only that choice, with the questions as last saved: a question still being written stays unsaved and unsent, and is saved only by "Save form", through its checks (T271).
    "Ask this" under "Anything else you need from us?" stops asking for a vendor's request the same way.
    A question left unasked says so on its card ("This market does not ask applicants for what else a vendor needs."), at the size and in the grey of every other card's description (`theFormTabInSteps.test.ts`).
 5. "Ask this" and "Save form" save one at a time, the whole form each, every save carrying the revision the one before it answered (T420).
    A tick shows at once, and one made while a save is out, a tick's or Save form's, waits for its answer and is then sent with every choice ticked since, so two quick ticks are both kept and neither is refused as the market changed by the other.
+   While the form may still change, the answer to a save does not take back a box ticked since it went, and a tick's answer changes only the choices, so a question still being written stays as typed (`sendForm`).
    While any save of the form is out, "Save form" is disabled and reads "Saving…", a step without it says "Saving…" where "Saved" shows, and "Saved" shows for 2 seconds once the last save waiting lands.
    A screen reader is told the same words, "Saving…", then "Saved" or the sentence of a save that did not land, by one polite live region that is in the tab before any save and only changes its words, since a region that arrives together with its words is often not read (`aSaveIsSaidToAScreenReader.test.ts`).
    The sentence beside a held "Save form" is not said there, since it changes as a question is typed.
@@ -77,6 +83,7 @@ On the Google Form path the essential questions are the answers each import read
    A tick waiting when the form locks is dropped, and one waiting as the organizer leaves the tab is sent on the way out.
 
 What the questions offer follows the plan until the first applicant answers, and is frozen from then on ([essential fields](../../implementation/modules/essential-fields.md)).
+`MarketFormTab.vue` takes the market and the plan from Market Setup: while the form may change, the offering follows the organizer's plan as it stands on screen, an unsaved date included, and once the form is locked it is the server's frozen one, either way carrying the form's unasked questions, as `_with_unasked` does on the server (`essentialOptions`).
 The step is drawn by [`EssentialFieldsPanel.vue`](../../../front-end/src/components/application/EssentialFieldsPanel.vue), which shows each question's offering read only and says it comes from the market plan, so the plan stays the one place an offering changes; a list with nothing in it yet names where to add to it.
 The panel draws no heading of its own, since the step header names it.
 "Ask this" stands at the bottom right of its question's card (`.essential-asks-toggle`), not in the card's header, where beside the label and the type badge it reads as a third label and not as the control that decides whether the question is asked (E17/F03/S01).
@@ -100,6 +107,7 @@ Covered by:
 
 [`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue) holds no copy of the form: each edit emits the form it was handed with its questions replaced, so `unaskedEssentials` and whatever else the form holds ride along (bug 29), and each question's `order` is written as its place in the list.
 `MarketFormTab.vue` holds `keyTouched` beside the form, one flag a question for whether its Key is the organizer's own and no longer follows its label: the builder is drawn only on Your questions, so opening another step unmounts it, and a stored key cannot say whether it was derived or typed.
+Reading the stored form marks every flag as the organizer's own, since those keys are already the answer keys, so relabelling a question rewrites one only after the organizer has cleared it (`adoptStoredApplicationForm`); a save's answer leaves the flags as they are, since saving makes no derived key a typed one (`adoptApplicationForm`).
 Each question is a bounded card (`.field-card`), as each essential question is on the step before it, so the two steps agree on what a question looks like, and its fields are drawn by [`FormFieldEditor.vue`](../../../front-end/src/components/application/FormFieldEditor.vue).
 
 When someone else saved the form since this tab read it, another person or the same organizer in another tab, "Save form" stores nothing and says [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers) where "Saved" would show, and the tab shows the questions as they were saved, so neither save replaces the other's questions ([the form's revision](../../implementation/modules/market-write.md#the-forms-revision)).
@@ -169,13 +177,16 @@ Covered by:
 
 **Status:** Works (walked live; the Review setup step and the automatic rejections read from the code as of E33/F01 and E33/F03/S01, and `automatic-rejections.spec.ts`).
 On Review setup, under "What a reviewer reads first", tick the questions that should lead each review card; it saves itself and stays editable in every phase but Archived.
+It stays editable once the form is locked, since an organizer finds out which answers they need only once they are reviewing.
 In a draft that has not decided, the section says "Not decided yet. Opening applications waits on this." ("Your first import waits on this." on a Google Form market) and offers "Nothing leads the card", one click; chosen, it reads back "Nothing leads the card: a reviewer reads every answer, in the form's order.", with the questions still below it, and ticking one replaces it ([review waits on the review setup](../rules/review-waits-on-the-review-setup.md)).
 Someone who may not change the form reads the notice and the read-back, with no button; a market past draft shows no notice.
 A mark counts as the form is saved, as the move into Review judges it: a mark on a question not yet saved leaves the notice up until Save form.
+The notices follow the ticks and the "none" on screen, so either ends one before the market is read again (`highlightsUndecided`, `rejectionsUndecided`).
 Under "Automatic rejections", "Add a rule on" a choice question and tick the answers that reject, or past 12 answers find them by typing and see them as chips: "An application that gives one of these answers arrives in review already rejected, with the reason. An Admin or the owner can overturn it, and the applicant never sees the reason.", naming whoever the market's row "Change a verdict, or overturn an automatic rejection" lets overturn it.
 In a draft that has not decided, the section says "Not decided yet. Opening applications waits on this." (or "Your first import waits on this.") and offers "No automatic rejections", one click, while no rule rejects an answer; chosen, it reads back "No automatic rejections: every application arrives undecided.", with "Add a rule on" still below it, and a rule replaces it, though a rule rejects nobody, and so decides nothing, until an answer is ticked.
 The rules stay editable while the review is open; from Assignment on they are shown fixed, saying why in the review's words ([automatic rejections](../rules/automatic-rejections.md)): in Assignment, "The automatic rejections are closed while tables are allocated. To change a rule, choose Back to review under More… on the phase rail; tables are then allocated again."
 Once the rules are fixed, the section shows no notice, no "No automatic rejections" button and no read-back.
+The questions a rule may be added on are the ones the market read serves (`rejectionQuestions`), from the form as saved, since a question still being written is not one an application can have answered.
 Covered by:
 
 - `automatic-rejections.spec.ts`
@@ -190,6 +201,9 @@ Once locked, the essential questions and "Your questions" are read only under th
 - past Draft, on a market whose vendors apply on its page: "The application form is fixed: it cannot change once applications have opened, because applicants answer it.";
 - past Draft, on the Google Form path: "The questions are fixed: they cannot change once its responses have been imported, because your imports are mapped onto them.";
 - in Draft with an application: "Application form is locked. N applications have already been submitted for this market. The form cannot be modified once applicants have submitted."
+
+`MarketFormTab.vue` reads the lock off the market (`applicationFormLockReason`), which the server works out on every read and the market store reads again after a write, a phase move included, so the tab follows a move without being opened again.
+A lock that lands while the tab is open, after the form has been read, reads the form again, so the questions on screen are the stored ones rather than edits that can no longer be saved.
 
 Covered by:
 
@@ -222,6 +236,7 @@ The questions are unsaved while they differ from the questions as last saved; op
 With questions unsaved, a tab of the market bar, a link or Back opens "Leave without saving?": "Your changes to the form's questions are not saved. Leaving drops them.", with "Stay" and "Leave".
 Stay, Escape, the close and a click beside the dialog keep the organizer on the form with every question as it was; Leave drops them and goes where they asked.
 Moving between the tab's steps never asks, since the steps are one working copy, and a reload or closing the tab is asked by the browser in its own words.
+As the tab is left it tells Market Setup the questions are no longer unsaved, before it unmounts (`onBeforeUnmount`), since Vue drops an emit from an unmounted component.
 Sign out never stops on it.
 Every screen that holds unsaved work asks the same way ([unsaved work asks before it is dropped](../../implementation/conventions/unsaved-work-asks-before-it-is-dropped.md)).
 

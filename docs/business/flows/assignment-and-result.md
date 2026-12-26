@@ -56,6 +56,7 @@ What the rail says before a run and after it, to whoever may take the step, to a
 **Setting the rules and running them is one page; reading and changing what they produced is another.**
 The tab is called Assignment because that is the organizers' word for the whole job, and its pages are named for what they hold: Settings sets the assignment rules, and what the solver produces is the table allocation, read on Assignments as assignments ([Assignment](../concepts/assignment.md)).
 Its heading says "Assignment settings", so it is not taken for the market's own settings on Market Setup.
+The rules and the run sit on this tab rather than in the plan: a priority rule names a form question, which the plan comes before, and is most meaningful once applications are in, and the server refuses a run outside Assignment, so in the plan the button would stand disabled on the market's earliest page.
 An organizer's result is who sits where, which is the tables; so Assignments is the tables, with every seat editable in place, under a summary strip of the figures that sum them up, and the old Tables screen is Assignments (its address redirects there, and the old Assignment and Result pages' addresses redirect to Settings and Assignments, [every market page has an address](../../implementation/conventions/every-market-page-has-an-address.md#old-addresses)).
 Assignments fits a phone, since the vendor drawer's "Change assignment" at the door leads there: its figures stack, its filters wrap, a half table's two seats stand one under the other, and every seat's control is a thumb's target (T142).
 There each figure of the strip is a row a thumb's target tall, so the unassigned link is a target among rows of its own height, its count and word kept on one baseline by a span of their own, and the actions wrap under the figures.
@@ -134,6 +135,7 @@ Covered by:
 
 **Status:** Works (code; the published case read from the code as of E36/F04/S02).
 The button is disabled with the reason; the server refuses too, in every phase but Assignment and in Assignment once results are published ([assign runs only in assignment](../rules/assign-runs-only-in-assignment.md)).
+That reason stands in place of the line about the two assignment options, since a market that may not be assigned at all is not waiting on them.
 
 ## J4. Read the result
 
@@ -205,6 +207,7 @@ Once the market can no longer return to Assignment, or its results are published
 A person who may change nothing reads the rules read only too, with no Assign, and is told why once, above the page; the page's own line says only the rules' lock (T15).
 Changing the rules asks both the Market Setup row and the Assignment row, since they ride in the plan, and Allocate tables asks the Assignment row alone, so on a market whose owner set the two apart a person may be offered Allocate tables with the rules read only (E39/F01/S03).
 Pressing it writes a pending plan edit first only for someone who may change the plan; to anyone else the rules are read only and nothing of theirs is waiting, so the press goes straight to the run, which the plan's write would otherwise refuse.
+Once the rules are settled, or for a person the Assignment row refuses, Settings draws no Allocate button at all, rather than a disabled one.
 Covered by:
 
 - `the-assignment-rules-close.spec.ts`

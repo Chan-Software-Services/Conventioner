@@ -1,29 +1,4 @@
 <script setup lang="ts">
-/**
- * The market plan's body (E18/F02/S01).
- *
- * Extracted from `MarketSetupView`, which held all four tab bodies inline across 1300 lines. The
- * DOM and every `data-testid` are unchanged - this is the prefactor that makes `S02`'s shell
- * change a shell change rather than a whole-file rewrite carrying a fifteen-spec migration.
- *
- * The plan object arrives as a prop and every edit is emitted rather than mutated in place, so a
- * later story can mount this under a different parent without rewriting it. The plan's ACTIONS row
- * is deliberately not here: it is a sibling of the settings panel rather than part of any tab body.
- *
- * ONE SCROLLING PAGE OF ORDERED SECTIONS (E18/F01/S01), laid out by the card grid (E23/F01/S01):
- * Market dates, Section setup and Pricing are wide, Tier setup sits beside Location setup, and How
- * vendors apply beside Application form. Pricing follows the sections because its columns are the
- * tiers they give tables (E43/F01/S01). The grid's rule is in `primitives.css` and `docs/design-system.md`.
- *
- * Not a step wizard. The surface must be resumable, and it must never force a walk-through to
- * change one value later, so the order is communicated by POSITION rather than enforced by
- * navigation. The same layout survives into later phases, where the plan stays editable and the
- * form section simply stops being gated - there is one layout for this data, not two.
- *
- * Section setup stays wide for a reason with history: equal thirds once gave it - which needs 654px
- * - the same 460 as Location setup, which needs 278, and the tier select came out too narrow to show
- * any of its own values on the field that sets a vendor's price.
- */
 import { computed } from 'vue';
 import ElementSettingContainer from '@/components/elements/ElementSettingContainer.vue';
 import ElementMarketDates from '@/components/elements/ElementMarketDates.vue';
@@ -39,29 +14,18 @@ import { IntakeMode } from '@/assets/types/datatypes';
 import type { RejectionQuestion, SetupObject } from '@/assets/types/datatypes';
 
 const props = defineProps<{
-  /** The market the plan is of, for the links to its locations' layouts. */
   marketId: string;
   setupObject: SetupObject;
-  /** The plan's working copy of how vendors reach this market, not the stored value. */
   intakeMode: IntakeMode | undefined;
   intakeEditable: boolean;
-  /** Why starting from a Google Form's responses cannot, as the server serves it on the market;
-   * null when it can (E24/F04/S02). */
   csvStartRefusal: string | null;
-  /** This person may not change the setup, the table's Market Setup row (E39/F01/S02). */
   readOnly: boolean;
-  /** Why the setup has settled, as the server serves it; null while it can change (E31/F01/S02). */
   setupLockReason: string | null;
-  /** How many questions of its own the market's form asks: the card says what the form IS. */
   formQuestions: number;
-  /** Why the form can no longer change, as the server serves it; null while it can. */
   formLockReason: string | null;
-  /** The form's questions with answers to choose, which a price group's condition may name. */
   choiceQuestions: RejectionQuestion[];
 }>();
 
-/** What the start drafts, and that it imports no one, worded for the intake chosen above it: the
- * plan's working copy, absent read as `csv` as the server reads it (T205/F20). */
 const startFromCsvHelp = computed(() =>
   (props.intakeMode ?? IntakeMode.Csv) === IntakeMode.Form
     ? "Drafts this market's dates, tiers and questions from a past Google Form's responses. " +
@@ -74,28 +38,16 @@ const startFromCsvHelp = computed(() =>
 const emit = defineEmits<{
   (event: 'update:setupObject', value: SetupObject): void;
   (event: 'update:intakeMode', value: IntakeMode): void;
-  /** A card's field shows text that is not a value: the plan waits rather than saving. */
   (event: 'held', value: boolean): void;
-  /** Open a location's layout, once the plan's pending edits have landed (T257). */
   (event: 'openLayout', locationId: string): void;
   (event: 'openForm'): void;
-  /** Open the flow that starts this draft from its Google Form's responses. */
   (event: 'startFromCsv'): void;
 }>();
 
-/** What the plan is still missing before the form can ask anything, or null when it is ready. */
 const formGateReason = computed(() => planGateReason(essentialOptionsFromSetup(props.setupObject)));
 
-/** The plan cannot change, for either reason (bug 30). */
 const locked = computed(() => props.readOnly || Boolean(props.setupLockReason));
 
-/**
- * Each named location's layout, offered under Section setup's rows (T257): "Lay out Upper Hall",
- * or "Open Upper Hall's layout · 49 tables" once it has one. A location with no name, or no id (a
- * market stored before ids, until its next write), offers nothing. A person who may not change the
- * setup is offered only the layouts it has, to read; past Draft a person who may is offered the
- * rest too, since a layout started then follows the plan (T422, ADR 0034).
- */
 const layoutEntries = computed(() =>
   props.setupObject.locations
     .filter((location) => location.id && location.name.trim() !== '')
@@ -122,16 +74,6 @@ const intakeEditable = computed(() => props.intakeEditable);
 </script>
 
 <template>
-  <!-- The whole plan, one page.
-       It was three wizard pages, which implied an ordering the data does not have. The only
-       dependency worth respecting - tiers and locations before a section can reference one -
-       lives entirely within Tier, Location and Section setup, and the only other one is that the market's
-       dates bound the max-assignments clamp, which the organizer can now see move. Paging it
-       was the same mistake as the wizard pretending to be the lifecycle, one level down. -->
-  <!-- A fieldset, so a plan that cannot change disables every control in it at once (bug 30): one
-       attribute rather than one prop per card, and a card added later is covered without asking.
-       It says only the plan's own lock: why this person may change nothing is the frame's to say,
-       once for every page of the market (T15). -->
   <fieldset class="plan-body card-grid" :disabled="locked">
     <p v-if="setupLockReason" class="note card-grid__wide" data-testid="plan-setup-settled">
       {{ setupLockReason }}
@@ -180,10 +122,6 @@ const intakeEditable = computed(() => props.intakeEditable);
           :setupObject="setupObject"
           @update:setupObject="(value) => emit('update:setupObject', value)"
         />
-        <!-- Each location's layout, under the rows that name its sections (T257). A plan that
-             cannot change offers each as a link, starting one past Draft included (T422); while it
-             can, starting one waits for the plan's pending edits, so the location is the server's
-             when its layout begins. -->
         <ul v-if="layoutEntries.length" class="layout-entries" data-testid="plan-layouts">
           <li v-for="entry in layoutEntries" :key="entry.id">
             <RouterLink
@@ -233,8 +171,6 @@ const intakeEditable = computed(() => props.intakeEditable);
           :editable="intakeEditable"
           @update:intakeMode="(value) => emit('update:intakeMode', value)"
         />
-        <!-- Seeding this market's form from last year's responses works for either intake, so it
-             leaves the choice above as it is (E24/F04/S02). -->
         <div v-if="!locked" class="csv-start" data-testid="plan-start-from-csv">
           <button
             v-if="!csvStartRefusal"
@@ -256,8 +192,6 @@ const intakeEditable = computed(() => props.intakeEditable);
           >
             Draft from a Google Form's responses
           </button>
-          <!-- It drafts and imports no one (T205/F20): said by the intake chosen above, as it is
-               clicked, so it never describes the other path. -->
           <p
             id="plan-start-from-csv-help"
             class="csv-start-help"
@@ -277,19 +211,6 @@ const intakeEditable = computed(() => props.intakeEditable);
       </template>
     </ElementSettingContainer>
 
-    <!--
-      The form is built FROM the plan, so it comes after it and is gated on the plan offering
-      something (E18/F01/S01).
-
-      The gate reads the same rule the transition guard reads - what the plan OFFERS - and never a
-      count of custom fields. A form is its custom fields PLUS the essential questions the plan
-      asks, and a layer that counted only the former is what once let a market open applications
-      and then refuse every application it received.
-
-      It names what is missing rather than merely being disabled. That is the difference between a
-      guided page and a broken one.
-    -->
-    <!-- Guidance for building a form, which a record has no use for. -->
     <ElementSettingContainer v-if="!locked" data-testid="plan-card-form">
       <template #setting-title>
         <h2>Application form</h2>
@@ -298,8 +219,6 @@ const intakeEditable = computed(() => props.intakeEditable);
         <p v-if="formGateReason" class="plan-form-gate" data-testid="plan-form-gate">
           {{ formGateReason }}
         </p>
-        <!-- What the form is now, not only what it could be (bug 16): this said "Build the
-             application form" over a form that was locked, and over one with 21 questions. -->
         <p v-else-if="formLockReason" class="plan-form-ready" data-testid="plan-form-locked">
           {{ formLockReason }}
           <button type="button" class="plan-form-link" @click="emit('openForm')">
@@ -368,22 +287,14 @@ const intakeEditable = computed(() => props.intakeEditable);
   cursor: pointer;
 }
 
-/* Its own name, not `.settings-body`: the parent view styles that class as a flex row, and a
-   parent's scoped rule reaches a child's root - which silently outranked the card grid. */
 .plan-body {
   align-self: stretch;
-  /* The frame's gutter, as on every market page: in line with the rail and the frame's own note. */
   padding: var(--space-6);
-  /* A fieldset's own defaults: a border and margin nobody chose, and a min-content minimum width
-     that would hold the grid wider than its card. */
   margin: 0;
   border: 0;
   min-inline-size: 0;
 }
 
-/* A record's plan (bug 30) draws nothing that edits it. The add and remove controls and the drag
-   handles go, rather than sitting there disabled and looking pressable; the chosen days stay,
-   because they are the record, but no longer answer the pointer. */
 .plan-body:disabled :deep(:is(.add-row, .row-remove-button, .dates-remove, .drag-handle)) {
   display: none;
 }
@@ -396,7 +307,6 @@ const intakeEditable = computed(() => props.intakeEditable);
   border-color: transparent;
 }
 
-/* Each location's layout, a line of its own under the rows, on their left edge. */
 .layout-entries {
   display: flex;
   flex-direction: column;

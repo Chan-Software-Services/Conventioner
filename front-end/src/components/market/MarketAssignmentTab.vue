@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * The Settings page: the rules and the run (E18/F02/S04, E22/F04/S03), called Assignment until
- * E38/F08/S01. Its heading says "Assignment settings", so it is never taken for the market's own
- * settings on Market Setup.
- *
- * The result used to sit under the rules on one long page; it is a page of its own now
- * (Assignments), and a run lands there. Once rows are stored the button says what a run keeps:
- * every hand placement is a pin, and a run re-places only what the solver placed, so there is no
- * confirmation to ask for. It says "again" only once a table allocation has been run: on pins only
- * nothing has been allocated yet (T316).
- *
- * Assignment priority, Assignment options and Assign used to live in the PLAN - the earliest
- * stage, and the furthest possible point from where they belong. A priority rule names a form
- * field key, so it cannot be written before the form exists, and it is most meaningful once
- * applications are in hand.
- *
- * Assign was worse: the back end already refuses it outside the assignment phase, so a permanently
- * visible, permanently disabled button on the plan explained a rule on every screen instead of
- * applying it on one. The refusal below is the server's own sentence, served on the market read
- * (`assignRefusalReason`), and the server still enforces it - a hidden button is not a rule.
- */
 import ElementSettingContainer from '@/components/elements/ElementSettingContainer.vue';
 import ElementAssignmentPriority from '@/components/elements/ElementAssignmentPriority.vue';
 import ElementAssignmentOptions from '@/components/elements/ElementAssignmentOptions.vue';
@@ -33,24 +12,12 @@ const props = defineProps<{
   assignmentOptionsComplete: boolean;
   assignRefusalReason: string | null;
   assignError: string;
-  /** The applications a refused run named, each linked to where it can be dealt with (bug 42). */
   assignIncomplete: IncompleteApplication[];
   marketId: string;
-  /**
-   * This person may not change the rules, by the table: they ride in the plan, so their write asks
-   * both the Market Setup row and the Assignment row (E39/F01/S01).
-   */
   readOnly: boolean;
-  /**
-   * This person may allocate tables, by the table's Assignment row alone: a market's owner may set
-   * it apart from Market Setup's (E39/F01/S03).
-   */
   mayAllocate: boolean;
-  /** Why the rules can no longer change, from the market (E22/F02/S02); null while they can. */
   rulesLockReason: string | null;
-  /** How many hand placements the stored assignment holds; null when it holds no row. */
   handPlacements: number | null;
-  /** A table allocation has been run, as the served allocation says, so a run is a run again. */
   allocated: boolean;
 }>();
 
@@ -59,15 +26,12 @@ const emit = defineEmits<{
   (event: 'assign'): void;
 }>();
 
-/** The rules cannot change, for either reason. */
 const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
 </script>
 
 <template>
   <div class="settings-body settings-body-stacked">
     <h2 class="settings-heading" data-testid="assignment-settings-heading">Assignment settings</h2>
-    <!-- The rules as they were run, and why nothing offers to change them (E22/F02/S02). Only the
-         rules' own lock: why this person may change nothing is the frame's to say (T15). -->
     <p v-if="rulesLockReason" class="note" data-testid="assignment-rules-settled">
       {{ rulesLockReason }}
     </p>
@@ -99,8 +63,6 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
       </ElementSettingContainer>
     </section>
 
-    <!-- Nothing can be allocated once the rules are settled, or by a person the Assignment row
-         refuses, so there is no button to explain. -->
     <div v-if="mayAllocate && !rulesLockReason" class="assign-actions">
       <button
         type="button"
@@ -122,8 +84,6 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
             : 'Allocates tables for everyone again.'
         }}
       </p>
-      <!-- The phase comes first: a market that may not be assigned at all is not waiting on
-           two numbers, and saying so would send the organizer to fix the wrong thing. -->
       <p
         v-if="assignRefusalReason"
         class="assign-disabled-hint"
@@ -138,12 +98,8 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
       >
         Correct the assignment rules above to allocate tables.
       </p>
-      <!-- A rule edit is a save of the plan, so a save that did not land says so here, above the
-           allocation's own error (T271). -->
       <slot name="planStatus" />
       <div v-if="assignError" class="assign-error-banner" data-testid="market-setup-assign-error">
-        <!-- A refusal that names applicants hands the organizer to each one: their name with
-             nothing to follow left them to go and find it (bug 42). -->
         <template v-if="assignIncomplete.length">
           <span>
             {{ assignIncomplete.length }} approved application{{
@@ -169,8 +125,6 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
         <span v-else>{{ assignError }}</span>
       </div>
     </div>
-    <!-- With no allocation to offer (the rules settled, perhaps by the refusal itself), the plan's
-         save still says how it went. -->
     <div v-else-if="$slots.planStatus" class="assign-actions">
       <slot name="planStatus" />
     </div>
@@ -198,8 +152,6 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
   gap: var(--space-8);
 }
 
-/* A card ends at its own content, as on the plan (the row rule, E23/F01): stretched to the rules
-   beside it, Assignment options was a short card with an empty half. */
 .plan-row {
   display: grid;
   gap: var(--space-8);
