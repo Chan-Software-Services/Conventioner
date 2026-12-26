@@ -778,7 +778,8 @@ def get_market_invitations(market_id: str) -> Response:
 @app.route('/markets/<market_id>/invitations/<invitation_id>', methods=['DELETE'])
 @login_required
 def withdraw_market_invitation(market_id: str, invitation_id: str) -> Response:
-    MarketsApi.withdraw_market_invitation(market_id, invitation_id, authenticated_email())
+    MarketsApi.withdraw_market_invitation(
+        market_id, invitation_id, request.args.get("sentAt"), authenticated_email())
     return jsonify({"message": "Invitation withdrawn"}), 200
 
 
@@ -819,7 +820,8 @@ def get_organization_invitations(org_id: str) -> Response:
 @app.route('/organizations/<org_id>/invitations/<invitation_id>', methods=['DELETE'])
 @login_required
 def withdraw_organization_invitation(org_id: str, invitation_id: str) -> Response:
-    OrgsApi.withdraw_organization_invitation(org_id, invitation_id, authenticated_email())
+    OrgsApi.withdraw_organization_invitation(
+        org_id, invitation_id, request.args.get("sentAt"), authenticated_email())
     return jsonify({"message": "Invitation withdrawn"}), 200
 
 

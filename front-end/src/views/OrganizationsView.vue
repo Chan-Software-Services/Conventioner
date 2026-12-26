@@ -31,11 +31,11 @@ const creation = useDialogSubmit({
 let latestRead = 0;
 async function loadOrganizations() {
   const thisRead = ++latestRead;
-  errorMessage.value = '';
   try {
     const read = await fetchOrganizations();
     if (thisRead !== latestRead) return;
     organizations.value = read;
+    errorMessage.value = '';
   } catch (err) {
     if (thisRead !== latestRead) return;
     errorMessage.value = getApiErrorMessage(err, 'The organizations could not be loaded.');
@@ -105,9 +105,9 @@ const route = useRoute();
 const router = useRouter();
 
 watch(
-  [loading, () => route.query.manage],
-  ([stillLoading, id]) => {
-    if (stillLoading || typeof id !== 'string' || manageOpen.value) return;
+  [listState, () => route.query.manage],
+  ([state, id]) => {
+    if (state !== 'ready' || typeof id !== 'string' || manageOpen.value) return;
     const org = organizations.value.find((o) => o.id === id);
     if (org) handleManage(org);
     else dropManageKey();

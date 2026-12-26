@@ -166,10 +166,15 @@ def take_back(invitation: Dict[str, Any]) -> None:
     sign_in_limits.take_back_attempt(sign_in_limits.INVITATION_PER_ADDRESS, invitation["email"], at)
 
 
+def stands_at(invitation: Dict[str, Any], sent_at: Optional[str]) -> bool:
+    return sent_at == _instant(invitation["sent_at"])
+
+
 def withdraw(invitation: Dict[str, Any]) -> bool:
     return invitations_collection.delete_one({
         "id": invitation["id"], "target_kind": invitation["target_kind"],
         "target_id": invitation["target_id"], "role": invitation["role"],
+        "sent_at": invitation["sent_at"],
     }).deleted_count == 1
 
 

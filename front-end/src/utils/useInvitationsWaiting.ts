@@ -1,12 +1,13 @@
 import { computed, ref } from 'vue';
 import type { SentInvitation } from '@/assets/types/datatypes';
 import { getApiErrorStatus } from '@/utils/api';
+import type { InvitationSend } from '@/utils/invitations';
 import { useServerRead } from '@/utils/useServerRead';
 
 export interface InvitationsWaitingOptions<Role extends string> {
   key: () => string | null;
   fetch: (key: string) => Promise<SentInvitation<Role>[]>;
-  withdraw: (key: string, id: string) => Promise<void>;
+  withdraw: (key: string, send: InvitationSend) => Promise<void>;
   ended?: (isCurrent: () => boolean) => Promise<void>;
 }
 
@@ -36,9 +37,9 @@ export function useInvitationsWaiting<Role extends string>(
     words.value = '';
   }
 
-  async function withdraw(key: string, id: string, isCurrent: () => boolean) {
+  async function withdraw(key: string, send: InvitationSend, isCurrent: () => boolean) {
     try {
-      await options.withdraw(key, id);
+      await options.withdraw(key, send);
     } catch (err) {
       if (getApiErrorStatus(err) !== 404) {
         if (getApiErrorStatus(err) === 409) await reread(isCurrent);

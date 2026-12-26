@@ -7,7 +7,7 @@
 #   - offset host ports, or ports Docker picks (TH_PORTS=auto), on 127.0.0.1 only
 #   - the team's ownership labels, on every container, named volume and network
 #   - no restart by itself, and no bind mount that creates its missing source
-#   - memory, CPU and process limits per service
+#   - memory, CPU and process limits per service, under TEAM_CGROUP_PARENT when the caller sets it
 #   - the back end's and front end's images shared with every stack of the same
 #     dependencies, never pulled
 #   - mongo-express only when asked for (`th-compose.sh --profile tools up -d`)
@@ -53,6 +53,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-mongodb
     restart: "no"
     labels: *team-labels
+    cgroup_parent: ${TEAM_CGROUP_PARENT:-}
     ports: !override
       - "127.0.0.1:${TH_MONGO_PORT}:27017"
     mem_limit: 1g
@@ -76,6 +77,7 @@ services:
     pull_policy: never
     restart: "no"
     labels: *team-labels
+    cgroup_parent: ${TEAM_CGROUP_PARENT:-}
     ports: !override
       - "127.0.0.1:${TH_BACKEND_PORT}:5001"
     mem_limit: 768m
@@ -103,6 +105,7 @@ services:
     pull_policy: never
     restart: "no"
     labels: *team-labels
+    cgroup_parent: ${TEAM_CGROUP_PARENT:-}
     ports: !override
       - "127.0.0.1:${TH_FRONTEND_PORT}:5173"
     mem_limit: 1g
@@ -120,6 +123,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-mongo-express
     restart: "no"
     labels: *team-labels
+    cgroup_parent: ${TEAM_CGROUP_PARENT:-}
     # A database browser for a person, so it starts only with `--profile tools`.
     # Without TH_MONGO_EXPRESS_PORT, Docker picks a free host port.
     profiles: [tools]
