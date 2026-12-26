@@ -5,7 +5,7 @@
 #
 # Usage, from anywhere in the checkout:
 #     scripts/real-mongo-test.sh                              # the whole package
-#     scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py -q
+#     scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py::TestOneApplicantIsOneApplication::test_a_waitlist_application_beside_it_is_its_own -q
 #     PYTHON_CMD=/path/to/python3.12 scripts/real-mongo-test.sh
 #
 # Arguments are pytest's, run from back-end/, in place of `tests/real_mongo`. The Python is

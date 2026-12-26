@@ -208,7 +208,7 @@ A test that fails after its browser, the fixture's page or a `withUser` page, sa
 E2E stays on the dev server rather than a built front end, though a build makes fewer requests per page: an API request fails on a network change all the same, a build goes stale at every source edit, so a spec run after a change would test the old code, and the dev-only component library's specs need the dev server.
 
 **A spec finds a market or an organization by name through the page's search, never by scanning the cards.**
-Markets and Organizations show 50 cards at a time, in date order and in the order the organizations were made, and the shared test user gathers hundreds of markets over runs on one stack, so a card made in the spec can be past the first page.
+Markets and Organizations show 50 cards at a time, Markets in date order unless the address asks otherwise and Organizations in the order the server answers them, which nothing sorts, and the shared test user gathers hundreds of markets over runs on one stack, so a card made in the spec can be past the first page.
 `MarketsPage.narrowTo(name)` and `OrganizationsPage.findCard(name)` fill the search when the page draws it and use nothing when it does not, since the page then holds 12 or fewer and shows them all.
 Markets' search is drawn only past 12 markets or while the address holds words, so a spec that types into it gives its user 13 markets of its own, as [`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) does, or brings its words in the address (T223).
 
