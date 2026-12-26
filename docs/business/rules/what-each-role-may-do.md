@@ -2,28 +2,28 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/markets.py#role_action_refusals
+  - back-end/api/market_actions.py
+  - back-end/api/markets.py#invite_to_market
   - back-end/api/markets.py#read_only_reason
+  - back-end/api/markets.py#role_action_refusals
+  - back-end/tests/test_a_chosen_reviewer_decides.py
+  - back-end/tests/test_an_organizations_admins_run_its_markets.py
+  - back-end/tests/test_changing_a_verdict_is_its_own_row.py
+  - back-end/tests/test_the_market_keeps_its_own_rows.py
+  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
+  - back-end/tests/test_undoing_a_verdict.py
+  - back-end/tests/test_what_a_role_may_change.py
+  - back-end/utils/identity.py
+  - front-end/src/assets/types/datatypes.ts#OrganizationPlace
+  - front-end/src/assets/types/datatypes.ts#PersonWithAccess
   - front-end/src/utils/marketActions.ts
   - front-end/src/utils/permissions.ts
-  - back-end/api/markets.py#invite_to_market
-  - back-end/api/market_actions.py
-  - back-end/tests/test_what_a_role_may_change.py
-  - back-end/tests/test_an_organizations_admins_run_its_markets.py
-  - back-end/utils/identity.py
-  - back-end/tests/test_the_market_keeps_its_own_rows.py
-  - back-end/tests/test_changing_a_verdict_is_its_own_row.py
-  - back-end/tests/test_a_chosen_reviewer_decides.py
-  - back-end/tests/test_undoing_a_verdict.py
-  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
-verified: 2026-11-25
 sources:
   - brain-dump/2026-10-19#22
   - E26/F08/S01
   - E34/F01/S01
   - bug/37
   - E07
-  - T15
   - decision/2026-10-20
   - E39/F01/S01
   - E39/F01/S02
@@ -36,20 +36,10 @@ sources:
   - E39/F02/S01
   - E44/F01/S01
   - E44/F01/S02
-  - T142
   - E38/F07/S03
   - E38/F10/S01
   - E38/F12/S01
   - E38/F15/S04
-  - T181
-  - T217
-  - T263
-  - T283
-  - T274
-  - T318
-  - T315
-  - T422
-  - T496
 ---
 
 # What each role may do
@@ -76,6 +66,8 @@ It is giving, taken back, so it asks the giving row and never the change row; af
 **Being chosen as a reviewer lets a Viewer decide** (E38/F07/S03): an Admin or the owner could not put a volunteer or a helper from the organization to work on the review without making them an Editor, a role that also changes the plan, the seats and the notes.
 Being chosen is per review and lost when removed, so it is a privilege of the table rather than a role ([ADR 0020](../../adr/0020-an-application-is-dealt-to-one-reviewer.md)): who may be chosen is the row "Be chosen as a reviewer, and then give verdicts and follow-ups", default Viewer, and the owner raising it to Editor takes the privilege from the chosen Viewers on that market.
 An organization's admins run its markets ([the decision of 2026-10-20](../../records/DECISION_2026-10-20.md)): the admin running a market on the day could read every seat and swap none, because membership gave only Viewer, and giving each admin a role on each market by hand was a step nobody knew to take.
+
+The front end declares `OrganizationPlace` and `PersonWithAccess` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Who may
 
@@ -189,19 +181,24 @@ See [the organization document](../../implementation/data/organization-document.
 - **Who is asking is the session's answer, never the request's.**
   An organizer route learns who is asking from the signed-in session, through `authenticated_email()` ([`back-end/utils/identity.py`](../../../back-end/utils/identity.py)), and a role is looked up for that address alone; no server source reads a caller's identity from a request header.
   [`back-end/tests/test_session_is_the_identity.py`](../../../back-end/tests/test_session_is_the_identity.py) walks the header attack that once read and rejected another organizer's applications, and refuses any server source that reads an identity header again (E07).
+  `authenticated_email()` lives in `utils` rather than `app.py` because the blueprints need it and cannot import from `app`, a split that once left the two floorplan blueprints still reading the header; call it only from a route carrying `@login_required`, under which `current_user` is always a real user.
 - **Inviting a person never changes a role.**
   `invite_to_market` refuses an address that already has a role on the market, and its accept refuses one given a role meanwhile, so a role changes only through `update_market_role`, which refuses any change to the owner and lets only the owner change an Admin; the direct add, since removed, once overwrote the role, so any Admin, and with T15 any organization admin, could demote the owner and leave the market with nobody to delete it or transfer its ownership.
 - **Two role changes at once never undo each other** (T274).
   Each gives, changes or takes the one person it names, and is refused, with [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers), when that person's role or the requester's own moved since it was read, or the market moved to another phase; so an admin taking someone's access while another gives a third person access both land, and the history's "access taken" stays true.
+- **One row gives and takes Editor and Viewer roles, another Admin roles** (`roles_row`, mirrored in [`permissions.ts`](../../../front-end/src/utils/permissions.ts)), and a change of role is asked of the rows of both the role held and the one given.
+  The Owner has no such row: the ownership is transferred instead, so the owner's row in Manage market is a badge (bug 43: it offered a select the server refused every use of).
 - [`back-end/tests/test_what_a_role_may_change.py`](../../../back-end/tests/test_what_a_role_may_change.py) pins each role's read-only line and its answer for moving the phase; `every-screen-asks-the-table.spec.ts` walks a Viewer, an Editor and an Admin through Market Setup, Applications (the vendor drawer's "Update info" among them), the Assignment tab and Attendance.
 - [`back-end/tests/test_an_organizations_admins_run_its_markets.py`](../../../back-end/tests/test_an_organizations_admins_run_its_markets.py) pins the role each place in an organization gives, the higher of two roles, that the Markets list names the same role, and that an organization admin gives by invitation and changes only Editors and Viewers; `screens-match-roles.spec.ts` walks an organization admin swapping two seats on market day.
 - **The Markets list shows a market only where its own page opens for the reader** (T181): the list asks the market read's question of each market, the read row for the role the read resolves, so a market the read answers as absent (its document unreadable, its organization's unreadable and so granting nothing, or no role of the reader's on it) is never a card that opens onto "not found" ([the organization document](../../implementation/data/organization-document.md#what-a-person-may-do-on-a-market)).
   [`back-end/tests/test_the_market_list_shows_what_the_read_serves.py`](../../../back-end/tests/test_the_market_list_shows_what_the_read_serves.py) pins it at the Flask client, that an organization stored with its owner also among its admins grants its admins Admin and its members Viewer on the list and the read alike, and that a chosen Viewer's entry and read answer every row alike.
 - **Giving a verdict and changing one are two rows** (E38/F06/S01): every review write asks "Give verdicts and follow-ups" (`_reviewer_on`), and a verdict or a selection's asks "Change a verdict, or overturn an automatic rejection" too, of each application it writes that is already approved or rejected.
   A single verdict on one is refused with a 403 and the row's sentence ("Only an Admin or the owner may change a verdict or overturn an automatic rejection on this market."), a selection skips each with that sentence, and the write itself refuses one decided since the reviewer saw it, so a verdict landing in between is the 409 it always was.
+  A selection skips one decided another way since it was seen with that sentence too, for someone who may not change it, unless somebody else has it open; one that already holds the verdict asked for is skipped as already so.
   A write that judges the automatic rejections again returns what a rule rejected to open only for someone the row lets overturn it ([automatic rejections](automatic-rejections.md)).
   So a change takes both rows (the change row is asked on top of the giving row, `on_top_of`): with the change row set below the giving row, someone the giving row refuses still changes nothing and overturns nothing, by a verdict or by any write that judges the rules again, and is told the giving row's words.
   [`back-end/tests/test_changing_a_verdict_is_its_own_row.py`](../../../back-end/tests/test_changing_a_verdict_is_its_own_row.py) pins each role and each move, and a market whose owner moved the row.
+  It stubs the form write, since it reads what the rules decide as a form lands; the write itself is tested on a real MongoDB.
 - **An undo is the giver's own, asked of the giving row alone** (E38/F10/S01): `POST /markets/<id>/applications/<application_id>/review/undo`, and `.../applications/verdicts/undo` for a selection, pass `_reviewer_on` and never ask the change row.
   The write lands only for the person whose user id is the verdict's `verdict_by`, within `UNDO_WINDOW` of its `verdict_at` (`undoable_by`), and only while the status and the verdict's time are still those the reviewer saw, a conditional write ([ADR 0014](../../adr/0014-reviewers-claim-and-a-verdict-is-a-conditional-write.md), [the application document](../../implementation/data/application-document.md#the-review-state)); it returns the application to what the verdict kept of it (`undo_to`), open, or needs follow-up marked and owned as it was, never to what the request names.
   A follow-up whose owner the reviewer may no longer hand one to is not brought back: the owner is asked as the review route asks (`follow_up_owner`), and where that route would answer "A follow-up's owner must have a role on this market." (one who lost their role) or "You can hand a follow-up only to someone named in this market's roles." (to someone outside the organization), the undo answers a 400 in its own words, `UNDO_OWNER_REFUSED`, "This verdict can no longer be undone here: the follow-up it closed would come back to an owner you cannot see on this market. An Admin or the market's owner can change it.", since it hands the follow-up to nobody, and a selection skips it with that reason.
@@ -222,6 +219,7 @@ See [the organization document](../../implementation/data/organization-document.
 Verdicts were an admin action, served on a reason that also stood for moving the phase; they and follow-ups drop to an Editor, and phase moves stay an Admin's (brain-dump/2026-10-19#22, E34/F01/S01).
 One row covered giving a verdict and changing one, so an Editor could turn an approval into a rejection or overturn an automatic rejection as freely as they gave a first verdict; changing one became its own row, default Admin (E38/F06/S01).
 The screens read five role-shaped reasons, each standing for several rows, and Manage market and the markets list compared the person's role; each screen now asks its own row's answer (E39/F01/S02).
+Under those reasons an Editor was refused the import in the words of "Move the phase", and every Editor write was offered on the Market Setup row's answer.
 Every market answered by the built-in table alike; a market now keeps the rows its owner changed (E39/F01/S03).
 A Viewer decided nothing, so putting a helper to work on the review meant making them an Editor; being chosen as a reviewer now lets them decide (E38/F07/S03).
 Organization membership gave only Viewer on its markets, even to its owner and admins, and a role on the market replaced the organization's rather than adding to it; an organization's owner and admins became Admin, and the higher role counts (T15, decision/2026-10-20).

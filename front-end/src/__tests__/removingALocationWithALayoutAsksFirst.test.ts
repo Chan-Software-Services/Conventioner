@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Removing a location that has a layout asks first (T257 ticket 05): the plan write that follows
- * takes the layout with its location, so Location Setup names the tables it would take, and
+ * takes the layout with its location, so Location setup names the tables it would take, and
  * Cancel keeps both. A location with no layout is removed at once, as it always was.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -56,7 +56,7 @@ afterEach(() => wrapper?.unmount());
 const inPage = (testid: string) => document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
 const names = (setupObject: SetupObject) => setupObject.locations.map((place) => place.name);
 
-describe('removing a location on Location Setup', () => {
+describe('removing a location on Location setup', () => {
   it('removes a location with no layout at once', async () => {
     const setupObject = plan([layoutOf('loc-upper', 49)]);
     locationSetup(setupObject);

@@ -2,40 +2,36 @@
 layer: implementation
 kind: module
 describes:
+  - front-end/e2e/sign-out-everywhere.spec.ts
+  - front-end/e2e/the-app-bar.spec.ts
+  - front-end/index.html
+  - front-end/src/App.vue
+  - front-end/src/__tests__/signingOutEverywhere.test.ts
+  - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
+  - front-end/src/__tests__/theAppBarsVendorLink.test.ts
+  - front-end/src/__tests__/theBarsCurrentPlace.test.ts
   - front-end/src/components/AppBar.vue
   - front-end/src/components/PageNotFound.vue
-  - front-end/src/App.vue#user
-  - front-end/index.html
-  - front-end/src/utils/currentPlace.ts
-  - front-end/src/utils/signedIn.ts
-  - front-end/src/utils/sessionEnded.ts#signOut
-  - front-end/src/utils/sessionEnded.ts#forgetTheSession
-  - front-end/src/utils/sessionEnded.ts#endTheSessionOnTheServer
-  - front-end/src/utils/sessionEnded.ts#signOutEverywhere
   - front-end/src/components/SignOutEverywhereDialog.vue
-  - front-end/src/__tests__/signingOutEverywhere.test.ts
-  - front-end/e2e/sign-out-everywhere.spec.ts
+  - front-end/src/utils/currentPlace.ts
+  - front-end/src/utils/sessionEnded.ts#endTheSessionOnTheServer
+  - front-end/src/utils/sessionEnded.ts#forgetTheSession
+  - front-end/src/utils/sessionEnded.ts#signOut
+  - front-end/src/utils/sessionEnded.ts#signOutEverywhere
+  - front-end/src/utils/signedIn.ts
+  - front-end/src/utils/siteAdmin.ts
+  - front-end/src/views/ConnectedAppsView.vue
   - front-end/src/views/PasswordResetRequestView.vue
   - front-end/src/views/PasswordResetView.vue
-  - front-end/e2e/the-app-bar.spec.ts
-  - front-end/src/__tests__/theBarsCurrentPlace.test.ts
-  - front-end/src/__tests__/theAppBarsVendorLink.test.ts
-verified: 2026-11-24
-sources:
-  - T209
-  - T214
-  - T260
-  - T263
-  - T311
-  - T422
-  - T411
-  - T469
 ---
 
 # The app bar
 
 [`AppBar`](../../../front-end/src/components/AppBar.vue) is the way between the organizer's places, always in sight and always the same.
 `App.vue` renders it once, in its sticky `header`; the [market bar](market-frame.md), the black band beneath it on a market screen, is the market's own navigation and stays separate.
+The header is sticky, not fixed, so it keeps its place in the flow and no screen pads for it, and it is in reach at any scroll position (E17/F04/S01).
+It sticks only while the page is what scrolls, so the shell grows past the window rather than taking a viewport height ([layout](../../design-system.md#layout)), and no ancestor of the header may clip or scroll.
+The routed view is wrapped in the app's one `main` landmark, on every route, apart from the bar: a wrapper in `App.vue`, not each view's root, so no view has to remember to be it.
 
 ## What it holds
 
@@ -48,17 +44,18 @@ On a phone a market screen pins 44 + 94 = 138px, inside the layout sweep's 150px
 Signed in, it is a link named "Conventioner, Markets"; signed out, it is an image with no link.
 On Markets the link says nothing of being current, `aria-current-value="false"`, so a screen reader hears the current page once, on the place's own link.
 
-**Markets and Organizations are links in a `nav` named "Main".**
+**Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
 Each is the band's full height; the current one is `--mm-green`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
+A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 
-**Which place is current is one pure function of the route**, [`currentPlace`](../../../front-end/src/utils/currentPlace.ts): a route with a `marketId` param or named `markets` is Markets, `organizations` is Organizations, and any other route has none.
+**Which place is current is one pure function of the route**, [`currentPlace`](../../../front-end/src/utils/currentPlace.ts): a route with a `marketId` param or named `markets` is Markets, `organizations` is Organizations, `approvals` is the Approvals page's place, and any other route has none.
 A new market screen needs nothing there; [`theBarsCurrentPlace.test.ts`](../../../front-end/src/__tests__/theBarsCurrentPlace.test.ts) reads it off the router's own routes.
 
 **The account menu is `RowMenu` with its `trigger` slot.**
 The button shows the address and a chevron, 32px tall and at most 260px wide; the address gives way first when the window is short of room, cut with an ellipsis, with its whole value as a `title` on the words.
 The words name the button, as [every control is named](../conventions/every-control-is-named.md#the-rules) asks, so `RowMenu`'s `label` then names the open menu alone.
-It holds Change password, Sign out and [Sign out everywhere](#sign-out-everywhere).
+It holds Connected apps, first, which opens [`ConnectedAppsView`](../../../front-end/src/views/ConnectedAppsView.vue) ([the page](../../business/flows/connecting-an-app.md#q6-the-connected-apps-page)), then Change password, Sign out and [Sign out everywhere](#sign-out-everywhere).
 
 ## Who sees what
 
@@ -72,6 +69,7 @@ The routes say so with `meta.vendorFacing`, which [`isVendorFacing`](../../../fr
 The vendor page shows the logo alone, with no link.
 
 **The market page's bar carries one link, to the vendor page**, at the end of the logo's row, once the page has answered found (the call, a notice or the map): "Vendor sign-in", or "Your vendor page" for a tab signed in for that market (the application store's `isAuthenticatedFor`, which the market page reads), to `vendorPagePath(slug)`, `app-bar-vendor-link`, 44px tall on a phone, so the map's own design needs no vendor control.
+Its words end on the gutter's edge, as the logo starts on the other: a negative right margin takes back the link's own 12px of side padding.
 The market page tells the bar its slug answered found (`marketPageAnswered`), with whether the tab is signed in for it, again as a sign-in starts or ends there, and takes that back as it goes or moves to another slug; `vendorLinkFor`, which the bar reads, names the slug and that sign-in only on `market-page`, for the slug that answered found, while the bar stands apart.
 The market page holds the vendor's sign-in, so the bar, in the entry chunk every page loads, never imports the application store: importing it put about 9.9 KB more on every first paint, past [the bundle budget](../testing/ci-and-the-gate.md#the-bundle-budget).
 So the link never shows while the page is loading, after a failed read, or once the page, or the map under it, answered "Page not found": an unknown slug's page reads as it did.
@@ -92,26 +90,43 @@ So the bar stands before the probe answers, with the account menu in it from the
 A person can then sign out under the probe, so its answer counts only if the stored user is still the one it asked about: a late answer brings back neither the bar nor a note that the session ended.
 That guard reads this tab's copy of what is stored, which can lag a sign-out in another tab, so the probe writes only a correction: an answer repeating the stored user writes nothing, and cannot put back a user that sign-out took away.
 The router's `requireSignIn` and the Assignments page read the stored user through `signedInEmail` as well, so to them too a stored value that is not an address is nobody signed in, and the guard never throws on one.
+The stored address is only this browser's copy, for showing people themselves (the account menu, "(you)" beside their name, Mine in the review) and for choosing what the client opens or draws (`requireSignIn`, a screen's signed-out state); who they are is the server's to know, from the session.
+`rememberSignedIn` in [`signedIn.ts`](../../../front-end/src/utils/signedIn.ts) stores it as a JSON string, and `signedInEmail` also reads an object holding an `email`, the shape unit tests store.
 
 **The shell makes no probe on a public page**, so a stale stored user on "Page not found" or a password page shows a full bar.
 That says nothing about any market, and its links lead to sign-in, since the first read of the page they open answers 401 ([a session that ends mid-work](../conventions/an-exception-never-reaches-a-client.md)).
 
+**Approvals is drawn only while `siteAdmin` is true, and is the last place** (T832), in the nav and in the sheet alike, to [the site admin's page](../../business/flows/approving-an-organization.md).
+[`siteAdmin`](../../../front-end/src/utils/siteAdmin.ts) is one module-level ref, set from the session probe's answer (`/check-session` says `siteAdmin`) and, for a sign-in, by `readSiteAdmin` before the next page opens (the sign-in page is public, so no probe ran there), and cleared when the session goes, so the bar needs nothing but the stored user to start with: it draws the full bar before the probe answers, and Approvals joins when it does.
+A probe is made only on a page that is not public, and sign-in is public, so the sign-in page asks `/check-session` itself (`readSiteAdmin`) before it opens the next page.
+Signing out clears it, a stored user turning to nobody clears it, and `forgetTheSession` clears it, so the next person on a shared browser never sees the link.
+The ref only decides whether the link is drawn; the page's routes and the server hold the rule, so a stale `true` shows a link that answers "Only Conventioner's site admin does this.".
+[`theAppBarsApprovalsLink.test.ts`](../../../front-end/src/__tests__/theAppBarsApprovalsLink.test.ts) holds each of those.
+
 **["Page not found"](../../../front-end/src/components/PageNotFound.vue) offers Markets to a signed-in organizer and Sign in to anyone else.**
 It decides on the person alone, never on the address, so a gated market and a missing one read identically to each ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)).
+It offers that one way onward because the product has no public landing page, and its words stay generic because one way to it is a stranger guessing addresses at a market that takes its vendors by import: a page that told a gated market from a missing one would confirm which addresses are real.
 Its words stand at the bar's own 16px inset, on the logo's left edge, at a desk as on a phone.
 
 ## The sheet, on a phone
 
 **At 640px and below the links and the account menu stand aside for a menu button**, a 44px square at the band's right named "Open menu" or "Close menu", with `aria-expanded` and `aria-controls`; its icon is the menu's, or the close icon while open.
+Its box runs 12px into the gutter, so its icon, not its box, stands by the gutter's edge.
+It keeps a transparent 1px bottom border and clips its background to its padding box, so its hover tint stops short of the band's line, which the row stands over.
 
-**The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `rgba(0, 0, 0, 0.5)` scrim that fills the window below the bar.
-It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Change password, Sign out and Sign out everywhere.
-The current row is `--mm-green`, semibold, with a 3px bar at its left edge, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+**The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `--mm-scrim` (`rgba(0, 0, 0, 0.5)`) scrim that fills the window below the bar.
+The scrim and the sheet start under the bar, so the button that closes the sheet stays in sight and in reach.
+It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
+The current row is `--mm-green`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+Each row is filled white and the sheet's whole width, as a menu's item is, so the whole row is the target and its focus mark runs its width.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
+The address's row is not a control, so it keeps its white ground under the pointer.
 Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../../design-system.md#the-primitive-layer) that shades the edge with more beyond it.
+Its height is capped at `100dvh` less the bar's, since a phone's browser bar would otherwise cover its last row.
 
 **It behaves as a modal, without being a dialog.**
 It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open; focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
+Opening it focuses the menu button first, since a tap does not focus a button in every browser, and `useFocusGoesBack` gives focus back to what held it on opening.
 Choosing a row closes it, as does any route change, and a window that widens past the break, since the button is gone there and nothing would be left to close it with.
 [`modalsHoldThePageInert.test.ts`](../../../front-end/src/__tests__/modalsHoldThePageInert.test.ts) reads a full-window cover by its CSS and this scrim starts under the bar, so [`modal-inert.spec.ts`](../../../front-end/e2e/modal-inert.spec.ts) holds its wiring.
 
@@ -135,20 +150,25 @@ A failed reset forgets nothing.
 ## Sign out
 
 **[`signOut`](../../../front-end/src/utils/sessionEnded.ts) is the one sign-out**, the account menu's and the sheet's, beside `endSession`.
-It posts `/logout` (`endTheSessionOnTheServer`, which a finished reset uses too), then forgets `localStorage` and the market store (`forgetTheSession`) and goes to `/login`, whether or not the post succeeded, so a sign-out that failed on the wire still leaves this browser signed out.
-It uses `fetch`, not the app's `axios`, so a 401 from `/logout` is not told as a session that ended under the organizer.
+The bar calls it only once [`mayEndTheSession`](../conventions/unsaved-work-asks-before-it-is-dropped.md#signing-out-and-a-session-that-ends) has answered true, so work a screen can still save is asked about first, and a "Stay" sends nothing.
+From the sheet, focus goes to the menu button before the sheet closes, so the question gives focus back there.
+It posts `/logout` (`endTheSessionOnTheServer`, which a finished reset uses too), then forgets `localStorage` and the market store (`forgetTheSession`) and goes to `/login`, whether or not the post succeeded, so a sign-out that failed on the wire still leaves this browser signed out; a post that never reaches the server is logged and goes no further.
+It uses `fetch`, not the app's `axios`, so a 401 from `/logout`, which is a session already over, is not told as a session that ended under the organizer.
 
 ## Sign out everywhere
 
 **Sign out everywhere, the account menu's and the sheet's last entry, ends every sign-in of the account, on every device and browser, this one too** (T311).
-It opens [`SignOutEverywhereDialog`](../../../front-end/src/components/SignOutEverywhereDialog.vue), a narrow destructive [dialog](../conventions/dialogs.md) on `AppDialog`, "Sign out everywhere?", saying "This signs out every device and browser, including this one.", with Cancel and "Sign out everywhere", opening on Cancel, since a stray press would sign out the laptop at the door mid-market.
+Unsaved work is asked about before the dialog opens, by the same `mayEndTheSession` as [Sign out](#sign-out), and a "Stay" opens nothing.
+It opens [`SignOutEverywhereDialog`](../../../front-end/src/components/SignOutEverywhereDialog.vue), a narrow destructive [dialog](../conventions/dialogs.md) on `AppDialog`, "Sign out everywhere?", saying "This signs out every device and browser, including this one, and disconnects every connected app.", with Cancel and "Sign out everywhere", opening on Cancel, since a stray press would sign out the laptop at the door mid-market.
 The bar teleports it to the body, so it stands over the page as any dialog does.
 From the sheet, focus goes to the menu button before the sheet closes, so the dialog gives focus back there; from the account menu, `RowMenu` has already put it on the account button.
 
-**[`signOutEverywhere`](../../../front-end/src/utils/sessionEnded.ts) posts `/logout-everywhere` through the app's `api`**, which replaces the account's login id, ends every record of its sign-ins and signs this browser out ([what ends a sign-in](../data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
+**[`signOutEverywhere`](../../../front-end/src/utils/sessionEnded.ts) posts `/logout-everywhere` through the app's `api`**, which replaces the account's login id, ends every record of its sign-ins and every connection of a connected app, and signs this browser out ([what ends a sign-in](../data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
 Done, it forgets the session (`forgetTheSession`) and goes to `/login?everywhere=1`, where sign-in says "You are signed out on every device." in the place of "Your session has ended" (`loginAddress`'s `everywhere`).
 Unlike `signOut` it goes through `api`, so a 401 is a session already over, which ends as any organizer request's 401 does, saying it ended.
 Any other failure forgets nothing, since every other browser is still signed in: the dialog holds through the request (by its submission, T411, its confirm reading "Signing out…") and stays open saying "Could not sign out everywhere. Try again.".
+`signOutEverywhere` catches a failed request and answers `'ended'` for a 401 and `'failed'` for any other, so the dialog throws on `'failed'` for its submission to read as a refusal, and closes on `'done'` and `'ended'`.
+The dialog's sentence takes `text-wrap: balance`, so where it wraps its lines are even, with no short last one.
 The dialog closes too when the stored user changes under it, as the sheet does.
 
 ## Sharp edges
@@ -166,11 +186,13 @@ The cost is that a person can no longer pinch such a screen out to see all of it
 This is measured in Chromium's phone emulation only; Safari on an iPhone has not been tried.
 
 **The links that fill the band or the scrolling sheet wear `--focus-halo-inset`, since those edges would cut a halo off.**
+On a phone the logo's link is the band's height, a thumb's target, so it wears the inset halo too.
 The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [green border](../../design-system.md), which lies inside the edge already.
 
 **The bar does not print**: `App.vue` hides its `header` under `@media print`.
 
 **Tests drive it as a person does**: [`the-app-bar.spec.ts`](../../../front-end/e2e/the-app-bar.spec.ts) at 1280 and under a phone's own emulation (where signing in lands, and the shell probing no session on a public page, at 1280 alone, since neither follows the window), dragging a floored screen sideways with a synthesized gesture, since `window.scrollTo` moves the layout viewport and says nothing of a thumb; `helpers/screens.ts` walks the account menu, the sheet and Sign out everywhere's dialog, opened from each, through the layout, contrast, focus and accessibility sweeps.
+Its tests of signing out and of a sign-in ending, and where a signed-in visit to sign-in lands, take `pageSignedInByTheForm`, which walks the form; its other signed-in tests start signed in from the worker's saved sign-in, on a blank page ([E2E patterns](../testing/e2e-patterns.md)).
 [`sign-out-everywhere.spec.ts`](../../../front-end/e2e/sign-out-everywhere.spec.ts), at a desk and on a phone, on an account of its own, signs in a second browser with "Remember me", asks and cancels, then confirms, and finds the second browser's next page on sign-in saying its session ended, a copy of its cookies and its remember cookie alone answering 401, and an aborted request leaving the dialog saying so with both browsers signed in; [`signingOutEverywhere.test.ts`](../../../front-end/src/__tests__/signingOutEverywhere.test.ts) holds each outcome of `signOutEverywhere` and the dialog's hold, failure and 401.
 
 ## Why

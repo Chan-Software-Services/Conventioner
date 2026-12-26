@@ -5,12 +5,13 @@ Every file here but this one is a node of kind `rule`, named in kebab-case.
 
 A rule node states one product rule in one or two sentences: what the product does or refuses, and why.
 Then `## Why`; `## Who may` when roles matter; `## Where it is kept`, linking the module, data or convention nodes and the code; `## Superseded` when it replaced an earlier decision; and `## Evidence` when measurements back it.
-`describes` is optional; `verified` is required.
+`describes` is optional.
 
 ## Nodes
 
 One line per node, sorted by file name.
 
+- [A connected app acts as its organizer](a-connected-app-acts-as-its-organizer.md) - an AI app an organizer connected reads and changes only what they may, is refused as they are, and reads no applicant; a connection ends by Disconnect, a password reset, deleting the account, Sign out everywhere, a revoked or reused refresh token, a sign-in code reused within ten minutes of its allow, 30 days without a token refresh, or an hour after connecting when the app did not ask to stay signed in
 - [A gated market answers as absent](a-gated-market-answers-as-absent.md) - a draft, or a CSV market before its results, answers vendors exactly as no market at all; never a "not accepting" message
 - [A person accepts before they join](a-person-accepts-before-they-join.md) - an invited role is gained only by accepting the invitation signed in with its address; inviting gives one answer, one email and one entry for every address not already on it, whether or not it has an account, waits 14 days, and gives nothing meanwhile; Manage market and Manage organization invite, and no direct add remains
 - [A price follows the table](a-price-follows-the-table.md) - an assignment costs the cheapest price group its answers put it in, or "Everyone else", for its table's tier that day, a half table a share rounded half up; set on Market Setup, optional, settled with the setup
@@ -35,6 +36,7 @@ One line per node, sorted by file name.
 - [The ceiling on dates per vendor](max-assignments-ceiling.md) - `max_assignments_per_vendor` is the only ceiling, with no hidden default
 - [Needs follow-up](needs-follow-up.md) - a stored status with an owner, out of the queue, blocking assignment like an undecided application
 - [No question is inferred required](no-question-is-inferred-required.md) - a market started from a CSV proposes every question optional; only the organizer marks one required
+- [Only an approved organization creates markets](only-an-approved-organization-creates-markets.md) - a market is created only in an organization the site admin approved; revoking stops new markets and nothing else; each approve and revoke is in the organization's history
 - [Priority and tie-breaks](priority-and-tie-breaks.md) - the order of turns: fewest dates, the organizer's rules, most constrained, earliest, address
 - [Publish results waits for the allocation](publish-results-waits-for-the-allocation.md) - a market publishes in assignment once a current run is stored, which settles it
 - [Review highlights](review-highlights.md) - the market marks the answers a reviewer reads first; on the market, never the form, so they change after it locks
@@ -50,6 +52,7 @@ One line per node, sorted by file name.
 - [Verdicts settle on entering assignment](verdicts-settle-on-entering-assignment.md) - verdicts are open while the market can reach review; after, a seat is changed by hand
 - [What a correct assignment is](what-a-correct-assignment-is.md) - every row imports, no answer broken, every unplaced vendor says why, pairs together, the order respected
 - [What an import may leave unasked](what-an-import-may-leave-unasked.md) - an imported row may leave the number of dates unanswered: no personal limit
+- [What an organization may hold](what-an-organization-may-hold.md) - at most 50 live markets an organization, 10 organizations an account owns, 200 MB of floorplans an organization, 100 sign-ups a caller a day; each refused with one sentence and nothing written
 - [What each role may do](what-each-role-may-do.md) - Viewer reads, Editor works on the market, Admin moves and publishes; served, never decided on the front end
 - [When an organization may be deleted](when-an-organization-may-be-deleted.md) - its drafts and archived markets go with it, refused while one is mid-lifecycle, recorded first
 - [Why a vendor was not placed](why-a-vendor-was-not-placed.md) - every date with no table says why, worked out on read; a tier with no tables never reaches the run

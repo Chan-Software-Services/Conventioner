@@ -1,18 +1,13 @@
-"""The test-database reset clears every collection the application writes.
-
-Its list is hand-kept, and it fell behind twice: once leaving applications and check-ins behind
-every "clean" database, and again leaving the placement trail and the deletion records, which
-then pointed at markets that no longer existed.
-"""
 from api.applicant_auth import APPLICANT_LOGIN_CHALLENGES_COLLECTION
 from lookup_indexes import LOOKUP_INDEXES
 from organizer_sessions import SESSIONS_COLLECTION
 from remembered_sign_ins import REMEMBERED_SIGN_INS_COLLECTION
-from reset_database import APP_COLLECTIONS, PRESERVED
+from reset_database import APP_COLLECTIONS, GRIDFS_BUCKETS, PRESERVED
 
 
 def test_every_collection_the_app_looks_documents_up_in_is_cleared():
-    assert set(LOOKUP_INDEXES) <= set(APP_COLLECTIONS)
+    cleared = set(APP_COLLECTIONS) | {f"{bucket}.files" for bucket in GRIDFS_BUCKETS}
+    assert set(LOOKUP_INDEXES) <= cleared
 
 
 def test_applicant_sign_in_codes_are_cleared():
@@ -20,23 +15,23 @@ def test_applicant_sign_in_codes_are_cleared():
 
 
 def test_organizer_sign_ins_are_cleared():
-    # A sign-in names its account by id and login id, so one kept across a reset names an account
-    # the seed no longer has.
     assert SESSIONS_COLLECTION in APP_COLLECTIONS
 
 
 def test_vendor_remembered_sign_ins_are_cleared():
-    # A reset empties the remembered sign-ins too, so no device stays signed in to a market the
-    # seed no longer has.
     assert REMEMBERED_SIGN_INS_COLLECTION in APP_COLLECTIONS
 
 
 def test_the_invitations_are_cleared():
-    # An invitation names its market or organization and its inviter's account, which a reset
-    # removes, so one kept across it would offer a target the seed no longer has.
     from invitations import INVITATIONS_COLLECTION
 
     assert INVITATIONS_COLLECTION in APP_COLLECTIONS
+
+
+def test_the_quota_reservations_are_cleared():
+    from usage_limits import QUOTA_RESERVATIONS_COLLECTION
+
+    assert QUOTA_RESERVATIONS_COLLECTION in APP_COLLECTIONS
 
 
 def test_the_migration_markers_the_back_end_needs_to_boot_are_kept():
@@ -69,8 +64,6 @@ class _Database:
 
 
 def test_a_hosted_database_is_never_reset(monkeypatch):
-    # Production is reached by MONGODB_URI (Atlas); the local stack and CI by MONGODB_HOST. With
-    # the production URI in a shell, this script would have erased the real market.
     import reset_database as Reset
 
     database = _Database()
@@ -91,7 +84,6 @@ def test_the_local_stack_database_is_reset(monkeypatch):
     database = _Database()
     monkeypatch.setattr(Reset, "get_database", lambda: database)
     monkeypatch.delenv("MONGODB_URI", raising=False)
-    # As every stack's back-end container sets it.
     monkeypatch.setenv("MONGODB_HOST", "mongodb")
 
     Reset.reset_database()
@@ -100,8 +92,6 @@ def test_the_local_stack_database_is_reset(monkeypatch):
 
 
 def test_a_database_the_environment_does_not_name_is_never_reset(monkeypatch):
-    # Unnamed, the client falls back to 127.0.0.1:27017: on a developer's machine, the primary
-    # checkout's stack, whatever stack the script was run for.
     import reset_database as Reset
 
     database = _Database()
@@ -118,8 +108,6 @@ def test_a_database_the_environment_does_not_name_is_never_reset(monkeypatch):
 
 
 def test_the_primary_stack_s_database_is_never_reset_by_a_stale_host(monkeypatch):
-    # A shell that once exported back-end/.env.example's MONGODB_HOST=127.0.0.1 names the primary
-    # checkout's MongoDB, whatever stack the reset was run for.
     import reset_database as Reset
 
     database = _Database()

@@ -4,7 +4,6 @@ kind: adr
 describes:
   - back-end/datatypes.py#IntakeMode
   - back-end/datatypes.py#intake_mode_from_market_document
-verified: 2026-10-29
 sources:
   - wayfinding/v0-1-0/06
   - wayfinding/v0-1-0/07
@@ -53,6 +52,8 @@ The phase had already taught the same lesson: `Market.phase` defaulting to `draf
 - The model never parses the field: `market_from_document` withholds it from Pydantic and takes it from the reader, since an enum is validated on construction ([the market document](../implementation/data/market-document.md#parsing-a-stored-market)).
 - The front end reads the mode the same way: `intakeModeOf` in [the market guide](../implementation/modules/market-guide.md) takes an absent mode as CSV.
 - A third value (both at once) can be added later without disturbing either of these two.
+
+- **The reader degrades a value this build does not recognize to CSV and raises nothing**, since a raw stored document is not validated on the way out of Mongo, and the same reasoning that made `phase_from_market_document` refuse to guess from a Mongo condition applies: this is the one place the question is answered.
 
 ## Considered and rejected
 

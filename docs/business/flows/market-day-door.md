@@ -2,9 +2,9 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/AttendanceStatusView.vue
   - front-end/src/components/vendorPage/VendorCheckIn.vue
-verified: 2026-11-26
+  - front-end/src/utils/vendorPage.ts
+  - front-end/src/views/AttendanceStatusView.vue
 sources:
   - brain-dump/2026-10-19#15
   - E10/F01/S02
@@ -17,19 +17,8 @@ sources:
   - E36/F04/S02
   - bug/1
   - E08/F03
-  - T15
   - E38/F09/S01
   - E38/F15/S04
-  - T202
-  - T318
-  - T277
-  - T316
-  - T422
-  - T421
-  - T466
-  - T469
-  - T496
-  - T501
 ---
 
 # Publishing, and the door on market day
@@ -42,6 +31,7 @@ Publishing opens the market's days; from then on the market is in Market Days, a
 A vendor's check-in proves presence: it takes their sign-in and the door code the organizer shows at the entrance ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
 The vendor's own door is off at every market until someone who may check vendors in turns it on ([K11](#k11-let-vendors-check-themselves-in-and-out), [ADR 0040](../../adr/0040-vendors-check-themselves-in-and-out-only-where-the-market-turned-it-on.md)); until then only organizers check vendors in and out, and K2 to K4 are for a market that turned it on.
 Both read the stored assignment, so a vendor placed, swapped or freed by hand is sent where they were put; how the door works is [attendance and the door](../../implementation/modules/attendance-and-door.md).
+The vendor page draws its check-in section in one of three ways (`checkInSection` in [`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts)): in Market Days the door, today's seat on top and the other days below; once the market is archived after it ran, the record of each seat and when they checked in, with no check-in; and in any other state, or for a vendor with no seat, not at all, and any seats are listed with the outcome instead ([H3c](applying-online.md#h3c-a-vendor-checks-their-application)).
 
 ## K1. Publish the market
 
@@ -80,8 +70,10 @@ Covered by:
 
 A vendor signed in already is checked in at once.
 At a market that has not let vendors check themselves in, the code is dropped and the page says "Vendors are checked in and out by an organizer at this market. Ask at the door.", signed in or out, with no "Sign in, and you'll be checked in for today."; today's seat then shows no "Door code" field and no button, and "An organizer checks you in at the door." ([K11](#k11-let-vendors-check-themselves-in-and-out)).
+That sentence is the server's, `SELF_CHECK_IN_OFF` in [`vendor_check_in.py`](../../../back-end/api/vendor_check_in.py), kept word for word under the same name in `vendorPage.ts`, so the two change together.
 A vendor already checked in who scans again is not checked out: the code is put in the "Check out" form's field and nothing is sent ([K10](#k10-check-a-vendor-out)).
 With no seat today the page says "You have no table today, so you are not checked in."; before the market's days "Check-in opens when the market's days begin."; once it has ended "This market has ended, so check-in is closed."; none checks anything in.
+The market's phase answers before the switch, as on the server: the switch is set only in Market Days, so only then does the page say the switch's sentence (`onlyOrganizersCheckIn`), and before or after them a scan gets the phase's (`scannedCodeRefusal`).
 A scanned code is used once: the page reloaded checks nobody in again.
 On a device vendors share at the door, a scanned code checks in only the vendor it is held for: the first address sent a sign-in code, or the vendor whose sign-in ran out as it checked them in; anyone else who signs in next is not checked in, and types the code or scans it again.
 Before any address was sent a code, the first sign-in, a remembered device's included, is taken for the scanner's own and checked in.
@@ -122,6 +114,7 @@ Covered by:
 **Status:** Works (re-walked live on 2026-10-03; the door rebuilt since, read from the code as of E29 and E35/F01/S02: `the-door-on-market-day.spec.ts`, `the-door-keeps-its-own-day.spec.ts`).
 
 1. Attendance opens on today when it is a market date, else the next one, else the last; the day is a select at the start of the toolbar, each option the day alone ("Nov 17, 2026"), and choosing one keeps the view.
+   The door means today, and before the market its first day is the one being prepared for.
    The toolbar is one row: the day (and, on the map with two locations or more laid out, the location) at its start, then at its end "List" and "Map" as one joined choice, "Print roster" and "Door code", and "Refresh" last, a rule between each group; the Tab key walks it in that order (T466).
 2. Under it, a second row holds "N of M checked in", counting every seated vendor who checked in that day, checked out or not, and on the list "All M", "Not checked in N", "Checked in N" and "Checked out N", each showing only its own vendors, so a vendor is under one of the last three, and the search (T501).
    A filter or a search that leaves nobody says "Nobody matches.".
@@ -129,6 +122,8 @@ Covered by:
 3. "Find a vendor" ("Name, email or table") narrows the list, by the name a vendor goes by or the full name on their identification, their address or their table.
    It finds a vendor by a part of their business name too, in any case (T502).
 4. Each vendor placed that day, by table: their name, a link at rest (link ink, underlined, a 44px target on a phone), which opens the [vendor drawer](vendor-drawer.md) and never checks them in; how and when they checked in ("Scanned in at 9:41 AM" for their own, with the door code, "Checked in 9:41 AM" for an organizer's, then "by you" or "by" the organizer's address), or "Not checked in", before, on and after the day alike (T501); and their notes under the row when they have some.
+   Words typed in a row's note are still there after a search hides the row and is cleared, and a note a colleague saved meanwhile is shown above them until the organizer chooses ([vendor notes](../rules/vendor-notes.md)).
+   Leaving the page with words not saved asks about each vendor in turn, "Your note on <name> is not saved", and one "Stay" stays; a search, the filters, the date and the map ask nothing ([vendor notes](../../implementation/modules/vendor-notes.md#leaving-words-not-saved)).
    A vendor who gave a business name on their application has it under their name and over their address, smaller and muted, on one line cut with "…" where the row has no more room, its whole text shown on hover; it never reads as the link, since only the name line is underlined in link ink, and it is never the name they are called by, and a vendor who gave none has no such line (T502).
    A vendor checked in and then moved or swapped reads "Checked in 9:41 AM" in an attention chip, then where they checked in after who made it, "by you, at table North Wing 2", so they are sent to their new table.
    Under the day's seats, "Checked in, with no table on this date (<n>)" lists each vendor checked in and then freed, their table "No table", so a free never hides an arrival; they count toward no day's tally.
@@ -156,7 +151,7 @@ Covered by:
    The legend says "Checked in", "Checked out" and "Not checked in" at every time of day, and "No vendor" only on a day the open location draws a table or half nobody sits at (T466).
    The no-table zones, the stage or the entrance, stay drawn and named on the map, with no legend item.
    A location's tables and its floorplan appear together, never one location's tables over another's floorplan: the other locations' floorplans load in the background once the open one has, so a later switch is instant, and a reload downloads none of them again (T501).
-   If the floorplan takes more than two seconds, the tables are drawn on the plain floor with "Loading the floorplan..." under the map until it comes; one that cannot be loaded leaves them there with "The floorplan could not be loaded. The tables are drawn without it.", and is tried again the next time its location opens.
+   If the floorplan takes more than two seconds, the tables are drawn on the plain floor with "Loading the floorplan…" under the map until it comes; one that cannot be loaded leaves them there with "The floorplan could not be loaded. The tables are drawn without it.", and is tried again the next time its location opens.
    With "Show the floorplan" unticked the tables are drawn at once and neither line shows.
    Under the legend, where the location has a floorplan, "Show the floorplan", "Greyscale" and "Faded" change how it is drawn, the same choices as the Layout page's, so one made on either page holds on the other; every organizer and viewer who sees the map has them.
    A shared table is two halves, each its own vendor's.
@@ -218,6 +213,7 @@ Covered by:
 **Task:** "You want vendors to check themselves in at the entrance, with the door code. Turn that on."
 
 1. Attendance, in Market Days, "Door code": under the controls, the switch "Vendors check themselves in and out", off at every market until someone turns it on, with "While this is off, only organizers check vendors in and out, on Attendance."
+   The vendor page takes a public read that does not say `selfCheckIn` as off too.
 2. While it is off the screen says "Vendors' own check-in and check-out are off. Turn them on to show the door code." and offers no "Make a door code", "New code" or "Print".
 3. Turn it on: expect the door code, or "Make a door code" when none was made, as K5 has it.
 4. Turn it off again: the code is kept, and it and every poster of it work again once the switch is back on.

@@ -1,11 +1,3 @@
-"""The Public map card's write: what the market's public map shows and whether it is open (T422).
-
-``PUT /markets/<id>/public-map`` takes any of ``enabled``, ``nameQuestion``, ``websiteQuestion`` and
-``instagramQuestion``, asks the table's "Publish the map" row (an Admin's by default, D25), writes
-through the market write holding the settings as read, and records each change in the market's
-history with each question's label beside its key. Every request goes through the Flask client as
-the card sends it.
-"""
 import copy
 
 import pytest
@@ -32,7 +24,6 @@ FORM = {"applicationForm": {"fields": [NAME, WEBSITE, INSTAGRAM, DAYS, STORY]}}
 OFF = {"enabled": False, "nameQuestion": None, "websiteQuestion": None, "instagramQuestion": None}
 ON = {"enabled": True, "nameQuestion": "business_name", "websiteQuestion": "website",
       "instagramQuestion": "instagram"}
-#: A form that asks no short text question of its own.
 NO_TEXT_FORM = {"applicationForm": {"fields": [DAYS, STORY]}}
 
 
@@ -62,8 +53,6 @@ class TestTheWrite:
         assert response.get_json() == {"publicMap": {**OFF, "websiteQuestion": "website"}}
 
     def test_a_market_the_product_made_stores_none_first(self, client, world):
-        """``POST /markets`` stores ``publicMap: null``, under which no field can be created: the
-        first write stores the settings whole."""
         world.market(MarketPhase.MARKET_DAYS, publicMap=None, **FORM)
 
         response = _save(client, {"nameQuestion": "business_name"})
@@ -100,8 +89,6 @@ class TestTheWrite:
 
 
 class TestTheBuiltInBusinessName:
-    """The public name may be the built-in business name every form asks (T502, ADR 0042)."""
-
     def test_it_is_the_public_name_on_a_form_with_no_short_text_question(self, client, world):
         world.market(MarketPhase.MARKET_DAYS, **NO_TEXT_FORM)
 

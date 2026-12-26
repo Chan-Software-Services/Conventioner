@@ -1,9 +1,3 @@
-/**
- * The layouts the `layout-map` entry draws (T257), every value made here: a hall of four sections
- * and 49 tables, a hall of nine sections, and a hall of 400 tables dealt from a seeded draw, so the
- * same seed draws the same hall; and (T422) the `day-map` entry's market day, two locations with
- * their seats dealt from a seeded draw. No file and no market is read.
- */
 import type {
   FloorplanObject,
   FloorplanTable,
@@ -19,7 +13,6 @@ export interface FixtureHall {
   locationName: string;
   sections: SectionObject[];
   tableTypes: TableTypeObject[];
-  /** The venue's floorplan as an upload would bring it, drawn here as an SVG data URL. */
   imageUrl: string;
 }
 
@@ -36,7 +29,6 @@ const SQUARE: TableTypeObject = {
   depthMm: 1220,
 };
 
-/** A seeded draw of numbers from 0 up to 1 (mulberry32). */
 export function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -48,8 +40,6 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** A row of `count` tables of a section from its first table's centre, `stepMm` apart, across the
- *  hall or, turned a quarter, down it; numbered from `first`. */
 function row(
   sectionId: string,
   from: [number, number],
@@ -68,7 +58,6 @@ function row(
   }));
 }
 
-/** A hall's plan as a venue might send it: its walls, a door, and the rooms named, 1 px to 30 mm. */
 function planImage(widthMm: number, heightMm: number, rooms: [string, number[]][]): string {
   const w = widthMm / 30;
   const h = heightMm / 30;
@@ -130,11 +119,6 @@ const section = (
   count: 0,
 });
 
-/**
- * Upper Hall, 36 m by 24 m, as the layout's prototype drew it: Gold row's 13 tables, 9 down the
- * west wall and 4 by the kitchen; Silver aisle's 18 in two rows back to back; Bronze row's 11 along
- * the south wall; Food court's 7 down the east wall; a stage and two pillars.
- */
 export function upperHall(): FixtureHall {
   const tables = [
     ...row('sec-gold', [2480, 6615], 9, { down: true }),
@@ -166,11 +150,6 @@ export function upperHall(): FixtureHall {
   };
 }
 
-/**
- * A hall of nine sections, one row each, so the palette's eight colours are all drawn and the
- * ninth section takes the first again; two square tables stand in no section, and the third
- * section's name is placed by hand, at the east wall.
- */
 export function nineSections(): FixtureHall {
   const sections = Array.from({ length: 9 }, (_, i) => section(`sec-${i + 1}`, `Row ${i + 1}`));
   const tables = sections.flatMap((s, i) => row(s.id!, [3000, 2500 + i * 2200], 6));
@@ -194,10 +173,6 @@ export function nineSections(): FixtureHall {
   };
 }
 
-/**
- * A hall of `count` tables, 60 m by 40 m, in eight sections: rows of 25 across it, each row's
- * start and each table's turn dealt from the seeded draw, a table in ten standing a little askew.
- */
 export function bigHall(seed: number, count = 400): FixtureHall {
   const draw = seeded(seed);
   const sections = Array.from({ length: 8 }, (_, i) => section(`sec-${i + 1}`, `Block ${i + 1}`));
@@ -230,12 +205,6 @@ export function bigHall(seed: number, count = 400): FixtureHall {
   };
 }
 
-// ── A market day (T422) ──────────────────────────────────────────────────────
-
-/**
- * Lower Hall, 24 m by 16 m: Craft lane's 8 tables across the north wall, Food lane's 6 down the
- * east wall, and a stage turned 30 degrees in the middle of the floor.
- */
 export function lowerHall(): FixtureHall {
   const tables = [
     ...row('sec-craft', [3000, 2500], 8, { stepMm: 2300 }),
@@ -264,7 +233,6 @@ export function lowerHall(): FixtureHall {
   };
 }
 
-/** The words a fixture vendor's name is made from: never a person's name. */
 const NAME_FIRST = [
   'Amber',
   'Birch',
@@ -300,18 +268,13 @@ const NAME_KIND = [
   'Bakery',
 ];
 
-/** A market day as the `day-map` entry draws it, with how many of each it dealt. */
 export interface FixtureDay {
   locations: DayMapLocation[];
   tableTypes: TableTypeObject[];
-  /** The seats as Attendance draws them: checked in filled, checked out in the out shade, not
-   *  checked in outlined. */
   seats: MapSeat[];
   counts: {
     tables: number;
-    /** Tables with no seat. */
     free: number;
-    /** Tables shared by two seats, and those with one half free. */
     shared: number;
     halfFree: number;
     filled: number;
@@ -320,13 +283,6 @@ export interface FixtureDay {
   };
 }
 
-/**
- * Upper Hall and Lower Hall on one market day, every seat dealt from the seeded draw: a table in
- * eight is free; one in six is shared, a third of those with one half free; and of the seats, two
- * in three are checked in, of them three in four still in (filled) and the rest checked out (in
- * the out shade, T501), and the rest not checked in (outlined). Each seat's key is its vendor's,
- * `vendor-<n>`, and its name is two words of the lists above.
- */
 export function marketDay(seed: number): FixtureDay {
   const draw = seeded(seed);
   const halls = [upperHall(), lowerHall()];
@@ -341,7 +297,6 @@ export function marketDay(seed: number): FixtureDay {
     outlined: 0,
   };
   const seat = (tableId: string, half: SeatHalf) => {
-    // One draw a seat, as before the out shade, so the deal of tables and names stays as it was.
     const at = draw();
     const tone: SeatTone = at < 1 / 2 ? 'filled' : at < 2 / 3 ? 'checkedOut' : 'outlined';
     counts[tone] += 1;

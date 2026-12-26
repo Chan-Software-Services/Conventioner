@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * Conditions on a vendor's answers to the market's choice questions: one builder, used by the
- * automatic rejections (E33/F03/S01) and by each price group on the Pricing card (E43/F01/S02).
- *
- * A condition names one choice question and the answers that meet it. Which questions may carry
- * one, and which answers each offers, are the server's (`rejectionQuestions` on the market, from
- * `back-end/rejection_rules.py`, which judges both). The whole list is emitted on every change.
- *
- * The answers of a question of 12 or fewer are checkboxes, each one press and always in view. Past
- * 12 (T223) they are a capped `SearchPicker` of several, found by typing, the chosen as chips, so a
- * question of 228 answers is not a wall of boxes. It compares the answers the question offers, so a
- * choice never turns the one into the other. Shown fixed, such a condition is only its answers, as
- * chips in the picker's look with nothing to remove them, or "No answer chosen": a field there would
- * be an empty box that takes nothing.
- *
- * A condition on a question the form no longer asks, or on an answer it no longer offers, is drawn
- * broken, with what is missing, so it can be changed or removed: the server leaves what a rule names
- * that the form no longer has out of it, and keeps such a price group's condition, which then holds
- * the market in draft. Past 12 such an answer is a chip of its own words, and no look tells it from
- * the others among many, so the line names it.
- */
 import { computed, ref } from 'vue';
 import type { AnswerCondition, RejectionQuestion } from '@/assets/types/datatypes';
 import ChoiceField, { COMBOBOX_CAP, COMBOBOX_PAST, labelHolds } from '@/components/ChoiceField.vue';
@@ -29,35 +8,25 @@ import { brokenCondition, goneAnswers } from '@/utils/choiceConditions';
 const props = defineProps<{
   questions: RejectionQuestion[];
   conditions: AnswerCondition[];
-  /** Shown, not changed: settled, or a person who may not change it. */
   fixed: boolean;
-  /** Prefixes every `data-testid`. */
   testid: string;
-  /** What one is called on the screen: "rule", "condition". */
   noun: string;
-  /** The words before and after a condition's question: "Reject when … is". */
   before?: string;
   after: string;
-  /** Said under a condition with no answer ticked yet. */
   unticked: string;
-  /** Who the conditions are for, read after a control's own words: "from Example College student only". */
   owner?: string;
-  /** A ticked answer rejects, drawn red; otherwise it meets the condition, drawn green. */
   rejects?: boolean;
 }>();
 
 const emit = defineEmits<{ 'update:conditions': [conditions: AnswerCondition[]] }>();
 
 const byKey = computed(() => new Map(props.questions.map((q) => [q.key, q])));
-/** A condition's question, or a stand-in for one the form no longer has, so it can be removed: its
- * label went with it, and its key is a slug nobody wrote to be read. */
 const questionOf = (condition: AnswerCondition): RejectionQuestion =>
   byKey.value.get(condition.key) ?? {
     key: condition.key,
     label: 'A question no longer on the form',
     answers: [],
   };
-/** The answers drawn for a condition: what the question offers, then any it named that is gone. */
 function answersOf(condition: AnswerCondition) {
   const offered = questionOf(condition).answers;
   const gone = goneAnswers(props.questions, condition).map((value) => ({
@@ -67,25 +36,18 @@ function answersOf(condition: AnswerCondition) {
   }));
   return [...offered.map((answer) => ({ ...answer, gone: false })), ...gone];
 }
-/** Each long question's one list, so a render of the rest hands its picker the same one. */
 const answerGroups = computed(
   () => new Map(props.questions.map((q) => [q.key, [{ options: q.answers }]])),
 );
 const isLong = (condition: AnswerCondition) => questionOf(condition).answers.length > COMBOBOX_PAST;
-/**
- * A long condition's chips, in the order chosen: each answer's value, which keys it, and its words,
- * an answer's label or a gone one's own. Two chosen answers can read alike; no two share a value.
- */
 function chipsOf(condition: AnswerCondition): { value: string; words: string }[] {
   const labels = new Map(
     questionOf(condition).answers.map((answer) => [answer.value, answer.label]),
   );
   return condition.answers.map((value) => ({ value, words: labels.get(value) ?? value }));
 }
-/** A long condition's picker, and its fixed chips: one name for both. */
 const answersLabel = (condition: AnswerCondition) =>
   `Answers to ${questionOf(condition).label}${props.owner ? ` ${props.owner}` : ''}`;
-/** What a broken condition's line says past 12, where the chips alone do not show which it is. */
 function goneLine(condition: AnswerCondition): string {
   const gone = goneAnswers(props.questions, condition);
   const words = gone.map((answer) => `"${answer}"`).join(', ');
@@ -277,7 +239,7 @@ function toggle(condition: AnswerCondition, answer: string, meets: boolean) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .condition.broken {
@@ -299,7 +261,6 @@ function toggle(condition: AnswerCondition, answer: string, meets: boolean) {
   margin-left: auto;
 }
 
-/* The picker's chips, with no remove button: they wrap, and a long answer wraps inside its chip. */
 .condition-chips {
   display: flex;
   flex-wrap: wrap;
@@ -355,10 +316,6 @@ function toggle(condition: AnswerCondition, answer: string, meets: boolean) {
   color: var(--mm-red);
 }
 
-/* The label, the choice and the button in one row packed to the start, wrapping where the column is
-   narrow (a price group's, beside its prices on a 1000px screen) rather than squeezing the choice to
-   a sliver: it grows to 24rem and never shrinks below 12rem. */
-/* On one line with the field's words, however tall its open list makes the field's column. */
 .condition-add {
   display: flex;
   flex-wrap: wrap;

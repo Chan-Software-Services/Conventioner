@@ -6,10 +6,10 @@ import { marketSetupPath } from './helpers/marketScreens';
 /**
  * The form builder asks before unsaved questions are dropped (T271).
  *
- * The questions an organizer writes live in the open tab until Save Form, and opening Plan, a link
+ * The questions an organizer writes live in the open tab until Save form, and opening Plan, a link
  * or Back dropped them with no word. "Open applications" over them opened the form as last saved,
  * so applicants got a form without its last questions, and ticking an essential's "Ask this" saved
- * whatever questions were in hand, without Save Form's checks.
+ * whatever questions were in hand, without Save form's checks.
  */
 
 const LABEL = 'Booth theme';
@@ -155,7 +155,7 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     expect(asked).toEqual(['beforeunload']);
   });
 
-  test('Sign out never stops on the question', async ({ authenticatedPage: page, request }) => {
+  test('Sign out never stops on the question', async ({ pageSignedInByTheForm: page, request }) => {
     const marketId = await seedReadyDraft(request);
     await page.goto(marketSetupPath(marketId, 'form'));
     await addAQuestion(page);
@@ -166,7 +166,7 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await expect(question(page)).toBeHidden();
   });
 
-  test('a move refuses over unsaved questions, and says to Save Form first', async ({
+  test('a move refuses over unsaved questions, and says to Save form first', async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -186,7 +186,7 @@ test.describe('Unsaved questions ask before they are dropped', () => {
 
     // Refused as it is pressed: the move's own dialog never opens for it.
     await expect(error).toHaveText(
-      'The market did not move: the form has changes that are not saved. Save Form first.',
+      'The market did not move: the form has changes that are not saved. Save form first.',
     );
     await expect(page.getByTestId('open-applications-window')).toHaveCount(0);
     await expect(page.getByTestId('phase-rail-current')).toHaveText(/Draft/);

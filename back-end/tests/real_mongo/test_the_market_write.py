@@ -1,10 +1,3 @@
-"""``market_write.write_market`` on the server: what a write holds, what it counts, and what it
-answers when the market moved or is gone.
-
-Each test stores a market, takes it as read, lets another write land on the server where a second
-request would, and writes from the read. A held fact that moved stores nothing and raises
-``MarketChanged`` with the market as it now stands.
-"""
 import copy
 import uuid
 
@@ -25,7 +18,6 @@ def markets(real_db):
 
 @pytest.fixture
 def stored(markets):
-    """``stored(phase, **fields)``: a market stored with a fresh id; returns it as read."""
     def store(phase=MarketPhase.DRAFT, **fields):
         document = stored_market(phase, id=str(uuid.uuid4()), **fields)
         markets.insert_one(copy.deepcopy(document))
@@ -39,7 +31,6 @@ def _now(markets, as_read):
 
 
 def _refused(markets, as_read, update=RENAME, **holding):
-    """Write from ``as_read`` and assert it was refused, storing nothing: the market as it stood."""
     before = _now(markets, as_read)
     with pytest.raises(MarketChanged) as changed:
         write_market(as_read, update, **holding)
@@ -74,7 +65,6 @@ class TestThePhaseIsAlwaysHeld:
         _refused(markets, as_read, {"$set": {"name": "Fixture Again"}})
 
     def test_the_id_is_held(self, markets, stored):
-        """Another market in the same phase is never written."""
         as_read = stored(MarketPhase.DRAFT)
         other = stored(MarketPhase.DRAFT)
 
@@ -151,7 +141,6 @@ class TestAHeldKey:
         _refused(markets, as_read, holds=["applicationForm.essentialOptions"])
 
     def test_a_key_read_absent_is_refused_once_it_was_written_null(self, markets, stored):
-        """Absent is held as absent, not as null: a write of null is a write."""
         as_read = stored(MarketPhase.APPLICATIONS)
         markets.update_one({"id": as_read["id"]}, {"$set": {"importMapping": None}})
 

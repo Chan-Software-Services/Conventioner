@@ -2,11 +2,11 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/csv_start.py#_example_columns
-  - back-end/csv_proposal.py#kept_readings
   - back-end/csv_proposal.py#_names_someone
+  - back-end/csv_proposal.py#kept_readings
+  - back-end/csv_start.py#_example_columns
   - back-end/datatypes.py#ExampleColumn
-verified: 2026-11-16
+  - front-end/src/assets/types/datatypes.ts#ExampleColumn
 sources:
   - E38/F02
   - E38/F02/S01
@@ -33,6 +33,8 @@ It decided that rule for what may be sent to a third party, not for what may be 
 - `_names_someone` is wider than the proposal's `_identifying`, which stays the filter the rules were measured with: it also finds an address spelled out, a link without its scheme, a handle wherever its `@` sits, a 7-digit phone number and a street address, and of what reads as a phone number it frees only clock times, years, dates and ranges of numbers.
   `SHARED_BY` and that filter together are the guarantee; what no pattern sees (a bare name, a shop's name, a postal code) only `SHARED_BY` guards, and the module node lists it.
 - The field is server-owned: only the start writes it, and a create body that carries it is stored without it.
+
+The front end declares `ExampleColumn` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
 
 ## Consequences
 

@@ -1,6 +1,8 @@
 # The Node .nvmrc pins, and the npm it bundles (docs/TECH_STACK.md#node-and-npm-are-pinned).
 FROM node:24.22.1-alpine
 
+RUN apk add --no-cache su-exec
+
 # Create a non-root user (using 1001 to avoid conflicts with base image)
 RUN addgroup -g 1001 appuser && \
     adduser -D -u 1001 -G appuser appuser
@@ -20,6 +22,11 @@ RUN npm ci --engine-strict
 
 # Copy application code
 COPY --chown=appuser:appuser . .
+
+USER root
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+ENTRYPOINT ["/docker-entrypoint.sh"]
 
 # Expose port
 EXPOSE 5173

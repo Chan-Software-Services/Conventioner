@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * The combobox (T200): `SearchPicker` grown, on the fixture's data at a real market's size. It
- * opens on C7, "Who will follow up", capped among 150 people as its dialog and card are, then the
- * cap on a long plain list and across groups, and the states the cap brings. Several choices follow:
- * C5, the reviewers as Choose reviewers draws them, and C10's answers.
- * Next, `ChoiceField`, a select or a field by how many choices it has: C1, the import's value fixes,
- * on each side of the threshold, then every value of a long list of them, C2, "Maps to", grouped
- * with a target another column holds taken, C12, "Add an answer", a choice that adds, and C13, the
- * Discord card's role, a choice that may go back to none.
- * Typed text ends it: C3's option input, which keeps a new answer as typed, and the field whose words
- * are its value, for a screen that writes as it is typed.
- *
- * Every control here is the real one; the line under each reads out what it holds, so a choice is
- * seen to land.
- */
 import { computed, ref } from 'vue';
 import ChoiceField, { COMBOBOX_PAST } from '@/components/ChoiceField.vue';
 import SearchPicker, { type PickerGroup, type PickerOption } from '@/components/SearchPicker.vue';
@@ -26,13 +11,11 @@ import { fixture } from '../fixture';
 
 const { people, question, reviewers, valuesToFix, export: offered } = fixture;
 
-/** What a screen would cap its match list at; the grouped demo's is smaller, to cross a group. */
 const CAP = 50;
 const GROUPED_CAP = 20;
 
 const holds = (text: string, words: string) => text.toLowerCase().includes(words.toLowerCase());
 const findsByLabel = (option: PickerOption, words: string) => holds(option.label, words);
-/** By name or by address, as the survey asks of C7. */
 const findsPerson = (option: PickerOption, words: string) =>
   holds(option.label, words) || holds(option.detail ?? '', words);
 
@@ -54,7 +37,6 @@ const optionGroups: PickerGroup[] = [
 ];
 const answer = ref('');
 
-/** C2's shape: a long list under headings, on the export's columns in the product's groups. */
 const columnGroups: PickerGroup[] = offered.groups.map((group) => ({
   label: group.label,
   options: offered.columns
@@ -66,8 +48,6 @@ const columnLabel = computed(
   () => offered.columns.find(({ id }) => id === column.value)?.label ?? '',
 );
 
-/** C6's shape: Me, Anyone and every chosen reviewer, which the cap leaves whole, each reviewer an
- * address as `assignedToOptions` makes them. */
 const assigneeGroups: PickerGroup[] = [
   {
     options: [
@@ -88,31 +68,24 @@ const assigneeLabel = computed(
   () => assigneeGroups[0]!.options.find(({ value }) => value === assignee.value)?.label ?? '',
 );
 
-/** A choice the first 50 rows do not reach. */
 const pastTheCap = ref(people[120]!.email);
 
-/** A filter's choice, which words only search over. */
 const heldChoice = ref(people[0]!.email);
 const overChoice = ref(people[0]!.email);
 
 const nobody = ref('');
 
-/** C5 on both sides: the fixture's 12 reviewers already chosen, by address as the market keeps them. */
 const reviewerAddresses = reviewers.map((id) => people.find((person) => person.id === id)!.email);
 const allAddresses = people.map((person) => person.email);
 const proposedReviewers = ref([...reviewerAddresses]);
-/** An account holds an address and no name, so a reviewer's row and chip are the address. */
 const accountGroups: PickerGroup[] = [
   { options: allAddresses.map((email) => ({ value: email, label: email, address: true })) },
 ];
 
-/** C10's answers, none chosen yet. */
 const rejected = ref<string[]>([]);
 
-/** The first page's rows would hold neither: past the cap, both are drawn first. */
 const pastTheCapSeveral = ref([people[120]!.email, people[140]!.email]);
 
-/** The reader's own address: "You" beside it in the list, "(you)" on its chip. */
 const withMeGroups: PickerGroup[] = [
   {
     options: allAddresses.slice(0, 10).map((email) => ({
@@ -125,11 +98,9 @@ const withMeGroups: PickerGroup[] = [
 ];
 const withMe = ref([allAddresses[0]!, allAddresses[1]!]);
 
-/** A reviewer the reader is no longer offered is still chosen: their chip is their address. */
 const notOfferedGroups: PickerGroup[] = [{ options: personGroups[0]!.options.slice(0, 10) }];
 const notOffered = ref([people[0]!.email, people[149]!.email]);
 
-/** The longest answers the question holds, so a chip's words meet a phone's width. */
 const longestAnswers = [...question.options]
   .map(({ label }) => label)
   .sort((a, b) => b.length - a.length)
@@ -137,14 +108,9 @@ const longestAnswers = [...question.options]
 const longAnswers = ref([...longestAnswers]);
 
 const IGNORE_LABEL = 'Ignore this value';
-/**
- * A value's fix is one of the question's answers, or ignoring it, which `leads` keeps drawn first
- * whatever the words, outside the cap.
- */
 const fixLeads: PickerOption[] = [{ value: IGNORE_VALUE, label: IGNORE_LABEL }];
 const offeredAnswers = question.options.map(({ label }) => label);
 
-/** The real row, at each side of the threshold: the question's first answers, as many as that. */
 const fixesOf = (count: number) => [
   { target: question.label, value: valuesToFix[0]!, offered: offeredAnswers.slice(0, count) },
 ];
@@ -153,10 +119,6 @@ const fieldFixes = fixesOf(COMBOBOX_PAST + 1);
 const selectFix = ref('');
 const fieldFix = ref('');
 
-/**
- * The values still waiting are all shown, since they are the work; only those already decided,
- * here set aside as the start sets them aside, stop at 6 and "Show all" (Daniel's choice).
- */
 const WAITING_FIXES = 7;
 const FIRST_DECIDED = 6;
 const waitingFixes = valuesToFix.slice(0, WAITING_FIXES);
@@ -175,7 +137,6 @@ function fixReadOut(fix: string | undefined): string {
   return fix === IGNORE_VALUE ? IGNORE_LABEL : fix;
 }
 
-/** C2: a column's "Maps to" as the import builds it, one question held by another column. */
 const NOWHERE_TO_GO = 'nowhere';
 const targetGroups: PickerGroup[] = [
   {
@@ -223,13 +184,11 @@ const targetGroups: PickerGroup[] = [
 ];
 const mapsTo = ref('');
 
-/** C13: the Discord card's role, written as it is taken, which may go back to none. */
 const heldRole = ref(question.options[0]!.label);
 const roleOptions = computed<PickerGroup[]>(() => [
   { options: question.options.map(({ label }) => ({ value: label, label })) },
 ]);
 
-/** C12: a rule's "Add an answer", where each choice leaves the list for the ranked answers. */
 const ALL_OTHERS_LABEL = '<All others>';
 const ranked = ref<string[]>([]);
 const rankOptions = computed<PickerGroup[]>(() => [
@@ -240,12 +199,10 @@ const rankOptions = computed<PickerGroup[]>(() => [
   },
 ]);
 
-/** C3: an option's input, which takes one of the answers already offered or a new one. */
 const newAnswer = ref('');
 const keptAnswer = ref('Hand-poured soap');
 const firstAnswer = ref('');
 const typedAnswers = ref<string[]>([]);
-/** A question's option in the form builder: written as typed, and every answer can be seen. */
 const writtenAnswer = ref('');
 </script>
 
@@ -747,7 +704,6 @@ const writtenAnswer = ref('');
   min-width: 0;
 }
 
-/* The value as today's row draws it, so the two sides read alike. */
 .library-fix-value {
   align-self: flex-start;
   overflow-wrap: anywhere;

@@ -1,11 +1,3 @@
-"""Every organization load in the markets API goes through one helper.
-
-``_load_organization_context`` is the single "fetch org, drop ``_id``, parse, tolerate
-failure" path. The inline copies it replaced swallowed a parse failure silently; the
-helper logs a warning instead, so a market whose organization no longer parses is
-servable *and* visible in the logs. These tests pin both halves of that contract, at
-the helper and at the call sites that used to inline it.
-"""
 from types import SimpleNamespace
 
 import api.markets as MarketsApi
@@ -27,7 +19,6 @@ def _organization_doc(**overrides):
 
 
 def _unparseable_organization_doc():
-    """Fails ``Organization`` validation: its people name no owner."""
     return _organization_doc(people={"user-1": "member"})
 
 
@@ -84,8 +75,6 @@ class TestLoadOrganizationContext:
 
 
 class TestCallSitesAdoptTheHelpersFailurePath:
-    """The sites that inlined this block used to swallow a parse failure silently."""
-
     def test_market_context_logs_the_org_parse_failure_and_still_serves_the_market(
         self, monkeypatch, caplog
     ):
@@ -122,8 +111,6 @@ class TestCallSitesAdoptTheHelpersFailurePath:
 
 
 class TestGetAssignedMarketOrganizationName:
-    """The last inlined fetch: it re-read the organization the context already loaded."""
-
     def _run(self, monkeypatch, org_doc):
         fetches = []
 
@@ -133,7 +120,6 @@ class TestGetAssignedMarketOrganizationName:
 
         monkeypatch.setattr(MarketsApi.markets_collection, "find_one", lambda _q: _market_doc())
         monkeypatch.setattr(MarketsApi.OrgsApi, "get_organization", _get_organization)
-        # One approved vendor, because asking for an assignment with none is refused.
         monkeypatch.setattr(MarketsApi, "solver_vendors_for", lambda _market: [object()])
         monkeypatch.setattr(
             MarketsApi,

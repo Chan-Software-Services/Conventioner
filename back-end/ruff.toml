@@ -1,0 +1,21 @@
+# The back end's check-only lint, run by scripts/ruff_gate.py (CI's backend job, scripts/nm-test.sh
+# and the gate's lint; docs/implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate).
+# It has no formatter: nothing here rewrites a file, and `ruff format` is not used.
+target-version = "py312"
+line-length = 100
+
+[lint]
+# E302, E303 and E305 are pycodestyle's blank-line rules, which ruff still holds in preview; with
+# explicit-preview-rules only those named below leave preview, so no other preview rule applies.
+preview = true
+explicit-preview-rules = true
+select = [
+    "F401", # an unused import
+    "F841", # a local variable assigned and never read
+    "E302", # not two blank lines before a top-level def or class
+    "E303", # too many blank lines
+    "E305", # not two blank lines after a top-level def or class
+    "W293", # a blank line holding spaces
+]
+# E501 (a line past 100 characters) is held by scripts/ruff_gate.py against
+# back-end/ruff-e501-baseline.json, not here, so `ruff check` is clean on every file.

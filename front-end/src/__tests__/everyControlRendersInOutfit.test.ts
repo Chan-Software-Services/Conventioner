@@ -25,8 +25,9 @@
  * - It checks that the inheriting rule EXISTS, not that nothing later overrides it.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
+import { sourceFiles } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const BASE_CSS = readFileSync(join(SRC, 'assets/base.css'), 'utf8');
@@ -63,14 +64,6 @@ function ruleBlocks(css: string, selector: string): string[] {
   return blocks;
 }
 
-function sourceFiles(dir: string, extensions: string[]): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return sourceFiles(full, extensions);
-    return extensions.some((e) => entry.endsWith(e)) ? [full] : [];
-  });
-}
-
 describe('the product has one UI typeface', () => {
   it('declares it on body', () => {
     const [body] = ruleBlocks(BASE_CSS, 'body');
@@ -79,7 +72,11 @@ describe('the product has one UI typeface', () => {
     const declared = body.match(/font-family:([^;]+);/);
     expect(declared, 'body should declare a font-family').not.toBeNull();
 
-    const firstFamily = declared![1]
+    expect(declared![1].trim()).toBe('var(--font-ui)');
+    const token = BASE_CSS.match(/--font-ui:([^;]+);/);
+    expect(token, 'base.css should declare --font-ui').not.toBeNull();
+
+    const firstFamily = token![1]
       .split(',')[0]
       .trim()
       .replace(/^['"]|['"]$/g, '');

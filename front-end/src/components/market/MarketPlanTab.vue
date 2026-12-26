@@ -11,7 +11,7 @@
  * is deliberately not here: it is a sibling of the settings panel rather than part of any tab body.
  *
  * ONE SCROLLING PAGE OF ORDERED SECTIONS (E18/F01/S01), laid out by the card grid (E23/F01/S01):
- * Market Dates, Section Setup and Pricing are wide, Tier Setup sits beside Location Setup, and How
+ * Market dates, Section setup and Pricing are wide, Tier setup sits beside Location setup, and How
  * vendors apply beside Application form. Pricing follows the sections because its columns are the
  * tiers they give tables (E43/F01/S01). The grid's rule is in `primitives.css` and `docs/design-system.md`.
  *
@@ -20,8 +20,8 @@
  * navigation. The same layout survives into later phases, where the plan stays editable and the
  * form section simply stops being gated - there is one layout for this data, not two.
  *
- * Section Setup stays wide for a reason with history: equal thirds once gave it - which needs 654px
- * - the same 460 as Location Setup, which needs 278, and the tier select came out too narrow to show
+ * Section setup stays wide for a reason with history: equal thirds once gave it - which needs 654px
+ * - the same 460 as Location setup, which needs 278, and the tier select came out too narrow to show
  * any of its own values on the field that sets a vendor's price.
  */
 import { computed } from 'vue';
@@ -90,7 +90,7 @@ const formGateReason = computed(() => planGateReason(essentialOptionsFromSetup(p
 const locked = computed(() => props.readOnly || Boolean(props.setupLockReason));
 
 /**
- * Each named location's layout, offered under Section Setup's rows (T257): "Lay out Upper Hall",
+ * Each named location's layout, offered under Section setup's rows (T257): "Lay out Upper Hall",
  * or "Open Upper Hall's layout · 49 tables" once it has one. A location with no name, or no id (a
  * market stored before ids, until its next write), offers nothing. A person who may not change the
  * setup is offered only the layouts it has, to read; past Draft a person who may is offered the
@@ -125,7 +125,7 @@ const intakeEditable = computed(() => props.intakeEditable);
   <!-- The whole plan, one page.
        It was three wizard pages, which implied an ordering the data does not have. The only
        dependency worth respecting - tiers and locations before a section can reference one -
-       lives entirely within Tier, Location and Section Setup, and the only other one is that the market's
+       lives entirely within Tier, Location and Section setup, and the only other one is that the market's
        dates bound the max-assignments clamp, which the organizer can now see move. Paging it
        was the same mistake as the wizard pretending to be the lifecycle, one level down. -->
   <!-- A fieldset, so a plan that cannot change disables every control in it at once (bug 30): one
@@ -138,7 +138,7 @@ const intakeEditable = computed(() => props.intakeEditable);
     </p>
     <ElementSettingContainer class="card-grid__wide" data-testid="plan-card-dates">
       <template #setting-title>
-        <h2>Market Dates</h2>
+        <h2>Market dates</h2>
       </template>
       <template #setting-content>
         <ElementMarketDates
@@ -150,7 +150,7 @@ const intakeEditable = computed(() => props.intakeEditable);
 
     <ElementSettingContainer data-testid="plan-card-tiers">
       <template #setting-title>
-        <h2>Tier Setup</h2>
+        <h2>Tier setup</h2>
       </template>
       <template #setting-content>
         <ElementTierSetup
@@ -162,7 +162,7 @@ const intakeEditable = computed(() => props.intakeEditable);
     </ElementSettingContainer>
     <ElementSettingContainer data-testid="plan-card-locations">
       <template #setting-title>
-        <h2>Location Setup</h2>
+        <h2>Location setup</h2>
       </template>
       <template #setting-content>
         <ElementLocationSetup
@@ -173,7 +173,7 @@ const intakeEditable = computed(() => props.intakeEditable);
     </ElementSettingContainer>
     <ElementSettingContainer class="card-grid__wide" data-testid="plan-card-sections">
       <template #setting-title>
-        <h2>Section Setup</h2>
+        <h2>Section setup</h2>
       </template>
       <template #setting-content>
         <ElementSectionSetup

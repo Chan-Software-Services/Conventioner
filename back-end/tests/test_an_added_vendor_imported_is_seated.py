@@ -1,14 +1,3 @@
-"""An added vendor whom a re-import brings in stays approved and is seated by the run (T277 P7).
-
-A vendor added by hand in Assignment holds only a name. After Back to review, a Google Form
-market's re-import brought their row: the import saw changed answers, sent the approval back to
-review with ``added_by`` kept, and once approved again the run still left them out, since it read
-only applications nobody added. Where an application came from is now its own field: the import
-moves an added vendor's origin to ``imported`` and keeps the approval, and the run reads every
-approved application that is not still an added one.
-
-Driven through the routes, as an organizer reaches it.
-"""
 from conftest import seen_as_stored
 from test_back_to_review import MARKET, OWNER_EMAIL, _back, _begin, _market, world  # noqa: F401
 
@@ -41,7 +30,6 @@ def _application(world):
 
 
 def _added_then_imported(world):
-    """Added in Assignment, the review reopened, and the file imported with their row."""
     world.applications.documents = []
     markets = world.install(_market(intake="csv"))
     added = world.client.post(f"/markets/{MARKET}/vendors",
@@ -62,7 +50,6 @@ class TestAnAddedVendorImported:
         assert doc["status"] == ApplicationStatus.REVIEWER_APPROVED.value
         assert doc["origin"] == "imported"
         assert doc["form_data"]["shop"] == "Kiln"
-        # Who added them stays the record of it.
         assert doc["added_by"]["email"] == OWNER_EMAIL
         assert (body["updated"], body["returnedToReview"]) == (1, 0)
 
@@ -99,10 +86,6 @@ def _verdict(world, status):
 
 
 class TestAnAddedVendorRejectedThenImported:
-    """An added vendor whose approval was changed to a rejection, then imported with their row: the
-    rejection goes back to Open, as any person's does, and their answers make them an applicant, so
-    once approved again they are approved by a person and the run seats them."""
-
     def _rejected_then_imported(self, world):
         world.applications.documents = []
         markets = world.install(_market(intake="csv"))

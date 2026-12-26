@@ -15,7 +15,8 @@ NO_ORG_PASSWORD="${NO_ORG_PASSWORD:-e2enoorg123}"
 # rule scripts/lib/stack-identity.sh holds, which says the order it reads and when it refuses.
 refuse() {
   echo "seed_fixture: $1 - refusing to guess, since this resets the stack's database." >&2
-  echo "  For a stack th-compose.sh started: eval \"\$(scripts/th-compose.sh ports)\" first, which exports" >&2
+  echo "  A team worker: ~/agent-team/bin/team-stack seed, which seeds the worktree's stack; team-stack up seeds a new one itself." >&2
+  echo "  For a stack a person started with th-compose.sh: eval \"\$(scripts/th-compose.sh ports)\" first, which exports" >&2
   echo "    COMPOSE_PROJECT_NAME, TH_MONGO_PORT, TH_BACKEND_PORT and TH_FRONTEND_PORT." >&2
   echo "  In a treehouse worktree: run this checkout's own scripts/seed_fixture.sh, with none of them set." >&2
   echo "  For the default stack (the primary checkout's, or CI's): pass --primary, from that checkout," >&2
@@ -41,7 +42,7 @@ stack_identity "$PROJECT_DIR" "$PRIMARY"
 BACKEND_URL="https://127.0.0.1:${BACKEND_PORT}"
 FRONTEND_URL="http://127.0.0.1:${FRONTEND_PORT}"
 
-COOKIE_JAR="$(mktemp /tmp/conventioner_seed.XXXXXX)"
+COOKIE_JAR="$(mktemp "${TMPDIR:-/tmp}/conventioner_seed.XXXXXX")"
 
 cleanup() {
   rm -f "$COOKIE_JAR"

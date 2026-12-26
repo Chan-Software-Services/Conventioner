@@ -1,7 +1,3 @@
-"""real_data_check.py, run as the hooks, the gate and CI run it: against a git repository of the
-test's own, on fake data only. The "real export" here is a CSV the test writes into that
-repository's ignored .scratch/examples/."""
-
 import csv
 import hashlib
 import importlib.util
@@ -22,22 +18,16 @@ BASH = shutil.which("bash")
 
 
 def at(local, domain):
-    """An address, built at run time: written out, the hooks would refuse this file."""
     return f"{local}@{domain}"
 
 
-# Invented, in the shapes the checker refuses.
 GMAIL = at("jordan.vance88", "gmail.com")
 REAL_PHONE = ("604", "382", "7719")
 
-# An invented organizer's question, link and handle, as a form's header holds them.
 QUESTION = "Which winter evenings of the Quillmoor Lantern Walk would your stall join this season?"
 FORM_LINK = "https://docs.quillmoor.test/d/9QxRk2LmPz7v/edit"
 FORM_HANDLE = "@quillmoorwalk"
 
-# A fake export in the shape of a Google Form's: one applicant who looks entirely like a fixture,
-# so only the exact-value check can catch them, and three who share a placeholder name. Its last
-# question runs over two lines, as a Google Form's header cell may.
 FAKE_EXPORT = f"""\
 Timestamp,Email Address,Full name,Business name,Phone number,"{QUESTION}
 Rules: {FORM_LINK} (questions to {FORM_HANDLE})"
@@ -100,8 +90,6 @@ def with_fake_export(repo):
 
 
 def xlsx(rows, shared=True):
-    """A minimal workbook as Excel writes one: text in xl/sharedStrings.xml, or inline in the
-    sheet's XML when not `shared`."""
     strings, cells = [], []
     for r, row in enumerate(rows, 1):
         out = []
@@ -126,7 +114,6 @@ def xlsx(rows, shared=True):
 
 
 def ods(rows):
-    """A minimal OpenDocument spreadsheet: its cells in content.xml, an empty run of cells repeated."""
     table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
     text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
     body = "".join(
@@ -159,16 +146,12 @@ def stage_bytes(repo, name, data):
 FAKE_ROWS = list(csv.reader(io.StringIO(FAKE_EXPORT)))
 
 
-# --- Shapes ----------------------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     "line",
     [
         f'email = "{GMAIL}"',
         f"Contact: Jordan <{at('jordan.vance88', 'hotmail.ca')}>",
         f"{at('jordan', 'kilnandco.ca')} wrote in",
-        # Registrable domains a fixture once used: each is somebody's real inbox.
         f"write to {at('their', 'email.com')}",
         f"{at('nadia', 'ember.ca')}",
         f"{at('dan', 'x.com')}",
@@ -229,7 +212,6 @@ def test_what_only_looks_like_an_address_passes(repo, text):
 @pytest.mark.parametrize(
     "phone",
     [shape.format(*REAL_PHONE) for shape in ("({}) {}-{}", "{}-{}-{}", "+1 {} {} {}", "{}.{}.{}")]
-    # The 555 exchange outside 0100 to 0199 can be assigned.
     + ["{}-{}-{}".format("778", "555", "1234"), "({}) {}-{}".format("604", "555", "0200")],
 )
 def test_a_phone_number_shaped_like_a_real_one_fails(repo, phone):
@@ -260,11 +242,9 @@ def test_a_fixture_phone_or_a_bare_number_passes(repo, text):
 
 
 def atlas(*labels):
-    """A MongoDB Atlas host, built at run time: written out, the hooks would refuse this file."""
     return ".".join((*labels, "mongodb", "net"))
 
 
-# Invented, in the shape of a real cluster's: its id is what names it.
 ATLAS_ID = "q7x2kd"
 
 
@@ -275,7 +255,6 @@ ATLAS_ID = "q7x2kd"
         f"MONGODB_URI=mongodb+srv://{atlas('market-prod', ATLAS_ID)}/conventioner",
         f"{atlas('ac-m3pz9qe-shard-00-01', ATLAS_ID)}:27017",
         atlas("Market-Prod", ATLAS_ID.upper()),
-        # A placeholder name keeps nothing back when the id beside it is real.
         atlas("cluster", ATLAS_ID),
     ],
 )
@@ -331,9 +310,6 @@ def test_a_generated_lockfile_is_not_read(repo):
     assert check(repo, "staged").returncode == 0
 
 
-# --- The real exports --------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     "line",
     [
@@ -372,10 +348,10 @@ def test_a_line_with_an_exact_phone_still_reports_another_real_shaped_phone(repo
 @pytest.mark.parametrize(
     "line",
     [
-        "Wren is a fine name",  # one word of a name
-        "not applicable",  # three applicants gave it: it identifies nobody
-        "Ember Kiln Pottery",  # a business, not a person
-        "owren.okafor@example.com",  # another address
+        "Wren is a fine name",
+        "not applicable",
+        "Ember Kiln Pottery",
+        "owren.okafor@example.com",
     ],
 )
 def test_what_does_not_name_an_applicant_passes(repo, line):
@@ -394,7 +370,7 @@ def test_a_forced_add_of_the_export_itself_fails(repo):
     result = check(repo, "staged")
 
     assert result.returncode == 1
-    assert ".scratch/examples/responses.csv:3:" in result.stdout  # the first row, under a two-line header
+    assert ".scratch/examples/responses.csv:3:" in result.stdout
 
 
 def test_a_worktree_reads_the_primary_checkouts_exports(repo, tmp_path):
@@ -417,9 +393,6 @@ def test_nothing_is_written_while_reading_the_exports(repo):
     check(repo, "staged")
 
     assert sorted(p for p in repo.rglob("*") if ".git" not in p.parts) == before
-
-
-# --- Spreadsheets ------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("shared", [True, False], ids=["shared strings", "inline strings"])
@@ -592,11 +565,7 @@ def zipped(members):
     return data.getvalue()
 
 
-# --- Archives -----------------------------------------------------------------------------------
-
-
 def test_a_zip_is_read_for_the_spreadsheets_it_holds(repo):
-    # Google Forms' "Download responses" saves exactly this: a zip holding the CSV.
     stage_bytes(repo, "notes/responses.zip", zipped({"Form (Responses).csv": f"Email Address\n{GMAIL}\n"}))
 
     result = check(repo, "staged")
@@ -672,9 +641,6 @@ def test_exports_it_reads_say_nothing(repo):
     assert check(repo, "staged").stderr == ""
 
 
-# --- Exports re-saved by a spreadsheet app --------------------------------------------------
-
-
 def test_a_semicolon_delimited_export_is_read_for_names(repo):
     examples = repo / ".scratch" / "examples"
     examples.mkdir(parents=True)
@@ -709,8 +675,6 @@ def test_an_accented_name_is_not_matched_by_a_part_of_it(repo):
     assert check(repo, "staged").returncode == 0
 
 
-# --- The copied wording ------------------------------------------------------------------------
-
 COPIED = "words copied from a real export's questions in .scratch/examples/"
 
 
@@ -725,7 +689,7 @@ def says_no_words(result):
         "label = 'winter evenings of the Quillmoor Lantern Walk would'",
         "WINTER EVENINGS of the quillmoor-lantern walk, would",
         f"# {QUESTION}",
-        "Walk would your stall join this season? Rules:",  # the cell's second line continues it
+        "Walk would your stall join this season? Rules:",
     ],
 )
 def test_eight_words_of_a_real_exports_question_are_refused_without_being_said(repo, line):
@@ -742,10 +706,10 @@ def test_eight_words_of_a_real_exports_question_are_refused_without_being_said(r
 @pytest.mark.parametrize(
     "line",
     [
-        "winter evenings of the Quillmoor Lantern Walk",  # seven words
-        "evenings of the Quillmoor Lantern Walk and would your stall",  # a word between
-        "Walk would your stall join this season",  # seven, from further along
-        "season? Rules: docs quillmoor test",  # a link is no part of a question's words
+        "winter evenings of the Quillmoor Lantern Walk",
+        "evenings of the Quillmoor Lantern Walk and would your stall",
+        "Walk would your stall join this season",
+        "season? Rules: docs quillmoor test",
     ],
 )
 def test_seven_words_of_a_real_exports_question_pass(repo, line):
@@ -783,11 +747,11 @@ def test_a_handle_or_link_from_a_real_exports_header_is_refused(repo, line):
 @pytest.mark.parametrize(
     "line",
     [
-        "https://docs.quillmoor.test/d/9QxRk2LmPz7vX/edit",  # another document
+        "https://docs.quillmoor.test/d/9QxRk2LmPz7vX/edit",
         "https://docs.quillmoor.test/d/",
-        "@quillmoorwalks",  # another handle
-        "quillmoorwalk",  # the bare word, not a handle
-        at("quillmoorwalk", "quillmoor.test"),  # an address
+        "@quillmoorwalks",
+        "quillmoorwalk",
+        at("quillmoorwalk", "quillmoor.test"),
     ],
 )
 def test_another_link_or_handle_passes(repo, line):
@@ -843,7 +807,6 @@ def test_a_spreadsheet_exports_header_is_read_for_its_wording(repo, kind):
 
 @pytest.mark.parametrize("name", ["README.md", "CHANGELOG.md", "docs/records/MVP_BUGS.md"])
 def test_copied_wording_passes_where_the_real_market_may_be_named(repo, name):
-    """A record of a real run may quote the form it ran on, as it may name the market."""
     with_fake_export(repo)
     stage(repo, name, f"{QUESTION}\n{FORM_LINK}\n")
 
@@ -864,8 +827,6 @@ def test_copied_wording_is_refused_in_any_other_readme_or_records_folder(repo, n
 
 
 def test_an_answer_is_not_a_question(repo):
-    """Only the header row is held: a long answer in a row is an applicant's, and the exact-value
-    rules judge those."""
     examples = repo / ".scratch" / "examples"
     examples.mkdir(parents=True)
     answer = "We bring hand bound journals and small prints of the harbour at dusk"
@@ -881,11 +842,7 @@ def test_without_exports_the_copied_wording_passes(repo):
     assert check(repo, "staged").returncode == 0
 
 
-# --- The generator's output --------------------------------------------------------------------
-
-
 def test_the_synthetic_corpus_passes_the_check(repo):
-    """Every file the corpus generator writes is staged as it is committed, and passes."""
     script = REPO / "back-end" / "tests" / "fixtures" / "synthetic_form_exports.py"
     spec = importlib.util.spec_from_file_location("synthetic_form_exports", script)
     generator = importlib.util.module_from_spec(spec)
@@ -919,9 +876,6 @@ def test_a_refusal_names_the_fictional_vocabulary_and_the_rule_for_test_data(rep
     assert (REPO / "docs" / "implementation" / "testing" / "test-data.md").is_file()
 
 
-# --- The real names ----------------------------------------------------------------------------
-
-# Invented, in place of the real names the committed list holds.
 LISTED = "Brindlewick Lantern Guild"
 LISTED_HASH = hashlib.sha256(b"brindlewick lantern guild").hexdigest()
 TERMS = "scripts/real_data_terms.txt"
@@ -929,7 +883,6 @@ NAMED = f"a real organization's, market's, place's or group's name (listed in {T
 
 
 def own_check(repo, *args, stdin=None):
-    """The checker copied into the test's repository, so it reads the list beside it there."""
     return subprocess.run(
         [sys.executable, str(repo / "scripts" / "real_data_check.py"), *args],
         cwd=repo,
@@ -946,7 +899,6 @@ def with_own_checker(repo):
 
 @pytest.fixture
 def listed(repo):
-    """The test's repository with the checker and a list of its own, which holds LISTED."""
     with_own_checker(repo)
     added = own_check(repo, "add-term", stdin=f"{LISTED}\n")
     assert added.returncode == 0, added.stdout + added.stderr
@@ -1026,7 +978,7 @@ def test_a_listed_name_is_refused_in_any_other_readme_or_records_folder(listed, 
         "@brindlewick.lantern_guild",
         "Brindlewick Lantern Guild's table",
         "Brindlewick, Lantern, Guild",
-        "Ｂrindlewick Lantern Guild",  # a fullwidth letter, which NFKC makes plain
+        "Ｂrindlewick Lantern Guild",
         "Brindlewick Lantern Guild2026",
     ],
 )
@@ -1110,9 +1062,6 @@ def test_the_committed_list_holds_only_hashes_and_comments():
     assert len(set(hashes)) == len(hashes)
 
 
-# --- Commits -----------------------------------------------------------------------------------
-
-
 def test_a_range_names_the_commit_that_added_a_value_even_when_a_later_one_removed_it(repo):
     base = git(repo, "rev-parse", "HEAD").stdout.strip()
     added = commit(repo, "notes.md", f"{GMAIL}\n")
@@ -1170,9 +1119,6 @@ def test_a_bad_revision_is_an_error_not_a_pass(repo):
     assert result.returncode == 2
 
 
-# --- The whole tree ----------------------------------------------------------------------------
-
-
 def phone(area, exchange, line):
     return f"({area}) {exchange}-{line}"
 
@@ -1220,7 +1166,7 @@ def test_the_tree_is_what_is_committed_not_what_was(repo):
 def test_the_tree_is_head_by_default_or_the_revision_given(repo):
     planted = commit(repo, "notes.md", f"{GMAIL}\n")
     commit(repo, "notes.md", "vendor@example.com\n")
-    stage(repo, "staged.md", f"{GMAIL}\n")  # not committed: the hooks judge it, not the tree
+    stage(repo, "staged.md", f"{GMAIL}\n")
 
     assert check(repo, "tree").returncode == 0
     result = check(repo, "tree", planted)
@@ -1326,15 +1272,15 @@ def test_the_tree_of_a_bad_revision_is_an_error_not_a_pass(repo):
     assert check(repo, "tree", "no-such-revision").returncode == 2
 
 
-# --- The hooks and the setup step --------------------------------------------------------------
-
-
 @pytest.fixture
 def hooked(tmp_path):
-    """A clone of a repository with the committed hooks and checker, set up by treehouse-setup.sh,
-    and a bare remote it pushes to."""
     origin = make_repo(tmp_path / "origin-src")
-    for path in (".githooks", "scripts/real_data_check.py", "scripts/treehouse-setup.sh"):
+    for path in (
+        ".githooks",
+        "scripts/real_data_check.py",
+        "scripts/knowledge_graph.py",
+        "scripts/treehouse-setup.sh",
+    ):
         source = REPO / path
         target = origin / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1351,7 +1297,7 @@ def hooked(tmp_path):
     git(clone, "config", "user.name", "Test")
     git(clone, "config", "user.email", "test@example.com")
     git(clone, "config", "commit.gpgsign", "false")
-    (clone / "front-end" / "node_modules").mkdir(parents=True)  # so setup installs nothing
+    (clone / "front-end" / "node_modules").mkdir(parents=True)
     setup = subprocess.run(
         [BASH, "scripts/treehouse-setup.sh"],
         cwd=clone,
@@ -1375,6 +1321,47 @@ def test_the_pre_commit_hook_refuses_a_real_shaped_address(hooked):
     assert result.returncode != 0
     assert "notes.md:1:" in result.stdout + result.stderr
     assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "chore: hooks"
+
+
+NODE = "docs/implementation/modules/guards.md"
+NODE_TEXT = "---\nlayer: implementation\nkind: module\ndescribes:\n  - back-end/guards.py\n---\n\n# Guards\n"
+
+
+def test_the_commit_msg_hook_refuses_a_trailer_naming_a_code_file_and_names_the_node(hooked):
+    stage(hooked, NODE, NODE_TEXT)
+    git(hooked, "commit", "-q", "-m", "docs: add the guards node")
+    stage(hooked, "notes.md", "fine\n")
+
+    result = git(hooked, "commit", "-m", "docs: notes\n\nVerified: back-end/guards.py", check=False)
+
+    assert result.returncode != 0
+    assert f"the node that describes it: {NODE} (describes back-end/guards.py)" in result.stdout + result.stderr
+    assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "docs: add the guards node"
+
+
+def test_the_commit_msg_hook_lets_a_trailer_naming_a_node_through(hooked):
+    stage(hooked, NODE, NODE_TEXT)
+    git(hooked, "commit", "-q", "-m", "docs: add the guards node")
+    stage(hooked, "notes.md", "fine\n")
+
+    git(hooked, "commit", "-q", "-m", f"docs: notes\n\nVerified: {NODE}")
+
+    assert git(hooked, "log", "-1", "--format=%s").stdout.strip() == "docs: notes"
+
+
+def test_a_commit_msg_hook_in_the_git_directory_still_runs(hooked):
+    marker = hooked / "ran"
+    own = Path(git(hooked, "rev-parse", "--git-common-dir").stdout.strip())
+    if not own.is_absolute():
+        own = hooked / own
+    hook = own / "hooks" / "commit-msg"
+    hook.write_text(f"#!/bin/sh\ntouch {marker}\n")
+    hook.chmod(0o755)
+    stage(hooked, "notes.md", "fine\n")
+
+    git(hooked, "commit", "-q", "-m", "docs: notes")
+
+    assert marker.exists()
 
 
 def test_the_pre_push_hook_refuses_a_commit_made_without_hooks(hooked):
@@ -1447,11 +1434,7 @@ def test_a_pre_push_hook_in_the_git_directory_gets_the_refs_and_decides(hooked, 
     assert (head in pushed) == (code == 0)
 
 
-# --- The gate and CI ---------------------------------------------------------------------------
-
-
 def ci_step(name):
-    """The `run:` of the named step of the real-data-and-workflows job in test.yml, as Bash will run it."""
     workflow = (REPO / ".github" / "workflows" / "test.yml").read_text()
     match = re.search(rf"- name: {re.escape(name)}\n(?:\s+\w[\w-]*:.*\n)*?\s+run: (.+)\n", workflow)
     assert match, f"no step {name!r} with a one-line run in test.yml"
@@ -1462,7 +1445,7 @@ def ci_step(name):
 def test_the_ci_jobs_command_fails_a_pr_adding_a_real_shaped_address(repo, address, code):
     git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
     head = commit(repo, "notes.md", f"{address}\n")
-    git(repo, "checkout", "-q", "--detach", "origin/dev")  # CI checks out the PR's merge, not its head
+    git(repo, "checkout", "-q", "--detach", "origin/dev")
     command = ci_step("No real data in the PR's commits")
     assert command.startswith("python scripts/real_data_check.py ")
     command = command.replace("python scripts/real_data_check.py", f"{sys.executable} {CHECKER}", 1)
@@ -1502,7 +1485,7 @@ def test_the_ci_jobs_command_fails_a_pr_adding_a_listed_name(listed):
 def test_the_ci_jobs_tree_step_fails_on_real_data_already_on_the_base_branch(repo, address, code):
     commit(repo, "back-end/tests/fixtures/vendors.csv", f"Email Address\n{address}\n")
     git(repo, "update-ref", "refs/remotes/origin/dev", "HEAD")
-    head = commit(repo, "notes.md", "fine\n")  # the PR adds nothing real: its commits pass
+    head = commit(repo, "notes.md", "fine\n")
     command = ci_step("No real data anywhere in the tree")
     assert command.startswith("python scripts/real_data_check.py ")
     command = command.replace("python scripts/real_data_check.py", f"{sys.executable} {CHECKER}", 1)

@@ -1,11 +1,3 @@
-"""A vendor checks themselves in on their vendor page, with the market's door code (ADR 0022).
-
-The check-in was public: anyone with the market's address typed any vendor's email, read their
-seats and checked them in or out, so a check-in proved nothing about who was at the door (T202).
-Now it is the vendor's own, behind their sign-in, and it takes the door code the organizer shows at
-the entrance, which proves they are there. Every way it cannot pass writes nothing, and says why.
-The old public check-in endpoints are gone.
-"""
 import copy
 import re
 import time
@@ -18,7 +10,6 @@ from pymongo.errors import DuplicateKeyError
 
 import api.attendance as AttendanceApi
 import api.markets as MarketsApi
-import api.vendor_check_in as VendorCheckIn
 import app as app_module
 import db_config
 import history as History
@@ -61,7 +52,6 @@ def world(monkeypatch, market_records):
             "intakeMode": intake_mode, "phaseHistory": record, "resultsPublished": True,
             "assignmentObject": {"vendorAssignments": SEATS},
             "doorCode": {"code": CODE, "madeAt": "2099-08-01T08:00:00+00:00", "madeBy": "o@x"},
-            # The market lets its vendors check themselves in and out (T496): off unless set.
             "vendorSelfCheckIn": True,
             **overrides,
         }
@@ -145,18 +135,10 @@ class TestARightCodeChecksThemIn:
 
 
 class TestACheckInRacingAnother:
-    """The vendor's own check-in landing at the same moment as an organizer's tap (T270).
-
-    Both upserts match nothing and both insert; the unique index on the vendor's day refuses the
-    second with a duplicate key error. The check-in that lost runs its upsert again, which lands on
-    the winner's record, so the day holds one record and the history one arrival.
-    """
-
     def test_the_one_that_loses_lands_on_the_winners_record(self, client, world, monkeypatch):
         the_upsert = world.attendance.find_one_and_update
 
         def an_organizer_taps_first(*_args, **_kwargs):
-            # The organizer's tap inserts between this check-in's read and its insert.
             monkeypatch.setattr(world.attendance, "find_one_and_update", the_upsert)
             AttendanceApi.record_attendance(
                 at_the_door(MARKET, "door@example.com"), VENDOR, TODAY)
@@ -168,7 +150,6 @@ class TestACheckInRacingAnother:
 
         assert response.status_code == 200, response.get_json()
         [record] = world.attendance.documents
-        # The vendor's own check-in is the last word, as when one follows the other.
         assert record["checked_in_via"] == "door_code"
         assert record["checked_in_by"] is None
         assert [entry["kind"] for entry in world.history.documents] == [History.CHECKED_IN]
@@ -293,8 +274,6 @@ class TestAttemptsAreBounded:
         assert len(world.attendance.documents) == 65
 
     def test_a_venues_wrong_codes_never_refuse_another_vendors_right_one(self, client, world):
-        """A venue's wifi is one network address: a stale poster, or many vendors' typos, from it
-        must not stop a vendor on the same network whose code is right (T318)."""
         emails = [f"v{n}@example.com" for n in range(61)]
         world.market(assignmentObject={"vendorAssignments": [
             {**SEATS[0], "email": email} for email in emails]})
@@ -375,9 +354,6 @@ class TestUndo:
 
 
 class TestUndoIsBoundedAsCheckInIs:
-    """The undo takes back a check-in on a day within one of the server's, as a check-in is made
-    (ADR 0022): a vendor never erases a past day's attendance, theirs or an organizer's."""
-
     def test_not_a_past_days(self, client, world, monkeypatch):
         check_in(client)
         monkeypatch.setattr(AttendanceApi, "today", lambda: date.fromisoformat("2099-08-03"))
@@ -403,7 +379,6 @@ class TestUndoIsBoundedAsCheckInIs:
 
 
 def ended_sign_in(market_id=MARKET, email=VENDOR):
-    """A sign-in that ended: signed as the server signs one, its 30 minutes long past."""
     now = int(time.time())
     claims = {"market_id": market_id, "email": email, "iat": now - 3600, "exp": now - 1800}
     return {"Authorization": f"Bearer {jwt.encode(claims, vendor_token_key(), algorithm='HS256')}"}

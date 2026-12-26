@@ -4,17 +4,9 @@ kind: adr
 describes:
   - back-end/history.py
   - back-end/migrations/migrate_placement_history.py
-verified: 2026-11-25
 sources:
   - E40/F01/S01
   - E40/F02/S01
-  - T92
-  - T224
-  - T283
-  - T316
-  - T318
-  - T422
-  - T452
 status: accepted
 ---
 
@@ -40,6 +32,7 @@ Flags added since sit beside those shapes and are absent on every entry written 
 **A market change's action is an [E39 action](../implementation/modules/market-actions.md) id**, the verb the write's check asked, with a finer kind beside it where one action covers several changes, so "may this person take this action" and "this person took this action" share one vocabulary; an organization's own change uses one of the history's own verbs, since an organization has no table, but for a market deleted from it, which keeps the table's `delete-market`.
 A market change no row asks uses one of the history's own verbs too: `apply` for an applicant's own change, and `review_state_migrated` for the deal of what the application status migration marked ([the migration](../implementation/data/application-document.md#the-migration)).
 The placement history's sharp edges hold for every entry: structured, never a sentence (the wording is the screen's); a run is one entry; writing an entry never fails the change it records; the history is deleted with its market or organization.
+An organization's approval to create markets is one of its own changes, the action `approve-organization` ([ADR 0052](0052-only-an-approved-organization-creates-markets.md)).
 
 What stays where it is:
 
@@ -50,6 +43,7 @@ What stays where it is:
 
 - Every write that changes a market records at the place it already asks its E39 action (E40/F01/S02), and since T352 through that asking itself, so the entry names the row the write was let through on ([ADR 0038](0038-a-change-records-under-the-row-it-asked.md)); so do the changes to a market's own permission rows (E39/F01/S03), and a later record (corrections to a vendor's info, payments, Discord runs) writes here rather than keeping a list of its own.
 - Recording who now attaches an organizer's identity to every change on a market, which may be exported, shared or handed to a successor organizer; that was accepted for placements and is widened on Daniel's word.
+- A change a connected app's tool makes records as its organizer, the entry's actor, with `via: {app, connection}` beside it (T847), so the history says the AI made it without a second history or an actor of its own; the entry is written by the app's own write, through the row its check asked, as ever.
 - The placement endpoint answered as before, by narrowing the history to the `assign` action's placement kinds and to the fields a placement entry always had; the drawer's History tab, which read it, reads the whole history narrowed to the vendor (E40/F01/S04).
 - A database older than the move holds its entries in `placement_history` until the migration runs, so until then the paged history reads that collection beside `history`: it answers as before from the deploy on, and the release can be rolled back until the migration has run. The migration is idempotent and forward-only, and a later release removes the fallback once every database is moved.
 - T224 retired the placement endpoint (`GET /markets/:id/placement-history`, `placement_entries`), which the decision's "the placement endpoint answers as it did" speaks of until then: Assignment history became this history's own list narrowed to the Assignment group (`?group=Assignment`), so nothing read the narrower shape, and a second read and a second set of words could only drift from the first. The decision stands: the placements' details keep their shapes, because the entries moved from `placement_history` have no before to give.

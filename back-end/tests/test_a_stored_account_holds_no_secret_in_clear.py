@@ -1,10 +1,3 @@
-"""A copy of the database holds nothing that signs an account in (ADR 0028).
-
-Each test drives the routes as an organizer would, takes every secret the mail stand-in was given
-and every cookie a sign-in set, and reads every stored account and every stored sign-in
-(``organizer_sessions``) whole: no value is a mailed secret or a cookie's secret, and none holds
-one, but for a secret's own hash, which is hex and so may hold six digits by chance.
-"""
 import pytest
 from flask_login.utils import decode_cookie
 
@@ -23,7 +16,6 @@ from test_the_sign_in_secrets_hold_one_state import users  # noqa: F401
 
 
 def _values(value, path=""):
-    """Every scalar under ``value``, with the dotted path it is stored at."""
     if isinstance(value, dict):
         for key, inner in value.items():
             yield from _values(inner, f"{path}.{key}" if path else key)
@@ -35,7 +27,6 @@ def _values(value, path=""):
 
 
 def _holding(docs, secret):
-    """The stored paths whose value is ``secret``, or holds it outside a secret's hash."""
     return [
         path for doc in docs for path, value in _values(doc)
         if value == secret
@@ -44,8 +35,6 @@ def _holding(docs, secret):
 
 
 def _cookie_secrets(client):
-    """Every secret the browser holds for its sign-in: the session's, the remember cookie whole
-    and the secret in it."""
     with client.session_transaction() as held:
         held_secrets = [held["_user_id"]]
     remembered = client.get_cookie(UsersApi.REMEMBER_COOKIE)
@@ -124,7 +113,6 @@ def test_no_mailed_verification_link_is_stored_in_clear(client, users, outbox, c
 
 def test_no_secret_of_any_kind_is_stored_in_clear_together(client, users, outbox, clock,
                                                             monkeypatch):
-    """Every mail an account can be sent, asked for in turn, leaves none of them readable."""
     asked = [
         ("/register", {"email": "fixture-new-organizer@example.com",
                        "password": "fixture-password-1", "captcha_token": "fixture-captcha"}),

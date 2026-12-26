@@ -7,7 +7,7 @@
  * data, which the drawing follows. Undo holds the last 200 steps, crosses saves, and is itself a
  * change that saves.
  *
- * A table whose section is no longer one of the location's (removed on Section Setup, or moved to
+ * A table whose section is no longer one of the location's (removed on Section setup, or moved to
  * another location) is read as in no section, and the next change stores it so: without its
  * section and its number.
  *
@@ -38,6 +38,7 @@
  * a drop that leaves every table where it was is no change.
  */
 import { computed, shallowRef, type ComputedRef, type ShallowRef } from 'vue';
+import { getApiErrorMessage } from '@/utils/api';
 import { useAutosave } from '@/utils/useAutosave';
 import type {
   FloorplanObject,
@@ -161,7 +162,7 @@ export interface WriteOptions {
   /** Put the layout back as it was and keep nothing unsaved, as for a replaced image, which the
    *  page deletes when it is given up; unsaid, the working copy keeps the change for Retry. */
   rollBack?: boolean;
-  /** Told the sentence of a write rolled back, which the save state then no longer says. */
+  /** Told why a write was rolled back, unless stale, or why one that lost its copy did not land. */
   onRefused?: (sentence: string) => void;
 }
 
@@ -296,6 +297,19 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   const pickedUp = shallowRef<string[]>([]);
   /** Whether a write is out. */
   let writeOut = false;
+  let copiesTaken = 0;
+  let copyOfTheWriteOut = 0;
+  let sendsStarted = 0;
+  const writesAwaitingTheirSend = new Set<{
+    send: number;
+    copy: number;
+    landed: boolean;
+    refusal: string | null;
+  }>();
+  const writesSentAs = (send: number, copy: number) =>
+    [...writesAwaitingTheirSend].filter(
+      (written) => written.send === send && written.copy === copy,
+    );
 
   // ── The saves ──────────────────────────────────────────────────────────────
 
@@ -307,16 +321,25 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       // the layout as the gesture found it, so a drag put back leaves the server holding what the
       // page shows.
       const sent = gesture ? { ...held, ...gesture.found } : held;
+      const copySent = copiesTaken;
+      sendsStarted += 1;
+      const sendNumber = sendsStarted;
       writeOut = true;
+      copyOfTheWriteOut = copySent;
       let answer: SavedLayout;
       try {
         answer = await options.save(sent, revision);
+      } catch (err) {
+        const refusal = getApiErrorMessage(err, SAVE_FAILED);
+        for (const written of writesSentAs(sendNumber, copySent)) written.refusal = refusal;
+        throw err;
       } finally {
         writeOut = false;
       }
-      revision = answer.floorplan.revision;
+      for (const written of writesSentAs(sendNumber, copySent)) written.landed = true;
       const now = layout.value;
-      if (now && now.id === answer.floorplan.id) {
+      if (now && copySent === copiesTaken) {
+        revision = answer.floorplan.revision;
         // What the server owns of a layout is taken from its answer; the rest is the working
         // copy's, which may hold a change made while this write was out.
         layout.value =
@@ -353,16 +376,17 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   const saveMessage = computed(() => (stale.value ? STALE_LAYOUT : autosave.message.value));
 
   /**
-   * The last try as the page goes. With a write out, this one names the revision that write will
-   * leave: it was sent first and most likely lands first, and naming the revision read would have
-   * this one refused as stale behind it. What is in hand, by a drag or picked up, is no change
-   * yet, here as in `send`: the layout goes as the gesture found it.
+   * The last try as the page goes. With a write out of the copy still held, this one names the
+   * revision that write will leave: it was sent first and most likely lands first, and naming the
+   * revision read would have this one refused as stale behind it. What is in hand, by a drag or
+   * picked up, is no change yet, here as in `send`: the layout goes as the gesture found it.
    */
   function sendOnUnload(): boolean {
     const now = layout.value;
     if (!now || stale.value) return false;
     const sent = gesture ? { ...now, ...gesture.found } : now;
-    return Boolean(options.saveOnUnload?.(sent, revision + (writeOut ? 1 : 0)));
+    const followsTheWriteOut = writeOut && copyOfTheWriteOut === copiesTaken;
+    return Boolean(options.saveOnUnload?.(sent, revision + (followsTheWriteOut ? 1 : 0)));
   }
 
   function touch() {
@@ -372,6 +396,7 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   // ── Taking the server's layout ─────────────────────────────────────────────
 
   function take(stored: FloorplanObject | null) {
+    copiesTaken += 1;
     autosave.forget();
     stale.value = false;
     layout.value = stored;
@@ -395,7 +420,12 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   }
 
   async function write(next: FloorplanObject, how: WriteOptions = {}): Promise<boolean> {
+    const copyHeld = copiesTaken;
     await autosave.flush();
+    if (copyHeld !== copiesTaken) {
+      how.onRefused?.(SAVE_FAILED);
+      return false;
+    }
     if (stale.value) return false;
     // What a roll back may forget: nothing, when an earlier change is still unsaved.
     const alreadyUnsaved = autosave.unsaved.value;
@@ -406,8 +436,21 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
     const before = layout.value;
     layout.value = { ...next, ...(before ? stepOf(before) : {}) };
     touch();
+    const copyWritten = copiesTaken;
+    const ownSend = {
+      send: sendsStarted + 1,
+      copy: copyWritten,
+      landed: false,
+      refusal: null as string | null,
+    };
+    writesAwaitingTheirSend.add(ownSend);
     const refused = await autosave.flush();
-    const landed = refused === null;
+    writesAwaitingTheirSend.delete(ownSend);
+    if (copyWritten !== copiesTaken) {
+      if (!ownSend.landed) how.onRefused?.(ownSend.refusal ?? SAVE_FAILED);
+      return ownSend.landed;
+    }
+    const landed = refused === null || ownSend.landed;
     // A write refused as stale never can land, so the page shows the layout as it read it, with
     // Reload; one that failed otherwise stays in the working copy for Retry to send, unless it is
     // to be rolled back.
@@ -415,6 +458,7 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
     else if (!landed && how.rollBack) {
       how.onRefused?.(refused);
       layout.value = before;
+      copiesTaken += 1;
       if (!alreadyUnsaved) autosave.forget();
     }
     return landed;

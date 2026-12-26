@@ -2,38 +2,46 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/market_documents.py
+  - back-end/api/markets.py#_normalized_application_form
+  - back-end/api/markets.py#_readable_market
+  - back-end/api/markets.py#_stamp_effective_market_state
+  - back-end/api/markets.py#create_market
+  - back-end/api/markets.py#load_market_context
+  - back-end/api/markets.py#new_market
+  - back-end/api/markets.py#public_address_refusal
+  - back-end/datatypes.py#FloorplanObject
+  - back-end/datatypes.py#FloorplanZone
   - back-end/datatypes.py#Market
   - back-end/datatypes.py#MarketPermission
   - back-end/datatypes.py#MarketPhase
-  - back-end/datatypes.py#phase_from_market_document
+  - back-end/datatypes.py#MarketSchemaContract
+  - back-end/datatypes.py#PublicMapSettings
+  - back-end/datatypes.py#SetupObject
+  - back-end/datatypes.py#TableTypeObject
   - back-end/datatypes.py#applications_stopped_from_market_document
+  - back-end/datatypes.py#fill_plan_ids
   - back-end/datatypes.py#intake_mode_from_market_document
   - back-end/datatypes.py#market_name_slug
-  - back-end/datatypes.py#MarketSchemaContract
-  - back-end/api/markets.py#create_market
-  - back-end/api/markets.py#public_address_refusal
-  - back-end/api/markets.py#load_market_context
-  - back-end/api/markets.py#_readable_market
-  - back-end/api/markets.py#_stamp_effective_market_state
-  - back-end/api/markets.py#_normalized_application_form
+  - back-end/datatypes.py#phase_from_market_document
+  - back-end/db_config.py#get_mongodb_client
+  - back-end/market_documents.py
+  - back-end/migrations/migrate_is_draft_consistency.py
+  - back-end/migrations/migrate_layouts.py
   - back-end/migrations/migrate_market_keys.py
   - back-end/migrations/migrate_phase.py
-  - back-end/migrations/migrate_is_draft_consistency.py
   - back-end/migrations/migrate_publishing_to_market_days.py
-  - docs/schema.d.ts
-  - back-end/db_config.py#get_mongodb_client
   - back-end/tests/test_db_config.py
-  - back-end/api/markets.py#new_market
   - back-end/tests/test_the_market_create_body_is_an_allow_list.py
-  - back-end/migrations/migrate_layouts.py
-  - back-end/datatypes.py#fill_plan_ids
-  - back-end/datatypes.py#SetupObject
-  - back-end/datatypes.py#FloorplanObject
-  - back-end/datatypes.py#TableTypeObject
-  - back-end/datatypes.py#FloorplanZone
-  - back-end/datatypes.py#PublicMapSettings
-verified: 2026-11-26
+  - docs/schema.d.ts
+  - front-end/src/assets/types/datatypes.ts#FloorplanObject
+  - front-end/src/assets/types/datatypes.ts#FloorplanTable
+  - front-end/src/assets/types/datatypes.ts#FloorplanZone
+  - front-end/src/assets/types/datatypes.ts#LocationObject
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/assets/types/datatypes.ts#SectionObject
+  - front-end/src/assets/types/datatypes.ts#SectionStyle
+  - front-end/src/assets/types/datatypes.ts#SetupObject
+  - front-end/src/assets/types/datatypes.ts#StartingCount
 sources:
   - E02
   - E03/F03
@@ -49,20 +57,6 @@ sources:
   - E46/F01/S02
   - E46/F01/S05
   - E46/F01/S04
-  - T181
-  - T206
-  - T213
-  - T263
-  - T274
-  - T270
-  - T273
-  - T282
-  - T257
-  - T277
-  - T316
-  - T315
-  - T422
-  - T496
 ---
 
 # The market document
@@ -128,15 +122,15 @@ What they mean and how an assignment is priced is [a price follows the table](..
 Lengths are millimetres, angles degrees clockwise, positions from the floorplan image's top-left corner at the floorplan's scale:
 
 - every location and section has an `id`, a UUID string stable across renames, since a layout names its location and a table its section by it; every other reader, the solver and the form's offering among them, still matches sections and locations by name
-  - Section Setup and Location Setup mint one as they add a row (`crypto.randomUUID()`), and every parse of a plan fills a missing one (`fill_plan_ids` in `datatypes.py`), so the CSV start and the seeds need nothing of their own
-  - a missing id is derived from the row's names and its place among rows of the same names (a UUID version 5 in `PLAN_ID_NAMESPACE`), never drawn at random, so a market stored before ids reads with the same ids on every read and a Market Setup tab writes back the ids it read
+  - Section setup and Location setup mint one as they add a row (`crypto.randomUUID()`), and every parse of a plan fills a missing one (`fill_plan_ids` in `datatypes.py`), so the CSV start and the seeds need nothing of their own
+  - a missing id is derived from the row's names and its place among rows of the same names (a UUID version 5 in `PLAN_ID_NAMESPACE`), never drawn at random, so a market stored before ids parses with the same ids every time; a Market Setup tab is served such rows with no id and writes them back so, and the write derives the same id for each whose names and place are unchanged
   - a section's copy of its location carries that location's id: its own, when it names one of the plan's locations by id, else the id of the location of its name, set on every parse
   - a plan write sending a row with no id, as a page of the bundle before ids does, is refused (409, `PAGE_FROM_BEFORE_IDS` in `api/markets.py`) on a market with a layout when that row would read with an id the market does not hold, since the layout's location or a table's section would be written away
 - a floorplan (`FloorplanObject`): its `id`, `locationId`, `revision`, the image (`imageGridfsId`, `imageWidth`, `imageHeight`, `pdfPage`), the scale (`scalePxPerUnit`, image pixels per millimetre, and the reference line it was drawn from), and:
   - `tables`, each `{id, sectionId, number, tableTypeId, xMm, yMm, rotation}`, `xMm` and `yMm` its centre, `sectionId` and `number` null on a table in no section; numbers run 1 to N in each section, or, on a layout that follows the plan, once each from 1 to the section's count with gaps allowed, so `table_code_for(section.name, number)` names the same table everywhere
   - `zones`, the no-table zones, each `{id, label, xMm, yMm, widthMm, depthMm, rotation}` from its top-left corner, `rotation` its turn about its centre, clockwise, stored from 0 up to 360 (a finite turn is read into that range as it parses, one a whisker short of a whole circle stored as 0, one that is not finite refused by the floorplan's bounds), 0 when absent; the layout page adds a zone turned as its draft was (T422, item 19), and a save that turns a zone counts it as a changed zone in the layout's history
   - `sectionStyles`, each `{sectionId, color, labelAt}`, `color` an index 1 to 8 of the section palette and `labelAt` null where the drawing places the label
-  - `startingCounts`, each `{sectionId, count}`, what Section Setup had when the layout began
+  - `startingCounts`, each `{sectionId, count}`, what Section setup had when the layout began
   - `followsPlan`, whether the layout was started after Draft and so draws the seats the plan settled rather than deciding them ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md), [the public map](../modules/public-map.md)); server-owned, true on a layout started past Draft and false on one started in Draft, kept on every later save whatever the body sends, and false when absent; its location's sections keep their typed `count`, never derived from its tables
 - `setupObject.tableTypes`: the market's table types, each `{id, name, widthMm, depthMm}`, with no colour, since the section colours a table; the form and the solver do not read them yet ([essential fields](../modules/essential-fields.md))
 
@@ -223,6 +217,46 @@ Every writer of `applicationForm` passes it through `_normalized_application_for
 [`front-end/src/utils/applicationForm.ts`](../../../front-end/src/utils/applicationForm.ts) (`applicationFormError`) mirrors these rules so the builder refuses a save before sending it; the back end is the authority.
 The `owner` entry of `roles` changes only by transferring the market's ownership: `hand_on_market` sets `roles.<owner>` to `admin` and `roles.<new>` to `owner` in one write holding both keys as read, while a role write refuses to change the owner's role, to take the only owner or to give a second ([the market's actions](../modules/market-actions.md#transfer-ownership-hand-on-market)).
 
+**What the model's shapes keep, field by field** (the code holds no comment saying so):
+
+- **A location's and a section's `id` is stable across renames**: a layout names its location by it, and a layout's table names its section by it (T257).
+  Every other reader, the solver and the form's offering among them, still matches sections by name.
+  A section's copy of its location that names a location by its id keeps that location, whatever name the copy still carries (two locations' names swapped); one with no such id is matched by its name.
+  `fill_plan_ids` derives a missing id in the fixed namespace `PLAN_ID_NAMESPACE`, so a market stored before ids parses with the same id every time until a write stores it.
+- **A table's name is `table_code_for(section, n)`, the one function**: the solver and the tables endpoint each built `section.name + str(n)`, which reads "Front Row1" wherever a table is named, and the code is the key the two sides match on, so a separator changed in one place would silently unassign every table.
+  `table_code_sort_key` orders codes the way a person counts: a trailing number sorts as a number (so table 2 comes before 10), and a code with no number sorts by its text, ahead of any numbered code with that same text, rather than raising.
+  The digits are split off the end of the code, so "Hall 2 10" is table 10 of "Hall 2".
+- **`max_assignments_per_vendor` null means the organizer named no ceiling**: each vendor is bounded by their own answer and by how many dates they can attend, and there is no hidden default standing in for the four-day constant it replaced.
+- **`PRICING_CURRENCIES` is the currencies the Pricing card offers, as ISO 4217 codes**, and `front-end/src/utils/pricing.ts` lists the same; one per market, `CAD` unless the organizer picks another.
+- **`FORM_FIELD_KEY_PATTERN` is the slug charset a field key is held to**: keys become document keys inside an application's `form_data`, where a dot or a leading `$` cannot be addressed by Mongo update operators.
+  The form write holds a field to it, and the plan write holds a price group's condition to it, since its key reaches a projection (`pricing.pricing_refusal`).
+- **`floorplans` has one layout per location that has one (T257), written only by `POST /floorplans/save-to-market`**: the plan write keeps the stored ones whatever its body carries, and keeps the stored `tableTypes` the same way.
+  A null `pricing` is a market never priced, which shows no price anywhere.
+- **`reviewHighlights` and `rejectionRules` are on the market, never on the form**: the form freezes at the first application, and an organizer learns which answers they needed while reviewing, after that moment, so a flag on a form field would freeze exactly when it becomes knowable and could never mark the essential answers, which are derived from the plan.
+  Highlights are a list of answer keys, so they name both kinds uniformly; absent marks nothing, which renders the card as it did before, so there was no migration.
+  `nothingLeadsTheCard` is true only while the highlights list holds nothing, written only by `save_review_highlights`; `noAutomaticRejections` is the same for `save_rejection_rules`, true only while there is no rule.
+  Rejection rules stay editable after the form locks, while the review is open (`review_is_open`); `rejection_rules.py` owns what a rule may say.
+- **`resultsPublished` is the organizer-controlled gate**: once flipped, each applicant's outcome (a table or none, with seats) is readable, never a verdict.
+- **`applicationsStopped` is a fact about the applicant form, not a phase** (ADR 0005, [ADR 0016](../../adr/0016-one-stage-for-applications-and-review.md)): reviewing goes on, only `set_applications_stopped` writes it, and entering assignment closes the form whatever it says.
+- **`importMapping` is server-owned**: written only by the CSV import endpoint, never by a market update body, and by `migrations/migrate_business_name.py`, which moves a question's target to the built-in key.
+  `exampleColumns` is written only by the start from a Google Form's responses (`csv_start`), so the Questions tab can offer what the example file said without the file; it is absent on any other market, and the same migration removes the column of a question it moves.
+- **`intakeMode` is organizer-settable while the market is a draft, through the plan write**; fixed once it is not.
+- **`BetaTableType`, the floorplan beta's table type, is the shape its wizard sent** (a width, a height and a capacity): a placement request still carries it, as Fill an area sends it, and so does a floorplan template saved by the beta, whose height "Use saved types" reads as the depth.
+  It is never the market's types (`TableTypeObject`), which have no colour, since the section colours a table.
+  `WallSegment` and `ObstacleZone` are an Auto-Place request's walls and obstacles; a floorplan stores none, and keeps its zones as `FloorplanZone`.
+- **A no-table zone's `rotation` is stored from 0 up to 360**: a finite one is read into that range as it parses (the modulo rounding a whisker short of a whole circle up to 360 is stored as 0), so -30 is stored as 330; one that is not finite is kept as sent, for the floorplan's bounds to refuse (`floorplan_limits.measurement_refusal`).
+- **A layout is reshaped additively and leniently, as stored models are (T272)**: every field has a default, and the beta's fields the model no longer reads (`walls`, `obstacles`, `placed_tables`, `sections`, `table_types`, `scale_unit`) are dropped as a stored one parses, so a floorplan the beta saved reads as one of no location, shown nowhere and counted by no section, until `migrations/migrate_layouts.py` removes it.
+
+## The stored form
+
+Every writer of `Market.application_form` goes through `_normalized_application_form`, so no form reaches storage unvalidated, and validation and normalization are one step, so a stored value can never differ from the value that was checked.
+Field keys are the primary key of every applicant's answers: each must be present, unique and addressable as a Mongo document key.
+`order` is renormalized to the array position, which is the display order every writer already implies, so the builder and the applicant's form can never disagree about it.
+`_normalized_select_options` holds options to the same burden: they are the persisted answer values in an application's form data, so a duplicate is an ambiguous answer, a blank is an unselectable row in the applicant's form, and stray whitespace would ride along into every answer.
+`published_at`, which the lock reads (D9), is taken from the server's stored form and any value in a payload is discarded, so a client can never forge it; `essential_options`, the frozen offering of the essential questions, is server-owned for the same reason and stamped by the first recorded applicant answer.
+The unasked essentials are the organizer's to set, so they are validated rather than discarded: only a ranking may be declared unasked, because only a ranking is a preference the solver never filters on.
+`MarketContext` is a stored market with everything a permission check needs of it: its model, none when the stored document fails validation, and the raw document, still returned so callers can tell that case apart from a missing market.
+
 ## A new market
 
 **A new market takes from its create body only the fields a person chooses at creation**, `MARKET_CREATE_FIELDS` in [`back-end/api/markets.py`](../../../back-end/api/markets.py): `name`, `creationDate`, `organizationId`, `intakeMode`, `setupObject` and `applicationForm`.
@@ -237,12 +271,21 @@ The server writes the rest itself: a new `id`, `roles` holding the creator alone
 **`Market.slug` is a computed field**, derived from the name by `market_name_slug` (`datatypes.py`), the same rule the front end builds its links from (`marketNameToKebabSlug` in [`front-end/src/utils/marketSlug.ts`](../../../front-end/src/utils/marketSlug.ts)): accents folded, anything else to `-`.
 It is persisted and indexed (`market_slug`, **unique** over non-empty slugs) so the public slug lookup (`market_by_slug`, beneath the vendor page's and applying's gates) is one indexed query rather than a decode of every market on every unauthenticated request.
 It is never independently writable: no request body can name it, and every write recomputes it from the name.
+A slug that could be written would let one market hold another's address in the unique index, though `market_by_slug` would not serve it there.
 The stored slug narrows the query but does not decide it: `market_by_slug` re-checks each candidate's name against `market_name_slug`.
+`market_by_slug` decides on the one read of each candidate, so a market changed between two reads is never served by a decision made about its earlier version.
+It does not find a document that holds no stored slug, and no read-time fallback may, since that would put a decode of every market back on the path of a miss, which anyone can take without signing in.
 
 **One address, one market.**
 Creation and rename both ask `public_address_refusal()` (`api/markets.py`), so "Cafe Market" is refused beside "Café Market"; uniqueness on the exact name alone let two markets share a public URL.
 The unique index is the database's refusal of the same thing, for two creations that race past the check.
+A rename (`rename_market`) is allowed only while the market is a draft, since the name decides the slug and the slug is the public address: after draft a rename would move an address that has already been handed out.
+Decoupling the slug from the name was considered and held back (the market frame's ticket 04), since it would add a second stored identity to every public lookup for a need nobody has yet.
+The rename is its own write, carrying only the name, and holds the phase it was judged at (`MarketChanged` when a rename lands after the market left draft), and a rename that raced another write to the same address is refused by the unique index.
 The organizer meets it as the create-market dialog's refusal ([a name that is already someone's address](../../business/flows/creating-a-market.md#d5-a-name-that-is-already-someones-address)).
+
+A second copy of the rule that skipped the accent fold would compute `caf-market` where the link says `cafe-market`, and every lookup behind that link would answer 404; so there is one copy, `market_name_slug`, and every public slug lookup goes through it (NFKD, then combining marks dropped).
+It lives in `datatypes.py` beside the model because `Market.slug` is derived from it, and a stored value derived by any other rule would be a market nobody can reach.
 
 ## Being deleted
 
@@ -261,6 +304,8 @@ It is still persisted, and every writer keeps it in agreement with `phase`: `cre
 It is kept only because it is the fallback `phase_from_market_document()` drops to when `phase` is missing or unrecognized, and a fallback that contradicted the phase would answer confidently and wrongly.
 **Do not delete `is_draft` from the model, and do not make it writable again.**
 The two endpoints that serve a raw document rather than a parsed `Market`, the market read and the market list, re-stamp `isDraft` from the effective phase before responding (`_stamp_effective_market_state`).
+They stamp `phase` and `intakeMode` the same way, so a document that names no intake mode, or one this build does not recognize, is served `csv`, never verbatim.
+Served as stored, an unrecognized mode would come back in a client's next plan save, which refuses it with a 400 even when the edit was to something else.
 
 **No Mongo condition can answer "is this market published?"**
 `{"phase": {"$ne": "draft"}}` also matches a document with no `phase`, which is exactly what a legacy draft looks like, so a filter like that would put an unpublished market on a public check-in URL.
@@ -284,6 +329,8 @@ For one release it also reads the three phases E38/F04 folded into `applications
 Pydantic validates an enum on construction, before any later assignment can degrade it, so a stored value this build does not recognize used to raise, taking down every list that included that one market.
 Do not "simplify" this by letting the model parse either field.
 The intake mode reads only `intakeMode`, absent or unrecognized meaning `csv`.
+A stored setup that still carries the removed spreadsheet fields (`col_names`, `col_values`, `col_include`, `enum_priority_order` and the column indexes) parses, since Pydantic ignores a key the model does not name.
+A priority rule parses with its `id` alone: a half-built rule is a normal state in Market Setup, not an error.
 
 **`market_from_document()` keeps the document it parsed on the `Market`**, as the private attribute `_stored_document`, which `model_copy` carries and no dump serves.
 It is what a write judged on that market holds: `write_market` holds the stored `phase` and whatever else its rule read, and a write over a market that changed since stores nothing and raises `MarketChanged`, a 409 ([the market write](../modules/market-write.md)).
@@ -296,12 +343,17 @@ Each marker is one document read by `_id`, with an `appliedAt` time, through a c
 The migration establishes a market document's canonical form: camelCase keys (no legacy snake_case, the camelCase value winning where a document has both), a stored slug derived from the name, and a UNIQUE slug index.
 There are several markers because the canonical form grew; one run records them all, and the refusal names every missing one at once, so the operator never discovers them one restart at a time.
 A database migrated by an older build carries only the earlier markers, which is the state the check exists to catch.
-When stored markets already share a public address, the migration stops and names them.
+When stored markets already share a public address, the migration stops and names them, since which of them keeps it is the operator's call.
+Its `--dry-run` rewrites, builds and records nothing, so a preview never tells the app the database is safe to serve.
 A marker that cannot be read at all refuses too: an unknown migration state is not a migrated one.
+That refusal names the failed read by its type and code only, since a library's message may quote what it was given and the refusal is logged and sent to the error tracker whole.
+It and the refusal that names a missing marker each end with the command that clears them.
 **Do not "fix" either refusal by softening the check**: it fails closed because an unmigrated market is invisible, not broken - missing from check-in, from its public URL and from organization lists, with nothing logged.
 The operator's fix is in [Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot).
 
 A fresh database needs no migration: [`back-end/mongo-init.js`](../../../back-end/mongo-init.js) (a new Docker volume) and [`back-end/init_database.py`](../../../back-end/init_database.py) build the slug index and record every marker, there being nothing to rewrite; `init_database.py` records them only when no market needs rewriting.
+Keep `mongo-init.js`'s options for the slug index identical to `ensure_market_slug_index`'s in [`back-end/market_documents.py`](../../../back-end/market_documents.py), since Mongo refuses to build an index of a name that already stands with other options.
+`mongo-init.js` records the markers in JavaScript, so only [`test_market_document_keys.py`](../../../back-end/tests/test_market_document_keys.py) ties it to `MARKET_MIGRATION_IDS` and holds it to the slug index: a marker it misses leaves a new stack refusing to boot, and a missing index is a collection scan on every public URL that nothing reports.
 
 The other market migrations carry no boot marker, because what they repair fails visibly:
 
@@ -310,15 +362,48 @@ The other market migrations carry no boot marker, because what they repair fails
   A market the old build published (`phase: "draft"` with `isDraft: false`) reads back as a draft, since `draft` is a phase this build takes at face value; its `isDraft` was the only publish signal it ever had, so its **phase** is advanced to `archived`, because confirming it as a draft would take a live market's public check-in URL off the air.
   A market with a non-draft `phase` and a stale `isDraft: true` has its `isDraft` recomputed.
   Documents with **no** `phase` are left alone; they are `migrate_phase.py`'s to backfill.
+  For them `isDraft` is the only lifecycle state there is, so setting it false would archive a draft with no transition out of `archived`.
   Every repair is a conditioned `$set` whose filter Mongo re-checks as it writes, so a market the live app moves mid-run is not written back to its old state.
 - [`migrate_publishing_to_market_days.py`](../../../back-end/migrations/migrate_publishing_to_market_days.py) moves markets published by the old `draft -> archived` path on to `market_days`, telling published from abandoned by whether an assignment is stored; run it after `migrate_phase.py`.
-- `migrate_table_code_separator.py`, `migrate_roles.py` and `migrate_to_uuid.py` brought older documents to today's table codes, roles map and UUID ids.
-- [`migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) brings every plan to [the layout's shape](#a-locations-layout) (T257): every section and location without an id given the one `fill_plan_ids` derives, the one every read already serves, every floorplan with no `locationId` (each the beta saved) removed, and every file in the `floorplan_images` bucket no floorplan names deleted, read again from every market just before it deletes, but one uploaded after the run began, and none on a run that met a market changed under it; each market is written conditional on the plan it read, `--dry-run` writes and deletes nothing, and a run with no market changed under it records `layouts_v1` in `schema_migrations`.
+- `migrate_table_code_separator.py` brought older table codes to today's spelling, `migrate_to_uuid.py` older documents to UUID ids, and `migrate_roles.py` removed the role lists the roles map replaced ([repairs on no release's list](../../RELEASING.md#repairs-on-no-releases-list)).
+- [`migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) brings every plan to [the layout's shape](#a-locations-layout) (T257): every section and location without an id given the one `fill_plan_ids` derives, the one every read already serves, and each section's copy of its location that location's id, every floorplan with no `locationId` (each the beta saved) removed, and every file in the `floorplan_images` bucket no floorplan names deleted, read again from every market just before it deletes, but one uploaded after the run began, and none on a run that met a market changed under it; each market is written conditional on the plan it read, `--dry-run` writes and deletes nothing, and a run with no market changed under it records `layouts_v1` in `schema_migrations`.
   It runs after the deploy, since the build reads an unmigrated market without failing, so the marker is not a boot refusal.
+
+## What the module's constants and reads keep
+
+- **The third marker has a reason.**
+  `market_slugs_unique` is its own marker because a database migrated before the slug index was unique carries the first two over a non-unique index, and possibly over two markets sharing one public address; without its own marker that database would boot without ever being checked for a clash.
+- **The refusal is cheap enough to fail closed on**: each marker is one document read by `_id`, a couple of indexed lookups and no scan of the markets.
+  A build rolled back still finds the markers it knows.
+- **Nothing runs the migration of its own accord.**
+  Rewriting stored documents is a deliberate operator action, and serving unmigrated data would hide markets from the vendor page, from the applicant's public URL and from organization-scoped lists with no error anywhere; a loud refusal at startup is the only failure that cannot be deployed by accident.
+- **The migration may be run again**: a database already in canonical form has nothing to rewrite, the index build is a no-op when the index is there, and the markers are upserted either way.
+- **A name with nothing sluggable in it has no public address**, and any number of markets may share that absence, so the unique index covers real addresses only (`MARKET_SLUG_INDEX_FILTER`, a slug above the empty string).
+  A stored market whose name slugs to nothing is never looked up, since no lookup can ask for the empty slug.
+- **The slug index was once non-unique**, on the grounds that refusing a creation over a URL clash was not the index's call.
+  A clash is what the public URL cannot survive, and creation already refused a duplicate name, so the index is unique.
+  Mongo will not change an index's options in place, so `ensure_market_slug_index` replaces an older non-unique index of the same name, and builds nothing while stored markets clash.
+  `MarketSlugCollisionError` names every clash: which of them keeps the address is an organizer's decision, not a migration's, so renaming all but one of each group and running the migration again is the whole remedy.
+- **`market_doc_key` names a model field.**
+  `MONGO_ID_KEY`, Mongo's own `_id`, is the one key it is not valid to hand, and `normalize_market_document` leaves it exactly as it is.
+- **Where a document carries both spellings of a field, the canonical one wins**, since it is the only one any write has refreshed and the snake_case value is stale by definition.
+  The slug is derived from the name, not carried over, which is what backfills documents written before the field existed and repairs any hand-edited out of step; a market with no name slugs to the empty string.
+- **No market read serves `NEVER_SERVED_FIELDS`**, the door code (`door_code`), to any role: only its own endpoints serve it, to whoever may check vendors in ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)), and `leave_out_what_no_read_serves` takes it off a raw document about to be served.
+- **A caller's projection is unioned with what a lookup reads of a candidate itself.**
+  `market_by_slug` adds `_SLUG_LOOKUP_FIELDS` (the name it re-checks the slug against and the two fields the draft test is decided from), the applicant gate adds `intake_mode`, and the vendor page's gate adds `_VENDOR_PAGE_GATE_FIELDS` (the intake mode, the results flag, the id and the phase record).
+  A projection that dropped one would not make the lookup cheaper but make it answer a different question, wrongly: a market with no `phase` in hand reads as a draft, and one with no intake mode in hand reads as CSV, so every form market would look gated.
+- **A lookup that names the `fields` it reads keeps the document bounded.**
+  A market document carries its `setupObject`, `assignmentObject` and `modificationList`, which for a market with a full assignment is megabytes, and decoding the rest is work a stranger gets for free at a public surface; a caller that needs the whole document, as the public map's lookup does for its plan, form and seats, names no fields.
+- **`results_are_out` asks whether applicants were told**, which is the published flag, or whether the market reached its market days, which a form market cannot do unpublished.
+  Where the assignment itself stands, published or changed since, is the lifecycle owner's (`assignment.lifecycle.allocation`).
+- **`market_id_at_slug` answers in any phase, a draft included, and is never a public answer.**
+  It only names a cookie the browser already holds, so a remembered sign-in on a vendor page the gate no longer serves can still be cleared and signed out (`remembered_sign_ins`).
+- **`market_serves_applicants` states the intake-mode question once**: the applying gate asks it, and so does the vendor's own read, to leave out a Google Form market's answers.
+  The applying gate is a function of its own rather than a flag on the vendor page's, because that page is every vendor's, however they entered the market, and one function rather than a check in each endpoint that serves applicants, so no endpoint can forget it.
 
 ## The database client's bounds
 
-Every client the back end builds, through `get_mongodb_client` in [`back-end/db_config.py`](../../../back-end/db_config.py), carries five bounds, module constants with one comment saying why each value:
+Every client the back end builds, through `get_mongodb_client` in [`back-end/db_config.py`](../../../back-end/db_config.py), carries five bounds, module constants in that file, each value's reason in the table:
 
 | Option                     | Value                          | Why                                                                                                                                                                                         |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -329,6 +414,14 @@ Every client the back end builds, through `get_mongodb_client` in [`back-end/db_
 | `maxIdleTimeMS`            | 60 seconds                     | an instance a burst grew gives its connections back                                                                                                                                         |
 
 They are passed as keywords, which PyMongo lets win over the same option in `MONGODB_URI`, so the code is the one place they are set: a URI carrying `maxPoolSize=100` still gets 20.
+
+**The client reads `MONGODB_URI` first (the Atlas string, preferred on Vercel), and without one builds `mongodb://user:password@host:port/auth_database` from `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_USER`, `MONGODB_PASSWORD` and `MONGODB_AUTH_DB`, which default to `127.0.0.1`, `27017`, `admin`, `secret` and `admin`.**
+A caller's `server_selection_timeout_ms` replaces the 5 seconds, and is the only bound a caller may change.
+
+**`get_database` makes the default client once per process and reuses it.**
+A `MongoClient` is a connection pool with its own background monitoring threads, and it is never closed, so building one per request leaks a pool and its threads for the life of the process: forty applicant requests, each building one, grew MongoDB's open connection count, where forty requests to an endpoint whose module builds one client at import did not move it.
+Memoizing in `get_database` rather than hoisting each caller's call to module level keeps `get_database` the seam the applicant tests patch, and makes the leak structurally impossible instead of fixed at the call sites someone can add another to.
+A caller that passes `server_selection_timeout_ms` asks for a handle on its own terms and gets a fresh client: the startup migration probe (`get_migration_probe_database`), which is short-lived and time-bounded and runs once.
 
 **There is no client-wide `timeoutMS`, and `None` is passed for it, turning off one a URI carries.**
 In PyMongo 4.18 that operation timeout replaces `serverSelectionTimeoutMS`, so server selection waits out whatever is left of it: with `timeoutMS=30000`, a find at a closed port failed after 30.1 seconds, and the boot probe too, rather than after 5 and 3 (T273).

@@ -1,21 +1,9 @@
 <script setup lang="ts">
-/**
- * An ordered preference list the applicant ranks with explicit up/down controls.
- *
- * Buttons rather than drag on purpose: drag-to-reorder is invisible affordance on a phone and
- * undrivable in tests, while "1 is your first choice" plus arrows is self-explaining. The list
- * always contains every offered option (rankings are total - see essentialFields.ts), so the
- * applicant's only job is ordering, never remembering what exists.
- *
- * `disabled` takes the arrows away, as the organizer's preview does, and keeps the applicant's
- * look; `locked` draws the list in the locked look too, for an answer Update info shows read-only.
- */
 const props = withDefaults(
   defineProps<{
     modelValue: string[];
     testid: string;
     disabled?: boolean;
-    /** Drawn in the `.field` primitive's one disabled state, as a locked answer in Update info. */
     locked?: boolean;
   }>(),
   { disabled: false, locked: false },
@@ -92,7 +80,7 @@ function move(index: number, delta: number) {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .ranked-position {
@@ -101,11 +89,11 @@ function move(index: number, delta: number) {
   height: 24px;
   border-radius: 50%;
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xs);
 }
 
@@ -126,10 +114,6 @@ function move(index: number, delta: number) {
   white-space: nowrap;
 }
 
-/*
- * A locked ranking reads as the `.field` primitive's one disabled state, as every locked answer in
- * Update info does: beige, muted, not taken, its rank and first choice in a line, not the green.
- */
 .ranked-item.locked {
   background: var(--mm-beige);
   cursor: not-allowed;
@@ -159,7 +143,7 @@ function move(index: number, delta: number) {
   min-height: var(--target-min);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   font-size: var(--text-xs);
   cursor: pointer;
@@ -174,7 +158,6 @@ function move(index: number, delta: number) {
 }
 
 .ranked-btn:disabled {
-  /* The primitives' one disabled state (`.btn:disabled`): readable, never dimmed by opacity. */
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
   border-color: var(--mm-border);

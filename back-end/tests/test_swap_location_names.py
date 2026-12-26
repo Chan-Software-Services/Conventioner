@@ -1,13 +1,3 @@
-"""Two locations of a market past Draft trade names, and every read shows it.
-
-The setup settles on leaving draft, so the app refuses the rename; ``swap_location_names.py`` is the
-operator's way to put two sections that were set up under each other's location name right. These
-tests read the market the way its pages do (the plan, a vendor's result, the door's roster, the
-organizer's tables, the public map) before and after the swap, and hold the script to what it must
-leave alone: every id, the layout's location, the assignment's revision, the published results,
-the attendance records, the history's earlier entries, and everyone's inbox. A run records itself
-in the history as one change on Market Setup.
-"""
 import copy
 
 import pytest
@@ -49,7 +39,6 @@ def _table(table_id, number, x):
 
 
 def _plan():
-    """Three locations, a section in each; the North Wing alone is laid out."""
     return {
         "priority": [], "marketDates": [{"date": DAY_ONE}, {"date": DAY_TWO}],
         "tiers": [GOLD],
@@ -89,8 +78,6 @@ def _seats():
 
 
 def settled_market(phase=MarketPhase.MARKET_DAYS, published=True, **overrides):
-    """A market past Draft with tables allocated, as stored: in its market days with results
-    published, unless asked otherwise. Its allocation was made from the plan it holds."""
     doc = stored_market(
         phase, id=MARKET, intakeMode="csv", applicationForm=copy.deepcopy(FORM),
         setupObject=_plan(), planRevision=7, resultsPublished=published,
@@ -104,8 +91,6 @@ def settled_market(phase=MarketPhase.MARKET_DAYS, published=True, **overrides):
 
 
 class Database:
-    """The markets the script reads, in the one collection ``write_market`` writes."""
-
     def __init__(self, markets_collection, history_collection):
         self.markets = markets_collection
         self.history = history_collection
@@ -116,7 +101,6 @@ class Database:
 
 @pytest.fixture
 def database(monkeypatch, market_records):
-    """A database holding the market given, with a check-in recorded, and nothing that can send."""
     def refuse_to_send(*_args, **_kwargs):
         raise AssertionError("the swap sends nothing to anyone")
 
@@ -149,7 +133,6 @@ def stored(db):
 
 
 def read(db):
-    """What the market's pages show of its locations, each read the way its page reads it."""
     doc = copy.deepcopy(stored(db))
     market = market_from_document(doc)
     plan = market.setup_object
@@ -180,7 +163,6 @@ def read(db):
 
 
 def renamed(value):
-    """``value`` with the two names traded wherever they stand, and nothing else moved."""
     trade = {"North Wing": "South Wing", "South Wing": "North Wing"}
     if isinstance(value, str):
         return trade.get(value, value)
@@ -190,8 +172,6 @@ def renamed(value):
         return {key: renamed(item) for key, item in value.items()}
     return value
 
-
-# --- the swap, as every page reads it ---------------------------------------------------------
 
 def test_every_read_shows_the_names_traded_over_the_same_tables(database):
     db = database(settled_market())
@@ -203,7 +183,6 @@ def test_every_read_shows_the_names_traded_over_the_same_tables(database):
     swap(MARKET, "North Wing", "South Wing", db)
 
     after = read(db)
-    # The organizer's tables are listed by location, so their order follows the names.
     assert sorted(after.pop("tables")) == sorted(renamed(before.pop("tables")))
     assert after == renamed(before)
     assert after["plan"]["sections"][0] == ("sec-a", "Aisle A", "loc-north", "South Wing", 2)
@@ -257,11 +236,8 @@ def test_a_second_run_restores_the_first_state_exactly(database):
     assert stored(db) != doc
     swap(MARKET, "North Wing", "South Wing", db)
 
-    # Every value but the plan's revision, which counts each run as every write of the plan does.
     assert stored(db) == {**doc, "planRevision": 9}
 
-
-# --- the dry run ------------------------------------------------------------------------------
 
 def test_a_dry_run_writes_nothing_and_prints_the_before_and_after(database, capsys):
     doc = settled_market()
@@ -302,8 +278,6 @@ def test_it_prints_no_vendor(database, capsys):
         assert vendor not in captured.out + captured.err
 
 
-# --- what it leaves alone ---------------------------------------------------------------------
-
 def test_published_results_stay_published_on_the_same_revision(database):
     doc = settled_market()
     db = database(doc)
@@ -325,7 +299,6 @@ def test_it_sends_nothing_and_changes_no_other_record(database, market_records):
     db = database(settled_market())
     attendance = copy.deepcopy(market_records.attendance.documents)
 
-    # ``database`` makes every send raise.
     swap(MARKET, "North Wing", "South Wing", db)
 
     assert market_records.attendance.documents == attendance
@@ -333,10 +306,7 @@ def test_it_sends_nothing_and_changes_no_other_record(database, market_records):
     assert market_records.amounts_owed.documents == []
 
 
-# --- the swap's own entry in the market's history ---------------------------------------------
-
 def plan_fields(doc):
-    """The plan's locations and sections as a plan write's entry holds them."""
     plan = market_from_document(copy.deepcopy(doc)).setup_object.model_dump()
     return {"locations": plan["locations"], "sections": plan["sections"]}
 
@@ -438,8 +408,6 @@ def test_an_allocation_made_from_another_plan_keeps_its_record(database, capsys)
     assert "left as it is" in capsys.readouterr().out
 
 
-# --- each refusal writes nothing --------------------------------------------------------------
-
 def _no_id_on(key, name):
     def change(doc):
         for row in doc["setupObject"][key]:
@@ -540,13 +508,11 @@ def test_it_refuses_and_writes_nothing(database, market_records, change, locatio
     assert stored(db) == doc
     assert db.markets.last_update is None
     assert market_records.history.documents == []
-    # A refusal names the two locations given and no other.
     if "West Wing" not in locations:
         assert "West Wing" not in str(refusal.value)
 
 
 def _a_section_named_as_the_norths_in_the_east(doc):
-    """The East Wing holds an "Aisle A" too, with a seat in it: section names are the location's."""
     doc["setupObject"]["sections"].append(
         {"id": "sec-east-a", "name": "Aisle A", "count": 1, "location": copy.deepcopy(EAST),
          "tier": GOLD})
@@ -586,7 +552,6 @@ def test_a_seat_in_one_of_the_two_under_a_section_the_plan_puts_elsewhere_is_ref
 
 def test_a_seat_naming_a_location_that_lacks_its_section_is_refused_though_a_third_holds_the_name(
         database, market_records):
-    """The seat's own location decides: the East Wing's "Aisle A" does not excuse a West Wing seat."""
     doc = settled_market()
     _a_section_named_as_the_norths_in_the_east(doc)
     _a_seat_naming_another_location(doc)
@@ -612,8 +577,6 @@ def test_it_refuses_a_market_that_is_not_there(database, market_records):
 
 def test_a_market_changed_between_the_read_and_the_write_is_left(database, market_records):
     class ChangedAfterTheRead(FakeSlugMarketsCollection):
-        """Another write, a seat moved by hand, lands once the script has read the market."""
-
         def find_one(self, query, projection=None):
             found = super().find_one(query, projection)
             self.docs[0]["assignmentObject"]["revision"] = 6
@@ -631,8 +594,6 @@ def test_a_market_changed_between_the_read_and_the_write_is_left(database, marke
 
 def test_a_market_being_deleted_by_the_time_of_the_write_is_left(database, market_records):
     class DeletingAfterTheRead(FakeSlugMarketsCollection):
-        """The market's deletion starts once the script has read it."""
-
         def find_one(self, query, projection=None):
             found = super().find_one(query, projection)
             if found is not None and "deleting" not in self.docs[0]:
@@ -649,8 +610,6 @@ def test_a_market_being_deleted_by_the_time_of_the_write_is_left(database, marke
     assert market_records.history.documents == []
 
 
-# --- a write that read the market before the swap ---------------------------------------------
-
 def test_a_plan_write_that_read_the_market_before_the_swap_is_refused(database):
     db = database(settled_market())
     read_before = copy.deepcopy(stored(db))
@@ -666,10 +625,6 @@ def test_a_plan_write_that_read_the_market_before_the_swap_is_refused(database):
 
 def test_a_seat_write_that_read_the_market_before_the_swap_lands_and_the_next_run_refuses(
         database):
-    """Why the script is run while no organizer is working on the market: the assignment's
-    revision is left unmoved, so published results do not read as changed, and so a seat written
-    by hand from a read before the swap is not refused. It stores the seats as it read them, under
-    the old names over the swapped plan, and the next run says so and writes nothing."""
     db = database(settled_market())
     read_before = copy.deepcopy(stored(db))
     swap(MARKET, "North Wing", "South Wing", db)
@@ -686,8 +641,6 @@ def test_a_seat_write_that_read_the_market_before_the_swap_lands_and_the_next_ru
     assert stored(db) == disagreeing
 
 
-# --- the market's history ---------------------------------------------------------------------
-
 def _entry(kind, location, market_id=MARKET):
     return {"id": f"h-{kind}-{location}-{market_id}", "market_id": market_id,
             "actor": "owner@example.com", "at": "2099-07-01T00:00:00+00:00",
@@ -701,7 +654,6 @@ def test_it_counts_the_history_entries_naming_either_location_and_leaves_them(
     for entry in (
         _entry("floorplan", "North Wing"), _entry("floorplan", "North Wing"),
         _entry("floorplan", "South Wing"), _entry("floorplan_removed", "South Wing"),
-        # Not counted: another location's, another market's, and a kind that names none.
         _entry("floorplan", "East Wing"), _entry("floorplan", "North Wing", "market-other"),
         _entry("table_types", "North Wing"),
     ):
@@ -712,14 +664,11 @@ def test_it_counts_the_history_entries_naming_either_location_and_leaves_them(
     assert market_records.history.documents == before
     swap(MARKET, "North Wing", "South Wing", db)
 
-    # Every entry there before is as it was; the run adds its own after them.
     assert market_records.history.documents[:len(before)] == before
     assert len(market_records.history.documents) == len(before) + 1
     line = "the market's history: 3 layout save(s) and 1 layout removal(s) name either location"
     assert capsys.readouterr().out.count(line) == 2
 
-
-# --- the command ------------------------------------------------------------------------------
 
 def test_the_command_swaps_and_exits_zero(database):
     db = database(settled_market())

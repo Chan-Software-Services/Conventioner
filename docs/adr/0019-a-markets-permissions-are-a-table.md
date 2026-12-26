@@ -3,22 +3,17 @@ layer: implementation
 kind: adr
 describes:
   - back-end/api/market_actions.py
-  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#create_market
   - back-end/api/markets.py#reset_permission
   - back-end/api/markets.py#reset_permissions
-  - back-end/api/markets.py#create_market
-  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#set_permission
   - back-end/datatypes.py#MarketPermission
-verified: 2026-11-25
 sources:
   - E39
   - E39/F01/S03
   - E39/F02/S01
-  - T92
   - E38/F04/S01
-  - T263
-  - T274
-  - T422
 status: accepted
 ---
 
@@ -65,6 +60,9 @@ An archived market is read-only, verdicts settle on entering assignment, a vendo
   The form amendment's row (`amend-form`) left so with its chain (E38/F04/S01), and the stop row (`stop-applications`) joined in its place.
 - A market's own rows are its owner's alone, so an organization admin who runs the market cannot loosen or tighten it; that is the point of "modifiable by the owner only".
 - The history holds each change with who made it, so "who let Editors move the phase" has an answer.
+
+- A stored row holds plain strings for its role and source, not `MarketRole`, so a value this build does not know never fails the whole market's parse; `Market` drops a stored row of the wrong shape (`drop_unreadable_permissions`) for the same reason, and `api.market_actions` reads a row it cannot understand as the built-in default, as it reads a row the market does not hold.
+  `source` is `market` (changed on this market by its owner) or `organization` (copied from the organization's default).
 
 ## Considered and rejected
 

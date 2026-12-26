@@ -1,9 +1,3 @@
-"""Every account a read names is read in one database read (T204).
-
-The market read looked up each person it named by id, one database read each, on every market read
-every screen makes: an organization of 150 members cost 150 reads. ``get_users_by_ids`` reads them
-all with one ``find`` over the indexed ``id``, answering the accounts it found by id.
-"""
 import pytest
 
 from conftest import mongo_matches
@@ -11,8 +5,6 @@ import api.users as UsersApi
 
 
 class _Users:
-    """The users collection, counting its reads."""
-
     def __init__(self, documents):
         self.documents = documents
         self.finds = []
@@ -27,7 +19,7 @@ class _Users:
 
 def _account(user_id, email):
     return {"_id": f"mongo-{user_id}", "id": user_id, "email": email, "password": "hash",
-            "organizations": [], "markets": [], "email_verified": True}
+            "markets": [], "email_verified": True}
 
 
 @pytest.fixture
@@ -70,7 +62,6 @@ def test_no_ids_read_nothing(users, ids):
 
 
 def test_the_answer_is_the_account_get_user_by_id_answers(users, monkeypatch):
-    """One account, two ways to read it: the batch answers what the one-id read does."""
     monkeypatch.setattr(users, "find_one", lambda query: next(
         (dict(doc) for doc in users.documents if mongo_matches(doc, query)), None))
 

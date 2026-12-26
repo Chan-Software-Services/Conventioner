@@ -243,7 +243,7 @@ export class ManageMarketPage {
 
   /** The address in that person's row. */
   personEmail(email: string): Locator {
-    return this.person(email).locator('.user-email');
+    return this.person(email).getByTestId('manage-market-person-email');
   }
 
   /** The "Invited" row of the invitation to `email`. */

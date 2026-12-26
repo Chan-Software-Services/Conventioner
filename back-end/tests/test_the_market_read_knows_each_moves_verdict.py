@@ -1,16 +1,8 @@
-"""The market read serves each move's verdict, so the rail says no before the click (E31/F02/S01).
-
-The walk found "Open applications" offered on an empty draft, "Publish market" before any run and
-"Reopen for editing" with applications present - each enabled, and each refused only after the
-click. The same guards the transition endpoint runs are judged on the read, for every move open
-from the market's phase, so a screen can disable a move and name its blocker before anyone tries.
-"""
 from dataclasses import asdict
 
 import pytest
 
 import api.markets as MarketsApi
-import guards
 import test_the_lock_rides_on_the_market as Read  # noqa: F401 - the `serve` fixture's market shape
 from conftest import COMPLETE_PLAN, FakeMarketsCollection
 from datatypes import MarketPhase
@@ -48,13 +40,10 @@ def test_a_move_that_would_succeed_has_no_blockers(serve):
 
 
 def test_a_google_form_draft_waits_on_its_import(serve):
-    """Its first import is its way into Review (E38/F04/S01), so the move names the import as its fix."""
     moves = serve(MarketPhase.DRAFT)["transitionBlockers"]
 
     assert moves["applications"][-1]["id"] == "responses_imported"
     assert moves["applications"][-1]["resolutionLink"] == "import"
-    # With the row of the table the import takes, so the rail offers it only to whom that row lets
-    # import (T142).
     assert moves["applications"][-1]["resolutionAction"] == "import-applications"
 
 
@@ -67,7 +56,6 @@ def test_the_read_serves_whether_applications_are_stopped(serve):
 
 
 def test_the_read_serves_the_review_setups_two_nones(serve, monkeypatch):
-    """Absent, each reads undecided (T206): no migration, a draft decides them on Review setup."""
     market = serve(MarketPhase.DRAFT, intake_mode="form")
 
     assert market["nothingLeadsTheCard"] is False
@@ -84,7 +72,6 @@ def test_the_read_serves_the_review_setups_two_nones(serve, monkeypatch):
 
 @pytest.mark.parametrize("intake_mode", ["form", "csv"])
 def test_back_to_review_is_served_from_assignment(intake_mode, applications):
-    """The way back to the review (T207), judged on the read like every move."""
     applications.count = 1
     market = market_from_document(
         {**Read._stored(MarketPhase.ASSIGNMENT, intake_mode), "setupObject": COMPLETE_PLAN})

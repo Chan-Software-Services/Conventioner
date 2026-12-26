@@ -6,21 +6,12 @@ describes:
   - front-end/e2e/helpers/accessibleNames.ts
   - front-end/src/components/AnswerValue.vue
   - front-end/src/utils/answerLinks.ts
-verified: 2026-11-26
 sources:
   - E26/F10/S03
   - bug/44
   - bug/50
   - bug/52
-  - T45
-  - T75
   - E38/F01/S01
-  - T181
-  - T214
-  - T217
-  - T257
-  - T422
-  - T469
 ---
 
 # Every control is named
@@ -37,7 +28,7 @@ On its application call and its notice the market page holds no form control, so
 
 **A control is named by the words it shows, and an `aria-label` that replaces them is a defect** (WCAG 2.5.3): a voice user says what they see.
 Words a screen reader needs beyond those go beside them in a `.visually-hidden` span, as a vendor's name says ": their details", a statistics row says what its count is a share of, and Permissions' "Show", which opens a dialog and holds no state of its own to announce, says "Show permissions".
-**A control holds no control**: a market row was a `role="button"` around its own Manage button, so the row is now a click target for the pointer only, and its name is the real button the keyboard and a screen reader reach it by ([`SummaryCard.vue`](../../../front-end/src/components/SummaryCard.vue)).
+**A control holds no control**: a market row was a `role="button"` around its own Manage button, named by words that were not the ones on it (WCAG 4.1.2, 2.5.3), so the row is now a click target for the pointer only, and its name is the real button the keyboard and a screen reader reach it by ([`SummaryCard.vue`](../../../front-end/src/components/SummaryCard.vue)).
 That name is a heading one level under the one its list stands under, so a screen reader's outline skips no level: an `h2` under the Markets and Organizations titles; [`a-list-keeps-its-headings-in-order.spec.ts`](../../../front-end/e2e/a-list-keeps-its-headings-in-order.spec.ts) holds axe's `heading-order` on both lists, and with `page-has-heading-one` on Markets and the app bar's open sheet, which the WCAG-tagged sweep leaves out.
 A vendor's notes are labelled by `h3`s (`VendorNotes.vue`), so in the drawer and on One by one an `h2` names the vendor just above them: the drawer's title, and on One by one the card's name line, else its address (`ApplicationMonitor.vue`, T181); the same spec holds both, with the notes open, in the open review and on an archived market, which has no Reviewers panel and so no other `h2` above the card.
 **A button or a link holds no heading**: the old start screen's buttons and navigation drawer's links each held an `h3` or `h4`, so a screen reader's outline was the controls; a control's words are a `span`.
@@ -51,6 +42,7 @@ A replacing `aria-label` and a control inside a control are caught by the access
 
 **An application's answers, on the review card, the import's rows, the vendor drawer, its Discord offer included, and the vendor's own application, are rendered through [`AnswerValue.vue`](../../../front-end/src/components/AnswerValue.vue)**, which makes each `http:` or `https:` address in it a link and nothing else ([`answerLinks.ts`](../../../front-end/src/utils/answerLinks.ts)).
 The answer is the applicant's own text, so that line is what keeps a `javascript:` address planted in a form from becoming a link.
+Each link wraps anywhere (`overflow-wrap: anywhere`), since an address has no spaces to wrap at and a long one ran past a phone's edge, and takes `--mm-text-link`, which `contrast.test.ts` holds to AA on white and on `--mm-beige`, the review card's ground.
 
 ## How it is enforced
 

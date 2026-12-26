@@ -1,8 +1,3 @@
-"""The REST-only proof script (E46/F01/S02), against a fake of Discord's REST API.
-
-The script is run by hand with a real bot token; these pin the calls it makes, that it pages the
-member list, and that each failure names its step and never asks for the token as an argument.
-"""
 import importlib.util
 from pathlib import Path
 

@@ -3,31 +3,36 @@ layer: implementation
 kind: data
 describes:
   - back-end/api/applications.py
+  - back-end/application_status.py
+  - back-end/datatypes.py#AnswerUpdate
   - back-end/datatypes.py#Application
+  - back-end/datatypes.py#ApplicationOrigin
   - back-end/datatypes.py#ApplicationStatus
   - back-end/datatypes.py#ApplicationType
-  - back-end/datatypes.py#VerdictGiver
   - back-end/datatypes.py#MarketPerson
-  - back-end/datatypes.py#AnswerUpdate
+  - back-end/datatypes.py#VerdictGiver
   - back-end/migrations/create_applications_collection.py
-  - back-end/migrations/migrate_submitted_at_to_iso.py
-  - back-end/application_status.py
-  - back-end/review_team.py
-  - back-end/tests/test_one_writer_of_the_review_state.py
-  - back-end/tests/test_the_review_state_table.py
-  - back-end/tests/test_changed_answers_are_one_event.py
-  - back-end/datatypes.py#ApplicationOrigin
+  - back-end/migrations/migrate_application_status.py
   - back-end/migrations/migrate_business_name.py
+  - back-end/migrations/migrate_submitted_at_to_iso.py
+  - back-end/review_team.py
   - back-end/review_team.py#ReviewView
-  - back-end/review_team.py#review_view
-  - back-end/review_team.py#share_of
   - back-end/review_team.py#is_waiting
   - back-end/review_team.py#review_of
-  - back-end/tests/test_every_organizer_read_serves_the_review_state.py
-  - back-end/migrations/migrate_application_status.py
-  - back-end/tests/test_migrate_application_status.py
+  - back-end/review_team.py#review_view
+  - back-end/review_team.py#share_of
   - back-end/tests/real_mongo/test_the_application_status_migration_on_the_server.py
-verified: 2026-11-25
+  - back-end/tests/test_changed_answers_are_one_event.py
+  - back-end/tests/test_every_organizer_read_serves_the_review_state.py
+  - back-end/tests/test_migrate_application_status.py
+  - back-end/tests/test_one_writer_of_the_review_state.py
+  - back-end/tests/test_the_review_state_table.py
+  - front-end/src/assets/types/datatypes.ts#AnswerUpdate
+  - front-end/src/assets/types/datatypes.ts#Application
+  - front-end/src/assets/types/datatypes.ts#ApplicationOrigin
+  - front-end/src/assets/types/datatypes.ts#ApplicationReview
+  - front-end/src/utils/verdicts.ts#statusLabel
+  - front-end/src/utils/verdicts.ts#verdictLine
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/real-market-readiness/01
@@ -43,10 +48,6 @@ sources:
   - E38/F07/S03
   - E41/F01/S02
   - E46/F01/S05
-  - T263
-  - T270
-  - T429
-  - T452
 ---
 
 # The application document
@@ -65,6 +66,7 @@ The glossary concepts: [Application](../../business/concepts/application.md) and
 The market foreign key is `market_id`, NOT `marketId`.
 A writer that stored the market reference under any other key would silently disable [the application form lock](../../business/rules/the-form-locks-at-the-first-application.md): the count it reads (`count_applications_for_market`) would just return 0.
 The organizer's and the applicant's views camel-case an application on the way out; the stored document never is.
+A read strips the `_id` Mongo adds, which is not part of the contract this module owns and which a caller that saw it could depend on.
 
 ## The fields that matter
 
@@ -92,10 +94,14 @@ A vendor's names are answers in `form_data` too; `vendor_names_for_market` reads
 A vendor's business name is the built-in essential answer `essential_business_name` ([ADR 0042](../../adr/0042-every-form-asks-a-built-in-business-name.md)), the one essential answer stored only when given: stripped, and no key at all for a blank answer or one that is exactly a none word ("N/A", "none", `NONE_WORDS`), so an application written before it existed reads unchanged on the same answers; an organizer's update of it left blank, or to a none word, is `""` under `answer_updates`, and `EssentialFields.business_name` reads an absent key and `""` alike as none.
 A market whose form asked one as a short text question of its own has those answers, and each update of them, moved to the built-in key by the operator's [`migrate_business_name.py`](../../../back-end/migrations/migrate_business_name.py), which writes no status, verdict or `updated_at` ([moving a market's business name question](../../OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field)).
 Every map from address to answers (`_answers_by_address`) reads a vendor holding a main and a waitlist application by the main one's answers, whichever the query returns last, so their name, the search's terms, the public map's answers and the answers their price group is read from (`vendor_answers_for_market`) never come from the waitlist application.
+Those maps are keyed by the lowercased address, the form every other reader matches on (`record_attendance` normalizes, the importer lowercases on the way in), so a map keyed otherwise would miss the vendor whose form capitalized theirs.
+What a search on the results finds a vendor by (`vendor_search_terms_for_market`, over the vendors seated and every vendor the placement dialog's "Who sits here" offers, so that dialog is searched by the same terms) is their chosen name, the name on their identification, their business name, then their short answers to the form's text and email questions (`SEARCHED_ANSWER_TYPES`), in the form's order: a choice, a number or a date is shared by many and finds nobody.
+An answer longer than 80 characters (`SEARCHED_ANSWER_LENGTH`) is left out, since a paragraph such as "what do you sell" would find every vendor who mentions a word, not the one the organizer looks for.
 
 Form field keys are held to `^[a-z0-9_]+$` (`FORM_FIELD_KEY_PATTERN` in `datatypes.py`) because they become keys inside `form_data`, where a dot or a leading `$` cannot be addressed by Mongo update operators.
 
 **`submitted_at` is what first come, first served orders by**, and the review queue's arrival order too.
+The Discord check and a "Give roles" run read the market's applications newest first by it (`list_applications_for_market`).
 An applicant's first valid save stamps it ([`back-end/application_write.py`](../../../back-end/application_write.py)); **a CSV-imported row must carry its own**, or it gets the time of the import and first-come-first-served decides nothing.
 **A submission time becomes a moment at import**: the import normalises the form's timestamp to ISO 8601 at the boundary (`normalized_submitted_at` in [the CSV import](../modules/csv-import.md)), so every reader compares one stored shape.
 The applicant's own save already wrote ISO; only the import disagreed, and converting at each reader instead would keep two stored shapes alive and fix only the reader someone remembered.
@@ -119,6 +125,8 @@ A re-import still compares the file with `form_data` (`csv_import._unchanged`): 
 
 `answerUpdates` serves each update with `theyWrote`, the vendor's answer now, and `changedSince`, whether that differs from `over`: a re-import or their own edit changed it after the update, which the drawer says.
 [`back-end/api/vendor_info.py`](../../../back-end/api/vendor_info.py) makes the update (`PUT /markets/:id/applications/:app_id/answers`): it validates each answer as the form does (`validated_answer` in `application_write.py`, and `validated_essential_update` in `essential_fields.py` for an essential question), refuses a key the form does not ask, takes an update away when its answer is set back to what the vendor wrote, and keeps an update restated as it stands, with who made it; restated over an answer the vendor changed since, the update is kept over what they wrote now, by whoever saved it, and recorded as kept.
+
+The front end declares `AnswerUpdate`, `ApplicationOrigin`, `ApplicationReview` and `Application` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The review state
 
@@ -145,6 +153,7 @@ No state is stored itself, so no stored status changes its spelling:
 `ApplicationStatus` names eleven values, and five are written: `open`, `reviewer_approved`, `reviewer_rejected`, `needs_follow_up`, and `vendor_refused`, written only by `sweep_offers`, which moves every `assignment_sent` application to it and stands outside the table, since nothing enters the offers stage.
 The statuses of the old offers flow read as what it reached them from (decision 9.6 of T277's report): `unassigned`, `assigned`, `assignment_sent`, `vendor_accepted` and `vendor_refused` as the approval they carried, and `cancelled` as a person's rejection, as the table-share notice already counts it with the rejected as not taking part.
 A status no member names is refused, as reading the application would refuse it, and the table-driven test walks every member, so a status added later fails until it is placed.
+The application model requires a status (`Application` in [`datatypes.py`](../../../back-end/datatypes.py)), so no route serves an application without one: the table-driven test's old spellings leave that one out, and `test_no_status_reads_as_open` holds it on the pure function.
 `is_undecided` (open or follow-up), `is_decided` (the other four) and `is_judgeable` (open, or a rule's rejection) are read off the state, never off a list of statuses.
 Begin assignment's guard counts with `undecided_counts`, two counts filtered on the stored spellings `state_of` reads as open (a missing or empty status among them) and as a follow-up, walked off the rule, so no spelling is written twice and none passes the guard.
 Outside the owner, no back-end module names a status the review no longer writes (`under_review`, the old offers flow's, `cancelled`): the one-writer test's second check fails one, but for the offers stage's count of sent offers, which nothing enters and T277 ticket 14 removes.
@@ -153,8 +162,14 @@ Its times, `verdict_at` and `updated_at`, are read as a string or null only, and
 
 **Where an application came from is its own axis, apart from its verdict**: `origin` (`ApplicationOrigin`) is `applied` (the applicant's first save), `imported` (an import row's create) or `added` (adding a vendor), stored by `arrive` and `add` and moved by changed answers (below).
 `origin_of` reads it, and for one stored before the origin was kept, `added` when `added_by` is set, else `imported` on a market whose vendors are imported and `applied` on one whose vendors apply (with no intake given, `applied`, since only "added or not" changes behaviour).
-Every back-end reader asking "did they apply" asks `is_added`, never `added_by`: the run's input (`approved_solver_vendors`), the export's "Added by hand" (`state_of`'s `approved(added)`), the Stats tab's added-by-hand count and `addedByHand` on the placement read; the organizer's view serves `origin`, read with the market's intake, so an imported application stored before the origin was kept is served `imported`.
+Every back-end reader asking "did they apply" asks `is_added`, never `added_by`: the run's input (`approved_solver_vendors`), the export's "Added by hand" (`state_of`'s `approved(added)`), the Stats tab's added-by-hand count, and `addedByHand` on the placement read and the marks of their hand placements, both through `was_added_by_hand`; the organizer's view serves `origin`, read with the market's intake, so an imported application stored before the origin was kept is served `imported`.
 Readers naming who added someone read `added_by`, which stays the record of it.
+
+- `verdict_by` (`VerdictGiver`) is a person, named by id and the address they signed in with, or an automatic rule, named by the question it judges; it is stored beside the status, in the same update, and a status that is none clears the giver, the time and the follow-up owner.
+- A rule's reason for rejecting is in the organizer's words and is never the applicant's to see.
+- While it needs a follow-up, `follow_up_owner` is who is reaching out, cleared with that status; `undo_to` returns it to the verdict, giver, time and follow-up owner a person's verdict found, which any other status written clears, while a follow-up handed on or an answer updated keeps it, and which is never served.
+- `held_by` (with `held_until`) is a lease on the reviewer looking at the application, renewed while the card stays open and released on a verdict or on moving on; a lapsed one holds nothing.
+- `added_by` (with `added_at`) records who added a vendor who never applied, and when: approved by the adding, and never an input to the run while their origin is still `added`; it is kept once the origin moves.
 
 ### The transition table
 
@@ -214,8 +229,12 @@ The claim on the next card is held on the status the queue read as well as on th
 ### The served review state
 
 **Every application an organizer reads is served its review state, `review`, beside `origin`**, so no screen works it out again from the stored status: the list, the next card, a verdict's answer, an undo's, a follow-up hand-on's and an update of a vendor's answers (`_application_response_organizer` in [`api/applicants.py`](../../../back-end/api/applicants.py)).
+That payload also serves `answerUpdates`, `verdictBy`, `verdictAt`, `verdictReason`, `followUpOwner`, `heldBy`, `reviewer`, `addedBy`, `addedAt` and `origin`, and the applicant's own read (`_application_response`) serves none of them, as it serves no `review`.
+The organizer's applications list alone adds `tableShareNotice` to each.
 Adding a vendor answers its own dump, which the vendors page never reads as an application.
 The stored `status` stays served beside it, for the labels; `review.state` is what every rule reads.
+A verdict's line (`verdictLine` and `verdictGiverLine` in [`verdicts.ts`](../../../front-end/src/utils/verdicts.ts)) takes its word from that stored status and its giver from `verdictBy`, but only `review.undecided` says whether there is a verdict.
+`statusLabel` words the old `under_review` "Open", as it reads undecided and the All view's Open filter lists it.
 
 ```ts
 interface ApplicationReview {
@@ -254,6 +273,7 @@ Every move into open, an undo back into a follow-up, and a follow-up's hand-on m
 A follow-up a person gives, from open or as a change of verdict, keeps whatever mark it had; every other verdict, a rule's included, ends the wait.
 It marks whether or not reviewers are chosen and whoever its reviewer is: who may review is judged only by the deal holding the market, so a move landing after a change of reviewers read its pool is still marked, and that change deals it as it lets go.
 The write then asks for the deal, and a request ended between its move and that deal leaves the mark, which the next deal takes.
+No read deals, the applications list included: only a write asks for the deal.
 With no reviewers chosen nothing deals, and the marks wait for the deal a choice of reviewers makes.
 
 #### A deal holds the market
@@ -265,6 +285,7 @@ A change of reviewers waits up to about five seconds for another deal to let go,
 A move never waits: its application is marked before its write tries to hold the market, so it deals every marked application if it can hold the market, and if another deal holds it, that deal deals them, since every deal looks for marked applications after letting go.
 It looks again for as long as any wait, it can hold the market and its last round dealt or settled one, however long a burst of moves runs, and once more after a round that failed, before that round's error goes on.
 A lease nobody let go, from a deal the host ended, runs out on its own, and what it left marked is dealt by the next deal, which a reviewer's next card starts at the latest (`deal_waiting`).
+A reviewer's next card never waits for the market: while another deal holds it, the card is answered at once.
 
 #### What a deal writes
 
@@ -300,9 +321,12 @@ The deal of what waits records under the write that marked each application, and
 - on a market with chosen reviewers, an application `is_waiting` reads as waiting and not yet marked is marked `arriving: {actor: null, action: "review_state_migrated"}`, so the next deal on the market deals it and records it under that action with no actor, through the deal's own door ([waiting for the deal](#waiting-for-the-deal)); the market's history reads it as dealt "having waited for the deal", true of one in nobody's share and of a follow-up still in its chosen reviewer's alike, and its Applications group reads it.
 
 Every rule it applies is the owner's (`state_of`, `origin_of`, `is_waiting`), so it marks exactly what the screens are served as waiting, and records nothing itself.
+An application left waiting by a bug fixed before it (T277 P1, P2, P3 and P5) was never marked for the deal, so without the migration only a change of reviewers deals it.
+A mark is never wrong to write: the deal, holding the market, keeps an able reviewer and deals only the rest, so a change of reviewers landing during the run moves nothing it should not.
 Each write is held by the application's id on every field it read (`HELD_FIELDS`), null and absent alike, by the owner's own rule (`held_as_read`, as every write of an application holds what it read); one that changed meanwhile is read again with its market, up to three tries in all, then listed as skipped.
 One gone meanwhile, its market deleted, is left gone and not listed, as it needs nothing; a market whose document stops reading as a market on a retry is left from that application on, and said, and the run goes on to the other markets.
 It prints first the count of the live markets' applications in each stored status, decision 9.6's read-only count of production when run with `--dry-run`, then market and application ids, never an address.
+It refuses any database but the configured one, since it loads each market and organization through the markets module, which reads that one.
 **It has no boot marker**: an unmigrated application reads correctly through the owner, which applies the migration's own rules, so the migration only makes the stored values the owner's, and is safe to run again.
 When to run it is in [releasing](../../RELEASING.md#migrate_application_statuspy).
 [`tests/test_migrate_application_status.py`](../../../back-end/tests/test_migrate_application_status.py) runs it over every stored shape and then deals its marks through a reviewer's next card, and [`tests/real_mongo/test_the_application_status_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_application_status_migration_on_the_server.py) runs it on the server: a dry run, a run and a second, one stopped after its first write, and a write landing between its read and its write.
@@ -320,10 +344,16 @@ A rule's verdict is not an entry of its own: the write that judged counts it in 
 **`(market_id, applicant_email, application_type)` identifies an application, and the database enforces it:** the unique index `market_applicant_type_unique`, built by `ensure_application_indexes()`.
 Creating one is a read-then-insert on a public endpoint, so two concurrent saves for a new address would otherwise both insert, leaving an orphan that sits on the organizer's list and double-counts through review, assignment and the form lock.
 `arrive()` and `add()` (in `application_status.py`, since the document they create holds the review state) are one conditional upsert against that index: `arrive` returns the winner's document when it loses the race, and `add` answers None, so adding never writes over an application; an applicant's first valid save creates theirs through `arrive` ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md)), and so does an import row.
+A pair of calls in sequence never meets that race, so [`test_applicant_identity_indexes.py`](../../../back-end/tests/test_applicant_identity_indexes.py) drives it by making the first write raise `DuplicateKeyError`.
+Both go through `_upsert`, which refuses a new application with `MarketFull`, a 409, once the market holds 2,000, while an application already held still saves ([usage limits](../modules/usage-limits.md)).
 `app.py` builds the index at boot and refuses to start when it cannot (`verify_application_indexes`); the likeliest cause is duplicates already stored, which the refusal names by application id, never by address, and which have to be merged by hand ([Operations](../../OPERATIONS.md#when-the-back-end-refuses-to-boot)).
+A build that fails raises, and the caller fails with it: the index is the whole guarantee, not a decoration on one the code keeps anyway, and serving without it would leave `arrive` and `add` a read-then-insert with nothing behind it, which is what the market-key migration and the public-endpoint configuration refuse for the same reason: an unknown state is not a safe one.
+The driver's message is neither repeated nor kept as the cause, since a duplicate-key error quotes the applicant's address.
+The build is lazy rather than at import, since it is a network call and tooling and tests import the module without reaching the database.
 The index's `market_id` prefix serves every read of a market's applications; `id` is a [lookup index](lookup-indexes.md).
 
 [`migrations/create_applications_collection.py`](../../../back-end/migrations/create_applications_collection.py) creates the collection, a `market_id` index and the identity index on an older deployed database, and with `--dry-run` names any applicant holding two applications.
+It builds no identity index while a duplicate stands, and stops with their ids, since which of them is the applicant's is the organizer's call.
 `mongo-init.js` creates the collection and the `market_id` index on a fresh volume.
 Two migrations reshape stored answers for the essential questions: `migrate_tier_preference_per_date.py` and `migrate_table_share_answer.py`.
 

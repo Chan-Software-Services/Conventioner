@@ -2,14 +2,12 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/phase_record.py
   - back-end/datatypes.py#PhaseEntry
-verified: 2026-11-11
+  - back-end/phase_record.py
 sources:
   - wayfinding/claims-and-room/06
   - E26/F06/S03
   - bug/8
-  - T201
 ---
 
 # The phase record
@@ -35,6 +33,7 @@ sources:
 For one release an entry still naming `applications_open`, `applications_closed` or `review` reads as `applications`, as the phase itself does, until [`migrate_to_one_stage.py`](../../../back-end/migrations/migrate_to_one_stage.py) renames it ([ADR 0016](../../adr/0016-one-stage-for-applications-and-review.md)).
 
 **It is a log, not a "furthest phase" field** ([ADR 0012](../../adr/0012-a-market-remembers-every-phase-it-entered.md)), because the machine has a back edge (Reopen for editing) and because a log answers the next questions, when applications opened and who published, which a single field cannot.
+That edge clears the form's published stamp, so a missing stamp does not show that applications were never opened.
 
 **On the market document, not beside it.**
 A market enters a handful of phases in its life, the rail reads them on every market screen, and the one market store already holds the document; a market's changes are many and most name a vendor, which is why [the market's history](../data/history.md) is its own collection.
@@ -45,6 +44,11 @@ For such a market `phases_reached` adds what the market holds that proves more (
 Only a complete record may say a market never reached a phase; [the phase rail](phase-rail.md) strikes nothing through without one.
 
 **`checked_in` is a parameter**, so this module reads documents and nothing else: the check-in surface needs its answer, and could not import a module that imported it.
+
+Every market starts with one `phase_history` entry, server-owned (E26/F06/S03).
+`applications_stopped` belongs to the one stay in the stage it was made in (E38/F04/S02): Reopen for editing and then Open applications is opening applications, so a stop made before does not leave the form shut, and it is cleared on entering draft and on entering the stage from draft, in the update that moves the phase.
+Back to review (T207) is the review again, not applying: a market whose vendors apply on its page enters the stage from Assignment with its form stopped, and Take applications again is the organizer's way to reopen it; a Google Form market has no form to stop and is left as it is.
+Elsewhere it is left alone, since past the stage the phase closes the form whatever the flag says.
 
 ## Why
 

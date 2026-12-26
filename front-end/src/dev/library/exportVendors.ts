@@ -2,21 +2,10 @@ import type { ReviewState } from '@/assets/types/datatypes';
 import type { ExportFilters, ExportPreview, ExportStatus } from '@/utils/vendorExport';
 import { fixture } from './fixture';
 
-/**
- * The export's server, in the browser, over the fixture: which vendors the filters keep and what
- * each column writes for one, as `back-end/api/vendor_export.py`'s `vendor_shown` and
- * `offered_columns` do, so `ExportVendorsForm` is answered as the product's server would answer it
- * and no endpoint is called. They differ in the order: the fixture's, where the server's is newest
- * first.
- */
 type Vendor = (typeof fixture.applications)[number];
 
 const { export: offered, seats } = fixture;
 
-/**
- * `status_of`: each served review state as the export names it. The server names an approval by
- * adding "added"; the fixture holds no vendor added by hand, so every approval here is "approved".
- */
 const STATUS_OF: Record<ReviewState, ExportStatus> = {
   open: 'open',
   follow_up: 'follow_up',
@@ -26,7 +15,6 @@ const STATUS_OF: Record<ReviewState, ExportStatus> = {
 
 type Seat = (typeof seats)[number];
 
-/** Each vendor's seats, by date. */
 const SEATS = new Map<string, Map<string, Seat>>();
 for (const seat of seats) {
   if (!SEATS.has(seat.application)) SEATS.set(seat.application, new Map());
@@ -34,7 +22,6 @@ for (const seat of seats) {
 }
 const seatsOf = (vendor: Vendor) => SEATS.get(vendor.id) ?? new Map<string, Seat>();
 
-/** The fixture seats one vendor at a table, so every seat is a whole one. */
 const seatMatches = (seat: Seat, filters: ExportFilters) =>
   (!filters.section || seat.section === filters.section) &&
   (!filters.tier || seat.tier === filters.tier) &&
@@ -51,14 +38,12 @@ function placedMatches(vendor: Vendor, filters: ExportFilters): boolean {
 const answerValues = (answer: string | string[] | undefined) =>
   answer === undefined ? [] : Array.isArray(answer) ? answer : [answer];
 
-/** The vendors the filters keep, in the fixture's order. `reader` is who "Mine" is. */
 function vendorsKept(filters: ExportFilters, reader: string): Vendor[] {
   const search = filters.search.trim().toLowerCase();
   return fixture.applications.filter((vendor) => {
     const status = STATUS_OF[vendor.review.state];
     const { answers, discordState, payment } = vendor.export;
     if (filters.statuses.length && !filters.statuses.includes(status)) return false;
-    // The fixture holds no follow-up's owner: the reviewer it is dealt to stands in.
     if (filters.mine && !(status === 'follow_up' && vendor.reviewer === reader)) return false;
     if (!placedMatches(vendor, filters)) return false;
     if (filters.payment && payment.state !== filters.payment) return false;
@@ -68,7 +53,6 @@ function vendorsKept(filters: ExportFilters, reader: string): Vendor[] {
         return false;
       }
     }
-    // By the name they chose, as the Vendors page's search finds them (`display_name`).
     const called = vendor.export.preferredName || vendor.name;
     return (
       !search ||
@@ -84,10 +68,8 @@ const labelOf = (list: { id: string; label: string }[], id: string | undefined) 
 const ANSWER_PREFIX = 'answer:';
 const DATE_PREFIX = 'date:';
 
-/** `as_text_cell`: a cell no spreadsheet runs. */
 const asTextCell = (cell: string) => (/^[=+\-@\t\r\n]/.test(cell) ? `'${cell}` : cell);
 
-/** A seat's part on one date. */
 function seatCell(vendor: Vendor, columnId: string): string {
   const [date, part] = columnId.slice(DATE_PREFIX.length).split(':') as [string, string];
   const seat = seatsOf(vendor).get(date);
@@ -98,7 +80,6 @@ function seatCell(vendor: Vendor, columnId: string): string {
   return 'Full table';
 }
 
-/** What one column writes for one vendor. Only an amount, the server's own, goes unescaped. */
 function cellOf(vendor: Vendor, columnId: string): string {
   const { payment } = vendor.export;
   const amounts: Record<string, string> = {
@@ -129,10 +110,8 @@ function textCell(vendor: Vendor, columnId: string): string {
   return cells[columnId] ?? '';
 }
 
-/** The rows the product's preview shows (`PREVIEW_ROWS`). */
-const PREVIEW_ROWS = 3;
+const SERVER_PREVIEW_ROWS = 3;
 
-/** The preview the server would answer with, for `ExportVendorsForm`. `reader` is who "Mine" is. */
 export function exportPreview(
   filters: ExportFilters,
   columns: string[],
@@ -142,7 +121,9 @@ export function exportPreview(
   return {
     count: vendors.length,
     header: columns.map((id) => labelOf(offered.columns, id)),
-    rows: vendors.slice(0, PREVIEW_ROWS).map((vendor) => columns.map((id) => cellOf(vendor, id))),
+    rows: vendors
+      .slice(0, SERVER_PREVIEW_ROWS)
+      .map((vendor) => columns.map((id) => cellOf(vendor, id))),
     offered,
   };
 }

@@ -1,15 +1,3 @@
-"""The key that carries every route into an organizer account, and what is not one.
-
-Registration, verification, password reset and OTP are all a piece of mail, so a deployment with no
-Resend key cannot onboard anybody - it says so one 500 at a time, naming nothing. The boot check
-names it once instead.
-
-That check used to ask only whether the variable was set, which two values answer yes to without
-being a key: a blank one (the shape a forgotten variable takes in a `.env`) and a placeholder this
-repository has published. `re_xxxxx` is truthy, so a copied template *passed* the check and then had
-Resend reject every send. A check that can be satisfied with garbage is not a check.
-"""
-
 from urllib.parse import urlsplit
 
 import pytest
@@ -40,18 +28,11 @@ def local_dev(monkeypatch):
 
 @pytest.fixture
 def deployed(monkeypatch):
-    """Anything that has not opted in -- which is every deployment, and the default."""
     monkeypatch.delenv(INSECURE_LOCAL_DEV_VAR, raising=False)
 
 
 @pytest.fixture(autouse=True)
 def no_key(monkeypatch):
-    """A process holding no mail key, unless the test says otherwise.
-
-    The environment, because that is what the module reads - on every call, not once at import into a
-    pair of module globals a test had to know the names of. Autouse, so a real key exported in a
-    developer's shell cannot decide what this file tests.
-    """
     monkeypatch.delenv(RESEND_API_KEY_VAR, raising=False)
 
 
@@ -83,17 +64,12 @@ class TestAPlaceholderIsNotAKey:
         assert "placeholder" in str(exc.value)
 
     def test_a_local_dev_machine_is_refused_it_too(self, local_dev, monkeypatch):
-        """The escape hatch lets a process boot with *no* key. It is not a licence to boot with one
-        Resend rejects - and the `.env` carrying that placeholder is exactly the file that gets
-        copied onto a deployment."""
         monkeypatch.setenv(RESEND_API_KEY_VAR, PUBLISHED_PLACEHOLDER)
 
         with pytest.raises(MailerNotConfiguredError):
             assert_mailer_configured()
 
     def test_it_never_becomes_the_key_the_mailer_sends_with(self, monkeypatch):
-        """What the module asks on the way into every send. Handed to the client, it would report a
-        configured mailer to the boot check and 500 on every send."""
         monkeypatch.setenv(RESEND_API_KEY_VAR, PUBLISHED_PLACEHOLDER)
 
         assert sendable_key() == ""
@@ -102,8 +78,6 @@ class TestAPlaceholderIsNotAKey:
 
 class TestABlankKeyIsNoKey:
     def test_whitespace_is_not_a_key(self, deployed, monkeypatch):
-        """`RESEND_API_KEY=" "` is what a half-edited .env line looks like. Read raw it is truthy,
-        so the check passed and the failure it exists to pre-empt arrived at request time."""
         monkeypatch.setenv(RESEND_API_KEY_VAR, "   ")
 
         with pytest.raises(MailerNotConfiguredError):
@@ -116,7 +90,6 @@ class TestABlankKeyIsNoKey:
         assert not email_mod.ready_mailer()
 
     def test_a_real_key_does(self, monkeypatch):
-        """The floor under the two above: this check must still recognize an actual key."""
         monkeypatch.setenv(RESEND_API_KEY_VAR, A_REAL_KEY)
 
         assert sendable_key() == A_REAL_KEY
@@ -124,12 +97,6 @@ class TestABlankKeyIsNoKey:
 
 
 class TestALocalLinkPointsAt127001:
-    """With no FRONTEND_URL, the links point at the local stack's front end where it listens.
-
-    Every stack publishes on 127.0.0.1 only, and `localhost` is tried as ::1 first, where macOS lets
-    another program hold the same port (T48).
-    """
-
     @pytest.mark.parametrize("unset", [None, ""], ids=["absent", "blank"])
     def test_an_unset_frontend_url_is_127_0_0_1(self, monkeypatch, unset):
         if unset is None:
@@ -144,7 +111,6 @@ class TestALocalLinkPointsAt127001:
 
     @pytest.mark.parametrize("set_to", ["https://conventioner.io/", "  https://conventioner.io/  "])
     def test_one_trailing_slash_makes_no_doubled_slash_in_a_mailed_link(self, monkeypatch, set_to):
-        """`https://conventioner.io/` is a natural way to write the origin, and the boot check takes it."""
         import resend
         from types import SimpleNamespace
 

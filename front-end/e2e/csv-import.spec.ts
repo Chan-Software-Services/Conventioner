@@ -753,7 +753,7 @@ test.describe('CSV vendor import', () => {
     const importPage = new CsvImportPage(page);
     await openImport(importPage, request, seed.marketId);
 
-    const shell = page.locator('.import-view');
+    const shell = page.getByTestId('import-view');
     const workspace = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--workspace-max')),
     );
@@ -817,7 +817,7 @@ test.describe('CSV vendor import', () => {
     ).toBe(1);
 
     // The narrow steps centre their panel inside that shell rather than hugging its left edge.
-    await expect(shell.locator('.import-panel')).toHaveCount(1);
+    await expect(shell.getByTestId(/^import-(wrong-phase|upload|preview|done)$/)).toHaveCount(1);
     const panel = await page.evaluate(() => {
       const view = document.querySelector('.import-view')!.getBoundingClientRect();
       const box = document.querySelector('.import-panel')!.getBoundingClientRect();
@@ -845,7 +845,7 @@ test.describe('CSV vendor import', () => {
         locator.first().evaluate((el) => el.getBoundingClientRect().left);
       const onTheRailsLine = async (title: string) => {
         await expect(importPage.heading).toHaveText(title);
-        const rail = await left(page.locator('.phase-spine'));
+        const rail = await left(page.getByTestId('phase-spine'));
         expect(Math.abs((await left(importPage.heading)) - rail), title).toBeLessThanOrEqual(1);
       };
 

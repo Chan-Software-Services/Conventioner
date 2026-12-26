@@ -1,11 +1,3 @@
-"""A market keeps its own rows of the table; only its owner changes them (E39/F01/S03).
-
-The table's rows were the built-in defaults on every market alike. A market now stores the rows it
-differs on, every check reads them, and its owner sets or resets each, every change recorded in the
-market's history with who and when (Daniel, Q22: "every change is logged and recorded. who did
-what."). A market that stores none reads every row at its built-in default, so no market needs a
-migration.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -57,9 +49,6 @@ def _unset_path(doc, path):
 
 
 class FakeMarkets:
-    """The markets collection, holding several documents and applying ``$set`` and ``$unset`` on
-    dotted paths, so a read after a write sees what the write stored."""
-
     def __init__(self, *docs):
         self.docs = [copy.deepcopy(doc) for doc in docs]
         self.updates = []
@@ -80,14 +69,15 @@ class FakeMarkets:
         return SimpleNamespace(matched_count=0, modified_count=0)
 
     def find_one_and_update(self, query, update, projection=None, return_document=False):
-        """``update_one``, answering the market before it, or after it when ``return_document`` is
-        the driver's ``ReturnDocument.AFTER`` (``True``), as ``market_write`` asks."""
         found = next((doc for doc in self.docs if mongo_matches(doc, query)), None)
         if found is None:
             return None
         before = copy.deepcopy(found)
         self.update_one(query, update)
         return mongo_project(copy.deepcopy(found if return_document else before), projection)
+
+    def count_documents(self, query):
+        return sum(1 for doc in self.docs if mongo_matches(doc, query))
 
     def doc(self, market_id="market-123"):
         return next(doc for doc in self.docs if doc["id"] == market_id)
@@ -102,11 +92,6 @@ def market_doc(market_id="market-123", phase=MarketPhase.MARKET_DAYS, **override
 
 @pytest.fixture
 def world(monkeypatch):
-    """Two markets of one organization, the people on them, and the market's history.
-
-    Roles resolve as they do in production (``get_user_market_role``), so an organization admin
-    holds Admin and is not the owner.
-    """
     markets = FakeMarkets(market_doc("market-123"), market_doc("market-456"))
     history = FakeHistoryCollection()
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
@@ -134,7 +119,6 @@ def read_table(who=OWNER, market_id="market-123"):
 
 
 class TestAMarketWithoutRows:
-    #: Who each role and those above it are, in the words a refusal names them (E38/F06/S01).
     WHO_MAY = {
         MarketRole.VIEWER: "someone who holds a role",
         MarketRole.EDITOR: "an Editor, an Admin or the owner",
@@ -242,9 +226,6 @@ class TestTheOwnerSetsAndResetsARow:
 
 
 class TestTheOwnerResetsTheWholeTable:
-    """"Reset to built-in defaults" is one write and one entry, so the record shows one act
-    (E39/F01/S04)."""
-
     def test_every_held_row_returns_to_its_default_in_one_entry(self, world):
         world.markets.doc()["permissions"] = {
             "move-phase": {"role": "owner", "source": "organization"},
@@ -322,9 +303,6 @@ class TestTheOwnerResetsTheWholeTable:
 
 
 class TestAStoredTableThatIsNotAMap:
-    """A market whose stored ``permissions`` is not a map reads the built-in table, and its owner's
-    write replaces the field rather than failing inside it (T108's re-review)."""
-
     @pytest.mark.parametrize("stored", [None, "admin", ["check-in"]],
                              ids=["null", "a string", "a list"])
     def test_setting_a_row_writes_the_whole_map(self, world, stored):
@@ -421,7 +399,6 @@ class TestEveryCheckReadsTheMarketsRows:
         market = MarketsApi.market_from_document(world.markets.doc())
 
         assert Actions.minimum_role(Actions.CHECK_IN, market) is MarketRole.EDITOR
-        # The markets list asks the raw document's rows.
         assert Actions.role_refusal(
             Actions.CHECK_IN, MarketRole.EDITOR, world.markets.doc()["permissions"]) is None
         assert row(read_table(), "check-in")["source"] == "built-in"
@@ -464,8 +441,6 @@ class TestEveryCheckReadsTheMarketsRows:
 
 
 class TestTheWriteRefuses:
-    """Each refusal is a client-safe sentence, and nothing is stored or recorded."""
-
     @pytest.mark.parametrize("who", [ORG_ADMIN, ORG_OWNER, ADMIN, EDITOR, VIEWER])
     def test_anyone_but_the_markets_owner(self, world, who):
         with pytest.raises(ForbiddenError) as refused:

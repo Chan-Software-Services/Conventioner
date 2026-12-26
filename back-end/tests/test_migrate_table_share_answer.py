@@ -1,10 +1,3 @@
-"""Stored applications are brought into the shape the table-share write produces (E27/F01/S01).
-
-Before E27 the answer was stored as typed under ``essential_table_share_email``. The write now
-stores the partner's address there and the words beside it. The answer is solver-relevant, so an
-application left in the old shape would read as changed on the next import of an unchanged file and
-an approved vendor would be sent back to review for nothing.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -75,7 +68,6 @@ def test_words_with_no_address_name_no_partner():
 
 
 def test_a_migrated_application_matches_what_the_write_stores_now():
-    """What makes a re-import of an unchanged file change nothing after the migration."""
     words = "  Pair me with buddy@example.com. "
     db = database(application(1, words))
 

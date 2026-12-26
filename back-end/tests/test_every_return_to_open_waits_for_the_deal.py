@@ -1,16 +1,3 @@
-"""Every return to open or follow-up waits for the deal (T277 ticket 02, its ticket 03).
-
-An application could fall out of every reviewer's share and nobody noticed: a verdict undone, a
-rule's rejection returned to open, or an approval a re-import sent back to review came back open
-with no reviewer, or with a reviewer who had been removed, and no deal ever dealt it again (T277
-P1, P2, P3); one that arrived while nobody chosen could review was let go undealt, and stayed so
-once a reviewer's role came back (P5). Every move into open, an undo back into a follow-up, and a
-follow-up's hand-on now mark the application for the deal in their own write, and the deal,
-holding the market, keeps an able reviewer, deals the rest to the next in turn, and with nobody
-able leaves the mark for the next deal, which a reviewer's next card starts.
-
-Each case is set up through the routes, as an organizer and an applicant reach them.
-"""
 from conftest import seen_as_stored
 from test_choosing_reviewers_deals_the_open_applications import (
     ADMIN, ANA, BEN, CAT, EDITOR, MARKET, _choose, _client, _reviewers,
@@ -26,7 +13,6 @@ import history as History
 import review_team as ReviewTeam
 from datatypes import MarketPhase
 
-#: The import's row, then the same vendor available on one date only, which the solver reads.
 ROW = GOOD_ROW
 CHANGED_ROW = GOOD_ROW.replace('"2026-08-01, 2026-08-08",2', '2026-08-01,1')
 NADIA = "nadia@ember.test"
@@ -67,7 +53,6 @@ def _waiting(world):
 class TestAnUndoneVerdict:
     def test_p1_one_decided_before_the_reviewers_were_chosen_is_dealt_as_it_is_undone(self, world):
         given = _verdict(BEN, "app-v1")
-        # Six open, dealt Ana, Ben, Ana, Ben, Ana, Ben: the turn at 6, Ana's.
         assert _choose([ANA, BEN]).status_code == 200
 
         response = _undo(BEN, "app-v1", given)
@@ -76,7 +61,6 @@ class TestAnUndoneVerdict:
         assert _reviewers(world)["v1"] == ANA
         assert response.get_json()["application"]["reviewer"]["email"] == ANA
         assert world.markets.doc["reviewTeam"]["turn"] == 7
-        # The next arrival takes the next turn, not the one the undone application took.
         _submit(world, "v8@vendor.test")
         assert _reviewers(world)["v8"] == BEN
         assert _waiting(world) == []
@@ -106,7 +90,6 @@ class TestAnUndoneVerdict:
         assert _reviewers(world)["v1"] == BEN
         [entry] = _deals_of(world, "app-v1")[-1:]
         assert (entry["actor"], entry["action"]) == (ANA, "give-verdicts")
-        # Its reviewer before, as stored: Ana's, so the history reads "dealt ... to Ben".
         assert entry["detail"]["before"] == {"app-v1": {"reviewer": ANA}}
         assert entry["detail"]["after"] == {"app-v1": {"reviewer": BEN}}
 
@@ -122,7 +105,7 @@ class TestAnUndoneVerdict:
         assert _reviewers(world)["v1"] == ANA
         assert world.markets.doc["reviewTeam"]["turn"] == turn
         assert _waiting(world) == []
-        assert len(_deals_of(world, "app-v1")) == 1  # the choice's alone
+        assert len(_deals_of(world, "app-v1")) == 1
 
     def test_a_selections_undo_deals_each_it_returned(self, world):
         given = _verdict(BEN, "app-v1")
@@ -168,7 +151,6 @@ class TestARulesReturn:
         _submit(world, "v8@vendor.test", student="No")
         app_id = _id_of(world, "v8@vendor.test")
         assert _reviewers(world)["v8"] == ANA
-        # The organizer's update meets the rule, which rejects it, still Ana's share.
         updated = _client().put(f"/markets/{MARKET}/applications/{app_id}/answers",
                                 json={"answers": {"student": "Yes"}})
         assert updated.status_code == 200, updated.get_json()
@@ -248,9 +230,6 @@ class TestNobodyAble:
 
 
 class TestAFollowUpWaiting:
-    """A follow-up marked for the deal: kept by an owner who still holds a role on the market,
-    else handed on, as its owner and its reviewer, to the reviewer the turn names."""
-
     def _hand_to_cat(self, world):
         _choose([ANA, BEN])
         _verdict(ADMIN, "app-v1", status="needs_follow_up")
@@ -266,7 +245,7 @@ class TestAFollowUpWaiting:
         assert doc["reviewer"]["email"] == ANA
         assert _waiting(world) == []
         assert world.markets.doc["reviewTeam"]["turn"] == len(DEALT)
-        assert len(_deals_of(world, "app-v1")) == 1  # the choice's alone
+        assert len(_deals_of(world, "app-v1")) == 1
 
     def test_one_whose_owner_may_no_longer_review_is_handed_on(self, world, monkeypatch):
         real = ReviewTeam._settle
@@ -278,14 +257,12 @@ class TestAFollowUpWaiting:
         assert self._hand_to_cat(world).status_code == 500
         monkeypatch.setattr(ReviewTeam, "_settle", real)
         assert _waiting(world) == ["app-v1"]
-        # Cat's role is taken before any deal: they may no longer be chosen to review here.
         world.markets.doc["roles"].pop("user-cat")
 
         answered = _next(BEN)
 
         assert answered["dealt"] == 1
         doc = _doc(world, "app-v1")
-        # The turn stood at 7, Ben's.
         assert doc["status"] == "needs_follow_up"
         assert doc["follow_up_owner"]["email"] == BEN
         assert doc["reviewer"]["email"] == BEN
@@ -299,17 +276,10 @@ class TestAFollowUpWaiting:
             "app-v1": {"reviewer": BEN, "follow_up_owner": BEN}}
 
 
-#: The market's "Be chosen as a reviewer" row raised to Editor, so a Viewer may own a follow-up,
-#: as anyone with a role here may, but may not be chosen to review.
 CHOSEN_ROW_AT_EDITOR = {"review-when-chosen": {"role": "editor", "source": "market"}}
 
 
 class TestAFollowUpOwnedByOneWhoMayNotReview:
-    """A follow-up's owner who may still own one here (anyone with a role on the market, whom an
-    organizer may pick) keeps it, whether or not they may be chosen to review, as a change of
-    reviewers leaves such a follow-up with its owner; the deal hands on only an owner who may no
-    longer own one here (``TestAFollowUpWaiting``)."""
-
     def test_handed_to_them_with_reviewers_chosen_it_stays_theirs(self, world):
         world.markets.doc["permissions"] = CHOSEN_ROW_AT_EDITOR
         assert _choose([BEN, EDITOR]).status_code == 200
@@ -341,7 +311,6 @@ class TestAFollowUpOwnedByOneWhoMayNotReview:
         assert _waiting(world) == []
 
     def test_a_chosen_reviewer_the_raised_row_made_unable_keeps_theirs(self, world):
-        # Ana, a Viewer, is chosen; the row raised to Editor leaves her chosen but unable.
         assert _choose([ANA, BEN]).status_code == 200
         world.markets.doc["permissions"] = CHOSEN_ROW_AT_EDITOR
         _verdict(ADMIN, "app-v1", status="needs_follow_up")

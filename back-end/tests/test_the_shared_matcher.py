@@ -1,10 +1,3 @@
-"""The shared matcher answers every filter case of ``tests/mongo_cases.py`` as MongoDB does, and
-refuses the cases it does not model, so a test of a filter through the shared fakes cannot pass
-on a filter the server would read otherwise.
-
-The same table runs against a real server in ``real_mongo/test_the_filter_cases_on_the_server.py``,
-which is what makes its answers the server's.
-"""
 import copy
 
 import pytest

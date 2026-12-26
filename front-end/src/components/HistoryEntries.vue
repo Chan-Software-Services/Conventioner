@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * A list of history entries, newest first: each a sentence, when it happened, and its before and
- * after behind a toggle. Manage market's History (`MarketHistory.vue`, E40/F01/S03) and Manage
- * organization's (`OrganizationHistory.vue`, E40/F02/S01) both draw their entries with it, so the
- * two read alike; each reads its own pages and says when it has none.
- */
 import { computed, onMounted, onUpdated, ref } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import EmailAddress from '@/components/EmailAddress.vue';
@@ -21,19 +15,9 @@ import {
 const props = withDefaults(
   defineProps<{
     entries: MarketHistoryEntry[];
-    /** The prefix of every test id: `market-history`, `org-history`. */
     testid: string;
-    /** What the entries' words are given: the vendors' names, the table's rows, the market's path,
-     * its questions and form, the vendor whose own history this is, in their drawer, who is named by
-     * name alone, as text, and whether the market day leads each entry, on a line above its sentence. */
     context?: HistoryContext;
-    /** Where a vendor named in an entry opens; without it a vendor is drawn as text. */
     vendorLink?: (email: string) => RouteLocationRaw;
-    /**
-     * Opens a vendor named in an entry where the list stands, in place of following `vendorLink`:
-     * the vendor drawer's History tab on the page `vendorLink` leads to anyway. The name stays a link
-     * to `vendorLink`, for a new tab.
-     */
     openVendor?: (email: string) => void;
   }>(),
   {
@@ -43,12 +27,10 @@ const props = withDefaults(
   },
 );
 
-/** The vendor whose own history this is, if it is one. */
 const ownVendor = computed(() => props.context.own ?? '');
 
 const opened = ref<Set<string>>(new Set());
 
-/** A plain click opens the vendor in place; a click meant for a new tab or window is the link's. */
 function openInPlace(event: MouseEvent, email: string) {
   if (!props.openVendor) return;
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -66,18 +48,11 @@ function toggle(id: string) {
 
 const changesOf = (entry: MarketHistoryEntry) => entryChanges(entry, props.context);
 
-/** The value columns an entry's table draws: Before and After, or the one an arrival needs. */
 function valueColumns(entry: MarketHistoryEntry): string[] {
   const sole = soleColumn(entry, changesOf(entry).changed);
   return sole ? [sole] : ['Before', 'After'];
 }
 
-/**
- * One Field width for the whole list, so the value columns line up down it: the column as wide as
- * the widest name of any table open, a name counted at 12rem at most, and the column itself, its
- * padding and border included, never wider than a third of the table, so in the narrow drawer a
- * long name wraps rather than squeezing every value beside it.
- */
 const FIELD_MOST_REM = 12;
 const FIELD_MOST_SHARE = 1 / 3;
 const list = ref<HTMLOListElement | null>(null);
@@ -105,8 +80,6 @@ function measureFields() {
   const next = widest ? `${Math.floor(column)}px` : '';
   if (fieldWidth.value !== next) fieldWidth.value = next;
 }
-/** A name's width on one line, whatever the column it sits in has wrapped it to: from its text in
- * its own font, or, where nothing can measure text (a test's DOM), from its box. */
 let measuring: CanvasRenderingContext2D | null | undefined;
 function naturalWidth(name: HTMLElement): number {
   if (measuring === undefined) {
@@ -142,20 +115,15 @@ onUpdated(measureFields);
       <p v-if="context.dayLeads" class="history-day" :data-testid="`${testid}-day`">
         {{ entryDay(entry) }}
       </p>
-      <!-- An address in the sentence, who made the change or whose share it was, breaks, if at
-           all, only before its "@" or a dot, as the table's do (T181). -->
       <p class="history-what" :data-testid="`${testid}-sentence`">
         <template v-for="(part, index) in entryParts(entry, context)" :key="index">
           <EmailAddress v-if="part.kind === 'text'" :words="part.text" />
-          <!-- The drawer's head names them with their address, so here the name is enough. -->
           <span
             v-else-if="ownVendor && part.email.toLowerCase() === ownVendor"
             class="history-vendor-self"
             :data-testid="`${testid}-own-vendor`"
             ><EmailAddress :words="part.name || part.email"
           /></span>
-          <!-- Opened in place, the click is caught on its way down, before the link's own: a
-               prevented click is one RouterLink does not follow. -->
           <component
             :is="vendorLink ? RouterLink : 'span'"
             v-else
@@ -204,8 +172,6 @@ onUpdated(measureFields);
           <tbody>
             <tr v-for="row in changesOf(entry).changed" :key="row.field">
               <th scope="row">
-                <!-- A field may be a vendor's address, a check's or a run's row: it breaks, if at
-                     all, only before its "@" or a dot, as the values do (T137 review note 7). -->
                 <span class="history-field-name"><EmailAddress :words="row.field" /></span>
               </th>
               <td
@@ -223,7 +189,6 @@ onUpdated(measureFields);
                     >{{ line }}</span
                   >
                 </template>
-                <!-- An address breaks, if at all, only before its "@" or a dot. -->
                 <EmailAddress v-else :words="side" />
               </td>
             </tr>
@@ -232,8 +197,6 @@ onUpdated(measureFields);
         <dl v-if="changesOf(entry).recorded.length" class="history-recorded">
           <template v-for="row in changesOf(entry).recorded" :key="row.field">
             <dt>{{ row.field }}</dt>
-            <!-- A value may hold addresses, a selection's reviewers: each breaks, if at all, only
-                 before its "@" or a dot, as the table's do. -->
             <dd><EmailAddress :words="row.value" /></dd>
           </template>
         </dl>
@@ -250,7 +213,6 @@ onUpdated(measureFields);
 
 <style scoped>
 .history-list {
-  /* Until a table is open and measured; `measureFields` sets it on the list. */
   --history-field-width: 22%;
   list-style: none;
   margin: 0;
@@ -261,8 +223,7 @@ onUpdated(measureFields);
 }
 
 .history-entry {
-  border-left: 3px solid var(--mm-border);
-  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .history-day {
@@ -284,12 +245,10 @@ onUpdated(measureFields);
   text-decoration: underline;
 }
 
-/* The drawer's own vendor, named in their own history: no link to where the reader already is. */
 .history-vendor-self {
   font-weight: 600;
 }
 
-/* The address beside the name, muted, so the line still reads as a sentence. */
 .history-email {
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
@@ -324,9 +283,6 @@ onUpdated(measureFields);
   gap: var(--space-2);
 }
 
-/* One Field width for the whole list (`--history-field-width`, the widest name of any open table,
-   the column at most a third of the table, its padding and border included), so Before and After,
-   halves of the rest, line up down it. An entry whose every Before is "none" draws its one value across the rest. */
 .history-table {
   width: 100%;
   border-collapse: collapse;
@@ -343,28 +299,20 @@ onUpdated(measureFields);
   overflow-wrap: anywhere;
 }
 
-/* Every value keeps its line breaks: a price group's prices and each of its conditions
-   (`groupText`), and as well a vendor note's lines and an Update info answer's, which ran into one
-   before and now read as the drawer shows them. Runs of spaces still collapse. */
 .history-table td {
   white-space: pre-line;
 }
 
-/* A row whose lines hang (a price group's prices, then each condition): a line that wraps goes on
-   indented under itself, so its tail never reads as a line of its own. */
 .history-line {
   display: block;
   padding-left: var(--space-3);
   text-indent: calc(-1 * var(--space-3));
 }
 
-/* The field's name is a few words; the values beside it are what is read. */
 .history-table thead th:first-child {
   width: var(--history-field-width);
 }
 
-/* A name wraps only where it is wider than the list's Field column, which is as wide as the widest
-   name up to its cap (`measureFields`): an organizer's long question, or a long name in the drawer. */
 .history-table tbody th {
   overflow-wrap: normal;
 }
@@ -391,8 +339,6 @@ onUpdated(measureFields);
   color: var(--mm-text-muted);
 }
 
-/* A value keeps its line breaks, as the table's do: a kept answer of several lines, and what the
-   vendor wrote under it. */
 .history-recorded dd {
   margin: 0;
   color: var(--mm-black);

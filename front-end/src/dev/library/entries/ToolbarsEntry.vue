@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * The toolbars (T466, release walk F5 and F7): `ToolRow`, `ToolGroup`, `SegmentedControl` and
- * `PinnedTools`, the parts Attendance's and Applications' toolbars are built from, on the fixture.
- *
- * A toolbar row with a select at its start and three groups at its end, Refresh last; a second row
- * whose search takes the room left; the review's five statuses as a segmented control that wraps on
- * a phone; and a pinned block over 60 rows in a box, which stays put as the box scrolls at a desk
- * and scrolls away on a phone. Every part here is the real component; the line under each reads out
- * what it holds, so a press is seen to land.
- */
 import { computed, ref } from 'vue';
 import ListFreshness from '@/components/ListFreshness.vue';
 import PinnedTools from '@/components/PinnedTools.vue';
@@ -25,7 +15,6 @@ import { fixture } from '../fixture';
 
 const { applications, seats } = fixture;
 
-/** The fixture's market days, each with the vendors seated on it. */
 const dates = [...new Set(seats.map(({ date }) => date))].sort();
 const date = ref(dates[0]!);
 const seatedOn = computed(() => seats.filter((seat) => seat.date === date.value).length);
@@ -38,7 +27,6 @@ const showAs = ref('list');
 const labelOf = (options: readonly SegmentedOption[], id: string) =>
   options.find((option) => option.id === id)?.label ?? id;
 
-/** The last press of the toolbar's own buttons, so each is seen to land. */
 const pressed = ref('');
 const readAt = ref(Date.now());
 function refresh(): void {
@@ -210,12 +198,10 @@ const rows = applications.slice(0, 60);
   min-width: 0;
 }
 
-/* A toolbar is as wide as a screen's card, so each panel spans its section's grid. */
 .library-wide {
   grid-column: 1 / -1;
 }
 
-/* The card a toolbar spans, so its rule runs from edge to edge. */
 .library-card {
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
@@ -238,7 +224,6 @@ const rows = applications.slice(0, 60);
   min-width: 0;
 }
 
-/* A box with no frame and no banner above it, so the block pins at its top. */
 .library-pinned-box {
   --banner-h: 0px;
   --market-frame-h: 0px;
@@ -264,7 +249,6 @@ const rows = applications.slice(0, 60);
   font-size: var(--text-sm);
 }
 
-/* The rows start where the toolbar's controls do, at a phone's gutter. */
 @media (width <= 640px) {
   .library-row {
     padding-inline: var(--space-4);

@@ -51,6 +51,12 @@ const ANA = {
   token: 'ana-token',
 };
 const BEN = { success: true, marketId: 'market-1', applicantEmail: 'ben@example.com' };
+const ANA_RENEWED = {
+  success: true,
+  marketId: ANA.marketId,
+  applicantEmail: ANA.applicantEmail,
+  token: 'ana-renewed',
+};
 
 function application(email: string, overrides: Partial<Application> = {}): Application {
   return {
@@ -251,6 +257,23 @@ describe('a request answering after the vendor signed out', () => {
     expectNobodySignedIn(store);
   });
 
+  it('keeps none of the answers a save was refused while the sign-out was out', async () => {
+    const store = anaSignedIn();
+    const save = held<Application>();
+    const signOut = held<void>();
+    applicantApi.saveApplicantApplication.mockReturnValue(save.promise);
+    applicantApi.endRememberedSignIn.mockReturnValue(signOut.promise);
+
+    const saving = store.saveApplication({ business_name: 'Fixture Goods' });
+    const signingOut = store.signOut('spring-market');
+    save.refuse(unauthorized());
+    expect(await saving).toBeNull();
+    signOut.settle();
+
+    expect(await signingOut).toBe(true);
+    expectNobodySignedIn(store);
+  });
+
   it('puts back no application a save answered with', async () => {
     const store = anaSignedIn();
     const save = held<Application>();
@@ -380,6 +403,23 @@ describe('a sign-in renewed from a remembered device', () => {
     );
   });
 
+  it('signs nobody back in when it answers after the vendor signed out', async () => {
+    const store = anaSignedIn();
+    applicantApi.fetchApplicantApplication.mockRejectedValueOnce(unauthorized());
+    const renewal = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockReturnValue(renewal.promise);
+
+    const reading = store.fetchApplication();
+    await flushPromises();
+    expect(applicantApi.resumeSignIn).toHaveBeenCalledTimes(1);
+    await anaSignsOut(store);
+    renewal.settle(ANA_RENEWED);
+
+    expect(await reading).toEqual({ application: null, failed: false });
+    expectNobodySignedIn(store);
+    expect(applicantApi.fetchApplicantApplication).toHaveBeenCalledTimes(1);
+  });
+
   // The device's remembered sign-in is the market's, not this tab's, and another tab signed Ben in
   // with "Remember me": a renewal of Ana's that brings back Ben is refused.
   it("never sends a save again with another vendor's remembered sign-in", async () => {
@@ -424,6 +464,137 @@ describe('a sign-in renewed from a remembered device', () => {
     expect(store.application).toBeNull();
     expect(store.token).toBeNull();
     expect(store.applicantEmail).toBeNull();
+  });
+});
+
+describe("a remembered sign-in asked for as the vendor's page opens", () => {
+  function nobodySignedIn() {
+    setActivePinia(createPinia());
+    return useApplicationStore();
+  }
+
+  async function benSignsInWithACode(store: ReturnType<typeof useApplicationStore>) {
+    applicantApi.verifyLoginCode.mockResolvedValue({ ...BEN, token: 'ben-token' });
+    expect(
+      await store.verifyCode(
+        'spring-market',
+        BEN.applicantEmail,
+        '123456',
+        false,
+        'a-human-check-token',
+      ),
+    ).toEqual({ ok: true });
+  }
+
+  it('signs the remembered vendor in', async () => {
+    const store = nobodySignedIn();
+    applicantApi.resumeSignIn.mockResolvedValue(ANA_RENEWED);
+
+    expect(await store.resume('spring-market')).toBe(true);
+
+    expect(store.isAuthenticatedFor('spring-market')).toBe(true);
+    expect(store.applicantEmail).toBe(ANA.applicantEmail);
+    expect(store.token).toBe('ana-renewed');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      applicantEmail: ANA.applicantEmail,
+      token: 'ana-renewed',
+    });
+  });
+
+  it('leaves the sign-in with a code that overtook it', async () => {
+    const store = nobodySignedIn();
+    const remembered = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockReturnValue(remembered.promise);
+
+    const resuming = store.resume('spring-market');
+    await benSignsInWithACode(store);
+    remembered.settle(ANA_RENEWED);
+
+    expect(await resuming).toBe(false);
+    expect(store.applicantEmail).toBe(BEN.applicantEmail);
+    expect(store.token).toBe('ben-token');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      applicantEmail: BEN.applicantEmail,
+      token: 'ben-token',
+    });
+  });
+
+  it('signs nobody in when it answers after a sign-in with a code was signed out', async () => {
+    const store = nobodySignedIn();
+    const remembered = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockReturnValue(remembered.promise);
+
+    const resuming = store.resume('spring-market');
+    await benSignsInWithACode(store);
+    expect(await store.signOut('spring-market')).toBe(true);
+    remembered.settle(ANA_RENEWED);
+
+    expect(await resuming).toBe(false);
+    expectNobodySignedIn(store);
+  });
+
+  it("leaves a sign-in with a code that overtook the asking of the market's page they left", async () => {
+    const store = nobodySignedIn();
+    const forThePageLeft = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockReturnValue(forThePageLeft.promise);
+
+    const resumingThePageLeft = store.resume('autumn-market');
+    await benSignsInWithACode(store);
+    forThePageLeft.settle({ ...ANA_RENEWED, marketId: 'market-2', token: 'ana-autumn' });
+
+    expect(await resumingThePageLeft).toBe(false);
+    expect(store.isAuthenticatedFor('spring-market')).toBe(true);
+    expect(store.marketId).toBe(BEN.marketId);
+    expect(store.applicantEmail).toBe(BEN.applicantEmail);
+    expect(store.token).toBe('ben-token');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      marketSlug: 'spring-market',
+      applicantEmail: BEN.applicantEmail,
+      token: 'ben-token',
+    });
+  });
+
+  it("signs the vendor in over a sign-in remembered for the market's page they left", async () => {
+    const store = nobodySignedIn();
+    const forThePageLeft = held<typeof ANA_RENEWED>();
+    const forThisPage = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn.mockImplementation((slug: string) =>
+      slug === 'autumn-market' ? forThePageLeft.promise : forThisPage.promise,
+    );
+
+    const resumingThePageLeft = store.resume('autumn-market');
+    const resumingThisPage = store.resume('spring-market');
+    forThePageLeft.settle({ ...ANA_RENEWED, marketId: 'market-2', token: 'ana-autumn' });
+    expect(await resumingThePageLeft).toBe(true);
+    forThisPage.settle(ANA_RENEWED);
+
+    expect(await resumingThisPage).toBe(true);
+    expect(store.isAuthenticatedFor('spring-market')).toBe(true);
+    expect(store.marketId).toBe(ANA.marketId);
+    expect(store.token).toBe('ana-renewed');
+  });
+
+  it("leaves the remembered sign-in a later asking for the market's page put in place", async () => {
+    const store = nobodySignedIn();
+    const askedFirst = held<typeof ANA_RENEWED>();
+    const askedLater = held<typeof ANA_RENEWED>();
+    applicantApi.resumeSignIn
+      .mockReturnValueOnce(askedFirst.promise)
+      .mockReturnValueOnce(askedLater.promise);
+
+    const resumingFirst = store.resume('spring-market');
+    const resumingLater = store.resume('spring-market');
+    askedLater.settle({ ...BEN, token: 'ben-remembered' });
+    expect(await resumingLater).toBe(true);
+    askedFirst.settle(ANA_RENEWED);
+
+    expect(await resumingFirst).toBe(false);
+    expect(store.applicantEmail).toBe(BEN.applicantEmail);
+    expect(store.token).toBe('ben-remembered');
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')).toMatchObject({
+      applicantEmail: BEN.applicantEmail,
+      token: 'ben-remembered',
+    });
   });
 });
 

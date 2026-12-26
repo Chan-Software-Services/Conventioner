@@ -1,18 +1,3 @@
-"""Every route asks for a session, and every route about a market, an organization, an image or a
-template refuses a signed-in account that holds no place in it.
-
-The walk reads ``app.url_map``, so a route added later is walked too. Each route-method (every
-method a rule serves, but ``HEAD`` and ``OPTIONS``) falls in exactly one class:
-
-- ``PUBLIC``: it needs no organizer session, for the reason beside it;
-- ``CALLERS_OWN``: it is about the signed-in caller alone, or lists what is filtered to them;
-- scoped: its rule names a market, an organization, an image or a template (``SCOPING_ARGUMENTS``),
-  or it names its market in the body (``BODY_NAMES_THE_MARKET``).
-
-Without a session, every route-method but the public ones answers 401. A signed-in stranger, an
-account with no role on the market and no place in the organization, gets 403 or 404 on every
-scoped one, and the market, the organization, the image and the template are as they were.
-"""
 import copy
 import io
 from types import SimpleNamespace
@@ -36,7 +21,6 @@ skip_without_real_dependencies()
 import app as app_module
 import api.floorplans_templates as TemplatesApi
 import api.markets as MarketsApi
-import api.organizations as OrgsApi
 import api.permissions as PermissionsApi
 import api.users as UsersApi
 import services.gridfs_service as GridfsService
@@ -52,8 +36,30 @@ ACCOUNTS = {OWNER: "user-owner", STRANGER: "user-stranger"}
 APPLICANT_SURFACE = "the applicant's own surface, whose tests hold its token checks"
 PUBLIC_MAP = "the public map"
 
+MCP_ENDPOINT = (
+    "the MCP endpoint: its bearer token is checked by the SDK's verifier, and a call without a good "
+    "one is answered 401"
+)
+
 PUBLIC = {
     ("GET", "/healthz"): "the deployment's health check",
+    ("GET", "/.well-known/oauth-authorization-server"): (
+        "the connector's metadata, which a client reads before it has signed anyone in"
+    ),
+    ("GET", "/oauth/authorize"): (
+        "an app asks for consent: it is trusted by nothing it says, and it is counted per caller"
+    ),
+    ("POST", "/oauth/token"): (
+        "an app exchanges its code or refresh token: it is known by the secret it holds, and it is "
+        "counted per caller"
+    ),
+    ("POST", "/oauth/revoke"): "an app gives a token back: it is known by the secret it holds",
+    ("GET", "/mcp"): MCP_ENDPOINT,
+    ("POST", "/mcp"): MCP_ENDPOINT,
+    ("DELETE", "/mcp"): MCP_ENDPOINT,
+    ("GET", "/.well-known/oauth-protected-resource/mcp"): (
+        "the connector's resource metadata, which a client reads to find the authorization server"
+    ),
     ("POST", "/login"): "the password sign-in",
     ("POST", "/login-otp"): "the code sign-in",
     ("POST", "/register"): "the sign-up",
@@ -90,11 +96,33 @@ CALLERS_OWN = {
     ("POST", "/organizations"): "makes an organization the caller owns",
     ("GET", "/floorplans/templates"): "lists the caller's templates, or their organization's",
     ("POST", "/floorplans/templates"): "makes a template the caller owns",
+    ("GET", "/oauth/requests/<request_id>"):
+        "reads the connection request whose unguessable id the caller was sent on with",
+    ("POST", "/oauth/requests/<request_id>/allow"):
+        "answers that request for the caller's own account, once",
+    ("POST", "/oauth/requests/<request_id>/deny"):
+        "answers that request for the caller's own account, once",
+    ("GET", "/connected-apps"): "lists the apps the caller's own account connected",
+    ("DELETE", "/connected-apps/<connection_id>"):
+        "disconnects the caller's own connection, and refuses any other",
     ("GET", "/invitations"): "lists the invitations sent to the caller's own address",
     ("POST", "/invitations/<invitation_id>/accept"):
         "answers an invitation sent to the caller's own address, and refuses any other",
     ("POST", "/invitations/<invitation_id>/decline"):
         "answers an invitation sent to the caller's own address, and refuses any other",
+    ("POST", "/approval-links/read"):
+        "lists the organizations the caller holds as owner or admin that a link could approve",
+    ("POST", "/approval-links/redeem"):
+        "approves an organization the caller owns or administers, or makes the caller's new one",
+}
+
+SITE_ADMIN = {
+    ("GET", "/site-admin/organizations"): "every organization, for the site admin's Approvals page",
+    ("PUT", "/site-admin/organizations/<org_id>/approval"): "approves any organization",
+    ("DELETE", "/site-admin/organizations/<org_id>/approval"): "revokes any organization's approval",
+    ("POST", "/site-admin/approval-links"): "makes a link that approves the organization that redeems it",
+    ("GET", "/site-admin/approval-links"): "lists the links waiting to be redeemed",
+    ("DELETE", "/site-admin/approval-links/<link_id>"): "withdraws a waiting link",
 }
 
 SCOPING_ARGUMENTS = {"market_id", "org_id", "gridfs_id", "template_id"}
@@ -108,10 +136,10 @@ BODY_NAMES_THE_MARKET = {
 LISTS = {
     "PUBLIC": PUBLIC,
     "CALLERS_OWN": CALLERS_OWN,
+    "SITE_ADMIN": SITE_ADMIN,
     "BODY_NAMES_THE_MARKET": BODY_NAMES_THE_MARKET,
 }
 
-# The image every ``gridfs_id`` names, in the rule and in the body.
 IMAGE_ID = ObjectId()
 
 PATH_VALUES = {
@@ -124,14 +152,11 @@ PATH_VALUES = {
     "application_id": "app-1",
     "payment_id": "pay-1",
     "action_id": "move-phase",
-    # A viewer, so the role routes walk the caller's role check: the owner's role never changes.
     "user_id": "user-viewer",
     "date": "2026-11-01",
     "location_id": "loc-main-hall",
 }
 
-# What every request but a GET sends, unless ``BODIES`` gives the route-method its own: one value
-# for each name a route reads its market, organization or person by.
 DEFAULT_BODY = {
     "market_id": MARKET_ID,
     "floorplan": {"sections": []},
@@ -154,8 +179,6 @@ def _png():
     return out.getvalue()
 
 
-# The smallest body that passes a route's shape check, for each route that checks the shape before
-# the caller's role: with the default body it would answer 400 and never reach the role check.
 BODIES = {
     ("POST", "/markets/<market_id>/applications-stopped"): {"json": {"stopped": True}},
     ("POST", "/markets/<market_id>/hand-on"): {"json": {"userId": "user-someone"}},
@@ -179,7 +202,6 @@ BODIES = {
 
 
 def _route_methods():
-    """Each (method, rule) the app serves, with its rule, in a stable order."""
     return sorted(
         ((method, rule) for rule in app_module.app.url_map.iter_rules()
          if rule.endpoint != "static" for method in rule.methods - {"HEAD", "OPTIONS"}),
@@ -192,20 +214,17 @@ def _names(route_methods):
 
 
 def _classes(method, rule):
-    """The classes a route-method is in: each list that names it, and scoped by its rule when the
-    rule names what it acts on."""
     classes = [name for name, entries in LISTS.items() if (method, rule.rule) in entries]
     named = sorted(SCOPING_ARGUMENTS & set(rule.arguments))
-    if named:
+    if named and (method, rule.rule) not in SITE_ADMIN:
         classes.append(f"scoped by its rule's {', '.join(named)}")
     return classes
 
 
 def _scoped():
-    """The route-methods a stranger is sent: those scoped by their rule or by their body."""
     return [
         (method, rule) for method, rule in _route_methods()
-        if any(name not in ("PUBLIC", "CALLERS_OWN") for name in _classes(method, rule))
+        if any(name not in ("PUBLIC", "CALLERS_OWN", "SITE_ADMIN") for name in _classes(method, rule))
     ]
 
 
@@ -309,14 +328,23 @@ class TestASignedInStranger:
         )
         walked.assert_unchanged()
 
+    def test_every_site_admin_route_refuses_an_account_that_is_not_the_site_admin(
+            self, walked, stranger, monkeypatch):
+        for admins in ("someone-else@example.com", ""):
+            monkeypatch.setenv("SITE_ADMIN_EMAILS", admins)
+            for method, path in SITE_ADMIN:
+                rule = next(rule for m, rule in _route_methods()
+                            if (m, rule.rule) == (method, path))
+                response = _request(stranger, method, rule)
+
+                assert response.status_code == 403, f"{method} {path} for {admins!r}"
+                assert _said(response) == "Only Conventioner's site admin does this."
+        walked.assert_unchanged()
+
     def test_the_stranger_is_signed_in(self, stranger):
-        """The refusals above are a stranger's, not a missing session's."""
         response = stranger.get("/check-session")
 
         assert response.status_code == 200
-
-
-# ── The market, organization, image and template the walk names ──────────────
 
 
 def _account(email):
@@ -330,9 +358,6 @@ def _account(email):
 
 @pytest.fixture
 def walked(monkeypatch):
-    """The one market, organization, image and template every request names, owned by
-    ``user-owner`` (the market has a viewer too), and a check that the walk left them as they
-    were."""
     markets = FakeMarketsCollection(stored_market(
         MarketPhase.APPLICATIONS, roles={"user-owner": "owner", "user-viewer": "viewer"},
         organizationId=ORG_ID))
@@ -361,7 +386,6 @@ def walked(monkeypatch):
         return {
             "market": markets.doc, "organization": organizations.docs, "image": images.files,
             "template": templates.docs,
-            # The fake markets collection keeps its one document and records each write beside it.
             "market write": (markets.last_update, markets.inserted),
         }
 
@@ -377,8 +401,6 @@ def walked(monkeypatch):
 
 @pytest.fixture
 def stranger(monkeypatch):
-    """A client signed in as an account with no role on the market and no place in the
-    organization (the suite's origin list is the loopback pattern)."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)

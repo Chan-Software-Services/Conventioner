@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""
-Generate a TypeScript declaration contract for the market document.
-
-``docs/schema.d.ts`` is generated from ``datatypes:MarketSchemaContract``, from the repository root:
-    python back-end/generate_market_schema.py --output docs/schema.d.ts
-
-With ``--input`` it infers a declaration from JSON samples instead, which is not the checked-in file:
-    python back-end/generate_market_schema.py --input docs/market-schema-input.example.json --output <path>
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -20,8 +10,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 
-#: How ``docs/schema.d.ts`` is made: from ``MarketSchemaContract``, with no ``--input`` (which
-#: would infer a declaration from the JSON samples instead).
 MODEL_COMMAND = "python back-end/generate_market_schema.py --output docs/schema.d.ts"
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")

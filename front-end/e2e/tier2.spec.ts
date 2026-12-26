@@ -159,7 +159,9 @@ test.describe('Tier 2 - Market role management', () => {
     await page.getByTestId('manage-market-close-button').click();
     await manageButton.click();
     await manageMarket.waitForOverlay();
-    await expect(page.locator('.user-card').filter({ hasText: SECOND_USER.email })).toBeVisible({
+    await expect(
+      page.getByTestId('manage-market-person').filter({ hasText: SECOND_USER.email }),
+    ).toBeVisible({
       timeout: 5000,
     });
 
@@ -167,7 +169,7 @@ test.describe('Tier 2 - Market role management', () => {
     // one behind a hand-drawn chevron (E20/F01/S03). Its value is the role, which is a more honest
     // thing to assert than the colour class the badge happened to carry.
     const roleSelect = page
-      .locator('.user-card')
+      .getByTestId('manage-market-person')
       .filter({ hasText: SECOND_USER.email })
       .getByTestId('manage-market-role-select');
     await expect(roleSelect).toHaveValue('editor');
@@ -178,16 +180,16 @@ test.describe('Tier 2 - Market role management', () => {
     await expect(roleSelect).toHaveValue('viewer', { timeout: 5000 });
 
     const removeButton = page
-      .locator('.user-card')
+      .getByTestId('manage-market-person')
       .filter({ hasText: SECOND_USER.email })
       .getByTestId('manage-market-remove-user-button');
     // Remove asks first (E38/F15/S01).
     await removeButton.click();
     await page.getByTestId('manage-market-remove-submit-button').click();
 
-    await expect(page.locator('.user-card').filter({ hasText: SECOND_USER.email })).not.toBeVisible(
-      { timeout: 5000 },
-    );
+    await expect(
+      page.getByTestId('manage-market-person').filter({ hasText: SECOND_USER.email }),
+    ).not.toBeVisible({ timeout: 5000 });
   });
 });
 
@@ -205,10 +207,6 @@ test.describe('Tier 2 - Assignment CSV export', () => {
   });
 
   test('download CSV with expected columns', async ({ authenticatedPage: page }) => {
-    await page.evaluate((user: string) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     // The assignment is read on the Assignments page (E22/F04/S04), addressed by the market's id.
     await page.goto(marketScreenPath(marketId, 'assignments'));
     await expect(page.getByTestId('result-strip')).toBeVisible({ timeout: 15000 });
@@ -262,10 +260,6 @@ test.describe('Tier 2 - Publish market', () => {
   });
 
   test('publish market and verify check-in URL', async ({ authenticatedPage: page }) => {
-    await page.evaluate((user: string) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     // Publishing is a step on the phase strip, not a Done button on the results screen
     // (E10/F03/S01): that button posted a transition invalid from the phase the organizer was
     // standing in, and failed with a raw enum error.

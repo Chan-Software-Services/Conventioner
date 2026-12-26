@@ -120,7 +120,7 @@ test('adding a vendor asks the answers the prices read, refuses without them, an
   // Both questions, required though the form leaves them optional.
   for (const key of ['affiliation', 'clubs']) {
     await expect(
-      dialog.getByTestId(`add-vendor-field-${key}`).locator('.form-required'),
+      dialog.getByTestId(`add-vendor-field-${key}`).getByText('*', { exact: true }),
     ).toHaveText('*');
   }
   expect(await namelessControls(page), 'the add-a-vendor dialog').toEqual([]);

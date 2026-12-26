@@ -2,12 +2,9 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/api/floorplans.py#get_floorplan
   - back-end/api/floorplans.py#_asked_about_again
+  - back-end/api/floorplans.py#get_floorplan
   - front-end/src/components/layout/floorplanImages.ts
-verified: 2026-11-20
-sources:
-  - T501
 status: accepted
 ---
 
@@ -31,6 +28,8 @@ The image is the market's private plan, read only by its team, and an organizer 
 - `private`: no shared cache, Vercel's edge or a proxy, may keep it; only the person's own browser.
 - `no-cache`: the browser keeps the body but must ask the server before each use, sending `If-None-Match`.
 - The tag is the id, since the bytes under an id never change: a replaced floorplan gets a new id, and the old image is deleted.
+
+The tag is an image's id alone, not a size: what an organization may store is counted from the stored images' lengths ([usage limits](../implementation/modules/usage-limits.md)), and a replaced floorplan's old image is deleted, so it stops counting.
 
 **The access check runs first, on every request, unchanged.**
 Then a request whose `If-None-Match` names the image's tag (or `*`, or the tag's weak form) is answered `304 Not Modified` with both headers and no body, without reading the image from GridFS; any other request is sent the image whole, with both headers.

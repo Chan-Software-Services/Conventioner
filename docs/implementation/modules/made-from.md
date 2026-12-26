@@ -3,7 +3,7 @@ layer: implementation
 kind: module
 describes:
   - back-end/assignment/made_from.py
-verified: 2026-11-14
+  - front-end/src/assets/types/datatypes.ts#AssignmentInputGroup
 sources:
   - wayfinding/the-assignment-tab/03
   - E22/F03
@@ -13,10 +13,6 @@ sources:
   - E27
   - E34/F05/S01
   - E27/F01/S01
-  - T207
-  - T263
-  - T277
-  - T316
 ---
 
 # What an assignment was made from
@@ -29,14 +25,16 @@ Since T207 a run also records the review it stands on, so Back to review makes t
 ## Its interface
 
 - `fingerprint(plan, vendors, phase_history)`: one fingerprint per group the run stands on, `("rules", "plan", "applications", "review")` (`GROUPS`).
-  The rules are the priority and the assignment options; the plan is the dates (as a sorted set, so the order they were clicked is no change), tiers, locations and sections, without floorplans; the applications are the approved applications as `SolverVendor`s, sorted by application.
+  The rules are the priority and the assignment options; the plan is the dates (as a sorted set, so the order they were clicked is no change), tiers, locations and sections, without floorplans (the solver reads nothing from them, and table types are stubbed to one type, `STUB_TABLE_TYPE`); the applications are the approved applications as `SolverVendor`s, sorted by application.
   Each of those three is a SHA-256 digest.
-  The review is the count itself, as a string: how many times the market's [phase record](phase-record.md) has entered the review stage.
+  The review is the count itself, as a string, so a stored run says plainly what it stood on: how many times the market's [phase record](phase-record.md) has entered the review stage.
 - `changed_since_run(market)`: the groups that differ now from `assignmentObject.madeFrom`, in `GROUPS` order.
 - `review_reopened_since_run(market)`: whether the `review` group alone differs; the go-live guard `assignment_after_review` asks it ([the guards](guards.md)).
 - `applications_now(market, without=None)`: the `applications` group as `changed_since_run` compares it, the incomplete applications among it; `without` names a custom answer to read the applications without, for the [business name migration](../../OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field), which carries a stored run's record over to the applications once their answer under that key is moved, only where it matched them as read.
 - `assignment_rules(plan)`: the rules in one comparable shape, which the plan write also reads to tell a change to the rules from a restatement: to settled rules, which it refuses ([the assignment rules close with the assignment](../../business/rules/the-assignment-rules-close-with-the-assignment.md)), and to any rules, which asks the Assignment row ([the market's actions](market-actions.md)).
   A market with no plan yet holds the rules a new plan starts with, no priority and `AssignmentOptionObject`'s defaults, so a first plan that keeps them changes no rule; no run is made without a plan, so no stored fingerprint read the old shape.
+
+The front end declares `AssignmentInputGroup` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Sharp edges
 

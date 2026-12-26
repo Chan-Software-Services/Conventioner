@@ -1,21 +1,4 @@
 <script setup lang="ts">
-/**
- * The Payments page (E44/F02/S01), the Assignment tab's fourth: the market's money at a glance,
- * who has yet to pay, and whose refund is to be issued (Daniel, T92 Q16, Q26).
- *
- * The figures head it: the amount owed (every table-day line), the amount paid, what is still owed
- * and what was paid more than owed, each also by tier and by date. Under them every vendor with a
- * line or a payment, with what they owe, what they paid and how the two compare, in the words of
- * their Payment tab; filtered to "Owes", "Paid in full" or "Paid more than owed", searched, and
- * sorted by any column, all in the address, so a link or a reload shows the same list. A row opens
- * the vendor's drawer on its Payment tab, and a change made there is read here again. The table
- * draws 50 rows at a time (`ListFrame`), and every figure and count above it still counts every
- * vendor. It sorts and finds by the vendors' names, a read of their own, so it is drawn only once
- * that read has settled for the market on screen, never re-sorting under the reader (T284).
- *
- * The server counts all of it (`utils/paymentsPage.ts`). It reads and changes nothing itself, so
- * anyone who reads the market reads it; a market that sets no prices says so, and where to set them.
- */
 import { computed, provide, ref, watch } from 'vue';
 import { useRoute, useRouter, type LocationQuery } from 'vue-router';
 import { marketPath } from '@/utils/market';
@@ -53,17 +36,10 @@ const router = useRouter();
 const marketId = computed(() => String(route.params.marketId ?? ''));
 const { market } = useOpenMarket(marketId);
 
-/** Whether someone is signed in: asked again on each market, and by Try again. */
 const signedIn = ref(!!signedInEmail());
 watch(marketId, () => (signedIn.value = !!signedInEmail()), { flush: 'sync' });
-/** The market read, nobody's while nobody is signed in. */
 const readId = computed(() => (signedIn.value ? marketId.value : ''));
 
-/**
- * The market's vendors, for their names and the drawer (E35/F01/S01), read on arriving at each
- * market; the payments beside them. Each one keyed read (T421): a move to another market drops what
- * the last one showed in the same tick, and its answers, landing late, never land here.
- */
 const details = useVendorDetails(readId, market, { lazy: false });
 const names = computed(() => details.vendorNames.value);
 const drawer = useVendorDrawer();
@@ -71,10 +47,7 @@ const drawer = useVendorDrawer();
 const paymentsRead = useServerRead(() => readId.value || null, loadMarketPayments, {
   failure: 'The payments could not be loaded.',
 });
-// A payment written from the drawer that answered once its Payment tab was gone (the drawer closed,
-// another tab chosen): no event reaches the page then, so the tab calls this instead.
 provide(PAYMENT_WRITTEN, () => void paymentsRead.reread());
-/** What the server counted, or null until it answers. */
 const found = computed<MarketPayments | null>(() => paymentsRead.data.value);
 const loadError = computed(() =>
   paymentsRead.phase.value === 'failed' || paymentsRead.phase.value === 'refresh_failed'
@@ -82,11 +55,6 @@ const loadError = computed(() =>
     : '',
 );
 
-/**
- * Whether this market's payments and its vendors' names have both been read, or failed to be: the
- * list waits for both, so a jump to another market's Payments waits for that market's names. A
- * failed read of the names still draws the list, by address.
- */
 const listRead = computed(
   () =>
     paymentsRead.phase.value !== 'loading' &&
@@ -94,7 +62,6 @@ const listRead = computed(
     (details.loaded.value || !!details.loadError.value),
 );
 
-/** The frame's Try again: a sign-in found since reads the market, else the payments and the names. */
 function readAgain(): void {
   const wasSignedIn = signedIn.value;
   signedIn.value = !!signedInEmail();
@@ -104,11 +71,9 @@ function readAgain(): void {
 }
 
 const priced = computed(() => found.value?.currency != null);
-/** Whether there is money owed to count: prices, or an amount set by hand on a market without. */
 const counted = computed(() => owingCounted(found.value));
 const amount = (cents: number) => money(cents, { currency: found.value?.currency ?? null });
 
-/** The four figures, in the order the page reads them. */
 const FIGURES: readonly { key: keyof PaymentsFigures; label: string }[] = [
   { key: 'owedCents', label: 'Owed' },
   { key: 'paidCents', label: 'Paid' },
@@ -138,7 +103,6 @@ const breakdowns = computed(() => {
   ];
 });
 
-/** The list's filter, search and sort, each in the address. */
 const filters = computed(() => paymentsFilters(found.value));
 const shown = computed(() => paymentsShownFrom(route.query.show, found.value));
 const search = computed(() => String(route.query.search ?? ''));
@@ -185,10 +149,6 @@ const counts = computed(
     ),
 );
 const narrowed = computed(() => !!shown.value || !!search.value.trim());
-/**
- * Everything that orders or narrows the rows: a change of any goes back to the first page
- * (`ListFrame`), since a new sort's first rows are the point of it.
- */
 const listFilterKey = computed(() =>
   JSON.stringify([shown.value, search.value.trim(), sort.value.key, sort.value.descending]),
 );
@@ -230,7 +190,6 @@ const nobodyShown = computed(() => {
             data-testid="payments-search"
             @input="setSearch(($event.target as HTMLInputElement).value)"
           />
-          <!-- No filter where pricing is off: nobody owes, so the refunds one would be everyone. -->
           <div
             v-if="filters.length"
             class="payments-shown"
@@ -275,9 +234,6 @@ const nobodyShown = computed(() => {
         <p v-else-if="!found" class="payments-note">Loading payments…</p>
 
         <template v-else-if="market">
-          <!-- Pricing is optional (E43/F01/S01): without it nothing is owed but an amount set by
-               hand or a refund beyond what was paid, so the page says where prices are set rather
-               than showing noughts. -->
           <p v-if="!priced" class="note" data-testid="payments-unpriced">
             {{
               counted
@@ -297,9 +253,6 @@ const nobodyShown = computed(() => {
             Nobody holds a table or has paid yet.
           </p>
 
-          <!-- Drawn wherever the server offers payment states (`owingCounted`), and summed by the
-               same rule as the rows (T153 review finding 12): where nobody owes, every figure would
-               be what was paid. -->
           <template v-if="vendors.length && counted">
             <section class="payments-section" aria-labelledby="payments-totals-title">
               <h2 id="payments-totals-title" class="payments-title">The market's money</h2>
@@ -322,8 +275,6 @@ const nobodyShown = computed(() => {
                   :data-testid="`payments-by-${breakdown.id}`"
                 >
                   <h3 class="payments-subtitle">{{ breakdown.title }}</h3>
-                  <!-- The roles keep it a table to a screen reader where a phone lays its rows out
-                       as blocks (`display` drops a table's own semantics in some browsers). -->
                   <table role="table" class="payments-table payments-table--figures">
                     <thead role="rowgroup">
                       <tr role="row">
@@ -448,7 +399,6 @@ const nobodyShown = computed(() => {
                       @click="drawer.open(vendor.email, 'payment')"
                     >
                       <td role="cell">
-                        <!-- The row's one keyboard stop; a click anywhere on the row does the same. -->
                         <button
                           type="button"
                           class="payments-row-open"
@@ -518,7 +468,7 @@ const nobodyShown = computed(() => {
 }
 
 .payments-toolbar {
-  background-color: white;
+  background-color: var(--mm-white);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -556,7 +506,7 @@ const nobodyShown = computed(() => {
 }
 
 .payments-summary-strong {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   color: var(--mm-green);
   margin: 0 var(--space-hairline);
 }
@@ -577,7 +527,7 @@ const nobodyShown = computed(() => {
 
 .payments-title {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 400;
 }
@@ -600,7 +550,6 @@ const nobodyShown = computed(() => {
   font-size: var(--text-sm);
 }
 
-/* The figures' footnotes read as one block under them. */
 .payments-captions {
   display: flex;
   flex-direction: column;
@@ -624,7 +573,7 @@ const nobodyShown = computed(() => {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -635,13 +584,11 @@ const nobodyShown = computed(() => {
 
 .payments-figure dd {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }
 
-/* Side by side where each has room for a date and its four headings on one line; at the 1000px
-   floor they wrapped onto two, so there one stands under the other. */
 .payments-breakdowns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
@@ -673,7 +620,6 @@ const nobodyShown = computed(() => {
   color: var(--mm-text-muted);
 }
 
-/* Figures in a column need fixed-width digits, right-aligned, so a column reads straight. */
 .payments-table--figures td,
 .payments-amount {
   text-align: right;
@@ -685,7 +631,6 @@ const nobodyShown = computed(() => {
   font-weight: 400;
 }
 
-/* A figure's heading stands over its figures' right edge. */
 .payments-table--figures thead th:not(:first-child) {
   text-align: right;
 }
@@ -694,9 +639,6 @@ const nobodyShown = computed(() => {
   text-align: right;
 }
 
-/* The vendor takes the spare width, so Owed, Paid and the Difference stand together at the right,
-   each a figure's width plus a gap, rather than spread across a wide window: at 1440 Paid and the
-   Difference stood 500px apart. */
 .payments-table--vendors th:first-child {
   width: 100%;
 }
@@ -730,22 +672,18 @@ const nobodyShown = computed(() => {
   background: var(--mm-beige);
 }
 
-/* The vendor whose drawer is open is the selected row, as on the Vendors page; a row pointed at
-   takes the beige a pointed seat takes on the Assignments page. */
 .payments-row--open {
   background: var(--mm-chip-positive);
 }
 
 .payments-row--open .chip {
-  background: white;
+  background: var(--mm-white);
 }
 
 .payments-row--open :deep(.vendor-identity-email) {
   color: var(--mm-text-muted-on-beige);
 }
 
-/* As wide as the vendor's name or address, so its focus border hugs the words in the wide Vendor column;
-   a click on the rest of the row opens the drawer as well. */
 .payments-row-open {
   --focus-border-offset: var(--focus-border-width);
   display: block;
@@ -762,20 +700,10 @@ const nobodyShown = computed(() => {
   overflow-wrap: anywhere;
 }
 
-/* A column's heading beside each value, where a phone lays a row out as a block (below). The
-   table's own `th` says it to a screen reader, so this copy is for the eye alone. */
 .payments-cell-label {
   display: none;
 }
 
-/*
- * A phone (T180): who still owes is read at the door, so the page fits the phone it is read on
- * (`meta.fitsAPhone`). The gutter is the door's. A table whose columns cannot share the phone's
- * room keeps its rows and headers (the roles hold them where `display` would drop them) but lays
- * each row out as a block: its row heading, the date or tier or the vendor, on a line of its own,
- * then each value on a line beside its column's heading. The vendors' headings stay as a row of
- * sort buttons above, each a thumb's target.
- */
 @media (width <= 640px) {
   .payments-toolbar {
     padding-inline: var(--space-4);
@@ -830,9 +758,6 @@ const nobodyShown = computed(() => {
     font-weight: 600;
   }
 
-  /* The figures' headings are said by each line, so they stand only for a screen reader: the
-     `.visually-hidden` utility of `assets/base.css`, copied whole, since it applies here only on a
-     phone; change one with the other. */
   .payments-table--figures thead {
     position: absolute;
     width: 1px;

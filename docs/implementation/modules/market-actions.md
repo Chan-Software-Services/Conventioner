@@ -3,29 +3,30 @@ layer: implementation
 kind: module
 describes:
   - back-end/api/market_actions.py
-  - back-end/api/permissions.py#user_has_permission
-  - back-end/api/permissions.py#role_reaches
-  - back-end/tests/test_every_check_names_an_action.py
-  - back-end/api/markets.py#role_action_refusals
   - back-end/api/markets.py#ARCHIVED_STILL_TAKES
-  - back-end/tests/test_every_screen_asks_the_table.py
-  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#_market_change
+  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#get_permission_history
+  - back-end/api/markets.py#hand_on_market
+  - back-end/api/markets.py#read_refused
   - back-end/api/markets.py#reset_permission
   - back-end/api/markets.py#reset_permissions
-  - back-end/api/markets.py#get_permission_history
-  - back-end/api/markets.py#copy_organization_default
+  - back-end/api/markets.py#role_action_refusals
+  - back-end/api/markets.py#set_permission
+  - back-end/api/permissions.py#market_role_of
+  - back-end/api/permissions.py#role_reaches
+  - back-end/api/permissions.py#user_has_permission
+  - back-end/tests/real_mongo/test_handing_a_market_on_on_the_server.py
+  - back-end/tests/test_a_change_records_under_the_row_it_asked.py
+  - back-end/tests/test_a_chosen_reviewer_decides.py
+  - back-end/tests/test_every_check_names_an_action.py
+  - back-end/tests/test_every_screen_asks_the_table.py
+  - back-end/tests/test_handing_a_market_on.py
+  - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/tests/test_the_market_keeps_its_own_rows.py
   - back-end/tests/test_the_organizations_default.py
-  - back-end/api/permissions.py#market_role_of
-  - back-end/tests/test_a_chosen_reviewer_decides.py
-  - back-end/api/markets.py#read_refused
-  - back-end/api/markets.py#hand_on_market
-  - back-end/tests/test_handing_a_market_on.py
-  - back-end/tests/real_mongo/test_handing_a_market_on_on_the_server.py
-  - back-end/api/markets.py#_market_change
-  - back-end/tests/test_a_change_records_under_the_row_it_asked.py
-  - back-end/tests/test_only_an_asking_writes_a_markets_history.py
-verified: 2026-11-25
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/assets/types/datatypes.ts#PermissionTableRow
 sources:
   - E39
   - E39/F01/S01
@@ -49,17 +50,6 @@ sources:
   - E38/F10/S01
   - E46/F01/S05
   - E38/F12/S01
-  - T181
-  - T224
-  - T217
-  - T263
-  - T274
-  - T283
-  - T315
-  - T422
-  - T352
-  - T496
-  - T538
 ---
 
 # The market's actions
@@ -67,6 +57,7 @@ sources:
 [`back-end/api/market_actions.py`](../../../back-end/api/market_actions.py) is the table of who may do what on a market: one row per action, each saying the lowest role that may take it.
 Every permission check on a market in the back end asks a row, and none names a role of its own.
 The rows are the rule [what each role may do](../../business/rules/what-each-role-may-do.md), and their built-in defaults are the thresholds each check held before the table existed (E39/F01/S01).
+`test_every_check_names_an_action.py` holds the table to an exact list of rows, E39's and later ones, among them E38/F04's stop row, E38/F06/S01's change row, E38/F07's reviewers rows and E44/F01's payment rows, and without the form amendment's, which E38/F04 removed.
 A market keeps the rows it differs on, and its owner changes them (E39/F01/S03, [ADR 0019](../../adr/0019-a-markets-permissions-are-a-table.md)).
 
 ## The interface
@@ -83,6 +74,7 @@ Both ask the read row the same way, through `read_refused` in [`back-end/api/mar
 
 **A write asks its row with `ask`, and records its change through the answer** (T105-9): `ask(row, user_email, market, organization)` is an `Asked` holding the row, the market's id, the person as the actor, and `refused`, which is what `refusal` answers, since `ask` asks through it.
 `Asked.record(*, kind=None, vendors=(), subject=None, detail)` writes the change's entry into [the market's history](../data/history.md) under that row and as that person, through the history's private writer `History._record`, so it never raises for the entry and builds the subject and the detail under its guard.
+The history is imported inside `record`, not at the top of the module, since the history imports this module for its rows.
 **A change records under the row it asked** ([ADR 0038](../../adr/0038-a-change-records-under-the-row-it-asked.md)): `Asked.record`, and for the few records no request asks the history's `unasked` door, are the only ways a change a row asks is recorded on a market, beside an applicant's own `record_applicant`, so the history and the table cannot disagree on what a change was let through on.
 Called on an `Asked` that was refused it raises `RecordedARefusal`, an `AssertionError`: a refused write raises before it writes anything, so a record of one is a programming error, answered to no client.
 `_market_change(market_id, user, row)` in [`back-end/api/markets.py`](../../../back-end/api/markets.py) loads a market for a write and asks its row, and returns a `MarketChange` of the market, the organization it read, and the `Asked`; it is not found, refused as an unreadable market, refused in the row's words, then refused as archived whoever may, in that order.
@@ -120,7 +112,7 @@ Each check keeps the order it had, so every route answers each person as it did 
 
 **A verdict on an application already approved or rejected asks two rows**: the giving row at `_reviewer_on`, and the change row of each application it writes (E38/F06/S01); what the reviewer saw (`seen`) says which: one they saw undecided gives, held on that status, so a verdict landing between their look and the write is the 409 it always was ([what each role may do](../../business/rules/what-each-role-may-do.md#where-it-is-kept)).
 
-**Taking a role asks both roles rows first**: `DELETE /markets/:id/roles/<user_id>` (`remove_market_role`) asks the Editor-and-Viewer row and the Admin row before it looks at the person, so someone both refuse reads the Editor-and-Viewer row's refusal whoever the person is; then it answers someone holding no role as gone, refuses taking the only owner, and asks the row of the role taken.
+**Taking a role asks both roles rows first**: `DELETE /markets/:id/roles/<user_id>` (`remove_market_role`) asks the Editor-and-Viewer row and the Admin row before it looks at the person, so someone both refuse reads the Editor-and-Viewer row's refusal whoever the person is, and learns nothing of what they hold (T181); then it answers someone holding no role as gone, refuses taking the only owner, and asks the row of the role taken.
 Each role write records through the asking of the row that gives the role (`_record_role`), among the rows its check asked: the Admin row when an Admin or Owner role is either side of the change.
 An accepted invitation records its `role_given` through the inviter's asking of the row that gives the role, asked again when it is accepted (`give_role_by_invitation`).
 
@@ -182,6 +174,9 @@ Asked by:
 - `DELETE /floorplans/<id>`
 - `POST /floorplans/save-to-market`
 - `POST /floorplans/place-tables`
+
+A plan write is recorded as the actions it took (`_record_plan`): Market Setup's fields (`_SETUP_FIELDS`) and the intake mode as one entry, the prices as another, both through the asking of Market Setup's row, and the assignment rules as a third through the Assign row's, which was asked only when they changed.
+Each is recorded only when it changed, since the plan saves as the organizer types and restating it changes nothing; the layouts and table types, which the plan write keeps as stored, are recorded by their own writes (T257).
 
 ### Change the form, the automatic rejections and the review highlights (`change-form`)
 
@@ -412,6 +407,14 @@ Asked by:
 
 Default: Owner, fixed.
 
+It is the one way a market's Owner changes, making someone who has access the Owner and the Owner an Admin in one write (T283), so an Owner who steps away never strands the market.
+`ALREADY_HAS_AN_OWNER` is said of changing someone's role to Owner while the market has one: a market has one Owner, and it changes only when ownership is transferred.
+`THE_ONLY_OWNER_STAYS` is said of removing the market's one Owner for the same reason.
+Both name the action "transfer ownership", as Manage market does, so the product names one action one way (T283, T315).
+`HAND_ON_ONLY_TO_SOMEONE_WITH_ACCESS` is said of a transfer to anyone the market read does not find with access, the Owner included.
+The row lets in only a market role of Owner, which only `roles` holds, so an organization's admins, who hold Admin on its markets, never reach it.
+A role a gone account left behind is no one to transfer it to, and the read lists no such row: its accounts are read as the read reads them (`_Accounts`).
+
 Asked by:
 
 - `POST /markets/:id/hand-on` (`hand_on_market`, T283): body `{"userId": "<id>"}`, a string, else "Choose who to transfer ownership to."; anyone the market read finds with access (`people_with_market_role`) but the owner, else "You can transfer ownership only to someone who has access to this market."; one [market write](market-write.md) setting `roles.<owner>` to `admin` and `roles.<new>` to `owner`, holding both keys as read, so a second transfer on the same read answers the one 409; recorded as `handed_on` ([the market's history](../data/history.md)); answers the market as the read serves it to the old owner.
@@ -461,6 +464,10 @@ A copy of the organization's default is one entry of kind `permission_table_copi
 `GET /markets/:id/permission-history` (`get_permission_history`, at the history's row, `read-history`) answers `{entries}`, the market's history narrowed to them, newest first.
 [`back-end/tests/test_the_market_keeps_its_own_rows.py`](../../../back-end/tests/test_the_market_keeps_its_own_rows.py) pins the read, the write, each refusal, the record, and a changed row reaching the checks, the read and the markets list.
 
+`_row_to_change` loads the market and asks the fixed row `change-the-table` first, which only the market's owner reaches (an organization's admins hold Admin on its markets, never Owner), and the archived rule with it, since an archived market's table is its record too; then the row, one the table has and not fixed.
+
+The front end declares `PermissionTableRow` and `Market` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ## The organization's default
 
 **An organization sets the rows its new markets start with** (E39/F02/S01), `default_permissions` on [the organization document](../data/organization-document.md#its-default-table), row id to `{role}`; its owner and its admins change it, its members read it.
@@ -478,7 +485,7 @@ It sets and unsets exactly the rows that change, so a row this build cannot read
 `get_market_for_user` resolves the person's role once, as `refusal` resolves it, and asks each row `role_refusal` of it, so the answer is the writes' and the role is resolved once rather than once per row; where the archived rule refuses the row's writes its words come first, as the screens always said them, so the yes and no are the writes' and only who is told which reason first differs.
 `ARCHIVED_STILL_TAKES` lists the rows an archived market still takes: reading it and its history and exporting it, giving and taking roles, transferring its ownership, and deleting it; every other row, one added later included, is refused on an archived market.
 `TestEveryRowOfTheTable` in [`back-end/tests/test_an_archive_is_read_only.py`](../../../back-end/tests/test_an_archive_is_read_only.py) sends one write of every row to an archived market, and fails when a row outside the set is not refused in the archived rule's words or a row inside it is; the phase move is refused there by the transition table, since no move leaves `archived`.
-The markets list serves the same answers, through the same function, for each entry's role and whether the reader is chosen, so a card offers Manage to whoever may read the market, where everyone reads the table (E39/F01/S04), and answers the giving row as the market's page does.
+The markets list serves the same answers, through the same function, for each entry's role and whether the reader is chosen, so a card offers Manage to whoever may read the market ([finding a market](../../business/flows/finding-a-market.md#what-a-markets-row-says)), where everyone reads the table (E39/F01/S04), and answers the giving row as the market's page does.
 
 **`readOnlyReason` is set when the market is archived, or none of the table's changing rows is the person's** (`read_only_reason`; reading, reading the history and exporting change nothing, `READING_ROWS`, and neither does `review-when-chosen` by itself, `CHANGING_NOTHING`; a chosen reviewer's giving row does), in the words "You can view this market but not change it."; [the market frame](market-frame.md) says it once on every page.
 

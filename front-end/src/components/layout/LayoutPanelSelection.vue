@@ -470,7 +470,7 @@ const ARRANGEMENTS: readonly { id: Arrangement; label: string }[] = [
   height: var(--control-height);
   padding: 0 var(--space-4);
   border: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 .selection-align :deep(.row-menu-button--words:hover),

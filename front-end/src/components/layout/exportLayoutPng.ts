@@ -7,7 +7,7 @@
  *
  * A standalone SVG drawn as an image reads nothing of the page: not its stylesheet, its fonts or
  * its session. So every token the drawing names (`var(--layout-section-1-fill)`) is resolved by
- * `canvasColor()`, the app's two families are embedded as data URLs fetched from `/fonts/`, and the
+ * `canvasColor()`, the app's faces are embedded as data URLs fetched from `/fonts/`, and the
  * floorplan image, read on its market with the session (T272), is embedded as a data URL too, so
  * the canvas is never tainted and the image is the one the page shows. A stroke the map holds at
  * its screen size (`vector-effect: non-scaling-stroke`) is written at the size the map was drawn
@@ -52,11 +52,23 @@ const SWATCH_WIDTH_PX = 32;
 const SWATCH_HEIGHT_PX = 20;
 const ITEM_GAP_PX = 40;
 
-/** The app's two families as the PNG embeds them, by the files `main.css` names. */
-export const FONTS = [
+interface FaceDescriptors {
+  family: string;
+  weight: string;
+  unicodeRange?: string;
+}
+
+/** The app's faces as the PNG embeds them, each with the family, file, weight and range of its `@font-face` rule of `main.css`. */
+export const FONTS: readonly (FaceDescriptors & { url: string })[] = [
   { family: 'Outfit', url: '/fonts/Outfit-VariableFont_wght.woff2', weight: '100 900' },
+  {
+    family: 'Merge One',
+    url: '/fonts/HeadingSpace.woff2',
+    weight: '400',
+    unicodeRange: 'U+0020, U+00A0',
+  },
   { family: 'Merge One', url: '/fonts/MergeOne-Regular.woff2', weight: '400' },
-] as const;
+];
 
 /** What the export draws: the market, the location and its layout, and what the dialog chose. */
 export interface LayoutExport {
@@ -215,10 +227,8 @@ export function standaloneMap(
 
 // ── The page ─────────────────────────────────────────────────────────────────
 
-/** An `@font-face` the PNG embeds: a family and its file as a data URL. */
-export interface EmbeddedFont {
-  family: string;
-  weight: string;
+/** An `@font-face` the PNG embeds: a face's descriptors and its file as a data URL. */
+export interface EmbeddedFont extends FaceDescriptors {
   dataUrl: string;
 }
 
@@ -346,12 +356,7 @@ export function layoutPngSvg(page: {
   const height = Math.ceil(
     legendTop + legendHeight + (legend.length ? MARGIN_PX : MARGIN_PX - GAP_PX),
   );
-  const faces = page.fonts
-    .map(
-      (font) =>
-        `@font-face { font-family: '${font.family}'; src: url(${font.dataUrl}) format('woff2'); font-weight: ${font.weight}; font-style: normal; }`,
-    )
-    .join('\n');
+  const faces = page.fonts.map(fontFaceRule).join('\n');
   const markup = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width * PNG_SCALE}" height="${height * PNG_SCALE}" viewBox="0 0 ${width} ${height}">`,
     `<defs><style>${faces}</style>`,
@@ -379,17 +384,27 @@ function dataUrlOf(blob: Blob): Promise<string> {
   });
 }
 
-/** The app's families, each file fetched from `/fonts/` as a data URL. */
+/** The app's faces, each file fetched from `/fonts/` as a data URL. */
 export async function fontFaces(): Promise<EmbeddedFont[]> {
   return Promise.all(
-    FONTS.map(async (font) => {
-      const response = await fetch(font.url);
-      if (!response.ok) throw new Error(`${font.url} answered ${response.status}`);
+    FONTS.map(async ({ url, ...face }) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url} answered ${response.status}`);
       const blob = await response.blob();
-      const dataUrl = await dataUrlOf(new Blob([blob], { type: 'font/woff2' }));
-      return { family: font.family, weight: font.weight, dataUrl };
+      return { ...face, dataUrl: await dataUrlOf(new Blob([blob], { type: 'font/woff2' })) };
     }),
   );
+}
+
+function fontFaceRule(font: EmbeddedFont): string {
+  const descriptors = [
+    `font-family: '${font.family}'`,
+    `src: url(${font.dataUrl}) format('woff2')`,
+    `font-weight: ${font.weight}`,
+    'font-style: normal',
+    font.unicodeRange && `unicode-range: ${font.unicodeRange}`,
+  ];
+  return `@font-face { ${descriptors.filter(Boolean).join('; ')}; }`;
 }
 
 /** The floorplan image, read on its market with the session, as a data URL. */

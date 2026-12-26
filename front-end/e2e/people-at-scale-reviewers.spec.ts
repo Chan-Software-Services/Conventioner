@@ -595,8 +595,19 @@ for (const size of PHONE_AND_DESK) {
     }) => {
       const seed = await seedPeopleAtScale(request);
       const all = new ApplicationsAllPage(page);
+      let landRead = () => {};
+      const readHeld = new Promise<void>((resolve) => {
+        landRead = resolve;
+      });
+      await page.route(/\/markets\/[^/]+\/applications$/, async (route) => {
+        await readHeld;
+        await route.continue();
+      });
       await all.goto(seed.marketId);
       await expect(all.exportButton).toBeVisible();
+      await expect(page.getByTestId('applications-updated')).toBeHidden();
+      landRead();
+      await expect(page.getByTestId('applications-updated')).toBeVisible();
 
       // The list lies over the rows, so neither the filters nor the rows move.
       const beside = [

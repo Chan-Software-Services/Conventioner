@@ -1,12 +1,3 @@
-"""Every answer the API gives carries the standard security headers.
-
-``X-Content-Type-Options: nosniff`` keeps a browser from reading a JSON answer as something it can
-run, ``Referrer-Policy: no-referrer`` keeps the API's own addresses, which can carry a market's id,
-out of anything it links to, and ``Strict-Transport-Security`` keeps a browser on HTTPS to the API.
-One ``after_request`` adds them, so a route added later, an error answer and a CORS preflight carry
-them without doing anything.
-"""
-
 import pytest
 
 from conftest import skip_without_real_dependencies
@@ -17,7 +8,6 @@ import app as app_module
 from api import markets as MarketsApi
 from utils.security_headers import SECURITY_HEADERS
 
-# The suite's app answers the loopback origins, as a local development one does.
 APP_ORIGIN = "http://127.0.0.1:5173"
 
 

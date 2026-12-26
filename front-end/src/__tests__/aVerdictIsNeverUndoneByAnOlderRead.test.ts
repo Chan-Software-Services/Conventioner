@@ -130,7 +130,7 @@ async function allView(on = market('m1')) {
       stubs: {
         VendorDrawer: {
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         ExportVendorsDialog: true,
         FollowUpDialog: true,
@@ -359,7 +359,7 @@ describe('an update of a vendor’s answers saved on A', () => {
             name: 'VendorDrawer',
             emits: ['infoUpdated'],
             template: '<div><slot name="actions" /></div>',
-            methods: { entryFor: () => null, loadNotes: () => undefined },
+            methods: { writing: () => undefined, loadNotes: () => undefined },
           },
           ExportVendorsDialog: true,
           FollowUpDialog: true,
@@ -420,7 +420,7 @@ describe('what a verdict on A offers', () => {
         stubs: {
           VendorDrawer: {
             template: '<div><slot name="actions" /></div>',
-            methods: { entryFor: () => null, loadNotes: () => undefined },
+            methods: { writing: () => undefined, loadNotes: () => undefined },
           },
           AppDialog: {
             props: ['open'],

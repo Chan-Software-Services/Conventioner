@@ -3,6 +3,7 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { marketScreenPath, marketSetupPath, oneByOnePath } from './helpers/marketScreens';
 import { plantSignInCode } from './helpers/accountSecrets';
 import { mongoEval } from './helpers/mongo';
+import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import {
   seedApplicationWithStatus,
@@ -75,16 +76,19 @@ async function failUntilCleared(page: Page, url: RegExp, kind: Kind): Promise<vo
   });
 }
 
-/** A form market in review, holding three applications, open unless `status` says otherwise. */
-async function reviewingMarket(request: APIRequestContext, status = 'open') {
+async function reviewingMarket(
+  request: APIRequestContext,
+  status = 'open',
+  account: { email: string; password: string } = TEST_USER,
+) {
   const { marketId, orgId } = await seedPhaseMarket(
     request,
     BACKEND_URL,
-    TEST_USER.email,
-    TEST_USER.password,
+    account.email,
+    account.password,
     { intakeMode: 'form' },
   );
-  await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
+  await transitionMarket(request, BACKEND_URL, account.email, marketId, 'applications');
   for (const email of ['nadia@ember.test', 'theo@thistle.test', 'ines@loom.test']) {
     seedApplicationWithStatus(marketId, status, email);
   }
@@ -307,17 +311,26 @@ test.describe('a failed write', () => {
 });
 
 test.describe('signing in keeps the place', () => {
+  const ACCOUNT = {
+    email: 'e2e-ends-its-sign-in@example.com',
+    password: 'e2eendsitssignin123',
+  };
+
+  test.beforeAll(() => {
+    ensureVerifiedUser(ACCOUNT.email, ACCOUNT.password);
+  });
+
   /**
    * The session ends under the organizer: the server no longer knows the login its cookie names, as
    * after a password reset. The next sign-in gives the account a new one, so the tests after this
    * one, each signing in afresh, start signed in.
    */
   const endTheSession = () =>
-    mongoEval(`db.users.updateOne({ email: '${TEST_USER.email}' }, { $unset: { login_id: '' } })`);
+    mongoEval(`db.users.updateOne({ email: '${ACCOUNT.email}' }, { $unset: { login_id: '' } })`);
 
-  /** The review's All view of a market of its own, its three rows shown. */
   async function onTheReview(page: Page, request: APIRequestContext): Promise<void> {
-    const { marketId } = await reviewingMarket(request);
+    await new LoginPage(page).signInToMarkets(ACCOUNT.email, ACCOUNT.password);
+    const { marketId } = await reviewingMarket(request, 'open', ACCOUNT);
     await page.goto(openApplications(marketId));
     await expect(new ApplicationsAllPage(page).rows).toHaveCount(3);
   }
@@ -337,13 +350,13 @@ test.describe('signing in keeps the place', () => {
     expect(url.searchParams.get('ended')).toBe('1');
     await expect(page.getByTestId('login-session-ended')).toHaveText(SESSION_ENDED);
 
-    await new LoginPage(page).signIn(TEST_USER.email, TEST_USER.password);
+    await new LoginPage(page).signIn(ACCOUNT.email, ACCOUNT.password);
     await page.waitForURL((at) => at.pathname + at.search === place);
     await expect(new ApplicationsAllPage(page).rows).toHaveCount(3);
   }
 
   test('a session that ends mid-review signs in again and returns to the same address', async ({
-    authenticatedPage: page,
+    page,
     request,
   }) => {
     await onTheReview(page, request);
@@ -363,7 +376,7 @@ test.describe('signing in keeps the place', () => {
   });
 
   test("a session that ends under a read of the page's own signs in again and returns to the same address", async ({
-    authenticatedPage: page,
+    page,
     request,
   }) => {
     await onTheReview(page, request);
@@ -392,14 +405,14 @@ test.describe('signing in keeps the place', () => {
     page,
     request,
   }) => {
-    const { marketId } = await reviewingMarket(request);
+    const { marketId } = await reviewingMarket(request, 'open', ACCOUNT);
     const place = openApplications(marketId);
     await page.goto(place);
 
     await page.waitForURL(/\/login\?/);
     expect(new URL(page.url()).searchParams.get('next')).toBe(place);
     await expect(page.getByTestId('login-session-ended')).toHaveCount(0);
-    await new LoginPage(page).signIn(TEST_USER.email, TEST_USER.password);
+    await new LoginPage(page).signIn(ACCOUNT.email, ACCOUNT.password);
 
     await page.waitForURL((at) => at.pathname + at.search === place);
     await expect(new ApplicationsAllPage(page).rows).toHaveCount(3);
@@ -409,7 +422,7 @@ test.describe('signing in keeps the place', () => {
     page,
     request,
   }) => {
-    const { marketId } = await reviewingMarket(request);
+    const { marketId } = await reviewingMarket(request, 'open', ACCOUNT);
     const place = openApplications(marketId);
     const login = new LoginPage(page);
     await page.goto(place);
@@ -424,10 +437,10 @@ test.describe('signing in keeps the place', () => {
       }),
     );
     await login.switchToOtp();
-    await login.otpEmailInput.fill(TEST_USER.email);
+    await login.otpEmailInput.fill(ACCOUNT.email);
     await login.otpSubmitButton.click();
     await expect(login.otpCodeInput).toBeVisible();
-    plantSignInCode(TEST_USER.email, '246810');
+    plantSignInCode(ACCOUNT.email, '246810');
     await login.otpCodeInput.fill('246810');
     await login.otpSubmitButton.click();
 
@@ -437,7 +450,7 @@ test.describe('signing in keeps the place', () => {
 
   test('a next that is not a path of this app lands on Markets', async ({ page }) => {
     await page.goto('/login?next=%2F%2Fevil.example%2Fmarkets');
-    await new LoginPage(page).signIn(TEST_USER.email, TEST_USER.password);
+    await new LoginPage(page).signIn(ACCOUNT.email, ACCOUNT.password);
 
     await new LoginPage(page).waitForMarkets();
     expect(new URL(page.url()).host).not.toBe('evil.example');
@@ -495,7 +508,7 @@ test.describe("the shell's session probe", () => {
   // read says what went wrong.
   for (const { kind } of KINDS) {
     test(`keeps the organizer on the page when it fails as ${kind}`, async ({
-      authenticatedPage: page,
+      pageSignedInByTheForm: page,
     }) => {
       await failOnce(page, /\/check-session$/, kind);
       await page.goto('/markets');
@@ -516,7 +529,7 @@ test.describe('a session is its cookie', () => {
   // runs on a page of the app's origin that runs none of its code, since a read still in flight
   // when the cookies are cleared answers with the session's cookie again, which the server
   // refreshes on every request.
-  test('a request without the cookie is not signed in', async ({ authenticatedPage: page }) => {
+  test('a request without the cookie is not signed in', async ({ pageSignedInByTheForm: page }) => {
     await page.goto('/api/check-session');
     const context = page.context();
     expect((await page.request.get('/api/check-session')).status()).toBe(200);

@@ -1,17 +1,3 @@
-"""The Stats tab's Room: the tables asked against the plan's tables, per market day and per tier
-(T201).
-
-Asked counts every main application the review has not rejected, those added by hand among them,
-on each date it is available: a full table or "either" as 1, a half table as 0.5. It is a ceiling,
-as the dates are: someone available three days who wants two counts on all three, and someone who
-takes either size counts a whole table. Per tier, an application counts toward every tier it
-accepts on that date, so the tier rows can add up to more than the day rows. A date or tier the
-plan no longer offers is not counted, as the solver would not read it.
-
-Tables are the plan's: every section is there on every date, so a day has the sum of the sections'
-tables, and a tier the sum of its sections' tables over the market's dates. The tier rows are left
-out of a plan of fewer than two tiers, where they would repeat the days.
-"""
 import copy
 
 from conftest import FakeMarketsCollection, stored_market
@@ -39,8 +25,6 @@ PLAN = {
 
 
 def _answers(dates, choice="full", tiers=None):
-    """An applicant's essential answers: the dates they can come, a table size, and the tiers they
-    accept on each of those dates (Gold everywhere unless told)."""
     return {
         "essential_full_name": "A Vendor",
         "essential_available_dates": list(dates),
@@ -117,7 +101,6 @@ class TestTablesAskedPerDay:
         assert _days(room) == [(SAT, 0, 10), (SUN, 1, 10)]
 
     def test_a_date_the_plan_no_longer_offers_is_not_counted(self):
-        # Applied for Monday too, before the organizer took Monday off the plan.
         room = _room([_application("mon@vendor.test", _answers([SAT, MON]))])
 
         assert _days(room) == [(SAT, 1, 10), (SUN, 0, 10)]
@@ -159,7 +142,6 @@ class TestTablesAskedPerTier:
         room = _room([_application("both@vendor.test", both)])
 
         assert _days(room) == [(SAT, 1, 10), (SUN, 1, 10)]
-        # Three table-days asked across the tiers, from two days asked.
         assert _tiers(room) == [("Gold", 1, 8), ("Silver", 2, 12)]
 
     def test_a_half_table_counts_half_in_each_tier_it_accepts(self):
@@ -178,7 +160,6 @@ class TestTablesAskedPerTier:
         assert _tiers(room) == [("Gold", 0, 8), ("Silver", 0, 12)]
 
     def test_a_vendor_never_asked_their_tiers_counts_in_every_tier_as_the_solver_reads_them(self):
-        # The form froze before the plan had tiers, so nobody was asked (bug 23).
         unasked = _answers([SAT], tiers={})
 
         assert _tiers(_room([_application("early@vendor.test", unasked)])) == [

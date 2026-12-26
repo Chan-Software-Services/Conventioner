@@ -1,18 +1,3 @@
-"""Choosing the same reviewers again finishes a change that stopped, and a deal checks its hold
-(T270, ADR 0020).
-
-A change of reviewers writes the team first and deals the open applications after, so one the host
-ended half way, or whose deal failed, stored the team and dealt part of the pool. Pressing Save
-again with the same reviewers answered at once, as for an unchanged set: the rest stayed undealt
-and the turn stayed at 0, so the next arrival went to the first reviewer whatever the deal had
-reached. The team write now marks the change unfinished, its last write takes the mark away with
-the turn, and the same choice on a marked team finishes the deal.
-
-Every write a deal makes to the market under its lease names the lease, and none read whether it
-matched: a change that lost its hold before writing the team went on to deal to a team that was
-never stored, and one that lost it before the turn dropped it in silence. Now the change is refused
-in words, and a deal of arrivals says so in the log.
-"""
 import logging
 
 from test_choosing_reviewers_deals_the_open_applications import (  # noqa: F401  (the fixture)
@@ -28,11 +13,10 @@ ANOTHER_DEAL = {"by": "another-deal", "until": "2999-01-01T00:00:00+00:00"}
 
 
 class Stopped(Exception):
-    """The host ending the request, or a step failing, at the point a test names."""
+    pass
 
 
 def stop_at_call(monkeypatch, owner, name, call):
-    """``owner.name`` raises on its ``call``-th call, then is itself again."""
     original = getattr(owner, name)
     calls = []
 
@@ -47,8 +31,6 @@ def stop_at_call(monkeypatch, owner, name, call):
 
 
 def another_deal_takes_the_market_before(world, monkeypatch, is_the_write):
-    """The next write to the market that ``is_the_write`` names first finds another deal holding
-    the market, as a deal whose lease lapsed finds one that took it."""
     markets = world.markets
     real = markets.update_one
     taken = []
@@ -94,7 +76,6 @@ class TestTheSameChoiceAgainFinishesAStoppedChange:
         response = _choose([ANA, BEN, CAT])
 
         assert response.status_code == 200, response.get_json()
-        # v1 was dealt to Ana before the stop: the retry moves the six it left.
         assert response.get_json()["dealt"] == 6
         assert [_reviewers(world)[v] for v in OPEN] == [ANA, BEN, CAT, ANA, BEN, CAT, ANA]
         assert _team(world)["turn"] == 7
@@ -107,7 +88,6 @@ class TestTheSameChoiceAgainFinishesAStoppedChange:
 
         _arrive(world, "next", 21)
 
-        # Seven dealt Ana, Ben, Cat, Ana, Ben, Cat, Ana: the eighth is Ben's.
         assert _reviewers(world)["next"] == BEN
         assert _team(world)["turn"] == 8
 
@@ -132,7 +112,6 @@ class TestTheSameChoiceAgainFinishesAStoppedChange:
         follow_up = next(d for d in world.applications.documents if d["id"] == "app-follow-up")
         follow_up["follow_up_owner"] = {"user_id": "user-ben", "email": BEN}
         follow_up["reviewer"] = {"user_id": "user-ben", "email": BEN}
-        # The follow-up arrived first, so it is the first the change deals.
         stop_at_call(monkeypatch, ReviewState, "deal_follow_up", call=1)
         assert _choose([ANA]).status_code == 500
         assert follow_up["follow_up_owner"]["email"] == BEN
@@ -237,14 +216,11 @@ class TestADealChecksItsHold:
         assert response.get_json()["error"] == ReviewTeam.DEALING_BUSY
         assert _unfinished(world)
         assert _team(world)["turn"] == 0
-        # The deal it made is recorded before the last write.
         [deal] = _entries(world, History.DEALT)
         assert len(deal["subject"]["application_ids"]) == 7
 
     def test_a_change_whose_lease_ran_out_with_no_deal_taking_the_market_still_finishes(
             self, world, monkeypatch):
-        # A write is held on the lease being this deal's, not on its time: a lease that ran out is
-        # refused only once another deal has taken the market over it.
         markets = world.markets
         real = markets.update_one
         lapsed = []
@@ -272,7 +248,6 @@ class TestADealChecksItsHold:
         response = _choose([ANA, BEN, CAT])
 
         assert response.status_code == 200
-        # The stopped change wrote every share before it lost the market: nothing moves now.
         assert response.get_json()["dealt"] == 0
         assert [_reviewers(world)[v] for v in OPEN] == [ANA, BEN, CAT, ANA, BEN, CAT, ANA]
         assert _team(world)["turn"] == 7

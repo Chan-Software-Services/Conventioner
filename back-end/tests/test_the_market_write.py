@@ -1,6 +1,3 @@
-"""``market_write`` without a server: the market a write holds, what it refuses to write from, and
-the 409 a client reads. What a write holds on the server: ``tests/real_mongo/test_the_market_write.py``.
-"""
 import pytest
 
 import market_write as MarketWrite

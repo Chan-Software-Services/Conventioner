@@ -1,5 +1,3 @@
-"""The harness itself, on a real server: each test's own database, every handle bound to it, the
-boot's indexes, a signed-in organizer and their market, and the two ways requests meet."""
 import re
 import threading
 
@@ -90,7 +88,7 @@ class TestSignedIn:
         response = client.get("/check-session")
 
         assert response.status_code == 200
-        assert response.get_json() == {"email": "fixture-organizer@example.com"}
+        assert response.get_json() == {"email": "fixture-organizer@example.com", "siteAdmin": False}
         stored = real_db["users"].find_one({"email": "fixture-organizer@example.com"})
         assert stored["id"] == client.account_id and stored["email_verified"]
 
@@ -136,7 +134,6 @@ class TestInterleave:
         seen_between = []
 
         def then():
-            # The rename has read the market and not yet written it.
             seen_between.append(real_db["markets"].find_one({"id": market["id"]})["name"])
             real_db["interleaved"].insert_one({"market": market["id"]})
 
@@ -159,7 +156,7 @@ class TestRace:
         def add_one(_i):
             from pymongo import ReturnDocument
 
-            all_inside.wait()  # passes only when every thread is inside at once
+            all_inside.wait()
             return counter.find_one_and_update(
                 {"_id": "count"}, {"$inc": {"n": 1}}, return_document=ReturnDocument.AFTER)["n"]
 

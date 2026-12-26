@@ -1,12 +1,3 @@
-"""The app hashes a password at bcrypt's full cost, and only the tests' accounts at its lowest.
-
-A hash at bcrypt's cost of 12, flask-bcrypt's default, takes about 0.16 s, and the tests make
-thousands: so ``conftest`` lowers the cost to 4 for every test, on flask-bcrypt's ``Bcrypt`` class,
-and ``create_test_user.py`` hashes the E2E suite's fixture accounts at 4. Neither may reach the
-app or the operator's ``create_account.py``: production keeps the default, and sets no
-``BCRYPT_LOG_ROUNDS`` of its own. They are imported here in a fresh interpreter with flask-bcrypt
-as installed, so they hash as they do in production.
-"""
 import subprocess
 import sys
 from pathlib import Path
@@ -23,8 +14,6 @@ BACK_END = Path(__file__).resolve().parent.parent
 
 PRODUCTION_ROUNDS = 12
 
-# conftest is imported for the stand-ins the app's boot checks are answered by, never reaching a
-# database; whatever it changed on flask-bcrypt's class is put back before the app is imported.
 HASH_AS_THE_APP_BOOTS = """
 import sys
 import flask_bcrypt

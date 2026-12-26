@@ -13,9 +13,13 @@ vi.mock('@/utils/organizations', async (importOriginal) => ({
   fetchOrganizations: () => fetchOrganizations(),
 }));
 const post = vi.fn();
+const get = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/api')>()),
-  api: { post: (...args: unknown[]) => post(...args) },
+  api: {
+    post: (...args: unknown[]) => post(...args),
+    get: (...args: unknown[]) => get(...args),
+  },
 }));
 
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -112,6 +116,35 @@ describe("an organization's card", () => {
   });
 });
 
+describe('an organization’s card, by whether it is approved (T832)', () => {
+  const NOT_APPROVED = '[data-testid="organization-not-approved"]';
+
+  it('says "Not approved to create markets" on an unapproved organization, to all its people', async () => {
+    fetchOrganizations.mockResolvedValueOnce([
+      { ...OLD, approved: false },
+      { ...NEW, approved: false, userRole: 'member' },
+    ]);
+    const { wrapper } = await mountAt();
+    await flushPromises();
+
+    const cards = wrapper.findAll('[data-testid="organization-card"]');
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.get(NOT_APPROVED).text()).toBe('Not approved to create markets');
+    }
+  });
+
+  it('says nothing more on an approved one', async () => {
+    fetchOrganizations.mockResolvedValueOnce([{ ...OLD, approved: true }]);
+    const { wrapper } = await mountAt();
+    await flushPromises();
+
+    const card = wrapper.get('[data-testid="organization-card"]');
+    expect(card.find(NOT_APPROVED).exists()).toBe(false);
+    expect(card.text()).not.toContain('approved');
+  });
+});
+
 /** A read that failed says how, and offers to read again (E38/F11/S01). */
 describe('the organizations list, when its read fails', () => {
   it('says the organizer seems offline, and Try again reads the list again', async () => {
@@ -195,10 +228,6 @@ describe('Manage organization from its address', () => {
     expect(router.currentRoute.value.query).toEqual({});
   });
 
-  /**
-   * A create reads the list again without "Try again": until that read answers, the page has no
-   * list, so it neither says there is none nor judges the key against one.
-   */
   it('waits for the read a create sends after a failed one before it judges the key', async () => {
     fetchOrganizations.mockRejectedValueOnce({ isAxiosError: true, request: {} });
     post.mockReset().mockResolvedValue({ data: {} });
@@ -219,6 +248,69 @@ describe('Manage organization from its address', () => {
     expect(wrapper.find('[data-testid="organizations-read-failed"]').exists()).toBe(false);
     expect(manage(wrapper).props('manageOpen')).toBe(true);
     expect(manage(wrapper).props('org')).toMatchObject({ id: 'org-1' });
+  });
+});
+
+/** The page keeps one Manage organization, which it opens for whichever organization is asked. */
+describe('Manage organization, opened again from the list', () => {
+  const managed = (org: typeof OLD) => ({
+    ...org,
+    ownerEmail: 'owner@example.com',
+    adminPeople: [],
+    memberPeople: [],
+    marketsWithOwnRole: {},
+  });
+
+  it('starts with both invite rows empty after Escape or the close button', async () => {
+    fetchOrganizations.mockReset().mockResolvedValue([managed(OLD), managed(NEW)]);
+    get.mockResolvedValue({ data: { invitations: [] } });
+    const router = await at('/organizations');
+    const wrapper = mount(OrganizationsView, {
+      attachTo: document.body,
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+
+    const find = (testid: string) => wrapper.find(`[data-testid="${testid}"]`);
+    const press = async (testid: string) => {
+      await find(testid).trigger('click');
+      await flushPromises();
+    };
+    const manage = async ({ name }: typeof OLD) => {
+      const card = wrapper
+        .findAll('[data-testid="organization-card"]')
+        .find((each) => each.text().includes(name))!;
+      await card.get('[data-testid="organizations-manage-button"]').trigger('click');
+      await flushPromises();
+      expect(find('manage-org-window').text()).toContain(name);
+    };
+    const field = (row: string) =>
+      wrapper.get<HTMLInputElement>(`[data-testid="manage-org-add-${row}-input"]`);
+    /** Opens both invite rows and types an address in each, answering what each field came up with. */
+    const openBothAndType = async () => {
+      const cameUpWith: string[] = [];
+      for (const row of ['admin', 'member']) {
+        await press(`manage-org-add-${row}-button`);
+        cameUpWith.push(field(row).element.value);
+        await field(row).setValue(`new.${row}@example.com`);
+      }
+      return cameUpWith;
+    };
+
+    await manage(OLD);
+    expect(await openBothAndType()).toEqual(['', '']);
+    await field('member').trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(find('manage-org-window').exists()).toBe(false);
+
+    await manage(NEW);
+    expect(await openBothAndType()).toEqual(['', '']);
+    await press('manage-org-close-button');
+    expect(find('manage-org-window').exists()).toBe(false);
+
+    await manage(NEW);
+    expect(await openBothAndType()).toEqual(['', '']);
+    wrapper.unmount();
   });
 });
 

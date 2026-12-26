@@ -1,12 +1,3 @@
-"""One address is one account (E32/F03/S04).
-
-Production sent one address two "Verify your email address" emails 150 ms apart, and a double click
-on Register reproduced it: two accounts for one address. Register checked for the address and then
-inserted it, two steps a second request could fall between, and nothing in the database forbade a
-second document - the email index was not unique. It is now, built at boot like the applications'
-identity index, so the database is the referee; and every address is stored and looked up lowercased,
-so "Dan@example.com" and "dan@example.com" are one account, as `create_account.py` already stored them.
-"""
 import os
 import sys
 import traceback
@@ -24,8 +15,6 @@ from utils.email_address import normalized_email  # noqa: E402
 
 
 class FakeUsers:
-    """Users with the email index as the database would hold it, unique or not."""
-
     def __init__(self, *emails, unique=False):
         self.docs = [{"id": f"id-{i}", "email": e} for i, e in enumerate(emails)]
         self.indexes = {"_id_": {"key": [("_id", 1)]}}
@@ -46,7 +35,6 @@ class FakeUsers:
         emails = [d["email"] for d in self.docs]
         if unique and len(set(emails)) < len(emails):
             shared = next(e for e in emails if emails.count(e) > 1)
-            # As MongoDB words it: the duplicate key quotes the address.
             raise PyMongoError(f'E11000 duplicate key error index: user_email dup key: {{ email: "{shared}" }}')
         self.indexes[name] = {"key": list(keys), "unique": unique}
         self.unique = self.unique or unique
@@ -75,7 +63,6 @@ class FakeUsers:
 
 
 def _words(html: str) -> list:
-    """The words an HTML email reads as, its tags left out."""
     words = []
     parser = HTMLParser()
     parser.handle_data = lambda data: words.extend(data.split())
@@ -98,20 +85,12 @@ class TestAnAddressIsStoredOneWay:
         assert normalized_email(None) == ""
 
 
-#: What every sign-up the checks pass answers, whether or not the address has an account.
 SIGNED_UP = (201, {
-    "msg": "User registered successfully. Please check your email to verify your account."
+    "msg": "Account created. Check your email to verify your account."
 })
 
 
 class TestRegistering:
-    """A sign-up answers alike whether or not its address has an account.
-
-    The same checks run in the same order and the password is hashed either way; a new address is
-    sent its verification link, and an address with an account is sent one email saying it has one,
-    with nothing about that account changed.
-    """
-
     @pytest.fixture
     def register(self, monkeypatch):
         sent = SimpleNamespace(verification=[], account_exists=[])
@@ -137,11 +116,9 @@ class TestRegistering:
 
     @pytest.fixture
     def taken(self, users):
-        """An address with a verified account, every field an account holds set."""
         collection = users("dan@example.com")
         collection.docs[0].update({
-            "password": "the-accounts-own-hash", "email_verified": True, "organizations": ["org-1"],
-            "verification_token": None, "password_reset_token": None, "secrets": {},
+            "password": "the-accounts-own-hash", "email_verified": True, "secrets": {},
             "login_id": "the-accounts-login-id",
         })
         collection.before = [dict(doc) for doc in collection.docs]
@@ -225,7 +202,6 @@ class TestRegistering:
     def test_a_second_request_the_check_missed_answers_as_a_new_one_does(
         self, users, taken, register, monkeypatch,
     ):
-        """The race: both requests read no account, and the index refuses the second insert."""
         monkeypatch.setattr(taken, "find_one", lambda _q: None)
 
         assert register("dan@example.com") == SIGNED_UP
@@ -249,8 +225,6 @@ class TestRegistering:
 
 
 class TestTheAccountExistsEmail:
-    """The one email a sign-up for a taken address sends: it has an account, and the way back in."""
-
     @pytest.fixture
     def sent(self, monkeypatch):
         import utils.email as email_mod
@@ -307,7 +281,6 @@ class TestTheIndexIsTheReferee:
         assert "a@example.com" not in printed, "nor through the driver's error as its cause"
 
     def test_a_boot_after_the_index_stands_reads_no_account(self, users):
-        """Every cold start on a serverless host is a boot; the index is the referee by then."""
         collection = users("a@example.com", unique=False)
         UsersApi.ensure_user_indexes()
         collection.scanned = False

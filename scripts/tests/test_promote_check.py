@@ -1,13 +1,3 @@
-"""The Promote workflow and its check (T317).
-
-The check's tests run the script's command line as the workflow does, against a stub GitHub API,
-and read what the workflow reads: its exit code and its lines. The stub answers each API path with
-a scripted sequence, as test_deploy_proof.py's does, and records every request, so a test can say
-what was asked and how often.
-
-The workflow's tests read .github/workflows/promote.yml as text, and run its steps' shell as the
-runner runs it (`bash -e`) with a fake `gh` on PATH.
-"""
 import json
 import os
 import re
@@ -37,8 +27,6 @@ DROP = "drop"
 
 
 class Stub:
-    """An HTTP server whose answers per path are a scripted sequence; the last answer repeats."""
-
     def __init__(self):
         self.routes = {}
         self.requests = []
@@ -133,7 +121,6 @@ QUEUE_BRANCH = f"gh-readonly-queue/dev/pr-375-{OLD}"
 
 
 def queued(number, **fields):
-    """A run of dev's merge queue on the commit, as GitHub lists run 44308245312."""
     return run_of(number, event="merge_group", branch=QUEUE_BRANCH, **fields)
 
 
@@ -153,13 +140,9 @@ def compared(status, ahead_by=0, behind_by=0, base=MAIN):
 
 
 def promotable(stub, *, test=None, on_dev=None, from_main=None):
-    """Every read answered as for a commit that may be promoted, unless a test says otherwise."""
     stub.serve(RUNS, test or runs(run_of(41)))
     stub.serve(ON_DEV, on_dev or compared("behind", behind_by=2))
     stub.serve(FROM_MAIN, from_main or compared("ahead", ahead_by=3))
-
-
-# The pass
 
 
 def test_a_green_dev_commit_main_is_behind_may_be_promoted(stub, env):
@@ -200,9 +183,6 @@ def test_an_upper_case_sha_is_read_as_lower_case(stub, env):
     assert code == 0
     assert stub.count(ON_DEV) == 1
     assert stub.count(FROM_MAIN) == 1
-
-
-# The Test run on the commit, from dev's merge queue or a push to dev
 
 
 NO_RUN = (
@@ -402,9 +382,6 @@ def test_it_asks_for_this_commit_s_runs_by_its_sha_alone_with_the_token(stub, en
     assert GITHUB_TOKEN not in output
 
 
-# On dev
-
-
 @pytest.mark.parametrize("status", ["ahead", "diverged"])
 def test_a_commit_not_on_dev_is_refused(stub, env, status):
     promotable(stub, on_dev=compared(status, ahead_by=1))
@@ -414,9 +391,6 @@ def test_a_commit_not_on_dev_is_refused(stub, env, status):
     assert code == 1
     assert errors(output) == [f"::error::{SHORT} is not on dev. Promote only a commit on dev."]
     assert stub.count(FROM_MAIN) == 0
-
-
-# main is its ancestor
 
 
 def test_a_commit_main_is_already_at_is_refused(stub, env):
@@ -448,9 +422,6 @@ def test_a_commit_main_has_diverged_from_is_refused_naming_the_merge_back(stub, 
         " If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 6),"
         " then promote a dev commit that has it."
     ]
-
-
-# Fails closed
 
 
 READS = [
@@ -518,9 +489,6 @@ def test_an_answer_unlike_github_s_refuses(stub, env, path, answer):
     assert error.endswith(", so nothing was promoted.")
 
 
-# Usage
-
-
 @pytest.mark.parametrize(
     "commit",
     [SHA[:12], SHA + "0", SHA[:39] + "g", "", "dev", "HEAD~1", " " + SHA[:39]],
@@ -563,8 +531,6 @@ def test_it_needs_a_commit(stub, env):
     assert stub.requests == []
 
 
-# The Promote workflow, read as text: the job that runs this file has no YAML library.
-
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "promote.yml"
 
 ORDER = [
@@ -581,7 +547,6 @@ PINNED = re.compile(r"^[\w.-]+/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$")
 
 
 def mapping(lines, indent):
-    """The `key: value` pairs written at exactly `indent` spaces."""
     pairs = {}
     for line in lines:
         if line.startswith(" " * indent) and not line[indent:].startswith((" ", "#", "- ")) and ":" in line:
@@ -591,7 +556,6 @@ def mapping(lines, indent):
 
 
 def block(lines, start, indent):
-    """The lines after `start` indented deeper than `indent`, up to the first one that is not."""
     out = []
     for line in lines[start + 1:]:
         if line.strip() and len(line) - len(line.lstrip()) <= indent:
@@ -712,8 +676,6 @@ def test_the_check_runs_the_script_on_the_commit_given_with_the_runs_own_token()
 
 
 def test_the_app_s_token_asks_only_to_write_this_repository_s_contents_and_workflow_files():
-    # GitHub refuses an App's ref update that changes a file under .github/workflows/ unless its
-    # token may write workflows, and a promotion often carries a workflow change.
     step = step_named("actions/create-github-app-token")
 
     assert step["id"] == "app"
@@ -774,8 +736,6 @@ def test_no_run_script_holds_an_expression():
     for step in workflow()["steps"]:
         assert "${{" not in step["run"], step["title"]
 
-
-# The workflow's own shell, run as the runner runs it (`bash -e`), with a fake gh.
 
 FAKE_GH = """#!/bin/sh
 printf '%s\\037' "$@" >> "$FAKE_CALLS_LOG"

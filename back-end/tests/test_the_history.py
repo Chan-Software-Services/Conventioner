@@ -1,9 +1,3 @@
-"""The market's history: one store every change records through (E40/F01/S01).
-
-The placement history widened (Daniel, Q23: "every change is logged"): an entry names the market,
-who, when, the ``E39`` action and the finer kind, the vendors and whatever else it is about, and a
-structured detail. Assignment history reads the same store narrowed to the ``assign`` action.
-"""
 import pytest
 
 from conftest import assigning, let_in
@@ -13,8 +7,6 @@ from test_reading_the_history import PagedHistory, _matches
 
 
 class FakeHistoryCollection(PagedHistory):
-    """The ``history`` collection, read through a cursor, as its pages are, and deleted from."""
-
     def delete_many(self, query):
         gone = [doc for doc in self.docs if _matches(doc, query)]
         self.docs = [doc for doc in self.docs if doc not in gone]
@@ -31,16 +23,12 @@ def history(monkeypatch):
 
 @pytest.fixture
 def placement_history(monkeypatch):
-    """The old ``placement_history`` collection, on a database the migration has not moved yet."""
     fake = FakeHistoryCollection()
     monkeypatch.setattr(History, "legacy_placement_collection", fake)
     return fake
 
 
 class TestAnEntry:
-    """The history's one writer, private to it (``_record``): what an entry it writes holds, by
-    whichever door, the asking's or the unasked one."""
-
     def test_it_names_the_market_who_when_the_action_and_what_it_was_about(self, history):
         History._record(
             "m1", "dana@example.com", Actions.GIVE_VERDICTS, kind="verdict",
@@ -80,8 +68,6 @@ class TestAnEntry:
         assert entry["at"] == "2099-04-02T10:00:00+00:00"
 
     def test_one_given_when_its_change_landed_is_at_that_time(self, history, monkeypatch):
-        """An Admin's amount owed recorded after a write that dropped it (T335) is at the time the
-        amount was set, so it reads before the drop's entry."""
         monkeypatch.setattr(History, "_now", lambda: "2099-04-02T10:00:00+00:00")
 
         History._record("m1", "dana@example.com", Actions.CHANGE_OWED, detail={},
@@ -91,7 +77,6 @@ class TestAnEntry:
         assert entry["at"] == "2099-04-02T09:59:59+00:00"
 
     def test_a_write_that_cannot_be_saved_is_swallowed(self, monkeypatch):
-        """The change has landed by the time it is recorded; saying it failed would be a lie."""
         class Broken:
             def insert_one(self, _doc):
                 raise RuntimeError("mongo is having a day")
@@ -101,7 +86,6 @@ class TestAnEntry:
         History._record("m1", "dana@example.com", Actions.CHANGE_SETUP, detail={})
 
     def test_a_detail_that_cannot_be_built_is_swallowed(self, history):
-        """Built inside the guard: a builder that raises loses the entry, never the change."""
         def broken():
             raise RuntimeError("the stored plan no longer parses")
 
@@ -123,9 +107,6 @@ class TestWhereItWrites:
 
 
 class TestARecordNoRequestAsked:
-    """The one door for an entry under a row no request asked (T105-9): it writes as ``_record``
-    does, and says why nothing asked it."""
-
     @pytest.fixture
     def unasked(self):
         return History.unasked("m1", None, Actions.CHECK_IN,
@@ -181,7 +162,6 @@ class TestARecordNoRequestAsked:
 
 class TestAnEntryWrittenOnceUnderItsId:
     def test_it_is_stored_under_that_id_so_the_database_holds_it_once(self, history):
-        """``_id`` is unique in every collection, so two writes at once cannot both insert."""
         History.record_for_organization("org-1", "dana@example.com", History.DELETE_MARKET,
                                         detail={"before": {"name": "A"}, "after": {"name": None}},
                                         entry_id="trail-1")
@@ -233,14 +213,11 @@ class TestAPlacementEntry:
 
 
 def assignments(market_id):
-    """The market's history narrowed to the ``assign`` action, as Assignment history reads it."""
     entries, _after = History.entries_page(market_id, actions=[Actions.ASSIGN.id])
     return entries
 
 
 class TestReadingTheAssignmentAction:
-    """Assignment history is this store narrowed to the ``assign`` action, whatever its kind."""
-
     def test_it_holds_only_that_actions_entries(self, history):
         History.record_freed(assigning("m1", "a@x.test"), "v@x.test", "2026-08-01", "A 1")
         let_in(Actions.CHECK_IN, "m1", "a@x.test").record(vendors=["v@x.test"], detail={})
@@ -258,9 +235,6 @@ class TestReadingTheAssignmentAction:
 
 
 class TestReadingItBeforeTheMigration:
-    """Until ``migrate_placement_history.py`` runs, the older entries are still in
-    ``placement_history``, without ``action`` or ``subject``, and they are read beside the rest."""
-
     def old_entry(self, market_id, at, table_code):
         return {
             "_id": f"oid-{table_code}", "id": f"old-{table_code}", "market_id": market_id,
@@ -284,7 +258,6 @@ class TestReadingItBeforeTheMigration:
         )
 
     def test_an_entry_in_both_stores_is_listed_once(self, history, placement_history):
-        """A migration stopped between its writes and its delete leaves an entry in both."""
         old = self.old_entry("m1", "2026-01-01T00:00:00+00:00", "A 1")
         placement_history.insert_one(old)
         history.insert_one({**old, "action": Actions.ASSIGN.id, "subject": {}})

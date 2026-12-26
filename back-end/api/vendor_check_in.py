@@ -1,37 +1,3 @@
-"""A vendor checks themselves in at the door, and out again, on their own vendor page (ADR 0022).
-
-The check-in used to be public: anyone with the market's address typed any vendor's email, read
-their seats and checked them in or out, so a check-in proved nothing about who was at the door. It
-is now the vendor's own, and proves two things: who they are, by their sign-in (the Bearer token
-the emailed code or a remembered device gave them), and that they are at the door, by the door
-code the organizer shows at the entrance (``api/door.py``), scanned from its QR code or typed.
-
-Every endpoint is attacker-facing, so:
-
-- every check-in or check-out attempt, right code or wrong, is counted per signed-in address
-  (``sign_in_limits``), and nothing per caller: a venue's wifi is one caller for every vendor
-  there, and a count of wrong codes from it refused a right code after strangers' wrong ones
-  (T318). That bound, the sign-in for this market and a seat on a day in reach are what bound a
-  guess at the door code;
-- the market goes through the vendor page gate (``vendor_page_market_by_slug``), so a market with
-  no vendor page answers exactly as a slug that names nothing;
-- a token for another market is refused, as the vendor's own read refuses it;
-- each refusal has its own sentence and writes nothing, and none carries the door code.
-
-A check-in is for a date the vendor has a seat on, in ``market_days``, within one day of the
-server's UTC date (``AttendanceApi.within_the_window``: so whatever the vendor's time zone, "today"
-for them is in reach, and a code read today cannot check them in for next week). The undo takes no
-door code, and the same window: on that day it takes back what the vendor themselves, or an
-organizer, recorded.
-
-A check-out mirrors the check-in (T496): the door code, the same count of tries, the same window,
-and no seat, since the day's check-in is what it needs; its undo takes no door code, as the
-check-in's takes none.
-
-All four are behind the market's self check-in switch (``api/door.py``), off until an organizer
-turns it on: while it is off each answers 403 ``SELF_CHECK_IN_OFF`` and writes nothing, and only
-organizers check vendors in and out.
-"""
 from typing import Any, Dict, Optional, Tuple
 
 from flask import jsonify, request
@@ -59,8 +25,6 @@ NOT_CHECKED_IN = "You are not checked in on this date."
 SELF_CHECK_IN_OFF = (
     "Vendors are checked in and out by an organizer at this market. Ask at the door.")
 
-#: Why a vendor's own check-in, check-out and the undo of each are recorded with no request asking
-#: the "Check vendors in" row, and with no actor beside the vendor the entry names.
 VENDORS_OWN_CHECK_IN_UNASKED = (
     "a vendor holds no role on the market, so no row of the table asks their own check-in or "
     "check-out: their sign-in for this market, the market's days, its self check-in switch and, "
@@ -68,7 +32,6 @@ VENDORS_OWN_CHECK_IN_UNASKED = (
 
 
 def _too_many(retry_after: Optional[int]):
-    """The check-in's refusal for a limit that says to wait, or None (``sign_in_limits.too_many``)."""
     return sign_in_limits.too_many(
         retry_after, "Too many check-in attempts. Please try again in {wait}.", key="error")
 
@@ -78,7 +41,6 @@ def _refused(message: str, status: int):
 
 
 def _signed_in_vendor():
-    """The request's sign-in, ``(token_payload, None)``, or ``(None, refusal)`` without one."""
     token = ApplicantsApi.authenticate_request(request.headers.get("Authorization"))
     if not token:
         return None, _refused(SIGN_IN_REQUIRED, 401)
@@ -86,9 +48,6 @@ def _signed_in_vendor():
 
 
 def _market_on_its_days(market_slug: str, token: Dict[str, Any]):
-    """The market at this slug, if the vendor's sign-in is for it, it is in its days and it lets
-    its vendors check themselves in and out; else the refusal, in the order a vendor would want it
-    told."""
     market_doc = vendor_page_market_by_slug(
         db_config.get_database()["markets"], market_slug,
         fields=("id", "assignmentObject", DoorApi.SELF_CHECK_IN_KEY))
@@ -107,7 +66,6 @@ def _market_on_its_days(market_slug: str, token: Dict[str, Any]):
 
 
 def check_in(market_slug: str) -> Tuple[Any, int]:
-    """Handle POST /public/markets/<slug>/vendor/check-in ``{date, doorCode}``."""
     token, refused = _signed_in_vendor()
     if refused:
         return refused
@@ -136,15 +94,6 @@ def check_in(market_slug: str) -> Tuple[Any, int]:
 
 
 def undo_check_in(market_slug: str) -> Tuple[Any, int]:
-    """Handle DELETE /public/markets/<slug>/vendor/check-in ``{date}``: the vendor's check-in on
-    that date taken back, in the market's days, with no door code.
-
-    Counts nothing against a limit: it is bounded by the sign-in, ``market_days`` and a day within
-    one of the server's, so a vendor never erases a past day's attendance. On that day it takes
-    back whatever check-in is stored, theirs or one an organizer made at Attendance: it is the
-    record of their own presence, the history says who undid it, and the door code checks them in
-    again.
-    """
     token, refused = _signed_in_vendor()
     if refused:
         return refused
@@ -152,7 +101,6 @@ def undo_check_in(market_slug: str) -> Tuple[Any, int]:
     market_doc, refused = _market_on_its_days(market_slug, token)
     if refused:
         return refused
-    # A missing date is the undo's own 400, below; a date given must be within the window.
     if day and not AttendanceApi.within_the_window(day):
         return _refused(NOT_TODAY, 409)
     result, status = AttendanceApi.undo_attendance(
@@ -163,10 +111,6 @@ def undo_check_in(market_slug: str) -> Tuple[Any, int]:
 
 
 def check_out(market_slug: str) -> Tuple[Any, int]:
-    """Handle POST /public/markets/<slug>/vendor/check-out ``{date, doorCode}``: the vendor's own
-    check-out, with the door code as their check-in takes it, since the code proves they are at
-    the door. Counted against the check-in's limit; it needs no seat, only the day's check-in, and
-    a day with none answers ``NOT_CHECKED_IN``."""
     token, refused = _signed_in_vendor()
     if refused:
         return refused
@@ -192,16 +136,11 @@ def check_out(market_slug: str) -> Tuple[Any, int]:
     if status == 404 and result.get("error") == AttendanceApi.NO_CHECK_IN:
         return _refused(NOT_CHECKED_IN, 404)
     if status == 200:
-        # The time alone: who made a check-out stored before is an organizer's address, which a
-        # vendor is never given.
         result = {"message": result["message"], "checkedOutAt": result["checkedOutAt"]}
     return jsonify(result), status
 
 
 def undo_check_out(market_slug: str) -> Tuple[Any, int]:
-    """Handle DELETE /public/markets/<slug>/vendor/check-out ``{date}``: the vendor's check-out on
-    that date taken back, with no door code and counting nothing, bounded as the check-in's undo
-    is: the sign-in, ``market_days``, the switch and a day within one of the server's."""
     token, refused = _signed_in_vendor()
     if refused:
         return refused
@@ -209,7 +148,6 @@ def undo_check_out(market_slug: str) -> Tuple[Any, int]:
     market_doc, refused = _market_on_its_days(market_slug, token)
     if refused:
         return refused
-    # A missing date is the undo's own 400, below; a date given must be within the window.
     if day and not AttendanceApi.within_the_window(day):
         return _refused(NOT_TODAY, 409)
     result, status = AttendanceApi.undo_check_out(

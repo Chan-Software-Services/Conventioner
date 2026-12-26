@@ -20,6 +20,7 @@ export type RawOrganization = {
   defaultPermissionTable?: PermissionTableRow[];
   marketCount: number;
   marketsWithOwnRole: Record<string, number>;
+  approved?: boolean;
 };
 
 export function parseOrgFromApi(org: RawOrganization): Organization {
@@ -35,6 +36,7 @@ export function parseOrgFromApi(org: RawOrganization): Organization {
     defaultPermissionTable: org.defaultPermissionTable,
     marketCount: org.marketCount,
     marketsWithOwnRole: org.marketsWithOwnRole,
+    approved: org.approved === true,
   };
 }
 
@@ -43,16 +45,10 @@ export async function fetchOrganizations(): Promise<Organization[]> {
   return (response.data.organizations || []).map(parseOrgFromApi);
 }
 
-/** "11 markets", "1 market". */
 function markets(count: number): string {
   return `${count} market${count === 1 ? '' : 's'}`;
 }
 
-/**
- * What Manage organization's Remove asks, and what the person loses (E38/F15/S01): its markets,
- * which they reach through it, less any they hold a role on of their own, which removing them
- * leaves. The counts are the organization read's.
- */
 export function organizationRemoval(
   org: Organization,
   userId: string,
@@ -74,13 +70,8 @@ export function organizationRemoval(
   };
 }
 
-/** The two places below the owner that the owner moves a person between. */
 export type OrganizationPlace = 'admin' | 'member';
 
-/**
- * What Manage organization's "Make member" and "Make admin" ask (T283), and what the person gains or
- * loses on the organization's markets: a member reads every one of them, an admin runs every one.
- */
 export function organizationPlaceChange(
   org: Organization,
   email: string,

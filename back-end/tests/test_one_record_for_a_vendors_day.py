@@ -1,15 +1,3 @@
-"""One vendor's day is one record, held by a unique index the back end will not boot without (T270).
-
-Attendance and what a vendor owes were each kept by an upsert on (market, vendor, date) with no
-unique index behind it, so two writes landing at once could store two records. Two check-ins - two
-organizers at the door, or a tap and the vendor's own door-code check-in - left two attendance
-records: one Undo then left the vendor reading as here, and the history held two arrivals. An
-Admin's amount set while an Editor freed the seat left two owed records, and whichever the server
-found first won. The index is the referee now. These tests cover what the fakes can: the
-helper that builds it and names the duplicates that stop it, the boot's refusal, and the
-read-only check run before a release is promoted. That the database itself refuses a second
-record is the E2E spec's, on the stack's real MongoDB (``one-record-for-a-vendors-day.spec.ts``).
-"""
 import logging
 import os
 import sys
@@ -33,9 +21,6 @@ BEN = "ben@example.com"
 
 
 class VendorDays:
-    """A collection of vendor-day records as MongoDB would hold them, with its indexes; it can
-    group by aggregation, and it has no write but building an index."""
-
     def __init__(self, name="attendance", docs=(), indexes=None, build_fails=False,
                  read_fails=False):
         self.name = name
@@ -51,7 +36,6 @@ class VendorDays:
 
     def create_index(self, keys, **options):
         if self.build_fails:
-            # As MongoDB words it: the duplicate key quotes the vendor's address.
             raise DuplicateKeyError(
                 f'E11000 duplicate key error dup key: {{ vendor_email: "{ANA}" }}', code=11000)
         self.indexes[options["name"]] = {"key": list(keys), **options}
@@ -64,13 +48,11 @@ class VendorDays:
             raise PyMongoError("the read failed")
         docs = self.docs
         if "$match" in pipeline[0]:
-            # An index's partial filter, as a leading stage: only what the index covers groups.
             [(field, condition)] = pipeline[0]["$match"].items()
             assert condition == {"$type": "string"}
             docs = [doc for doc in docs if isinstance(doc.get(field), str)]
             pipeline = pipeline[1:]
         group, match, project = (stage for stage in pipeline)
-        # Each key field as {"$ifNull": ["$<field>", None]}: a missing field groups as null.
         key_of = {name: ref["$ifNull"][0][1:] for name, ref in group["$group"]["_id"].items()}
         groups = {}
         for doc in docs:
@@ -101,8 +83,6 @@ TWICE = [_record("rec-1", ANA), _record("rec-2", ANA), _record("rec-3", BEN),
 
 
 def test_a_missing_field_groups_as_null_as_the_index_keys_it():
-    """The unique index keys a missing field as null, so the two records below block it; the
-    groups must say so, or the refusal would read "none found"."""
     missing = {"_id": "rec-5", "market_id": MARKET, "date": DAY}
     null = {"_id": "rec-6", "market_id": MARKET, "vendor_email": None, "date": DAY}
 
@@ -157,7 +137,6 @@ class TestTheUniqueIndexHelper:
             "(docs/OPERATIONS.md, When the back end refuses to boot), then restart."
         )
         assert ANA not in message and BEN not in message
-        # Nor kept as the cause, where a traceback would print it.
         assert refused.value.__cause__ is None and refused.value.__suppress_context__
 
     def test_a_refusal_with_no_duplicates_found_says_so(self):
@@ -178,8 +157,6 @@ class TestTheUniqueIndexHelper:
             UniqueIndexes.duplicate_groups(VendorDays(), ("market_id",), ("vendor_email",))
 
 
-#: Each vendor-day collection the boot builds an index on: its owner module, the attribute holding
-#: the collection, the boot step that builds it, and the index's name.
 BOOTED = [
     pytest.param(AttendanceApi, "attendance_collection", "attendance",
                  lambda: app_module.verify_attendance_indexes(), "attendance_vendor_day_unique",
@@ -193,7 +170,6 @@ BOOTED = [
 class TestTheBoot:
     @pytest.fixture(autouse=True)
     def payments(self, monkeypatch):
-        """The payments' own request-key index, which the same boot step builds, stands."""
         monkeypatch.setattr(Payments, "payments_collection", VendorDays(name="payments", indexes={
             "payments_request_key_unique": {"unique": True}}))
 
@@ -224,9 +200,6 @@ class TestTheBoot:
 
 
 class TestTheCheckBeforeARelease:
-    """``migrations/check_vendor_day_duplicates.py``, which Daniel runs against production before
-    promoting the release whose boot refuses on a duplicate."""
-
     def test_none_found_exits_0(self, capsys):
         database = {"attendance": VendorDays(docs=TWICE[2:]),
                     "amounts_owed": VendorDays(name="amounts_owed", docs=TWICE[2:])}

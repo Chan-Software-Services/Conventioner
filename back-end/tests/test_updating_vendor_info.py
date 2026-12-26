@@ -1,10 +1,3 @@
-"""An organizer updates a vendor's info (E41/F01/S01).
-
-The vendor's own answer is never written over: the update is kept beside it, with who made it and
-when, and read in its place everywhere the organizer reads the application. A re-import, or the
-vendor's own edit, rewrites what they wrote and leaves the update standing, and the organizer is
-told when what they wrote has changed since.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, a_review_view, reviewing, stored_market
@@ -39,7 +32,6 @@ ANSWERS = {"shop": "Ember Ceramcs", "student": "No", "goods": ["Prints"],
 
 @pytest.fixture
 def market(monkeypatch, applications, market_records):
-    """A market in ``phase`` with one vendor's application on it, the asker holding ``role``."""
     def at(phase=MarketPhase.APPLICATIONS, role=None, **overrides):
         monkeypatch.setattr(MarketsApi, "markets_collection", FakeMarketsCollection(stored_market(
             phase, applicationForm={"fields": FIELDS}, **overrides)))
@@ -110,12 +102,7 @@ class TestAnUpdateIsKeptBesideTheirAnswer:
 
 
 class TestAnUpdateMovesTheAnswersVersion:
-    """A verdict is written only on the answers its giver saw, by ``updated_at``, the answers'
-    version (E34/F03/S01); an organizer's update changes what every reader reads as the answers, so
-    it moves that version too, and a verdict on a card opened before it is refused (T270)."""
-
     def _seen(self, application):
-        """What a reviewer's card sends with a verdict, from the application on the wire."""
         return ApplicantsApi.seen_from({
             "status": application["status"], "verdictAt": application["verdictAt"],
             "updatedAt": application["updatedAt"]})
@@ -134,7 +121,6 @@ class TestAnUpdateMovesTheAnswersVersion:
 
         assert status == 409
         assert body["error"] == "Its answers changed since you opened it."
-        # As it stands, so the reviewer decides on the answers that are really stored.
         assert body["application"]["formData"]["shop"] == "Ember Ceramics"
         assert body["application"]["status"] == "open"
         assert _stored(applications)["status"] == "open"
@@ -213,7 +199,7 @@ class TestTheUpdateReadsInItsPlace:
     def test_the_export_reads_the_update(self, market):
         import api.vendor_export as VendorExport
 
-        applications = market()
+        market()
         _update({"shop": "Ember Ceramics"})
         market_model = MarketsApi.market_from_document(MarketsApi.markets_collection.doc)
 
@@ -273,8 +259,6 @@ class TestWhoMay:
 
         _update({"shop": "Ember Ceramics"})
 
-        # The rules judge the update again, and the change row, which asks the giving row under it,
-        # says whether a rule's rejection the update no longer meets returns to open (E38/F06/S01).
         assert asked == [Actions.UPDATE_VENDOR_INFO, Actions.CHANGE_VERDICTS, Actions.GIVE_VERDICTS]
         assert Actions.UPDATE_VENDOR_INFO.default is MarketRole.EDITOR
         assert Actions.UPDATE_VENDOR_INFO.label == "Update a vendor's info"
@@ -291,8 +275,6 @@ class TestWhoMay:
         assert not _stored(applications).get("answer_updates")
 
     def test_the_markets_own_row_governs_it(self, market):
-        """A market that keeps its own row for it (E39/F01/S03) is asked that row, not the
-        built-in default: an Editor is refused where the market asks for an Admin."""
         applications = market(role=MarketRole.EDITOR, permissions={
             "update-vendor-info": {"role": "admin", "source": "market"}})
 
@@ -372,7 +354,6 @@ class TestTheAutomaticRejectionsJudgeTheUpdate:
         assert market_records.history.documents[-1]["detail"]["rejected_by_rules"] is True
 
     def _rejected_by_the_rule(self, market, phase):
-        """Rejected by the rule "No" on the student question, as a rule's verdict is stored."""
         applications = market(phase, rejectionRules=[{"key": "student", "answers": ["No"]}])
         applications.update_one({"id": "app-1"}, {"$set": {
             "status": "reviewer_rejected", "verdict_by": {"kind": "rule", "rule": "student"},
@@ -391,8 +372,6 @@ class TestTheAutomaticRejectionsJudgeTheUpdate:
     @pytest.mark.parametrize("phase", [MarketPhase.ASSIGNMENT, MarketPhase.MARKET_DAYS])
     def test_past_review_the_update_stands_and_the_verdict_stays(
             self, market, market_records, phase):
-        """The rules settle with the verdicts on entering assignment: an application they return to
-        undecided then is one no verdict could decide again."""
         applications = self._rejected_by_the_rule(market, phase)
 
         _update({"student": "Yes"})
@@ -452,9 +431,6 @@ class TestAReImportKeepsTheUpdate:
 
 
 class TestKeepingAnUpdateTheirAnswerChangedUnder:
-    """Their answer changed since the update: saving the update as it stands keeps it over what they
-    wrote now, which clears "Their answer changed since your update.", and is recorded as kept."""
-
     def _changed_under(self, market):
         applications = market()
         _update({"shop": "Ember Ceramics"})
@@ -492,7 +468,6 @@ class TestKeepingAnUpdateTheirAnswerChangedUnder:
         assert "before" not in entry["detail"]
 
     def test_a_kept_entry_says_what_they_wrote_that_it_was_kept_over(self, market, market_records):
-        """Beside the update, in a map of its own, so an entry from before it still reads."""
         self._changed_under(market)
 
         _update({"shop": "Ember Ceramics"})
@@ -513,8 +488,6 @@ class TestKeepingAnUpdateTheirAnswerChangedUnder:
         assert entry["detail"]["kept"] == {"shop": "Ember Ceramics"}
 
     def test_their_answer_changed_to_the_update_takes_the_update_away(self, market, market_records):
-        """A re-import that now carries the correction: saving takes the update away, as setting an
-        answer back to what they wrote does, rather than keeping it over an identical answer."""
         applications = market()
         _update({"shop": "Ember Ceramics"})
         applications.update_one({"id": "app-1"}, {"$set": {"form_data.shop": "Ember Ceramics"}})

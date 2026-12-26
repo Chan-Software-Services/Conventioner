@@ -1,22 +1,8 @@
 #!/usr/bin/env python3
-"""One-time migration: add ``phase`` field to existing market documents.
-
-Idempotent -- running it twice is harmless.
-
-Mapping:
-    is_draft: true  -> phase: "draft"
-    is_draft: false -> phase: "archived"  (safe default per D7 read-only archives)
-
-Usage:
-    python migrations/migrate_phase.py
-    python migrations/migrate_phase.py --dry-run
-"""
-
 import argparse
 import os
 import sys
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datatypes import phase_from_market_document
@@ -24,7 +10,6 @@ from db_config import get_database
 
 
 def read_is_draft(doc):
-    """Market documents are persisted camel-cased (``isDraft``); older ones use ``is_draft``."""
     if "isDraft" in doc:
         return bool(doc["isDraft"])
     return bool(doc.get("is_draft", True))

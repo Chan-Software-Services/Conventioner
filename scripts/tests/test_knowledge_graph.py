@@ -1,10 +1,6 @@
-"""The knowledge-graph checker, driven the way CI drives it: a small git repository, the CLI, its output."""
-
-import datetime
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -44,7 +40,7 @@ def write(repo, files):
 def commit(repo, files, message="change", date="2026-10-10T12:00:00+08:00"):
     write(repo, files)
     git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", message, f"--date={date}", date=date)
+    git(repo, "commit", "-q", "--allow-empty", "-m", message, f"--date={date}", date=date)
     return git(repo, "rev-parse", "HEAD")
 
 
@@ -59,13 +55,11 @@ def errors(capsys, *argv):
     return code, [line for line in out.splitlines() if ": " in line and line.split(":", 2)[1].isdigit()]
 
 
-def node(layer, kind, body, describes=None, verified="2026-10-01", sources=None, status=None):
+def node(layer, kind, body, describes=None, sources=None, status=None):
     lines = ["---", f"layer: {layer}", f"kind: {kind}"]
     if describes is not None:
         lines.append("describes:")
         lines += [f"  - {d}" for d in describes]
-    if verified is not None:
-        lines.append(f"verified: {verified}")
     if sources is not None:
         lines.append("sources:")
         lines += [f"  - {s}" for s in sources]
@@ -99,7 +93,6 @@ class Guard:
 
 
 def graph():
-    """A whole, passing graph: two hubs, a business rule and the module that keeps it."""
     return {
         "README.md": "# Project\n\nStart with [the docs](docs/README.md).\n",
         "AGENTS.md": "# Agents\n\nRead [the docs](docs/README.md).\n",
@@ -126,9 +119,6 @@ def graph():
             describes=["back-end/guards.py#judge"],
         ),
     }
-
-
-# check: the whole graph
 
 
 def test_a_whole_graph_passes(repo, capsys):
@@ -161,9 +151,6 @@ def test_it_runs_from_a_subdirectory(repo, capsys, monkeypatch):
     assert run(capsys, "check")[0] == 0
 
 
-# check: the frontmatter schema
-
-
 def rule_with(**overrides):
     files = graph()
     files["docs/business/rules/moves-are-judged.md"] = overrides.pop("text")
@@ -176,23 +163,34 @@ RULE_BODY = (
 )
 
 
+VERIFIED_MESSAGE = (
+    'a node carries no verified: its day is its newest commit, and a commit trailer "Verified: <path>" '
+    "records a read that changed nothing"
+)
+
+
 @pytest.mark.parametrize(
     "frontmatter, message",
     [
-        ("layer: business\nkind: policy\nverified: 2026-10-01", "3: unknown kind: policy"),
-        ("layer: implementation\nkind: rule\nverified: 2026-10-01", "2: a rule is in the business layer, not implementation"),
-        ("layer: business\nkind: rule", "1: a rule requires verified"),
-        ("kind: rule\nverified: 2026-10-01", "1: missing required key: layer"),
-        ("layer: business\nkind: rule\nverified: 2026-10-01\nstatus: accepted", "5: a rule has no status"),
-        ("layer: business\nkind: rule\nverified: 2026-10-01\nowner: daniel", "5: unknown frontmatter key: owner"),
-        ("layer: business\nkind: rule\nverified: 2026-02-30", "4: verified is a real date, YYYY-MM-DD: 2026-02-30"),
-        ("layer: business\nkind: rule\nverified: 2999-01-01", "4: verified is in the future: 2999-01-01"),
-        ("kind: rule\nlayer: business\nverified: 2026-10-01", "1: frontmatter keys out of order"),
-        ("layer: business\nkind: rule\nverified: 2026-10-01\nsources:\n  - E31/F01/S01\n  - wayfinding/v0-1-0/map\n"
-         "  - brain-dump/2026-10-19#4\n  - qc/2026-09-21\n  - bug/39\n  - known-gap/1\n  - T15\n  - decision/2026-10-20\n"
+        ("layer: business\nkind: policy", "3: unknown kind: policy"),
+        ("layer: implementation\nkind: rule", "2: a rule is in the business layer, not implementation"),
+        ("kind: rule", "1: missing required key: layer"),
+        ("layer: business\nkind: rule\nstatus: accepted", "4: a rule has no status"),
+        ("layer: business\nkind: rule\nowner: daniel", "4: unknown frontmatter key: owner"),
+        ("kind: rule\nlayer: business", "1: frontmatter keys out of order"),
+        ("layer: business\nkind: rule\nsources:\n  - E31/F01/S01\n  - wayfinding/v0-1-0/map\n"
+         "  - brain-dump/2026-10-19#4\n  - qc/2026-09-21\n  - bug/39\n  - known-gap/1\n  - decision/2026-10-20\n"
          "  - .scratch/backlog/E31.md",
-         "14: not a source string: .scratch/backlog/E31.md"),
-        ("layer: business\nkind: rule\nverified: 2026-10-01\nsources: [E31, story 4]", "5: not a source string: story 4"),
+         "12: not a source string: .scratch/backlog/E31.md"),
+        ("layer: business\nkind: rule\nsources: [E31, story 4]", "4: not a source string: story 4"),
+        ("layer: business\nkind: rule\nverified: 2026-10-01",
+         "4: " + VERIFIED_MESSAGE.replace("<path>", "docs/business/rules/moves-are-judged.md")),
+        ("layer: business\nkind: rule\nsources:\n  - E31\n  - T15",
+         "6: a task id is not a source: T15 (git log and the pull request name the task)"),
+        ("layer: business\nkind: rule\nsources: [T604, E31]",
+         "4: a task id is not a source: T604 (git log and the pull request name the task)"),
+        ("layer: business\nkind: rule\nsources:", "4: sources is empty: drop the key"),
+        ("layer: business\nkind: rule\nsources: []", "4: sources is empty: drop the key"),
     ],
 )
 def test_the_schema_names_each_failure(repo, capsys, frontmatter, message):
@@ -202,36 +200,91 @@ def test_the_schema_names_each_failure(repo, capsys, frontmatter, message):
     assert any(line.startswith("docs/business/rules/moves-are-judged.md:" + message) for line in lines), lines
 
 
-@pytest.fixture
-def furthest_west(monkeypatch):
-    monkeypatch.setenv("TZ", "Etc/GMT+12")
-    time.tzset()
-    yield
-    monkeypatch.undo()
-    time.tzset()
-
-
-def test_a_day_already_begun_somewhere_is_not_in_the_future(repo, capsys, furthest_west):
-    east = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=14))).date()
-    assert east > datetime.date.today()
-    commit(repo, rule_with(text=f"---\nlayer: business\nkind: rule\nverified: {east}\n---\n{RULE_BODY}"))
+def test_a_verified_key_is_refused_by_its_own_message_not_as_an_unknown_key(repo, capsys):
+    commit(repo, rule_with(text=f"---\nlayer: business\nkind: rule\nverified: 2026-10-01\n---\n{RULE_BODY}"))
     code, lines = errors(capsys, "check")
-    assert (code, lines) == (0, [])
+    assert code == 1
+    assert [line for line in lines if "verified" in line] == [
+        "docs/business/rules/moves-are-judged.md:4: "
+        + VERIFIED_MESSAGE.replace("<path>", "docs/business/rules/moves-are-judged.md")
+    ]
 
 
-def test_a_record_carries_no_verified_and_an_adr_a_status(repo, capsys):
+def test_a_task_id_is_one_error_not_two(repo, capsys):
+    commit(repo, rule_with(text=f"---\nlayer: business\nkind: rule\nsources:\n  - T15\n---\n{RULE_BODY}"))
+    code, lines = errors(capsys, "check")
+    assert lines == [
+        "docs/business/rules/moves-are-judged.md:5: a task id is not a source: T15 "
+        "(git log and the pull request name the task)"
+    ]
+
+
+def test_every_source_kind_but_a_task_id_passes(repo, capsys):
+    sources = [
+        "E31/F01/S01",
+        "wayfinding/v0-1-0/map",
+        "wayfinding/the-order-of-the-work/03",
+        "brain-dump/2026-10-19#4",
+        "qc/2026-09-21",
+        "bug/39",
+        "known-gap/1",
+        "decision/2026-10-20",
+    ]
+    files = graph()
+    files["docs/business/rules/moves-are-judged.md"] = node(
+        "business", "rule", RULE_BODY, sources=sources
+    )
+    commit(repo, files)
+    assert errors(capsys, "check") == (0, [])
+
+
+def test_a_describes_out_of_order_names_the_entry_and_the_one_above_it(repo, capsys):
+    files = graph()
+    files["back-end/a.py"] = "A = 1\n"
+    files["docs/implementation/modules/guards.md"] = node(
+        "implementation",
+        "module",
+        "# Guards\n\n[a](../../../back-end/a.py) [g](../../../back-end/guards.py)\n\n"
+        "## Why\n\n[rule](../../business/rules/moves-are-judged.md)\n",
+        describes=["back-end/guards.py#judge", "back-end/a.py", "back-end/guards.py#blocked"],
+    )
+    commit(repo, files)
+    code, lines = errors(capsys, "check")
+    assert code == 1
+    assert lines == [
+        "docs/implementation/modules/guards.md:6: describes out of order: back-end/a.py sorts before "
+        "back-end/guards.py#judge"
+    ]
+
+
+def test_describes_is_compared_as_written_so_a_file_comes_before_its_own_symbols(repo, capsys):
+    files = graph()
+    files["docs/implementation/modules/guards.md"] = node(
+        "implementation",
+        "module",
+        "# Guards\n\n[g](../../../back-end/guards.py)\n\n"
+        "## Why\n\n[rule](../../business/rules/moves-are-judged.md)\n",
+        describes=["back-end/guards.py", "back-end/guards.py#Guard.evaluate", "back-end/guards.py#LIMIT"],
+    )
+    commit(repo, files)
+    assert errors(capsys, "check") == (0, [])
+
+
+def test_a_record_carries_no_describes_and_an_adr_a_status(repo, capsys):
     files = graph()
     files["docs/README.md"] += "- [ADRs](adr/README.md)\n- [Records](records/README.md)\n"
     files["docs/adr/README.md"] = "# ADRs\n\n- [One](0001-one.md)\n"
     files["docs/records/README.md"] = "# Records\n\n- [Bugs](MVP_BUGS.md)\n"
     files["docs/adr/0001-one.md"] = node("implementation", "adr", "# One\n")
-    files["docs/records/MVP_BUGS.md"] = node("implementation", "record", "# Bugs\n")
+    files["docs/records/MVP_BUGS.md"] = node(
+        "implementation", "record", "# Bugs\n\n[guards](../../back-end/guards.py)\n", describes=["back-end/guards.py"]
+    )
     commit(repo, files)
     code, lines = errors(capsys, "check")
     assert code == 1
     assert lines == [
         "docs/adr/0001-one.md:1: a adr requires status",
-        "docs/records/MVP_BUGS.md:4: a record has no verified",
+        "docs/records/MVP_BUGS.md:4: a record has no describes",
     ]
 
 
@@ -243,25 +296,25 @@ def test_describes_must_exist_and_be_linked(repo, capsys):
         "# Guards\n\n[guards.py](../../../back-end/guards.py)\n\n"
         "## Why\n\n[moves are judged](../../business/rules/moves-are-judged.md)\n",
         describes=[
-            "back-end/guards.py#judge",
+            "README.md",
+            "back-end",
+            "back-end/gone.py",
             "back-end/guards.py#Guard.evaluate",
             "back-end/guards.py#LIMIT",
+            "back-end/guards.py#judge",
             "back-end/guards.py#vanished",
-            "back-end/gone.py",
-            "back-end",
             "back-end/missing/",
-            "README.md",
         ],
     )
     commit(repo, files)
     code, lines = errors(capsys, "check")
     assert code == 1
     assert lines == [
-        "docs/implementation/modules/guards.md:8: describes a symbol not found: back-end/guards.py#vanished",
-        "docs/implementation/modules/guards.md:9: describes a file that is not tracked: back-end/gone.py",
-        "docs/implementation/modules/guards.md:10: a described directory ends in /: back-end",
-        "docs/implementation/modules/guards.md:11: describes a directory that is not tracked: back-end/missing/",
-        "docs/implementation/modules/guards.md:12: the body never links described file: README.md",
+        "docs/implementation/modules/guards.md:5: the body never links described file: README.md",
+        "docs/implementation/modules/guards.md:6: a described directory ends in /: back-end",
+        "docs/implementation/modules/guards.md:7: describes a file that is not tracked: back-end/gone.py",
+        "docs/implementation/modules/guards.md:11: describes a symbol not found: back-end/guards.py#vanished",
+        "docs/implementation/modules/guards.md:12: describes a directory that is not tracked: back-end/missing/",
     ]
 
 
@@ -288,10 +341,10 @@ def test_typescript_and_vue_symbols_are_found(repo, capsys):
         "# Guards\n\n[store](../../../front-end/src/stores/market.ts) [rail](../../../front-end/src/Rail.vue)\n"
         "## Why\n\n[rule](../../business/rules/moves-are-judged.md)\n",
         describes=[
-            "front-end/src/stores/market.ts#useMarketStore",
-            "front-end/src/stores/market.ts#refresh",
-            "front-end/src/stores/market.ts#Held",
             "front-end/src/Rail.vue#move",
+            "front-end/src/stores/market.ts#Held",
+            "front-end/src/stores/market.ts#refresh",
+            "front-end/src/stores/market.ts#useMarketStore",
             "front-end/src/stores/market.ts#x",
         ],
     )
@@ -308,9 +361,6 @@ def test_a_hub_must_not_carry_frontmatter(repo, capsys):
     commit(repo, files)
     code, lines = errors(capsys, "check")
     assert lines == ["docs/README.md:1: a hub must not carry frontmatter"]
-
-
-# check: links and fragments
 
 
 def test_fragments_follow_github_slugs_duplicates_and_explicit_anchors(repo, capsys):
@@ -435,9 +485,6 @@ def test_design_mds_body_links_are_checked(repo, capsys):
     ]
 
 
-# check: folders, reachability, back-links
-
-
 def test_a_node_sits_in_the_folder_of_its_kind_under_a_kebab_name(repo, capsys):
     files = graph()
     files["docs/business/rules/README.md"] += "- [Flow](a-flow.md)\n- [Odd](Odd_Name.md)\n"
@@ -494,7 +541,7 @@ def test_a_cross_layer_link_is_answered(repo, capsys):
     commit(repo, files)
     code, lines = errors(capsys, "check")
     assert lines == [
-        "docs/business/rules/moves-are-judged.md:15: docs/implementation/modules/guards.md "
+        "docs/business/rules/moves-are-judged.md:14: docs/implementation/modules/guards.md "
         "does not link back to this business node"
     ]
 
@@ -507,14 +554,11 @@ def test_a_link_within_a_layer_may_be_one_way(repo, capsys):
     assert run(capsys, "check")[0] == 0
 
 
-# check: a flow's "Covered by"
-
 COVERED_BY = "a Covered by is a list, one test a line, sorted by file name"
 INLINE_COVERED_BY = "Covered by: `the-judge.spec.ts`, `a-move-is-judged.spec.ts`.\n"
 
 
 def with_a_node(kind, body):
-    """The whole graph, with one more node of `kind` in its folder holding `body` under its title."""
     folder = {"flow": "flows", "rule": "rules"}[kind]
     files = graph()
     if kind == "flow":
@@ -548,7 +592,6 @@ def test_a_covered_by_listed_one_test_a_line_in_order_passes(repo, capsys):
 
 
 def test_a_covered_by_with_prettiers_blank_line_before_its_list_passes(repo, capsys):
-    """Prettier writes one blank line between a paragraph's last line and the list after it."""
     commit(repo, with_a_node("flow", SORTED_COVERED_BY.replace("Covered by:\n", "Covered by:\n\n")))
     code, lines = errors(capsys, "check")
     assert (code, lines) == (0, [])
@@ -557,16 +600,16 @@ def test_a_covered_by_with_prettiers_blank_line_before_its_list_passes(repo, cap
 @pytest.mark.parametrize(
     "body, line",
     [
-        (INLINE_COVERED_BY, 8),
-        ("Covered by:\n- `the-judge.spec.ts`\n- `a-move-is-judged.spec.ts`\n", 10),
-        ("Covered by:\n- `the-judge.spec.ts`\n- the sweeps at 390px\n", 10),
-        ("Covered by:\n\n- `the-judge.spec.ts`\n- `a-move-is-judged.spec.ts`\n", 11),
-        ("Covered by:\n\n\n- `the-judge.spec.ts`\n", 8),
-        ("Covered by:\nThe judge's spec.\n", 8),
-        ("Covered by:\n\nThe judge's spec.\n", 8),
-        ("Covered by:\n\n", 8),
-        ("Covered by:\n- `the-judge.spec.ts`\nThe rule it obeys.\n", 10),
-        ("Covered by:\n\n- `the-judge.spec.ts`\nThe rule it obeys.\n", 11),
+        (INLINE_COVERED_BY, 7),
+        ("Covered by:\n- `the-judge.spec.ts`\n- `a-move-is-judged.spec.ts`\n", 9),
+        ("Covered by:\n- `the-judge.spec.ts`\n- the sweeps at 390px\n", 9),
+        ("Covered by:\n\n- `the-judge.spec.ts`\n- `a-move-is-judged.spec.ts`\n", 10),
+        ("Covered by:\n\n\n- `the-judge.spec.ts`\n", 7),
+        ("Covered by:\nThe judge's spec.\n", 7),
+        ("Covered by:\n\nThe judge's spec.\n", 7),
+        ("Covered by:\n\n", 7),
+        ("Covered by:\n- `the-judge.spec.ts`\nThe rule it obeys.\n", 9),
+        ("Covered by:\n\n- `the-judge.spec.ts`\nThe rule it obeys.\n", 10),
     ],
     ids=["inline", "unsorted", "an item with no code span", "unsorted after a blank line",
          "two blank lines before the list", "no list", "a blank line and no list", "a blank line ending the file",
@@ -589,9 +632,6 @@ def test_a_covered_by_outside_a_flow_or_in_a_code_block_is_left_alone(repo, caps
     assert errors(capsys, "check") == (0, [])
 
 
-# drift
-
-
 def drift_graph(describes):
     files = graph()
     files["front-end/src/stores/market.ts"] = (
@@ -608,22 +648,41 @@ def drift_graph(describes):
     return files
 
 
+BASE_DAY = "2026-10-01T12:00:00+08:00"
+GUARDS_NODE = "docs/implementation/modules/guards.md"
+ANSWER = (
+    "re-read it, then change the node or add the trailer "
+    '"Verified: docs/implementation/modules/guards.md" (the node\'s own path, never the code file\'s) to a commit'
+)
+
+
 def drifted(repo, capsys, describes, change, *argv):
-    commit(repo, drift_graph(describes), "base")
+    commit(repo, drift_graph(describes), "base", date=BASE_DAY)
     git(repo, "checkout", "-q", "-b", "feature")
     commit(repo, change)
     return errors(capsys, "drift", "--base", "dev", *argv)
 
 
-def test_drift_warns_on_a_whole_file_and_names_the_line_to_bump(repo, capsys):
+def test_drift_warns_on_a_whole_file_and_names_both_answers(repo, capsys):
     code, lines = drifted(
         repo, capsys, ["back-end/guards.py"], {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}
     )
     assert code == 1
     assert lines == [
-        "docs/implementation/modules/guards.md:6: back-end/guards.py changed, and this node describes "
-        'back-end/guards.py; re-read it and bump "verified: 2026-10-01"'
+        "docs/implementation/modules/guards.md:5: back-end/guards.py changed, and this node describes "
+        "back-end/guards.py; " + ANSWER
     ]
+
+
+def test_drift_warns_at_the_line_of_the_entry_that_matched(repo, capsys):
+    code, lines = drifted(
+        repo,
+        capsys,
+        ["back-end/guards.py#judge", "front-end/src/stores/market.ts#clear"],
+        {"front-end/src/stores/market.ts": drift_graph([])["front-end/src/stores/market.ts"].replace("return 0;", "return 3;")},
+    )
+    assert code == 1
+    assert [line.split(":")[1] for line in lines] == ["6"]
 
 
 def test_drift_warns_on_a_directory(repo, capsys):
@@ -640,12 +699,99 @@ def test_drift_is_quiet_when_the_node_is_touched_too(repo, capsys):
         ["back-end/guards.py"],
         {
             "back-end/guards.py": GUARDS_PY + "\nNEW = 1\n",
-            "docs/implementation/modules/guards.md": files["docs/implementation/modules/guards.md"].replace(
-                "2026-10-01", "2026-10-02"
-            ),
+            GUARDS_NODE: files[GUARDS_NODE] + "\nRe-read.\n",
         },
     )
     assert (code, lines) == (0, [])
+
+
+def trailer(*paths):
+    return "".join(f"\nVerified: {path}" for path in paths)
+
+
+def test_drift_is_quiet_when_a_commit_of_the_range_names_the_node(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
+    assert errors(capsys, "drift", "--base", "dev") == (0, [])
+
+
+def test_drift_is_quiet_when_a_trailer_carries_other_trailers_and_several_nodes(repo, capsys):
+    files = drift_graph(["back-end/guards.py"])
+    files["docs/business/rules/moves-are-judged.md"] += "\nMore.\n"
+    commit(repo, files, "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    commit(
+        repo,
+        {},
+        "read them\n\nCo-authored-by: Someone <a@example.com>\n"
+        + trailer("docs/business/rules/moves-are-judged.md", GUARDS_NODE).lstrip("\n"),
+    )
+    assert errors(capsys, "drift", "--base", "dev") == (0, [])
+
+
+def test_drift_is_quiet_for_a_trailer_on_the_merge_commit_that_caught_the_branch_up(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    git(repo, "checkout", "-q", "dev")
+    commit(repo, {"README.md": "# Project\n\nStart with [the docs](docs/README.md).\n\nMore.\n"}, "dev moved")
+    git(repo, "checkout", "-q", "feature")
+    git(repo, "merge", "-q", "--no-ff", "-m", "catch up\n" + trailer(GUARDS_NODE), "dev")
+    assert errors(capsys, "drift", "--base", "dev") == (0, [])
+
+
+def test_drift_still_warns_when_the_trailer_names_another_node(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    commit(repo, {}, "read it\n" + trailer("docs/business/rules/moves-are-judged.md"))
+    code, lines = errors(capsys, "drift", "--base", "dev")
+    assert (code, len(lines)) == (1, 1)
+
+
+def test_drift_fails_on_a_trailer_that_names_no_node(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    sha = commit(repo, {}, "read it\n" + trailer("docs/implementation/modules/guard.md", GUARDS_NODE))
+    code, out = run(capsys, "drift", "--base", "dev")
+    assert code == 1
+    assert f"{sha}: Verified: docs/implementation/modules/guard.md names no node" in out
+    assert "1 warning" in out
+    assert GUARDS_NODE + ":" not in out
+
+
+def test_drift_counts_a_trailer_naming_a_file_that_is_no_node(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    sha = commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    code, out = run(capsys, "drift", "--base", "dev")
+    assert code == 1
+    assert f"{sha}: Verified: back-end/guards.py names no node" in out
+
+
+def test_drift_says_a_trailer_names_the_doc_node_never_the_code_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    _, out = run(capsys, "drift", "--base", "dev")
+    assert f"never the code file's; the node that describes it: {GUARDS_NODE} (describes back-end/guards.py)" in out
+
+
+def test_the_drift_warning_says_the_trailer_is_the_nodes_own_path(repo, capsys):
+    _, lines = drifted(repo, capsys, ["back-end/guards.py"], {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    assert "(the node's own path, never the code file's) to a commit" in lines[0]
+
+
+def test_drift_ignores_a_verified_line_that_is_not_in_the_trailer_block(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}, f"read it\n\nVerified: {GUARDS_NODE}\n\nA closing paragraph.")
+    code, lines = errors(capsys, "drift", "--base", "dev")
+    assert (code, len(lines)) == (1, 1)
 
 
 def test_drift_is_quiet_when_nothing_described_changed(repo, capsys):
@@ -653,35 +799,183 @@ def test_drift_is_quiet_when_nothing_described_changed(repo, capsys):
     assert (code, lines) == (0, [])
 
 
+def message_file(tmp_path, text):
+    path = tmp_path / "COMMIT_EDITMSG"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def base_with_guards(repo):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+
+
+def test_a_message_whose_trailer_names_a_code_file_is_refused_with_the_node_to_name(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: back-end/guards.py\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert (
+        "Verified: back-end/guards.py names no node; a trailer names the doc node's own path, never the code file's; "
+        f"the node that describes it: {GUARDS_NODE} (describes back-end/guards.py)"
+    ) in out
+
+
+def test_a_message_whose_trailer_names_a_node_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, f"docs: read it\n\nVerified: {GUARDS_NODE}\n")
+    assert run(capsys, "trailers", "--message-file", path) == (0, "")
+
+
+def test_a_message_without_a_trailer_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    assert run(capsys, "trailers", "--message-file", message_file(tmp_path, "fix: a thing\n")) == (0, "")
+
+
+def test_every_trailer_that_names_no_node_is_listed_beside_the_one_that_does(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(
+        tmp_path,
+        "docs: read them\n\n"
+        f"Verified: {GUARDS_NODE}\nVerified: back-end/guards.py\nVerified: docs/implementation/modules/gone.md\n",
+    )
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "Verified: back-end/guards.py names no node" in out
+    assert "Verified: docs/implementation/modules/gone.md names no node" in out
+    assert f"Verified: {GUARDS_NODE} names" not in out
+    gone = next(line for line in out.splitlines() if "gone.md" in line)
+    assert "names no tracked file" in gone
+    assert "correct it to the node's path" in gone
+    assert "leave the trailer out" not in gone
+
+
+def test_a_file_no_node_describes_is_told_to_leave_the_trailer_out(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: README.md\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "Verified: README.md names no node; a trailer names the doc node's own path, never the code file's; no node describes it" in out
+
+
+def test_a_trailer_naming_the_node_a_commit_adds_passes(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    write(repo, {"docs/implementation/modules/new-guards.md": (repo / GUARDS_NODE).read_text()})
+    git(repo, "add", "-A")
+    path = message_file(tmp_path, "docs: add it\n\nVerified: docs/implementation/modules/new-guards.md\n")
+    assert run(capsys, "trailers", "--message-file", path) == (0, "")
+
+
+def test_a_verified_line_outside_the_trailer_block_and_the_editors_comments_are_not_read(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    text = (
+        f"docs: read it\n\nVerified: back-end/guards.py\n\nA closing paragraph.\n\n"
+        f"Verified: {GUARDS_NODE}\n# Verified: back-end/guards.py\n"
+    )
+    assert run(capsys, "trailers", "--message-file", message_file(tmp_path, text)) == (0, "")
+
+
+def test_the_branchs_commits_are_checked_by_their_sha(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
+    bad = commit(repo, {}, "read it again\n" + trailer("back-end/guards.py"))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert out.splitlines()[0].startswith(f"{bad}: Verified: back-end/guards.py names no node")
+    assert f"{GUARDS_NODE} (describes back-end/guards.py)" in out
+
+
+REWORD = "reword the message of each commit named above before the push; a later commit that names the node does not clear it"
+
+
+def test_the_branchs_refusal_says_the_named_commit_must_be_reworded_before_the_push(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert out.splitlines()[-1] == REWORD
+
+
+def test_a_later_commit_naming_the_node_does_not_clear_the_named_commit(repo, capsys):
+    base_with_guards(repo)
+    bad = commit(repo, {}, "read it\n" + trailer("back-end/guards.py"))
+    commit(repo, {}, "read it again\n" + trailer(GUARDS_NODE))
+    code, out = run(capsys, "trailers", "--base", "dev")
+    assert code == 1
+    assert f"{bad}: Verified: back-end/guards.py names no node" in out
+
+
+def test_a_message_is_not_told_to_reword_a_commit_it_is_not_yet(repo, capsys, tmp_path):
+    base_with_guards(repo)
+    path = message_file(tmp_path, "docs: read it\n\nVerified: back-end/guards.py\n")
+    code, out = run(capsys, "trailers", "--message-file", path)
+    assert code == 1
+    assert "reword" not in out
+
+
+def test_drift_and_trailers_refuse_the_same_commits_of_the_branch(repo, capsys):
+    base_with_guards(repo)
+    first = commit(repo, {}, "one\n" + trailer("back-end/guards.py", "docs/implementation/modules/gone.md"))
+    second = commit(repo, {}, "two\n" + trailer("README.md"))
+    commit(repo, {}, "three\n" + trailer(GUARDS_NODE))
+    _, drift_out = run(capsys, "drift", "--base", "dev")
+    _, trailers_out = run(capsys, "trailers", "--base", "dev")
+    refused = [
+        f"{first}: Verified: back-end/guards.py names no node",
+        f"{first}: Verified: docs/implementation/modules/gone.md names no node",
+        f"{second}: Verified: README.md names no node",
+    ]
+    for prefix in refused:
+        assert prefix in drift_out
+        assert prefix in trailers_out
+    drift_lines = [line for line in drift_out.splitlines() if "names no node" in line]
+    assert drift_lines == [line for line in trailers_out.splitlines() if "names no node" in line]
+
+
+def test_a_branch_whose_trailers_all_name_nodes_passes(repo, capsys):
+    base_with_guards(repo)
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE))
+    assert run(capsys, "trailers", "--base", "dev") == (0, "")
+
+
+def test_a_commit_before_the_base_is_not_the_branchs_to_answer_for(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base\n" + trailer("back-end/guards.py"), date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    assert run(capsys, "trailers", "--base", "dev") == (0, "")
+
+
+def test_trailers_needs_a_message_file_or_a_base(repo, capsys):
+    with pytest.raises(SystemExit):
+        knowledge_graph.main(["trailers"])
+    with pytest.raises(SystemExit):
+        knowledge_graph.main(["trailers", "--base", "dev", "--message-file", "x"])
+
+
 def at_noon(file, day):
     return file, f"{day}T12:00:00+08:00"
 
 
 @pytest.mark.parametrize(
-    "verified, changes, warns",
+    "day, changes, warns",
     [
         ("2026-10-05", [at_noon("back-end/guards.py", "2026-10-06")], True),
         ("2026-10-06", [at_noon("back-end/guards.py", "2026-10-06")], False),
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-06")], False),
-        # the newest commit to the file counts, by date rather than by order
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("back-end/guards.py", "2026-10-08")], True),
         ("2026-10-07", [at_noon("back-end/guards.py", "2026-10-08"), at_noon("back-end/guards.py", "2026-10-06")], True),
         ("2026-10-08", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("back-end/guards.py", "2026-10-08")], False),
-        # a later commit that leaves the described file alone does not count
         ("2026-10-06", [at_noon("back-end/guards.py", "2026-10-06"), at_noon("README.md", "2026-10-08")], False),
-        # the day is the committer's own, as `verified` is: not UTC's
         ("2026-10-06", [("back-end/guards.py", "2026-10-06T07:00:00+08:00")], False),
         ("2026-10-05", [("back-end/guards.py", "2026-10-05T20:00:00-07:00")], False),
     ],
 )
-def test_drift_passes_a_node_verified_on_or_after_the_day_of_its_newest_change(
-    repo, capsys, verified, changes, warns
+def test_drift_passes_a_node_whose_day_is_on_or_after_the_day_of_its_newest_change(
+    repo, capsys, day, changes, warns
 ):
     files = drift_graph(["back-end/guards.py"])
-    files["docs/implementation/modules/guards.md"] = files["docs/implementation/modules/guards.md"].replace(
-        "2026-10-01", verified
-    )
-    commit(repo, files, "base", date="2026-10-01T12:00:00+08:00")
+    commit(repo, {GUARDS_NODE: files[GUARDS_NODE]}, "node", date="2026-09-01T12:00:00+08:00")
+    commit(repo, {k: v for k, v in files.items() if k != GUARDS_NODE}, "base", date="2026-09-01T12:00:00+08:00")
+    commit(repo, {GUARDS_NODE: files[GUARDS_NODE] + "\nRe-read.\n"}, "re-read", date=f"{day}T12:00:00+08:00")
     git(repo, "checkout", "-q", "-b", "feature")
     for n, (file, date) in enumerate(changes):
         commit(repo, {file: files[file] + f"\n# change {n}\n" * (n + 1)}, date=date)
@@ -689,13 +983,22 @@ def test_drift_passes_a_node_verified_on_or_after_the_day_of_its_newest_change(
     assert (code, len(lines)) == ((1, 1) if warns else (0, 0)), lines
 
 
-def test_drift_dates_a_change_by_its_own_commit_not_the_merge_that_carries_it(repo, capsys):
-    # CI checks out the pull request merged into its base, a merge commit made the day CI runs
+def test_drift_reads_a_trailer_in_the_bases_history_as_the_nodes_day(repo, capsys):
     files = drift_graph(["back-end/guards.py"])
-    files["docs/implementation/modules/guards.md"] = files["docs/implementation/modules/guards.md"].replace(
-        "2026-10-01", "2026-10-06"
-    )
+    commit(repo, files, "base", date="2026-09-01T12:00:00+08:00")
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE), date="2026-10-08T12:00:00+08:00")
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}, date="2026-10-07T12:00:00+08:00")
+    assert errors(capsys, "drift", "--base", "dev") == (0, [])
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 2\n"}, date="2026-10-09T12:00:00+08:00")
+    code, lines = errors(capsys, "drift", "--base", "dev")
+    assert (code, len(lines)) == (1, 1)
+
+
+def test_drift_dates_a_change_by_its_own_commit_not_the_merge_that_carries_it(repo, capsys):
+    files = drift_graph(["back-end/guards.py"])
     commit(repo, files, "base", date="2026-10-01T12:00:00+08:00")
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE), date="2026-10-06T12:00:00+08:00")
     git(repo, "checkout", "-q", "-b", "feature")
     commit(repo, {"back-end/guards.py": "NEW = 1\n" + files["back-end/guards.py"]}, date="2026-10-06T12:00:00+08:00")
     git(repo, "checkout", "-q", "dev")
@@ -707,15 +1010,13 @@ def test_drift_dates_a_change_by_its_own_commit_not_the_merge_that_carries_it(re
 
 
 def test_drift_dates_a_rebased_change_by_the_day_it_reached_the_base(repo, capsys):
-    # a rebase keeps the author date, so a change written before the node was re-read on dev must
-    # still warn once it lands on top of that re-read
     files = drift_graph(["back-end/guards.py"])
     commit(repo, files, "base", date="2026-10-01T12:00:00+08:00")
     git(repo, "checkout", "-q", "-b", "feature")
     commit(repo, {"back-end/guards.py": files["back-end/guards.py"] + "\nNEW = 1\n"}, date="2026-10-05T12:00:00+08:00")
     git(repo, "checkout", "-q", "dev")
-    reread = files["docs/implementation/modules/guards.md"].replace("2026-10-01", "2026-10-08")
-    commit(repo, {"docs/implementation/modules/guards.md": reread}, "re-read", "2026-10-08T12:00:00+08:00")
+    reread = files[GUARDS_NODE] + "\nRe-read.\n"
+    commit(repo, {GUARDS_NODE: reread}, "re-read", "2026-10-08T12:00:00+08:00")
     git(repo, "checkout", "-q", "feature")
     git(repo, "rebase", "-q", "dev", date="2026-10-10T12:00:00+08:00")
     assert git(repo, "log", "-1", "--format=%as %cs") == "2026-10-05 2026-10-10"
@@ -748,7 +1049,7 @@ def test_drift_narrows_a_symbol_to_its_span(repo, capsys, entry, edit, warns):
 
 
 def test_drift_replays_a_merge_from_history(repo, capsys):
-    commit(repo, drift_graph(["back-end/guards.py#judge"]), "base")
+    commit(repo, drift_graph(["back-end/guards.py#judge"]), "base", date=BASE_DAY)
     git(repo, "checkout", "-q", "-b", "feature")
     commit(repo, {"back-end/guards.py": GUARDS_PY.replace("    return market\n", "    return None\n")})
     git(repo, "checkout", "-q", "dev")
@@ -757,30 +1058,42 @@ def test_drift_replays_a_merge_from_history(repo, capsys):
     merge = git(repo, "rev-parse", "HEAD")
     commit(repo, {"docs/implementation/modules/guards.md": None, "back-end/guards.py": None})
     code, lines = errors(capsys, "drift", "--base", f"{merge}^1", "--head", merge)
-    assert code == 0  # the node is read from the working tree, where it is gone
-    commit(repo, drift_graph(["back-end/guards.py#judge"]))
+    assert code == 0
+    commit(repo, drift_graph(["back-end/guards.py#judge"]), date="2026-10-20T12:00:00+08:00")
     code, lines = errors(capsys, "drift", "--base", f"{merge}^1", "--head", merge)
     assert code == 1
     assert len(lines) == 1 and "back-end/guards.py changed" in lines[0]
 
 
-# stale and ids
-
-
 def test_stale_lists_old_nodes_whose_code_moved(repo, capsys):
-    files = graph()
-    files["docs/implementation/modules/guards.md"] = files["docs/implementation/modules/guards.md"].replace(
-        "2026-10-01", "2020-01-01"
-    )
-    commit(repo, files)
-    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"})
+    commit(repo, graph(), date="2020-01-01T12:00:00+08:00")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}, date="2020-03-01T12:00:00+08:00")
     code, out = run(capsys, "stale")
     assert code == 0
-    assert "docs/implementation/modules/guards.md: verified 2020-01-01, 2 commits to its described files since" in out
-    assert "moves-are-judged" not in out  # describes nothing
+    assert "docs/implementation/modules/guards.md: last verified 2020-01-01, 1 commit to its described files since" in out
+    assert "moves-are-judged" not in out
     assert "1 stale node " in out
     code, out = run(capsys, "stale", "--days", "100000")
     assert "0 stale nodes" in out
+
+
+def test_stale_reads_a_later_edit_of_the_node_as_its_day(repo, capsys):
+    commit(repo, graph(), date="2020-01-01T12:00:00+08:00")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}, date="2020-03-01T12:00:00+08:00")
+    files = graph()
+    commit(repo, {GUARDS_NODE: files[GUARDS_NODE] + "\nRe-read.\n"}, date="2020-04-01T12:00:00+08:00")
+    assert "0 stale nodes" in run(capsys, "stale")[1]
+
+
+def test_stale_takes_a_node_off_the_list_when_a_later_trailer_names_it(repo, capsys):
+    commit(repo, graph(), date="2020-01-01T12:00:00+08:00")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n"}, date="2020-03-01T12:00:00+08:00")
+    assert "1 stale node " in run(capsys, "stale")[1]
+    commit(repo, {}, "read it\n" + trailer(GUARDS_NODE), date="2020-04-01T12:00:00+08:00")
+    assert "0 stale nodes" in run(capsys, "stale")[1]
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 2\n"}, date="2020-05-01T12:00:00+08:00")
+    out = run(capsys, "stale")[1]
+    assert f"{GUARDS_NODE}: last verified 2020-04-01, 1 commit to its described files since" in out
 
 
 def test_ids_lists_uncovered_work_items_with_counts(repo, capsys):
@@ -795,3 +1108,152 @@ def test_ids_lists_uncovered_work_items_with_counts(repo, capsys):
     lines = out.splitlines()
     assert lines[:-1] == ["    2 E22/F03", "    1 E31/F02", "    1 E36"]
     assert "3 work-item ids" in lines[-1] and "(4 citations)" in lines[-1]
+
+
+
+
+def records(capsys, *argv):
+    code, out = run(capsys, "records", *argv)
+    return code, out.splitlines()
+
+
+def test_records_finds_the_node_that_describes_a_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_finds_the_node_that_describes_a_symbol_of_a_file(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py#judge"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py#judge)",
+    ]
+
+
+def test_records_finds_the_node_that_owns_a_directory(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    code, lines = records(capsys, "back-end/guards.py")
+    assert code == 0
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/)"]
+
+
+def test_records_given_a_directory_asks_for_a_file_in_it_rather_than_a_false_negative(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    for asked in ("back-end", "back-end/"):
+        code, lines = records(capsys, asked)
+        assert code == 0
+        assert lines == ["back-end", "  a directory: give a file in it"]
+    code, lines = records(capsys, ".")
+    assert code == 0
+    assert lines == [".", "  a directory: give a file in it"]
+
+
+def test_records_given_an_untracked_directory_says_no_record_describes_it(repo, capsys):
+    commit(repo, drift_graph(["back-end/"]))
+    code, lines = records(capsys, "front-end/src/nothing-here")
+    assert code == 0
+    assert lines == ["front-end/src/nothing-here", "  no record describes it"]
+
+
+def test_records_says_when_no_node_describes_a_path(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    code, lines = records(capsys, "front-end/src/stores/market.ts")
+    assert code == 0
+    assert lines == ["front-end/src/stores/market.ts", "  no record describes it"]
+
+
+def test_records_lists_each_path_with_every_node_that_describes_it(repo, capsys):
+    files = drift_graph(["back-end/guards.py#judge", "back-end/guards.py#blocked"])
+    files["docs/implementation/modules/more.md"] = node(
+        "implementation", "module", "# More\n\n[f](../../../back-end/guards.py)\n", describes=["back-end/"]
+    )
+    commit(repo, files)
+    code, lines = records(capsys, "back-end/guards.py", "README.md")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py#judge, back-end/guards.py#blocked)",
+        "  docs/implementation/modules/more.md  (describes back-end/)",
+        "README.md",
+        "  no record describes it",
+    ]
+
+
+def test_records_reads_a_path_from_a_subfolder_of_the_checkout(repo, capsys, monkeypatch):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    monkeypatch.chdir(repo / "back-end")
+    code, lines = records(capsys, "guards.py", "./guards.py")
+    assert lines == 2 * ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_reads_an_absolute_path_inside_the_checkout_as_the_relative_one(repo, capsys, monkeypatch):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    absolute = str(repo / "back-end/guards.py")
+    expected = ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+    monkeypatch.chdir(repo / "back-end")
+    code, lines = records(capsys, absolute)
+    assert lines == expected
+
+
+def test_records_reads_an_absolute_path_through_a_symlinked_checkout(repo, capsys, tmp_path):
+    commit(repo, drift_graph(["back-end/guards.py"]))
+    link = tmp_path / "link-to-checkout"
+    link.symlink_to(repo)
+    code, lines = records(capsys, str(link / "back-end/guards.py"))
+    assert lines == ["back-end/guards.py", "  docs/implementation/modules/guards.md  (describes back-end/guards.py)"]
+
+
+def test_records_with_no_path_reads_the_files_changed_against_the_base(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    code, lines = records(capsys, "--base", "dev")
+    assert code == 0
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py)",
+        "back-end/new.py",
+        "  no record describes it",
+    ]
+
+
+def test_records_with_no_path_includes_the_work_not_yet_committed(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    write(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    code, lines = records(capsys, "--base", "dev")
+    assert lines == [
+        "back-end/guards.py",
+        "  docs/implementation/modules/guards.md  (describes back-end/guards.py)",
+        "back-end/new.py",
+        "  no record describes it",
+    ]
+
+
+def test_records_with_no_path_and_no_change_says_so(repo, capsys):
+    commit(repo, drift_graph(["back-end/guards.py"]), "base")
+    git(repo, "checkout", "-q", "-b", "feature")
+    code, lines = records(capsys, "--base", "dev")
+    assert code == 0
+    assert lines == ["no file changed against dev"]
+
+
+def test_records_lists_every_entry_the_drift_check_would_warn_on(repo, capsys):
+    entries = ["back-end/guards.py", "back-end/guards.py#judge", "back-end/", "front-end/src/stores/market.ts#clear"]
+    commit(repo, drift_graph(entries), "base", date=BASE_DAY)
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit(repo, {"back-end/guards.py": GUARDS_PY + "\nNEW = 1\n", "back-end/new.py": "x = 1\n"})
+    _, warned = errors(capsys, "drift", "--base", "dev")
+    _, lines = records(capsys, "--base", "dev")
+    assert len(warned) == 3
+    for warning in warned:
+        hit, _, rest = warning.split(": ", 1)[1].partition(" changed, and this node describes ")
+        entry = rest.partition(";")[0]
+        listed = lines[lines.index(hit) + 1]
+        assert listed.startswith("  docs/implementation/modules/guards.md") and entry in listed

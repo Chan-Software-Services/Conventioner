@@ -92,11 +92,6 @@ test.describe('Market pipeline E2E', () => {
     };
     await savePlan(ctx, APP_API, TEST_USER.email, marketId, minimalSetup);
 
-    // The signed-in user, where the screens that still read it look; the market is the URL's.
-    await page.evaluate((user) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
-
     await page.goto(marketSetupPath(marketId));
 
     // Phase 2: Walk the setup wizard
@@ -130,7 +125,7 @@ test.describe('Market pipeline E2E', () => {
     // vendors won a single seat, rather than testing the pipeline.
     await setupPage.addSection('Gold Tables', 'Main Hall', 'Gold', 5, 0);
 
-    // --- Assignment Priority + Assignment Options, further down the same page ---
+    // --- Assignment priority + Assignment options, further down the same page ---
     // No column mapping to choose: the application form supplies the vendor's address, their
     // table choice and their sharing partner.
     await setupPage.setMaxAssignmentsPerVendor(1);

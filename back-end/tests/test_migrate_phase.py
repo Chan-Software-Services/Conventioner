@@ -1,4 +1,3 @@
-"""Regression: the phase migration must read the camel-cased `isDraft` key markets are stored under."""
 import copy
 from types import SimpleNamespace
 

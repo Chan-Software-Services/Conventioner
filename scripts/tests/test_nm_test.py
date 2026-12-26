@@ -1,6 +1,3 @@
-"""nm-test.sh, run from a copy of the scripts on a Python whose virtual environment's interpreter
-only says it started and then waits, so a test can abort the run in its first phase as the gate does."""
-
 import os
 import re
 import shutil
@@ -15,12 +12,10 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 BASH = shutil.which("bash")
-# team-heavy's HOLDER_FORM: a holder's line of its own form, its label, pid and task.
 TEAM_HEAVY_HOLDER_FORM = r"^(.*) \(pid ([0-9]+)(, (T[0-9]+))?\) since "
 
 
 def repo_with_scripts(tmp_path):
-    """A git repository holding the scripts, whose dev is on GitHub as origin/dev."""
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
     for script in ("nm-test.sh", "e2e-lock.sh", "real_data_check.py"):
@@ -37,8 +32,6 @@ def repo_with_scripts(tmp_path):
 
 @pytest.fixture
 def run(tmp_path):
-    """A run of nm-test.sh in a process group of its own, with $TMPDIR the test's own, that has made
-    its virtual environment and waits in its first `pip install`; killed whatever is left at the end."""
     root = repo_with_scripts(tmp_path)
     python = tmp_path / "python"
     python.write_text(
@@ -96,7 +89,6 @@ def test_a_killed_run_leaves_no_virtual_environment(run):
     process, tmp = run
     [venv] = tmp.glob(f"nmtest-{process.pid}-venv.*")
 
-    # As the gate's abort ends: SIGKILL to the run's whole process group, so no trap runs.
     os.killpg(process.pid, signal.SIGKILL)
     process.wait(timeout=10)
 
@@ -105,7 +97,7 @@ def test_a_killed_run_leaves_no_virtual_environment(run):
 
 def test_a_branch_adding_real_data_fails_the_run_before_anything_else(tmp_path):
     root = repo_with_scripts(tmp_path)
-    (root / "notes.md").write_text("jordan.vance88@" + "gmail.com\n")  # whole, the hooks would refuse this file
+    (root / "notes.md").write_text("jordan.vance88@" + "gmail.com\n")
     for args in (
         ["add", "notes.md"],
         ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--no-verify", "-m", "docs: notes"],
@@ -149,13 +141,9 @@ def test_real_data_already_on_dev_fails_the_run_before_anything_else(tmp_path):
 
 @pytest.fixture
 def stubbed(tmp_path):
-    """Runs nm-test.sh to its end with every suite, the stack's scripts, npm, npx and docker stubbed,
-    each call written to calls.log; returns the run's result and the calls."""
     root = repo_with_scripts(tmp_path)
     calls = tmp_path / "calls.log"
     calls.touch()
-    # A stub fails when its whole call is $STUB_FAILS, and npm's lockfile-only install writes
-    # $STUB_LOCKFILE into the lockfile when that is set, as a different npm would.
     stub = f'#!{BASH}\necho "$(basename "$0") $*" >>{calls}\n[[ "$(basename "$0") $*" != "${{STUB_FAILS:-}}" ]] || exit 1\n'
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -168,7 +156,6 @@ def stubbed(tmp_path):
         '  echo "$STUB_LOCKFILE" >package-lock.json\nfi\n'
     )
     (bin_dir / "npm").chmod(0o755)
-    # The Node on PATH says it is $STUB_NODE, .nvmrc's unless a test says otherwise.
     (bin_dir / "node").write_text(f'#!{BASH}\necho "${{STUB_NODE:-v24.22.1}}"\n')
     (bin_dir / "node").chmod(0o755)
     (root / "scripts" / "th-compose.sh").write_text(
@@ -205,7 +192,6 @@ def stubbed(tmp_path):
     env.update(
         PYTHON_CMD=str(python),
         TMPDIR=str(tmp_path),
-        # The heavy-run lock is under $HOME: the test's own, never the machine's.
         HOME=str(tmp_path / "home"),
         PATH=f"{bin_dir}:{env['PATH']}",
     )
@@ -227,8 +213,8 @@ UNIT_SUITES = [
     "python -m pytest scripts/tests -q",
     "python scripts/knowledge_graph.py check",
     "lock-backend-requirements.sh ",
+    "python scripts/ruff_gate.py",
     "python -m pytest tests/ -v",
-    # As CI's frontend-lint-and-types job, in its order.
     "npm ci --engine-strict",
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
     "npm run format:check",
@@ -244,8 +230,7 @@ UNIT_SUITES = [
 
 
 def suites(calls):
-    """The calls but the installs into the run's virtual environment."""
-    return [call for call in calls if not call.startswith("python -m pip")]
+    return [re.sub(r"^python .*/scripts/ruff_gate\.py$", "python scripts/ruff_gate.py", call) for call in calls if not call.startswith("python -m pip")]
 
 
 def test_without_the_switch_the_run_ends_with_playwright_on_a_stack_of_its_own_under_the_lock(stubbed, tmp_path):
@@ -266,7 +251,6 @@ def test_without_the_switch_the_run_ends_with_playwright_on_a_stack_of_its_own_u
     ):
         assert call in e2e
     assert re.match(rf"conventioner e2e nmtest-(\d+) \(pid \1, {re.escape(str(tmp_path / 'repo'))}\) since ", lock.read_text())
-    # Never a line of team-heavy's own form, which the team would read as a team-heavy's pid.
     assert not re.match(TEAM_HEAVY_HOLDER_FORM, lock.read_text())
     assert "E2E tests: OK" in result.stdout
     assert "left to CI" not in result.stdout
@@ -359,8 +343,6 @@ def test_an_unknown_argument_fails_the_run_before_anything_runs(stubbed):
     assert calls == []
 
 
-# An invented applicant, in a fake export the test writes into its repository's .scratch/examples/,
-# as the organizers' real exports sit in the checkout's.
 LISTED_NAME = "Wren Okafor"
 FAKE_EXPORT = f"""\
 Timestamp,Email Address,Full name,Business name

@@ -1,14 +1,3 @@
-"""A person accepts before they join an organization (T538, ADR 0047).
-
-A person signed in with an invited address finds the organization's invitation among those waiting
-for them, accepts it and holds its place, or declines it and holds nothing. Accepting is judged
-again as the inviter's act: the organization live, the inviter's account there, the inviter's place
-still one that may add to that place, and the invitee's place as adding them judges it, then the
-place written holding both as read. Its entry is the inviter giving the place, by an invitation
-accepted, and it takes the invitation's limit counts back.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 import threading
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -42,7 +31,6 @@ MARKET_ID = "market-123"
 OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 MEMBER = SimpleNamespace(id="user-member", email="member@example.com")
-#: The person invited: an account holding no place in the organization.
 INVITEE = SimpleNamespace(id="user-invitee", email="invitee@example.com")
 PEOPLE = (OWNER, ADMIN, MEMBER, INVITEE)
 PLACES = {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"}
@@ -60,7 +48,6 @@ ALREADY_IN_IT = {"error": "You are already in this organization, so this invitat
 
 @pytest.fixture
 def people(monkeypatch):
-    """The accounts, by address; a test deletes one by taking it out of ``by_email``."""
     accounts = SimpleNamespace(by_email={person.email: person for person in PEOPLE})
 
     def account(email):
@@ -101,7 +88,6 @@ def an_organization(org_id=ORG_ID, name="Ember Markets", places=PLACES, **overri
 
 @pytest.fixture
 def organization(monkeypatch, people, clock, mail):
-    """The organizations, the first of ``docs`` this test's own."""
     return install_organizations(monkeypatch, FakeOrganizations(an_organization()))
 
 
@@ -124,7 +110,6 @@ def signed_in_as(person):
 
 
 def invite(inviter, email=INVITEE.email, place="member", org_id=ORG_ID):
-    """Invite through the organization's route; the invitation's id."""
     response = signed_in_as(inviter).post(
         f"/organizations/{org_id}/invitations", json={"email": email, "place": place})
     assert response.status_code == 200, response.get_json()
@@ -144,7 +129,6 @@ def decline(invitation_id, person=INVITEE):
 
 
 def withdraw(person, invitation_id):
-    """Withdraw through the organizer's route, naming the send ``invite`` made, at ``SENT_AT``."""
     return signed_in_as(person).delete(
         f"/organizations/{ORG_ID}/invitations/{invitation_id}",
         query_string={"sentAt": SENT_AT.isoformat()})
@@ -160,7 +144,6 @@ def kinds(history):
 
 
 def place_directly(organization, user_id, place):
-    """Someone placed in the organization by another door since the invitation was sent."""
     doc = organization.docs[0]
     doc["people"][user_id] = place
 
@@ -264,7 +247,6 @@ class TestAccepting:
     def test_a_member_accepting_an_invitation_to_be_an_admin_becomes_one(
         self, organization, invitations, history,
     ):
-        """Sent before they were made a member, as "Add admin" of a member made them one."""
         invitation = invite(OWNER, place="admin")
         place_directly(organization, INVITEE.id, "member")
 
@@ -315,8 +297,6 @@ class TestAlreadyInIt:
         assert kinds(history) == [History.INVITED]
 
     def test_the_owner_is_told_and_it_ends(self, monkeypatch, people, clock, mail, invitations):
-        """Ownership transferred to them since it was sent: the giver, now an admin, still may add
-        a member, and the table refuses the owner."""
         organization = install_organizations(monkeypatch, FakeOrganizations(an_organization()))
         invitation = invite(ADMIN)
         organization.docs[0]["people"].update({INVITEE.id: "owner", OWNER.id: "admin"})
@@ -329,8 +309,6 @@ class TestAlreadyInIt:
     def test_a_cut_between_the_claim_and_the_place_loses_the_invitation(
         self, organization, invitations, history,
     ):
-        """The claim comes first: a cut before the place's write leaves neither, and the person
-        is invited again."""
         invitation = invite(OWNER)
         organization.cut_at = 1
         assert accept(invitation).status_code == 500
@@ -347,9 +325,6 @@ class TestAlreadyInIt:
 
 
 def landing_before_the_claim(monkeypatch, meanwhile):
-    """``meanwhile``, another request, lands once the accept has read the invitation and judged
-    it, before its claim. It runs on its own thread, as a request of its own: one made inside the
-    accept's would share its app context, and so its signed-in account."""
     claim = Invitations.claim
 
     def after_meanwhile(invitation):
@@ -375,7 +350,6 @@ class TestJudgedAgainAsTheInvitersAct:
         assert INVITEE.id not in organization.docs[0]["people"]
 
     def test_an_address_made_again_is_not_the_inviter(self, organization, invitations, people):
-        """Even made an admin since: the account that invited is gone."""
         invitation = invite(ADMIN)
         people.by_email[ADMIN.email] = SimpleNamespace(id="user-admin-again", email=ADMIN.email)
         place_directly(organization, "user-admin-again", "admin")
@@ -437,8 +411,6 @@ class TestJudgedAgainAsTheInvitersAct:
     def test_a_change_meanwhile_is_judged_again_in_the_same_accept(
         self, organization, invitations, history, meanwhile,
     ):
-        """The claim is held, and the accept judges again: the inviter no longer able ends it, and
-        the invitee placed meanwhile is told they are in it."""
         invitation = invite(ADMIN)
 
         def changed():
@@ -492,8 +464,6 @@ class TestJudgedAgainAsTheInvitersAct:
 
 
 def on_its_own_thread(request):
-    """``request``, another request, run to its end on a thread of its own, as
-    ``landing_before_the_claim`` runs one; its answer."""
     answers = []
     other = threading.Thread(target=lambda: answers.append(request()))
     other.start()
@@ -506,9 +476,6 @@ class TestEndingWhileAnAcceptMeetsAChange:
     def test_one_said_to_have_ended_never_waits_again(
         self, organization, invitations, history, ending,
     ):
-        """A withdrawal or a decline landing while the accept holds its claim, and its write meets
-        a change of place, is told the invitation has ended: so it has, and nobody can accept it
-        later (review finding 5)."""
         invitation = invite(ADMIN)
         endings = []
 

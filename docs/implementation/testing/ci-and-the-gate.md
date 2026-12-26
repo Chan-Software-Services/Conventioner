@@ -2,56 +2,37 @@
 layer: implementation
 kind: testing
 describes:
-  - .github/workflows/test.yml
-  - .github/workflows/codeql.yml
-  - .github/dependabot.yml
-  - .no-mistakes.yaml
-  - scripts/nm-test.sh
-  - scripts/e2e-lock.sh
-  - scripts/image-tags.sh
-  - scripts/th-compose.sh
-  - front-end/e2e/helpers/stack.ts
-  - front-end/e2e/helpers/containerNames.ts
-  - front-end/scripts/bundle-budget.ts
-  - front-end/scripts/e2e-shards.ts
-  - front-end/scripts/e2e-shard-timings.json
-  - front-end/scripts/no-eval.ts
-  - front-end/vite.config.ts#noDevModules
   - .github/actions/e2e-stack/action.yml
   - .github/actions/front-end-deps/action.yml
-  - scripts/chromium-packages.sh
-  - scripts/ci_suite.py
-  - scripts/nm-lint.sh
-  - scripts/e2e_retries.py
+  - .github/dependabot.yml
+  - .github/workflows/codeql.yml
+  - .github/workflows/test.yml
+  - .no-mistakes.yaml
+  - back-end/ruff.toml
+  - front-end/e2e/helpers/containerNames.ts
+  - front-end/e2e/helpers/stack.ts
+  - front-end/eslint.config.ts
+  - front-end/eslint/
+  - front-end/scripts/bundle-budget.ts
+  - front-end/scripts/e2e-shard-timings.json
+  - front-end/scripts/e2e-shards.ts
+  - front-end/scripts/no-eval.ts
+  - front-end/vite.config.ts#noDevModules
   - scripts/affected-specs.py#ci_decision
   - scripts/affected-specs.py#shard_count
-verified: 2026-11-26
-sources:
-  - T47
-  - T53
-  - T74
-  - T84
-  - T109
-  - T200
-  - T221
-  - T234
-  - T254
-  - T263
-  - T273
-  - T284
-  - T294
-  - T317
-  - T375
-  - T424
-  - T464
-  - T508
-  - T528
-  - T527
-  - T510
-  - T565
-  - T582
-  - T606
-  - T612
+  - scripts/chromium-packages.sh
+  - scripts/ci_suite.py
+  - scripts/e2e-lock.sh
+  - scripts/e2e_retries.py
+  - scripts/image-tags.sh
+  - scripts/impeccable-detect.sh
+  - scripts/nm-lint.sh
+  - scripts/nm-test.sh
+  - scripts/pull-registry-images.sh
+  - scripts/ruff_gate.py
+  - scripts/tests/test_ci_suite.py
+  - scripts/th-compose.sh
+  - scripts/use-docker-hub-mirror.sh
 ---
 
 # CI and the gate
@@ -80,17 +61,30 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`backend`**
 
-- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then pytest, with a `mongo:7` service ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
+- Python 3.12, the locks `requirements.txt`, `requirements-floorplan-solver.txt` and `requirements-dev.txt`, a re-lock of every lock, `requirements-audit.txt` among them, that fails on any difference ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), then [the ruff gate](#the-back-ends-ruff-gate), then pytest, with a `mongo:7` service pulled from [Google's mirror of Docker Hub](#where-ci-gets-docker-hubs-images) (`mirror.gcr.io/library/mongo:7`) ([why not 8.0](real-mongo-suite.md#the-mongodb-version)) on runner port 27117, allowed [64000 open files](real-mongo-suite.md#the-mongodb-version), for [the real-MongoDB suite](real-mongo-suite.md), which `REAL_MONGODB_REQUIRED=true` makes fail rather than skip without it
 
 **`python-advisories`**
 
 - [pip-audit](https://github.com/pypa/pip-audit) 2.10.1, from its own lock, `back-end/requirements-audit.txt`, over every back-end lock (`requirements*.txt`, its own among them), one lock a run, since pip-audit refuses a package listed in two of the files it is given
 - each lock is read as locked (`--disable-pip`): every pinned version with its hashes, against the advisories PyPI publishes, resolving and installing nothing, and `--strict` fails on a package it could not look up
-- any known advisory fails the job, and its summary names, for each lock, each advisory, its version and the version that fixes it; move the package with `scripts/lock-backend-requirements.sh --upgrade-package <name>` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked))
+- one advisory is ignored, CVE-2026-137940 in Pillow's `ImageMath`, which Conventioner never uses, until a Pillow release fixes it: the change that moves the pin to that release removes the ignore
+- any other known advisory fails the job, and its summary names, for each lock, each advisory, its version and the version that fixes it; move the package with `scripts/lock-backend-requirements.sh --upgrade-package <name>` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked))
 - on every pull request, every push to `dev` and `main` and every [nightly or hand-started run](#the-nightly-test-map), but not on a [trial commit](#a-merge-queues-trial-commit)
 - it reads no [`suite` word](#which-suite-a-run-runs), so a warm push and a nightly run whose commit has a map run it too
-- it starts once `real-data-and-workflows` has ended, whatever its result, so a run never asks for more than [the account's 20 jobs](#the-e2e-shards) at once
+- it starts once `real-data-and-workflows` has ended, whatever its result, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
 - not a required check, so an advisory published overnight never holds an unrelated pull request: the red job on a push to `dev`, or on the nightly run on `dev`'s tip, is the alert, so an advisory published on a day with no merge is seen that night
+
+**`impeccable-detect`**
+
+- [Impeccable's `detect` CLI](impeccable-detect.md) over `front-end/src` as text and against the Vite dev server, through [`scripts/impeccable-detect.sh`](../../../scripts/impeccable-detect.sh), at the version and engine digest that script pins, on the front end the `front-end-deps` action installs
+- the [source scan](impeccable-detect.md#the-source-scan) puts a finding on its file and line
+- the source scan sees none of the copy or element rules, which need a rendered page
+- the source scan leaves `src/__tests__` out, whose fixtures hold smells
+- the step `Impeccable detect, report only` reports and fails on no finding: a finding is a `notice` annotation, each scan's count a line of the job's summary, and each scan's JSON and the engine's rule catalog the artifact `impeccable-detect`, kept 14 days, whatever the judge says; it fails only on missing front-end packages, a platform with no pinned engine, an install that fails or is not the pinned build, or a dev server that does not start
+- the step `Impeccable detect, the rules that fail` then judges what was kept: a finding of [a failing rule](impeccable-detect.md#the-rules-that-fail) is an `error` annotation and fails the job, as do a source scan that was not made and a rule catalog that is missing or lacks a failing rule
+- on a pull request only, so no push, [trial commit](#a-merge-queues-trial-commit) or nightly run waits for it
+- it starts once `real-data-and-workflows` has ended, whatever its result, as `python-advisories` does, which keeps a pull request's first minute within [the account's 20 jobs](#the-e2e-shards), with or without the wait
+- not a required check
 
 **`frontend-unit`**
 
@@ -98,11 +92,13 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`frontend-lint-and-types`**
 
-- a check that the Node is `.nvmrc`'s, `npm ci --engine-strict` (the npm is `engines.npm`), and a check that npm writes the committed lockfile unchanged ([Node and npm are pinned](../../TECH_STACK.md#node-and-npm-are-pinned)), then Prettier's `format:check` over `front-end/`, `docs/` and the root Markdown files, ESLint (`lint:check`, which never fixes, since a fix on the runner is thrown away, and refuses a warning as it does an error), Stylelint (`lint:css`, the [design language](../../design-system.md) gate, which refuses a warning as it does an error), "DESIGN.md is what its generator writes, and lints clean" (`design-md:check`, which fails when the committed [design contract](../../design-system.md#the-contract-agents-read-designmd) is not what its generator writes from the CSS, or when the pinned `@google/design.md` finds an error or any warning but `orphaned-tokens`), the type-check (`vue-tsc --build` over the app, its unit tests, the E2E specs and the Node-run config files and scripts), and a `vite build`, which fails on [a development page](#no-development-page-in-the-build), measured against [the bundle budget](#the-bundle-budget) and checked for [no string evaluated as script](#no-string-evaluated-as-script)
+- a check that the Node is `.nvmrc`'s, `npm ci --engine-strict` (the npm is `engines.npm`), and a check that npm writes the committed lockfile unchanged ([Node and npm are pinned](../../TECH_STACK.md#node-and-npm-are-pinned)), then Prettier's `format:check` over `front-end/`, `docs/` and the root Markdown files, ESLint (`lint:check`, which never fixes, since a fix on the runner is thrown away, and refuses a warning as it does an error, and which holds [the constructs reviews kept finding](#the-constructs-reviews-kept-finding)), Stylelint (`lint:css`, the [design language](../../design-system.md) gate, which refuses a warning as it does an error), "DESIGN.md is what its generator writes, and lints clean" (`design-md:check`, which fails when the committed [design contract](../../design-system.md#the-contract-agents-read-designmd) is not what its generator writes from the CSS, or when the pinned `@google/design.md` finds an error or any warning but `orphaned-tokens`), the type-check (`vue-tsc --build` over the app, its unit tests, the E2E specs and the Node-run config files and scripts), and a `vite build`, which fails on [a development page](#no-development-page-in-the-build), measured against [the bundle budget](#the-bundle-budget) and checked for [no string evaluated as script](#no-string-evaluated-as-script)
 
 **`knowledge-graph`**
 
-- pytest from `back-end/requirements-dev.txt`, the scripts' tests (on the Node `.nvmrc` pins, since the pre-warm's tests run its npm) and `knowledge_graph.py check`, then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor bumps its `verified`
+- pytest from `back-end/requirements-dev.txt`, then "Install comment-check 0.1.0": the linux-amd64 archive of agent-team's release, downloaded into `$RUNNER_TEMP` with `curl -fsSL --retry 3`, checked by `sha256sum -c -` against `COMMENT_CHECK_SHA256` (both pins are top-level `env` entries of the workflow, beside zizmor's and actionlint's; `scripts/nm-lint.sh` reads `COMMENT_CHECK_VERSION` as the version the gate expects), unpacked into `$RUNNER_TEMP/comment-check-bin` and put on `PATH`, so nothing is written into the checkout
+- the scripts' tests (on the Node `.nvmrc` pins, since the pre-warm's tests run its npm; `scripts/tests/test_comment_check.py` needs the `comment-check` the step before installed) and `knowledge_graph.py check`, then "No comment above the baseline", `comment-check check` against `comment-check-baseline.json`: with `--base origin/<base>` on a pull request and `--base <the merge group's base_sha>` on a trial commit, both passed through `env`, and with no base on a push that runs the whole suite, which holds the baseline alone
+- then, on a pull request only, `knowledge_graph.py drift` against the base branch, which fails on a changed file a node describes when the pull request neither touches that node nor names it in a `Verified:` trailer
 - it clones the full history for the drift
 
 **`real-data-and-workflows`**
@@ -115,6 +111,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`docker-build`**
 
+- [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), so the base images `docker compose build` starts from come from [Google's mirror of Docker Hub](#where-ci-gets-docker-hubs-images)
 - `docker compose build`
 
 **`e2e-select`**
@@ -127,7 +124,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 
 **`e2e-shard`**
 
-- one runner a shard, five (`E2E_SHARDS`) unless [`e2e-select` asked for fewer](#what-a-pull-requests-e2e-run-runs), each running the [shared actions](#the-e2e-stack-and-its-caches), which fill `front-end/node_modules`, install Chromium, load the stack's images from the cache or build them, start the stack and seed it with `seed_fixture.sh --primary`, then taking [the timings to deal by](#the-timings-refresh-themselves) and running the spec files [dealt to it by them](#the-e2e-shards), with `DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE` set, and `E2E_WORKERS` at two
+- one runner a shard, five (`E2E_SHARDS`) unless [`e2e-select` asked for fewer](#what-a-pull-requests-e2e-run-runs), each running the [shared actions](#the-e2e-stack-and-its-caches), which fill `front-end/node_modules`, install Chromium, load the stack's images from the cache or build them, start the stack and seed it with `seed_fixture.sh --primary`, then taking [the timings to deal by](#the-timings-refresh-themselves) and running the spec files [dealt to it by them](#the-e2e-shards), with `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` set, and `E2E_WORKERS` at two
 - on a pull request whose selection named specs, it deals those alone (`--specs=`)
 - skipped, before its matrix expands, on a pull request whose selection named no spec
 - it posts a flaky-test summary and uploads its JSON report, its deal record and its passes' seconds (`e2e-phases.json`) (`e2e-results-shard-<n>`, kept 90 days) on every run, and on failure uploads the whole report
@@ -172,7 +169,7 @@ Both require `backend`, `frontend-unit`, `frontend-lint-and-types`, `docker-buil
 The ruleset has no bypass actor, so nothing merges into `dev`, the merge of `main` back into it included, without all eleven, short of changing the ruleset itself; `main`'s rulesets let an admin bypass them through a pull request only, which is how the Release PR merges with `--admin`, and let no one but the Promote workflow's App push to `main` ([RELEASING.md](../../RELEASING.md#branch-model), [ADR 0027](../../adr/0027-main-moves-only-through-promote.md)).
 `e2e` is a job of its own so the rules name one check whatever the shard count becomes.
 It runs whatever the shards' result, so a failed shard fails it, as do skipped shards unless the [selection named no spec](#what-a-pull-requests-e2e-run-runs), but not on a cancelled run (`!cancelled()`), which would post a red `e2e` on the head a later push made moot, nor on a warm push, whose skipped shards would post a red one on a commit the queue passed, nor on a nightly or hand-started run, which posts `e2e` on `dev`'s tip only as skipped, read as passing, never a red one.
-`knowledge-graph` fails a pull request that changes a described file without touching its node or bumping `verified`: its drift step is part of the required check.
+`knowledge-graph` fails a pull request that changes a described file without touching its node or naming it in a `Verified:` trailer: its drift step is part of the required check.
 The online zizmor step never fails `real-data-and-workflows`: a rate limit or outage of GitHub's API would otherwise block a merge, and the offline step already holds the workflows to the offline audits.
 Neither selection audit fails `e2e`, for the same reason: a failed download or an outage of GitHub's API would otherwise block a merge whose shards all passed.
 The real-data steps of `real-data-and-workflows` are the only real-data check the gate's own commits get: the document, lint and CI-fix steps commit after `nm-test.sh` has run, and the gate pushes them from its repository, which has no hooks installed ([real data never leaves the PC](../conventions/security-invariants.md#real-data-never-leaves-the-pc)).
@@ -182,6 +179,8 @@ Under `CI`, Playwright retries twice and sets `failOnFlakyTests` ([`front-end/pl
 Every failed attempt and every retry keeps its trace, so the shard's `playwright-artifacts-shard-<n>` artifact, uploaded on that failure, holds every failed attempt's trace beside its passing retry's ([when a test fails](../../TESTING.md#when-a-test-fails)).
 Such a run is red, so a trial commit is queued again or a shard run again, and the test is easily forgotten: the nightly [`e2e-retries`](#ci) job's summary lists each test that passed only on a retry over `dev`'s last 20 runs that ran the shards, the merge queue's among them.
 Anyone with a token that may read the repository's Actions makes the same report for more runs, up to those among the newest 1,000 Test runs GitHub lists, a personal token from its own budget of 5,000 requests an hour, with `GITHUB_REPOSITORY=Chan-Software-Services/Conventioner GITHUB_TOKEN=<token> python3 scripts/e2e_retries.py --runs <n>`.
+The report is Markdown on stdout and, when `GITHUB_STEP_SUMMARY` is set, in the run's summary, over the newest 20 runs unless `--runs` says otherwise; every read goes through `github_runs.read`, which fails closed with its reason and is never retried.
+The script exits 0 when it reported, 1 when a page of runs could not be read (past the first page a 403 or a 429 stops the walk instead), and 2 on a usage error, with nothing on stdout; nothing it prints holds the token.
 Within a shard the tests share one database; never across shards.
 Each shard runs its hand in two passes ([`front-end/scripts/e2e-shards.ts`](../../../front-end/scripts/e2e-shards.ts)): first the spec files of the `chromium-serial` project, the serial list's ([`front-end/e2e/serialSpecs.ts`](../../../front-end/e2e/serialSpecs.ts)), which share state a second worker would change under them, at one worker, then the rest at two (`E2E_WORKERS`, which only the shards set; the config's one when unset), and merges the two passes' reports into the one the `e2e` job reads.
 Both passes run whatever the first's result, so one failed serial spec never hides the rest of the hand, and the shard fails with the first pass that failed.
@@ -198,6 +197,11 @@ The queue merges a pull request by the very trial commit it tested, so the push 
 - `full`: no such run, one that ended otherwise, one with a job not passed yet, GitHub unread or answering unlike GitHub, and every event but a push, a `schedule` and a `workflow_dispatch`
 - `map`, on a `schedule` or `workflow_dispatch` run: no unexpired `test-map` artifact was made by a run at the commit, or the artifacts could not be read ([the nightly test map](#the-nightly-test-map))
 - `none`, on the same runs: such a map exists, so the run makes none
+
+`ci_suite.py` takes a full 40-character sha, upper case read as lower, and needs `GITHUB_REPOSITORY` and `GITHUB_TOKEN`; `GITHUB_API_URL` defaults to `https://api.github.com` and `GITHUB_SERVER_URL`, for a map's link, to `https://github.com`.
+Every read goes through `github_runs.read`, fails closed with its reason and is never retried.
+It exits 0 when it decided and 2 on a usage error, with nothing on stdout, and nothing it prints holds the token.
+A map made on another branch does not count, since [`affected-specs.py`](../../../scripts/affected-specs.py) reads only `dev`'s.
 
 The step's shell turns anything but one of the script's words into `full` (a crash, a usage error, nothing printed, a stray word), and the jobs read an empty `run`, `suite` skipped or failed, as `full` too, so no doubt ever skips a test.
 Each word runs these jobs:
@@ -269,18 +273,19 @@ The `merge_group` trigger (`checks_requested`, for `dev` alone, since `main` mov
 The roll-up `CodeQL` check is not required, since GitHub posts it only on a pull request, never on a trial commit.
 On it `github.base_ref` and `github.event.pull_request` are empty, since they belong to a pull request's event, and each job reads its event as follows:
 
-| Job                                                                   | On a trial commit                                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `suite`, `warm-caches`                                                | skipped: `suite` runs on a push to `dev`, a nightly and a hand-started run, and `warm-caches` only on `warm`                                                                                                                                                                                                              |
-| `e2e-select`                                                          | skipped (`if:` a pull request into `dev`), so the shards run every spec                                                                                                                                                                                                                                                   |
-| `backend`, `frontend-unit`, `frontend-lint-and-types`, `docker-build` | every step, as on a push: `suite` skipped leaves `run` empty, which their `if:` reads as the whole suite, and no step has an `if:`                                                                                                                                                                                        |
-| `knowledge-graph`                                                     | the scripts' tests and `knowledge_graph.py check`; the drift step, which reads `github.base_ref`, is skipped, as on a push, since it judges a pull request against its base, which the pull request's own run does                                                                                                        |
-| `real-data-and-workflows`                                             | zizmor offline and actionlint; the real-data scans and zizmor online (`if:` a pull request), and gitleaks (`if:` a pull request or a push), are skipped                                                                                                                                                                   |
-| `python-advisories`                                                   | skipped (`if:` not a `merge_group`); not a required check                                                                                                                                                                                                                                                                 |
-| `e2e-shard`                                                           | every step, as on a push, all five shards over every spec, but shard 1 saves no cache ([why](#the-e2e-stack-and-its-caches)) and no shard records [the test map](the-test-map.md), which only the nightly run records (`RECORD_TEST_MAP`)                                                                                 |
-| `e2e`                                                                 | its `if:`, which reads `suite`'s empty `run` as the whole suite, and the deal's check, which takes no `--named` and so fails a shard that dealt less than every spec; it publishes the next timings, as a push to `dev` whose shards run does; the queue audit runs; the pull request's (`if:` a pull request) is skipped |
-| `test-map`                                                            | skipped (`if:` a nightly or hand-started run), as on every push; not a required check                                                                                                                                                                                                                                     |
-| CodeQL's `analyze`, the three `Analyze (<language>)` checks           | every step, as on a push: none has an `if:`                                                                                                                                                                                                                                                                               |
+| Job                                                                   | On a trial commit                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `suite`, `warm-caches`                                                | skipped: `suite` runs on a push to `dev`, a nightly and a hand-started run, and `warm-caches` only on `warm`                                                                                                                                                                                                                                    |
+| `e2e-select`                                                          | skipped (`if:` a pull request into `dev`), so the shards run every spec                                                                                                                                                                                                                                                                         |
+| `backend`, `frontend-unit`, `frontend-lint-and-types`, `docker-build` | every step, as on a push: `suite` skipped leaves `run` empty, which their `if:` reads as the whole suite, and no step has an `if:`                                                                                                                                                                                                              |
+| `knowledge-graph`                                                     | the install of `comment-check`, the scripts' tests, `knowledge_graph.py check` and "No comment above the baseline", which on a trial commit reads the merge group's `base_sha`; the drift step, which reads `github.base_ref`, is skipped, as on a push, since it judges a pull request against its base, which the pull request's own run does |
+| `real-data-and-workflows`                                             | zizmor offline and actionlint; the real-data scans and zizmor online (`if:` a pull request), and gitleaks (`if:` a pull request or a push), are skipped                                                                                                                                                                                         |
+| `python-advisories`                                                   | skipped (`if:` not a `merge_group`); not a required check                                                                                                                                                                                                                                                                                       |
+| `impeccable-detect`                                                   | skipped (`if:` a pull request only); not a required check                                                                                                                                                                                                                                                                                       |
+| `e2e-shard`                                                           | every step, as on a push, all five shards over every spec, but shard 1 saves no cache ([why](#the-e2e-stack-and-its-caches)) and no shard records [the test map](the-test-map.md), which only the nightly run records (`RECORD_TEST_MAP`)                                                                                                       |
+| `e2e`                                                                 | its `if:`, which reads `suite`'s empty `run` as the whole suite, and the deal's check, which takes no `--named` and so fails a shard that dealt less than every spec; it publishes the next timings, as a push to `dev` whose shards run does; the queue audit runs; the pull request's (`if:` a pull request) is skipped                       |
+| `test-map`                                                            | skipped (`if:` a nightly or hand-started run), as on every push; not a required check                                                                                                                                                                                                                                                           |
+| CodeQL's `analyze`, the three `Analyze (<language>)` checks           | every step, as on a push: none has an `if:`                                                                                                                                                                                                                                                                                                     |
 
 Each workflow's concurrency group is `<its name>-<its queue branch's ref>-<its sha>` (`Test-...`, `CodeQL-...`), so no other run shares it and none is cancelled.
 The queue builds at most two trial commits at once, a setting of Daniel's left as it was when a trial commit asked for 19 of [the account's 20 jobs](#the-e2e-shards): one now runs at most 14 at once, so a second still waits for some of its runners, while it fills those the first leaves idle in its long `e2e` tail.
@@ -346,22 +351,48 @@ That saving buys job slots rather than speed: five shards of two workers ask for
 Measured on the change's own green runs at five shards of two workers, dealt by timings measured at one worker: before `dev`'s invitation seeds, the slowest shard job took 1,025 s ([run 45630847154](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45630847154)) and 1,179 s ([run 45635196562](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45635196562)), 1,102 s (18.4 minutes) on average, with the shards 219 s and 420 s apart and 78 and 77 billed E2E minutes.
 With them, `people-at-scale-reviewers.spec.ts` alone takes 12.8 minutes of one worker, and the slowest shard job took 1,112 s (18.5 minutes, [run 45726851570](https://github.com/Chan-Software-Services/Conventioner/actions/runs/45726851570)), with the shards 245 s apart and 85 billed E2E minutes.
 When the slowest shard job of two green runs averages over 22 minutes, the matrix goes back to ten shards, at two workers.
-A pull request's run into `dev` asks for 17 in all, 14 at once at most, and fewer when [slimmed](#what-a-pull-requests-e2e-run-runs) to fewer than five shards: at its start the six short jobs (`backend`, `knowledge-graph`, `real-data-and-workflows`, `frontend-unit`, `frontend-lint-and-types` and `docker-build`), `e2e-select` beside them and CodeQL's three; the shards, five at most, once `e2e-select` is done; `python-advisories` only once `real-data-and-workflows`, under a minute, is done; and `e2e` only once the shards are done.
+A pull request's run into `dev` asks for 18 in all, 15 at once at most, and fewer when [slimmed](#what-a-pull-requests-e2e-run-runs) to fewer than five shards: at its start the six short jobs (`backend`, `knowledge-graph`, `real-data-and-workflows`, `frontend-unit`, `frontend-lint-and-types` and `docker-build`), `e2e-select` beside them and CodeQL's three; the shards, five at most, once `e2e-select` is done; `python-advisories` and `impeccable-detect` only once `real-data-and-workflows`, under a minute, is done; and `e2e` only once the shards are done.
 A push to `main` asks for the six short jobs, the five shards and CodeQL's three at its start, 14, then `python-advisories` and `e2e` as above, 16 in all.
 A trial commit's run asks for the same with no `python-advisories`, 15 in all, 14 at once at most.
 A [warm push](#which-suite-a-run-runs) to `dev` asks for three, `suite` then `warm-caches` and `python-advisories`, and CodeQL's three; a whole-suite push to `dev` asks for `suite` first, then the six short jobs and the five shards, then `python-advisories` once `real-data-and-workflows` is done and `e2e` once the shards are done.
 A [nightly run](#the-nightly-test-map) asks for `suite` and `e2e-retries`, then the five shards and `python-advisories`, then `test-map`, seven at once at most; one whose commit has a map asks for `suite` and `e2e-retries`, then `python-advisories`.
-That is why the five short checks (drift, the real-data scan with gitleaks, zizmor offline, zizmor online and actionlint) are steps of `knowledge-graph` and `real-data-and-workflows`: as five jobs of their own they made one run at ten shards ask for 24, more than the account runs at once.
+That is why the six short checks (drift, the comment check, the real-data scan with gitleaks, zizmor offline, zizmor online and actionlint) are steps of `knowledge-graph` and `real-data-and-workflows`: as jobs of their own, the five that existed made one run at ten shards ask for 24, more than the account runs at once, and the comment check would have made it 25.
 `python-advisories` is a job of its own, since a step's failure would fail a required check, so it waits for `real-data-and-workflows` instead, and takes the runner that job leaves.
+`impeccable-detect` waits for it too, and runs on pull requests alone: the two jobs together would have made the first minute of a pull request's run into `dev` ask for 12 jobs, not 10, and that run asks for 18 in all, under the account's 20, with or without the wait.
 With another run going, shards still wait: on one run at ten shards four shards queued 9 to 12 minutes, and the run ended at 23 minutes while each shard's own time was 10.5 to 12.5.
 The matrix lists the shards, and each shard's `total` is `strategy.job-total`, the count of shards the matrix expanded, so the two move together.
+
+## How the workflow is tested
+
+[`scripts/tests/test_ci_suite.py`](../../../scripts/tests/test_ci_suite.py) holds `suite`'s script, the workflow's conditions and the two actions' conditions to what they decide.
+It reads `.github/workflows/test.yml` and the actions under `.github/actions/` (`e2e-stack`, `front-end-deps`) as text, since the job that runs it has no YAML library.
+It evaluates the workflow's job conditions, some of its step conditions and the actions' conditions over every case they decide, as the runner would, so a test says what a job or step does, not how its condition is written, and it runs steps' shells as the runner runs them (`bash -e`), with a stand-in for the program a step runs where the test scripts its answer.
+
+The cases a job's condition is judged over are each trigger (an event, a ref and a base ref, which only a pull request's run has; a push to another branch starts no run, and `suite` would refuse it all the same), the run cancelled or not, and each end of each job it needs.
+`suite` and `e2e-select` set their outputs in their last step, so one that did not succeed set none, and each reads as empty; a `suite` that succeeded printed a word, and a whole decision of `e2e-select` wrote its scope alone.
+Some cases cannot happen: a cancelled run takes every end on every trigger, and `e2e-shard` and `real-data-and-workflows` take each of their ends beside every end of another needed job, though their own `if:` decides when they are skipped.
+They are judged anyway, since the condition must hold over them.
+An empty list of shards skips the job before its matrix expands, since an empty matrix is an error; a skipped or failed `e2e-select` left no list, so the job runs.
+Only a pull request's run with a named list may deal a subset: the queue's run, a push and a whole pull request run demand every spec file, whatever `e2e-select` printed.
+
+The evaluator reads references, string literals, brackets, calls of `fromJSON` and the status functions, and the operators `!`, `==`, `!=`, `&&` and `||`, and raises on any other form, on a reference the context lacks and on `success()`, `failure()` or `cancelled()` where it lacks that one.
+It reads both sides of `&&` and `||` with no short circuit, so a misspelt reference raises on whichever side it is, and so does a guarded `fromJSON`: `e && fromJSON(e)` raises with `e` empty.
+Two rules GitHub's documentation leaves unsaid are assumed: that the order of its table of operators is the precedence, so `!` binds before `==` and `!=`, those before `&&`, and `&&` before `||`, and that `&&` and `||` result in one of their operands.
+Truthiness is GitHub's, not Python's, an empty array being truthy, and the runner compares strings without case (it also coerces two values of different types to numbers, which the evaluator does not read); a function's name is read without case and a reference only as written.
+
+`actions/download-artifact` makes a folder for each artifact its pattern matches, except that it unpacks a lone match straight into the path (`artifacts.length === 1`, in its source at the pinned commit), and a run keeps the artifacts of its earlier attempts, the newest of each name; the tests of the `e2e` job run its own steps from the download to the deal's check with the real dealer, so both hold.
+The queue audit's step continues on error, so what it needs would be missed in silence: it runs the script from the repository's root, reads `dev`'s newest map with `actions: read`, and diffs the trial commit from its first parent, so its checkout takes both.
+`e2e-select`'s `decide` step reads what `affected-specs.py ci` prints with the runner's own `jq`.
+`actions/cache/restore` leaves its `cache-hit` output unset, so empty, on a miss.
+The `e2e-stack` action is evaluated over each input, each cache's hit or miss, whether the runner lacks packages and whether their install marks the files cacheable; not starting, the packages install only on a miss, which is how their files are made and marked cacheable for the save, and a hit, only looked up, has no files to install.
+The `front-end-deps` action has one `npm ci` step, so it runs at most once, and it runs on either cache's miss, so that npm's cache is full for `setup-node`'s post step to save and `node_modules` is whole without it otherwise.
 
 ## The e2e stack and its caches
 
 Two composite actions set an `e2e-shard` runner up for Playwright, and fill the caches on a [warm push](#which-suite-a-run-runs)'s `warm-caches`.
 [`.github/actions/front-end-deps/action.yml`](../../../.github/actions/front-end-deps/action.yml) sets up the Node `.nvmrc` pins and fills `front-end/node_modules`; it runs first, since with no `front-end/node_modules` on the host Docker (as root) creates the anonymous volume's mountpoint there root-owned, and a later `npm ci` fails with `EACCES`.
 Its input `fill-npm-cache`, `"false"` unless given, is `"true"` for `warm-caches` alone, on npm's cache's miss: `npm ci` then runs on a hit too, and the restore only looks the key up, so a hit downloads nothing for `npm ci` to install over.
-[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:latest` from Docker Hub, retrying only that pull a handful of times, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
+[`.github/actions/e2e-stack/action.yml`](../../../.github/actions/e2e-stack/action.yml) first points Docker at [a mirror of Docker Hub](#where-ci-gets-docker-hubs-images), then installs Chromium and [the system packages it needs](#chromiums-system-packages), gets the stack's two images, pulls `mongo:7` and `mongo-express:1.0.2` ([from the mirror](#where-ci-gets-docker-hubs-images)) with [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh), which retries only that pull, 6 times, 10 seconds apart, because a transient registry 500 once failed a shard outright, so a stack that genuinely fails to start fails the job at once, then starts the stack and seeds it.
 Its input `start`, `"true"` unless given, is `"false"` for `warm-caches` alone: the three restores then only look their key up (`lookup-only`), so a hit downloads nothing; Chromium is installed on a miss, and the system packages only on a miss too, since installing them is how [`chromium-packages.sh`](#chromiums-system-packages) makes their files and marks them fit to save, and the images' load, the registry pull, the stack and its seed are skipped, while the build of the images and the three saves run on a miss as they do on a shard.
 Each `uses:` line calls an action by its path (`./.github/actions/...`) with a `zizmor: ignore[self-repository]`: zizmor asks for GitHub's newer `$/` form, which actionlint 1.7.12, the latest, refuses.
 
@@ -381,6 +412,17 @@ Only one job of a run saves (`save-cache` and `save-caches`), and only what it d
 A cache written on `dev` is read by every pull request; one written on a pull request's run only by that pull request's later runs.
 A trial commit's shards read `dev`'s, the default branch's, and save none: a cache written on its queue branch would be read by no other run.
 The four caches are about 680 MB together (the images' archive about 340, the browsers about 280, `node_modules` about 40, the packages about 22), the first three saved once by each pull request that changes a key's files and runs a shard and the packages once for each runner image that moves their versions, against the repository's 10 GB of Actions cache, which GitHub evicts least recently used first and after 7 days unread.
+
+### Where CI gets Docker Hub's images
+
+**Every image CI pulls from Docker Hub comes through Google's public mirror of it, `mirror.gcr.io`**, which needs no account and no secret, so a pull counts against Docker Hub's limit on anonymous pulls only when the mirror could not give the image.
+Docker Hub counts an anonymous pull against the address of the runner, which a GitHub-hosted runner shares with every other job on it, and once refused a run's pulls of `mongo:7` and `mongo-express` with `429 Too Many Requests` past the pull step's retries.
+Four images come from Docker Hub: `mongo:7` (the stack's and the `backend` job's), `mongo-express:1.0.2` (the stack's), `python:3.12-slim` and `node:24.22.1-alpine` (the base images of the back end's and the front end's Dockerfiles).
+The `e2e-stack` action's first step and `docker-build`'s step before its build run [`scripts/use-docker-hub-mirror.sh`](../../../scripts/use-docker-hub-mirror.sh), which puts the mirror first in the daemon's `registry-mirrors` (`/etc/docker/daemon.json`, keeping what is there), restarts the daemon and fails unless `docker info` then reports the mirror, naming it in the step's log: from then on every pull and every `FROM` is asked of the mirror first, and of Docker Hub itself only when the mirror could not give the image.
+The `backend` job's `mongodb` service is the one image no step can redirect, since the runner pulls a service's image before the first step, so its `image` names the mirror (`mirror.gcr.io/library/mongo:7`).
+A pull that Docker Hub still refuses for its limit, because the mirror could not give the image, fails the stack's pull step, whose [`scripts/pull-registry-images.sh`](../../../scripts/pull-registry-images.sh) then annotates the run to say so and that nothing is wrong with the change, when the last try's output carries `toomanyrequests` or `429 Too Many Requests`.
+Local stacks pull from Docker Hub as they always did, `docker-compose.yml` naming `mongo:7` and `mongo-express:1.0.2`: the script rewrites a daemon's settings and is for a CI runner alone.
+`mongo-express` is pinned to 1.0.2, the release `latest` was, so no new release changes a stack unasked.
 
 ### Chromium's system packages
 
@@ -420,6 +462,64 @@ The [component library](../modules/component-library.md) is a development build'
 `noDevModules`, a plugin in [`front-end/vite.config.ts`](../../../front-end/vite.config.ts), reads the modules of every chunk a production build emits and fails the build on any under `src/dev/`, naming each chunk and module; so `npm run build-only` fails in `frontend-lint-and-types` and in `nm-test.sh`, and so would a deploy's build.
 It reads modules, not text, so a shipped file that imports the fixture or a part by any path is caught, as the router's block kept alive is; [`theComponentLibraryNeverShips.test.ts`](../../../front-end/src/__tests__/theComponentLibraryNeverShips.test.ts) builds a shipped module importing the fixture with the project's own configuration and finds the build refused.
 
+## The back end's ruff gate
+
+**CI fails a back-end change that adds an unused import or variable, a blank-line slip or whitespace on a blank line, or a line past 100 characters.**
+[`scripts/ruff_gate.py`](../../../scripts/ruff_gate.py) runs the ruff the dev lock pins (`back-end/requirements-dev.in`) with [`back-end/ruff.toml`](../../../back-end/ruff.toml), and exits non-zero on any hit.
+It reads that `ruff==` pin first, and exits 2 naming both versions when the python's own `ruff --version` is another, since another ruff may flag other lines under the preview rules.
+It is `python ../scripts/ruff_gate.py` in the `backend` job, between the lock check and pytest, [`nm-test.sh`](../../../scripts/nm-test.sh) runs it, and [the gate's lint step](#the-gates-lint-step) runs it when a branch changes a back-end `.py` file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.
+It only checks: it rewrites no Python file, and `ruff format` is not used.
+
+Each rule is there because reviews kept finding what it names:
+
+| rule   | what it bans                                      | why                                                                                           |
+| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `F401` | an import nothing uses                            | a dead import hides what a module depends on, and keeps a removed feature's module loaded     |
+| `F841` | a local variable assigned and never read          | the value is a call whose result was meant to be used, or a leftover of code that was removed |
+| `E302` | fewer than two blank lines before a top-level def | the file's one visible rhythm; reviews spent comments on it                                   |
+| `E303` | too many blank lines                              | as `E302`                                                                                     |
+| `E305` | fewer than two blank lines after a top-level def  | as `E302`                                                                                     |
+| `W293` | a blank line holding spaces                       | invisible in a review, and a diff that changes only it hides the real change                  |
+| `E501` | a line past 100 characters, held to a baseline    | a long line reads badly in a diff, but the lines already past 100 are not rewritten here      |
+
+`E302`, `E303` and `E305` are pycodestyle's blank-line rules, which ruff holds in preview, so the config turns preview on with `explicit-preview-rules`: only a rule it names leaves preview.
+`E501` is not in `ruff.toml`'s `select`: the gate holds it against [`back-end/ruff-e501-baseline.json`](../../../back-end/ruff-e501-baseline.json), which lists each file's long lines as their lengths, longest first.
+A line past 100 that the baseline does not list, or one longer than the baseline's, fails; so does a baseline that lists a line since shortened or removed, so the baseline only shrinks.
+It holds lengths, not line numbers, so moving a long line, or editing the lines around it, never touches it.
+To shrink it after shortening a long line, run `python scripts/ruff_gate.py --update`, which rewrites the baseline from the files as they are, but only when each file's long lines are lengths the old baseline lists for that file, each as many times as it lists it, so an update can only drop entries.
+A line shortened but still past 100 is not one of them: break it to 100 or less, else `--update` refuses, naming the line, which also stops a new long line taking the place of a longer one removed from the same file.
+[`scripts/tests/test_ruff_gate.py`](../../../scripts/tests/test_ruff_gate.py) seeds each rule's hit in a throwaway tree and holds that the gate fails on it, so a rule cannot be dropped from the config unseen.
+
+## The constructs reviews kept finding
+
+**`lint:check` fails a front-end change that adds one of four constructs, each refused by a rule of [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) whose message names what to use instead.**
+They are refused by `no-restricted-syntax`, `no-restricted-globals` and `no-restricted-properties`, set so that no two config objects naming the same rule both match a file, because a rule named in two objects that both match a file does not merge: the later one replaces the earlier.
+[`theLintRefusesWhatReviewsKeepFinding.test.ts`](../../../front-end/src/__tests__/theLintRefusesWhatReviewsKeepFinding.test.ts) lints, with the config itself, a seeded hit of each, and holds that each place a rule lets through is left alone.
+A unit test may import `plainAxios` to spy on it, which `tests-take-no-axios-client` leaves alone.
+
+| rule                                       | where it applies                                                                                                                          | what it bans                                                                                                    | what to use                                                                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/axios-stays-in-the-api-utilities`     | `src/**` but `utils/api.ts`, the unit tests and the six files of the next row                                                             | importing axios's values (`import type` is free), and importing `plainAxios`, which is axios under another name | `api` to send                                                                                                                                                                        |
+| `app/plain-axios-stays-in-six-files`       | `App.vue`, `utils/siteAdmin.ts`, `LoginView.vue`, `EmailVerificationView.vue`, `PasswordResetRequestView.vue` and `PasswordResetView.vue` | importing axios's values (`plainAxios` is theirs)                                                               | `plainAxios` for sign-in, email verification, password reset and the session probe, which must not use `api`                                                                         |
+| `app/tests-take-no-axios-client`           | the unit tests                                                                                                                            | importing axios's client; `AxiosError` and `AxiosHeaders` stay free                                             | the spied `api` of `utils/api.ts`                                                                                                                                                    |
+| (each of the three above)                  | the same files                                                                                                                            | `isAxiosError`, imported or reached as a member                                                                 | `isRequestFailure(err)`, `getApiErrorStatus(err)` or `getApiErrorMessage(err, fallback)`                                                                                             |
+| `app/local-storage-stays-in-its-utilities` | `src/**` but the unit tests and the four utilities that keep a value                                                                      | `localStorage`, bare or as `window.` or `globalThis.` property                                                  | `signedInEmail` and `rememberSignedIn`, `lastMarket`, `sessionEnded` or `layoutViewChoices`                                                                                          |
+| `app/e2e-finds-by-what-a-person-sees`      | `e2e/**`                                                                                                                                  | `locator('.some-class')` (a string or template starting with a class)                                           | `getByTestId`, or a `data-*` attribute for a state, or where a node's exceptions say, `getByRole`, `getByLabel` or `getByText`; or a helper in `e2e/helpers/` that names the element |
+
+Why each:
+
+- **Axios** reaches the server by one door, so the one place that holds the session cookie, the body-size refusal, the session-end handling and the error shape is `utils/api.ts`.
+  `plainAxios` is the same axios without those defaults, so only the six files of the table's second row may import it.
+  A screen that imports axios or `plainAxios`, or asks `isAxiosError`, skips them, and reads a failure by a shape the next axios release may change; see [an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md).
+- **`localStorage`** is read and written through the utility that names what it keeps, so a key is cleared where it was set, and a screen that reaches for it writes a key nothing else knows to clear.
+  A test seeds and inspects storage as a browser's user would, so tests are out of the rule.
+- **A class selector in e2e** fails the day a style is renamed and says nothing of what the page shows.
+  Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows, such as `data-open` or `data-forward`, and by role or name only where [E2E patterns](e2e-patterns.md#selectors-and-page-objects) says that node's exceptions allow, so a style change cannot break a spec.
+  The picker's parts, which a spec reads often, are in [`e2e/helpers/pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts); see [E2E patterns](e2e-patterns.md).
+
+The same config holds the copy rules, those of the local `smells` plugin of [`front-end/eslint/`](../../../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class`, in two objects of their own that set none of the rules above.
+[Copy carries no AI tells](../conventions/copy-carries-no-ai-tells.md) lists what they refuse.
+
 ## CodeQL
 
 [`.github/workflows/codeql.yml`](../../../.github/workflows/codeql.yml), CodeQL's advanced setup, analyses `actions`, `javascript-typescript` and `python` with the default suite and no config, on every pull request and push to `dev` or `main`, every [trial commit](#a-merge-queues-trial-commit) for `dev`, and weekly on `dev`.
@@ -439,7 +539,7 @@ The workflow analyses `main` too, on every pull request and push to it, though `
 
 [`.github/dependabot.yml`](../../../.github/dependabot.yml) has Dependabot open version-update pull requests weekly, for `npm` in `front-end/` and for the `github-actions` of the workflows and of the composite actions under `.github/actions/` (`directories`).
 It has no `pip` entry: the back end's hashed locks are written by `uv` through `scripts/lock-backend-requirements.sh` ([the locks](../../TECH_STACK.md#python-dependencies-are-locked)), and that Dependabot writes them as the script does is unverified, so a back-end version bump is made by hand with the script.
-A known advisory against a back-end lock is caught by [`python-advisories`](#ci) instead, on every pull request, every push to `dev` and `main` and every nightly run.
+A known advisory against a back-end lock, other than the one `python-advisories` ignores, is caught by [`python-advisories`](#ci) instead, on every pull request, every push to `dev` and `main` and every nightly run.
 Dependabot alerts, and the security-update toggle, are repository settings, not this file: they follow the dependency graph, so a `pip` security update can still arrive as a pull request; make it with the script rather than merging Dependabot's lock edits.
 
 **Its pull requests target `dev`**, the default branch, and their titles are Conventional Commits that release-please reads:
@@ -469,7 +569,7 @@ For these ecosystems, security updates take the same titles, and always target t
 
 **Dependabot's pull requests bypass the no-mistakes gate**: CI's required checks are their gate, and a person reads each before merging it.
 A bump to a described file fails the required `knowledge-graph` check on its drift step: `front-end/package.json` for [TECH_STACK.md](../../TECH_STACK.md), a workflow for this node and [RELEASING.md](../../RELEASING.md).
-That holds the pull request until someone re-reads each affected node and pushes the `verified` bump to its branch.
+That holds the pull request until someone re-reads each affected node and pushes an empty commit to its branch whose message carries a `Verified: <path>` trailer for each ([the drift warning](../../README.md#the-checks)).
 
 ## The no-mistakes gate
 
@@ -487,7 +587,7 @@ So a pull request opens before any suite has passed on it; nothing merges red, b
 [`scripts/nm-test.sh`](../../../scripts/nm-test.sh) is the runner the gate invokes, and anyone may run it.
 With `--real-data-only`, as the gate runs it, it runs the two real-data checks, ends with `nm-test: --real-data-only: no suite run; CI runs them.` and makes no virtual environment, installs nothing and starts no stack.
 With `--skip-e2e` it stops after Vitest, the build (which refuses [a development page](#no-development-page-in-the-build)), the [bundle budget](#the-bundle-budget) and [the eval check](#no-string-evaluated-as-script) with one line, `nm-test: --skip-e2e: Playwright is left to CI's e2e shards; no stack started.`, and starts no stack, sets no teardown trap and takes no heavy-run lock; without it, it runs everything below.
-It runs, in order, the real-data check on the branch's commits since `origin/dev` and then on every file of the tree at `HEAD` (before anything else, and failing the run on a finding, since the gate pushes the branch), the scripts' tests and the knowledge graph's `check`, back-end pytest (installing `requirements.txt`, the floorplan solver's and the dev requirements, then re-locking them as CI does), the steps of `frontend-lint-and-types` before its build, in its order (a check that the Node is `.nvmrc`'s, which fails with `nm-test: ERROR: Node is <found>, not <pinned> (.nvmrc); run nvm use`, `npm ci --engine-strict`, the lockfile check, which leaves what npm wrote in the worktree to read, `format:check`, `lint:check`, `lint:css`, `design-md:check` and `type-check`, then `Frontend lint and types: OK`), front-end Vitest, a `vite build` held to the bundle budget and checked for no string evaluated as script, and Playwright against a Docker stack of its own, with `DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE` set.
+It runs, in order, the real-data check on the branch's commits since `origin/dev` and then on every file of the tree at `HEAD` (before anything else, and failing the run on a finding, since the gate pushes the branch), the scripts' tests and the knowledge graph's `check`, back-end pytest (installing `requirements.txt`, the floorplan solver's and the dev requirements, then re-locking them as CI does), the steps of `frontend-lint-and-types` before its build, in its order (a check that the Node is `.nvmrc`'s, which fails with `nm-test: ERROR: Node is <found>, not <pinned> (.nvmrc); run nvm use`, `npm ci --engine-strict`, the lockfile check, which leaves what npm wrote in the worktree to read, `format:check`, `lint:check`, `lint:css`, `design-md:check` and `type-check`, then `Frontend lint and types: OK`), front-end Vitest, a `vite build` held to the bundle budget and checked for no string evaluated as script, and Playwright against a Docker stack of its own, with `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE` and `CLIENT_DOCUMENT_FAKE` set.
 Its Python is `PYTHON_CMD`, else `python3.12` (`back-end/.python-version`), else `python3`, and it installs nothing into that Python: it makes a virtual environment of its own from it, installs there, and a guard deletes it once the run is gone, since a uv- or distro-managed Python refuses `pip install` outright (PEP 668).
 Its stack is isolated: a unique `COMPOSE_PROJECT_NAME` (`nmtest-<pid>`), and host ports Docker assigns as the stack starts (`TH_PORTS=auto`, [below](#stack-identity)), so two runs started together can never race for one port, as runs that each probed for a free port before starting could.
 Once the stack is up, the run reads its ports back with `th-compose.sh ports` and exports them for `seed_fixture.sh` and Playwright.
@@ -528,16 +628,21 @@ What it does not run is CI's alone: `docker compose build`, gitleaks, pip-audit,
 
 ### The gate's lint step
 
-**The lint step runs Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes.**
+**The lint step runs `comment-check`, then Prettier, ESLint and Stylelint, as the front end pins them, on the files the branch changes, and [the back end's ruff gate](#the-back-ends-ruff-gate) when it changes a back-end Python file, `ruff.toml`, the baseline, `requirements-dev.in`, which pins ruff, or the gate script.**
 The gate's run worktree holds tracked files only, so it has no `front-end/node_modules`; with no `lint` command its agent linted in the document step and, finding no ESLint or Prettier there, parked ask-user on every branch that changed a front-end or docs file, or took an ESLint from an uncached `npx` download, which failed to load the config.
-So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages.
+So the gate runs `prepare` once a run, before the first of its commands it reaches (the test step's, unless that step is skipped), and keeps the ignored files it makes: [`scripts/nm-lint.sh`](../../../scripts/nm-lint.sh) `--prepare` runs `npm ci --engine-strict --prefer-offline` in `front-end/`, from the machine's npm cache, in about 2 seconds when the cache already holds the lockfile's packages; it also warms uv's cache with the pinned ruff when uv is installed, so the lint step needs no network for it.
 Both modes run on the `.nvmrc` Node: the one on `PATH`, else nvm's (`$NVM_DIR/versions/node/v<pinned>/bin`, printing `nm-lint: Node on PATH is <found>; using nvm's <pinned>`), else they fail with `nm-lint: ERROR: Node is <found>, not <pinned> (.nvmrc), and nvm has no <pinned>; run nvm install`.
 A failed `prepare` fails the step that ran it, the test step as a rule, before its real-data checks.
+The ruff gate runs after `comment-check` and before the front-end tools, when the branch changes one of its files, through `uv run --with ruff==<pin>` or, without uv, a python3 that already has that ruff; with neither it fails the step.
 
-Without a switch the script takes every file changed since the merge base with `origin/dev` that is still there (committed, staged, edited, or new and not ignored) and is not a symlink, which Prettier refuses when it is named and `format:check` passes over, and from `front-end/` runs Prettier's check on those under `front-end/` and `docs/` and the Markdown files at the root, as `format:check` reads them (skipping a file it has no parser for or `.prettierignore` names), ESLint with `--max-warnings 0` on those under `front-end/` ending `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx` or `.vue` (skipping a file its config ignores), and Stylelint with `--max-warnings 0` on the `.css` and `.vue` files under `front-end/src/`, each the binary in `front-end/node_modules/.bin`, never an `npx` download.
-A tool whose config the branch changes (`.prettierrc.json` or `.prettierignore`, `eslint.config.ts`, `stylelint.config.js`), or every tool when it changes `front-end/package.json` or its lockfile, runs its whole npm script instead (`format:check`, `lint:check`, `lint:css`), as [`frontend-lint-and-types`](#ci) does, since such a change may reach any file.
-Each tool with files to check runs even after another fails, the run ends `nm-lint: OK` or `nm-lint: FAILED: <the tools that failed>`, and a branch that changes no front-end, docs or root Markdown file lints nothing (`nm-lint: no changed front-end, docs or root Markdown file to lint`).
-A failure parks the lint step as auto-fixable, and a fix round has the gate's agent fix the files and run the command again.
+Without a switch the script first runs `comment-check check --base origin/dev` from the repository root, on every run and before it looks for a file to lint, so a branch that changes only back-end code is checked too, and a new comment or a file below its line in `comment-check-baseline.json` fails the step before the push, as CI's `knowledge-graph` job would fail it.
+A `comment-check` missing from `PATH` fails the run with `nm-lint: ERROR: comment-check is missing; install the version agent-team's bin/lib/tools.lock pins (team-doctor names it)`, and a `.github/workflows/test.yml` with no `COMMENT_CHECK_VERSION` line fails it with `nm-lint: ERROR: COMMENT_CHECK_VERSION is not in .github/workflows/test.yml`; one whose `comment-check --version` is not the `COMMENT_CHECK_VERSION` of `.github/workflows/test.yml` prints `nm-lint: warning: comment-check is <found>, CI runs <pinned>` and runs on, since CI's pin is the authority and agent-team may raise its own first.
+It then takes every file changed since the merge base with `origin/dev` that is still there (committed, staged, edited, or new and not ignored) and is not a symlink, which Prettier refuses when it is named and `format:check` passes over, and from `front-end/` runs Prettier's check on those under `front-end/` and `docs/` and the Markdown files at the root, as `format:check` reads them (skipping a file it has no parser for or `.prettierignore` names), ESLint with `--max-warnings 0` on those under `front-end/` ending `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx` or `.vue` (skipping a file its config ignores), and Stylelint with `--max-warnings 0` on the `.css` and `.vue` files under `front-end/src/`, each the binary in `front-end/node_modules/.bin`, never an `npx` download.
+A tool whose config the branch changes (`.prettierrc.json` or `.prettierignore`, `eslint.config.ts` or a file under `front-end/eslint/`, `stylelint.config.js`), or every tool when it changes `front-end/package.json` or its lockfile, runs its whole npm script instead (`format:check`, `lint:check`, `lint:css`), as [`frontend-lint-and-types`](#ci) does, since such a change may reach any file.
+The step also runs `scripts/knowledge_graph.py trailers` on every commit since the merge base, whatever files changed, since the gate's push runs no commit-msg hook: a `Verified:` trailer that names no node, a code file for one, fails it as `trailers`, with the node to name instead, or, for a path no file tracks, the request to correct it to the node's path.
+Its refusal names each commit and says its message must be reworded before the push: a later commit that names the node does not clear it, since the named commit still carries the bad trailer.
+Each tool with files to check runs even after another fails, `comment-check`, `ruff` and `trailers` among them (each named in the failure line), the run ends `nm-lint: OK` or `nm-lint: FAILED: <the tools that failed>`, and a branch that changes no front-end, docs, root Markdown or back-end Python file runs no tool but `comment-check` and the trailers check (`nm-lint: no changed front-end, docs, root Markdown or back-end Python file to lint`), and still fails when either did.
+A failure parks the lint step as auto-fixable, and a fix round has the gate's agent fix the files and run the command again, which cures a `trailers` failure only when it rewords the named commit.
 The gate's lint step runs no type-check; CI runs it and every one of these checks again on the whole front end, as `nm-test.sh` does without `--real-data-only`.
 
 ## Stack identity

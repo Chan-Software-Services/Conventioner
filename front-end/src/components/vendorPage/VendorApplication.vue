@@ -154,13 +154,12 @@ const answerRows = computed<AnswerRow[]>(() => {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .answer-row dt {
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
   color: var(--mm-text-muted);
   margin-bottom: var(--space-hairline);
 }

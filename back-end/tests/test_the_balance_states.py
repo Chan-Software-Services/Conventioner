@@ -1,11 +1,3 @@
-"""A vendor's balance state is the server's to read (T335).
-
-How what a vendor paid compares with what they owe (owes, paid in full, paid more than owed, or
-none) is read once, by ``Payments.compares`` and ``Payments.balance_state``, and served on every
-account the server answers, so no screen keeps a copy of the rule. The cases are one table both
-sides run (``fixtures/balance_states.json``): ``balanceStates.test.ts`` words and tones each case's
-served fields, so a case added there is checked on screen too.
-"""
 import json
 from pathlib import Path
 
@@ -17,13 +9,11 @@ from test_a_vendors_payments import (  # noqa: F401
 import api.payments as PaymentsApi
 import payments as Payments
 
-#: The balance cases both sides are tested against.
 BALANCE_STATES = json.loads(
     (Path(__file__).parent / "fixtures" / "balance_states.json").read_text("utf-8"))
 
 
 def account_of(case):
-    """An account owing and paid as the case says: one line owing it, one entry paying it."""
     lines = [{"owedCents": case["owedCents"]}] if case["owedCents"] else []
     paid = [{"cents": case["paidCents"]}] if case["paidCents"] else []
     return Payments.account(case["currency"], lines, paid)

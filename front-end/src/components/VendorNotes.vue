@@ -1,21 +1,16 @@
 <script setup lang="ts">
-/**
- * What a vendor needs beyond their table, and what the organizer knows and did about it (E31/F04).
- *
- * One disclosure wherever a vendor is looked at - the review card, the Vendors panel, the door -
- * marked in its summary when there is anything inside, and showing each kind under its own label:
- * their request (their words, read-only here, markable handled), your note (one shared text,
- * written by EDITOR and up) and what came from your sheet (replaced by each import). Two kinds,
- * never one field with two authors (map ticket 03).
- */
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import NewerNote from '@/components/NewerNote.vue';
+import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
+import { useRetryFocus } from '@/utils/retryFocus';
 import { getFormattedTimestamp } from '@/utils/utils';
 import {
   hasNotes,
   markRequestHandled,
   requestOutstanding,
-  saveVendorNote,
+  type NoteWriting,
+  type NotesUnread,
   type VendorNoteEntry,
 } from '@/utils/vendorNotes';
 
@@ -24,69 +19,108 @@ const props = withDefaults(
     marketId: string;
     email: string;
     entry?: VendorNoteEntry;
-    /** The table's "Write vendor notes" answer for this person, on a market not archived. */
+    writing: NoteWriting;
     canWrite: boolean;
-    /** The review card shows the request among the answers already. */
+    unread?: NotesUnread | null;
     showRequest?: boolean;
-    /** Drawn only for a vendor with something noted: the door's list is eighty rows long. */
     onlyWhenNoted?: boolean;
     open?: boolean;
     testid: string;
   }>(),
-  { entry: undefined, showRequest: true, onlyWhenNoted: false, open: false },
+  { entry: undefined, unread: null, showRequest: true, onlyWhenNoted: false, open: false },
 );
 
-const emit = defineEmits<{ changed: [] }>();
+const emit = defineEmits<{ changed: []; retry: [] }>();
 
 const request = computed(() => (props.showRequest ? (props.entry?.request ?? '') : ''));
 const outstanding = computed(() => props.showRequest && requestOutstanding(props.entry));
 const anything = computed(() => hasNotes(props.entry));
 
-const draft = ref(props.entry?.note ?? '');
-watch(
-  () => props.entry?.note,
-  (note) => {
-    draft.value = note ?? '';
-  },
+const unsavedOrNewer = computed(
+  () => props.canWrite && (props.writing.unsaved || !!props.writing.newer),
 );
-const dirty = computed(() => draft.value.trim() !== (props.entry?.note ?? ''));
-const busy = ref(false);
-const error = ref('');
 
-async function run(write: () => Promise<void>, failure: string): Promise<void> {
+const block = ref<HTMLDetailsElement | null>(null);
+watch(
+  [
+    block,
+    unsavedOrNewer,
+    () => props.writing.words,
+    () => props.writing.newer?.note,
+    () => props.email,
+  ],
+  () => {
+    if (block.value && unsavedOrNewer.value) block.value.open = true;
+  },
+  { flush: 'post' },
+);
+
+const box = ref<HTMLTextAreaElement | null>(null);
+const chosenOn = ref<string | null>(null);
+
+watch(
+  [box, () => props.email],
+  ([shown], _, onCleanup) => {
+    if (shown) onCleanup(props.writing.holdBox(() => !!block.value?.open));
+  },
+  { flush: 'post' },
+);
+
+async function choose(choice: 'keep' | 'take'): Promise<void> {
+  chosenOn.value = props.email;
+  props.writing[choice]();
+  await nextTick();
+  box.value?.focus();
+}
+
+const busy = ref(false);
+const failed = ref<{ marketId: string; email: string; sentence: string } | null>(null);
+const handledError = computed(() =>
+  failed.value?.marketId === props.marketId && failed.value.email === props.email
+    ? failed.value.sentence
+    : '',
+);
+const noteError = computed(() => (props.writing.saving ? '' : props.writing.refusal));
+
+async function setHandled(event: Event): Promise<void> {
+  const handled = (event.target as HTMLInputElement).checked;
+  const { marketId, email } = props;
   busy.value = true;
-  error.value = '';
+  failed.value = null;
   try {
-    await write();
+    await markRequestHandled(marketId, email, handled);
     emit('changed');
   } catch (err) {
-    error.value = getApiErrorMessage(err, failure);
+    failed.value = {
+      marketId,
+      email,
+      sentence: getApiErrorMessage(err, 'That did not save. Try again.'),
+    };
   } finally {
     busy.value = false;
   }
 }
 
-function save(): Promise<void> {
-  return run(
-    () => saveVendorNote(props.marketId, props.email, draft.value),
-    'The note did not save.',
-  );
-}
-
-function setHandled(event: Event): Promise<void> {
-  const handled = (event.target as HTMLInputElement).checked;
-  return run(
-    () => markRequestHandled(props.marketId, props.email, handled),
-    'That did not save. Try again.',
-  );
-}
-
 const noteId = computed(() => `${props.testid}-note-${props.email}`);
+
+const notePlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notePlace.value,
+  () => props.unread,
+);
+
+function readAgain() {
+  retry.wait();
+  emit('retry');
+}
+
+watch(() => props.email, retry.stopWaiting);
 </script>
 
 <template>
   <details
-    v-if="anything || (canWrite && !onlyWhenNoted)"
+    v-if="anything || unsavedOrNewer || chosenOn === email || (canWrite && !onlyWhenNoted)"
+    ref="block"
     class="vendor-notes"
     :open="open"
     :data-testid="testid"
@@ -113,7 +147,7 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
           <input
             type="checkbox"
             :checked="!!entry?.requestHandledAt"
-            :disabled="busy"
+            :disabled="busy || writing.saving"
             :data-testid="`${testid}-handled`"
             @change="setHandled"
           />
@@ -122,32 +156,64 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
         <p v-else-if="entry?.requestHandledAt" class="vendor-notes-meta">Handled</p>
       </section>
 
-      <section class="vendor-notes-kind" :data-testid="`${testid}-note`">
+      <section
+        ref="notePlace"
+        class="vendor-notes-kind"
+        tabindex="-1"
+        :data-testid="`${testid}-note`"
+      >
         <h3 class="vendor-notes-label">
-          <label v-if="canWrite" :for="noteId">Your note</label>
+          <label v-if="canWrite && !unread" :for="noteId">Your note</label>
           <template v-else>Your note</template>
         </h3>
-        <template v-if="canWrite">
+        <template v-if="canWrite && unread">
+          <ReadFailed
+            v-if="unread.why === 'failed'"
+            class="vendor-notes-unread"
+            :name="`${testid}-note`"
+            :message="unread.message"
+            @retry="readAgain"
+          />
+          <p v-else class="vendor-notes-meta" role="status" :data-testid="`${testid}-note-loading`">
+            Loading…
+          </p>
+        </template>
+        <template v-else-if="canWrite">
+          <NewerNote
+            :key="email"
+            :newer="writing.newer"
+            :saving="writing.saving"
+            :waitsId="`${testid}-newer-waits`"
+            :testid="testid"
+            @keep="choose('keep')"
+            @take="choose('take')"
+          />
           <textarea
             :id="noteId"
-            v-model="draft"
+            ref="box"
+            :value="writing.words"
             class="field field--textarea"
             rows="2"
-            :disabled="busy"
+            :disabled="busy || writing.saving"
             :data-testid="`${testid}-note-input`"
+            @input="writing.type(($event.target as HTMLTextAreaElement).value)"
           />
           <button
             type="button"
             class="btn btn--secondary btn--compact vendor-notes-save"
-            :disabled="busy || !dirty"
+            :disabled="busy || writing.saving || !writing.unsaved || !!writing.newer"
+            :aria-describedby="writing.newer ? `${testid}-newer-waits` : undefined"
             :data-testid="`${testid}-note-save`"
-            @click="save"
+            @click="writing.save()"
           >
-            Save note
+            {{ writing.saving ? 'Saving…' : 'Save note' }}
           </button>
         </template>
         <p v-else class="vendor-notes-text">{{ entry?.note || 'None yet.' }}</p>
-        <p v-if="entry?.note && entry.noteEditedBy" class="vendor-notes-meta">
+        <p
+          v-if="entry?.note && entry.noteEditedBy && !(canWrite && writing.newer)"
+          class="vendor-notes-meta"
+        >
           {{ entry.noteEditedBy }}, {{ getFormattedTimestamp(entry.noteEditedAt) }}
         </p>
       </section>
@@ -157,7 +223,8 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
         <p class="vendor-notes-text">{{ entry.fromSheet }}</p>
       </section>
 
-      <p v-if="error" class="vendor-notes-error" role="alert">{{ error }}</p>
+      <p v-if="handledError" class="vendor-notes-error" role="alert">{{ handledError }}</p>
+      <p v-if="noteError" class="vendor-notes-error" role="alert">{{ noteError }}</p>
     </div>
   </details>
 </template>
@@ -173,7 +240,6 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  /* A tap target, a thumb's 44px each way on a phone: "Notes" alone is narrower. */
   min-width: var(--target-min);
   min-height: var(--target-min);
   cursor: pointer;
@@ -194,7 +260,6 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
   gap: var(--space-1);
 }
 
-/* Muted, in the shade that holds AA on the review card's beige as well as on white. */
 .vendor-notes-label {
   margin: 0;
   font-size: var(--text-xs);
@@ -221,6 +286,10 @@ const noteId = computed(() => `${props.testid}-note-${props.email}`);
 
 .vendor-notes-save {
   align-self: flex-start;
+}
+
+.vendor-notes-kind > .vendor-notes-unread {
+  margin: 0;
 }
 
 .vendor-notes-error {

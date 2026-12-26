@@ -2,12 +2,11 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/StartFromCsvView.vue
-  - front-end/src/utils/csvProposal.ts
   - front-end/src/components/csvProposal/ProposalLedger.vue
   - front-end/src/components/market/DraftedFrom.vue
+  - front-end/src/utils/csvProposal.ts
   - front-end/src/utils/draftedFrom.ts
-verified: 2026-11-25
+  - front-end/src/views/StartFromCsvView.vue
 sources:
   - wayfinding/the-form-started-from-a-csv/05
   - wayfinding/the-form-started-from-a-csv/map
@@ -23,10 +22,6 @@ sources:
   - bug/41
   - E38/F02/S01
   - E38/F15/S02
-  - T205
-  - T213
-  - T223
-  - T315
 ---
 
 # Starting from a Google Form's responses
@@ -40,7 +35,10 @@ It drafts; it imports no one, and both Market Setup and the Upload step say so, 
 It is for an organizer whose Google Form is the real form, who would otherwise retype its questions so the import has somewhere to put each column; an organizer taking applications on the market's own page can seed this year's form from last year's responses the same way, at no extra cost.
 The flow is four steps at one address, "1 Upload", "2 Year", "3 Review", "4 Confirm"; Back, Cancel and leaving write nothing, and a reload lands back on Upload, since the file is not kept.
 Its heading stands on the frame's inset, in line with the rail, as the import's does; its refusal, Upload and "Reading your columns…" stand in a 720px panel centred in the page, where [the import](import.md)'s Upload stands, and take the file on the same drop zone; the proposal's ledger takes the whole width (T205).
+Its help lines are `--text-xs`, the size of the import's, so the two upload steps read alike (T205, F11).
+The page's template has one root, the frame, with the year question's dialog inside it, so the class the router hands the page lands on it: with two roots Vue dropped the class with a warning (bug 12).
 Nothing is written until the organizer confirms, and the file is not stored ([the CSV proposal and start](../../implementation/modules/csv-proposal-and-start.md)).
+Until then the proposal and the organizer's corrections are the page's own working copy, never in the market store.
 The confirm also saves the import's column mapping, so the first import of the same file opens "Mapped when your form was started from this file."
 It keeps, too, what the file said of each question and each column left out, as far as it names nobody (answers at least 3 applicants gave, holding no address, link, handle, phone number or street address), so the Questions tab can fill a question's options from it, or add a left-out column as a question, after the start ([building the application form](form-tab.md#f2-custom-questions)).
 It keeps every answer too, one-offs included, for an option on the Questions tab to offer: less any holding an address, link, handle, phone number or street address, and none of a column whose answers are mostly different, such as Discord usernames, shop names or answers in sentences.
@@ -73,11 +71,13 @@ Past Draft, Market Setup is settled and offers no start; the flow's own address 
 1. Under "Choose a responses file to draft from", drop or choose the CSV on the zone "Drop your CSV here, or choose a file", hinting "Any form tool or spreadsheet that exports CSV will do."; it takes no other file while one is read.
    The help above it says how to export the file ("In Google Sheets, open the form's responses and choose File, Download, Comma-separated values."), that Conventioner reads the columns and answers to propose the market's dates, tiers and questions, that no one is imported, with the way on by the stored intake (": vendors apply on the market's page once applications open." or ": once the market is ready, you import the responses with Import responses, the next step at the top of the market's pages."), and "Nothing is written until you confirm, and the file is not kept."
    The way on names the phase rail's next step, never the Applications tab, which offers no import (E38/F04/S03).
+   Market Setup saves the intake chosen, with the plan's other pending edits, before it opens the flow, and a market with no stored intake is read as importing, as the server reads it.
    A file that is not a CSV export stays on Upload with "This file does not look like a CSV export. Download the responses again from Google Forms as .csv.", as at the import (E38/F15/S02).
    A file too large to send, past the 4 MB one request carries once its line breaks and quotes are escaped, stays on Upload with "This file is too large to send: one upload carries at most 4 MB. Start from a copy with fewer rows, keeping the header row.", and nothing is sent ([the host's limits](../../OPERATIONS.md#the-hosts-limits), [the CSV import](../../implementation/modules/csv-import.md#sharp-edges)).
    Only when a TypeSafe key is configured does the step add that column headings, and a description of the shape of their answers, are sent to TypeSafe, and that individual vendors' answers never leave Conventioner.
 2. "Reading your columns…" shows while the proposal is made; there is no background job, and TypeSafe that has not answered in 5 seconds leaves the rules' answer, the row saying "Couldn't reach TypeSafe".
-3. If the form's dates have no year, "Which year are these dates in?" opens on the year the stated weekdays fit and checks weekdays against the year typed ("Monday, November 17 is a Monday in 2025."), warning "…, so check the year." when they do not fit; "Use this year".
+   An organization may ask TypeSafe through this step 20 times a day (UTC); past that the rules alone read the file, and the review step says so (G4).
+3. If the form's dates have no year, "Which year are these dates in?" opens on the year the stated weekdays fit, or this year when none does, and checks weekdays against the year typed ("Monday, November 17 is a Monday in 2025."), warning "…, so check the year." when they do not fit; "Use this year".
    A file with no dates asks nothing.
 4. The year can be changed later with "change" beside the file summary.
 
@@ -89,21 +89,29 @@ Labels stay whole (bug 41), an option with commas in it stays one option (bug 27
 The review is the import's own ledger, a table of "CSV column", "First answers" and "Becomes", in three bands (steps 1 to 3), with its marks and a side panel:
 
 1. "What the file says about your plan": market dates, tiers best first, and "Most days one vendor may get" (an assignment rule, choosable).
+   The ceiling's choices are "No limit" and 1 to 10 days, the answers TypeSafe's ceiling question offers (`typesafe_client.py`), so the two ranges change together.
    A value the plan already has is matched against it, and one that disagrees is settled with the import's own value fix, mapped to one of the plan's values or ignored; a plan that has values is never added to.
+   A most-days ceiling the plan already has wins over the file's: the row says "Your plan already allows at most N days; that stays" and offers no choice.
 2. "Every column, in your file's order": each column's first answers and "answered by N of M", both read from the rows that are responses (a status your team typed into an empty row is none), and what it "Becomes": an essential question, "Your question" with a type, Required and kept options, or "Left out".
    The ledger changes only a column's fate, a question's type, whether it is required and which options to keep; labels, help text and order are the form builder's, after confirm.
    Every one of the organizer's questions is proposed not required; only the organizer ticks Required ([no question is inferred required](../rules/no-question-is-inferred-required.md)).
+   A grid's columns, drawn as one row, can become only an essential question or be left out, since only an essential question reads several columns as one.
+   Every select of a row's fate, the ceiling's among them, is one width, at most 18rem, so they read as one column (bug 43).
 3. "Essential questions no column answers": each proposed as not asked, with why.
-4. Rows with a yellow edge are worth a second look, each with its reason ("Could allow several answers", "Read as a column your team added", "Has options few applicants chose", "Has an option that names someone", "Couldn't reach TypeSafe" among them); none of them blocks confirm.
+4. Rows tinted yellow are worth a second look, each with its reason ("Could allow several answers", "Read as a column your team added", "Has options few applicants chose", "Has an option that names someone", "Couldn't reach TypeSafe", "TypeSafe's checks for today are used" among them); none of them blocks confirm.
+   Once the organization's 20 checks of the day are used, the step opens with "Your organization has used today's TypeSafe checks, so these columns were read by the rules alone. They come back in <wait>.", and each row TypeSafe would have asked about, and the ceiling's plan check if it would have settled it, carries "TypeSafe's checks for today are used" (`start-from-csv-typesafe-used`).
    A change to a row takes its reasons away, since the organizer has looked at it, except a change of type: a question turned to Select or Multi-Select lists answers the organizer has not seen yet, so it shows the reasons that reading's answers earn ("Has options few applicants chose", "Has an option that names someone") until the organizer changes the row again, and turned back to a type with no options, none (`checksOf` in [`csvProposal.ts`](../../../front-end/src/utils/csvProposal.ts)).
    Rare options are unticked by default ("chosen by 2 - keep?").
    Rare means fewer than 3 applicants, or, for a multi-select, under a set share of its answers, so an option chosen by 4 can be unticked too.
    An option that names someone (a link, an address, a handle, a phone number) is unticked by default however many chose it, in the rare option's muted look, and says so ("names someone, chosen by 3 - keep?"), since the start publishes what is ticked as an option of the market's form for every later applicant to read (T352); one tick keeps it, as the organizer's choice.
    A question's options kept by default come first, then the rest, each most chosen first.
-   A question the organizer made required, whose unticked options would leave applicants with no answer, says how many ("N applicants answered only options that are left out, so their applications would not import."), and "Keep all N" ticks every answer, whatever words narrow the list (bug 4).
+   A question the organizer made required, whose unticked options would leave applicants with no answer, says how many ("N applicants answered only options that are left out, so their applications would not import."; a question with nothing kept counts none, since confirm makes it one answered in words), and "Keep all N" ticks every answer, whatever words narrow the list (bug 4).
    It shows while any answer is unticked, and keeps an answer that names someone too, so it says how many of the answers do, in the words each such answer says it in ("Keep all 12, 1 names someone", "Keep all 12, 2 name someone").
-   A question's answers stop at the first 20, with "Show all N" and then "Show fewer", and past 12 a "Find an answer" field narrows them as it is typed in, each still a tick with its count; each question's words are its own and last as long as the ledger, a tick holding them and the rows drawn, while another type's reading goes back to the first 20 (T223).
+   A question's answers stop at the first 20, with "Show all N" and then "Show fewer", and past 12 a "Find an answer" field narrows them as it is typed in, each still a tick with its count; each question's words are its own and last as long as the ledger, whatever its row becomes meanwhile, a tick holding them and the rows drawn, while another type's reading goes back to the first 20 (T223).
+   The list stops there because listing a checkbox question's hundreds of one-off answers at once buried the ledger (bug 4), and each stays a tick with its count rather than a chip, since 228 kept answers as chips would stand 5,120px tall in that column.
+   An option and its count are one run of text, so the count follows the option's last word (bug 43).
 5. The side panel, "Your proposal" ([`ProposalLedger.vue`](../../../front-end/src/components/csvProposal/ProposalLedger.vue)), sticks beside the ledger and counts "to check", then the rows by what they become (`proposalCounts` and `railLines` in [`csvProposal.ts`](../../../front-end/src/utils/csvProposal.ts)), adding up to the rows under "Every column, in your file's order": "say who applied and when" ("says who applied" when only the address column is there, "says when each applied" when only the timestamp column is), "answer essential questions", "become your questions" and "left out", each worded for one at one ("1 answers an essential question", "1 says who applied"); it says "Nothing is written until you confirm.", and holds "Create the form and plan" and "Cancel".
+   The corrections are the view's working copy: `ProposalLedger` emits each one and never changes what it was handed.
 
 The ledger is the import's because the later import opens on the same one, so the organizer learns one screen, and file order is how they know their own Google Form; sorting the columns by what they become, or listing only the rows to check, were tried and not taken.
 

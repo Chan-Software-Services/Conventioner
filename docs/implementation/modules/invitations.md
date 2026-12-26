@@ -2,43 +2,42 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/invitations.py
+  - back-end/api/invitees.py
+  - back-end/api/markets.py#decline_market_invitation
+  - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#invite_to_market
+  - back-end/api/markets.py#live_market_names
   - back-end/api/markets.py#market_invitations
   - back-end/api/markets.py#withdraw_market_invitation
-  - back-end/app.py#invite_to_market
-  - back-end/app.py#get_market_invitations
-  - back-end/app.py#withdraw_market_invitation
-  - back-end/app.py#verify_invitation_indexes
-  - back-end/app.py#get_my_invitations
-  - back-end/app.py#accept_invitation
-  - back-end/app.py#decline_invitation
-  - back-end/api/invitees.py
-  - back-end/api/markets.py#live_market_names
-  - back-end/api/markets.py#give_role_by_invitation
-  - back-end/api/markets.py#decline_market_invitation
-  - back-end/app.py#invite_to_organization
-  - back-end/app.py#get_organization_invitations
-  - back-end/app.py#withdraw_organization_invitation
+  - back-end/api/organizations.py#decline_organization_invitation
   - back-end/api/organizations.py#invite_to_organization
+  - back-end/api/organizations.py#live_organization_names
   - back-end/api/organizations.py#organization_invitations
   - back-end/api/organizations.py#withdraw_organization_invitation
-  - back-end/api/organizations.py#live_organization_names
-  - back-end/api/organizations.py#decline_organization_invitation
+  - back-end/app.py#accept_invitation
+  - back-end/app.py#decline_invitation
+  - back-end/app.py#get_market_invitations
+  - back-end/app.py#get_my_invitations
+  - back-end/app.py#get_organization_invitations
+  - back-end/app.py#invite_to_market
+  - back-end/app.py#invite_to_organization
+  - back-end/app.py#verify_invitation_indexes
+  - back-end/app.py#withdraw_market_invitation
+  - back-end/app.py#withdraw_organization_invitation
+  - back-end/invitations.py
   - back-end/organization_people.py#place_by_invitation
-  - back-end/utils/email.py#send_invitation_email
-  - back-end/sign_in_limits.py#INVITATION_PER_INVITER
   - back-end/sign_in_limits.py#INVITATION_PER_ADDRESS
-  - back-end/tests/test_inviting_someone_to_a_market.py
+  - back-end/sign_in_limits.py#INVITATION_PER_INVITER
+  - back-end/tests/real_mongo/test_answering_an_invitation_on_the_server.py
   - back-end/tests/real_mongo/test_invitations_on_the_server.py
   - back-end/tests/test_answering_a_market_invitation.py
-  - back-end/tests/real_mongo/test_answering_an_invitation_on_the_server.py
-  - back-end/tests/test_inviting_someone_to_an_organization.py
   - back-end/tests/test_answering_an_organization_invitation.py
-verified: 2026-11-25
-sources:
-  - T538
-  - T647
+  - back-end/tests/test_inviting_someone_to_a_market.py
+  - back-end/tests/test_inviting_someone_to_an_organization.py
+  - back-end/utils/email.py#send_invitation_email
+  - front-end/src/assets/types/datatypes.ts#Invitation
+  - front-end/src/assets/types/datatypes.ts#MarketInvitationRole
+  - front-end/src/assets/types/datatypes.ts#SentInvitation
 ---
 
 # Invitations
@@ -69,6 +68,8 @@ One document per waiting invitation:
 - `invitation_target_email_unique` on `target_kind, target_id, email`, through [`unique_indexes`](../../../back-end/unique_indexes.py), whose refusal names the targets holding two invitations for one address, never the address; its prefix serves a target's list.
 - `invitation_email` on `email`, the invitee's own list.
 - The TTL index `invitation_ttl` on `expires_at`, with `expireAfterSeconds=0`.
+
+A failure building either of those two raises `InvitationIndexError`, and `app.py`'s boot refuses to start on it as on the unique index's `UniqueIndexError`; the driver's message is neither repeated nor kept as the cause, as the other boot checks do, and the error says what is lost without them: an ended invitation is never removed and an invitee's list scans every invitation.
 
 **One invitation per address and target.**
 `invite` writes by one `find_one_and_update` upsert on the target and the address, `$set` of every field but `id` and `$setOnInsert` of `id`, so inviting the address again replaces its role, its inviter, its times and its count instant, keeps its `id`, and starts a new 14 days.
@@ -115,6 +116,11 @@ Nothing writes the market's `roles`.
 
 The list is for a reader whom either roles row lets through, else 403 with the Editor and Viewer row's sentence.
 The withdrawal refuses such a reader first in the same sentence, whether or not the invitation waits, then finds it, then holds it to the send named, then asks the row of its role, and records `invitation_withdrawn` through that asking.
+
+`_already_has_a_role` is said of inviting someone who already has a role here: the inviter reads them in "Users with access", so it tells nothing they cannot see.
+`_refused_every_role` is the Editor and Viewer row's refusal when neither roles row lets the person through, so one who may give no role is refused in one sentence before anything else is read.
+`ALREADY_ON_THE_MARKET` is said to an invitee accepting an invitation to a market they already have a role on: accepting never changes a role, so the invitation ends.
+`_judged_for_accepting` judges the invitation as the inviter's act at this moment, in this order: the market live, the inviter's account still the one that sent it (by the address and the id it was sent by, so an account deleted, or deleted and made again, is no longer the one that invited), that row asked of the inviter again, and the invitee holding no role here yet.
 
 ## Inviting to an organization
 
@@ -191,6 +197,8 @@ Declining (`decline_organization_invitation` in `api/organizations.py`) ends it,
 
 **Nobody gains a role or a place by being invited**: no read of a market's `roles`, an organization's `people`, its people with access or a permission check reads this collection, so an invited person who has not accepted reads the market or the organization as before they were invited.
 
+The front end declares `Invitation`, `MarketInvitationRole` and `SentInvitation` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ## The email
 
 `send_invitation_email` in [`back-end/utils/email.py`](../../../back-end/utils/email.py) sends kind `invitation` through `send_mail`, whose log names the kind and never the address.
@@ -201,7 +209,9 @@ A send that fails keeps the invitation and answers `"emailed": false`.
 ## The limits
 
 `INVITATION_PER_INVITER` (by the inviter's user id) and `INVITATION_PER_ADDRESS` (by the address), in [`back-end/sign_in_limits.py`](../../../back-end/sign_in_limits.py) and its `LIMITS`, with their numbers in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded), are counted together at step 5 by `count`, before the account is looked up, so a refusal is the same for every address.
+The inviter's bound leaves room for inviting a whole team in a sitting, and the address's bounds the mail one address is sent.
 `counted_at` keeps the instant they were counted at.
+Both are counted whichever refuses, as `count_attempt` counts a refused try, and a refusal (`TooManyInvitations`) carries the longer wait.
 
 ## How it is tested
 
@@ -213,3 +223,4 @@ A send that fails keeps the invitation and answers `"emailed": false`.
 - [`back-end/tests/test_inviting_someone_to_an_organization.py`](../../../back-end/tests/test_inviting_someone_to_an_organization.py) and [`back-end/tests/test_answering_an_organization_invitation.py`](../../../back-end/tests/test_answering_an_organization_invitation.py) do the same for an organization: the one answer, nobody placed, each refusal and the "already" sentences after the limits, the email, the list and the withdrawal, an invite landing on a deletion, the list beside a market's, accepting each place and a member made an admin, every way it ends, a withdrawal, a decline or a re-send landing before the claim, a change meanwhile judged again in the same accept, one that keeps changing, a withdrawal or a decline landing while the accept meets a change, and declining; and that no route adds someone to an organization directly (`test_no_route_adds_someone_to_an_organization_directly`) and a transfer to an address outside it answers one sentence, with an account or without (`test_a_transfer_outside_the_organization_says_one_sentence`).
   `test_organization_deletion.py` proves an organization's invitations, and its markets', go with it; the real-MongoDB file above also races two accepts of an organization's invitation and lands a place change between an accept's read and its write.
 - The guard lists name the routes: `test_an_exception_never_reaches_a_client.py`, `test_a_request_value_is_a_string.py`, `test_every_route_asks.py` (the invitee's three, `CALLERS_OWN`), `test_the_organizations_history.py` (`RECORDED`), `test_every_read_of_a_target_asks_for_a_live_one.py` (`_kept_only_while_live`) and `test_every_write_records.py`, which sends the accept and the decline and lists the decline among `UNASKED`; `test_only_an_asking_writes_a_markets_history.py` lists its door in `DOORS`.
+- The two answering tests run a request that lands inside an accept on a thread of its own: one made inside the accept's request would share its app context, and so its signed-in account.

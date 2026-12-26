@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { inject, ref, type Ref } from 'vue';
 import AuthCard from '@/components/AuthCard.vue';
 
 const hostname = import.meta.env.VITE_FLASK_HOST;
 
-// The bar's Change password leads here, so someone signed in only presses the button. The address
-// stays editable, and nothing of it goes in the URL.
 const user = inject<Ref<string | null>>('user', ref(null));
 
 const email = ref(user.value ?? '');
@@ -26,7 +24,7 @@ const submitRequest = async () => {
   isLoading.value = true;
 
   try {
-    const response = await axios.post(
+    const response = await plainAxios.post(
       `${hostname}/request-password-reset`,
       { email: email.value },
       {
@@ -69,7 +67,7 @@ const submitRequest = async () => {
 <template>
   <AuthCard>
     <h1>Reset your password</h1>
-    <p class="description">
+    <p class="description" data-testid="auth-description">
       {{
         user
           ? "We'll send a link to this address to reset your password."
@@ -134,13 +132,6 @@ const submitRequest = async () => {
 </template>
 
 <style scoped>
-/*
- * Sign in's card, in Sign in's terms (bug 43): sentence case, a left-aligned heading over a
- * left-aligned line, persistent labels, and the field primitive's metrics. This page had its own
- * dialect - Title Case, a left-aligned title over a centred subtitle, a fixed 500px card with a
- * band of nothing in it, and an input 10px wider than its box, which painted over the box's right
- * border.
- */
 h1 {
   margin: 0;
 }
@@ -167,7 +158,6 @@ h1 {
   color: var(--mm-text-muted);
 }
 
-/* Messages, not headings: they were `h3`s, in the outline beside the page's title. */
 .error-message,
 .success-message {
   margin: var(--space-3) 0 0;
@@ -182,7 +172,6 @@ h1 {
   color: var(--mm-text-green);
 }
 
-/* `.btn btn--primary` carries the height, radius, fill, weight, focus border and disabled state. */
 .submit-button {
   width: 100%;
   margin-top: var(--space-6);

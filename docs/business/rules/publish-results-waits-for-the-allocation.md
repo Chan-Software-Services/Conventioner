@@ -2,14 +2,13 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/applicants.py#publish_results_refusal
   - back-end/api/applicants.py#publish_results
-  - back-end/result_outcome.py
-  - back-end/guards.py#ResultsPublishedGuard
+  - back-end/api/applicants.py#publish_results_refusal
   - back-end/app.py#publish_market_results
-  - back-end/guards.py#AssignmentNotBeforeReviewGuard
   - back-end/guards.py#AssignmentComputedGuard
-verified: 2026-11-26
+  - back-end/guards.py#AssignmentNotBeforeReviewGuard
+  - back-end/guards.py#ResultsPublishedGuard
+  - back-end/result_outcome.py
 sources:
   - wayfinding/readable-journey/01
   - wayfinding/rejection-visibility/02
@@ -19,11 +18,6 @@ sources:
   - E36/F04/S01
   - E36/F04/S02
   - E38/F05
-  - T202
-  - T207
-  - T274
-  - T277
-  - T316
 ---
 
 # Publish results waits for the allocation
@@ -57,6 +51,7 @@ Back to review keeps the stored run, but it was made before the review the marke
 **The outcome is read off the stored seats, never the verdict.**
 An applicant seated on any date has a table; everyone else (rejected, or approved and not placed) reads "You did not get assigned", with no reason (`back-end/result_outcome.py`).
 The publish confirmation counts both by that same rule (`publishOutcomes`), counting main applications only: 'N vendors will read "You have a table". M will read "You did not get assigned".'.
+It quotes each outcome in the applicant's own words, from `outcomeHeadline` in [`applicantOutcome.ts`](../../../front-end/src/utils/applicantOutcome.ts), so the two are worded once.
 
 ## Who may
 

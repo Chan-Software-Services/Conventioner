@@ -1,19 +1,3 @@
-"""A floorplan save leaves its market readable, whatever the market held and whatever was sent (T272).
-
-The save used to write the floorplan's sections, locations and floorplan into the stored plan by
-hand. On a market whose plan was never saved that made a plan of those three alone, which does not
-parse, so the market answered as missing to every reader and refused every write, its own Delete
-included; a hand-made body did the same with one wrong field, stored any key it carried, and every
-save appended another copy of the floorplan. The save now parses the floorplan and writes through
-the plan's own writer (``prepared_plan``), so what is stored is a plan that reads.
-
-T257 made a floorplan a location's layout: the save no longer writes the plan's sections and
-locations, which are Market Setup's, and holds the layout to its rules (``layout.layout_refusal``);
-its sections count its tables through the plan writer (``layout.derive_counts``).
-
-Each test reads what was written by applying the recorded ``$set`` to the document as it was and
-parsing the result with ``market_from_document``, which is what every reader of the market does.
-"""
 import copy
 import json
 from types import SimpleNamespace
@@ -53,8 +37,6 @@ MAIN_HALL = {"id": "loc-main", "name": "Main Hall"}
 OLD_HALL = {"id": "loc-old", "name": "Old Hall"}
 SIX_FOOT = {"id": "tt-1", "name": "Standard 6 ft", "widthMm": 1830, "depthMm": 760}
 
-#: A plan with something in every field, as Market Setup stores it: Hall A in Main Hall, Old Row
-#: in Old Hall, and the market's one table type.
 FULL_PLAN = {
     "priority": [{"id": 0, "target": "application.submitted_at", "direction": "ascending"}],
     "marketDates": [{"date": "2099-08-01"}, {"date": "2099-08-02"}],
@@ -79,8 +61,6 @@ def _table(table_id, number, x=400, section="sec-a"):
 
 
 def _floorplan(floorplan_id="fp-1", location="loc-main", **overrides):
-    """A layout as the editor sends it: camelCase, an 800 x 600 px floorplan at 0.1 px per mm
-    (8 m across), two tables of Hall A."""
     floorplan = {
         "id": floorplan_id,
         "locationId": location,
@@ -112,8 +92,6 @@ def _account(email):
 
 @pytest.fixture
 def market(monkeypatch):
-    """The market every save names, a draft with no plan, as the new-market dialog leaves it; a
-    test gives it a plan with ``_with_plan``."""
     markets = FakeMarketsCollection(stored_market(MarketPhase.DRAFT, roles=dict(ROLES)))
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
     monkeypatch.setattr(MarketWrite, "markets_collection", markets)
@@ -121,13 +99,10 @@ def market(monkeypatch):
     return markets
 
 
-#: The market fixture's collection, so a save can name the revision it read by default.
 _THE_MARKET: dict = {}
 
 
 def _stored_revision(floorplan_id):
-    """The revision the market holds of the floorplan of this id, 0 for one it does not hold: what
-    an editor that just read the market sends."""
     markets = _THE_MARKET.get("markets")
     plan = (markets.doc or {}).get("setupObject") if markets else None
     for floorplan in (plan or {}).get("floorplans") or []:
@@ -138,7 +113,6 @@ def _stored_revision(floorplan_id):
 
 @pytest.fixture
 def client(monkeypatch):
-    """A client signed in as the market's editor."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)
@@ -153,7 +127,6 @@ def _signed_in(email):
     return client
 
 
-#: A save naming the revision the market holds, as an editor that read it does.
 AS_STORED = object()
 
 
@@ -166,7 +139,6 @@ def _save(client, floorplan, market_id=MARKET_ID, revision=AS_STORED):
 
 
 def _saved_plan(market):
-    """The market as the next reader parses it, once the recorded write has landed."""
     assert market.last_update is not None, "the save wrote nothing"
     return market_from_document(market.doc).setup_object
 
@@ -211,7 +183,6 @@ class TestAMarketWithAPlan:
         _save(client, _floorplan())
 
         assert set(market.last_update["$set"]) == {"setupObject"}
-        # And counts the plan's revision, as every write of the plan does (T274).
         assert market.last_update["$inc"] == {"planRevision": 1}
 
     def test_a_floorplan_saved_again_replaces_itself_in_place(self, client, market, market_records):
@@ -239,9 +210,6 @@ class TestAMarketWithAPlan:
         assert entry["detail"]["started"] is True
 
     def test_a_refusal_of_the_plans_own_writer_answers_its_own_sentence(self, client, market):
-        """A rule of the plan write holds here too, and answers as the plan write does: a stored
-        share out of range, from before the plan write refused one, is refused with its sentence,
-        not swallowed into an "Internal server error"."""
         _with_plan(market, assignmentOptions={"maxHalfTableProportionPerSection": 150})
 
         response = _save(client, _floorplan())
@@ -252,8 +220,6 @@ class TestAMarketWithAPlan:
 
 
 class TestTheLayoutsOwnRules:
-    """``layout.layout_refusal``, after the parse, the bounds and the image (T257)."""
-
     @pytest.mark.parametrize("overrides,sentence", [
         ({"locationId": "loc-gone"}, Layout.UNKNOWN_LOCATION),
         ({"locationId": None}, Layout.UNKNOWN_LOCATION),
@@ -309,9 +275,6 @@ class TestATableOfNoSectionOfItsLocation:
 
 
 class TestTheSaveIsRecorded:
-    """One ``floorplan`` entry a save, its subject the layout and its location's name, its detail
-    what ``layout.describe_change`` says the save changed (T257)."""
-
     def test_one_floorplan_entry_and_no_plan_entry(self, client, market, market_records):
         _with_plan(market)
 
@@ -355,7 +318,6 @@ class TestTheSaveIsRecorded:
         assert entry["detail"]["scale"] == {"before": 8.0, "after": 40.0}
 
     def test_the_entry_never_carries_a_table(self, client, market, market_records):
-        """An entry is fetched with the market's history, so it counts tables, never holds one."""
         _with_plan(market)
         _save(client, _floorplan("fp-1"))
         market_records.history.documents.clear()
@@ -390,16 +352,10 @@ def _refused_as_stale(response, market, market_records):
 
 
 def _counts_the_plans_revision(market):
-    """What every writer of the plan does as it lands, a layout save, a types write or a plan
-    write: count the plan's revision (T274), which a save that read before it holds."""
     market.doc["planRevision"] = (market.doc.get("planRevision") or 0) + 1
 
 
 class TestARevisionGuardsEachSave:
-    """A save names the revision of the layout it read, 0 for a new one; the stored one moves by
-    one on every write, so a save from a tab that read an older layout is refused, never written
-    over the newer one (T257)."""
-
     def test_a_new_layout_is_stored_at_revision_one(self, client, market):
         _with_plan(market)
 
@@ -433,7 +389,6 @@ class TestARevisionGuardsEachSave:
     def test_a_save_of_a_layout_the_market_does_not_hold_naming_a_revision_is_refused(
         self, client, market, market_records,
     ):
-        """It was read, and is gone: the tab is stale, and saving would start it again."""
         _with_plan(market)
 
         response = _save(client, _floorplan(), revision=3)
@@ -444,8 +399,6 @@ class TestARevisionGuardsEachSave:
     def test_a_save_that_lands_after_another_between_its_read_and_its_write_is_refused(
         self, client, market, market_records, monkeypatch,
     ):
-        """The plan's revision is held by the write itself, so two saves read together cannot both
-        land."""
         _with_plan(market, floorplans=[_floorplan(revision=4)])
         read = MarketsApi.load_market_context
 
@@ -475,10 +428,6 @@ class TestARevisionGuardsEachSave:
 
 
 class TestTypesWrittenBetweenTheReadAndTheWrite:
-    """A layout's save writes the plan whole, the table types with it: types written by their own
-    write between its read and its write count the plan's revision, which the save holds, so they
-    refuse it rather than being put back (review of ticket 10, T274)."""
-
     def test_the_save_is_refused_and_the_types_kept(self, client, market, market_records,
                                                      monkeypatch):
         _with_plan(market, floorplans=[_floorplan(revision=1)])
@@ -506,7 +455,6 @@ class TestTypesWrittenBetweenTheReadAndTheWrite:
 class TestALocationHasOneLayout:
 
     def test_a_second_layout_for_a_location_is_refused(self, client, market, market_records):
-        """Two tabs that each started the same hall's layout: the second is the stale one."""
         _with_plan(market, floorplans=[_floorplan("fp-1")])
 
         response = _save(client, _floorplan("fp-2"), revision=0)
@@ -546,9 +494,6 @@ STANDARD = {"name": "Standard 6 ft", "width_mm": 1830, "depth_mm": 760}
 
 
 class TestALayoutsStart:
-    """The first save of a location's layout gives a market with no table type "Standard 6 ft", and
-    records what Section Setup had for each of the location's sections (T257)."""
-
     def test_a_market_with_no_type_gains_the_standard_one(self, client, market):
         _with_plan(market, tableTypes=[])
 
@@ -585,7 +530,6 @@ class TestALayoutsStart:
     def test_a_location_of_more_sections_than_a_layout_counts_is_refused(
         self, client, market, market_records,
     ):
-        """The starting counts the save records are held to their bound like any list of it."""
         many = [{"id": f"sec-{i}", "name": f"Row {i}", "count": 1, "location": dict(MAIN_HALL),
                  "tier": {"id": 0, "name": "Gold"}} for i in range(201)]
         _with_plan(market, sections=many)
@@ -738,7 +682,6 @@ class TestTheAnswersBeforeTheParseKeepTheirOrder:
         assert response.status_code == 404
 
     def test_a_market_that_does_not_parse_is_refused_as_invalid(self, client, market):
-        # What the save used to leave behind: a plan of sections, locations and floorplans alone.
         market.doc["setupObject"] = {"sections": [], "locations": [], "floorplans": []}
 
         response = _save(client, _floorplan())
@@ -780,8 +723,6 @@ class TestTheAnswersBeforeTheParseKeepTheirOrder:
         assert market.last_update is None
 
     def test_a_settled_setup_reads_the_floorplan_before_it_judges_the_seats(self, client, market):
-        """Past draft a table may still move (T257), so the save parses the floorplan to tell a
-        move from a seat changed: one that does not parse is refused as such, not as settled."""
         market.doc = stored_market(MarketPhase.APPLICATIONS, roles=dict(ROLES),
                                    setupObject=copy.deepcopy(FULL_PLAN))
 
@@ -791,8 +732,6 @@ class TestTheAnswersBeforeTheParseKeepTheirOrder:
         assert "tables" in response.get_json()["error"]
         assert market.last_update is None
 
-
-# ── The bounds (ticket 03) ────────────────────────────────────────────────────
 
 OVER = "over"
 AT = "at"
@@ -804,7 +743,6 @@ def _zones(n):
 
 
 def _tables(n):
-    """``n`` tables of no section, which the numbering asks nothing of."""
     return [{"id": f"t-{i}", "sectionId": None, "number": None, "tableTypeId": "tt-1",
              "xMm": i % 8000, "yMm": 0} for i in range(n)]
 
@@ -813,7 +751,6 @@ def _styles(n):
     return [{"sectionId": f"sec-{i}", "color": 1 + i % 8} for i in range(n)]
 
 
-#: Each list bound: the overrides holding ``n`` of the thing, the bound, and its sentence.
 LIST_BOUNDS = [
     (lambda n: {"tables": _tables(n)}, 1000, "A floorplan holds at most 1,000 tables."),
     (lambda n: {"zones": _zones(n)}, 100, "A floorplan holds at most 100 no-table zones."),
@@ -828,13 +765,11 @@ UNTIED = "The floorplan's image was not uploaded for this market."
 
 
 def _save_raw(client, text):
-    """A save sent as the text given, since a JSON library will not write ``NaN``."""
     return client.post("/floorplans/save-to-market", data=text,
                        headers={"Content-Type": "application/json"})
 
 
 def _with_token(floorplan, token):
-    """The save body as JSON text, with every ``"@@"`` in ``floorplan`` written as ``token``."""
     return json.dumps({"market_id": MARKET_ID, "floorplan": floorplan, "revision": 0}).replace(
         '"@@"', token)
 
@@ -972,7 +907,6 @@ class TestAFloorplanNamesOnlyItsMarketsImage:
 
 
 def _halls(n):
-    """``n`` locations, ``hall-0`` to ``hall-<n-1>``, for a layout each."""
     return [{"id": f"hall-{i}", "name": f"Hall {i}"} for i in range(n)]
 
 
@@ -1002,8 +936,6 @@ class TestAMarketKeepsAtMostTwentyFloorplans:
         assert len(floorplans[7].zones) == 2
 
     def test_a_market_already_over_twenty_may_still_replace_its_own(self, client, market):
-        """The save once added a copy on every save, so a market may hold more than 20 already;
-        the count refuses only a list that grows past the bound."""
         _with_plan(market, locations=[*_halls(23), dict(MAIN_HALL)], floorplans=_layouts(23))
 
         assert _save(client, _floorplan("fp-3", location="hall-3", tables=[])).status_code == 200
@@ -1012,9 +944,6 @@ class TestAMarketKeepsAtMostTwentyFloorplans:
 
 
 class TestThePlanWriteNeverJudgesFloorplans:
-    """``PUT /markets/:id/plan`` keeps the stored floorplans whatever its body carries (T257), so
-    it neither stores nor refuses the body's."""
-
     def _put_plan(self, client, floorplans):
         return client.put(f"/markets/{MARKET_ID}/plan",
                           json={"planRevision": 0, "setupObject": {**copy.deepcopy(FULL_PLAN),
@@ -1041,7 +970,6 @@ class TestThePlanWriteNeverJudgesFloorplans:
         assert _saved_plan(market).floorplans is None
 
     def test_stored_floorplans_over_the_bounds_save_with_the_plan(self, client, market):
-        """A market stored before the bounds keeps saving its plan: it is never judged on them."""
         over = [_floorplan(f"fp-{i}", tables=_tables(1001), imageGridfsId="old-image")
                 for i in range(22)]
         _with_plan(market, floorplans=over)
@@ -1053,8 +981,6 @@ class TestThePlanWriteNeverJudgesFloorplans:
 
 
 class TestTheBoundsModule:
-    """The one statement of the bounds, at the values the spec gives (T257 extends it)."""
-
     def test_the_bounds(self):
         import floorplan_limits as Limits
 
@@ -1078,9 +1004,6 @@ class TestTheBoundsModule:
         assert Limits.floorplans_refusal([floorplan], []) is None
 
 
-# ── A layout after draft (T257 ticket 11) ─────────────────────────────────────
-
-#: Every phase a market has left draft for and may still change in.
 AFTER_DRAFT = [p for p in MarketPhase if p not in (MarketPhase.DRAFT, MarketPhase.ARCHIVED)]
 
 SQUARE = {"id": "tt-2", "name": "Square 4 ft", "widthMm": 1220, "depthMm": 1220}
@@ -1089,9 +1012,6 @@ HALL_B = {"id": "sec-b", "name": "Hall B", "count": 0, "location": dict(MAIN_HAL
 
 
 def _settled_market(market, phase=MarketPhase.APPLICATIONS, **plan_overrides):
-    """A market past draft whose plan holds Main Hall's layout as a draft left it: ``fp-1`` at
-    revision 1, its two tables of Hall A the section's count, a second section in Main Hall with
-    none, and two table types, with a stored assignment beside it."""
     plan = copy.deepcopy(FULL_PLAN)
     plan["sections"][0]["count"] = 2
     plan["sections"].append(copy.deepcopy(HALL_B))
@@ -1119,13 +1039,6 @@ def _moved(floorplan):
 
 
 class TestALayoutAfterDraft:
-    """Past draft, until the market is archived, where a table stands still changes: its place and
-    its turn, the no-table zones, the image, the scale, the sections' colours and labels. What would
-    move a seat of this layout, started in Draft, does not: a table added, removed or of another id,
-    another number, section or type (``layout.settled_layout_refusal``), refused 409 with the
-    setup-settled sentence and nothing written. A layout started past draft follows the plan
-    (``test_a_layout_started_after_draft.py``)."""
-
     @pytest.mark.parametrize("phase", AFTER_DRAFT)
     def test_a_table_moved_and_turned_saves(self, client, market, market_records, phase):
         _settled_market(market, phase)

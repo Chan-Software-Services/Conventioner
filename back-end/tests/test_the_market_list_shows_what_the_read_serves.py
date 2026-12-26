@@ -1,10 +1,3 @@
-"""The Markets list shows a market only when the market's own read serves it (T181).
-
-T161's rereview found a card on the Markets list whose page then answered "not found": the list
-took every market of the reader's organizations and roles, while the read asked whether the stored
-document parses and whether the reader's role passes the READ row. The list now asks the same
-question, so a card always opens.
-"""
 import logging
 from types import SimpleNamespace
 
@@ -35,7 +28,6 @@ def organization_document(org_id=ORG_ID, **overrides):
     return doc
 
 
-# The ways a stored document and the read can part, each as a market the reader is listed for.
 READABLE_BY_ORGANIZATION = "readable-by-organization"
 READABLE_BY_ROLE = "readable-by-role"
 AN_UNKNOWN_ROLE_ON_SOMEONE_ELSE = "an-unknown-role-on-someone-else"
@@ -50,22 +42,15 @@ def market_documents():
     return [
         market(READABLE_BY_ORGANIZATION, organizationId=ORG_ID),
         market(READABLE_BY_ROLE, roles={"someone": "owner", MEMBER: "editor"}),
-        # A role this build does not know, held by someone other than the reader: the model
-        # refuses the whole roles map, so the read answers the market as absent.
         market(AN_UNKNOWN_ROLE_ON_SOMEONE_ELSE, organizationId=ORG_ID,
                roles={OWNER: "owner", "someone": "superuser"}),
-        # The same, held by the reader, on a market of no organization of theirs.
         market(AN_UNKNOWN_ROLE_ON_THE_READER, roles={"someone": "owner", MEMBER: "superuser"}),
-        # The organization's document fails its model (its people name no owner), so the read
-        # grants nothing through it and its member reads nothing there.
         market(AN_ORGANIZATION_THAT_DOES_NOT_PARSE, organizationId=BROKEN_ORG_ID,
                roles={"someone": "owner"}),
     ]
 
 
 class FakeMarkets:
-    """The markets collection: ``find_one`` and ``find`` filter as Mongo does, a role key too."""
-
     def __init__(self, docs):
         self.docs = docs
         self.finds = 0
@@ -82,8 +67,6 @@ class FakeMarkets:
 
 
 class FakeOrganizations:
-    """The organizations collection: ``find`` over a membership ``$or``, as a reader's are asked."""
-
     def __init__(self, docs):
         self.docs = docs
 
@@ -191,8 +174,6 @@ def test_a_readable_market_is_listed_with_the_role_the_read_serves(world, market
 
 
 def test_neither_the_list_nor_the_read_names_the_role(world):
-    """Every screen asks the table's rows, so neither serves the role beside them: 1.1.0 served it
-    one more release for a tab still on an old bundle, and the release after left it out."""
     client = signed_in(MEMBER)
 
     entries = listed(client)
@@ -217,15 +198,12 @@ def test_an_unreadable_document_is_logged_once_and_the_others_still_listed(world
 
 
 def test_the_list_reads_no_organization_its_reader_is_already_in(world):
-    """``_SummaryLookups`` serves the reader's own organizations; only another one costs a read."""
     listed(signed_in(MEMBER))
 
     assert world.organization_reads == []
 
 
 def test_the_list_reads_its_readers_organizations_without_their_people_or_removals(world):
-    """The list uses an organization's stored document alone, so it reads none of its people's
-    accounts and counts none of what removing them would take: two market finds, and no more."""
     listed(signed_in(MEMBER))
 
     assert world.people_reads == []
@@ -233,8 +211,6 @@ def test_the_list_reads_its_readers_organizations_without_their_people_or_remova
 
 
 def test_a_chosen_reviewer_is_told_of_the_verdicts_on_the_list_as_on_the_read(world):
-    """Being chosen lets a Viewer give verdicts while their role reaches the chosen row (ADR 0020),
-    so the list's card answers the giving row as the market's page does, by the reader's address."""
     chosen = "chosen-by-organization"
     world.markets.docs.append({
         **stored_market(id=chosen, organizationId=ORG_ID, reviewTeam={

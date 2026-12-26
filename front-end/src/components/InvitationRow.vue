@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * One invitation on the Invitations page (T538, ADR 0047), answered in place: Accept and Decline,
- * held while either is out, then what came of it, where the buttons were.
- *
- * The row keeps its place once answered, until the page is left or read again, and the focus moves
- * to what it says, since the button pressed is gone. An invitation that has ended, or that they
- * are already in, says the server's words and has nothing left to press; any other refusal (a
- * server fault, no connection) is said under the buttons, which stay to answer again.
- *
- * The Invitations page's alone, not a reusable component.
- */
 import { computed, nextTick, ref } from 'vue';
 import type { Invitation } from '@/assets/types/datatypes';
 import { getApiErrorMessage, getApiErrorStatus } from '@/utils/api';
@@ -37,7 +26,6 @@ const answer = useSubmit({ failure: 'Your answer was not sent.' });
 const outcome = ref<Outcome | null>(null);
 const outcomeLine = ref<HTMLElement>();
 
-/** An answer that ends the invitation: it has ended, or they are already in what it offers. */
 function endsIt(error: unknown): boolean {
   const status = getApiErrorStatus(error);
   return status === 404 || status === 400;
@@ -151,7 +139,7 @@ const link = computed(() =>
   padding: var(--space-4) var(--space-6);
   border: 1.5px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -189,7 +177,6 @@ const link = computed(() =>
   color: var(--mm-black);
 }
 
-/* An ended invitation reads as a refusal does, in the Vendors row's red. */
 .invitation-outcome--ended,
 .invitation-refused {
   color: var(--mm-red);

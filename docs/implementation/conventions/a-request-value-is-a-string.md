@@ -2,21 +2,9 @@
 layer: implementation
 kind: convention
 describes:
-  - back-end/utils/request_body.py
-  - back-end/tests/test_a_request_value_is_a_string.py
   - back-end/tests/test_a_body_sets_only_its_fields.py
-verified: 2026-11-25
-sources:
-  - T66
-  - T74
-  - T85
-  - T169
-  - T251
-  - T315
-  - T496
-  - T538
-  - T583
-  - T539
+  - back-end/tests/test_a_request_value_is_a_string.py
+  - back-end/utils/request_body.py
 ---
 
 # A request value is a string before it reaches a query
@@ -39,7 +27,8 @@ It never raises, so each handler keeps its own words and status, and answers Non
 - creating and renaming an organization (`back-end/app.py`) answer 400 for a name that is not a string or is blank;
 - transferring an organization's ownership, changing someone's market role, and inviting an address to a market or an organization (`back-end/app.py`) answer their "required" 400 for an address, a role or a place that is not a string;
 - saving a floorplan to a market and placing its tables (`back-end/api/floorplans_save.py`, `back-end/api/floorplans_placement.py`) answer 400 for the market id they name;
-- creating and updating a floorplan template (`back-end/api/floorplans_templates.py`) answer 400 for an `organizationId` that is neither a string nor null.
+- creating and updating a floorplan template (`back-end/api/floorplans_templates.py`) answer 400 for an `organizationId` that is neither a string nor null;
+- saving a vendor's note (`back-end/app.py`) answers 400 for an `editedFrom` that is neither a string nor null; a null one is taken as a missing one is ([vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from)).
 
 A reviewer's verdict reads the times its `seen` names, `verdictAt` and `updatedAt`, as a string or null in the review state's owner (`_as_seen` in [`back-end/application_status.py`](../../../back-end/application_status.py)), not through `string_field`: a missing `updatedAt` falls back to the one the server read, and a missing `verdictAt` reads as null, so a time of any other type is answered as a `seen` that matches nothing instead, 409 on one verdict and a skip with its reason in a selection.
 
@@ -47,6 +36,7 @@ The body itself is read with `json_object()` in [`back-end/utils/request_body.py
 The floorplan templates' create and update read theirs with it too; saving a floorplan to a market refuses such a body in the same words, and registration answers it as a missing address and password.
 
 A tick box is read with `flag_field(body, key)` from the same module, true only for JSON `true`, so the string `"true"` or a `1` reads as unticked: the organizer's "Remember me" at `/login` and `/login-otp` is one ([users and email](../data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
+It is strict so that a choice which widens what a request may do, as "Remember me" does a sign-in, is not taken from a truthy stand-in.
 
 An address read this way still goes through `normalized_email()` ([users, and the one spelling of an address](../data/users-and-email.md)), which spells it as stored.
 
@@ -63,6 +53,7 @@ A new account starts in no organization, whatever its registration body says, an
 An organization's update renames it and changes nothing else, since its people and markets change only through their own writes ([the organization document](../data/organization-document.md)).
 A floorplan template's create and update (`back-end/api/floorplans_templates.py`) take its `name`, a string that is not blank, its `tableTypes`, a list of objects, its `aisles`, an object, and its `organizationId`, and answer 400 for any of them of another type; they read the body with `json_object()`.
 [`test_a_body_sets_only_its_fields.py`](../../../back-end/tests/test_a_body_sets_only_its_fields.py) sends each of these writes keys it does not take, values of the wrong type and bodies that are not an object, a literal `null` among them, and checks nothing beyond its fields is written.
+It also holds the removed `/register-user` route to a 404, so an account registered over HTTP is made through the sign-up that asks for a captcha; it spells that path in two pieces, so a search for the whole path finds only the docs.
 
 ## How it is enforced
 

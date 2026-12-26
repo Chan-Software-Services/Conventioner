@@ -1,15 +1,3 @@
-"""The market's table types have their own write, ``PUT /markets/:id/table-types`` (T257).
-
-A layout's tables are sized by the market's types (``setupObject.tableTypes``), which the layout
-page adds, edits and removes. The write replaces them through the plan's own writer
-(``prepared_plan``), so the plan it stores reads and keeps its layouts; it refuses removing a type a
-table uses, naming how many; and it asks what the layout's save asks, in the same order: the body,
-the market, its data, the Market Setup row, the archived rule, the settled setup, then the types'
-parse and bounds.
-
-Each test reads what was written by applying the recorded ``$set`` to the document as it was and
-parsing the result with ``market_from_document``, which is what every reader of the market does.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -57,7 +45,6 @@ def _table(table_id, number, type_id, section="sec-gold", x=1000):
 
 
 def _layout(layout_id, location, tables):
-    """A calibrated layout, 20 m across, of the tables given."""
     return {
         "id": layout_id, "locationId": location, "revision": 3,
         "imageGridfsId": None, "imageWidth": 2000, "imageHeight": 1000, "scalePxPerUnit": 0.1,
@@ -66,7 +53,6 @@ def _layout(layout_id, location, tables):
 
 
 def _plan(table_types=(SIX_FOOT, SQUARE), floorplans=()):
-    """Gold row in Upper Hall and Silver row in Lower Hall, each laid out by ``floorplans``."""
     return {
         "priority": [],
         "marketDates": [{"date": "2099-08-01"}],
@@ -95,7 +81,6 @@ def _account(email):
 
 @pytest.fixture
 def market(monkeypatch):
-    """A draft market with a plan of two locations and the two types, nothing laid out."""
     markets = FakeMarketsCollection(
         stored_market(MarketPhase.DRAFT, roles=dict(ROLES), setupObject=_plan()))
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
@@ -105,7 +90,6 @@ def market(monkeypatch):
 
 @pytest.fixture
 def client(monkeypatch):
-    """A client signed in as the market's editor."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _account)
@@ -125,7 +109,6 @@ def _put(client, table_types, market_id=MARKET_ID):
 
 
 def _saved_plan(market):
-    """The market as the next reader parses it, once the recorded write has landed."""
     assert market.last_update is not None, "the write wrote nothing"
     return market_from_document(market.doc).setup_object
 
@@ -189,7 +172,6 @@ class TestTheTypesAreReplaced:
         assert [f.id for f in plan.floorplans] == ["fp-upper"]
         assert plan.floorplans[0].revision == 3
         assert [s.name for s in plan.sections] == ["Gold row", "Silver row"]
-        # Only the types are written, so a layout saved meanwhile is never put back.
         assert list(market.last_update["$set"]) == ["setupObject.tableTypes"]
 
     def test_a_layout_saved_between_the_read_and_the_write_refuses_it(
@@ -200,11 +182,9 @@ class TestTheTypesAreReplaced:
 
         def read_then_a_layout_save_lands(query, projection=None):
             found = read(query, projection)
-            # The layout's save lands after this read: its tables are of Standard 6 ft now.
             floorplan = market.doc["setupObject"]["floorplans"][0]
             floorplan["revision"] = 4
             floorplan["tables"][0]["tableTypeId"] = "tt-six"
-            # As every write of the plan does, it counts the plan's revision (T274).
             market.doc["planRevision"] = (market.doc.get("planRevision") or 0) + 1
             return found
 
@@ -220,7 +200,6 @@ class TestTheTypesAreReplaced:
     @pytest.mark.parametrize("unsaved", ["absent", "null"])
     def test_a_market_whose_plan_was_never_saved_takes_types(
             self, client, market, market_records, unsaved):
-        # A new market stores its plan as null (`create_market`); an older one may have none.
         if unsaved == "absent":
             market.doc.pop("setupObject")
         else:
@@ -233,16 +212,12 @@ class TestTheTypesAreReplaced:
 
 
 class TestAWriteLandingBetweenTheReadAndTheWrite:
-    """The types write holds the plan's revision as it read it: a layout saved or started between
-    its read and its write counts it, and refuses the types write (review of ticket 10, T274)."""
-
     def _after_the_read(self, market, monkeypatch, land):
         read = MarketsApi.markets_collection.find_one
 
         def read_then_land(query, projection=None):
             found = read(query, projection)
             land(market.doc["setupObject"])
-            # A layout save counts the plan's revision, as every write of the plan does (T274).
             market.doc["planRevision"] = (market.doc.get("planRevision") or 0) + 1
             return found
 
@@ -277,7 +252,6 @@ class TestATypeInUseIsNotRemoved:
 
     def test_removing_a_type_twelve_tables_use_is_refused_with_its_count(
             self, client, market, market_records):
-        # Eight in Upper Hall and four in Lower Hall: the types are the market's.
         upper = [_table(f"u-{n}", n, "tt-square", x=1000 + n * 1300) for n in range(1, 9)]
         lower = [_table(f"l-{n}", n, "tt-square", section="sec-silver", x=1000 + n * 1300)
                  for n in range(1, 5)]
@@ -313,7 +287,6 @@ class TestATypeInUseIsNotRemoved:
         assert [t.id for t in _saved_plan(market).table_types] == ["tt-six"]
 
     def test_a_beta_floorplans_tables_hold_no_type(self, client, market, market_records):
-        # A floorplan of no location is the beta's, ignored until the migration drops it.
         market.doc["setupObject"] = _plan(floorplans=[
             _layout("fp-beta", None, [_table("t-1", 1, "tt-square")])])
 

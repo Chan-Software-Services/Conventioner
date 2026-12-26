@@ -1,14 +1,3 @@
-"""A value read from a request body reaches a query only as a string.
-
-A JSON body can carry an object or a list where a string belongs, and PyMongo hands such a value
-to the database as part of the filter, where it is read as query syntax rather than as the value
-the caller was asked for. So every endpoint that looks something up by a value from the body
-refuses one that is not a string: the same 400 a missing value gets, or the endpoint's own
-oracle-free answer where it has one, and never a query.
-
-The collections here match the way the database does, operators included, so a lookup
-that lets a non-string through finds what the database would find.
-"""
 import copy
 import os
 import sys
@@ -23,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 skip_without_real_dependencies()
 
 import app as app_module
+import approval_links as ApprovalLinks
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
 import api.permissions as PermissionsApi
@@ -38,15 +28,10 @@ FIXTURE_PASSWORD = "fixture-password-1"
 NEW_PASSWORD = "fixture-password-2"
 
 NOT_STRINGS = [{"$ne": None}, ["a-token"], 12345, True]
-# A list whose text holds an address, which ``str()`` would have turned into one.
 NOT_AN_ADDRESS = [*NOT_STRINGS, [FIXTURE_EMAIL]]
 
 
 class CollectionLikeTheDatabase(Users):
-    """A collection reading and writing as the database does, operators included (the suite's
-    shared matcher and update), so a lookup that lets a non-string through finds what the
-    database would find."""
-
     def __init__(self, docs):
         super().__init__(*docs)
 
@@ -61,7 +46,6 @@ def users(monkeypatch):
             "id": "fixture-user-id",
             "email": FIXTURE_EMAIL,
             "password": app_module.bcrypt.generate_password_hash(FIXTURE_PASSWORD).decode("utf-8"),
-            "organizations": [],
             "email_verified": True,
         }
         doc.update(fields)
@@ -78,7 +62,6 @@ def client():
 
 @pytest.fixture
 def signed_in(monkeypatch):
-    """A client signed in as the fixture user, for the endpoints that need a session."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -192,8 +175,6 @@ class TestSignInCode:
 
 
 class TestALookupByAddress:
-    """Each of these finds an account by the address in the body."""
-
     @pytest.mark.parametrize("path", [
         "/request-otp", "/request-password-reset", "/resend-verification", "/login-otp",
     ])
@@ -220,8 +201,6 @@ class TestDeletingYourAccount:
 
 
 class TestCreatingAnOrganization:
-    """A new organization's name is looked up first, to refuse one that is taken."""
-
     @pytest.fixture
     def organizations(self, monkeypatch):
         collection = CollectionLikeTheDatabase([{"id": "an-org-id", "name": "Another Organization"}])
@@ -241,9 +220,6 @@ class TestCreatingAnOrganization:
 
 
 class TestNamingSomeoneForARole:
-    """An organization's new owner, a market role, and the address and role or place an invitation
-    names, are refused as missing when they are not strings, before anyone is looked up."""
-
     ADDRESSED = [
         ("/organizations/an-org-id/transfer", "new_owner_email", {},
          OrgsApi, "transfer_org_ownership"),
@@ -294,6 +270,63 @@ class TestNamingSomeoneForARole:
         assert asked == []
 
 
+class TestSavingAVendorsNote:
+
+    @pytest.mark.parametrize("named", NOT_STRINGS)
+    def test_a_note_named_as_anything_but_text_is_refused(self, signed_in, monkeypatch, named):
+        asked = []
+        monkeypatch.setattr(MarketsApi, "save_vendor_note", lambda *args: asked.append(args))
+
+        response = signed_in.put(
+            f"/markets/a-market-id/vendor-notes/{FIXTURE_EMAIL}",
+            json={"note": "Mine", "editedFrom": named},
+        )
+
+        assert (response.status_code, response.get_json()) == (
+            400, {"error": "editedFrom must be text"},
+        )
+        assert asked == []
+
+
+class TestRedeemingAnApprovalLink:
+
+    @pytest.fixture
+    def asked(self, monkeypatch):
+        calls = []
+
+        class Recording:
+            def find_one(self, query, *_args, **_kwargs):
+                calls.append(query)
+
+            find_one_and_update = find_one
+
+        monkeypatch.setattr(ApprovalLinks, "approval_links_collection", Recording())
+        monkeypatch.setattr(OrgsApi, "get_organization", lambda org_id: calls.append(org_id))
+        return calls
+
+    @pytest.mark.parametrize("route", ["/approval-links/read", "/approval-links/redeem"])
+    @pytest.mark.parametrize("token", NOT_STRINGS)
+    def test_a_token_that_is_not_a_string_is_a_link_that_has_ended(
+        self, signed_in, asked, route, token,
+    ):
+        response = signed_in.post(route, json={"token": token, "organizationId": "an-org-id"})
+
+        assert (response.status_code, response.get_json()["code"]) == (404, "approval_link_ended")
+        assert asked == []
+
+    @pytest.mark.parametrize("target", NOT_STRINGS)
+    def test_an_organization_that_is_not_a_string_is_not_looked_up(
+        self, signed_in, asked, target,
+    ):
+        response = signed_in.post(
+            "/approval-links/redeem", json={"token": "a-token", "organizationId": target},
+        )
+
+        assert response.status_code == 404
+        assert all(isinstance(call, dict) and "token_hash" in call for call in asked)
+        assert [call for call in asked if not isinstance(call, dict)] == []
+
+
 class TestRegistration:
     @pytest.mark.parametrize("field", ["email", "password"])
     @pytest.mark.parametrize("value", NOT_STRINGS)
@@ -316,8 +349,6 @@ class TestRegistration:
 
 
 class TestApplicantSignIn:
-    """The applicant sign-in answers a non-string as it answers a missing value: one same answer."""
-
     REQUEST_CODE = "/public/markets/a-market/applicant-login/request-code"
     VERIFY_CODE = "/public/markets/a-market/applicant-login/verify-code"
 
@@ -372,9 +403,6 @@ class TestApplicantSignIn:
 
 
 class TestTheVendorsOwnCheckIn:
-    """A vendor's check-in on their vendor page, and its undo, by the date and door code in the
-    body (ADR 0022)."""
-
     @pytest.mark.parametrize("field", ["date", "doorCode"])
     @pytest.mark.parametrize("value", NOT_AN_ADDRESS)
     def test_a_date_or_door_code_that_is_not_a_string_checks_nobody_in(
@@ -409,14 +437,9 @@ class TestTheVendorsOwnCheckIn:
 
 
 class TestTheOrganizersDoor:
-    """An organizer's check-in and check-out at the door, and the undo of each, by the vendor's
-    address and the date in the body: a value that is not a string is the missing value's 400, and
-    nothing changes."""
-
     CHECKED_IN = {"checked_in_at": "2099-08-01T09:00:00+00:00", "checked_in_by": "o@x"}
     CHECKED_OUT = {**CHECKED_IN, "checked_out_at": "2099-08-01T17:00:00+00:00",
                    "checked_out_by": "o@x"}
-    # Each route, and the record its write would change, if any.
     ROUTES = [
         ("POST", "/markets/market-123/attendance", None),
         ("DELETE", "/markets/market-123/attendance", CHECKED_IN),
@@ -426,7 +449,6 @@ class TestTheOrganizersDoor:
 
     @pytest.fixture
     def organizer(self, monkeypatch, world, signed_in):
-        """The fixture user, allowed to check vendors in at the vendor door's market."""
         monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_a, **_k: True)
         return signed_in
 
@@ -466,7 +488,6 @@ class TestTheOrganizersDoor:
 
 @pytest.fixture
 def vendor_door(world):
-    """A market on its days with a door code, and a vendor seated there, signed in."""
     import test_a_vendor_checks_in_with_the_door_code as door
     return SimpleNamespace(
         world=world, PATH=door.PATH, TODAY=door.TODAY, CODE=door.CODE, VENDOR=door.VENDOR,
@@ -474,8 +495,6 @@ def vendor_door(world):
 
 
 class TestTheFloorplanTools:
-    """A layout's save names its market by an id in the body."""
-
     @pytest.fixture(autouse=True)
     def a_market(self, monkeypatch):
         monkeypatch.setattr(

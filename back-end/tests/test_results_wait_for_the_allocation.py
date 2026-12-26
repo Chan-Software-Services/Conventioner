@@ -1,11 +1,3 @@
-"""Results wait for the allocation (E36/F04/S01, T316).
-
-Publish results is its own button, an admin's. It is available in assignment once a table
-allocation has been run and is current, and its confirmation says how many will read each outcome:
-a table, or none. Each run here is a real one (``POST /markets/<id>/assignment``, which records
-what it was made from), and each change to what it was made from is a real change, so no test
-stands on a run the product cannot make.
-"""
 import pytest
 
 from test_back_to_review import (  # noqa: F401 (world and runs are fixtures)
@@ -19,8 +11,6 @@ from datatypes import MarketPhase, VendorAssignmentResult
 
 
 def _refusal(client):
-    """Why Publish results is refused, as the market read serves it beside the button and as the
-    endpoint answers it; the two are asserted to agree."""
     served = client.get(f"/markets/{MARKET}").get_json()["market"]["publishWaitsReason"]
     answer = client.post(f"/markets/{MARKET}/publish-results")
     if served is None:
@@ -50,8 +40,6 @@ def _approve_another(world):
 
 @pytest.fixture(params=["form", "csv"])
 def intake(request):
-    """Both kinds of market: a Google Form market's vendors read their result on its vendor page
-    (ADR 0022), so it publishes under the same rule."""
     return request.param
 
 
@@ -139,10 +127,7 @@ def _seat(email: str) -> VendorAssignmentResult:
 
 
 class TestWhatEachApplicantWillRead:
-    """One of two outcomes, by the stored seats alone (E36/F05/S02): the confirmation counts them."""
-
     def _market(self, *seated):
-        """Seats a run stored; which run does not matter to what an applicant reads."""
         return client_market(
             phase=MarketPhase.ASSIGNMENT,
             assignment_object=assignment_object(

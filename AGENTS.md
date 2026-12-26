@@ -42,32 +42,38 @@ Conventioner runs a vendor market from applications to the door, in production a
 
 ## Running the stack and the suites
 
-- **Bring a worktree's stack up with `scripts/th-compose.sh up -d`**: email is off in it unless you pass `DISABLE_EMAIL=false`, and a fake answers for Discord unless you pass `DISCORD_FAKE=false`.
+- **A team worker brings its worktree's stack up with `~/agent-team/bin/team-stack up`**, never `scripts/th-compose.sh up -d`, which skips the team's admission, heavy-run lock, seed record and labels.
+  `up` seeds a new stack itself; `team-stack seed` seeds it again, and `eval "$(~/agent-team/bin/team-stack env)"` exports its ports to a shell.
+  Email is off in it unless you pass `DISABLE_EMAIL=false`, and a fake answers for Discord unless you pass `DISCORD_FAKE=false`, each as a variable before the command (`DISABLE_EMAIL=false ~/agent-team/bin/team-stack up`); run `team-stack up` again after a change to a compose file to apply it.
+  A person in a treehouse worktree starts it with `scripts/th-compose.sh up -d`.
   The primary checkout's plain `docker compose up -d` needs `DISABLE_EMAIL=true` ([why](docs/TESTING.md#bypassing-captcha-and-email-in-tests)) and `DISCORD_FAKE=true` ([a fake Discord](docs/TESTING.md#a-fake-discord)).
   Every stack listens on `127.0.0.1` only, so dial it there, never at `localhost` ([why](docs/TESTING.md#testing-gotchas)).
   A worktree's stack and ports come from its [treehouse slot](scripts/README-treehouse.md).
-- **The whole E2E suite**: `./scripts/seed_fixture.sh` then `cd front-end && npm run test:e2e`, on a running stack: the seed never starts one.
-  The seed empties the stack's database, so it refuses unless it is told the stack: the slot it sits in, the exported `th-compose.sh ports`, or `--primary` in the primary checkout ([why](docs/TESTING.md#quick-start-seed-fixture)).
+- **The whole E2E suite**: `./scripts/seed_fixture.sh` (a team worker's `team-stack seed`) then `cd front-end && npm run test:e2e`, on a running stack: the seed never starts one.
+  The seed empties the stack's database, so it refuses unless it is told the stack: the slot it sits in, the exported `team-stack env` or `th-compose.sh ports`, or `--primary` in the primary checkout ([why](docs/TESTING.md#quick-start-seed-fixture)).
 - The whole back-end suite: `cd back-end && python -m pytest tests/ -v`, with both `requirements.txt` and `requirements-dev.txt` installed.
   Its real-MongoDB suite, which skips there: `scripts/real-mongo-test.sh`, which starts a MongoDB of its own and removes it; never start one for it by hand with `docker run` ([why](docs/TESTING.md#the-real-mongodb-suite)).
   The whole front-end unit suite: `cd front-end && npm run test:unit`.
 - **Before delivering, run only the tests your change reaches** ([what a builder runs](docs/TESTING.md#what-a-builder-runs)): the whole suites above are CI's, which runs them on every pull request (of the E2E suite, on one into `dev`, [the specs the test map names](docs/implementation/testing/ci-and-the-gate.md#what-a-pull-requests-e2e-run-runs), or every spec on any doubt), every merge queue trial commit and every push to `main`, and on a push to `dev` only when the queue did not test it, or a person's.
+- **CI refuses, by rule, what reviews kept finding** ([each rule and why](docs/implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding)): in the front end `axios` imported outside `utils/api.ts` (send with `api`, read a failure with `isRequestFailure`, never `isAxiosError`), `localStorage` outside the utilities that keep a value, and `locator('.some-class')` in `e2e/` (find by `data-testid`, or by role, label or text where its node says); in the back end an unused import or variable, a blank-line slip or whitespace on a blank line and a new line past 100 characters, which `python3 scripts/ruff_gate.py` checks ([the ruff gate](docs/implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)).
 - **Run `npm run format` in `front-end/` before committing**: CI's `format:check` fails unformatted front-end code, `docs/` and the root Markdown files.
+- **Code holds no comments**: CI and the gate fail a file above its line in `comment-check-baseline.json`; put what a comment would say into a name, a type, a test or the graph, and lower the baseline with `comment-check baseline --base origin/dev` when you delete one ([code holds no comments](docs/implementation/conventions/code-holds-no-comments.md)).
 - `scripts/nm-test.sh --skip-e2e` runs every suite but Playwright; without the flag it adds Playwright, on an isolated stack of its own.
-  The no-mistakes gate runs only its real-data checks (`--real-data-only`) and a lint of the changed front-end, docs and root Markdown files, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
+  The no-mistakes gate runs only its real-data checks (`--real-data-only`), the comment check and a lint of the changed front-end, docs and root Markdown files, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
 - [Setting up a machine](docs/STARTUP.md); [every suite and its gotchas](docs/TESTING.md).
 
 ## Knowledge graph
 
 - **Durable knowledge lives in the graph, entered at [`docs/README.md`](docs/README.md)**, which lists every folder of nodes.
 - Before adding a node or editing a node's frontmatter, read [adding a node](docs/README.md#adding-a-node).
-- **A PR that changes a described file touches the node or bumps `verified`**: the required `knowledge-graph` check fails a PR that does neither.
+- **A PR that changes a described file touches the node or names it in a `Verified: <path>` commit trailer**: the required `knowledge-graph` check fails a PR that does neither.
+  The path is the doc node's own, never the code file's: the `commit-msg` hook and the gate's lint step refuse a trailer that names no node, and only a force-push cures one that is pushed.
 - **Run `python3 scripts/knowledge_graph.py check` after editing any Markdown.**
 - Before adding a row to a doc's shared list or table, read [two features never share a line](docs/implementation/conventions/two-features-never-share-a-line.md).
 
 ## Before changing an area, read its node
 
-- Before changing a file, run `git grep -l '<path>' docs` and read each node it lists; the lines below name what it does not find.
+- Before changing a file, and again after, run `python3 scripts/knowledge_graph.py records <path>...` (with no path, the files you changed since `origin/dev`), which lists the nodes that describe it, by the matching the drift check uses, and `git grep -l '<path>' docs`, which lists the docs that mention it; read each node either lists; the lines below name what neither finds.
 - Before changing how a screen gets, holds or writes a market, read [one market, from the server](docs/implementation/conventions/one-market-from-the-server.md) and [the market store](docs/implementation/modules/market-store.md).
 - Before changing a market route or link, read [every market page has an address](docs/implementation/conventions/every-market-page-has-an-address.md).
 - Before changing the market bar, its tabs or a market screen's layout, read [the market frame](docs/implementation/modules/market-frame.md).

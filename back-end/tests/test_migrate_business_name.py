@@ -1,17 +1,3 @@
-"""A market's own business name question moves to the built-in field (T502, ticket 04).
-
-Before the built-in "Business name" existed, a market that wanted one asked it as a short text
-question of its own form. ``migrations/migrate_business_name.py`` is the operator's way to move
-one such question onto the built-in field: ``--list`` names the candidates, and a run takes the
-market and the question key the operator types, copies each vendor's answer and each organizer's
-update of it to the built-in key, takes the question off the form (with the public map, the review
-highlights, the saved mapping and a stored run's fingerprint following it), records the change in
-the market's history, and clears the old answers.
-
-These tests read what an operator reads (the printed lines) and what the documents hold after; the
-server's own behaviour, a cut run finished and the same file imported again, is in
-``tests/real_mongo/test_the_business_name_migration_on_the_server.py``.
-"""
 import copy
 
 import pytest
@@ -70,8 +56,6 @@ def _example_columns():
 
 
 def a_market(phase=MarketPhase.APPLICATIONS, market_id=MARKET, **overrides):
-    """A market whose form asks a business name as its own short text question, which the public
-    map names, a review highlight marks and the saved mapping maps a column to."""
     fields = dict(
         id=market_id, intakeMode="csv",
         applicationForm={"fields": _fields(), "essentialOptions": None, "unaskedEssentials": []},
@@ -117,9 +101,6 @@ def the_applications():
 
 
 class Database:
-    """The collections the script reads, the ones ``write_market``, the applications module and
-    the history write."""
-
     def __init__(self, markets, applications, history):
         self.markets, self.applications, self.history = markets, applications, history
 
@@ -152,8 +133,6 @@ def application(db, app_id):
 def everything(db):
     return copy.deepcopy((db.markets.docs, db.applications.documents, db.history.documents))
 
-
-# --- the listing ------------------------------------------------------------------------------
 
 def test_the_listing_names_each_candidate_question_and_what_else_names_it(database, capsys):
     other = a_market(MarketPhase.MARKET_DAYS, market_id=OTHER, name="Other Fair",
@@ -208,8 +187,6 @@ def test_the_listing_leaves_out_a_market_being_deleted(database, capsys):
     assert OTHER not in capsys.readouterr().out
 
 
-# --- the command --------------------------------------------------------------------------------
-
 @pytest.mark.parametrize("argv", [
     [], ["--market", MARKET], ["--question", KEY], ["--market", MARKET, "--dry-run"],
     ["--market", MARKET, "--question"], ["--market", MARKET, "--question", KEY, "--label", "x"],
@@ -259,8 +236,6 @@ def test_the_question_is_never_chosen_by_its_label(database, capsys):
     assert "already migrated" in capsys.readouterr().out
     assert everything(db) == before
 
-
-# --- a dry run ----------------------------------------------------------------------------------
 
 def test_a_dry_run_prints_the_lines_a_run_prints_and_writes_nothing(database, capsys):
     db = database(a_market())
@@ -317,8 +292,6 @@ def test_a_run_prints_what_each_step_does(database, capsys):
             "removed") in out
 
 
-# --- a run, as the documents hold it -------------------------------------------------------------
-
 def test_each_vendor_who_answered_holds_the_answer_under_the_built_in_key_alone(database):
     db = database(a_market())
 
@@ -329,7 +302,6 @@ def test_each_vendor_who_answered_holds_the_answer_under_the_built_in_key_alone(
     assert holds == {
         "app-ana": ("Paper & Pine", False),
         "app-ben": (None, False), "app-cy": (None, False),
-        # An answer that is exactly a none word is no business name.
         "app-dee": (None, False),
         "app-eve": ("Kiln & Co", False),
         "app-fay": ("Pine Works", False),
@@ -351,7 +323,6 @@ def test_an_organizers_update_moves_whole_and_nothing_the_review_owns_moves(data
         assert {key: doc.get(key) for key in ("status", "updated_at", "submitted_at",
                                                "verdict_at")} == {
             key: was.get(key) for key in ("status", "updated_at", "submitted_at", "verdict_at")}
-        # Every other answer is as it was.
         assert {key: value for key, value in doc["form_data"].items() if key != BUILT_IN} == {
             key: value for key, value in was["form_data"].items() if key not in (KEY, BUILT_IN)}
 
@@ -365,7 +336,6 @@ def test_an_update_over_a_blank_answer_stands_over_no_business_name(database):
 
     ivy = application(db, "app-ivy")
     assert BUILT_IN not in ivy["form_data"]
-    # Stored as the built-in's own update is: stripped, and over the answer the vendor now has.
     assert ivy["answer_updates"] == {BUILT_IN: an_update("Ivy Prints", None)}
 
 
@@ -390,8 +360,6 @@ def test_an_application_holding_another_business_name_keeps_it_and_its_id_is_pri
     eve = application(db, "app-eve")
     assert eve["form_data"][BUILT_IN] == "Kiln & Co"
     assert KEY not in eve["form_data"]
-    # The organizer's correction moves with it, its ``over`` as the built-in stores it, so it reads
-    # "Their answer changed since your update." over the kept name rather than being lost.
     assert eve["answer_updates"] == {BUILT_IN: an_update("Kiln Works Ltd", "Kiln Works")}
     out = capsys.readouterr().out
     assert "1 already holding another business name, kept" in out
@@ -459,8 +427,6 @@ def _approved(apps):
 
 
 def settled():
-    """A market in assignment with a plan that asks nothing its approved vendors lack, so a run
-    made from them reads every one complete."""
     return a_market(MarketPhase.ASSIGNMENT, setupObject={
         "priority": [], "marketDates": [], "tiers": [], "locations": [], "sections": [],
         "assignmentOptions": {}})
@@ -498,8 +464,6 @@ def test_a_stored_run_that_did_not_match_the_applications_is_left(database, caps
             "differs from the applications as read") in capsys.readouterr().out
 
 
-# --- the history ---------------------------------------------------------------------------------
-
 def test_a_run_records_one_form_change_with_no_actor_and_a_dry_run_none(database):
     db = database(a_market())
 
@@ -514,14 +478,11 @@ def test_a_run_records_one_form_change_with_no_actor_and_a_dry_run_none(database
     detail = entries[0]["detail"]
     assert detail["before"]["questions"][KEY]["label"] == "Business name"
     assert detail["after"]["questions"][KEY] is None
-    # The questions after it are renumbered, as a form save that took it off records them.
     assert detail["after"]["questions"]["website"]["order"] == 1
     assert detail["before"]["order"] == ["product_type", KEY, "website", "table_size"]
     assert detail["after"]["order"] == ["product_type", "website", "table_size"]
     assert (detail["rejected"], detail["returned"]) == (0, 0)
 
-
-# --- a second run --------------------------------------------------------------------------------
 
 def test_a_second_run_says_the_market_is_already_migrated_and_writes_nothing(database, capsys):
     db = database(a_market())
@@ -553,8 +514,6 @@ def test_a_run_finds_a_question_off_the_form_with_answers_left_and_finishes_it(d
 
 
 def test_an_answer_changed_meanwhile_is_neither_copied_nor_cleared(database, capsys, monkeypatch):
-    """A vendor who saves a new answer while the run copies the others keeps it under the
-    question: the copy is held to the answer it read, and the clean leaves an answer not copied."""
     import migrate_business_name as Script
 
     db = database(a_market())
@@ -578,8 +537,6 @@ def test_an_answer_changed_meanwhile_is_neither_copied_nor_cleared(database, cap
     ana = application(db, "app-ana")
     assert (ana["form_data"][BUILT_IN], KEY in ana["form_data"]) == ("Paper & Pine Studio", False)
 
-
-# --- refusals ------------------------------------------------------------------------------------
 
 def _with_field(key, kind, **extra):
     fields = _fields() + [{"key": key, "label": key, "type": kind, "order": 4, **extra}]
@@ -669,9 +626,7 @@ def test_it_refuses_a_market_changed_between_the_read_and_the_write(
     assert KEY in [field["key"] for field in market["applicationForm"]["fields"]]
     assert (market["formRevision"], market["publicMap"]["nameQuestion"]) == (5, KEY)
     assert db.history.documents == []
-    # Nothing is cleaned: every vendor still holds their answer under the question.
     assert application(db, "app-ana")["form_data"][KEY] == " Paper & Pine "
-    # Step 1's copy stays, and a second run finds it copied and finishes the move.
     assert application(db, "app-ana")["form_data"][BUILT_IN] == "Paper & Pine"
     monkeypatch.setattr(Script, "copy_answers", copying)
 
@@ -716,20 +671,9 @@ def test_a_market_deleted_under_the_write_says_step_one_copied(database, capsys,
     err = capsys.readouterr().err
     assert "stopped after step 1: The market is gone, or being deleted" in err
     assert "nothing written" not in err
-    # Step 1 copied before the write was refused, which the command says rather than hiding.
     assert application(db, "app-ana")["form_data"][BUILT_IN] == "Paper & Pine"
     assert db.history.documents == []
 
-
-# --- a market whose vendors apply on its page ----------------------------------------------------
-#
-# An applicant's save builds its answers from the form's questions as the market asks them now,
-# holding no form revision, and compares them whole to what is stored, so a key the run has moved
-# under an application reads as changed, and a page opened before the run sends the old question.
-# A run that moves the question refuses such a market until its applications stage is over, stopped
-# or not; a finishing run is let through, since it ends the state in which every save reads as
-# changed. These tests take the roads an organizer could still take: a run after the stage, and the
-# market moved back into it.
 
 from test_choosing_reviewers_deals_the_open_applications import (  # noqa: E402
     ADMIN, MARKET as PAGE_MARKET, _client)
@@ -744,17 +688,12 @@ VENDOR = "vendor@example.com"
 
 @pytest.fixture
 def page_market(world, monkeypatch):
-    """The world's market, whose vendors apply on its page and whose form asks ``business_name``,
-    read by the script and the routes through one configured database."""
     world.db = Database(world.markets, world.applications, world.history)
     monkeypatch.setattr(test_db_config, "get_database", lambda *_a, **_kw: world.db)
     return world
 
 
 def _vendor_saves(world, answers, form_version=None):
-    """``VENDOR`` saves their application with exactly ``answers`` beside the plan's answers,
-    carrying the form version their page read: ``form_version``, or, when not given, the form's
-    as it is now, from a page opened just before."""
     import app as app_module
 
     world.vendor = VENDOR
@@ -782,8 +721,6 @@ def _an_approved_vendor(world):
 
 
 def _in_phase(world, phase):
-    """The market moved, as Begin assignment and the review moving back move it; their guards are
-    their own tests'."""
     world.markets.doc["phase"] = phase.value
 
 
@@ -826,9 +763,6 @@ def test_the_listing_still_names_a_market_in_its_applications_stage_and_says_why
 
 def test_a_run_left_after_step_two_is_finished_in_the_stage_and_a_save_then_keeps_the_approval(
         page_market, monkeypatch):
-    """A finishing run only copies what is left and unsets the old key, with the question already
-    off the form, so it is let through in the applications stage: it ends the state in which every
-    save reads as changed."""
     import migrate_business_name as Script
 
     world = page_market
@@ -852,10 +786,6 @@ def test_a_run_left_after_step_two_is_finished_in_the_stage_and_a_save_then_keep
 
 def test_a_save_on_a_market_back_in_the_stage_before_its_run_was_finished_reopens(
         page_market, monkeypatch):
-    """A road the refusal leaves open: a run cut after step 2, and the market moved back into the
-    applications stage before a second run finished it. The vendor saves what their page now
-    shows, the same business name under the built-in key alone, and reads as changed against the
-    old key still stored, so their approval goes back to open. Pinned as it is today."""
     import migrate_business_name as Script
 
     world = page_market
@@ -874,11 +804,6 @@ def test_a_save_on_a_market_back_in_the_stage_before_its_run_was_finished_reopen
 
 def test_a_save_from_a_page_opened_before_a_run_on_a_market_back_in_the_stage_is_refused(
         page_market):
-    """A road the refusal leaves open: a whole run after the stage, the market moved back into it,
-    and a vendor saving from a page opened before the run, which still asks the old question and
-    leaves the built-in field blank. The save carries the form version that page read, which the
-    run moved, so it is refused (T507), and the application keeps the business name the run copied
-    to the built-in field, and its approval."""
     world = page_market
     app_id = _an_approved_vendor(world)
     opened_before_the_run = applicant_form_version_now("test-market")

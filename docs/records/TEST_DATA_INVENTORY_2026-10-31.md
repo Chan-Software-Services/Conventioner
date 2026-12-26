@@ -1,10 +1,6 @@
 ---
 layer: implementation
 kind: record
-sources:
-  - T109
-  - T129
-  - T131
 ---
 
 # Inventory of the test data, 2026-10-31

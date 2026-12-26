@@ -11,18 +11,25 @@ import type { AutosaveStatus } from '@/utils/useAutosave';
 
 defineProps<{ status: AutosaveStatus; message: string }>();
 defineEmits<{ retry: [] }>();
+
+const SAVING = 'Saving…';
+const SAVED = 'Plan saved';
+const SAID_POLITELY: Partial<Record<AutosaveStatus, string>> = { saving: SAVING, saved: SAVED };
 </script>
 
 <template>
+  <span class="visually-hidden" aria-live="polite" data-testid="market-setup-plan-said">{{
+    SAID_POLITELY[status] ?? ''
+  }}</span>
   <span v-if="status === 'saving'" class="plan-save-status" data-testid="market-setup-plan-saving">
-    Saving…
+    {{ SAVING }}
   </span>
   <span
     v-else-if="status === 'saved'"
     class="plan-save-status plan-save-status--saved"
     data-testid="market-setup-plan-saved"
   >
-    Plan saved
+    {{ SAVED }}
   </span>
   <span v-else-if="status === 'failed'" class="plan-save-failed" role="alert">
     <span

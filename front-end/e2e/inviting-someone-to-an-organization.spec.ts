@@ -23,8 +23,7 @@ import { withUser } from './helpers/withUser';
  * no account and one with an account are each answered "Invitation sent to <address>.", each listed
  * under "Invited" and none under Admins or Members; a member invited as an admin is refused and
  * pointed at "Make admin"; withdrawing asks first and takes the row away; the person with the
- * account accepting puts them under Admins. A withdrawal confirmed before the invitation was sent
- * again leaves the newer one, and says why. An admin sees every invitation, and Withdraw only on
+ * account accepting puts them under Admins. An admin sees every invitation, and Withdraw only on
  * the member ones.
  *
  * The addresses are each run's own, in the fixture domains, never the fixture organizer's, so the
@@ -183,7 +182,6 @@ for (const window of [
       await orgs.withdrawButton(invited).click();
       await expect(orgs.withdrawConfirm).toBeVisible();
 
-      // Sent again from another tab while the confirmation waits.
       const otherTab = await page.context().newPage();
       await otherTab.setViewportSize(window.viewport);
       const there = await openManage(otherTab, orgId);
@@ -199,7 +197,6 @@ for (const window of [
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth).toBeLessThanOrEqual(window.viewport.width);
 
-      // The newer invitation waits, and Withdraw asked again from its row ends it.
       await orgs.withdrawCancelButton.click();
       await expect(orgs.withdrawConfirm).toHaveCount(0);
       await expect(orgs.invitation(invited)).toHaveCount(1);

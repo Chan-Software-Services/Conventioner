@@ -4,7 +4,6 @@ import { type SetupObject } from '@/assets/types/datatypes';
 
 const props = defineProps<{
   setupObject: SetupObject;
-  /** The options as they were run, and not editable (E22/F02/S02). */
   readonly?: boolean;
 }>();
 const emit = defineEmits(['update:setupObject']);
@@ -15,7 +14,6 @@ const assignmentOptions = toRef(setupObject.value, 'assignmentOptions');
 const container = ref<HTMLElement | null>(null);
 const rows = ref<HTMLElement | null>(null);
 
-/** What the product changed about what the organizer typed, and why. Cleared on the next edit. */
 const daysNote = ref('');
 const proportionNote = ref('');
 
@@ -27,14 +25,6 @@ watch(
   { deep: true },
 );
 
-/**
- * How many dates one vendor may be given.
- *
- * Anything below one leaves the setting unset, which the solver reads as "the organizer named no
- * ceiling". Zero is included deliberately: the solver honours a cap literally, so a stored zero
- * assigns nobody, and nobody means zero days per vendor when they type it into a field whose
- * every other value answers "how many days may one vendor have".
- */
 const handleDaysInput = (value: number) => {
   if (value < 1 || isNaN(value)) {
     assignmentOptions.value.maxAssignmentsPerVendor = null;
@@ -46,24 +36,23 @@ const handleDaysInput = (value: number) => {
     assignmentOptions.value.maxAssignmentsPerVendor = MAX_DAYS;
     daysNote.value = `Capped at ${MAX_DAYS}, the number of dates this market runs.`;
   } else {
-    assignmentOptions.value.maxAssignmentsPerVendor = Math.floor(value); // Ensure integer
+    assignmentOptions.value.maxAssignmentsPerVendor = Math.floor(value);
     daysNote.value = '';
   }
 };
 
 const handleProportionInput = (value: number) => {
   if (value < 0 || isNaN(value)) {
-    // if value is less than zero or is not a number, set to null
     assignmentOptions.value.maxHalfTableProportionPerSection = null;
     return;
   }
 
-  const MAX_PROPORTION = 100; // Backend expects percentage as integer (0-100)
+  const MAX_PROPORTION = 100;
   if (value > MAX_PROPORTION) {
     assignmentOptions.value.maxHalfTableProportionPerSection = MAX_PROPORTION;
     proportionNote.value = 'Capped at 100%.';
   } else {
-    assignmentOptions.value.maxHalfTableProportionPerSection = Math.floor(value); // Ensure integer percentage
+    assignmentOptions.value.maxHalfTableProportionPerSection = Math.floor(value);
     proportionNote.value = '';
   }
 };
@@ -164,7 +153,6 @@ const handleProportionInput = (value: number) => {
   flex-direction: column;
   align-items: center;
 
-  /* Offset parent .setting-body padding-top so "Column mapping" sits closer to the card top */
   margin-top: calc(-1 * var(--space-2));
 }
 
@@ -176,8 +164,6 @@ const handleProportionInput = (value: number) => {
   align-items: stretch;
 
   gap: var(--space-2);
-  /* No scroller of its own (E22/F01/S01): it was one, sized to the card rather than to the options,
-     so the second option sat 30px below a scrollbar nobody could see. The page is the scroller. */
 }
 
 .mapping-heading {
@@ -212,8 +198,6 @@ const handleProportionInput = (value: number) => {
 
 .row-item {
   display: flex;
-  /* column, not row: the help text under each label competed with it for width and wrapped to one
-     word per line. Each cell stacks its own content. */
   flex-direction: column;
   position: relative;
 
@@ -228,8 +212,6 @@ const handleProportionInput = (value: number) => {
 
 .row-item h3 {
   margin: 0;
-  /* Left, like every other label on the page. The default centring only showed on the one label
-     long enough to wrap, so the two options sat side by side aligned differently. */
   text-align: left;
 }
 
@@ -241,8 +223,6 @@ const handleProportionInput = (value: number) => {
   cursor: pointer;
 }
 
-/* Holds the field and no more: the field primitive draws the box and sets its height (bug 13 -
-   the input used to unset every style and render as a blank white area with no border). */
 .input-container {
   width: 80%;
   flex: 0 0 auto;
@@ -258,8 +238,6 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
 .icon-close-round {
   width: 20px;
   height: 20px;

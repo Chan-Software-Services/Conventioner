@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import axios from 'axios';
+import { plainAxios } from '@/utils/api';
 import { computed, inject, ref, onMounted, type Ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
@@ -17,7 +17,6 @@ const successMessage = ref('');
 const showPassword = ref(false);
 const isLoading = ref(false);
 
-// The reset ends every session of the account, so someone signed in is signed out by it.
 const user = inject<Ref<string | null>>('user', ref(null));
 const signedIn = computed(() => Boolean(user.value));
 
@@ -53,7 +52,7 @@ const submitReset = async () => {
   isLoading.value = true;
 
   try {
-    const response = await axios.post(
+    const response = await plainAxios.post(
       `${hostname}/reset-password`,
       {
         token: token.value,
@@ -68,13 +67,8 @@ const submitReset = async () => {
     );
 
     if (response.status === 200) {
-      successMessage.value = response.data.msg || 'Password reset successfully!';
-      // The answer does not say whose link this was, and a link for another account leaves this
-      // browser's own session good, so the server ends that too: every tab here is about to read as
-      // signed out, and none may go on saving as whoever it was.
+      successMessage.value = response.data.msg || 'Password changed.';
       const ended = endTheSessionOnTheServer();
-      // Or the sign-in below would send them on to a page that answers 401, and tell them their
-      // session ended, when ending it is what they just did.
       forgetTheSession();
       setTimeout(async () => {
         await ended;
@@ -103,7 +97,9 @@ const submitReset = async () => {
 <template>
   <AuthCard>
     <h1>Reset your password</h1>
-    <p class="description">Choose a new password for your account.</p>
+    <p class="description" data-testid="auth-description">
+      Choose a new password for your account.
+    </p>
 
     <form @submit.prevent="submitReset" class="reset-form" data-testid="password-reset-form">
       <label class="field-label" for="reset-new-password">New password</label>
@@ -182,13 +178,6 @@ const submitReset = async () => {
 </template>
 
 <style scoped>
-/*
- * Sign in's card, in Sign in's terms (bug 43): sentence case, a left-aligned heading over a
- * left-aligned line, persistent labels, and the field primitive's metrics. This page had its own
- * dialect - Title Case, a left-aligned title over a centred subtitle, a fixed 500px card with a
- * band of nothing in it, and an input 10px wider than its box, which painted over the box's right
- * border.
- */
 h1 {
   margin: 0;
 }
@@ -215,20 +204,15 @@ h1 {
   color: var(--mm-text-muted);
 }
 
-/* A password and its Show toggle, wearing `.field`'s metrics, as Sign in's does. */
 .password-field {
-  /* The input inside is the target, and it is this box less its border: a desk's box is a control's
-     height, and on a phone the input itself reaches `--target-min`, so the box is 2px taller (T82). */
   box-sizing: content-box;
   height: max(calc(var(--control-height) - 2px), var(--target-min));
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid var(--mm-border);
   display: flex;
-  /* Stretched, so the input and its Show button fill the box drawn around them: centred, they were
-     20px and 15px tall, under the 24px a phone's tap needs (WCAG 2.5.8, T79). */
   align-items: stretch;
-  background-color: white;
+  background-color: var(--mm-white);
 }
 
 .password-field:has(input:disabled) {
@@ -245,14 +229,10 @@ h1 {
   font-size: var(--text-sm);
 }
 
-/* The field hands its Show button `--space-1` of its padding: the button's room inside its edge for
-   the focus border, which would cross the field's own outside it. The word stays put. */
 .password-field:has(.show-button) {
   padding-right: var(--space-2);
 }
 
-/* Its focus border is the primitives' own: this set `outline: none`, so a keyboard user could not
-   see they were on it. */
 .show-button {
   min-width: calc(var(--target-min) + var(--space-1));
   border: none;
@@ -263,7 +243,6 @@ h1 {
   cursor: pointer;
 }
 
-/* Messages, not headings: they were `h3`s, in the outline beside the page's title. */
 .error-message,
 .success-message {
   margin: var(--space-3) 0 0;
@@ -278,7 +257,6 @@ h1 {
   color: var(--mm-text-green);
 }
 
-/* `.btn btn--primary` carries the height, radius, fill, weight, focus border and disabled state. */
 .submit-button {
   width: 100%;
   margin-top: var(--space-6);

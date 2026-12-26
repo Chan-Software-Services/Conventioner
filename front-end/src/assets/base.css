@@ -1,144 +1,65 @@
-/*
- * The palette. Every value here is measured against the surface it is used on, and
- * `src/__tests__/contrast.test.ts` asserts it: a token whose NAME says it carries text must
- * reach WCAG AA (4.5:1) on the grounds it appears on. The name is the declaration - there is no
- * sidecar map to fall out of step with this file.
- *
- * Four text colours failed before this: --mm-yellow as text at 2.15, --mm-grey at 1.67,
- * --mm-green at 2.65, and a hardcoded #2196F3 link at 3.12.
- */
 :root {
-  /* ---- Ink. Text on a light ground (white or --mm-beige). ---- */
   --mm-black: #272323; /* 15.54 on white, 12.49 on beige */
-  /* Secondary text. Was --mm-grey at alpha .25, which rendered 1.67 - the hint, empty-state and
-     helper colour across the product, and effectively unreadable. The .25 value was never wrong
-     as a BORDER, which is what --mm-border below keeps it for. */
+  --mm-white: #ffffff;
   --mm-text-muted: rgba(39, 35, 35, 0.63); /* #777474, 4.63 on white */
-  /* Yellow as TEXT needs its own value; the yellow fill below is far too light to read on white.
-     Green does not: --mm-green reaches 4.59 both as ink on white and as a fill under white text,
-     so it is one colour doing both jobs rather than two that must be kept in step. */
-  /* The disabled control's ink, measured on `--mm-beige` - which is the ground a disabled control
-     actually has, since `.btn:disabled` swaps its fill for beige. `--mm-text-muted` is 4.63 on
-     white and only 4.23 on beige, and a disabled label nobody can read is not a quieter label.
-     The Assignments page's muted text inside a table row uses it too: an empty table's yellow
-     ground (the yellow at 0.18 over white) takes `--mm-text-muted` to 4.38 and this to 5.42, and a
-     hovered seat's beige to 4.23 and 5.19; on white it is 5.78. Measure those grounds when either
-     changes. */
   --mm-text-muted-on-beige: rgba(39, 35, 35, 0.7);
   --mm-text-yellow: #996f1b; /* 4.52 on white */
-  /* The attention chip's ink, measured on the attention chip's own GROUND rather than on white.
-     `--mm-text-yellow` is 4.52 on white and only 3.96 on that tint, which is how "Assignment" and
-     "Review" shipped below AA on the markets list - a token is only AA on the ground it was
-     measured against. 5.69 on the tint, 6.49 on white. */
   --mm-text-yellow-on-tint: #7a5815;
-  --mm-text-link: #1a6f8b; /* 5.69 on white. Replaces a hardcoded #2196F3 at 3.12. */
-  /* Green as INK on a green TINT. --mm-green is 4.59 on white but only 3.75 on its own 16% tint,
-     so a chip cannot reuse it - the same reason --mm-text-yellow exists beside --mm-yellow. */
+  --mm-text-link: var(--mm-blue); /* 5.69 on white. Replaces a hardcoded #2196F3 at 3.12. */
   --mm-text-green: #2a6858; /* 5.34 on rgba(54,130,111,.16) over white */
-  /* The destructive chip's ink. --mm-red is 4.41 on that chip's ground, which no walked screen
-     showed until the reviewed list put a "Rejected" chip on it (bug 43). 5.35 there. */
   --mm-text-red-on-tint: #a93226;
 
-  /* ---- Ink on a dark ground (--mm-black). Its own family, because one muted grey cannot serve
-     both grounds - and pretending it could is how the phase panel came to paint
-     rgba(255,255,255,.7) on a white page. Plain `white` covers the primary case. ---- */
   --mm-text-muted-on-dark: rgba(255, 255, 255, 0.72); /* 8.62 on --mm-black */
-  /* A control under the pointer on the dark bar: brighter than the resting label, never brighter
-     than the active one (white). The market tabs used --mm-border here - a 25% near-black - which
-     is 1:1 on this ground, so the label vanished exactly when it was pointed at (E21/F01/S01). */
   --mm-text-hover-on-dark: rgba(255, 255, 255, 0.9);
 
-  /* ---- Paint. Fills, and what each is legible under. ---- */
-  /* Darkened from #49b096, which gave white labels 2.65 on every primary button in the product,
-     including the one a vendor taps at a market entrance. It doubles as ink on white at the same 4.59, so the
-     brand reads as one colour whether it is ink or paint. */
   --mm-green: #36826f; /* white text on it: 4.59 */
-  /* Unchanged: yellow is a BLACK-text fill and always was. Black on it is 7.24; white would be
-     2.15, so never put white on this. */
   --mm-yellow: #e4a629; /* --mm-black on it: 7.24 */
   --mm-beige: #e9e6e1; /* --mm-black on it: 12.49 */
+  --mm-gold-tint: #f7e4bf;
+  --mm-green-tint: #dfebe8;
 
-  /* Destructive, and informational. Both desaturated, which is what lets them sit beside
-     --mm-green; every saturated candidate (the Material reds, the two badge blues) looked
-     borrowed next to it.
-
-     --mm-red replaces NINE hardcoded reds across 77 occurrences, three of which could not carry
-     white text at all (#e74c3c 3.82, #f44336 3.68 on the Reject button, #e53935 4.23). The
-     most-used of them, #cc0000, was never chosen: it was the fallback beside this very token -
-     `var(--mm-red, #cc0000)` - standing in for a token nothing defined. See E16/F01.
-
-     --mm-blue is the same hue as --mm-text-link, so the palette gains one value rather than two.
-     It replaces the two different blues the product used for one state - "Applications Open" on
-     the markets list and "Open" on the triage card. */
   --mm-red: #c0392b; /* white text on it: 5.44 */
   --mm-blue: #1a6f8b; /* white text on it: 5.69 */
 
-  /* ---- A chart's marks (T201): fills that carry no text, each held to the 3:1 a graphic needs on
-     white. The split bar's parts are --mm-blue, --mm-green, --mm-red and this yellow, set apart by
-     white gaps so no two fills need contrast with each other. --mm-yellow is 2.15 on white, too
-     faint for a mark, so a chart's yellow is its own: darker, and never under text. ---- */
   --mm-chart-yellow: #bd8619; /* on white: 3.19 */
 
-  /* ---- How full a table's cell is (T201): --mm-green laid over white at 14%, 32%, 52% and 75%,
-     a step darker each step, every one a fill under --mm-black figures. An empty cell keeps the
-     card's white. The step is said in words too, so a shade carries nothing alone. ---- */
   --mm-fill-third: #e3eeeb; /* --mm-black on it: 13.10 */
   --mm-fill-two-thirds: #bfd7d1; /* 10.26 */
   --mm-fill-nearly: #96beb4; /* 7.64 */
   --mm-fill-full: #68a193; /* 5.26 */
 
-  /* ---- A button under the pointer and pressed (T229): each fill a step darker, then another, so
-     its ink only gains on it. Hover and pressed were `opacity` 0.9 and 0.8, which faded the ink
-     with the fill: white on the green to 3.81 and 3.21, on the red pressed to 3.86, the pressed
-     toggle's green to 4.33 and 3.53. Each fill is opaque, so it reads the same on any ground, and
-     `contrast.test.ts` holds each to its ink and to the step order. ---- */
   --mm-green-hover: #327866; /* --mm-green and 8% black; white text on it: 5.23 */
   --mm-green-pressed: #2e6f5e; /* 15% black; white text on it: 5.91 */
   --mm-red-hover: #b13428; /* --mm-red and 8% black; white text on it: 6.19 */
   --mm-red-pressed: #a33025; /* 15% black; white text on it: 6.98 */
-  /* The secondary button's white, tinted with --mm-black. The row's red ink on it: 5.03, 4.65. */
   --mm-white-hover: #f6f6f6; /* white and 4% --mm-black; --mm-black on it: 14.38 */
   --mm-white-pressed: #eeeded; /* 8%; --mm-black on it: 13.30 */
-  /* A toggle that is on, tinted further with --mm-green. Its --mm-text-green on it: 5.06, 4.79. */
   --mm-chip-positive-hover: #d7e6e2; /* --mm-chip-positive and 5% --mm-green */
   --mm-chip-positive-pressed: #cee1dc; /* 10% */
-  /* The other fills a control is drawn in, under the pointer: the assignment counts' partial pill's
-     yellow, and the beige of the empty pill and of a layout's location links. */
   --mm-yellow-hover: #d29926; /* --mm-yellow and 8% black; --mm-black on it: 6.16 */
   --mm-beige-hover: #d6d4cf; /* --mm-beige and 8% black; --mm-black on it: 10.49 */
 
-  /* ---- A chip's ground: its tone at a light tint, already laid over white, so it is the same
-     ground wherever the chip sits (bug 43). The tints were translucent, so a chip measured on
-     white took on the beige of the review card beneath it and fell below AA there. Each is
-     asserted with its ink in `contrast.test.ts`. ---- */
-  --mm-chip-positive: #dfebe8; /* rgba(54, 130, 111, 0.16) over white */
-  --mm-chip-attention: #faefd8; /* rgba(228, 166, 41, 0.18) over white */
+  --mm-chip-positive: var(--mm-green-tint); /* rgba(54, 130, 111, 0.16) over white */
+  --mm-chip-attention: var(--mm-gold-tint); /* rgba(228, 166, 41, 0.30) over white */
   --mm-chip-informational: #dfebef; /* rgba(26, 111, 139, 0.14) over white */
   --mm-chip-destructive: #f6e3e1; /* rgba(192, 57, 43, 0.14) over white */
+  --mm-tint-attention: #faefd8;
+  --mm-tint-attention-light: #fdf8ee;
+  --mm-tint-note: #eff5f3;
 
-  /* The floor a layout's floorplan is drawn on (T257): the hall's ground behind the image and the
-     tables. --mm-black on it: 13.90. */
   --layout-floor: #f4f2ee;
 
-  /* ---- The section palette (T257): the eight colours a layout's sections are drawn in, a table
-     filled with its section's tint and edged in its hue, the table's number in --mm-black on the
-     tint. Each fill carries --mm-black past 7:1, and each edge stands past 3:1 against the
-     floor and against white, the ground of a section's name pill and of a printed map. Each out
-     shade (T501), a checked-out vendor's seat on Attendance's map, is the tint mixed toward its
-     hue until --mm-black reads past 7.5:1 on it, standing 1.5:1 or more from the tint;
-     `contrast.test.ts` holds every pair to those floors. A section's style names its colour by
-     its number here, so the order is stored data: add a ninth after these, never between. ---- */
-  --layout-section-1-fill: #f8e7c2; /* gold; --mm-black on it: 12.73 */
+  --layout-section-1-fill: var(--mm-gold-tint); /* gold; --mm-black on it: 12.44 */
   --layout-section-1-edge: #a97a1b; /* on the floor: 3.42; on white: 3.83 */
-  --layout-section-1-out: #d1b270; /* --mm-black on it: 7.63; from the tint: 1.67 */
+  --layout-section-1-out: #d1b270; /* --mm-black on it: 7.63; from the tint: 1.63 */
   --layout-section-2-fill: #dce9ee; /* blue; --mm-black on it: 12.53 */
-  --layout-section-2-edge: #1a6f8b; /* on the floor: 5.09; on white: 5.69 */
+  --layout-section-2-edge: var(--mm-blue); /* on the floor: 5.09; on white: 5.69 */
   --layout-section-2-out: #92bbc8; /* --mm-black on it: 7.52; from the tint: 1.67 */
   --layout-section-3-fill: #f3ddd8; /* terracotta; --mm-black on it: 11.95 */
   --layout-section-3-edge: #b0503f; /* on the floor: 4.62; on white: 5.17 */
   --layout-section-3-out: #daa99f; /* --mm-black on it: 7.52; from the tint: 1.59 */
-  --layout-section-4-fill: #dfebe8; /* green; --mm-black on it: 12.72 */
-  --layout-section-4-edge: #36826f; /* on the floor: 4.10; on white: 4.59 */
+  --layout-section-4-fill: var(--mm-green-tint); /* green; --mm-black on it: 12.72 */
+  --layout-section-4-edge: var(--mm-green); /* on the floor: 4.10; on white: 4.59 */
   --layout-section-4-out: #95bdb3; /* --mm-black on it: 7.56; from the tint: 1.68 */
   --layout-section-5-fill: #e6e0f3; /* violet; --mm-black on it: 12.08 */
   --layout-section-5-edge: #6b54a8; /* on the floor: 5.43; on white: 6.07 */
@@ -152,51 +73,31 @@
   --layout-section-8-fill: #e8ebd0; /* olive; --mm-black on it: 12.75 */
   --layout-section-8-edge: #6f7a25; /* on the floor: 4.19; on white: 4.68 */
   --layout-section-8-out: #b3b985; /* --mm-black on it: 7.55; from the tint: 1.69 */
-  /* A table in no section: grey, and no number. */
   --layout-no-section-fill: #e7e5e2; /* --mm-black on it: 12.36 */
   --layout-no-section-edge: #7a7672; /* on the floor: 4.03; on white: 4.50 */
-  /* A no-table zone: hatched in two greys under its label, inside a dashed edge. */
   --layout-zone-fill: #efedea; /* --mm-black on it: 13.30 */
   --layout-zone-hatch: #c9c5bf; /* --mm-black on it: 9.05 */
   --layout-zone-edge: #817d78; /* on the floor: 3.66; on white: 4.09 */
 
-  /* ---- Lines and states. Never carry text, so exempt from the contrast rule. ---- */
   --mm-border: rgba(39, 35, 35, 0.25);
-  /* A finer edge, for what floats over a map (T465): the public map's sheet, its pills, its bubble
-     and its vendor panel's rules, where `--mm-border` reads as a frame drawn round each. */
+  --mm-scrim: rgba(0, 0, 0, 0.5);
+  --mm-scrim-soft: rgba(0, 0, 0, 0.4);
   --mm-border-soft: rgba(39, 35, 35, 0.16);
-  /* The near-white paper under the public map's backdrop (T465), which its blurred section colours
-     lie on. It carries no text, so it needs no contrast pair. */
-  --mm-paper: #fbfaf8;
   --hover-grey: rgba(192, 192, 192, 0.486);
 
-  /* ============================================================================================
-     The scale (E16/F02). `docs/design-system.md` is the statement; these are it as tokens.
-
-     Type and spacing were AUTHORED, because there was nothing to extract: 24 font sizes using
-     essentially every integer from 11px to 20px, and 32 spacing values, means no file ever chose a
-     STEP - each one chose a pixel. Radius and elevation were EXTRACTED from the screens E09-E13
-     built, which had already converged on something coherent.
-
-     That distinction matters when something looks off later: a disagreement with the radius or the
-     shadow is a bug, and a disagreement with the type or spacing scale is unmigrated code.
-     ============================================================================================ */
-
-  /* Six steps. Adjacent 1px steps are not distinguishable, so they carry no meaning - they only
-     let two screens disagree. Nothing below 12px: the product shipped 10px and 8px body text. */
   --text-xs: 12px; /* captions, metadata, table labels, chips */
   --text-sm: 14px; /* body, form fields, buttons, list rows */
   --text-md: 16px; /* lead paragraphs, emphasis within body */
   --text-lg: 20px; /* section headings, card titles */
   --text-xl: 26px; /* page and screen titles */
   --text-2xl: 32px; /* display figures - the assignment summary's numbers */
-  /* The line height of running text, a factor of the size, which `body` sets and every line box
-     inherits. A box placed on a line's middle (a dialog's close on its title's first line) is
-     offset by half of `size * --leading`, so it follows the line if the leading changes (T422). */
   --leading: 1.6;
+  --font-ui:
+    Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-display: 'Merge One', sans-serif;
+  --font-code: monospace;
 
-  /* A 4px grid. The largest migration cost is here: 10px was the second most-used spacing value in
-     the product (87 uses) and is on no grid, so each one goes to 8 or 12 by judgement. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -204,114 +105,48 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
-  /* Not a step, and nothing is laid out on it: the gap between an icon and its label, or between
-     two lines of one field. */
   --space-hairline: 2px;
 
-  /* How big a thing someone taps is (T82). A control is one of two heights (`.btn`, `.field`,
-     `.add-row` in primitives.css), and any other target - a tab, a link on its own line, a Show
-     toggle - is at least `--target-min`, WCAG 2.5.8's 24px. A phone raises all three to 44px
-     below. */
   --control-height: 36px;
   --control-height-compact: 28px;
   --target-min: 24px;
 
-  /* How wide a screen is (E16/F03, from claims-and-room ticket 01, which holds the measurements).
-
-     A screen is a card of ONE OF TWO widths that grows to its content while the page scrolls. Two
-     rather than one because the content clusters into two groups and nothing wants the 1536 the
-     workspace used to get: the plan's widest row needs 1316, the statistics 1129, and the
-     single-column lists ~1035. One width for both puts a 1,035px list in a 1,440px page.
-
-     1440 rather than the content-only answer of 1360 because that is the phase rail's measured
-     break - below it the rail wraps to a second row on a published market. No market screen is
-     --list-max any more (E22/F04/S01), so the rail no longer meets that width. */
-  /* The app bar's height, as a token (E21/F04/S01), so the market frame, which sticks directly
-     beneath it, never has to measure it. One value at every window size (T209): a phone's 44px is
-     already a thumb's target, and a desk has no more use for a taller bar on a taller window. */
   --banner-h: 44px;
-  /* What the market frame pins under the app bar (bar, phase rail, page row on a desk; the bar alone
-     on a phone): measured by MarketFrame and set on its card, so a screen's own sticky column can
-     sit under it. Zero outside a frame. */
   --market-frame-h: 0px;
-  /* What a screen's PinnedTools block pins under the market frame (T466): measured by PinnedTools
-     and set on its root, so a second sticky row inside it stands flush under the block. Zero
-     outside a block. */
   --pinned-tools-h: 0px;
-  /* A screen of cards (E23/F01/S01, `.card-grid` in primitives.css): the gap between cards, and the
-     room below which two tracks become one. */
   --card-grid-gap: var(--space-8);
   --card-grid-one-track: 900px;
   --workspace-max: 1440px; /* Every market screen; `MarketFrame` sets it (E22/F04/S01) */
   --list-max: 1100px; /* Markets, Organizations */
   --applicant-max: 640px; /* The applicant's column, and the form's preview of it (E33/F01/S01) */
 
-  /* Three values, extracted. "Fully rounded" was spelled four ways - 999px, 100px, 30px, 20px. */
   --radius-control: 6px; /* buttons, inputs, selects, small chips */
   --radius-card: 10px; /* cards, panels, dialogs */
   --radius-pill: 999px; /* pills and fully-rounded badges */
   --radius-sheet: 22px; /* a window-filling sheet, the public map's (T465) */
   --radius-bubble: 18px; /* a speech bubble, the public map's card at a desk (T465) */
 
-  /* One shadow, extracted - it is already used 77 times on the Assignments page alone.
-     The legacy halo it replaces is `0 0 4px 5px rgba(0,0,0,.25)`: no offset means no light source,
-     and a spread larger than its blur is a ring rather than a shadow, which is why the older cards
-     read as outlined in grey fog. Its inset twin is what makes the setup fields look pressed. */
   --shadow-card:
     0 0 0 1px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.07), 0 6px 14px rgba(0, 0, 0, 0.08);
-  /* The second elevation (T465), for what floats over a map: the public map's sheet, its dropdown
-     pills, its zoom and legend pills and its bubble. The card's shadow, with its 1px ring, reads
-     heavy over a pale map; this is softer and wider, and the thing it lifts draws its own edge in
-     `--mm-border-soft`. */
   --shadow-float: 0 1px 2px rgba(39, 35, 35, 0.06), 0 8px 24px rgba(39, 35, 35, 0.08);
 
-  /* A scroller's edge shade (T200, T217): drawn by `ScrollBox` at each edge with more beyond it,
-     fading from this to nothing over its depth. A dark shade is lost on `--mm-black`, so a scroller
-     on that ground, the market bar's tabs, is shaded in white. */
   --edge-shade: rgba(39, 35, 35, 0.12);
   --edge-shade-on-dark: rgba(255, 255, 255, 0.25);
   --edge-shade-depth: var(--space-3);
 
-  /* A sideways `ScrollBox`'s overflow. A strip that scrolls only under its own rule sets it to
-     `visible` where it fits, since a scroller there only clips a child's outer halo. */
   --scroll-box-overflow: auto hidden;
 
-  /* A focused button's border, Daniel's word on 2026-11-04 ("green border instead of the thick green
-     ring"), which replaced the halo below for buttons. `primitives.css` draws it as an outline
-     inside the button's edge, so it takes no room and lies over the button's own border. The green
-     is 4.59:1 on white, 3.68 on beige and 3.39 on `--mm-black`; on a fill or a border of its own
-     colour it would not show, so a green or red fill and a pressed toggle take `-on-fill`, a deep
-     green, 3.62:1 on the green and 3.05 on the red. `contrast.test.ts` computes each figure here. */
   --focus-border-width: 2px;
   --focus-border: var(--mm-green);
   --focus-border-on-fill: #07231c;
-  /* On the edge; a text button, with no box of its own, sets it to `--focus-border-width`, so the
-     border runs clear around its words. */
   --focus-border-offset: calc(-1 * var(--focus-border-width));
 
-  /* A focused link's or other non-button stop's halo (E38/F01/S01), Daniel's choice C on the
-     2026-10-29 walk: a white 2px gap, then a translucent green glow, hugging the control. It
-     replaced a 2px `--mm-black` ring. Measured, the glow is 1.58:1 against white and 1.50 against
-     beige, below WCAG's 3:1 for a focus indicator by Daniel's choice of look (3:1 takes about 77%
-     green on white and 87% on beige, no longer soft). A field shows no focus (primitives.css).
-     `contrast.test.ts` computes each figure here. */
   --focus-halo: 0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35);
-  /* The same halo drawn inside the control's edge, for one whose box clips what lies past it: a
-     `ScrollBox` that is a stop, and a link filling the app bar's band or its sheet. */
   --focus-halo-inset: inset 0 0 0 2px white, inset 0 0 0 5px rgba(54, 130, 111, 0.35);
-  /* The halo on a dark ground (the market bar's tabs, which are links): white at 35%, 3.17:1 on
-     `--mm-black`. The walk's prototype had 28%, at 2.53; 35% reaches 3:1 with the same look.
-     `contrast.test.ts` computes it. */
   --focus-halo-on-dark: 0 0 0 3px rgba(255, 255, 255, 0.35);
-  /* The same halo drawn inside the control's edge, for one whose box a scroller clips. */
   --focus-halo-on-dark-inset: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
-/*
- * A phone (T82): every target is a thumb's 44px, the size the layout sweep holds a phone to. The
- * same break as the market frame's phone layout, so the door's bar and its buttons change together;
- * a desk keeps its denser controls.
- */
 @media (width <= 640px) {
   :root {
     --control-height: 44px;
@@ -320,13 +155,8 @@
   }
 }
 
-/*
- * What `body` sets. The rest of the inherited vuejs-theme palette (--vt-c-*, --color-border,
- * --color-heading, --section-gap) had zero references outside this file and is gone, along with
- * the commented-out dark-mode block that was its only other reader.
- */
 :root {
-  --color-background: #ffffff;
+  --color-background: var(--mm-white);
   --color-text: #2c3e50; /* 10.35 on white */
 }
 
@@ -338,66 +168,32 @@
   font-weight: 400;
 }
 
-/*
- * Bold text is bold (T200): the reset above takes the browser's own `bolder` off `strong` and `b`,
- * so a bare one read as the text around it. 600 is the type's one heavy face. A rule of the
- * component's own still sets another weight where it means one.
- */
 strong,
 b {
   font-weight: 600;
 }
 
-/*
- * The scrollbar's room is kept whether or not the page scrolls (E26/F10/S01). Where scrollbars take
- * space, a market page taller than the window was 15px narrower than one that was not, so moving
- * between a market's pages moved its frame.
- */
 html {
   scrollbar-gutter: stable;
-  /* No browser tap highlight (T142): on a touch screen it flashed a square light-blue box over a
-     tapped control, whatever its shape. It inherits, so it is said once; the control's own hover,
-     pressed (`.btn:active`) and focus states show the tap. */
   -webkit-tap-highlight-color: transparent;
 }
 
-/*
- * A page that fills the window and never scrolls, the public map (T465), keeps no room for a bar
- * it never shows: `useFillsTheWindow` puts this class on `<html>` while such a page is mounted.
- */
 html.fills-the-window {
   scrollbar-gutter: auto;
 }
 
-/*
- * The page holds still behind a modal (T473): `inert` takes no scroll, so a wheel or a drag over a
- * dialog's scrim moved the page behind it. `useInertBehind` puts this class on `<html>` while any
- * modal is open. Hidden overflow keeps the page where it was, and the gutter above keeps its width,
- * so nothing moves as the class comes and goes; what the modal holds still scrolls in its own box.
- */
 html.holds-still {
   overflow: hidden;
 }
 
-/* On a phone's browser `100vh` is the window with its bars hidden, taller than the one shown while
-   they are, so a page and a shell at least that tall scroll by the bars' height: while the page
-   fills the window they take the window shown, `100dvh`, and every other page keeps `100vh`. The
-   shell, `.app-container`, says so in `App.vue`'s own rule, which outranks any rule here. */
 html.fills-the-window body {
   min-height: 100dvh;
 }
 
-/*
- * No in-app scroller draws a bar (T217): on a browser with classic bars one squared a dialog's
- * corners and lay over its list, and each screen drew its own. A box that scrolls is a `ScrollBox`,
- * whose shades say there is more. Two things keep theirs: the page, since `html` is outside this
- * rule and its bar says how long the page is, and a `textarea`, a field with no room for a shade.
- */
 body *:not(textarea) {
   scrollbar-width: none;
 }
 
-/* Safari before 18.2 has no `scrollbar-width`. */
 body *:not(textarea)::-webkit-scrollbar {
   display: none;
 }
@@ -406,36 +202,12 @@ body {
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-background);
-  /* Every native check, radio and range is the product's green. Five components each said so for
-     their own inputs, and the rest - the choice cards, the form builder, the vendor's form - were the
-     browser's blue inside a green-edged card (E26 re-walk). It inherits, so it is said once. */
   accent-color: var(--mm-green);
   transition:
     color 0.5s,
     background-color 0.5s;
   line-height: var(--leading);
-  /*
-   * The product's UI face, declared once (E15/F01/S01). It used to be Inter, which 274 component
-   * rules then overrode to Outfit - so Inter survived only where nothing overrode it, and the one
-   * place nothing did was the form controls, which do not inherit font-family and fell through to
-   * the user agent's Arial instead. Naming Outfit here is what makes `font: inherit` on those
-   * controls (main.css) land on the right face rather than on Inter.
-   *
-   * Headings are Merge One and say so themselves; nothing else needs to.
-   */
-  font-family:
-    Outfit,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
+  font-family: var(--font-ui);
   font-size: 14px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -447,16 +219,6 @@ h4 {
   font-size: 14px;
 }
 
-/* ============================================================================================
-   .visually-hidden - a utility rather than a primitive: it is not a control, and has no height.
-   ============================================================================================ */
-
-/*
- * Words for assistive technology alone: a chip's "Remove date filter", or why a zero count offers
- * nothing (E28/F02). Kept out of sight but not out of the accessibility tree - `display: none` would
- * drop it from both. `PaymentsView.vue` copies it whole for its figures' headings on a phone; change one
- * with the other.
- */
 .visually-hidden {
   position: absolute;
   width: 1px;

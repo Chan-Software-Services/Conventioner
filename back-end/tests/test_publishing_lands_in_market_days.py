@@ -1,17 +1,3 @@
-"""Publishing a market lands it in `market_days`. `archived` means finished, and only that.
-
-E03/F03, decided by wayfinder ticket 06.
-
-Publishing used to be `draft -> archived`, so `archived` meant two opposite things: this market has
-just gone live, and this market is over. `CONTEXT.md` names phase as the single source of truth for
-a market's lifecycle, and a value meaning both is not a source of truth.
-
-`market_days` already existed and already meant "the market is running". It was unreachable in
-practice: its only inbound edge was `offers -> market_days`, and `assignment -> offers` is
-deadlocked - `NoApprovedApplicationsGuard` blocks it while any application is `reviewer_approved`,
-and nothing in `back-end/` ever writes `assigned` or `unassigned` to clear that. So the phase was
-stranded behind out-of-scope work rather than missing.
-"""
 import os
 import sys
 
@@ -19,7 +5,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import api.applications as ApplicationsApi  # noqa: E402
 import assignment.made_from as MadeFrom  # noqa: E402
 import guards  # noqa: E402
 from conftest import FakeSlugMarketsCollection, assignment_object, stored_market  # noqa: E402
@@ -37,8 +22,6 @@ def _market(phase=MarketPhase.ASSIGNMENT, assignments=("vendor@example.com",)):
         creation_date="2026-01-01",
         roles={"user-1": MarketRole.OWNER},
         modification_list=[],
-        # A run, published on the revision it stands on; freed down to nobody with no
-        # ``assignments``.
         assignment_object=assignment_object(
             "run",
             [
@@ -49,12 +32,9 @@ def _market(phase=MarketPhase.ASSIGNMENT, assignments=("vendor@example.com",)):
                 }
                 for e in assignments
             ],
-            # What a run over this market, with no plan, applications or phase record, records.
             made_from=MadeFrom.fingerprint(None, [], []),
             published_revision=0,
         ),
-        # Published, so the one invariant these read is the assignment's: results are its own
-        # (`test_publishing_settles_the_assignment.py`).
         results_published=True,
         phase=phase,
     )
@@ -65,7 +45,6 @@ class TestTheEdge:
         assert ("assignment", "market_days") in VALID_TRANSITIONS
 
     def test_the_old_offers_route_is_untouched(self):
-        """Not replaced - offers is out of scope, and its route stays for when it is built."""
         assert ("offers", "market_days") in VALID_TRANSITIONS
 
     def test_archiving_from_every_phase_still_works(self):
@@ -75,13 +54,10 @@ class TestTheEdge:
             assert (phase.value, "archived") in VALID_TRANSITIONS
 
     def test_draft_to_archived_survives_as_abandonment(self):
-        """Every `* -> archived` edge now means "this market is over", including from draft."""
         assert ("draft", "archived") in VALID_TRANSITIONS
 
 
 class TestTheEntryInvariant:
-    """Guarding the phase, not the edge, so a second route later cannot bypass it."""
-
     def test_it_is_an_entry_invariant(self):
         assert "market_days" in guards.PHASE_ENTRY_INVARIANTS
         assert guards.PHASE_ENTRY_INVARIANTS["market_days"]
@@ -90,18 +66,12 @@ class TestTheEntryInvariant:
         assert evaluate_transition(_market(), MarketPhase.MARKET_DAYS, None) == []
 
     def test_publishing_without_an_assignment_is_refused(self):
-        """The transition endpoint is reachable directly; a hidden button is not a rule."""
         blockers = evaluate_transition(_market(assignments=()), MarketPhase.MARKET_DAYS, None)
 
         assert blockers
         assert any(b.id == "assignment_computed" for b in blockers)
 
     def test_it_checks_something_the_solver_actually_writes(self):
-        """`offers` is deadlocked precisely because its invariant checks something nothing sets.
-
-        The solver writes `assignmentObject.vendorAssignments`, so that is what this reads, beside
-        the state the assignment's lifecycle owner stores with them (T316).
-        """
         blocked = evaluate_transition(_market(assignments=()), MarketPhase.MARKET_DAYS, None)
         allowed = evaluate_transition(_market(), MarketPhase.MARKET_DAYS, None)
 
@@ -117,8 +87,6 @@ class TestTheEntryInvariant:
 
 
 class TestWhatEachPublicSurfaceServes:
-    """Applying names its own phases: every one but draft."""
-
     def _collection(self, phase):
         doc = stored_market(phase=phase)
         doc["intakeMode"] = "form"
@@ -137,12 +105,6 @@ class TestWhatEachPublicSurfaceServes:
         MarketPhase.ARCHIVED,
     ])
     def test_the_applicant_surface_stays_up_once_applications_close(self, phase):
-        """A vendor may always read their own application, and its outcome once the results are
-        out: published, or the market days reached unpublished (bug 20, E26/F07/S02).
-
-        This asserted the opposite, which closed the whole surface before most organizers publish
-        results. Applying is still open-only: the save refuses it, in words
-        (`test_essential_fields.py`)."""
         assert applicant_intake_market_by_slug(self._collection(phase), SLUG)
 
     def test_the_applicant_surface_does_not_serve_a_draft(self):

@@ -2,21 +2,20 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/markets.py#setup_lock_reason
-  - back-end/api/markets.py#setup_part
+  - back-end/api/floorplans_save.py#save_floorplan_to_market
   - back-end/api/markets.py#prepared_plan
   - back-end/api/markets.py#save_plan
-  - back-end/guards.py#SetupHasDatesGuard
-  - back-end/guards.py#SetupHasALocationGuard
+  - back-end/api/markets.py#setup_lock_reason
+  - back-end/api/markets.py#setup_part
   - back-end/guards.py#EveryTierHasTablesGuard
-  - back-end/guards.py#_earliest_calendar_day
   - back-end/guards.py#LayoutTablesHaveSectionsGuard
-  - back-end/api/floorplans_save.py#save_floorplan_to_market
+  - back-end/guards.py#SetupHasALocationGuard
+  - back-end/guards.py#SetupHasDatesGuard
+  - back-end/guards.py#_earliest_calendar_day
   - back-end/layout.py#count_refusal
-  - back-end/migrations/swap_location_names.py
-  - back-end/migrations/rename_location.py
   - back-end/migrations/history_follows_location_swap.py
-verified: 2026-11-19
+  - back-end/migrations/rename_location.py
+  - back-end/migrations/swap_location_names.py
 sources:
   - wayfinding/the-order-of-the-work/03
   - wayfinding/the-order-of-the-work/map
@@ -28,18 +27,13 @@ sources:
   - E31/F01/S02
   - E18
   - E43/F01/S01
-  - T263
-  - T274
-  - T257
-  - T315
-  - T422
 ---
 
 # The setup settles on leaving draft
 
 Everything on Market Setup (the dates, the locations, the tiers, the sections and their tables, each location layout's seats and the market's table types, the prices, and how vendors reach the market) is settled once the market leaves draft, and may change again only if it goes back.
 Where a layout's tables stand is not: until the market is archived its tables still move and turn, and its no-table zones, its image, its scale and its sections' colours and labels still change, while no table of a layout started in Draft is added, removed, renumbered or given another section or type.
-A location with no layout may still be given one past draft, and that layout follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)): it draws the seats Section Setup settled, its sections keep their typed counts, and its tables are placed, removed and numbered up to each count, since they move no seat; only the market's table types stay settled for it.
+A location with no layout may still be given one past draft, and that layout follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)): it draws the seats Section setup settled, its sections keep their typed counts, and its tables are placed, removed and numbered up to each count, since they move no seat; only the market's table types stay settled for it.
 So leaving draft requires a complete setup: dates none of which has passed, a location, and tables at every tier, each its own blocker line.
 A tier whose section is in a location with a layout gets its tables from that layout, so its line sends the organizer there rather than to Market Setup, where that section's count cannot be typed, one such tier at a time.
 
@@ -58,13 +52,15 @@ The assignment rules are not setup: they keep [their own lock](the-assignment-ru
 Nor is the Discord card, on the market's Tools tab rather than Market Setup: it is a manual tool the organizer runs whenever they choose (T92 Q10, Q19), so it stays editable until the market is archived ([the Discord connection](../../implementation/modules/discord.md)).
 
 **Leaving draft is finalizing.**
+A Google Form market's setup settles on its own path's words: it imports its Google Form's responses rather than opening applications (E31/F03/S03, E32/F02/S01), so `_since_leaving_draft` says when it left draft as that path does.
 There is no separate act for the organizer to find: the move out of draft is it, and it already judges the plan and the form together, since a plan that offers nothing gives a form that asks nothing ([the guards](../../implementation/modules/guards.md)).
 The move stamps the form's `publishedAt` and a return to draft clears it, so the stamp says whether the form is open to applicants now.
 It is not the phase restated, because `draft -> archived`, abandoning a draft, does not stamp: a market archived straight from draft never opened its form.
 If that edge is ever retired, `publishedAt` becomes derivable from the phase and should be deleted rather than kept; whether the edge stays is not decided.
 
 **A date has passed only once it has passed everywhere.**
-A market's date is a day where the market is, and the server does not know where that is, so it refuses a date only once that day is over even at UTC-12 (`_earliest_calendar_day`).
+A market's date is a day where the market is, and the server does not know where that is, so it refuses a date only once that day is over even at UTC-12 (`_earliest_calendar_day`), where Baker Island keeps the clock furthest west and a day there ends last.
+A date that has passed cannot be applied for, and a CSV start reads its year from a past file, so a walk once opened, ran and published a market dated a year back without a word.
 The screens read the viewer's own calendar (`calendarToday` in [`front-end/src/utils/marketGuide.ts`](../../../front-end/src/utils/marketGuide.ts)), so a refusal is one that calendar agrees with.
 
 **The way back is `applications -> draft`, while nobody has applied** (`NoApplicationsYetGuard`); the lock's words name the move while the way is still open.

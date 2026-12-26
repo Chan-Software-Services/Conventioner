@@ -38,6 +38,10 @@ env:
   ZIZMOR_SHA256: d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99
   ACTIONLINT_VERSION: 1.7.12
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  # comment-check's release is agent-team's; scripts/nm-lint.sh reads this line as the version the
+  # gate expects.
+  COMMENT_CHECK_VERSION: 0.1.0
+  COMMENT_CHECK_SHA256: e3cb1291c7ca270b2a4061c73dca2de1688703dea23b8bb7e17bdc6a1e0367d0
   # The E2E shards a whole run takes. The shard matrix's fallback list, which cannot read `env`,
   # lists 1 to it; `e2e-select` asks for no more, and `test-map` expects this many.
   E2E_SHARDS: "5"
@@ -87,9 +91,11 @@ jobs:
     # MongoDB, whose comment says why it is 7 while production runs 8.0. REAL_MONGODB_REQUIRED
     # makes each of them fail, not skip, when the server's URI is missing, so this job can never
     # skip them in silence.
+    # Pulled from Google's mirror of Docker Hub, since a service's image is pulled before any step
+    # could point the daemon at it and Docker Hub refuses a runner's anonymous pulls with 429.
     services:
       mongodb:
-        image: mongo:7
+        image: mirror.gcr.io/library/mongo:7
         ports:
           - 27117:27017
         # The open-file limit is the compose file's, which says why.
@@ -122,18 +128,24 @@ jobs:
             echo "::error::A back-end lock differs from what scripts/lock-backend-requirements.sh writes; run it and commit the result"
             exit 1
           }
+      # The check-only lint (back-end/ruff.toml): unused imports and variables, blank-line style and
+      # whitespace on a blank line, and no new line past 100 characters (the old ones are in
+      # back-end/ruff-e501-baseline.json). Run it with `python ../scripts/ruff_gate.py`.
+      - name: The back end passes its ruff gate
+        run: python ../scripts/ruff_gate.py
       - run: python -m pytest tests/ -v
 
   # Every back-end lock against the advisories PyPI publishes (pip-audit, from its own lock), read as
   # locked: each pinned version with its hashes, resolving and installing nothing. Any known
-  # advisory fails the job, whose summary names each finding and the version that fixes it. Not a
-  # required check, so an advisory published overnight never holds an unrelated pull request: the
-  # red job on a push to dev, or on the nightly run on dev's tip, is the alert, so an advisory
-  # published on a day with no merge is seen that night. It reads no `suite` word, so a warm push
-  # and a nightly run whose commit has a map run it too. It waits for real-data-and-workflows, which
-  # ends in under a minute, so a pull request's run never asks for more than the account's 20 jobs
-  # at once (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards). A trial commit skips
-  # it, as it skips test-map.
+  # advisory but the one the step ignores fails the job, whose summary names each finding and the
+  # version that fixes it. Not a required check, so an advisory published overnight never holds an
+  # unrelated pull request: the red job on a push to dev, or on the nightly run on dev's tip, is the
+  # alert, so an advisory published on a day with no merge is seen that night. It reads no `suite`
+  # word, so a warm push and a nightly run whose commit has a map run it too. It waits for
+  # real-data-and-workflows, which ends in under a minute, so a pull request's run into dev keeps
+  # its first minute within the account's 20 jobs, with or without the wait
+  # (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards). A trial commit skips it, as it
+  # skips test-map.
   python-advisories:
     name: python-advisories
     needs: real-data-and-workflows
@@ -152,14 +164,19 @@ jobs:
       - run: pip install -r requirements-audit.txt
       # One lock a run: pip-audit refuses a package listed in two of the files it is given, and the
       # locks share their pins. --strict fails on a package it could not look up.
+      # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), a crash in Pillow's ImageMath divide and modulo, is
+      # ignored: no released Pillow fixes it, and Conventioner never uses ImageMath. Once a Pillow
+      # release carries the fix (python-pillow/Pillow PR 10641), move the pin with
+      # scripts/lock-backend-requirements.sh --upgrade-package pillow and remove the ignore in the
+      # same change.
       - name: No known advisory in a back-end lock
         run: |
           status=0
           for lock in requirements*.txt; do
             echo "::group::$lock"
             report="$RUNNER_TEMP/advisories.md"
-            if pip-audit --disable-pip --strict --progress-spinner off -r "$lock" -f markdown -o "$report"; then
-              echo "- \`$lock\`: no known advisory" >>"$GITHUB_STEP_SUMMARY"
+            if pip-audit --disable-pip --strict --progress-spinner off --ignore-vuln CVE-2026-137940 -r "$lock" -f markdown -o "$report"; then
+              echo "- \`$lock\`: no known advisory beyond CVE-2026-137940, which this job ignores" >>"$GITHUB_STEP_SUMMARY"
             elif [ -s "$report" ]; then
               status=1
               cat "$report"
@@ -175,10 +192,48 @@ jobs:
           done
           exit "$status"
 
+  # Impeccable's `detect` CLI over front-end/src and its Vite dev server
+  # (scripts/impeccable-detect.sh), at a version and an engine digest pinned in that script: rules
+  # such as contrast and tiny text need the rendered page. Its report step never fails on a finding: a
+  # finding is an annotation, each scan's count a line of the job's summary, and the scans' JSON an
+  # artifact; it fails when the install fails or is not the pinned build, or the dev server does not
+  # start. The next step reads that JSON and fails the job on a finding of a rule in the script's
+  # FAILING_RULES, on a source scan that was not made, and on a rule list that lacks a failing rule
+  # (docs/implementation/testing/impeccable-detect.md#the-rules-that-fail). Not a required check, and a
+  # pull request's only, so no push to dev or main, queue trial commit or nightly run waits for it. It
+  # waits for real-data-and-workflows, as python-advisories does, so a pull request's run into dev
+  # keeps its first minute within the account's 20 jobs, with or without the wait
+  # (docs/implementation/testing/ci-and-the-gate.md#the-e2e-shards).
+  impeccable-detect:
+    name: impeccable-detect
+    needs: real-data-and-workflows
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    env:
+      # The runner's Chrome cannot start its sandbox; the script then runs it without, on this
+      # repository's own dev server at 127.0.0.1 alone.
+      IMPECCABLE_CHROME_NO_SANDBOX: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/front-end-deps # zizmor: ignore[self-repository] actionlint 1.7.12, the latest, refuses the $/ form
+      - name: Impeccable detect, report only
+        run: scripts/impeccable-detect.sh --github --out "$RUNNER_TEMP/impeccable"
+      - name: Impeccable detect, the rules that fail
+        run: scripts/impeccable-detect.sh --github --judge "$RUNNER_TEMP/impeccable"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: impeccable-detect
+          path: ${{ runner.temp }}/impeccable/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The docs are a graph of nodes that describe the code (scripts/knowledge_graph.py). This job
   # checks the graph itself and is a required check on dev. On a pull request it also fails on
-  # drift: a changed file a node describes, with that node neither touched nor its `verified`
-  # bumped. Drift reads the base branch's history, hence the full clone.
+  # drift: a changed file a node describes, with that node neither touched nor named in a
+  # `Verified:` trailer. Drift reads the base branch's history, hence the full clone.
   knowledge-graph:
     name: knowledge-graph
     needs: suite
@@ -193,14 +248,38 @@ jobs:
         with:
           python-version: "3.12"
       # The pre-warm's tests run the machine's own npm, so they run the pinned one here too.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: pip install -r back-end/requirements-dev.txt
+      - name: Install comment-check ${{ env.COMMENT_CHECK_VERSION }}
+        run: |
+          archive="comment-check-v$COMMENT_CHECK_VERSION-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/Chan-Software-Services/agent-team/releases/download/comment-check-v$COMMENT_CHECK_VERSION/$archive"
+          echo "$COMMENT_CHECK_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/comment-check-bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/comment-check-bin" comment-check
+          echo "$RUNNER_TEMP/comment-check-bin" >>"$GITHUB_PATH"
       - name: Checker tests
         run: python -m pytest scripts/tests -q
       - name: Check the graph
         run: python scripts/knowledge_graph.py check
+      # No file's comment lines may rise above comment-check-baseline.json, and a pull request's or
+      # a trial commit's base may not hold a file the head's baseline allows more. A push that
+      # runs the whole suite has no base, so it checks the baseline alone.
+      - name: No comment above the baseline
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            comment-check check --base "origin/$BASE_REF"
+          elif [ "$EVENT_NAME" = merge_group ]; then
+            comment-check check --base "$MERGE_BASE_SHA"
+          else
+            comment-check check
+          fi
       - name: Drift against the base branch
         if: github.event_name == 'pull_request'
         env:
@@ -316,7 +395,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -336,7 +415,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -393,6 +472,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The base images come through a mirror of Docker Hub, since Docker Hub refuses a runner's
+      # anonymous pulls with 429 too often (scripts/use-docker-hub-mirror.sh).
+      - run: scripts/use-docker-hub-mirror.sh
       - run: docker compose build
 
   # What a pull request's E2E run runs (`scripts/affected-specs.py ci`): the specs the test map
@@ -475,6 +557,7 @@ jobs:
       DISABLE_CAPTCHA: "true"
       DISABLE_EMAIL: "true"
       DISCORD_FAKE: "true"
+      CLIENT_DOCUMENT_FAKE: "true"
       # Two Playwright workers per shard, the serial project's files first at one
       # (front-end/scripts/e2e-shards.ts).
       E2E_WORKERS: "2"
@@ -609,7 +692,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         id: node
         with:
           node-version-file: .nvmrc
@@ -730,7 +813,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # Continues on error, so a run with no shard artifact to download breaks nothing here; once

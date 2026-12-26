@@ -394,21 +394,25 @@ test.describe('Draft this market from a Google Form', () => {
     // A question read as words turned into one choice gains the checks its options earn, and turned
     // back, loses them.
     const portfolio = flow.row('Please share a link to your portfolio');
-    // The yellow edge is a painted border, so only a browser can say it shows.
-    const edge = portfolio.locator('td').first();
-    const NO_EDGE = 'rgba(0, 0, 0, 0)';
+    // The yellow tint is a painted ground, so only a browser can say it shows.
+    const tinted = portfolio.locator('td').first();
+    await expect(page.locator('p.help').filter({ hasText: 'second look' })).toHaveText(
+      "Here is what each column of your form's responses would become. Rows tinted yellow are the ones worth a second look.",
+    );
+    const NO_TINT = 'rgba(0, 0, 0, 0)';
+    const TINTED = 'rgb(253, 248, 238)';
     await expect(portfolio.getByTestId('proposal-check')).toHaveCount(0);
-    await expect(edge).toHaveCSS('border-left-color', NO_EDGE);
+    await expect(tinted).toHaveCSS('background-color', NO_TINT);
     await portfolio.getByTestId('proposal-row-type').selectOption('select');
     await expect(portfolio.getByTestId('proposal-check')).toHaveText([
       'Has options few applicants chose',
       'Has an option that names someone',
     ]);
-    await expect(edge).not.toHaveCSS('border-left-color', NO_EDGE);
+    await expect(tinted).toHaveCSS('background-color', TINTED);
     await expect(flow.toCheck).toHaveText(String(toCheck - 1));
     await portfolio.getByTestId('proposal-row-type').selectOption('text');
     await expect(portfolio.getByTestId('proposal-check')).toHaveCount(0);
-    await expect(edge).toHaveCSS('border-left-color', NO_EDGE);
+    await expect(tinted).toHaveCSS('background-color', NO_TINT);
     await expect(flow.toCheck).toHaveText(String(toCheck - 2));
   });
 
@@ -448,7 +452,7 @@ test.describe('Draft this market from a Google Form', () => {
     const form = new ApplicationFormPage(page);
     await form.addQuestionFromFile('Review');
     // Two answers nearly every row shares between them come back as a Select of both verdicts.
-    const review = (await form.builder.locator('.field-item').count()) - 1;
+    const review = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
     await expect(form.labelInput(review)).toHaveValue('Review');
     await expect(form.typeSelect(review)).toHaveValue('select');
     await expect.poll(() => form.optionValues(review)).toEqual(['Accepted', 'Rejected']);

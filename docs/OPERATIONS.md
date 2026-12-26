@@ -2,41 +2,24 @@
 layer: implementation
 kind: runbook
 describes:
-  - back-end/market_documents.py#assert_market_key_migration_recorded
-  - back-end/migrations/migrate_market_keys.py
-  - back-end/api/users.py#ensure_user_indexes
-  - back-end/migrations/migrate_user_emails.py
-  - back-end/api/applications.py#ensure_application_indexes
-  - back-end/migrations/create_applications_collection.py
   - back-end/api/applicant_auth.py#ensure_applicant_login_indexes
+  - back-end/api/applications.py#ensure_application_indexes
   - back-end/api/attendance.py#ensure_attendance_indexes
-  - back-end/payments.py#ensure_payment_indexes
-  - back-end/migrations/check_vendor_day_duplicates.py
-  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/api/users.py#ensure_user_indexes
   - back-end/host_limits.py
+  - back-end/market_documents.py#assert_market_key_migration_recorded
+  - back-end/migrations/check_vendor_day_duplicates.py
+  - back-end/migrations/create_applications_collection.py
+  - back-end/migrations/migrate_market_keys.py
+  - back-end/migrations/migrate_owed_day_state.py
+  - back-end/migrations/migrate_user_emails.py
   - back-end/organizer_sessions.py#ensure_organizer_session_indexes
-verified: 2026-11-17
+  - back-end/payments.py#ensure_payment_indexes
+  - back-end/reset_database.py
 sources:
   - E32/F03/S03
-  - T15
-  - T24
-  - T74
   - decision/2026-10-20
   - E40/F01/S01
-  - T254
-  - T263
-  - T255
-  - T270
-  - T307
-  - T277
-  - T316
-  - T315
-  - T317
-  - T335
-  - T452
-  - T539
-  - T583
-  - T584
 ---
 
 # Operations
@@ -77,25 +60,26 @@ A back end that fails its boot checks answers every request with a 500 and `FUNC
 Everything below is set per environment in the Vercel project (Settings, Environment Variables, **Production**) unless noted.
 Values are never committed, and the app refuses to boot on a blank, a placeholder, or any value this repository has ever printed (see [RELEASING.md](RELEASING.md#pre-deploy-required-production-environment) for what each one defends).
 
-| Variable                                                                   | Project                                  | Value or source                                                                                                                                              |
-| -------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `MONGODB_URI`                                                              | back end                                 | Atlas, Connect, Drivers, with the database user's password                                                                                                   |
-| `SECRET_KEY`                                                               | back end                                 | generated: `python -c 'import secrets; print(secrets.token_urlsafe(48))'`                                                                                    |
-| `SESSION_TYPE`                                                             | back end                                 | `null` (the session lives in the signed cookie)                                                                                                              |
-| `CORS_ALLOWED_ORIGINS`                                                     | back end                                 | `https://conventioner.io`                                                                                                                                    |
-| `TRUSTED_PROXY_HOPS`                                                       | back end                                 | `1`                                                                                                                                                          |
-| `FRONTEND_URL`                                                             | back end                                 | `https://conventioner.io` (the address organizers sign in at: the links in outgoing mail, and Discord's OAuth2 redirect, this + `/discord/connected`)        |
-| `FROM_EMAIL`                                                               | back end                                 | `registration@conventioner.io`                                                                                                                               |
-| `RESEND_API_KEY`                                                           | back end                                 | Resend dashboard, API keys                                                                                                                                   |
-| `TURNSTILE_SECRET_KEY`                                                     | back end                                 | Cloudflare dashboard, Turnstile, the widget's secret key                                                                                                     |
-| `TYPESAFE_API_KEY`                                                         | back end                                 | TypeSafe console (optional; unset means the rules alone)                                                                                                     |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`          | back end                                 | Discord Developer Portal, the Conventioner application: OAuth2's client id and secret, Bot's token (optional, all three or none; unset means Discord is off) |
-| `SENTRY_DSN`                                                               | back end                                 | Sentry, the Python project's Client Keys (optional; unset means no error tracking, [Setting up Sentry](#setting-up-sentry))                                  |
-| `VITE_FLASK_HOST`                                                          | front end, **build time**                | `https://api.conventioner.io`                                                                                                                                |
-| `VITE_TURNSTILE_SITE_KEY`                                                  | front end, **build time**                | Cloudflare dashboard, Turnstile, the same widget's site key                                                                                                  |
-| `VITE_SENTRY_DSN`                                                          | front end, **build time**                | Sentry, the Browser JavaScript project's Client Keys (optional; unset means no error tracking)                                                               |
-| `VERCEL_TOKEN`                                                             | GitHub, environment `production`, secret | vercel.com/account/tokens, scoped to the team                                                                                                                |
-| `VERCEL_ORG_ID`, `VERCEL_BACKEND_PROJECT_ID`, `VERCEL_FRONTEND_PROJECT_ID` | GitHub, repository variables             | the ids in the table above                                                                                                                                   |
+| Variable                                                                   | Project                                  | Value or source                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                                                              | back end                                 | Atlas, Connect, Drivers, with the database user's password                                                                                                                                                                    |
+| `SECRET_KEY`                                                               | back end                                 | generated: `python -c 'import secrets; print(secrets.token_urlsafe(48))'`                                                                                                                                                     |
+| `SESSION_TYPE`                                                             | back end                                 | `null` (the session lives in the signed cookie)                                                                                                                                                                               |
+| `CORS_ALLOWED_ORIGINS`                                                     | back end                                 | `https://conventioner.io`                                                                                                                                                                                                     |
+| `TRUSTED_PROXY_HOPS`                                                       | back end                                 | `1`                                                                                                                                                                                                                           |
+| `FRONTEND_URL`                                                             | back end                                 | `https://conventioner.io` (the address organizers sign in at: the links in outgoing mail, and Discord's OAuth2 redirect, this + `/discord/connected`)                                                                         |
+| `FROM_EMAIL`                                                               | back end                                 | `registration@conventioner.io`                                                                                                                                                                                                |
+| `RESEND_API_KEY`                                                           | back end                                 | Resend dashboard, API keys                                                                                                                                                                                                    |
+| `TURNSTILE_SECRET_KEY`                                                     | back end                                 | Cloudflare dashboard, Turnstile, the widget's secret key                                                                                                                                                                      |
+| `TYPESAFE_API_KEY`                                                         | back end                                 | TypeSafe console (optional; unset means the rules alone)                                                                                                                                                                      |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`          | back end                                 | Discord Developer Portal, the Conventioner application: OAuth2's client id and secret, Bot's token (optional, all three or none; unset means Discord is off)                                                                  |
+| `API_URL`                                                                  | back end                                 | `https://api.conventioner.io` (optional; unset means connected apps are off, a set one must be an `https://` origin with no path or the back end refuses to boot, [connected apps](implementation/modules/connected-apps.md)) |
+| `SENTRY_DSN`                                                               | back end                                 | Sentry, the Python project's Client Keys (optional; unset means no error tracking, [Setting up Sentry](#setting-up-sentry))                                                                                                   |
+| `VITE_FLASK_HOST`                                                          | front end, **build time**                | `https://api.conventioner.io`                                                                                                                                                                                                 |
+| `VITE_TURNSTILE_SITE_KEY`                                                  | front end, **build time**                | Cloudflare dashboard, Turnstile, the same widget's site key                                                                                                                                                                   |
+| `VITE_SENTRY_DSN`                                                          | front end, **build time**                | Sentry, the Browser JavaScript project's Client Keys (optional; unset means no error tracking)                                                                                                                                |
+| `VERCEL_TOKEN`                                                             | GitHub, environment `production`, secret | vercel.com/account/tokens, scoped to the team                                                                                                                                                                                 |
+| `VERCEL_ORG_ID`, `VERCEL_BACKEND_PROJECT_ID`, `VERCEL_FRONTEND_PROJECT_ID` | GitHub, repository variables             | the ids in the table above                                                                                                                                                                                                    |
 
 In the back-end project's Environment Variables settings, **"Enable access to System Environment Variables" stays ticked**: it is how the back end's runtime sees `VERCEL` and `VERCEL_ENV`, and so knows it is deployed and refuses the local-development switches ([RELEASING.md](RELEASING.md#a-deployed-host-refuses-local-switches)).
 The Deploy workflow refuses a back end that does not see it, before anything is promoted.
@@ -157,9 +141,14 @@ With neither `MONGODB_URI` nor `MONGODB_HOST` set, or with them naming the prima
 
 - "Conventioner Test - Online Applications" takes applications on its page.
   "Conventioner Test - Google Form" imports its vendors.
-  Both are left open, with dates a year out and no applicant.
-- It prints each market's phase and path, which is under `https://conventioner.io`.
-  Running it again changes nothing that exists, and finishes a market a failed run left in draft.
+  The first is left open for applications and the second a draft ready for its first import, which takes it into Review.
+  Both have no applicant, and dates a year out, so the open one takes applications long after it is seeded.
+  Each has its review setup decided, with nothing leading the review card and no automatic rejection.
+- It prints each market's phase and path, which is under `https://conventioner.io`; a path, since the script cannot know which site the database it was given serves.
+  Running it again makes no second market and leaves one past draft as it is.
+  On a market still in draft, whether a failed run left it there or it is the Google Form one awaiting its first import, a run writes the plan, the questions, the review highlights and the automatic rejections each only where the draft has none yet, so what its owner changed there stays and a failed run is finished by the next.
+  An owner's own choice stands even where the seeder would have made another, and when one keeps the online market from opening the run says so ("could not open") and stops.
+  The plan and questions are written from the revision the run read, so a save made while it runs is not overwritten: the write is refused instead.
   It refuses, naming it, a test organization owned by another account or a market address held outside it.
 - `front-end/e2e/seed-test-markets.spec.ts` runs it twice from an empty start in the back-end container, visits both markets as a stranger, and applies to the online one as a vendor.
 - Apply or import with made-up details only, and an address you own for a sign-in code.
@@ -203,6 +192,7 @@ Every migration a release has needed since is in [RELEASING.md's one list](RELEA
 
 A market past Draft whose sections were set up under each other's location name is put right by [`swap_location_names.py`](../back-end/migrations/swap_location_names.py), since the app refuses the rename once [the setup has settled](business/rules/the-setup-settles-on-leaving-draft.md).
 It trades the two locations' names in the plan, in each section's copy of its location and in each stored seat's copy, and keeps every id, so a layout stays on its location under the new name.
+The names are part of the fingerprint of the plan the table allocation was made from (`assignmentObject.madeFrom.plan`), so the swap carries that record over to the plan as swapped only where it matched the plan as read: an allocation that read as current still does, and one that did not is left.
 It needs no deploy: it changes one market's document and adds one history entry, of a kind the running release already reads.
 Run it from `back-end/` in a checkout that holds the script and whose `back-end/` otherwise equals production's, so the plan's fingerprint is computed as that release computes it: `git diff <production's commit> HEAD -- back-end ':!back-end/tests'` lists the script alone, or it beside [`rename_location.py`](../back-end/migrations/rename_location.py) and [`history_follows_location_swap.py`](../back-end/migrations/history_follows_location_swap.py), the operator's scripts below, which the swap does not read.
 **Run it while no organizer is working on the market**: a seat assigned, freed or swapped by hand from a read just before the swap is not refused, since the assignment's revision is left unmoved, and puts every seat back under the old names over the swapped plan.
@@ -216,7 +206,7 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/swap_location_names.py <market-i
 
 Each location is named by its id or its exact name.
 The dry run prints each of the two locations and each section in them with the name it sits under before and after; read it before the run.
-**A second run swaps back**, so run it once: the dry run after it shows the first one's "after" as its "before".
+**A second run swaps back**, restoring every value the first wrote but the plan's revision, which counts each run, so run it once: the dry run after it shows the first one's "after" as its "before".
 The swap is one update of the market's document, so it lands whole or not at all; a market whose plan, seats or phase changed between the read and the write is refused with nothing written, and running it again reads it afresh.
 It counts the plan's revision, as every write of the plan does, so a plan or layout save that read the market before the swap is refused as a market that changed.
 If the dry run after the run refuses with a stored seat naming a location "which the plan does not put there", a seat was written by hand across the swap: stop, and put the seats' names right in the database by hand, each to its section's location.
@@ -225,7 +215,7 @@ Whether a dry run's line that the allocation's record of the plan is "left as it
 With every seat freed, or in Applications after Back to review, the app does not compare the plan and shows no note, so the page cannot tell: go on only once the `git diff` above lists the scripts alone.
 **Once results are published, or in Offers, Market Days or Archived**, nothing the app shows or refuses turns on that record any more: it judges an allocation out of date by the plan only in Assignment before results are published, and the note shows only then; no table allocation runs once results are published or outside Assignment, and no market goes back to Assignment from those three phases.
 So there the line is no sign to stop, whichever way the record went: go on once the `git diff` above lists the scripts alone.
-It refuses, exiting 1 with nothing written, a draft, a location it does not find, and a plan or a seat whose copy of a name disagrees with the location it belongs to; its docstring lists each refusal.
+It refuses, exiting 1 with nothing written: a market it does not find, that is being deleted, that does not parse, that has no plan or that is a draft (rename it on Market Setup); a location it does not find, or that shares its name with another of the plan's locations; one location named twice; a location, a section in it or that section's copy of it with no stored id (run `migrate_layouts.py` first, since an id read from a name would change with the name); a section's copy that disagrees with the location it names; two locations that both hold a section of one name; a seat's copy of a name that disagrees with the section it is in; and a market that changed between the read and the write.
 The assignment's revision and the published results are left as they are, and nothing is sent to anyone.
 A run records itself in the market's history as one change on Market Setup with no actor, which Manage market reads as "Someone changed Market Setup: locations and sections" when either location holds a section; a dry run records none, and a second run records a second entry.
 That entry holds the plan's whole list of locations, and its whole list of sections when either location holds one, before and after, as a plan save's entry does, so every location's name is in it, not the two alone.
@@ -254,7 +244,8 @@ Each location is named by its id or its exact name as it is now.
 The dry run prints the market's id, the two locations' ids, how many trades of their names the history records, and how many of their layouts' lines it would rename and how many a run before renamed: counts only, never a name.
 **A second run changes nothing**: each line keeps the name it was recorded under beside it, as `subject.location_as_recorded`, and is given the name its location has now.
 So it is run again after any later swap, and after a swap back each line recorded before the first swap reads as it was recorded.
-It refuses, exiting 1 with nothing written: a market it does not find, a location it does not find or that has no stored id, one location named twice, and a history that records no trade of the two names, by the swap or on Market Setup; its docstring lists each.
+It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a market with no plan; a location it does not find, a name that more than one of the plan's locations carries, a location with no stored id (run `migrate_layouts.py` first); one location named twice; and a history that records no trade of the two names, by the swap or on Market Setup.
+A refusal holds no name but an argument the script was given, never a vendor's name or address.
 Each line is its own write, held to the name it was read under; if one changed between the read and the write, it says how many it renamed of how many it meant to and exits 1, and running it again renames the rest.
 It records nothing in the history: the name as recorded stays on the line.
 
@@ -294,8 +285,7 @@ The dry run prints the location's id, its name before and after, and each sectio
 That holds but for an old name that is empty or starts or ends with a space, which the script refuses as a new name: the first dry run shows the old name in quotes, and the way back from such a name is the backup.
 The new name is stored as given.
 Market Setup stores a location's name as typed, trims nothing, sets no limit and does not refuse two locations of one name; the script is stricter, since a seat's copy of a name must say which location it means.
-It refuses, exiting 1 with nothing written: a name that is empty or only spaces, that starts or ends with a space, that the location already has, or that another of the market's locations has; a name a section's or a seat's copy already holds; and each case the swap refuses that applies to one location (a draft, a location it does not find or that shares its name, a location or section with no stored id, a plan or a seat whose copy of the name disagrees with the location it belongs to).
-Its docstring lists each refusal.
+It refuses, exiting 1 with nothing written: a name that is empty or only spaces, that starts or ends with a space, that the location already has, or that another of the market's locations has; a name a section's or a seat's copy already holds; and each case the swap refuses that applies to one location (a market it does not find, that is being deleted, that does not parse, that has no plan or that is a draft; a location it does not find or that shares its name; a location, section or section's copy with no stored id; a plan or a seat whose copy of the name disagrees with the location it belongs to; a market changed between the read and the write).
 The rename is one update of the market's document, so it lands whole or not at all; a market whose plan, seats or phase changed between the read and the write is refused with nothing written, and running it again reads it afresh.
 It counts the plan's revision, so a plan or layout save that read the market before the rename is refused as a market that changed.
 If the dry run of the way back refuses with a stored seat that "already names a location" of the old name, a seat was written by hand across the rename: stop, and put the seats' names right in the database by hand, each to its section's location.
@@ -305,11 +295,13 @@ The assignment's revision and the published results are left as they are, and no
 A run records itself in the market's history as one change on Market Setup with no actor, as a swap does, which Manage market reads as "Someone changed Market Setup: locations and sections" when the location holds a section; a dry run records none.
 That entry holds the plan's whole list of locations, and its whole list of sections when the location holds one, before and after, so every location's name is in it.
 It is a second write, after the rename: if it fails, the location stands renamed with no entry, the script's own output holds a warning naming the market by id, and running again repairs nothing.
+The dry run of the way back then shows the location under the new name and counts one rename fewer than were run.
 **The two scripts count each other's entries differently.**
 The swap's line "run(s) of this script recorded so far" counts every Market Setup change with no actor, so after a rename it reads one more than the swaps that were run.
 The rename's line "rename(s) by this script recorded so far, of N Market Setup change(s) with no actor" counts as a rename only an entry whose locations differ, before and after, in the name of exactly one, and gives beside it the N the swap would count.
 So the two may be run in either order, and the swaps recorded are N less the renames.
 The market's earlier history keeps the name as it was when each entry was recorded, as after a swap, and none is rewritten: the script prints how many layout saves and layout removals name the location.
+Unlike after a swap, the old name an earlier layout save keeps names no other location.
 It prints the market's id, the location's id and names, its sections' names and counts, never a vendor's name or address and no other location's name; that is of what it prints, not of the history entry.
 
 ### Moving a market's business name question to the built-in field
@@ -320,8 +312,10 @@ A market whose form asked one as a short text question of its own keeps its vend
 **Run it after the deploy of a release that holds it**, from `back-end/` in a checkout of the commit production serves: it reads the built-in field's own rules (`essential_fields.given_business_name`) and the stored run's fingerprint (`assignment/made_from.py`) as that release has them.
 The release is safe before the script runs: until then the market reads as before, its answers under its own question.
 **Run it once the market's applications stage is over** where its vendors apply on its page, and while no import of that market is under way.
+Stopping applications is not enough, since a click undoes a stop.
 A vendor's save and an import build the answers from the form as the market asks it then and compare them whole to what is stored, so from step 1 until step 3 is done either reads a moved answer as changed and sends a verdict back to open, and an import of the same file before step 2 removes the copies step 1 made.
 So a run that moves the question is refused on a market whose vendors apply on its page while it is in its applications stage, taking applications or stopped, and a run left after step 1 or step 2 is finished before any import of that market.
+Finish such a run, too, before the market is taken back into its applications stage: after step 2, a vendor who saves what their page now shows reads as changed against the old key still stored, and their approval goes back to open.
 A vendor's save from a page opened before the run sends the old question's answer beside a blank built-in field, and is refused, since it carries the form version its page read, which the question's move changed ([a vendor's save is held to the form they saw](business/rules/a-vendors-save-is-held-to-the-form-they-saw.md)): on a market moved back into the applications stage after a run, the business name the run copied stays, and the vendor reloads onto the form as it now asks.
 An organizer with the form editor open (a draft only) is refused their next save and reads the form again.
 Take a `mongodump` first ([backups](#backups-and-restoring)), then list, dry-run and run:
@@ -332,17 +326,19 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/migrate_business_name.py --marke
 MONGODB_URI='<URI>' .venv/bin/python migrations/migrate_business_name.py --market <market-id> --question <key>
 ```
 
-`--list` prints each live market's short text question whose key or label holds "business", with the market's id, name, phase and intake mode, the question's key and label, how many applications answered it, how many already hold a built-in business name, and what else names it, and says so where a run that moves the question is refused until the market's applications stage is over.
+`--list` prints each live market's short text question whose key or label holds "business" in any capitals, with the market's id, name, phase and intake mode, the question's key and label, how many applications answered it, how many already hold a built-in business name, and what else names it, and says so where a run that moves the question is refused until the market's applications stage is over.
 The run takes the key from that list, never a label: `--market` and `--question` are both required, and without either the script prints its usage and exits 1.
 The dry run prints the lines the run prints, but for its first line, which says it is a dry run, and its last, which says what a run would do; read them before the run.
 
 The run writes in three steps, each held to what it read and safe to repeat:
 
-1. Each vendor's answer, stripped, is copied to the built-in key, and each organizer's update of it to the built-in's update, its value and the answer it was made over as the built-in stores them.
+1. Each vendor's answer, stripped, is copied to the built-in key, and each organizer's update of it to the built-in's update, its `by` and `at` as they were, its value and the answer it was made over as the built-in stores them, so "their answer changed since" reads as it did.
    An update whose value is the vendor's own business name is not copied, as Update info would not store it, and step 3 removes it.
    A blank answer, or one that is exactly a none word ("N/A", "none" and the rest of the import's `NONE_WORDS`, in any capitals), is no business name and is not copied; "N/A Studios" is.
    An application that already holds a different built-in business name keeps it, and an organizer's update of the question moves beside it all the same, made over the old answer, so every organizer's screen and the public map read the update where one moved; the run prints its id.
-2. One write of the market, holding its form's revision and every part it reads: the question leaves the form and the rest are renumbered, and the public map's name, a review highlight, the saved import mapping and a stored run's record of the applications follow it to the built-in key; its example column is removed.
+2. One write of the market, holding its form's revision and every part it reads: the question leaves the form and the rest are renumbered, and the public map's name, a review highlight, the saved import mapping and a stored run's record of the applications follow it to the built-in key; its example column is removed, so the form builder does not offer the column again.
+   The highlight is replaced in place, and where the built-in field is highlighted too, the first of the two places is kept; where the saved mapping maps a column to the question, the next import maps it to the built-in field.
+   The run's record follows only where it matched the applications as read, so an allocation that read as current does again once step 3 is done, and one that did not is left.
    It records one form change with no actor in the market's history.
 3. The old answers and updates are cleared.
 
@@ -350,7 +346,6 @@ From step 1 a vendor's business name shows on Attendance at its next read, and t
 The script touches no status, verdict or `updated_at`, and sends nothing to anyone.
 
 It refuses, exiting 1 with nothing written: a market it does not find or that is being deleted; a run that moves the question on a market whose vendors apply on its page while it is in its applications stage (a finishing run is let through, since it only copies what is left and clears the old key, which ends the state in which every save reads as changed); a key under the `essential_` prefix; a question that is not a short text question; a question the public map's website or Instagram choice, Discord's username question, a priority rule, a price group or a rejection rule names (each named in the refusal: change that first); and a saved mapping that already maps a column to the built-in field.
-Its docstring lists each refusal.
 A market that changed between the read and step 2 (a form save, an import, another run), or was deleted then, is left as it was, and the script says it "stopped after step 1": the copied business names stay, and running it again finishes.
 **A run cut anywhere is finished by running it again with the same arguments**, but for the history entry of a run cut between step 2's write and its entry, which no later run records.
 With the question still on the form, the run is made whole again, finding step 1's copies made; with the question off the form and answers left under it, the script says it is finishing a run and does steps 1 and 3; with none left, it says the market is already migrated, writes nothing and exits 0.
@@ -375,13 +370,18 @@ MONGODB_URI='<URI>' .venv/bin/python migrations/add_check_outs_from_sheet.py --m
 MONGODB_URI='<URI>' .venv/bin/python migrations/add_check_outs_from_sheet.py --market <market-id> --day <YYYY-MM-DD> --sheet <path to the CSV> --checked-out-at <ISO 8601 time with its offset> --by <organizer address>
 ```
 
-`--list` prints each live market in its market days or archived, with its id, name and phase, and for each of its dates the seats that day, the check-ins and the check-outs.
+`--list` prints each live market in its market days or archived, with its id, name and phase, and for each of its dates the seats that day, the check-ins and the check-outs, and no vendor's name or address.
 `--checked-out-at` is every check-out's time, given with its UTC offset (as `-07:00`) and on the day in that offset; it is stored in UTC, as the door stores a check-out's.
 `--by` is the organizer address every check-out is recorded as made by, and it must be one that may check vendors in on the market.
 So each check-out reads on Attendance as that organizer's at the time given, and in Manage market's history as theirs for that day, recorded at the time of the run.
 
-The sheet is five header lines, skipped unread, then one row per table of 14 cells: the table code, its location, then two halves of six, each a business name, the name the vendor goes by, and four ticks (checked in, lanyard taken, checked out, lanyard returned), each `TRUE`, `FALSE` or blank.
-A row is matched to the day's seats by table code, and within a shared table each half to a vendor by business name or the name they go by, ignoring case, spaces and punctuation.
+The sheet is five header lines, skipped unread, then one row per table of 14 cells: the table code, its location, then two halves of six, each a business name, the name the vendor goes by, and four ticks (checked in, lanyard taken, checked out, lanyard returned), each `TRUE`, `FALSE` or blank, in any capitals.
+A row whose cells are all blank is skipped; a half with no name is no vendor, and one that ticks anything is printed as unmatched.
+A row whose two halves give the same business name (or, giving none, the same name they go by) is one vendor at a whole table, ticked where either half ticks.
+The lanyard ticks are read only for the sheet's shape and to find a half ticked with no name, and are never stored, since Conventioner keeps no lanyards.
+A row is matched to the day's seats by table code, ignoring case and runs of spaces, and within a shared table each half to a vendor by business name or the name they go by, ignoring case, spaces and punctuation, "&" read as "and".
+One sheet vendor at a table of one seat is matched to it.
+Otherwise a sheet vendor whose business name, or name they go by, names exactly one of the row's seats, which no other sheet vendor names, is matched by name; then one sheet vendor and one seat left are matched by elimination, and two of each left are matched in table choice order when they tick alike, since which is which writes nothing different, and are unmatched when they tick differently.
 The dry run prints, by table code, each seat's line: what the run adds, leaves or reports, and how it matched.
 A line that adds a check-out is a vendor the sheet ticks in and out whom Conventioner holds checked in and not out; a "leave" line is a vendor whose record already says what the sheet says, and a check-out Conventioner already holds is left as it is, whoever made it.
 A "report" line is a disagreement the run does not write: a check-in or check-out the sheet ticks that Conventioner does not hold, or one Conventioner holds that the sheet does not tick.
@@ -392,11 +392,12 @@ Read the dry run before the run: the run prints the same lines, but for the firs
 
 The run writes each check-out one vendor at a time, held to the record not being checked out, and records one "checked out" entry each in the market's history.
 A record checked out at the door, or whose check-in was undone, between the run's read and its write is left with no entry, and its line says it changed since the read.
+One checked out and undone again at the door within that write is not checked out, so the run writes it again.
 **A second run with the same arguments writes nothing**: it reads each check-out added as already checked out, so a run cut part way is finished by running it again; with another `--checked-out-at` or `--by` it leaves those as they are and writes only the vendors not yet checked out.
 A run cut between a check-out's write and its history entry loses that one entry, which no later run records.
 
-It refuses, exiting 1 with nothing written and its reason on stderr: a market it does not find or that is being deleted, or that does not parse; a market neither in its market days nor archived; a day that is not one of the market's dates or has not begun; a time that is not ISO 8601, has no offset or is on another date; an address that may not check vendors in, which the refusal never names; and a sheet that is not UTF-8 CSV, has fewer than five lines, holds a row not of 14 cells or a tick that is not `TRUE`, `FALSE` or blank, or two rows sharing a table code, each naming its line, never a cell's text.
-Its docstring lists each refusal.
+It refuses, exiting 1 with nothing written and its reason on stderr: a market it does not find or that is being deleted, or that does not parse; a market neither in its market days nor archived; a day that is not one of the market's dates or has not begun; a time that is not ISO 8601, has no offset or is on another date in that offset; an address that may not check vendors in (an archived market asks as any market does), which the refusal never names; and a sheet that is not UTF-8 CSV (a byte order mark is accepted), has fewer than five lines, holds a row not of 14 cells or a tick that is not `TRUE`, `FALSE` or blank, or two rows sharing a table code, each naming its line (the last one, for a row holding a quoted line break), never a cell's text.
+Every refusal is judged before the sheet is matched and before any write.
 
 It prints market ids and names, table codes and counts, the sheet's and Conventioner's names for a vendor on a line matched other than by name, and the sheet's names on an unmatched one, never an address, a vendor's or yours.
 So keep its output on your terminal: it names vendors.
@@ -525,12 +526,68 @@ Never delete such a document by hand: its records would stay behind, with nothin
 
 ### Scripts never to run against production
 
-- `reset_database.py` empties every collection. It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident.
+- [`reset_database.py`](../back-end/reset_database.py) empties the collections and GridFS buckets it lists (`APP_COLLECTIONS`, `GRIDFS_BUCKETS`). It refuses whenever `MONGODB_URI` is set, so it cannot reach production by accident: a hosted database is emptied, if ever, by hand in Atlas, not by a script typed in a hurry.
+  It leaves `schema_migrations`, whose markers are [a boot requirement](#when-the-back-end-refuses-to-boot), and reports a collection it does not list rather than deleting it, since a collection nobody remembered is the one worth looking at.
+  Its list is hand-kept, so a new collection goes on it: sessions, remembered sign-ins and invitations are on it since each names an account, a market or an organization a reset removes ([`test_reset_database.py`](../back-end/tests/test_reset_database.py)).
+  A test fails when a collection a back-end module holds is not on it ([`real_mongo/test_the_reset_on_the_server.py`](../back-end/tests/real_mongo/test_the_reset_on_the_server.py)); one reached only inside a function, as `source_data` is, it does not see, and the reset's report still names it.
 - `migrations/cleanup_unverified_users.py` deletes every unverified account (use `--dry-run` first, or `--email` for one).
 - `create_test_user.py` makes a fixture account, its password hashed at bcrypt's lowest cost, and prints its password (its `--bulk` form makes many and prints none). It refuses whenever `MONGODB_URI` is set, as `reset_database.py` does.
 
 `reset_database.py`, `create_test_user.py` and `seed_test_markets.py` refuse, too, a database the environment does not name (neither `MONGODB_HOST` nor `MONGODB_URI` set), which would be `127.0.0.1:27017`, and that same target named outright: a loopback or unspecified host (`127.0.0.1`, `localhost`, `::1`, `0.0.0.0`, `::`) on port 27017, or with no port, is on a developer's machine the primary checkout's stack's MongoDB, and a `MONGODB_HOST` left over from running the back end on the host names it as easily as a meant one.
-Every stack's back-end container sets `MONGODB_HOST=mongodb`, so `scripts/th-compose.sh exec backend python /app/<script>` (or `docker compose exec` for the primary stack) passes; a slot's MongoDB on the host is port `27017 + slot * 10`; and `ALLOW_PRIMARY_STACK=true` opts in to the primary stack's MongoDB from the host.
+Every stack's back-end container sets `MONGODB_HOST=mongodb`, so `scripts/th-compose.sh exec backend python /app/<script>` (or `docker compose exec` for the primary stack) passes; a slot's MongoDB on the host is port `27017 + slot * 10`, the default `27017` being the one only the primary checkout's stack publishes on the host (inside a stack MongoDB is the host `mongodb`); and `ALLOW_PRIMARY_STACK=true` opts in to the primary stack's MongoDB from the host.
+
+## The connector
+
+The connector lets an organizer's AI app, such as Claude or ChatGPT, read their markets and, if they allow it, set one up as them ([connecting an app](business/flows/connecting-an-app.md), [the connector](implementation/modules/the-connector.md)).
+It is off until `API_URL` is set, and then it answers at `<API_URL>/mcp`.
+
+### Turning it on
+
+1. Set `API_URL` in the Vercel project's Production environment to the back end's own origin, `https://api.conventioner.io`: an `https://` origin with no path, or the back end refuses to boot ([configuration](#configuration-and-secrets)).
+2. Deploy it, by hand, as for any change ([releasing](RELEASING.md)).
+3. Open `https://api.conventioner.io/.well-known/oauth-protected-resource/mcp`.
+   It answers JSON naming `https://api.conventioner.io/mcp` as the resource.
+   A 404 there means `API_URL` is still unset on the deployment that answered.
+
+Unsetting `API_URL` turns it off again: the Connected apps page says so, and a connection stops working at once.
+
+### Adding it in an app
+
+The address to give is `https://api.conventioner.io/mcp`.
+No client id or secret is asked for: the app names itself by the address of its own document, and Conventioner reads it.
+
+- **Claude:** Settings, Connectors, Add custom connector.
+  Give the address, press Connect, sign in to Conventioner as yourself and press Allow on the consent screen.
+- **ChatGPT:** Settings, Apps and Connectors, Advanced, turn Developer mode on, then Create.
+  Give the address and choose OAuth as its authentication.
+  A plan that offers no custom connector cannot add it, and that is a limit of the plan, not of Conventioner.
+
+### What a connection can do
+
+- It acts as the organizer who allowed it, with exactly their rights in each organization and market, and only while their account exists.
+- With the box "Make changes to your markets" ticked on the consent screen it can create a market, set it up (how vendors apply, the plan, table types, the application form, review highlights and automatic rejections) and open applications.
+  Without it, it can only read, and every change is refused as a missing permission.
+- It never reads applicants' names, addresses or answers, and has no tool to import, review, assign or delete.
+- Each change it makes is one entry in the market's history under the organizer, worded "<person>, through <app>".
+- Each connection's tool calls are limited (`connect:calls:connection`, counted as [the table of limits](implementation/data/users-and-email.md#the-sign-in-is-bounded) says).
+- The organizer ends one on the Connected apps page (Disconnect), and signing out everywhere, a password reset or deleting the account ends them all.
+
+### Checking it by hand after turning it on
+
+The acceptance test, [`test_a_connected_app_sets_up_a_market_on_the_server.py`](../back-end/tests/real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py), runs the whole flow against a real MongoDB and a loopback server, with the SDK's own client for the app.
+What it cannot do is meet Claude or ChatGPT themselves, so Daniel checks that once on production:
+
+1. In Claude, add the custom connector at `https://api.conventioner.io/mcp`, connect, sign in and allow.
+   Ask "List my markets".
+   Then ask "Walk me through setting up a market called Connector Check", and answer to the end, confirming Open applications when asked.
+   In the app, expect Connector Check in the Applications phase, and in its history each change named "<you>, through Claude".
+2. Add the connector a second time (or connect again) with "Make changes to your markets" unticked, and ask it to change something.
+   Expect Claude to ask to allow changes.
+3. Open Connected apps in the app bar's account menu and expect both connections.
+   Disconnect one, and expect Claude's next call on it to ask to sign in again.
+4. In ChatGPT, turn on Developer mode (Settings, Apps and Connectors, Advanced), create the app with the same address and OAuth, and repeat steps 1 and 3.
+   If the plan offers no custom connector, record that and stop.
+5. Archive Connector Check afterwards.
 
 ## Deploying, releasing, and branch rules
 
@@ -580,6 +637,25 @@ The team heartbeat ([agent-team](agents/issue-tracker.md#where-things-live)'s `t
 - Every `api-health` read is a back-end invocation, about 8,640 a month.
   On Hobby, with its 4 hours of Active CPU a month, read the back-end project's Usage before shortening the interval or adding a check on the API.
 
+### Vercel usage
+
+Daniel reads the Hobby team's usage (Vercel, the team's overview, "Last 30 days", all of its projects: the back end, the front end and portfolio), and each reading is written here, so the next one has a trend to compare against.
+Hobby sends no usage-limit notification, so only a reading shows how near a limit is.
+
+| Metric                   | 2026-11-10 baseline (back end, month to date) | 2026-12-15 reading | Hobby limit |
+| ------------------------ | --------------------------------------------- | ------------------ | ----------- |
+| Fluid Active CPU         | 14m 38s                                       | 1h 0m 16s          | 4h          |
+| Function Invocations     | 4,042                                         | 18K                | 1M          |
+| CDN Requests             | not read                                      | 38K                | 1M          |
+| Fluid Provisioned Memory | not read                                      | 3.3 GB-Hrs         | 360 GB-Hrs  |
+| Fast Origin Transfer     | not read                                      | 151.25 MB          | 10 GB       |
+| Fast Data Transfer       | not read                                      | 230.57 MB          | 100 GB      |
+
+The two readings differ in window and scope: the baseline is the back end project alone, month to date on 2026-11-10 (about 10 days), and the reading is every project over 30 days.
+Scaled to 30 days, the baseline is about 44 minutes of Active CPU and about 12K invocations, so like for like Active CPU rose about 1.4 times, and less than that once the front end and portfolio are counted.
+The likely contributor is [the production check](#the-production-check), which began reading `api-health` every 5 minutes on 2026-11-11, each read a back-end invocation.
+Active CPU is the closest limit, with about a quarter of its 4 hours used and about 3 hours left; every other metric is under 4% of its limit.
+
 ### What notifies Daniel
 
 Turned on 2026-11-10:
@@ -617,7 +693,7 @@ Vercel's functions hold every request to limits of their own ([Vercel's function
 
 What the product holds under them:
 
-- The back end's own `MAX_CONTENT_LENGTH` is the host's 4.5 MB, read as 4,500,000 bytes ([`back-end/host_limits.py`](../back-end/host_limits.py)), so a local stack refuses what production refuses; a larger body is answered 413 "This was larger than the 4.5 MB one request can carry." ([an exception never reaches a client](implementation/conventions/an-exception-never-reaches-a-client.md#the-handlers)).
+- The back end's own `MAX_CONTENT_LENGTH` is the host's 4.5 MB, read as 4,500,000 bytes, the lower of its two readings ([`back-end/host_limits.py`](../back-end/host_limits.py)), so a local stack refuses what production refuses; a larger body is answered 413 "This was larger than the 4.5 MB one request can carry." ([an exception never reaches a client](implementation/conventions/an-exception-never-reaches-a-client.md#the-handlers)).
 - The app's API client refuses any request body over 4.5 MB before it is sent, "This was larger than the 4.5 MB one request can carry.", so the host's own 413 is never met ([what the organizer reads](implementation/conventions/an-exception-never-reaches-a-client.md#what-the-organizer-reads)).
 - A floorplan upload's file is held to 4 MB (`floorplan_limits.MAX_UPLOAD_BYTES`), refused 413 by the upload route itself ([the layout](implementation/modules/floorplan-placement.md)).
 - A responses file for the import or the start from a CSV is held to 4 MB as the request carries it, its JSON escapes counted, and refused in the browser before it is sent ([the CSV import](implementation/modules/csv-import.md), [starting from a Google Form](business/flows/starting-from-a-google-form.md)).

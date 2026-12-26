@@ -1,25 +1,10 @@
-/**
- * The Public map card's words (T422): the map turned on or off, and the form's questions it shows
- * each vendor's public name, website and Instagram handle from.
- *
- * Reads:
- * - `publish-map/public_map`, its sentence and its rows
- *
- * The server records the fields that changed (`public_map.py#_recorded`), each question by its key
- * and by its label as the form named it then, since the form may lose the question later; a question
- * recorded with no label is named by the form, else by its key and that the form no longer has it.
- */
 import type { FormField } from '@/assets/types/datatypes';
 import { asDetail, listed, sentence, str, type Detail, type HistoryReaders } from './shared';
 
-/** A question of the card: its stored field, its name on the card, and the words of the sentence. */
 interface CardQuestion {
   key: 'name_question' | 'website_question' | 'instagram_question';
-  /** The picker's label on the card, which names its row. */
   row: string;
-  /** What the map shows from it, in "set the public map's <what> to ...". */
   what: string;
-  /** What a sentence says once it is not chosen any more. */
   stopped: string;
 }
 
@@ -44,15 +29,10 @@ const QUESTIONS: readonly CardQuestion[] = [
   },
 ];
 
-/** Whether a side recorded this question: by its key or by its label. */
 function records(side: Detail, key: string): boolean {
   return key in side || `${key}_label` in side;
 }
 
-/**
- * A side's question as the form named it, or null where none was chosen: its label, which `quoted`
- * sets in quotes for a sentence, or its key in quotes and that the form no longer has it.
- */
 function questionName(
   side: Detail,
   key: string,
@@ -66,7 +46,6 @@ function questionName(
   return chosen ? `“${chosen}” (no longer on the form)` : null;
 }
 
-/** The questions an entry changed, in the card's order. */
 function changedQuestions(before: Detail, after: Detail): CardQuestion[] {
   return QUESTIONS.filter(
     (question) => records(after, question.key) || records(before, question.key),

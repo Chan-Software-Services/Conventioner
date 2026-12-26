@@ -2,43 +2,32 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/payments.py
   - back-end/api/payments.py
-  - back-end/datatypes.py#PaymentEntry
+  - back-end/api/placements.py#remove_placement
+  - back-end/app.py#edit_payment
+  - back-end/app.py#get_market_payments
   - back-end/app.py#get_vendor_account
   - back-end/app.py#record_payment
-  - back-end/api/placements.py#remove_placement
-  - front-end/src/utils/payments.ts
-  - front-end/src/components/VendorPaymentTab.vue
-  - front-end/src/components/RecordPaymentDialog.vue
-  - front-end/src/components/ChangeOwedDialog.vue
-  - front-end/src/utils/useAmountField.ts
-  - front-end/src/components/RowMenu.vue
   - back-end/app.py#record_refund
+  - back-end/app.py#remove_payment
   - back-end/app.py#set_amount_owed
   - back-end/app.py#use_calculated_price
-  - back-end/app.py#edit_payment
-  - back-end/app.py#remove_payment
-  - back-end/app.py#get_market_payments
   - back-end/app.py#verify_payment_indexes
+  - back-end/datatypes.py#PaymentEntry
   - back-end/migrations/migrate_owed_day_state.py
+  - back-end/payments.py
   - back-end/tests/fixtures/balance_states.json
-verified: 2026-11-18
+  - front-end/src/components/ChangeOwedDialog.vue
+  - front-end/src/components/RecordPaymentDialog.vue
+  - front-end/src/components/RowMenu.vue
+  - front-end/src/components/VendorPaymentTab.vue
+  - front-end/src/utils/payments.ts
+  - front-end/src/utils/useAmountField.ts
 sources:
-  - T92
   - E44/F01/S01
   - E44/F01/S02
   - E42/F01/S04
   - E44/F02/S01
-  - T263
-  - T270
-  - T201
-  - T315
-  - T335
-  - T318
-  - T422
-  - T411
-  - T421
 ---
 
 # Payments, and what a vendor owes
@@ -84,6 +73,8 @@ The rows for following the seat and set are a held day's, and the rows for the t
 - **An Admin's change on a day with no line is refused**: `admin_sets` and `admin_calculated` on following the seat with the day not held raise `OwedEventRefused`, since an Admin's amount on a day nobody holds is a line nobody sees, and the owner never writes one.
   The routes refuse such a day before the owner, 404, "That vendor holds no table that day, so nothing is owed for it." (`NO_LINE`), and answer a refused cell the same.
 - **A free needs a held day**: `freed` on a day not held is refused; `freed_with_deduction` on a day not held is Free pressed again ([freeing a table asks](#freeing-a-table-asks)), taken only from `freed(s)`.
+- **Seating a freed day again forgets its freed line**: a freed record left behind would come back as the line if the new seat went some other way than a free.
+  A seating reads only the market's records holding a freed line and those of the dates it newly seats someone on or drops someone from.
 - **Seated again, a freed day's Admin's amount is set again**, `freed(s, a)` to `set(a)`, as a waiver's `b` is: the amount belongs to the vendor's day (T335's question 1, Daniel's choice).
 - **"Use the calculated price" on a free's $0 owes the freed seat's price again**, `waived(s, b)` to `freed(s)`, and does not put `b` back: the control does what its words say, and an Admin who wants their amount back sets it (T335's question 2, Daniel's choice).
 - **An Admin's amount set on a freed line stays a freed line** owing that amount, kept with its seat, so the line still says where it came from.
@@ -105,6 +96,7 @@ The rows for following the seat and set are a held day's, and the rows for the t
 - **The lines are a projection** (`lines(seats, kept)`) of each day's state as it reads and the seat held on it, reading nothing else of the record: a held day reads its seat and price, or the Admin's amount with `owedSetBy` and `owedSetAt`; a freed day reads the seat as it was freed, `freed` true with `freedBy` and `freedAt`, owing the Admin's amount or the seat's price, or the free's $0 with `owedByFree` true and the free as who set it; a day neither held nor freed has no line.
 
 The tab tells the amounts apart: a free's $0 reads "Removed when the table was freed, by …", an amount set by hand "Set by …", with the calculated price struck beside it and when it was set.
+They read apart since seating the day again takes a free's $0 back, where an amount set by hand stays ([the owed day's state](#the-owed-days-state)).
 A freed line says where its number came from: the seat, and that it was freed and when ("North Wing 1, Gold, full table - table freed Oct 30, 2026", `lineSource` in `payments.ts`; Daniel: "from Sunday, now deleted").
 
 ### The legacy fields, a mirror for one release
@@ -112,6 +104,7 @@ A freed line says where its number came from: the seat, and that it was freed an
 Every write also stores the record's `freed` and `set_by_hand` as the release before T335 writes them (`legacy_fields(state)`), so a rollback past it reads every line as this release does: `set(a)` is `set_by_hand` `a`; `freed(s, a)` is `freed` (the seat's fields, and who freed it and when) with `set_by_hand` `a` where one stands; `waived(s, b)` is `freed` with `set_by_hand` `{cents: 0, by, at, by_free: true}`, the free's, and `replaced: b` where `b` stood.
 A rolled-back release writes only those fields, so `state_of` trusts the stored `state` only while they equal `legacy_fields(state)`: on the roll-forward, a record that release wrote is read from what it wrote, and its next write, or the migration run again, stores its state again.
 `derive_from_legacy` is `legacy_fields` read backwards, the two inverses over every state; a free's $0 with no freed seat (a free of the release before that stopped on a held day) reads as the Admin's amount it replaced, or as following the seat.
+The release before T335 cleared the fields of a day it seated again and kept the record, which reads as following the seat, so a write that leaves the day following the seat deletes it.
 Dropping the mirror is a later task's, once a release with this code has run.
 
 ### The one writer
@@ -171,6 +164,7 @@ Anyone else frees the seat with no such question, and the line stays owed for an
 - a trusted state is otherwise left, a freed one on a held day included, since a free writes its record before its seat goes and may be in flight.
 
 Each write holds the record as read (its `_id` and the fields its owner writes, `OWNED_FIELDS`: `state`, the legacy fields and `revision`) and counts `revision` up from the one read; a record that changed meanwhile is read again with the assignment, up to three tries, then listed as skipped, and a record that cannot be read is left and listed.
+The assignment is read after the record, so whether the day is held is as fresh as the record.
 It prints each record it changes by market id, date and record id with what it sets, never a name or an address, and a count ("would set" on a dry run), and is safe to run again.
 It runs right after the deploy, `--dry-run` first, and again after any roll-forward past a rollback ([releasing](../../RELEASING.md#migrate_owed_day_statepy)): until it runs, such a hidden amount is dropped only when its day is next seated.
 
@@ -181,6 +175,7 @@ An entry is a payment, or a refund: money given back, recorded once it is given 
 The app never proposes a refund (Q20), and there is no "refund due" state: paid more than owed, "Paid $15.00 more than owed", is the sign one is to be issued.
 
 **An edit or a removal keeps the entry's own history**: an edit sets the entry's fields and pushes what it read before onto its `changes`, with who and when; a removal marks it `removed_by` and `removed_at`, pushes the same, and leaves it listed, its amount struck, out of the amount paid.
+An edit's entry in [the market's history](history.md) records only the fields it changed, so whether it was a payment or a refund rides in its subject (`payment_kind`) for the history to word it.
 Either way the entry still reads "Recorded by …", with "Edited by …" or "Removed by …" under it.
 A removed entry is changed no more.
 
@@ -196,6 +191,9 @@ A miss reads the entry again and raises `EntryChanged`, saying whether it was ch
 Each says "This refund …" for a refund.
 An entry already removed when the request first reads it, as the dialog still showing it standing meets one another Admin removed before, is refused the same way, 409 with the removed sentence and the account showing it struck; an id the market has no entry by is not found, 404 (`NO_ENTRY`).
 The edit dialog keeps its refusal shown and hands the account on (`refreshed`), and `VendorPaymentTab`'s removal confirmation stays open on its refusal with the account shown behind it, its Remove disabled until it is opened again, since it still reads the entry it was opened on; `accountAsItStands` in `payments.ts` reads the account off any 409 that carries one.
+
+A payment (`PaymentEntry`) is strict: an amount sent as text or with a fraction of a cent is refused rather than read, and it is never zero or negative, since money given back is a refund, recorded as its own entry.
+How it was paid is one of the ways the organizers take a payment (Daniel, T92 Q7).
 
 ## The stored shape
 
@@ -253,7 +251,7 @@ An organizer who pressed Record payment, got an error because the answer never a
 Each opening of the dialog to record a payment or a refund is now one entry, however often Record is pressed:
 
 - `RecordPaymentDialog` makes a request key with `crypto.randomUUID()` as it opens in payment or refund mode and sends it as `requestKey` on every press of that opening (`recordPayment` and `recordRefund` in `payments.ts`); an edit sends none.
-- `_record_entry` in `api/payments.py` reads it with `string_field` and takes it out of the body before `PaymentEntry`, which forbids any other field, reads the rest; absent or null, the entry is recorded as before, so a tab on an older bundle during a deploy still works, and anything else that is not a UUID is refused 400, "A payment's request key must be a UUID.".
+- `_record_entry` in `api/payments.py` reads it with `string_field` and takes it out of the body before `PaymentEntry`, which forbids any other field, reads the rest; absent or null, the entry is recorded as before, so a tab on an older bundle during a deploy still works, and anything else that is not a UUID is refused 400, "A payment's request key must be a UUID.", a UUID in braces or as a URN included, since no dialog sends that spelling.
   It is stored as `request_key`, in the one lowercase spelling of the UUID, and never reaches the account's entries or the history.
 - When the market already holds an entry with the key (`entry_with_request_key`), or the insert is refused by the index because a press with it landed first, the stored entry decides (`same_entry`): the same vendor, kind and fields answer the account as it stands, 200, with no new entry and no history entry; anything else is refused 409 (`AlreadyRecorded`), "This payment was already recorded, as it was first sent. Close this and edit it if it should read differently." ("This refund …" for a refund), with the account as it stands under `account`.
   The dialog keeps that refusal shown and stays open until a field changes or Record is pressed again, and hands the account on (`refreshed`), which `VendorPaymentTab` shows, so the entry the first press recorded appears behind it.
@@ -263,6 +261,7 @@ Each opening of the dialog to record a payment or a refund is now one entry, how
 - **Change the amount owed and the tab's confirmation belong to their opening the same way** (T411): `ChangeOwedDialog` writes through `useDialogSubmit` opened on its `open` prop, reading "Saving…" while it saves, and hands a late answer's account on as `refreshed`, which the tab shows behind the dialog without closing it.
   The tab's confirmation of "Use the calculated price" and of a removal writes through one opened on the confirmation it shows, so it is held while it writes, sends once for two presses, opens afresh with no word of a refusal it met before, and a late answer's account shows on the tab, never closing what is open; its refused-as-changed state (`confirmSpent`) stays the tab's.
 - **The tab's account is the vendor's it is open on** (T421): `VendorPaymentTab` reads it as one keyed read ([`useServerRead`](../../../front-end/src/utils/useServerRead.ts), [reads keyed by market](../modules/market-store.md#reads-keyed-by-market)), keyed by the market and the vendor's address, so moving the drawer from Ana to Ben says "Loading…" at once, never Ana's totals, and Ana's read answering late lands nowhere.
+  A page showing payments provides to hear of a write from the drawer whose answer came once the Payment tab was gone, closed or on another tab, when no event can reach it, and the Payments page reads its totals again ([`payments.ts`](../../../front-end/src/utils/payments.ts)).
   A move closes any dialog open on the last vendor, and `RecordPaymentDialog` and `ChangeOwedDialog` are keyed by the account, so one opened on Ana unmounts with her and nothing it answers after lands on Ben's tab.
   Each hands the tab its write as it is sent (`sending`), how a parent hears of a write that outlives its dialog: one that succeeds after the move tells Payments to read its totals again, taking nothing into Ben's account, and reads Ana's account again when the tab has come back to her meanwhile, since her read on coming back may have been served before the write; one that succeeds once the tab itself is gone (the drawer closed, or another of its tabs chosen) calls what the page provides (`PAYMENT_WRITTEN` in [`payments.ts`](../../../front-end/src/utils/payments.ts)), on which Payments reads its totals again; a refused or failed write tells nothing more than its dialog did.
   The tab's own confirmations, a removal and "Use the calculated price", call it too when they succeed once the tab is gone, and, like the dialogs, read the vendor's account again when they succeed after the tab moved away and came back to that vendor.
@@ -277,7 +276,7 @@ Every route is in [`back-end/app.py`](../../../back-end/app.py) (`get_vendor_acc
 
 - `GET /markets/:id/payments` (`market_payments`) answers [the Payments page](../../business/flows/payments.md): `currency`; `vendors`, each vendor with a line or any entry, by address, with `owedCents` and `paidCents` as their own account reads them, and `balanceState` and `compares` as it serves them (below), which the page's lists read; `offersPaymentStates` (below); `totals`, `byTier` and `byDate`, each `owedCents`, `paidCents`, `stillOwedCents` and `paidMoreCents`.
   Its accounts are `accounts` (below), the same `lines` and `account` the drawer's tab reads, so the page, the tab and the export never disagree on what a vendor owes, paid or is.
-  `market_summary` in `payments.py` shares what each vendor paid across their lines by what each owes, evenly where they owe nothing, to the cent by largest remainder (`shares`), so a vendor's lines are all owing or all paid more, and each breakdown adds up to `totals`, which are each vendor's figures summed; a vendor with no line puts what they paid under a `tier` and `date` of null, last, unless it comes to nothing (a payment removed), which adds no row.
+  `market_summary` in `payments.py` shares what each vendor paid across their lines by what each owes, evenly where they owe nothing, to the cent by largest remainder (`shares`, the earlier line first where two remainders tie), so a vendor's lines are all owing or all paid more, and each breakdown adds up to `totals`, which are each vendor's figures summed; a vendor with no line puts what they paid under a `tier` and `date` of null, last, unless it comes to nothing (a payment removed), which adds no row.
   It sums by the rule the states are read by (`compares`, below): what an account that compares with nothing paid counts toward `paidCents` but never toward `paidMoreCents`, in `totals` or any share of them (T153 review finding 12), so on a market with no prices `paidCents` less `owedCents` need not equal `paidMoreCents` less `stillOwedCents`.
   Tiers come in the market's order, a tier it no longer has after them; dates in order.
   It asks the table's Read row.
@@ -303,9 +302,13 @@ An amount in the file is `money_cell` in `back-end/api/vendor_export.py`: `money
 Every amount, on screen and in the file, reads to the cent, pinned on both sides by one table of cases ([an amount reads to the cent](../../business/rules/an-amount-reads-to-the-cent.md)).
 
 The front end words the served state in [`front-end/src/utils/payments.ts`](../../../front-end/src/utils/payments.ts) (`balanceText`: `owes` "Owes $27.00", `paid` "Paid in full", `over` "Paid $15.00 more than owed", and none "Paid $35.00" where something was paid, else "Nothing owed"), tones its chip with `balanceChip` (`owes` attention, `paid` positive, `over` informational, none neutral) for the tab and the Payments page alike, and shows it in [`VendorPaymentTab.vue`](../../../front-end/src/components/VendorPaymentTab.vue), whose chip carries the served state as `data-state`, `none` for none.
-A payment, a refund and an edit go through [`RecordPaymentDialog.vue`](../../../front-end/src/components/RecordPaymentDialog.vue), an amount owed through [`ChangeOwedDialog.vue`](../../../front-end/src/components/ChangeOwedDialog.vue), which says the change before "Set amount owed", and "Use the calculated price" and a removal through a confirmation; each line's and each entry's actions sit behind a "..." menu ([`RowMenu.vue`](../../../front-end/src/components/RowMenu.vue)), offered on its row's answer.
+A payment, a refund and an edit go through [`RecordPaymentDialog.vue`](../../../front-end/src/components/RecordPaymentDialog.vue), an amount owed through [`ChangeOwedDialog.vue`](../../../front-end/src/components/ChangeOwedDialog.vue), which says the change before "Set amount owed" and asks nothing more, that sentence being its confirmation, and "Use the calculated price" and a removal through a confirmation; each line's and each entry's actions sit behind a "..." menu ([`RowMenu.vue`](../../../front-end/src/components/RowMenu.vue)), offered on its row's answer.
+The tab emits `changed` on a write's answer, and on a refusal that carries the account, which the drawer hands on as `paymentChanged`: the Payments page reads its totals again on it, since one vendor's change moves the market's totals too.
 The tab teleports the three dialogs to the body, so each opens centred on the window over the drawer, which stays behind it, inert, and Escape closes the dialog alone ([dialogs](../conventions/dialogs.md#the-rules)).
 Both dialogs' amount fields are amount fields as [an amount reads to the cent](../../business/rules/an-amount-reads-to-the-cent.md#an-amount-field) says, through `useAmountField` in [`front-end/src/utils/useAmountField.ts`](../../../front-end/src/utils/useAmountField.ts): left, "$35.00" in the account's currency (`currencyOf`, Canadian dollars where the market sets no prices), focused, "35.00"; an edit opens on the entry's amount and an amount owed on the line's, "$0.00" where none is set.
+`RecordPaymentDialog` asks nothing after its button: Record or Save is the confirmation, the dialog's title saying what it will do, "Record payment", "Record refund", "Edit payment" or "Edit refund", and a refund's opening adding "Record a refund once the money is given back: it comes off what they paid."
+It reads an amount of nothing as no amount, so its button stays disabled on "0", since a payment is never nothing and the server would refuse it.
+Its "Paid by" legend takes no inline padding, which a legend has of its own and which would set it apart from the labels above and below it.
 
 ## How it is tested
 

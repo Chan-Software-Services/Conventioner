@@ -1,19 +1,4 @@
 <script setup lang="ts">
-/**
- * What a market's row on the Markets list says.
- *
- * Settled by wayfinding ticket 07. Against what it replaced:
- *
- * - **Dates, not Created.** An organizer identifies a market by when it *runs*. The creation date
- *   was the weakest thing on the row.
- * - **A phase badge.** Phase is the single source of truth for a market's state and the row
- *   omitted it, so a running market looked exactly like a draft.
- * - **No "Your role".** Permission detail on a navigation list, and `Manage` is already gated on it.
- * - **A missing organization says so** rather than dropping the line, which was half the reason
- *   the rows did not line up.
- *
- * Not progress counts: they are not in the list payload and would cost a query per row.
- */
 import { computed } from 'vue';
 import type { Market } from '@/assets/types/datatypes';
 import { MarketAction, mayTake } from '@/utils/marketActions';
@@ -26,11 +11,6 @@ const props = defineProps<{ market: Market }>();
 
 defineEmits<{ open: []; manage: [] }>();
 
-/**
- * Manage is where roles are given and where everyone reads what each role may do on the market, so
- * it is offered to whoever may read it (E39/F01/S04); each control inside asks its own row, as the
- * list serves the table's answers for each market as its own page does (E39/F01/S02).
- */
 const canManage = computed(() => mayTake(props.market, MarketAction.Read));
 
 const facts = computed<SummaryFact[]>(() => [
@@ -47,7 +27,6 @@ const facts = computed<SummaryFact[]>(() => [
 <template>
   <SummaryCard :facts="facts" selectable data-testid="market-card" @select="$emit('open')">
     <template #name>
-      <!-- One level under the page's title, so the outline skips none. -->
       <h2 data-testid="market-card-name" :title="market.name">
         <button type="button" class="summary-card-open">{{ market.name }}</button>
       </h2>
@@ -56,9 +35,6 @@ const facts = computed<SummaryFact[]>(() => [
       <PhaseBadge :phase="market.phase" :intake-mode="market.intakeMode" />
     </template>
     <template #actions>
-      <!-- Manage stays a visible control rather than moving behind a `...`: it is where a market
-           is renamed and deleted, and burying a destructive action one level down is what the
-           rest of this epic is undoing. It is secondary to Open, which is the row itself. -->
       <button
         v-if="canManage"
         type="button"

@@ -1,16 +1,20 @@
-/**
- * The two kinds of note on a market's vendors, read once per page (E31/F04).
- *
- * The vendor's own request - their answer to "Anything else you need from us?" - and the
- * organizer's side: one shared note, a "From your sheet" line an import replaces, and the mark that
- * the request was handled. `GET /markets/:id/vendor-notes` serves both kinds by address, each under
- * its own key; the vendor never sees the organizer's (map ticket 03).
- *
- * A write is followed by a re-read, never a patch, as every market write is.
- */
-import { computed, type Ref } from 'vue';
-import { api } from '@/utils/api';
+import { computed, reactive, watch, type Ref } from 'vue';
+import { api, getApiErrorMessage, isNoteChanged } from '@/utils/api';
+import {
+  changedSentence,
+  isUnsaved,
+  noteStep,
+  type NewerEntry,
+  type NoteDraft,
+  type NoteEvent,
+} from '@/utils/noteDraft';
+import { signedInEmail } from '@/utils/signedIn';
 import { useServerRead } from '@/utils/useServerRead';
+import { Refusal } from '@/utils/useSubmit';
+import { useUnsavedWork, type LeaveQuestion, type Move } from '@/utils/useUnsavedWork';
+
+const NOTE_SAVE_TIMEOUT_MS = 15_000;
+const NOT_SAVED = 'The note did not save.';
 
 export interface VendorNoteEntry {
   request: string;
@@ -22,57 +26,259 @@ export interface VendorNoteEntry {
   requestHandledBy: string | null;
 }
 
-/** Whether there is anything to show about this vendor at all. */
+export type NotesUnread = { why: 'waiting' } | { why: 'failed'; message: string };
+
 export function hasNotes(entry: VendorNoteEntry | undefined): boolean {
   return !!entry && !!(entry.request || entry.note || entry.fromSheet);
 }
 
-/** A request the door still has to deal with. */
 export function requestOutstanding(entry: VendorNoteEntry | undefined): boolean {
   return !!entry?.request && !entry.requestHandledAt;
 }
 
-/**
- * A market's notes, read as the page opens on it and again whenever it opens on another: one keyed
- * read (`useServerRead`, T421), so a move to another market drops the last market's notes in the
- * same tick, and an answer for the market left never lands on this market's rows.
- */
-export function useVendorNotes(marketId: Ref<string>) {
+export interface NoteWriting {
+  readonly words: string;
+  readonly newer: NewerEntry | null;
+  readonly refusal: string;
+  readonly unsaved: boolean;
+  readonly saving: boolean;
+  type(words: string): void;
+  save(): Promise<boolean>;
+  keep(): void;
+  take(): void;
+  drop(): void;
+  holdBox(shows: () => boolean): () => void;
+}
+
+export interface VendorNotesOptions {
+  changed?: () => void;
+  nameFor?: (email: string) => string | null;
+  leaves?: Move;
+}
+
+export function useVendorNotes(marketId: Ref<string>, options: VendorNotesOptions = {}) {
+  const drafts = reactive(new Map<string, NoteDraft>());
+  const saves = reactive(new Map<string, Promise<boolean>>());
+  const boxes = reactive(new Map<string, Set<() => boolean>>());
+  const addresses = new Map<string, string>();
+  let visit = 0;
+
+  function act(key: string, event: NoteEvent): void {
+    const next = noteStep(drafts.get(key) ?? null, event);
+    if (next) drafts.set(key, next);
+    else drafts.delete(key);
+  }
+
   const read = useServerRead<string, Record<string, VendorNoteEntry>>(
     () => marketId.value || null,
     async (id) => {
       const { data } = await api.get(`/markets/${encodeURIComponent(id)}/vendor-notes`);
       return (data?.notes ?? {}) as Record<string, VendorNoteEntry>;
     },
-    { failure: 'The notes could not be read.' },
+    {
+      failure: 'The notes could not be read.',
+      landed: (served) => {
+        for (const key of [...drafts.keys()]) act(key, { kind: 'read', entry: served[key] });
+      },
+    },
   );
 
-  // Notes are beside the page's work, never its subject: a page that cannot read them still does
-  // its job, without them or with those it read last, and says nothing of it.
+  watch(
+    read.key,
+    () => {
+      visit += 1;
+      drafts.clear();
+      saves.clear();
+    },
+    { flush: 'sync' },
+  );
+
   const notes = computed<Record<string, VendorNoteEntry>>(() => read.data.value ?? {});
 
-  /** Read them again, after a write: resolves when this read lands, fails or is overtaken. */
+  const unread = computed<NotesUnread | null>(() => {
+    if (read.data.value !== null) return null;
+    if (read.phase.value === 'failed') return { why: 'failed', message: read.sentence.value };
+    return { why: 'waiting' };
+  });
+
   function load(): Promise<void> {
     return read.reread();
   }
 
-  /** One vendor's entry, by address however it is cased. */
-  function entryFor(email: string): VendorNoteEntry | undefined {
-    return notes.value[email.trim().toLowerCase()];
+  function keyFor(email: string): string {
+    return email.trim().toLowerCase();
   }
 
-  return { notes, load, entryFor };
+  function entryFor(email: string): VendorNoteEntry | undefined {
+    return notes.value[keyFor(email)];
+  }
+
+  function readAfterASave(): void {
+    void load();
+    options.changed?.();
+  }
+
+  async function send(key: string, email: string, draft: NoteDraft): Promise<boolean> {
+    const { words, editedFrom } = draft;
+    const sentOn = visit;
+    try {
+      await saveVendorNote(marketId.value, email, words, editedFrom);
+    } catch (err) {
+      if (sentOn !== visit) return false;
+      saves.delete(key);
+      act(key, { kind: 'refused', sentence: getApiErrorMessage(err, NOT_SAVED) });
+      if (isNoteChanged(err)) readAfterASave();
+      return false;
+    }
+    if (sentOn !== visit) return true;
+    saves.delete(key);
+    act(key, { kind: 'saved', words });
+    readAfterASave();
+    return true;
+  }
+
+  function save(key: string, email: string): Promise<boolean> {
+    const out = saves.get(key);
+    if (out) return out;
+    const draft = drafts.get(key);
+    if (!draft || !isUnsaved(draft)) return Promise.resolve(true);
+    if (draft.newer) return Promise.resolve(false);
+    const sent = send(key, email, draft);
+    saves.set(key, sent);
+    return sent;
+  }
+
+  function unsavedFor(key: string): boolean {
+    return isUnsaved(drafts.get(key) ?? null);
+  }
+
+  function holdBox(key: string, shows: () => boolean): () => void {
+    const held = boxes.get(key) ?? new Set();
+    boxes.set(key, held.add(shows));
+    return () => boxes.get(key)?.delete(shows);
+  }
+
+  function onScreen(key: string): boolean {
+    return [...(boxes.get(key) ?? [])].some((shows) => shows());
+  }
+
+  async function saveFromQuestion(key: string, email: string): Promise<void> {
+    if (!(await save(key, email))) throw new Refusal(drafts.get(key)?.refusal || NOT_SAVED);
+  }
+
+  function addressOf(key: string): string {
+    return addresses.get(key) ?? key;
+  }
+
+  function nameOf(key: string): string | null {
+    return options.nameFor ? options.nameFor(key) : '';
+  }
+
+  function notSaved() {
+    return [...drafts.keys()]
+      .filter(unsavedFor)
+      .map((key) => ({ id: key, name: nameOf(key) || addressOf(key) }));
+  }
+
+  function questionFor(key: string): LeaveQuestion {
+    const email = addressOf(key);
+    const name = () => nameOf(key);
+    const newer = () => drafts.get(key)?.newer;
+    return {
+      get title() {
+        return `Your note on ${name() || email} is not saved`;
+      },
+      get sentence() {
+        if (name() === null) {
+          return 'This vendor is no longer on this page. These are the words you typed:';
+        }
+        const shown = newer();
+        if (!shown) return 'Going on without saving drops the words you typed.';
+        return `${changedSentence(shown, signedInEmail())} Stay to choose which words to keep.`;
+      },
+      dropLabel: 'Drop it',
+      get words() {
+        return name() === null || !onScreen(key) ? drafts.get(key)?.words : undefined;
+      },
+      get save() {
+        return newer() ? undefined : () => saveFromQuestion(key, email);
+      },
+    };
+  }
+
+  async function agreeToLeave(email?: string): Promise<false | (() => void)> {
+    const givenUp: string[] = [];
+    for (const key of email ? [keyFor(email)] : [...drafts.keys()]) {
+      await saves.get(key);
+      if (!unsavedFor(key)) continue;
+      if (!(await leaveGuard.askFromThisScreen(questionFor(key)))) return false;
+      if (unsavedFor(key)) givenUp.push(key);
+    }
+    return () => {
+      for (const key of givenUp) act(key, { kind: 'drop' });
+    };
+  }
+
+  async function mayLeave(email?: string): Promise<boolean> {
+    const drop = await agreeToLeave(email);
+    if (!drop) return false;
+    drop();
+    return true;
+  }
+
+  const leaveGuard = useUnsavedWork({
+    unsaved: () => [...drafts.keys()].some(unsavedFor),
+    ask: () => agreeToLeave(),
+    notSaved,
+    leaves: options.leaves,
+  });
+
+  function writing(email: string): NoteWriting {
+    const key = keyFor(email);
+    return {
+      get words() {
+        return drafts.get(key)?.words ?? notes.value[key]?.note ?? '';
+      },
+      get newer() {
+        return drafts.get(key)?.newer ?? null;
+      },
+      get refusal() {
+        return drafts.get(key)?.refusal ?? '';
+      },
+      get unsaved() {
+        return unsavedFor(key);
+      },
+      get saving() {
+        return saves.has(key);
+      },
+      type: (words) => {
+        addresses.set(key, email);
+        act(key, { kind: 'type', words, stored: notes.value[key]?.note ?? '' });
+      },
+      save: () => save(key, email),
+      keep: () => act(key, { kind: 'keep' }),
+      take: () => act(key, { kind: 'take' }),
+      drop: () => act(key, { kind: 'drop' }),
+      holdBox: (shows) => holdBox(key, shows),
+    };
+  }
+
+  return { notes, unread, load, entryFor, writing, mayLeave };
 }
 
-/** Replace the organizer's note on one vendor. */
-export async function saveVendorNote(marketId: string, email: string, note: string): Promise<void> {
+async function saveVendorNote(
+  marketId: string,
+  email: string,
+  note: string,
+  editedFrom: string,
+): Promise<void> {
   await api.put(
     `/markets/${encodeURIComponent(marketId)}/vendor-notes/${encodeURIComponent(email)}`,
-    { note },
+    { note, editedFrom },
+    { timeout: NOTE_SAVE_TIMEOUT_MS },
   );
 }
 
-/** Mark a vendor's request handled, or take the mark back. */
 export async function markRequestHandled(
   marketId: string,
   email: string,

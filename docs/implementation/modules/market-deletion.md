@@ -2,37 +2,32 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/market_deletion.py
-  - back-end/deletion_trail.py
-  - back-end/tombstone.py
-  - back-end/api/markets.py#delete_market
+  - back-end/api/added_vendors.py#add_vendor
+  - back-end/api/applicants.py#_gone_under_the_save
+  - back-end/api/applicants.py#save_applicant_application
   - back-end/api/markets.py#_organization_is_deleting
   - back-end/api/markets.py#create_market
+  - back-end/api/markets.py#delete_market
+  - back-end/api/markets.py#invite_to_market
   - back-end/app.py#delete_market
   - back-end/app.py#import_applications
-  - back-end/api/applicants.py#save_applicant_application
-  - back-end/api/applicants.py#_gone_under_the_save
-  - back-end/api/added_vendors.py#add_vendor
-  - front-end/e2e/market-records-go-with-it.spec.ts
+  - back-end/deletion_trail.py
   - back-end/history.py#delete_for_market
   - back-end/history.py#record_for_organization
+  - back-end/invitations.py#delete_for_market
+  - back-end/market_deletion.py
   - back-end/services/gridfs_service.py#delete_images_for_market
+  - back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py
   - back-end/tests/test_a_deleted_market_takes_its_floorplan_images.py
   - back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py
-  - back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py
-  - back-end/api/markets.py#invite_to_market
-  - back-end/invitations.py#delete_for_market
-verified: 2026-11-25
+  - back-end/tombstone.py
+  - front-end/e2e/market-records-go-with-it.spec.ts
 sources:
   - E20/F04/S01
   - bug/47
   - E40/F01/S01
   - E40/F02/S01
   - E44/F01/S01
-  - T263
-  - T277
-  - T307
-  - T538
 ---
 
 # Market deletion, and the deletion trail
@@ -74,7 +69,8 @@ So a market being deleted answers 404 to its owner, to its vendors and on its ve
 **Nothing writes to one.**
 Every write to a market or an organization document holds it live: `write_market` does for every judged market write and answers a market being deleted as `MarketNotFoundError` ([the market write](market-write.md)); the dealing lease's writes and the essential offering's freeze hold it in their own filters; the organization's rename, its default table and every people write hold it and answer 404 when it matched nothing.
 [`back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py`](../../../back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py) walks the back end by AST, as the market write's guard does, and fails any call with a filter on either collection that does not pass it through `live` (written in the call, or as a name the same function assigned from it), unless its site is listed with a permanent reason: the deletions themselves, which read their target whatever its state; the refused write's second read; a creation taking back its own new market; the unique address check, since a market being deleted still holds its address until it is gone; the reads of `deletion_decided` and `organization_taken`, which ask whether a deletion is decided; a deal letting go of its lease; an account's deletion, which keeps an account that owns a target being deleted, and a deleted account leaving every organization; the boot checks, the seeder, and the migrations.
-A call on a receiver the walk cannot name is not judged: `market_by_slug` in [`back-end/market_documents.py`](../../../back-end/market_documents.py) asks for a live market all the same, and `market_id_at_slug` does not, since it only names a cookie the browser holds, so that it can be cleared.
+A call on a receiver the walk cannot name is not judged, since most such calls are on other collections.
+`market_by_slug` in [`back-end/market_documents.py`](../../../back-end/market_documents.py) asks for a live market all the same, and `market_id_at_slug` does not, since it only names a cookie the browser holds, so that it can be cleared.
 
 **A record written beside a market as it is deleted is taken back.**
 A request that read its market live before the tombstone can write after the deletion swept: the application an applicant's save or an import creates, its answers, its history.
@@ -82,6 +78,7 @@ The applicant's save (`save_applicant_application` in [`back-end/api/applicants.
 **A tombstone its organization's deletion may still take back leaves the records alone**: that deletion takes every tombstone back when its second judgment finds a market under way, so a sweep then would empty a market that lives on.
 `deletion_decided` reads the market, then the deletion trail, then the organization, then the market again: a tombstone is certain once its trail id's entry is written, or when the market carries it and its organization does not, which is a market's own Delete, since an organization's deletion takes its markets' tombstones back before its own.
 An organization's tombstone with no trail entry yet leaves the request to answer as it would have: if that deletion goes on, it sweeps only after writing its trail, after this read, so it takes what the request wrote.
+`_organization` imports `api.organizations` inside the function, since that module deletes markets through this one.
 The other writes beside a market (a check-in, a payment, a note, a history entry after a judged write) are refused by their loaders once the tombstone stands, and are not checked again after their write: a request already past its read when the tombstone lands can leave its one record.
 
 **A market created into an organization that began its deletion is taken back.**
@@ -127,6 +124,7 @@ Its write is allowed to fail the whole operation: an organization deleted with n
 An organization's deletion writes it after every tombstone of its own is set and judged, and under its trail id, so a retry that finds the entry written has nothing left to decide, and a retry cut before it writes it then ([when an organization may be deleted](../../business/rules/when-an-organization-may-be-deleted.md)).
 Each entry names the organization, the person and the time, and describes each market as it stood (its name, phase, whether it ran, its placements and the public address it kept), never by id alone, since an id that points at nothing records nothing.
 Entries outlive everything they describe: there is nothing left to delete them with.
+`deletion_trail.py` owns the `deletion_trail` collection and is its only writer, and nothing in it is removable; an entry's `_id` is the deletion's trail id, so the server refuses a second, and a retry of a deletion cut after the write keeps the entry written first, describing the markets as they stood before any went.
 A market's own Delete writes none, and its confirmation names the public pages that stop working instead.
 The collection is indexed on `organization_id` ([lookup indexes](../data/lookup-indexes.md)); nothing in the product reads it yet (`entries_for_organization` has no caller), so an operator reads it in the database.
 
@@ -136,6 +134,7 @@ The collection is indexed on `organization_id` ([lookup indexes](../data/lookup-
 - [An archived market that ran stays a record](../../business/rules/an-archived-market-that-ran-stays-a-record.md): deleting one takes a live vendor page and the record of a market that happened, which is why the trail describes what it took.
 
 `front-end/e2e/market-records-go-with-it.spec.ts` ([spec](../../../front-end/e2e/market-records-go-with-it.spec.ts)) deletes a market by each door and finds none of its applications, check-ins, sign-in codes, remembered sign-ins, history, payments, amounts owed or floorplan images (file and chunk) left; `back-end/tests/test_vendor_notes.py` does the same for the notes, [`back-end/tests/test_a_deleted_market_takes_its_floorplan_images.py`](../../../back-end/tests/test_a_deleted_market_takes_its_floorplan_images.py) for two images, leaving another market's, and `back-end/tests/test_organization_deletion.py` for the trail's order, a cut organization deletion resumed, a market moved after the preview and a record taken back.
+The three back-end modules run over fakes, so their rules are held too where `REAL_MONGODB_URI` is unset and the real-MongoDB suite skips.
 [`back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py`](../../../back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py) runs each on a real server ([the real-MongoDB suite](../testing/real-mongo-suite.md)): an organization's deletion and a market's own Delete cut at each step and sent again, leaving one trail entry, one `delete-market` entry and nothing behind; a draft entering review after the preview, refused; an applicant's save and an import landing after the deletion, refused with nothing left; an applicant's save meeting the deletion after its rules, its history entry or its deal, a refused save, and an added vendor, each answering 404 with nothing left; a write beside a draft whose tombstone the refused deletion takes back, keeping every record; a market created between the tombstones and the second judgment, taken with the others; a market's own Delete meeting its organization's whole deletion, leaving no history entry behind; a write landing after its market was swept by an organization's deletion that has written its trail, taken back; a market's own Delete writing its entry after that trail, leaving none; a market and an organization being deleted read as absent, and a market created as its organization began deleting, taken back.
 
 A market's own Delete, as its owner meets it, is [L5](../../business/flows/ending-and-managing-a-market.md#l5-delete-a-market).

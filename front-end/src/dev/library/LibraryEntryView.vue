@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * One entry of the component library, at `/dev/components/<id>`: its title, what it serves, and
- * its own file under `entries/`, beside the way to the others. An address the library has no entry
- * for is "page not found", as any unknown address is.
- */
 import { computed, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import PageNotFound from '@/components/PageNotFound.vue';
@@ -95,7 +90,6 @@ const body = computed(() => {
   }
 }
 
-/* The side list has no use on paper, and would take a third of the page from what prints. */
 @media print {
   .library {
     grid-template-columns: minmax(0, 1fr);

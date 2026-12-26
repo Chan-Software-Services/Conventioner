@@ -1,15 +1,8 @@
-"""A vendor who never applied is added by hand, on the day (E36/F03/S01).
-
-A walk-in or a late arrangement is recorded as a vendor the market knows: a name, an address, who
-added them and when. They are approved by the act of adding, seated by hand like anyone, and never
-an input to the run, whose answers they may not have.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, stored_market
 
 import api.added_vendors as AddedVendors
-import api.market_actions as Actions
 import api.markets as MarketsApi
 import api.permissions as PermissionsApi
 import assignment.vendor_input as VendorInput
@@ -24,7 +17,6 @@ ADDER = MarketPerson(user_id="user-editor", email="editor@market.test")
 
 @pytest.fixture
 def stored(monkeypatch, applications):
-    """A market in ``phase`` and the applications adding wrote to it."""
     written = []
     add = AddedVendors.ReviewState.add
 
@@ -108,7 +100,6 @@ def test_a_name_and_an_address_are_both_needed(stored, data):
 
 
 def test_an_added_vendor_is_never_an_input_to_the_run(monkeypatch):
-    """Their answers may be missing, and a missing answer would refuse every run."""
     added = {
         "id": "app-2", "market_id": "market-123", "applicant_email": "walk.in@example.com",
         "form_data": {EF.FULL_NAME_KEY: "Walk-in Wares"}, "status": "reviewer_approved",
@@ -137,8 +128,6 @@ def test_the_organizer_reads_who_added_them():
     assert view["addedBy"] == {"userId": "user-editor", "email": "editor@market.test"}
     assert view["addedAt"] == "2026-11-18T09:00:00"
 
-
-# --- An added vendor without a table is unassigned (E38/F08/S02) --------------------------------
 
 DAY_ONE, DAY_TWO = "2026-11-18", "2026-11-19"
 
@@ -171,8 +160,6 @@ def _seat(email, date, table_code, hand_placed=False):
 
 
 def test_needing_a_table_is_said_apart_from_being_in_the_run():
-    """The run's own vendors and a vendor added by hand need a table; a rejected applicant does
-    not, seated or not (bug 10). Only the run's are in it."""
     run, added, rejected = (
         MarketsApi._placeable(_vendor("ana@example.com"), None),
         MarketsApi._placeable(_vendor("walk.in@example.com"),
@@ -188,9 +175,6 @@ def test_needing_a_table_is_said_apart_from_being_in_the_run():
 
 @pytest.fixture
 def statistics_of(monkeypatch):
-    """The Assignments page's statistics for a market of two days and three tables, whose run
-    reads Ana alone, and whose applicants outside it are the vendors added by hand and Reza."""
-
     def read(seats, added=(), rejected=("reza@example.com",)):
         document = stored_market(
             MarketPhase.ASSIGNMENT,
@@ -249,9 +233,6 @@ def test_seating_an_added_vendor_on_any_day_takes_them_off_the_count(statistics_
 
 
 def test_an_added_vendors_orphaned_pin_counts_as_their_seat(statistics_of):
-    """A seat the plan no longer has (an orphaned pin, "A 5" of three tables) is still the vendor's
-    seat, as a run vendor's is: the statistics, the Vendors list that follows them and the export
-    all hold the added vendor as seated, and the Assignments page asks to move or free them."""
     statistics = statistics_of(
         [_seat("ana@example.com", DAY_ONE, "A 1"),
          _seat("walk.in@example.com", DAY_ONE, "A 5", hand_placed=True)],

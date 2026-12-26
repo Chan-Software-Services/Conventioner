@@ -1,16 +1,4 @@
 <script setup lang="ts">
-/**
- * The charts (T201): the Stats tab's figures, drawn in the app's own HTML and CSS (ADR 0015), on the
- * fixture's data at a desk and on a phone, in the tab's order. Who applied: the 359 applications
- * over time as a `ColumnChart`, a column a day over 17 days and a column a week over a long intake,
- * and the review's state as a `SplitBar`. Then the room: each day's and tier's tables asked against
- * the plan's as a `MeterBar` a row, the mark at the tables, and the tables alone before anyone
- * applies. Then how full: the seats as a `FillGrid` of sections against days, every table taken,
- * then the seats partway placed, a cell at each step, and over nine days, scrolling in its box.
- * Then what they answered: `BarLedger` as the tab passes it,
- * its answers most chosen first and folded past 8, each answer one line in a card wider than 32rem
- * and stacked in a narrower one.
- */
 import { MarketPhase, type ReviewState } from '@/assets/types/datatypes';
 import BarLedger from '@/components/BarLedger.vue';
 import ColumnChart from '@/components/charts/ColumnChart.vue';
@@ -33,12 +21,6 @@ const submittedAt = applications.map((application) => application.submittedAt);
 const states: Record<ReviewState, number> = { open: 0, follow_up: 0, approved: 0, rejected: 0 };
 for (const { review } of applications) states[review.state] += 1;
 
-/**
- * The file holds when each applied, not when the market opened or closed: here applications open
- * two days before the first response and close three days after the last, so quiet days at either
- * end show as gaps. The long intake opens eight weeks before the first response, past the 42 days
- * that turn a column into a week.
- */
 const OPENED = '2024-02-23T09:00:00';
 const CLOSED = '2024-03-15T18:00:00';
 const OPENED_LONG = '2023-12-31T09:00:00';
@@ -55,7 +37,6 @@ const byWeek = appliedOverTime(
   MarketPhase.Assignment,
 )!;
 
-// As the Stats tab counts the review, linking each state to the Applications tab's filter.
 const review = applicantStats(
   {
     total: applications.length,
@@ -71,17 +52,11 @@ const noFollowUp = review.map((part) =>
   part.value === 'needs_follow_up' ? { ...part, count: 0 } : part,
 );
 
-// As the Stats tab draws the room once someone applied, and before anyone has.
 const [roomDays, roomTiers] = roomCards(room, true);
 const [emptyDays] = roomCards(room, false);
 
-// As the Stats tab draws How full: the fixture's seats, every table taken.
 const full = fillGrid(fill)!;
 
-/**
- * The same seats partway placed, a cell at each step: on each date, a section keeps its seats up to
- * the table numbered here and lets the rest go.
- */
 const KEPT: Record<string, number[]> = {
   'North Wing': [31, 27, 18, 9],
   'South Wing': [25, 15, 5, 0],
@@ -103,14 +78,11 @@ function partway(dates: string[]): FillCounts {
   };
 }
 const steps = fillGrid(partway(fill.dates))!;
-/** Nine days from the first, the four days' cells over again: more than a phone's width holds. */
 const NINE_DAYS = Array.from({ length: 9 }, (_, i) => `2024-04-${String(22 + i).padStart(2, '0')}`);
 const nineDays = fillGrid(partway(NINE_DAYS))!;
 
-/** As the Stats tab folds a question's answers. */
-const ANSWERS_SHOWN = 8;
+const STATS_TAB_ANSWERS_SHOWN = 8;
 
-// A share is of every application, as the Stats tab's is of everyone in the group.
 const answers = ledgerRows(
   question.options.map(({ label, count }) => ({ label, value: label, count })),
   applications.length,
@@ -236,10 +208,10 @@ const answers = ledgerRows(
   </LibrarySection>
   <LibrarySection
     title="What they answered: BarLedger"
-    :about="`The tab's card per question, here the fixture's ${answers.length} answers, the ${ANSWERS_SHOWN} most chosen first and the rest one press away. In a window 1280px wide or more the tab's cards stand two to a row, each wider than 32rem, so an answer is one line: its label, its bar and its count.`"
+    :about="`The tab's card per question, here the fixture's ${answers.length} answers, the ${STATS_TAB_ANSWERS_SHOWN} most chosen first and the rest one press away. In a window 1280px wide or more the tab's cards stand two to a row, each wider than 32rem, so an answer is one line: its label, its bar and its count.`"
   >
     <LibraryPanel
-      :label="`Half a desk's tab, 40rem at most: one line each past 32rem, folded past ${ANSWERS_SHOWN}`"
+      :label="`Half a desk's tab, 40rem at most: one line each past 32rem, folded past ${STATS_TAB_ANSWERS_SHOWN}`"
       class="library-wide"
     >
       <BarLedger
@@ -248,7 +220,7 @@ const answers = ledgerRows(
         :rows="answers"
         testid="library-charts-answers"
         whole="applications"
-        :fold="ANSWERS_SHOWN"
+        :fold="STATS_TAB_ANSWERS_SHOWN"
       />
     </LibraryPanel>
     <LibraryPanel label="A card narrower than 32rem: the bar under each answer">
@@ -258,7 +230,7 @@ const answers = ledgerRows(
         :rows="answers"
         testid="library-charts-narrow"
         whole="applications"
-        :fold="ANSWERS_SHOWN"
+        :fold="STATS_TAB_ANSWERS_SHOWN"
       />
     </LibraryPanel>
     <LibraryPanel label="A short question: every answer, no button">
@@ -268,7 +240,7 @@ const answers = ledgerRows(
         :rows="answers.slice(0, 5)"
         testid="library-charts-short"
         whole="applications"
-        :fold="ANSWERS_SHOWN"
+        :fold="STATS_TAB_ANSWERS_SHOWN"
       />
     </LibraryPanel>
   </LibrarySection>
@@ -299,7 +271,6 @@ const answers = ledgerRows(
   color: var(--mm-text-muted);
 }
 
-/* About half the tab's content at a 1440 desk, the width a lone card takes there. */
 .library-half {
   width: 100%;
   max-width: 40rem;

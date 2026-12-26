@@ -2,100 +2,87 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/services/placement_service.py
-  - back-end/api/floorplans_placement.py
-  - back-end/requirements-floorplan-solver.in
-  - back-end/requirements-floorplan-solver.txt
-  - back-end/api/floorplans_save.py
   - back-end/api/floorplans.py
   - back-end/api/floorplans_access.py
+  - back-end/api/floorplans_placement.py
+  - back-end/api/floorplans_save.py
   - back-end/api/floorplans_templates.py
-  - back-end/services/gridfs_service.py
-  - back-end/utils/pdf_converter.py
-  - front-end/src/utils/canvasColor.ts
-  - back-end/floorplan_limits.py
+  - back-end/api/layouts.py
   - back-end/api/markets.py#_floorplans_refusal
   - back-end/api/markets.py#_with_the_layouts
   - back-end/api/markets.py#release_removed_floorplans
+  - back-end/floorplan_limits.py
   - back-end/layout.py
   - back-end/migrations/migrate_layouts.py
-  - front-end/src/components/layout/FloorplanUploader.vue
-  - front-end/src/components/layout/LayoutView.vue
-  - front-end/src/components/layout/LayoutCalibration.vue
-  - front-end/src/components/layout/LayoutMap.vue
-  - front-end/src/components/layout/LayoutMapTable.vue
-  - front-end/src/components/layout/LayoutPanelSections.vue
-  - front-end/src/components/layout/LayoutPanelTable.vue
-  - front-end/src/components/layout/layoutGeometry.ts
-  - front-end/src/components/layout/layoutDrawing.ts
-  - front-end/src/components/layout/calibration.ts
-  - front-end/src/components/layout/layoutSave.ts
-  - front-end/src/components/layout/shrinkImage.ts
-  - front-end/src/components/layout/floorplanImages.ts
-  - front-end/src/components/layout/LayoutEditor.vue
-  - front-end/src/components/layout/LayoutPanelSelection.vue
-  - front-end/src/components/layout/useLayoutEditor.ts
-  - front-end/src/components/layout/layoutSelection.ts
-  - front-end/src/components/layout/layoutAnnouncements.ts
-  - front-end/src/components/layout/LayoutPanelKeyboard.vue
-  - front-end/src/components/layout/layoutRow.ts
-  - front-end/src/components/layout/LayoutRowPreview.vue
-  - front-end/src/components/layout/layoutFill.ts
-  - front-end/src/components/layout/LayoutFillDialog.vue
-  - front-end/src/components/layout/LayoutFillPreview.vue
-  - front-end/src/components/layout/LayoutCrosshair.vue
-  - front-end/src/components/elements/ElementLocationSetup.vue
-  - back-end/api/layouts.py
-  - front-end/src/components/layout/layoutTypes.ts
-  - front-end/src/components/layout/LayoutPanelTypes.vue
-  - front-end/src/components/layout/LayoutTypeDialog.vue
-  - front-end/src/components/layout/LayoutSavedTypesDialog.vue
-  - front-end/src/components/layout/LayoutSaveTypesDialog.vue
-  - front-end/src/components/layout/LayoutPanelZones.vue
-  - front-end/src/components/layout/layoutZoneDraft.ts
-  - front-end/src/components/layout/exportLayoutPng.ts
-  - front-end/src/components/layout/LayoutExportDialog.vue
-  - front-end/src/components/layout/LayoutToolCard.vue
-  - front-end/src/components/layout/layoutTools.ts
-  - front-end/src/components/layout/layoutGroups.ts
-  - front-end/src/components/layout/layoutLength.ts
-  - front-end/src/components/layout/layoutViewChoices.ts
+  - back-end/requirements-floorplan-solver.in
+  - back-end/requirements-floorplan-solver.txt
+  - back-end/services/gridfs_service.py
+  - back-end/services/placement_service.py
+  - back-end/utils/pdf_converter.py
+  - front-end/src/assets/types/datatypes.ts#FloorplanObject
+  - front-end/src/assets/types/datatypes.ts#TableTypeObject
   - front-end/src/components/daymap/DayMap.vue
   - front-end/src/components/daymap/dayMap.ts
   - front-end/src/components/daymap/freeParts.ts
-verified: 2026-11-25
+  - front-end/src/components/elements/ElementLocationSetup.vue
+  - front-end/src/components/layout/FloorplanUploader.vue
+  - front-end/src/components/layout/LayoutCalibration.vue
+  - front-end/src/components/layout/LayoutCrosshair.vue
+  - front-end/src/components/layout/LayoutEditor.vue
+  - front-end/src/components/layout/LayoutExportDialog.vue
+  - front-end/src/components/layout/LayoutFillDialog.vue
+  - front-end/src/components/layout/LayoutFillPreview.vue
+  - front-end/src/components/layout/LayoutMap.vue
+  - front-end/src/components/layout/LayoutMapTable.vue
+  - front-end/src/components/layout/LayoutPanelKeyboard.vue
+  - front-end/src/components/layout/LayoutPanelSections.vue
+  - front-end/src/components/layout/LayoutPanelSelection.vue
+  - front-end/src/components/layout/LayoutPanelTable.vue
+  - front-end/src/components/layout/LayoutPanelTypes.vue
+  - front-end/src/components/layout/LayoutPanelZones.vue
+  - front-end/src/components/layout/LayoutRowPreview.vue
+  - front-end/src/components/layout/LayoutSaveTypesDialog.vue
+  - front-end/src/components/layout/LayoutSavedTypesDialog.vue
+  - front-end/src/components/layout/LayoutToolCard.vue
+  - front-end/src/components/layout/LayoutTypeDialog.vue
+  - front-end/src/components/layout/LayoutView.vue
+  - front-end/src/components/layout/calibration.ts
+  - front-end/src/components/layout/exportLayoutPng.ts
+  - front-end/src/components/layout/floorplanImages.ts
+  - front-end/src/components/layout/layoutAnnouncements.ts
+  - front-end/src/components/layout/layoutDrawing.ts
+  - front-end/src/components/layout/layoutFill.ts
+  - front-end/src/components/layout/layoutGeometry.ts
+  - front-end/src/components/layout/layoutGroups.ts
+  - front-end/src/components/layout/layoutLength.ts
+  - front-end/src/components/layout/layoutRow.ts
+  - front-end/src/components/layout/layoutSave.ts
+  - front-end/src/components/layout/layoutSelection.ts
+  - front-end/src/components/layout/layoutTools.ts
+  - front-end/src/components/layout/layoutTypes.ts
+  - front-end/src/components/layout/layoutViewChoices.ts
+  - front-end/src/components/layout/layoutZoneDraft.ts
+  - front-end/src/components/layout/shrinkImage.ts
+  - front-end/src/components/layout/useLayoutEditor.ts
+  - front-end/src/utils/canvasColor.ts
 sources:
   - bug/38
   - E26/F09/S01
   - E31/F01/S02
-  - T205
-  - T221
-  - T217
-  - T263
-  - T271
-  - T272
-  - T274
-  - T257
-  - T282
-  - T315
-  - T422
-  - T465
-  - T411
-  - T466
-  - T501
 ---
 
 # A location's layout
 
 Each location of a market has a **layout** ([the concept](../../business/concepts/layout.md)): its floorplan image, the image's scale, and the tables placed over it, each a real table of the plan, of a section and a table type, with its number.
 It is stored in the plan as a floorplan, one entry of `setupObject.floorplans` per location ([the market document](../data/market-document.md#a-locations-layout)), "layout" being the word the organizer reads and "floorplan" the one the code and the routes keep, as this node's file name does.
-It is worked on its own page, [the layout page](#the-layout-page), reached from Section Setup, drawn by [one drawing](#the-drawing), edited by [the editor](#the-editor), saved by [its own write](#a-save-writes-only-its-layout), and shared as [a PNG](#export-png); a laid-out location's sections count its tables.
+It is worked on its own page, [the layout page](#the-layout-page), reached from Section setup, drawn by [one drawing](#the-drawing), edited by [the editor](#the-editor), saved by [its own write](#a-save-writes-only-its-layout), and shared as [a PNG](#export-png); a laid-out location's sections count its tables.
 
 The floorplan beta came before it, a five-step wizard drawn with Konva whose save was never read again; T257 removed it, its store, Konva and the routes only it called (`POST /floorplans/calibrate` and `POST /floorplans/export`, whose addresses are now an image id's, so a POST there answers 405).
 Its address, `/markets/:marketId/floorplan`, lands on the layout page; a floorplan it saved has no location and is shown nowhere until [`migrations/migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) removes it.
 
 **A layout makes no LLM or vision call.**
 Fill an area's placement (`POST /floorplans/place-tables`, [`back-end/api/floorplans_placement.py`](../../../back-end/api/floorplans_placement.py)) is pure geometry in [`back-end/services/placement_service.py`](../../../back-end/services/placement_service.py), Shapely for the zone, and no route sends a floorplan image to a hosted model.
+`POST /floorplans/analyze`, which sent an uploaded image to a hosted model and which no screen called, is gone, and its address, now an image id's, answers a POST 405.
 So every layout spec runs end to end in CI with no API keys and no stubbing ([the layout's E2E](../testing/floorplan-e2e.md)).
 
 ## The layout page
@@ -104,6 +91,11 @@ So every layout spec runs end to end in CI with no API keys and no stubbing ([th
 Its head is a bar across the whole page, ruled off by a line under it from the work below (T422, the QC walk of 2026-11-16): "Layout", the switch between the market's named locations (each a link to its own address, the one open marked `aria-current` and raised on a card's shadow, with the focus halo over it while the link has the focus), the save state ("Saved", "Saving…", or the failure with Retry, or the revision's refusal with Reload), the scale ("36.0 m across", or "Not calibrated"), ["Export PNG"](#export-png) once the layout has a scale, "Layout settings" while the layout is edited, and "Back to Market Setup"; below it the map column and a 320px side panel, which goes under the map with less than 1100px of room (a container query on the page).
 Before an image the map column is the upload's drop zone and the panel says "Upload the venue's floorplan for Upper Hall to start."; the first save, made as the image is chosen, starts the layout.
 Before a scale it is [`LayoutCalibration.vue`](../../../front-end/src/components/layout/LayoutCalibration.vue): the image in an SVG whose units are its pixels, a line drawn by drag (its ends draggable after) or by keyboard (a crosshair from the centre, the arrows, Enter for each end, a polite live region saying each step), a length in m, cm, mm, ft or in, and "Set the scale", whose arithmetic is [`calibration.ts`](../../../front-end/src/components/layout/calibration.ts): `scalePxPerUnit` is the line's pixels over its millimetres, from a line of at least 10 px.
+By keyboard the image is one Tab stop, Shift moves the crosshair ten times as far, and Escape lets go of a first end.
+The calibration's hint and length form stand above the image, so the image may take the column's height and "Set the scale" stays in view at a desk; the image is no taller than the window less 25rem (never held under 20rem), so the whole floorplan is in view to draw across.
+The 25rem is what stands above the image (the app bar, the market's bar and rail, the layout's head, the hint and the length's row) and a margin under it.
+A drag on the image draws the line and never scrolls the page (`touch-action: none`).
+A drag clears the calibration's own error once its line is drawn, never at the press: the image would move up under the pointer as the error went, and the line's end with it.
 Recalibrate draws the line again from the stored one; a table keeps its millimetres, so the image is what moves under it.
 A scale that would leave tables outside the floorplan is refused in the calibration's error line, with how many, and nothing is written; that sentence goes with the location, so another location's calibration starts without it.
 **How the floorplan is drawn under the tables is the person's choice**: "Show the floorplan" (unticked, the map draws the floor alone), "Greyscale" and "Faded" (unticked, the image in its own colours, and at full strength), the last two disabled while the floorplan is hidden, all three ticked on a first visit.
@@ -142,7 +134,7 @@ Its props are the layout, its location's name, the plan's sections, the market's
 It holds no editing state: its only state is which table or half has the focus and, in `read`, the part of the hall it was looked round to.
 
 - **While `imagePending`** (T501) it draws the hall's floor alone, no image, no zones, no guides, no tables, no section names and no default slot, keeping its `viewBox` and its size, so nothing moves when they come; the group's name still counts its tables.
-- **Its units are millimetres** from the floorplan's top-left corner, so a table is its true size at any zoom: `view` is the part of the hall shown (the whole hall when not given, drawn whole inside the map's box), the image is drawn the hall wide, and a table is a rectangle about its centre, moved and turned by its group's `transform`.
+- **Its units are millimetres** from the floorplan's top-left corner, so a table is its true size at any zoom: `view` is the part of the hall shown (when not given the whole hall, or in `read` the part it was last zoomed or dragged to), drawn whole inside the map's box, the image is drawn the hall wide, and a table is a rectangle about its centre, moved and turned by its group's `transform`.
 - **What is read in pixels holds its size at every zoom**: edges and outlines by `vector-effect: non-scaling-stroke`, and names, numbers, gaps and the zones' hatch by the scale the map measures its own box at (a `ResizeObserver`).
   100% is 1 px to 25 mm (`PX_PER_MM_AT_100`).
 - **It draws** the floor, the image (at half strength and grey in `read` and `edit`, unless told otherwise), each no-table zone hatched with its label (a zone with a `rotation` turned about its centre, its label turned back upright), each table in its section's colour of [the section palette](../../design-system.md#the-section-palette) with its number, a table whose section is gone or is another location's, or that has no number, in grey with none, and each section's name in a pill.
@@ -150,19 +142,27 @@ It holds no editing state: its only state is which table or half has the focus a
 - **A section's name** goes where its style's `labelAt` says, else where `sectionLabelAt` puts it: just outside the section's own tables on the longer side of their box, the side toward the hall's centre, at that side's middle; where that would cover a table or another name, or leave the hall, it slides along the side, then tries the other sides.
   It stands against the section's tables there, not against the box, so the name of an L-shaped section is beside one of its arms.
   On a layout too full for any free place it stays at its first choice, over tables.
-- **`read` and `edit` make the map a group** named "Upper Hall layout, 49 tables" and each table a button named "Gold row 5, Standard 6 ft" (in no section: "Table in no section, Standard 6 ft"), in the order of the sections and their numbers; a zone is an image named "No-table zone: Stage".
+  A section's name and a zone's label are measured in the app's type (`textWidthPx`), which may arrive after the map is first drawn, so `LayoutMap.vue` measures them again once `document.fonts.ready` answers (`typeLoaded`).
+  The image, a section's name, a zone's label and the read map's marks take no pointer (`pointer-events: none`), so a press on one reaches what is under it, except that the editor gives a section's name the pointer back, to drag it, and finds its section by the id the name's group carries (`data-section-label`).
+- **`read` and `edit` make the map a group** named "Upper Hall layout, 49 tables" and each table a button named "Gold row 5, Standard 6 ft" (in no section: "Table in no section, Standard 6 ft"), in the order of the sections and their numbers, those in no section last; a zone is an image named "No-table zone: Stage".
   One table is the map's Tab stop, the one focused last, else the first selected, else the first, and the arrow keys move the focus to the nearest table within 45° of the arrow (`nearestInDirection`), unless the editor round the map took the key first, on the table or in the capture phase; in `edit` Alt and an arrow does the same, since the editor's selection takes the plain arrows, and a read map leaves Alt and an arrow to the browser, whose back and forward it is.
   A table says when it takes the focus itself: a focus listener on the `<svg>` makes Chromium count the map as a Tab stop of its own.
+  A table, or a shared table's seated half, listens for focus only while it is a button, since Chromium makes an SVG element with a focus listener a Tab stop of its own.
+  An arrow pressed alone on a table never scrolls the page, whether or not a table stands that way.
   In `edit` a map with no table is the Tab stop itself, so the keys have somewhere to place the first table from.
 - **In `read` a table pressed**, by pointer, Enter or Space, emits `activate`, the tables of its `selection` (the page's table read) are outlined, unpressed, by a mark drawn over the map rather than inside the table's button, so the focus moving the mark never changes a button's box (the focus sweep holds that), and a read map given no `view` is looked round by hand: two fingers pinch it (`pinchedView`), from the whole hall in to the editor's 800%, one finger drags it once zoomed (`pannedView`), each kept inside the whole (`keptView`, `seenView`), and a press that moved no more than 6 px (`TAP_SLOP_PX`) and held one finger is a tap, read as it ends, on the table under it or the nearest within 12 px (`TAP_REACH_PX`, `distanceToTable`), since a table on a phone is a few pixels deep.
+  A hand that has moved captures its pointers, so it keeps them when they leave the map, and `setPointerCapture`'s throw for a pointer already gone is ignored, since that pointer has nothing to keep.
   A tap is read at `pointerup`, not by its click, since Chromium sends no click for a tap that comes as the last drag's fling would be running; the click that follows a press is its own and reads nothing, so a click with no press before it, a screen reader's, is the one that reads.
+  A finger's tap also cancels its touch's end (`touchend`), so the browser sends it no click: a press may open a drawer over the map, and the click of that tap, sent after the touch ends to what is under the finger then, would land on the drawer's overlay and close it again.
+  With the click go the rest of the mouse events a browser sends for a tap, so a finger's tap moves no focus either: a table pressed by a finger is not focused by it, and a field focused before the tap keeps the focus, unless the press opens something (a drawer) that takes it.
   At the whole hall the map's `touch-action` is `pan-y`, so one finger scrolls the page as it would anywhere, and zoomed in it is `none`, so the finger drags the map; a pinch is never the page's, which keeps its zoom.
   A box of another size (a phone turned) keeps the view's middle and its zoom.
-  At a desk (T422, D42) Ctrl and the wheel zoom it about the pointer (`zoomedView`, a notch held to a quarter more or less, as the editor's), a mouse drag pans it once zoomed, as a finger does, and a plain wheel is left to the page, which scrolls; `zoomIn`, `zoomOut` (half again, a third less, about the middle) and `fit` are exposed for a caller's buttons, and `data-zoomed` says when it is zoomed in.
+  At a desk (T422, D42) Ctrl and the wheel zoom it about the pointer (`zoomedView`, a wheel event that counts in lines read as 16 px a line, a notch held to a quarter more or less, as the editor's), a mouse drag pans it once zoomed, as a finger does, and a plain wheel is left to the page, which scrolls; `zoomIn`, `zoomOut` (half again, a third less, about the middle) and `fit` are exposed for a caller's buttons, and `data-zoomed` says when it is zoomed in.
   For what a caller lays over the map, the public map's speech bubble (T465), it emits `viewed`, once the drawing is updated, whenever the part of the hall shown changes or its box is measured at another size, and exposes `targetRect(tableId, half)`, the screen box of a table's drawn group or of its half's, the table's for a half of a table not split that day and null for a table not drawn, and `focusTarget(tableId, half)`, which focuses that half's button, else the table's, and answers whether it focused anything.
 - **Given `seats`, in `read` or `print`, it is a day's map** (T422, D40, D41): each seat is `{ key, tableId, half, tone, name }`, `half` `whole`, `left` or `right` and `tone` `filled`, `checkedOut` (T501, in the section's out shade) or `outlined`, and the first seat given each part of a table counts.
   A table with a whole seat is drawn in its seat's tone (`seatPaint`, [the tones](../../design-system.md#the-section-palette)) and named "Gold row 5, Standard 6 ft, Acme Ceramics"; a table with a left or right seat and no whole one is two halves (`halfTable`), each drawn in its seat's tone with its label ("5L"), each half with a seat a button of its own named "Gold row 5, Standard 6 ft, left half, Acme Ceramics" and carrying `data-seat-key`, left before right, a half with no seat drawn free and no button, and the table itself then no button; a table with no seat is drawn free, still a button, named "Gold row 5, Standard 6 ft, no vendor".
   A table in no section, which no seat can name, is drawn as it is planned; `edit` draws no seat.
+  Each half's label stands beside its button rather than in it, since the button's name says the half in words, and a table's number and a half's label take no pointer, so a press on a half's label is a press on the half.
   The halves join the one Tab stop and the arrow keys as targets of their own, each at its own middle (`data-target`, "<id>#left").
   A press on a seat, by pointer, Enter, Space or a tap, emits `activateSeat` with its key, then `activate` with the table's id; a press on a free table or half emits `activate` alone, and a tap on the floor beside a shared table reads the half on its side (`halfAt`).
   `marked` (seat keys or table ids) is outlined as `selection` is, round the table, or round the half a marked seat holds.
@@ -170,16 +170,21 @@ It holds no editing state: its only state is which table or half has the focus a
 - **`edit` draws the selection's outline** and the guides it is given, says each table pressed or not (`aria-pressed`) as it is selected or not, draws the tables it is told were picked up by keyboard (`carried`) lifted, and leaves a press to the editor; `print` is a picture named as the map is, with no button and no stop.
 - **A table's paint is written on its shapes** (`fill="var(--layout-section-1-fill)"`), not in a class, and its sizes are attributes, so the markup carries the drawing wherever it goes; the tokens still resolve from the page's stylesheet.
 - **A focused table draws the app's button border itself**, a shape over its own edge ([the design language](../../design-system.md#the-primitive-layer)), since a CSS outline on an SVG shape is measured in the drawing's units.
+  The middle of its 2px stroke stands 0.25 px inside the table's edge (`grown(-0.25)` in `LayoutMapTable.vue`, and `halfTable`'s the same for a half), so its outer side is the outer side of the edge's 1.5px and focus moves nothing.
 - Each table is a component of its own ([`LayoutMapTable.vue`](../../../front-end/src/components/layout/LayoutMapTable.vue)) whose props are plain values, so a table whose values did not change is not drawn again when another does, and a pan, a change of `view` at the same zoom, changes the `viewBox` and no table.
 
 The geometry is pure, in [`layoutGeometry.ts`](../../../front-end/src/components/layout/layoutGeometry.ts) (a turned table's corners and box, a shared table's halves, a turned zone's corners and box, `zoneCorners` and `zoneBounds`, the palette's order, a name's place, the arrow keys' focus, a number's size, a read map's view zoomed, and [the editor's](#the-editor)), and what the drawing says, in [`layoutDrawing.ts`](../../../front-end/src/components/layout/layoutDrawing.ts) (`layoutSections`, a location's sections with their colours and tables, which the map and the panel's list both read; a table's code and name; a seat's tone's paint, from its section's `SectionPaint` of tint, hue and out shade; a place in metres to one decimal; a width of words in the app's type).
+
+The front end declares `TableTypeObject` and `FloorplanObject` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ### The day map
 
 [`DayMap.vue`](../../../front-end/src/components/daymap/DayMap.vue) is a location's layout drawn on one market date, for the public map page and for Attendance (T422).
 Its props are the locations (each its id, name, layout, the plan's sections of it and its image's address), the table types, the open location's id (`v-model:locationId`), the day's seats, the picked seat's key or table's id, `marked`, the legend (each a tone and the page's word for it), and those a page may leave out: `note`, a short line for the legend row's end, `locationSwitch` (on unless a page turns it off), `fills` (below), `imagePending` (false unless given) and `showImage`, `imageInGrey` and `imageFaded` (unless given, the drawing's own: shown, grey and faded), each passed to the drawing as it is (T501).
+`showImage` defaults to `undefined` in `DayMap.vue`, since Vue casts an absent boolean prop to `false`, which would hide the floorplan from a caller that passes nothing.
 It draws the location switch as [filter toggles](../../design-system.md#the-primitive-layer) for two locations or more unless `locationSwitch` is off or the map fills its box, over its grid rather than as a row of it, so a map with no switch keeps no empty row and gap over the map (T466), the drawing in `read` with the seats and the picked and marked outlined, Zoom out, Zoom in and Fit on the map's bottom-right corner, and the legend under the map; it emits the location chosen, `pick` with the table pressed and the seat pressed on it, or null, and `viewed` as its drawing does, and exposes the drawing's `targetRect`, `focusTarget` and `fit`, and `floatingRects()`, the screen boxes of the zoom and, with `fills`, of the legend slot, which the public map's bubble keeps clear of.
-Its frame takes the open hall's shape, no taller than 70% of the window unless its caller caps the frame lower, as Attendance does at a desk; in a box narrower than 30rem (a container query) the zoom stands under the map, at the legend's end, rather than over it.
+Its frame takes the open hall's shape, so the whole hall fills it, no taller than 70% of the window, so a long hall on a phone leaves the page under it in reach, unless its caller caps the frame lower, as Attendance does at a desk; in a box narrower than 30rem (a container query) the zoom stands under the map, at the legend's end, rather than over it.
+Over the map, the zoom is absolutely positioned in the map's own grid cell, since an absolute grid item takes its grid area as its containing box.
 A note (`day-map-note`, Attendance's read time) stands at the legend row's end, right-aligned, 4px under the map, in `--text-xs` and the muted ink, and on a line of its own under the legend in a box narrower than 30rem; with no note the legend keeps the whole row and the grid gains no row (T466).
 With `fills` (T465, the public map's; false unless given, so Attendance draws as before) it takes its caller's box whole, which must have a definite height: no aspect ratio, no border or corner, a transparent frame, the hall centred by the drawing's own fit; it draws no location switch, its caller drawing the choice, and no legend list, but a `legend` slot its caller fills; and its zoom is a floating white pill with borderless buttons.
 In a box under 30rem the slot and the zoom stand in a row under the map, their feet on one line, so a legend that wraps grows upward and the zoom never moves.
@@ -187,6 +192,7 @@ In a box 30rem and wider the slot stands over the map's bottom-left corner and t
 It holds no market state and reads no store and no API: each page hands it its own data.
 
 [`dayMap.ts`](../../../front-end/src/components/daymap/dayMap.ts) holds the public map's answer as the server serves it (`PublicMapAnswer`) and turns it and Attendance's roster into what the day map draws, purely: `publicDayLocations` makes each public location a layout the drawing takes, its image at the address the page gives; `publicSeats` gives a date's seats, each taken (`filled`), keyed by its table and half, a seat with no public name named "vendor not listed"; `rosterSeats` gives a date's roster rows as seats, each in its `rosterTone`: checked in and out `checkedOut`, here and here at another table `filled`, not checked in `outlined`, keyed by the vendor's email, each matched to a table by its code built from its section's name and its number as the server's `table_code_for` builds it, with the rows whose table is on no layout returned apart and a check-in with no seat left out.
+The public types of `dayMap.ts` follow the server's allowlist ([the public map's read](public-map.md#the-read)): a listed table has a section of its location and a number, a location's sections come in the plan's order and the dates in calendar order, and a seat carries only the answers the organizer chose to publish, each cleaned by the server or null.
 
 [`freeParts.ts`](../../../front-end/src/components/daymap/freeParts.ts) says whether a location's map draws a free part on a day (`drawsAFreePart`): a table numbered in one of the location's sections (`layoutSections`) with no whole seat and no seat on at least one half, exactly the parts `LayoutMap` paints `free`, a free half of a shared table included; a table in no section or with no number is drawn by no seat and never counts.
 Attendance's legend names "No vendor" only when it holds (T466).
@@ -205,7 +211,7 @@ Attendance's legend names "No vendor" only when it holds (T466).
 - **Each object URL is revoked** when its key leaves `sources` (a replaced image, another market's locations) and when the page goes, and an answer landing after that is dropped.
 - **Nothing outlives the page**: no copy is kept at module level, so none follows a person past a sign-out or to another account; the next page fetches again, and the server's 304 spares the body of every image the browser still holds ([ADR 0041](../../adr/0041-a-signed-in-floorplan-image-is-cached-by-the-browser-alone.md)).
 
-What each page says of it: Attendance's map says "Loading the floorplan..." while `slow` and "The floorplan could not be loaded. The tables are drawn without it." once `failed` ([attendance and the door](attendance-and-door.md)), the layout page its own failed line, and the public map nothing ([the public map page](public-map-page.md)).
+What each page says of it: Attendance's map says "Loading the floorplan…" while `slow` and "The floorplan could not be loaded. The tables are drawn without it." once `failed` ([attendance and the door](attendance-and-door.md)), the layout page its own failed line, and the public map nothing ([the public map page](public-map-page.md)).
 Where "Show the floorplan" is unticked, on Attendance's map or the layout page, no map holds its tables for the image and Attendance says neither line.
 [`aMapsFloorplanLoadsInStep.test.ts`](../../../front-end/src/__tests__/aMapsFloorplanLoadsInStep.test.ts) holds the loader (its order, one fetch per key, a switch mid-fetch, failures, the wait, every URL revoked) and the drawing's `imagePending`, and [`theLayoutPageLoadsItsFloorplanInStep.test.ts`](../../../front-end/src/__tests__/theLayoutPageLoadsItsFloorplanInStep.test.ts) and [`the-layout-page-draws-its-floorplan-in-step.spec.ts`](../../../front-end/e2e/the-layout-page-draws-its-floorplan-in-step.spec.ts) the layout page's moves, its replacement, its background fetch and its tables drawn at once with "Show the floorplan" unticked, frame by frame.
 
@@ -215,7 +221,7 @@ Where "Show the floorplan" is unticked, on Attendance's map or the layout page, 
 It opens [`LayoutExportDialog.vue`](../../../front-end/src/components/layout/LayoutExportDialog.vue) (on [`AppDialog`](../conventions/dialogs.md)): "Include the venue's floorplan" (unticked), "Show table numbers" (ticked), "Export" ("Exporting…" while it works) and "Cancel"; a failure says "The PNG could not be made. Try again." in the dialog's error line.
 [`exportLayoutPng.ts`](../../../front-end/src/components/layout/exportLayoutPng.ts) draws the layout as the page holds it, a change not saved yet included, into one standalone SVG 1600 px wide: the market's name in Merge One at 44 px (smaller, then cut with an ellipsis, when it would meet the right of the line), the location and the market's dates on the right ("Saturday 7 March", "7 to 8 March", "7 March to 4 April", "7, 14 and 21 March", by `getDatesInWords` in [`utils.ts`](../../../front-end/src/utils/utils.ts), calendar days in every time zone), the map, and a legend under it: each section with tables on the map (its swatch, name and tier), "In no section" when a table is in none, and "No tables" when the layout has zones.
 The map is `LayoutMap` in `print`, mounted off the screen at its size on the page (the page's width inside its 56 px margins, at the hall's shape, no taller than 8,000 px) and copied out standalone: each `var(--token)` resolved by `canvasColor()`, and each stroke the map holds at its screen size (`vector-effect: non-scaling-stroke`) written at that size in the map's millimetres, so the picture does not change with the size it is rendered at.
-The SVG embeds Outfit and Merge One as data URLs fetched from `/fonts/` (a font the server does not answer fails the export rather than drawing a fallback) and, when asked, the floorplan image as a data URL read with the session, so the canvas is never tainted; it is rendered on a canvas at twice its size, 3200 px wide, and saved through `saveFile` in [`download.ts`](../../../front-end/src/utils/download.ts) as `<market-slug>-<location-slug>-layout.png`, the market's slug or, with none, one made from its name.
+The SVG embeds Outfit and Merge One as data URLs fetched from `/fonts/`, each `@font-face` rule of `main.css` with its own file and range, the face that draws [a heading's space](../../design-system.md#type) among them (a font the server does not answer fails the export rather than drawing a fallback) and, when asked, the floorplan image as a data URL read with the session, so the canvas is never tainted; it is rendered on a canvas at twice its size, 3200 px wide, and saved through `saveFile` in [`download.ts`](../../../front-end/src/utils/download.ts) as `<market-slug>-<location-slug>-layout.png`, the market's slug or, with none, one made from its name.
 
 ## The editor
 
@@ -231,7 +237,7 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   `renumber` numbers a section in reading order: rows from the top, each from the left, a row being the tables whose centres stand within half a table's depth of the row's first, its type's depth however it is turned (`readingOrder`).
   On a layout that follows the plan it deals the section's own numbers out in that order, so a section placed as 1, 3 and 5 keeps those three numbers and no seat leaves the map.
   `setSectionStyle` keeps a section's colour of the palette or the place of its name in the layout's `sectionStyles`; a section with no style yet keeps the colour it was drawn in.
-- **A table whose section is gone** (removed on Section Setup, or moved to another location) is drawn and listed as in no section, and the editor's next change stores it so, without its section and its number (`inNoSection`): the page tells the model the location's sections.
+- **A table whose section is gone** (removed on Section setup, or moved to another location) is drawn and listed as in no section, and the editor's next change stores it so, without its section and its number (`inNoSection`): the page tells the model the location's sections.
   Until then the stored table still names the section that is gone.
 - **Undo and redo** hold the tables and the sections' styles as they stood, whole, for the last 200 changes; they cross saves, not page loads, and each is a change that saves in turn.
   A drag of tables or of a section's name, a turn by a knob, or an arrow key held on a selection, is one change: between `begin` and `end` each frame replaces the last, and `cancel` (Escape) puts the layout back.
@@ -243,34 +249,49 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   A save that fails or is refused keeps the working copy and says the sentence with Retry, a refusal's sentence alone; the next change, Retry or leaving the page sends it again, and a change made while a refused save was out waits for one of those rather than its pause; after one refused as stale ("This layout changed elsewhere. Reload to see the latest.") no change and no closing tab sends it and Reload stands in place of Retry, though a flush (leaving the page in the app, a phase move, a write of the layout's own fields) still sends it and is refused again, until Reload takes the server's layout, dropping the working copy and its undo.
   A write of the layout's own fields refused as stale puts the layout back as it was read.
   A re-read of the market that brings a newer layout is taken only while nothing is unsaved and no drag is in hand.
+  A save still out when the page takes the server's layout (Reload pressed while a flush's save is out, or the market leaving Draft with a save out) is of a copy the page no longer holds ([`forget`](plan-autosave.md#the-queue)): its failure or refusal says nothing, sets no Reload and leaves the layout taken as it is, with nothing unsaved.
+  When it lands, its revision and its fields are not taken, so the re-read after it brings the layout as the server then holds it, and a change made before that re-read, to a layout read before the save landed, names the revision the page read, so it is refused as stale.
+  A write of the layout's own fields whose own save is out when its copy is dropped that way answers whether it landed, rolls nothing back, and when it did not land gives its sentence to `onRefused`, that of a refusal as stale too, so the image's replacement or the scale's line says why (`theLayoutPageKeepsOnlyWhatCanLand.test.ts`).
+  One whose copy is dropped before its own save is sent answers that it did not land, with "Could not save the layout. Retry in a moment.", whatever becomes of a save of the layout taken: a save marks a write as landed only when it was sent from the copy the write was made on.
+  A write's own save is the next one counted after its fields went in, never the layout object the write put in the working copy: when a write is made while another save is out, and that save lands or a change is made meanwhile, the write is sent from the object that answer or change put in its place, so a record of the objects sent would answer that such a write did not land when it had.
+  A write rolled back drops its copy too: a save of a later change still out then gives the layout put back neither its revision nor its fields, and the re-read after it brings the layout as the server holds it.
+  A write that landed is not rolled back when a change made while it was out then fails to save, and that change stays unsaved with its line and Retry.
 - **A change still waiting is saved before the page is left**: the route's leave and update guards and a phase move wait for the flush, and when that save did not land a move in the app asks "Leave without saving?" before it drops the change ([unsaved work asks before it is dropped](../conventions/unsaved-work-asks-before-it-is-dropped.md)); a reload or a closed tab is asked by the browser first and the layout sent as the page goes, a keepalive request (`saveLayoutOnUnload`).
-  With a write out as the page goes, that last write names the revision the write out will leave, since it was sent first.
+  With a write out as the page goes, that last write names the revision the write out will leave, since it was sent first; a write out of a copy the page has dropped since adds nothing, and the last write names the revision the page read.
   That last write is a best effort: its answer is never read, and a body over the browser's 64 KiB keepalive limit, a layout of some hundreds of tables, is not sent at all.
 - **The toolbar** is one line at every tool, so the map under it never moves (T422, the QC walk of 2026-11-16): a `role="toolbar"` with one Tab stop and the arrow keys, Home and End between its buttons, the tools on the left, Select, Add table, Row of tables, Fill an area and No-table zone (toggles, `aria-pressed`, the one on filled in `--mm-green`), then the keyboard button, and Undo and Redo on the right; when a press empties Undo or Redo the focus goes to the other.
   Each tool has a key, pressed alone anywhere on the page but a field ([`layoutTools.ts`](../../../front-end/src/components/layout/layoutTools.ts)): V Select, T Add table, W Row of tables, A Fill an area, Z No-table zone (R is a turn and F a row's side), shown on its button, in its tooltip and as its `aria-keyshortcuts`; past Draft on a settled layout T, W and A take nothing.
+  A dialog open over the page takes the editor's page-wide shortcuts, the tools' keys among them.
   Escape goes back to Select when nothing is being drawn, after it has dropped what is.
-  A right-click on the map opens no browser menu: it drops what is in hand and keeps the tool, a drag under way, a row's path or a line waiting for Enter, an area's corners or a box being dragged, and with nothing in hand puts Select back on (`onContextMenu`, the QC walk of 2026-11-16, items 6 and 19); a press that has not moved is nothing in hand, as a Control and click on a Mac presses before it asks for the menu.
+  A right-click on the map opens no browser menu, which holds nothing for a drawing: it drops what is in hand and keeps the tool, a drag under way, a row's path or a line waiting for Enter, an area's corners or a box being dragged, and with nothing in hand puts Select back on, the tool most work comes back to (`onContextMenu`, the QC walk of 2026-11-16, items 6 and 19); a press that has not moved is nothing in hand, as a Control and click on a Mac presses before it asks for the menu.
   The zoom stands on the map's bottom-right corner, a `role="group"` named "Zoom" of plain Tab stops after the map: the Floorplan menu, Zoom out, the percentage, Zoom in and Fit.
   The Floorplan menu is [`RowMenu.vue`](../../../front-end/src/components/RowMenu.vue) with its ticked items (`menuitemcheckbox`), opening above its button; a choice keeps it open, and Escape, a press outside it or Tab close it (D5).
 - **The tool's card** ([`LayoutToolCard.vue`](../../../front-end/src/components/layout/LayoutToolCard.vue)): with Add table, Row of tables or Fill an area on, the page renders it under the sections in the selection card's place, named for the tool, never over the map (D4).
   Section (the location's sections, and "No section") and Table type stand once at its head and carry from one adding tool to the next: the page holds them, the editor's `v-model:sectionId` and `v-model:typeId`, and the editor starts them at the first of each.
+  The page holds the section as `''` for "No section", a choice like any other, and as null until a choice is made, which the editor replaces with the location's first section.
   For a row it holds Tables, "Centred on the line", first and ticked at first, or "Beside the line" as radios (item 17), with "Flip side" beside the line only, Gap (cm, 0 at first), Rows (1 at first, 10 at most), Aisle (cm, 120 at first) only for more than one row, and "Spread evenly to the ends", unticked at first and off while the path is closed; for Fill an area it holds the button "Fill what is in view"; its last line says "Right-click the map or press Escape for Select."
   Row of tables and Fill an area both hold "Group tables", unticked at first, and ticked, "Per group" (tables, 2 at first) and "Spacer" (cm between groups, 120 at first): one choice for the two tools, kept while the app is open (`groupChoices` in [`layoutGroups.ts`](../../../front-end/src/components/layout/layoutGroups.ts), item 15, D10); Add table, which places one table, has none.
-  What its buttons do is the editor's, which it asks through the editor's exposed `flipRow` and `fillInView`.
+  What its buttons do is the editor's, which it asks through the editor's exposed `flipRow` and `fillInView`, and it reads whether the path is closed from the exposed `rowClosed`.
   A Gap or an Aisle that is no number of centimetres from 0 to 1,000, read as Fill reads its Aisle (`lengthMmOf` in [`layoutLength.ts`](../../../front-end/src/components/layout/layoutLength.ts)), is marked invalid and said on a line under the fields, the Aisle's only while it stands ("Type the gap's width in centimetres, 0 to 1,000."); while the gap, or the aisle with more than one row asked, is no length, no row is shown, counted or placed, the crosshair's sentences and a placing say the field's sentence where they would say a count, and the path waits for the field to be mended.
   So, while grouping is on, is a Per group that is no whole number from 1 to 50 ("Type how many tables to a group, 1 to 50.") and a Spacer that is no length ("Type the spacer's width in centimetres, 0 to 1,000."), each said under the group fields and tied to its field (D9); no row is shown or placed meanwhile, and a fill asks nothing, its dialog saying the sentence.
-- **Select**: a press on a table selects it, Shift or Ctrl adding it or taking it out, and a press on the floor selects nothing; with the pointer over the map, Space is the panning hand, unless the focus came to the map by keyboard.
-  A drag on the floor draws a box that selects every table wholly inside it, each corner of the table as it is turned in the box or on its edge (`tablesInBox`), so a few tables are picked out of a dense block (T422, the QC walk of 2026-11-16); it selects as it is drawn, beside those already selected when Shift or Ctrl is held, and Escape puts the selection back as the box found it.
-  Ctrl+A selects every table and Escape none, while the map has the focus, or nothing has and the pointer is over the map.
+- **Select**: a press on a table selects it, Shift or Ctrl adding it or taking it out, and a press on the floor selects nothing; with the pointer over the map, Space is the panning hand, even with the focus on a table a press left it on, unless the focus came to the map by keyboard, is in a field, which keeps the key, or is on a button or a link, which Space then presses.
+  A drag on the floor draws a box that selects every table wholly inside it, each corner of the table as it is turned in the box or on its edge (`tablesInBox`), so a few tables are picked out of a dense block (T422, the QC walk of 2026-11-16); it selects as it is drawn, so what it will take is seen before the box is let go, beside those already selected when Shift or Ctrl is held, and Escape puts the selection back as the box found it.
+  Ctrl+A selects every table and Escape none, while the map has the focus, or nothing has and the pointer is over the map, as after a press on the floor.
   A section's name is dragged to where it should stand, which the layout keeps as its style's `labelAt`; a press on a name is therefore no press on the floor under it.
   A drag moves the selection, snapping each moving table's edges and centre to those of the tables that stand still within 8 screen px, the nearest pair winning each axis (`snapMove`), with a guide drawn along the line they share; only a still table within 5 m along that line is read, so a table lines up with its neighbours and across an aisle, not with one across the hall; Alt places freely.
+  A press without Shift, Ctrl or Cmd on one of several selected tables narrows the selection to it only when it was no drag (`narrowTo`), so a drag moves them all.
+  Of any drag but a pinch, another pointer's moves and releases are ignored (`gesturePointer`), so a mouse passing over a finger's drag does nothing to it.
+  A mouse that moves with no button down has lost its release, to a menu say, so its drag ends there, and a row's or an area's drag then places and lays nothing.
   The selection stands in a frame the editor draws in the map's slot, 1 px of `--mm-black` 6 px outside the tables' edges (`restingFrame`): one table's hugs it and turns with it, several stand in one square to the page round the box they stand in.
-  On each of its four corners is a round knob, 10 px across in white edged 1.5 px, a thumb's 28 px reach round it, with a turning arrow for a cursor (an inline image, D20); a knob never moves to another side, so it may cover a neighbour's end, and a selection against the floorplan's edge keeps the knobs on its inner side in reach.
+  On each of its four corners is a round knob, 10 px across in white edged 1.5 px, a thumb's 28 px reach round it, with a turning arrow for a cursor (an inline image, D20, with `grab` where it is not drawn); a knob never moves to another side, so it may cover a neighbour's end, and a selection against the floorplan's edge keeps the knobs on its inner side in reach.
+  A handle that looked for a side clear of the neighbours jumped as the tables moved (the QC walk of 2026-11-16).
+  A press on a knob, or on a no-table zone's draft, leaves the focus where it was, since neither is a stop of the keyboard's.
   A knob dragged turns the selection about its middle in 15° steps, by the whole degree with Shift, and Shift pressed or let go under the drag turns it again with no move of the pointer (D11); Alt frees it no more (T422, the QC walk of 2026-11-16).
-  While the drag lasts the frame is the one it was when the drag began, turned whole by the angle so far (`turning`), so the knob held stays under the pointer; let go, it stands square again round what the turn left.
+  While the drag lasts the frame is the one it was when the drag began, turned whole by the angle so far (`turning`), so the knob held stays under the pointer; let go, it is the resting frame again, one table's turned with it and several tables' square to the page.
   R, and "Turn 90°" on the selection's card, turn it a quarter.
 - **Add table**: a click places a table of the tool card's section and type at the point, and the tool stays on.
   With the focus on the map, Enter or Space places one at the middle of the view, or, where a table or a no-table zone stands there, at the nearest clear place a duplicate would find (`clearPlace`), and the focus goes to it.
+  The map itself takes the focus only while it has no table, and Enter and Space on it then are heard as on a table.
 - **Row of tables** places a row along a path the organizer draws; its model is [`layoutRow.ts`](../../../front-end/src/components/layout/layoutRow.ts) and what it draws over the map is [`LayoutRowPreview.vue`](../../../front-end/src/components/layout/LayoutRowPreview.vue).
   A press and a drag of 4 px or more, with no path begun, draw the row's line by hand: a stroke, shown while the button is down as the row along it with its count at the pointer.
   A stroke that is nearly straight, or any stroke while Shift is held, is the straight row from the press to the pointer; Shift pressed or let go under the button changes what is shown with no move of the pointer.
@@ -279,13 +300,17 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   Either path is `drawn`: it is its points alone wherever the pointer goes, takes no further point, and a press on the floor, a click or a drag, does nothing to it; its points are dragged, Backspace takes its last, Enter places it, with the crosshair on the map too, and taken back to one point it is a clicked path again.
   The stroke's samples are the press, snapped as a point is, each move 2 px or more from the last kept, and the pointer's place, snapped, last; at 2,000 kept every second is dropped and they are kept twice as far apart; its numbers are screen pixels in one place (`STROKE_PX` in `layoutRow.ts`), turned into millimetres by the view (`strokeOptions`).
   A stroke cut short (a second finger, a cancelled pointer, a release the stage never heard, Escape with the button down, another tool chosen while the pointer is down) is dropped and places nothing.
+  Choosing another tool abandons any gesture in hand, a drag or a turn of tables included, whose tables go back.
   A stroke that is no line, or whose fitted points make no path, leaves nothing pending.
   A click instead lays a point, each further click another, and the row is the smooth path through the points laid, shown as it would be placed (its tables dashed, in their section's colours), with its count at the pointer ("14 tables").
+  With the pointer resting on the last point the row shows as a click there would place it, with no line carried on to the pointer.
   The row ends at its last point (item 17): a point at the pointer shows the row it would lay as ghosts, faint dashed outlines with no fill drawn over the row's tables, less the tables of the row it keeps where they stand, compared index by index in each row of several (`ghosts` in `layoutRow.ts`), and counted beside the row as the whole row's ("3 tables (7 with a point here)"); they are never placed; one point alone holds no row, only ghosts, and Enter waits for a second.
   Where the point carries the row on straight, or past a bend sharp enough to stay a corner, it keeps every table, so the ghosts are the stretch past the last table; a row spread to its ends is spread whole again by the point, and a gentler bend the point makes no end of is smoothed, so there the tables that move are ghosts too, over the row.
   A click on the last point places the row, so a double-click does, its first click laying the point; so does Enter, which places the points' row, never the ghosts.
   A point laid after the first by a click, or carried there by a drag, holds its line from the last point to 15° steps from the page's axis, at the pointer's distance (`heldToTheSteps`, item 16, D11); a table's corner or edge the pointer snaps to is kept only where it lies within half a degree of a step, so the line never takes an angle of a table's choosing; with Shift the point takes any angle and every snap, and Shift pressed or let go redraws the line with no move of the pointer; a stroke, a closed shape and a drawn path are left as they are.
+  The editor keeps the pointer's place and keys as plain fields (`pointerOf`) to read them again on a Shift, since an event's own are getters of its prototype, which a spread of it does not copy.
   A point within 12 px of a press is pressed, and a drag moves it; Backspace, or Ctrl+Z while a path is pending, takes the last point back and leaves the layout's own undo alone; Escape, another tool and another location drop the path.
+  While a point is dragged no closing is previewed, a closed shape staying closed, and a drag cut short, by Escape, a right-click or a cancelled pointer, leaves the point where the drag had carried it.
   While the tool is on, Backspace is the path's key alone: with no point to take it does nothing, and never removes the selection, which a row just placed is; Delete still does.
   A release the stage never heard (the button let go over a menu) places and lays nothing.
   The hint line under the map says one of four sentences by what the tool holds: nothing, a stroke in hand, a clicked path, a drawn path.
@@ -303,15 +328,21 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   A click instead lays a corner of a shape with straight sides, each further click another, drawn through the corners and the pointer; a click on the first corner of three or more, ringed while the pointer rests on it, closes the shape, and so do a click on the last corner (so a double-click) and, for a pointer, Enter.
   A shape whose sides cross or touch is drawn in `--mm-text-red-on-tint`, wears no ring and does not close (`polygonIsSimple` in `layoutGeometry.ts`): the status line says "This shape's sides cross. Move a corner, or take one back, so that they do not.", a close asked of fewer than three corners "An area takes three corners or more.", and of more than 50, the server's bound, "An area takes 50 corners at most. Take some back.".
   A corner within 12 px of a press is pressed, and a drag moves it; Backspace, or Ctrl+Z while a shape is pending, takes the last corner back and leaves the layout's own undo alone; Escape, another tool and another location drop the shape, which is never in the layout, its saves or its undo.
+  A corner's drag cut short leaves the corner where the drag had carried it, where a box cut short is dropped.
+  With no corner left to take, Backspace does nothing, and never removes the selection, which the tables just placed are.
   A corner is laid on the floorplan, never past its edge, and does not snap to the tables.
+  `LayoutFillPreview.vue` takes no press (`pointer-events: none`): the editor finds a corner under the pointer by where the corner stands.
+  While the keys' crosshair shows, a lead runs to it from the last corner laid, showing where the next corner would carry the shape.
   The dialog is an [`AppDialog`](../conventions/dialogs.md), narrow: the area in words ("A box 12.0 m by 8.0 m", "A shape of 6 corners", "What is in view"), Section and Table type, which are the tool card's own, "How many" ("This many" with a count, 30 at first, or "As many as fit"), Direction ("Rows across" or "Rows down"), Aisle (cm, 120 at first) and the tick "Fill what is in view", which fills the part of the hall the map shows in place of the area drawn; the choices but the section and the type are kept for the next area while the app is open.
   The tool card's "Fill what is in view" opens the dialog with nothing drawn, that tick on and held, which is the tool's way in for someone who draws nothing.
+  `LayoutFillDialog.vue`'s "How many" legend takes no padding, since a legend's own inline padding would set it apart from the labels above and below it.
   A count that is no whole number from 1 to 500, the most one fill places, is said under its field and disables Fill.
   So is an aisle that is no number of centimetres from 0 to 1,000, the placement's own bound ("Type the aisle's width in centimetres, 0 to 1,000."), never read as no aisle.
   Fill asks the placement (`POST /floorplans/place-tables`, [below](#interface)) for the area with the hall as the room, the no-table zones, every table that stands by its four corners as it is turned, one table type and its count, never more than 500 or than the layout's 1,000 less what it holds, and with "Group tables" on, the grouping (`grouping`, so many to a group and the spacer in millimetres).
   The editor sends it through the dialog's submission (`useDialogSubmit`, [dialogs](../conventions/dialogs.md), T411), opened on each asking: while it runs the button reads "Placing…" and nothing closes the dialog, a second press asks nothing, and a refusal is said in the dialog, which stays open, until a choice changes; a layout that already holds 1,000 tables is refused there in the same line ("A layout holds at most 1,000 tables."), with nothing asked.
   The answer is added as one change, so one Undo takes it whole: ordinary tables of the section and type chosen, numbered on from the section's own in reading order (`readingOrder`), selected.
-  What it did is said on the panel's status line, a card heading the panel, and in the live region: "Placed 30.", "Placed 24 of 30; the rest did not fit.", with `timed_out` "Placed 24 of 30 - Fill an area ran out of time before the rest.", or "No table fits in that area."; where every table asked of the placement stands and a cap stopped it, "Placed 10 of 30. A layout holds at most 1,000 tables." or, of as many as fit, "Placed 500, the most one fill places. Fill again for more."; the line stands until a table is next added or removed, or a corner is next laid.
+  An answer that lands when another layout is shown is not added, since it is for a hall no longer shown.
+  What it did is said on the panel's status line, a card heading the panel, and in the live region: "Placed 30.", "Placed 24 of 30; the rest did not fit.", with `timed_out` "Placed 24 of 30 - Fill an area ran out of time before the rest.", or "No table fits in that area."; where every table asked of the placement stands and a cap stopped it, "Placed 10 of 30. A layout holds at most 1,000 tables." or, of as many as fit, "Placed 500, the most one fill places. Fill again for more."; the line stands until a table is next added or removed, or a shape's corners next change and one still stands.
   Given up in the dialog, a drawn shape is its corners again, to be moved, and a box is gone.
 - **A row's geometry** is `layoutGeometry.ts`'s, pure.
   `smoothRuns` makes the path of the points: each span blends the circle through the point before it with the circle through the point after, so points along a circular wall give the circle back exactly; a point where either span beside it would sweep more than 70° on the circle through it and its neighbours, or where the path turns straight back, is a corner; a point in a line with its neighbours carries that line on, so a span from a straight wall into a curve leaves the wall along it; and the path is flattened to within 2 mm into runs, one polyline between corners.
@@ -330,30 +361,48 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   `placeRows` places the first row on the path and each next one on the path offset a table's depth and the aisle further, then widens that offset, six times at most, by what the two rows' tables turn out short of the aisle where they stand nearest, to within 0.5 mm, since on a bend a table's back stands off its line; where no widening gives the aisle, as round a sharp corner, the tables that would stand in it are left out; a row with no room is empty, and the cap of 1,000 holds across the rows.
 - **By keyboard**: the editor hears the map's keys before the map does (a capture listener on the stage).
   Enter or Space on the focused table picks it up, with the selection when it is one of it, else alone and selected; Shift+Enter adds it to the selection or takes it out instead.
-  Nothing is picked up under a press, a drag or a turn in hand, whose frames reckon from where it began.
+  Nothing is picked up, selected or placed by Enter or Space under a press, a drag or a turn in hand, whose frames reckon from where it began.
   Picked up, the arrow keys move the tables 10 cm, or 1 m with Shift, R turns them a quarter and Shift+R 15°, Enter or Space drops them and Escape puts them back; a move that a wall stops says so.
+  A key held down moves them at each repeat: its first press is said, and where they end once, when it is let go.
+  They are dropped too when the focus leaves the map for another control, or arrives on one after the window lost the keys (the window losing them drops nothing by itself), and when a pointer is pressed anywhere, before the press does anything else; while they are in hand Alt and an arrow still moves the focus between tables and no other shortcut fires, and Ctrl+A, Ctrl+D, Ctrl+Z and Ctrl+Y are kept from the browser meanwhile.
+  Left in hand as the page goes, they are put back: the write sent on the way out carries the layout as it was picked up, as a save's does.
   With Select on and tables selected, the arrow keys move the selection the same 10 cm or 1 m with no Enter first (`nudgeKey`, T422, the QC walk of 2026-11-16), and Alt and an arrow moves the focus to the nearest table instead, so a keyboard user can still go from table to table and select with Shift+Enter; with nothing selected the plain arrows move between tables.
   A key held down is one change, from its first press to its letting go, or to the focus leaving the map, and one undo takes it back; it moves no further than the floorplan's edge lets the first of them go, so a press back moves at once (D12), and it is said once, as the key is let go, or "At the edge of the floorplan" when it moved nothing.
   "Select them" on the Sections card gives the focus to the first of the tables it selected (the editor's exposed `focusSelection`), so the arrow keys move them straight after (D13).
-  A key held down moves them at each repeat and says where they are once, when it is let go.
-  They are dropped too when the focus leaves the map for another control, or arrives on one after the window lost the keys (the window losing them drops nothing by itself), and when a pointer is pressed anywhere; no other shortcut fires while they are in hand, and Ctrl+A, Ctrl+D, Ctrl+Z and Ctrl+Y are kept from the browser meanwhile.
-  Left in hand as the page goes, they are put back: the write sent on the way out carries the layout as it was picked up, as a save's does.
   With the focus on the map, or on nothing with the pointer over it, Delete or Backspace removes the selection, Ctrl+D duplicates it, selecting the copies, + and - step the zoom and 0 fits the floorplan; with nothing selected, R, Delete and Ctrl+D act on the focused table.
+  R, Delete and Ctrl+D change nothing while a press or a drag is in hand, whose next frame would draw over the change.
+  None of these keys is taken from a field or a select (`inAField`).
   The view follows the keys: a table that takes the focus by keyboard, tables carried or added by a key, and the focused table after a zoom by key are brought into view with 24 px round them, the view moving no further than that, and of tables too long for the stage one way the top or left end is shown (`cameraShowing`).
-  While the focus is in the map and came by keyboard the stage wears the halo and the hint line says the keys: those that move between tables, or the selection and Alt's way between tables while tables are selected, those of what is picked up, Add table's Enter, or the crosshair's.
+  While the focus is in the map and came by keyboard the stage wears the halo, round the whole map, which draws none of its own since the stage would cut it off at its edge, and the hint line says the keys: those that move between tables, or the selection and Alt's way between tables while tables are selected, those of what is picked up, Add table's Enter, or the crosshair's.
   With Row of tables on the arrow keys move a crosshair instead of the focus, 10 cm or 1 m with Shift, from the middle of the view and never past the floorplan's edge; Enter lays a point at it, Backspace takes the last back, F swaps the side, Ctrl+Enter places the row and Escape drops it, and no table is picked up.
-  The row the keys place is the path through the points laid, wherever the crosshair stands or the pointer passes, and once placed the focus goes to its first table.
+  A held arrow says the crosshair's place at its first press and once more when it is let go.
+  The row the keys place is the path through the points laid, wherever the crosshair stands or the pointer passes, and once placed the focus goes to its first table, since a map that had no table loses its own Tab stop once it has one.
   Enter again where a point was just laid lays no second one, and a press on the map gives the path back to the pointer and hides the crosshair.
-  With Fill an area on the same crosshair ([`LayoutCrosshair.vue`](../../../front-end/src/components/layout/LayoutCrosshair.vue)) lays an area's corners: Enter lays one, said with its place ("Corner 3 at 12.4 m, 6.1 m."), Backspace takes the last back, Ctrl+Enter closes the shape and opens the dialog, and Escape drops it.
+  Under a press, Backspace, Ctrl+Z, Enter and C leave a row's path and an area's corners as they are, since the release reckons with them as the press found them.
+  With Fill an area on the same crosshair ([`LayoutCrosshair.vue`](../../../front-end/src/components/layout/LayoutCrosshair.vue)) lays an area's corners: Enter lays one, said with its place ("Corner 3 at 12.4 m, 6.1 m."), Backspace takes the last back, Ctrl+Enter closes the shape and opens the dialog, Escape drops it, and no table is picked up.
+  A press on the map gives the area's corners back to the pointer and hides the crosshair, as it does a row's path.
+  Enter again where a corner was just laid lays no second one.
+  The shape the keys close is the corners laid, wherever the pointer passes.
+  The crosshair is drawn white under black, so it reads over any floorplan.
   The map is described to a screen reader by one hidden sentence of its keys.
 - **What a change did is said**: the editor emits `announce` with a sentence for each move, turn, placement and removal, by pointer or by key, and for a pick-up, a drop, a put back, Ctrl+A, Escape and an undo or redo by key; the page says the selection card's Turn, Duplicate and Remove the same way, and holds the one polite live region they are put in while the layout is edited.
-  A drag that ended where it began says nothing, and an undo that the model refused under a drag neither.
+  A drag that ended where it began, or that a wall stopped whole, says nothing, and an undo that the model refused under a drag neither.
   The sentences are [`layoutAnnouncements.ts`](../../../front-end/src/components/layout/layoutAnnouncements.ts)'s: "Gold row 5 moved to 12.4 m, 6.1 m", "Gold row 5 turned to 90°", "Added Gold row 10", "Removed 3 tables", of a row "Added Gold row 10 to 23.", of a point laid by the crosshair "Point 3 at 12.4 m, 6.1 m. 14 tables.", of a curve drawn by hand "Curve drawn through 6 points. 10 tables. Enter places it.", and of several "3 tables moved, Gold row 5 to 12.4 m, 6.1 m", naming the table the keys are on; the same words twice running are told apart by a space that is not read, so they are read again.
 - **The keys are listed** in the shortcuts panel, "Keyboard shortcuts" ([`LayoutPanelKeyboard.vue`](../../../front-end/src/components/layout/LayoutPanelKeyboard.vue)), the tools' keys first, shown and hidden by the toolbar's keyboard button (`aria-pressed`, named "Keyboard shortcuts") and by `?`, with its own close; shown or hidden is kept in the browser (`conventioner.layout.shortcutsShown`) as the floorplan's view is.
+  The button's icon is `--text-md`, the type scale's nearest step to the prototype's 1.1rem, which is off the scale that stylelint and the layout sweep hold.
+  The panel only names the keys, which [`LayoutEditor.vue`](../../../front-end/src/components/layout/LayoutEditor.vue) handles, save the arrows between tables, which are [`LayoutMap.vue`](../../../front-end/src/components/layout/LayoutMap.vue)'s, so a key changed in either is changed in the panel's list too.
+  Its keys stand in a first column of a fixed 9rem, so every group's two columns are the same width and a long key such as `Shift+drag a corner` fits on one line.
   Where the window has room beside the market's frame, the frame's width (`--workspace-max`) and the panel's 24rem with a margin either side of it on each side, it stands fixed in the empty space left of the frame under the app bar (`useRoomBesideTheFrame`, a media query written from the tokens' values, D7); with less it stands over the map's top-left corner, never over the toolbar or the panel, and scrolls in a `ScrollBox` where it is taller than the map.
-- **The view** is a camera, a point of the hall at the stage's middle and a scale, 10% to 800% (`fitCamera`, `zoomedAbout`, `steppedZoom`): the wheel or two fingers pan, Ctrl and the wheel or a pinch zoom about the pointer (a mouse's notch a quarter at most), Space and a drag or the middle button pan, the wheel does nothing under a drag in hand, the buttons step through round percentages, and Fit shows the whole floorplan.
-  The stage is the floorplan's shape, never taller than leaves the toolbar and the hint on the screen, the page then fitting the window whole at a desk (its `max-height` is the window less 24rem, counted with the head's bar), and round the hall it is a pasteboard a step darker than the floor.
-- **Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y** undo and redo, and R turns a quarter and Shift+R 15°, from anywhere on the page but a field or under an open dialog (`[role="dialog"][aria-modal="true"]`, the app's).
+- **The view** is a camera, a point of the hall at the stage's middle and a scale, 10% to 800% (`fitCamera`, `zoomedAbout`, `steppedZoom`): the wheel or two fingers pan, Ctrl and the wheel or a pinch zoom about the pointer (a mouse's notch about a quarter at most, so the wheel steps through the zoom instead of leaping it), Space and a drag or the middle button pan, the wheel does nothing under a drag in hand, which reckons from where it was pressed, the buttons step through round percentages, and Fit shows the whole floorplan.
+  The stage's first size fits the floorplan, and so does a later one while the view was still the floorplan fitted, as when the window is made wider or narrower; a view the organizer zoomed or moved keeps its middle and zoom, and so does any view under a gesture in hand, which a frame of the drag would otherwise read in another place.
+  The stage is the floorplan's shape, its `max-height` the window less 24rem (counted with the head's bar) and never under 20rem, so that at a desk the toolbar and the hint stay on the screen and the page fits the window whole, and round the hall it is a pasteboard a step darker than the floor, so where the floorplan ends reads at any pan and zoom, whatever the venue's image shows of its own edge.
+  The 24rem is the app bar, the market's bar and rail, the head's bar with its rule, the toolbar above the stage, and the hint and the page's and the frame's foot under it.
+  Neither a finger on the stage (`touch-action: none`) nor the wheel over it (a `wheel` listener that is not passive) scrolls the page.
+  A pinch ends when a finger lifts, and the finger left does nothing more.
+  The `+`, `-` and `0` keys change nothing under a press or a drag in hand, as the wheel does not.
+  A window that loses the keys lets go of a held Space, whose release it would not hear.
+- **Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y** undo and redo from anywhere on the page but a field or under an open dialog (`[role="dialog"][aria-modal="true"]`, the app's), and R turns a quarter and Shift+R 15° while the map has the focus, or nothing has and the pointer is over it.
+  A closed [`SidePanel.vue`](../../../front-end/src/components/SidePanel.vue) stays in the page with `aria-hidden="true"`, which the check leaves out, so it takes none of the keys.
 - **The focus is never left on a control that went**: when Undo or Redo empties under the focus it goes to the other of the two, else to Select, and when the selection empties under a control of its card, by "Remove" or by an undo that takes the selected tables away, to the map's stop, else to the toolbar; and when a table that had the focus goes, removed by a key or taken back by an undo, to the nearest table left (`nearestTo`), else to the map itself.
 - **The selection's card** ([`LayoutPanelSelection.vue`](../../../front-end/src/components/layout/LayoutPanelSelection.vue)) stands under the sections while Select is on: "Select tables to change them.", or one table's code, section, type and its centre in metres from the floorplan's top-left corner, or "27 tables selected" and how many are in each section, in the sections' order with no section last, "15 in B, 12 in no section" (`layout-selection-counts`, T422).
   Its Section and Table type fields change the selection's, each reading "Mixed" while the selected tables differ; "Turn 90°", "Duplicate", which selects the copies, and "Remove", which asks nothing, since Undo takes it back; and for several an Align menu ([`RowMenu.vue`](../../../front-end/src/components/RowMenu.vue)): left, centre, right, top, middle, bottom, and space evenly across and down.
@@ -361,13 +410,14 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
 - **The Sections card** ([`LayoutPanelSections.vue`](../../../front-end/src/components/layout/LayoutPanelSections.vue)) is information, drawn flat on beige with a border and no shadow ([the design language](../../design-system.md#elevation)), the cards in hand under it white and lifted.
   For someone editing, a section's swatch is a button that opens the palette's eight colours in a bubble under it, four by two, the one it wears pressed, over what is under it so the card keeps its height, and above the swatch where under it it would run past the window's foot; a colour, Escape or a press outside it closes it, the focus back on the swatch unless the press put it somewhere (D6).
   Its row's menu has "Renumber by position (rows across the page)".
-  Under the list it counts the tables in no section ("3 tables are in no section") with "Select them", and says what Section Setup had for each section that has fewer tables than when the layout began ("Section Setup had Gold row at 13: 9 placed.").
+  Under the list it counts the tables in no section ("3 tables are in no section") with "Select them", and says what Section setup had for each section that has fewer tables than when the layout began ("Section setup had Gold row at 13: 9 placed.").
   A reader sees the count of tables in no section and none of the controls.
 
 - **No-table zone**, the toolbar's fifth tool: a drag draws a box, held to the floorplan, and its release makes it **a draft, not yet a zone** (T422, the QC walk of 2026-11-16, item 19; [`layoutZoneDraft.ts`](../../../front-end/src/components/layout/layoutZoneDraft.ts)): nothing of the layout's, its saves' or its undo's, drawn over the map with four corner handles, four edge handles and a turn knob on a stem above its own top, and said ("Zone drawn. Move it, size it by an edge or a corner, or turn it by its knob, then press Enter to add it."); a box under 10 cm a side makes none and says "Drag a larger box to mark a no-table zone." on the status line.
   A drag inside the draft moves it; a corner sizes it with the opposite corner held, and an edge, a target its whole length, sizes that side alone with the opposite edge held, both in the zone's own axes, so a turned draft sizes along its sides, and no side below 10 cm; the knob turns it about its centre in 15° steps from the page's axis, or by the degree with Shift, which redraws with no move of the pointer.
   Each handle's resize cursor is the one nearest the way it sizes as the draft stands turned.
-  Enter adds it while the focus is in the editor (its toolbar or its map) or on nothing, a press of another of the page's controls staying that control's (`addZone`, one step of undo, with its `rotation`; a 101st zone is refused and said why), held to the floorplan as it stands turned: a turned zone is moved in whole until the box round it is inside, made smaller about its centre first where that box is larger than the floorplan, and an unturned one is cut at the floorplan's edges as a box always was (`heldInHall`); a draft, turned or not, carried so far off the floorplan that the part of it left on reaches under 10 cm along either of its own sides is kept, and Enter says "Too little of the zone is on the floorplan. Move it further on, then press Enter to add it." (`draftOnTheFloorplan`); an added zone says its size and turn ("Added a no-table zone 6.3 m by 3.2 m, turned 45°. Name it in the panel.") and gives the focus to its name in the zones card, which is the tool's card.
+  The draft's handles keep their size on screen at any zoom.
+  Enter adds it while the focus is anywhere in the editor (its toolbar, its map, its zoom buttons or its shortcuts panel) or on nothing, a press of another of the page's controls staying that control's, and over a focused table it has Enter and Escape too, which pick no table up then (`addZone`, one step of undo, with its `rotation`; a 101st zone is refused and said why), held to the floorplan as it stands turned: a turned zone is moved in whole until the box round it is inside, made smaller about its centre first where that box is larger than the floorplan, and an unturned one is cut at the floorplan's edges as a box always was (`heldInHall`); a draft, turned or not, carried so far off the floorplan that the part of it left on reaches under 10 cm along either of its own sides is kept, and Enter says "Too little of the zone is on the floorplan. Move it further on, then press Enter to add it." (`draftOnTheFloorplan`); an added zone says its size and turn ("Added a no-table zone 6.3 m by 3.2 m, turned 45°. Name it in the panel.") and gives the focus to its name in the zones card, which is the tool's card.
   Escape, a right-click, another tool and another location drop the draft, Escape and a right-click saying "Zone dropped. No zone was added.", the tool kept; a second Escape or right-click goes to Select; Escape or a right-click during a drag on the draft puts the draft back where the drag found it.
   Another box dragged beside a draft takes its place.
   A zone is drawn only with the pointer, as a box is, and once added it is not edited: remove it and draw it again (D14).
@@ -392,19 +442,25 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
 
 **Removing a location that has a layout asks first** ([`ElementLocationSetup.vue`](../../../front-end/src/components/elements/ElementLocationSetup.vue), on [`AppDialog`](../conventions/dialogs.md)): "Remove Upper Hall?", "Its layout of 49 tables goes with it.", "Remove location and layout" and Cancel, on which it opens; the plan's next save then drops the layout with its location.
 A location with no layout is removed at once.
+The location asked about is held apart from whether the question is up (`asking`), so the title keeps its name while the dialog closes.
+Removing it takes its row's Remove button away with it, so the focus goes to "Add a location".
+A location takes a random `id` when it is added, which a rename keeps, since its layout names it by it (T257).
 
-Section Setup reads a laid-out location's counts from its layout: the Count cell of such a section is the number of the layout's tables in it with "from the layout" under it, and no field, since `derive_counts` sets it on every write ([`ElementSectionSetup.vue`](../../../front-end/src/components/elements/ElementSectionSetup.vue)).
+Section setup reads the counts of a location whose layout was started in Draft from that layout: the Count cell of such a section is the number of the layout's tables in it with "from the layout" under it, and no field, since `derive_counts` sets it on every write ([`ElementSectionSetup.vue`](../../../front-end/src/components/elements/ElementSectionSetup.vue)).
 
 ## Interface
 
 `auto_place_tables(walls, obstacles, table_types, counts, scale_px_per_mm, aisle_config, room_mm, area_mm, area_polygon_mm, existing_mm, direction, grouping)` returns a `PlacementResult`: `placed`, the placed tables in millimetres (`x_mm`, `y_mm`, `rotation`, `width_mm`, `height_mm`, `table_type_id`), and `timed_out`, true only when the grid placement, or an area's rows, stopped at the deadline; the route answers them as `{"placed_tables": [...], "timed_out": ...}`.
 `POST /floorplans/place-tables` takes the `market_id` the layout is open on beside the geometry, read with `string_field()`, and places only for an editor of that market on a market that is not archived.
 A request with no area places across the whole room, as the floorplan beta's Auto-Place asked, which no screen sends since the beta went: the zone is the room less a wall buffer (1500 mm unless configured) and the obstacles, and tables keep a spacing between them (1200 mm unless configured).
+Where the buffer or the obstacles cut that zone into pieces, only the largest is filled.
 
 **With an area the route fills a part of a layout**, which is what Fill an area asks.
 The request adds `area_mm` (a box: x, y, width, depth) or `area_polygon_mm` (a drawn shape's corners), one or the other, `existing_mm` (the tables that stand, each its four corners as it is turned), `direction` (`across`, the default, or `down`) and an optional `grouping` (`size`, a whole number from 1 to 50, and `spacer_mm`, finite, 0 to 100,000, no other key), which a malformed one answers 400 naming, as any field.
 The room is then `room_mm`, the floorplan's extent, which the request must carry, whatever walls it sends; the wall buffer is not read; and the zone is the part of the area on the floorplan less the obstacles and less every table of `existing_mm` grown by the table spacing, every piece of it kept; an obstacle of fewer than three points takes no floor, and one whose sides cross is mended (`make_valid`) so the floor it covers stays clear.
 The tables stand in rows (`_rows_place`): a row's tables end to end, touching, from the left of every stretch of the row that is clear for the row's whole depth, and the rows the table spacing apart from the zone's top; `down` is the same seen sideways, the rows running down the page from the zone's left with their tables turned 90°.
+Each table type's tables are placed whole before the next type's, which keep the table spacing from them.
+A stretch short of a whole table's width by no more than `_FIT_SLACK_MM`, the allowance for the float error of the area's own corners, still holds it, as does a zone whose depth is short by float error.
 With `grouping` each stretch's tables stand in groups of `size`, end to end, with `spacer_mm` of floor before the next group (`_row_lefts`), each stretch starting a group of its own.
 A type's tables are placed whole before the next type's, which keep the spacing from them.
 The answer's `x_mm` and `y_mm` are centres, in the order placed, and `timed_out` is true when the rows stopped at the grid's deadline, `GRID_TIME_LIMIT_S`, which runs from before the zone is built.
@@ -414,7 +470,7 @@ An area with no `room_mm` answers the sentence that asks for a calibration.
 The largest request the bounds let through, 500 tables asked among 1,000 standing, is placed in about 0.1 s.
 
 **A placement's request is parsed and bounded before it places** (T272).
-After the access check the route parses the body as `PlaceTablesRequest`, defined in the route file of `WallSegment`, `ObstacleZone` and `BetaTableType` (the beta's table type, with a height and a capacity, never the market's `TableTypeObject`; Fill an area sends its type in that shape, the depth as the height), `counts` of whole numbers from 0, a finite `scale_px_per_mm`, an optional `room_mm` of positive finite sides and an optional `aisle_config` with camel-cased keys; a field that does not parse answers 400 "Invalid placement request: ..." naming it.
+After the access check the route parses the body as `PlaceTablesRequest`, defined in the route file of `WallSegment`, `ObstacleZone` and `BetaTableType` (the beta's table type, with a height and a capacity, never the market's `TableTypeObject`; Fill an area sends its type in that shape, the depth as the height), `counts` of whole numbers from 0, a finite `scale_px_per_mm` (which the placement does not read), an optional `room_mm` of positive finite sides and an optional `aisle_config` with camel-cased keys; a field that does not parse answers 400 "Invalid placement request: ..." naming it.
 Then `placement_refusal()` in [`back-end/floorplan_limits.py`](../../../back-end/floorplan_limits.py), the one statement of a floorplan's bounds, answers 400 with one sentence for a number in the geometry that is not finite or past 10,000,000, more than 100 walls, 100 obstacle zones or 100 points in a zone, more than 500 tables asked, a table type's side outside 100 mm to 20,000 mm, a `room_mm` side over 500 m, or a wall buffer or table spacing outside 0 to 10,000 mm.
 The tables asked are counted as the service places them, so a type the `counts` do not name counts as one table and a count for a type not listed counts as none.
 The service refuses a room its walls make over 500 m on a side, since it is what builds that room.
@@ -427,9 +483,12 @@ Every floorplan action asks its row of the table ([the market's actions](market-
 The roles are [what each role may do](../../business/rules/what-each-role-may-do.md) says, and a route that changes the floorplan keeps [an archived market is read-only](../../business/rules/an-archived-market-is-read-only.md).
 [`back-end/api/floorplans_access.py`](../../../back-end/api/floorplans_access.py) is the one place a floorplan route decides it: `market_asking(market_id, action, edits=...)` asks on a market the request names, `image_asking(gridfs_id, action, edits=...)` asks on the market an image was uploaded for, and each answers the asking of its row (`Asked`) and no refusal when the caller may go on, else no asking and the refusal the route returns.
 A route that records its change records through that asking, as the image's delete does, so its entry is under the row its check let it through on ([the market's actions](market-actions.md#the-interface)); a route that records nothing asks with `market_refusal` or `image_refusal`, which answer the refusal alone.
+The refusals come in the order save-to-market answers them: no market named 400, an unknown market or image 404, a stored market the model refuses 400 "Invalid market data", a person the row refuses 403 with its sentence, then an archived market 403 for a route that changes something (`edits=True`).
+An unknown image and an image stored without a market both answer "Image not found", so no route treats an unowned image as anyone's, and these functions are called only from a route carrying `@login_required`.
 Saving a floorplan to a market asks Market Setup with `ask` itself, and records the layout's entry and hands the floorplans the plan releases through that asking.
 They answer in save's order: no market named 400, unknown market 404, unreadable market data 400, a person the row refuses 403 with its sentence, and, for a route that changes the floorplan (`edits`), an archived market 403.
-A route checks access right after it has read the id it is checked by, before the rest of its body or its image read.
+A route checks access right after it has read the id it is checked by, before it reads its image or judges the rest of its body, so a signed-in caller the market refuses learns nothing of what is wrong with either.
+Two answers come first: save-to-market's 400 for a missing floorplan or revision, and the upload's 413 for a request over its size limit.
 
 | Route                             | Needs                                                                                        | Archived market |
 | --------------------------------- | -------------------------------------------------------------------------------------------- | --------------- |
@@ -452,32 +511,38 @@ The settled-setup refusal stays on save alone, and past draft only for a save th
 `POST /floorplans/upload` ([`back-end/api/floorplans.py`](../../../back-end/api/floorplans.py)) takes a `market_id` form field beside the file, needs an editor of that market on a market that is not archived, and checks it before it reads the file.
 **An upload's type is read from its own first bytes** (`uploaded_type()`), never from the type or the name the client sent with it: a PNG, JPEG or WebP signature, or a PDF header within the first 1024 bytes, where PDF readers look for it.
 So the bytes decide what is stored and whether the file is drawn as a PDF, and bytes that are none of the four are refused 400 "This file is not a PNG, JPG, WebP or PDF.", the uploader's own sentence, or "<file name> could not be read as a PDF." when the client called the file a PDF, by its type or its `.pdf` name.
+The client's file name also names the stored file, a drawn PDF page's with `_page_<n>.png` after it.
 **An upload is held to production's limits** (T257): Vercel's functions refuse a request body over 4.5 MB, multipart overhead included, before Flask sees it ([Vercel's function limits](https://vercel.com/docs/functions/limitations), and the back end's own `MAX_CONTENT_LENGTH` since T315: [the host's limits](../../OPERATIONS.md#the-hosts-limits)), so a request whose `Content-Length` passes `MAX_UPLOAD_BYTES` (4,000,000) and the form's 64,000-byte allowance is refused 413 "This file is larger than 4 MB." before its body is read, ahead of the market check, and a file over `MAX_UPLOAD_BYTES` by its own length once read.
 A PDF of more than `MAX_PDF_PAGES` (20) pages is refused 400 "This PDF has more than 20 pages. Send the page with the plan on it." before any page is drawn, and one PDFium cannot open, or of which no page draws or encodes (a page PDFium fails to draw is skipped, as one that will not encode is), 400 "<file name> could not be read as a PDF.": the converter raises (`UnreadablePdf`, `TooManyPages`) where it used to answer an empty list, which the route read as a 500.
+`test_floorplan_access.py` builds its PDFs in code, each object's offset written true in the cross-reference table so that a strict reader takes them, so the suite holds no binary fixture.
 The route logs the refusal at INFO with `UnreadablePdf`'s message, which is always the converter's own sentence and names PDFium's error by its type, never PDFium's words, since the line becomes an error tracker breadcrumb ([ADR 0049](../../adr/0049-what-may-be-sent-to-the-error-tracker.md)).
 [`upload_image()`](../../../back-end/services/gridfs_service.py) keeps the market's id in the GridFS file's metadata (`metadata.marketId`), on every page of a PDF too, and `get_image_market_id()` reads it back: None for an unknown image, an id that is not an ObjectId, or an image stored without a market, so `image_refusal()` answers all three 404 "Image not found", the image's read and its delete alike, and no route treats an unowned image as anyone's.
+The same key is what an organization's floorplan bytes are summed by: an upload that would take the organization's markets past 200 MB is refused 400 before any page is stored, and an image never attached to a layout counts until its market is deleted ([usage limits](usage-limits.md), indexed by `metadata.marketId` through [the lookup indexes](../data/lookup-indexes.md)).
 Past that the delete answers as its market does (400 "Invalid market data" for a market the model refuses, 403 with the row's sentence, or the archived refusal), while the read answers every refusal 404, as above.
 [`FloorplanUploader.vue`](../../../front-end/src/components/layout/FloorplanUploader.vue), moved from the beta's folder to the layout's, sends the market it is in.
 It takes the file on the app's one drop zone, [`FileDropZone.vue`](../../../front-end/src/components/FileDropZone.vue) ([the design language](../../design-system.md#the-primitive-layer)), offering PNG, JPG, WebP and PDF, and checks the type itself, refusing any other with "This file is not a PNG, JPG, WebP or PDF." before it sends anything (T205).
 It refuses a PDF over 4 MB with "This PDF is larger than 4 MB. Export the page with the plan on it as a PNG or a smaller PDF.", since the browser draws no PDF, and shrinks a PNG, JPG or WebP over it before sending ([`shrinkImage.ts`](../../../front-end/src/components/layout/shrinkImage.ts)): decoded once, its longest side brought to at most 8,000 px, encoded as WebP at quality 0.9, then 0.8, then at sides 0.8 as long each time, until under 4 MB, and refused with its own sentence below 500 px; a browser that cannot write WebP writes PNG, and the file is named for what was written.
 A file named `.pdf` is taken as a PDF whatever type the browser gave it, since a browser may give a PDF none, so it passes the type check and is held to the PDF's 4 MB; the server reads the file's bytes, so there the name chooses only the sentence of a refusal, as above.
 Its error line is `role="alert"`, so a screen reader says a refusal, the server's included, as it appears.
-The zone stays, busy, while the file is shrunk ("Making the image smaller…") and uploads ("Uploading…"), and while the page saves what was chosen; an upload that fails leaves the zone and the error, so another file can be chosen.
+Its drop zone takes no top margin, unlike `FileDropZone.vue`'s own, since here it heads the map column, level with the side panel's first card.
+The zone stays, busy, while the file is shrunk ("Making the image smaller…") and uploads ("Uploading…"), and while the page saves what was chosen (with a PDF of several pages, its two buttons are disabled instead); an upload that fails leaves the zone and the error, so another file can be chosen.
 An image, and a PDF of one page, is chosen as it is uploaded; a PDF of several pages previews as the page the server drew from it, fetched from `GET /floorplans/<id>` and following the page chosen, since a browser draws no PDF in an image, with "Use page N" to choose it.
 When that first page cannot be fetched, the zone comes back with "The floorplan was uploaded, but its page could not be shown. Choose the file again.".
 Every page of a PDF is stored; the pages not chosen are named by no floorplan, and only the migration's sweep of unnamed images removes them.
 The server draws each page at 200 dpi, or smaller where that would make its longer side more than `MAX_PDF_PAGE_SIDE_PX` (8,000 px, the browser's own bound for an image), so a page of any size asks PDFium for a bounded bitmap, with pypdfium2 ([`pdf_converter.py`](../../../back-end/utils/pdf_converter.py)), whose `manylinux_2_17` wheel carries PDFium, so it needs no system package on Vercel, Docker or CI (T205).
+PDFium is not thread-safe, so conversions hold one lock, and each page is encoded while its bitmap is open, since the PIL image shares the bitmap's memory; pdf2image is not used because it runs poppler's programs, which nothing installs on Vercel.
 Images uploaded before images named a market have no `marketId`, so no route reads them, `GET /floorplans/<id>` included; no migration gives them one, and [`migrations/migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) deletes them with every other image no floorplan names.
 Deleting a market deletes every image whose `metadata.marketId` names it, with its other records ([market deletion](market-deletion.md)); an image with no `marketId` names no market, so no deletion takes it.
 
 **The market's table types have their own write**: `PUT /markets/:id/table-types`, [`back-end/api/layouts.py`](../../../back-end/api/layouts.py), registered in `app.py` beside the plan write, body `{tableTypes}` and nothing else (another key is refused by name), answered `{tableTypes}` as stored.
-It asks save's questions in save's order: the body (a list of objects), the market (404), its data (400 "Invalid market data"), Change Market Setup (403 with its sentence), the archived rule (403), the settled setup (409 with its sentence: the types settle with the seats), then each type's parse (400 naming the field), the bounds (`table_types_refusal`), a name each and no two alike by case ("Two table types are named Standard 6 ft. Give each its own name."), an id each, and no type taken away that a table of a located layout uses (400 "12 tables are Square 4 ft. Change them first.").
+It asks save's questions in save's order: the body (a list of objects), the market (404), its data (400 "Invalid market data"), Change Market Setup (403 with its sentence), the archived rule (403), the settled setup (409 with its sentence: the types settle with the seats), then each type's parse (as the plan parses a type: an unknown key dropped, a name kept without the spaces round it, a type sent with no id given one; 400 naming the field), the bounds (`table_types_refusal`), a name each and no two alike by case ("Two table types are named Standard 6 ft. Give each its own name."), an id each, and no type taken away that a table of a located layout uses (400 "12 tables are Square 4 ft. Change them first.").
 `prepared_plan(table_types=...)` judges the plan it would make, and only `setupObject.tableTypes` is written (the whole plan for a market that never saved one), through [the market write](market-write.md#the-plans-revision), holding the phase and the plan's revision as read and counting it, so a layout saved or started in between, the plan, or another write of the types, refuses it with the one 409 "market changed" rather than being put back or left naming a type that is gone.
 It records `table_types` ([the market's history](../data/history.md)) when the types changed, each its id, name and size in words before and after, read as "changed the table types: added Square 4 ft (122 x 122 cm)", "renamed …", "resized … to 120 x 120 cm", "removed …".
 `TestEveryFloorplanRouteNeedsASignIn` asks it without a session too.
 
 **A template is its creator's, and one filed under an organization is filed by someone in it.**
 [`back-end/api/floorplans_templates.py`](../../../back-end/api/floorplans_templates.py) reads a create's or an update's `organizationId` with `string_field()`: null or absent files it under none, another type answers 400, an organization nobody has 404, and one the caller is not in (as owner, admin or member) 403, the test listing an organization's templates applies.
+A template is a document of the `floorplan_templates` collection, its keys in camel case, holding table-type presets and an aisle configuration that layouts reuse.
 The other fields a template takes are typed too, and any other key is ignored ([a write takes only its fields](../conventions/a-request-value-is-a-string.md#a-write-takes-only-its-fields)).
 A stored `organizationId` that is not a non-empty string reads as none, so only the template's creator reaches it; [`back-end/tests/test_floorplan_template_access.py`](../../../back-end/tests/test_floorplan_template_access.py) keeps both.
 **A template filed under an organization is in its history**: adding, changing and removing one records into [the organization's history](../data/history.md#what-an-organization-records), and a change that files it under another organization, or none, records leaving in the one it left and arriving in the other, neither naming the other; a template of no organization records nothing.
@@ -489,6 +554,12 @@ Its table types and aisles read in words in that history, each type its name and
 With no walls drawn, the room is the uploaded image's extent at the calibrated scale, `room_mm` from its top-left corner, which is where the editor draws a table at `(x_mm, y_mm)`.
 It was a fixed 10 m square centred on the origin whatever was uploaded, so a 55 m hall had a 49 m² zone and every table landed off the image.
 The endpoint answers 400 with neither walls nor `room_mm`: there is no default room.
+Walls in which `_order_wall_vertices` finds no closed chain give the convex hull of their ends.
+A chain is closed only when a wall joins its last end to its first, so walls drawn open never outline a room, and a room whose walls are one closed loop keeps its own outline whichever wall is listed first.
+A chain that closes round one part of a divided room is refused, and the walls give the hull, when walls it left out meet it at two of its corners and reach outside it, as the rest of a hall does past a wall across it.
+The walls it left out need not join one another, so a closed room with two unrelated walls hanging outside two of its corners gets the hull too.
+A hall whose rest joins the part at one corner only, as with a doorway right beside the dividing wall, can still give the part, depending on which wall is listed first.
+A wall beside the loop, such as a partition, can still give the hull.
 Walls that enclose nothing fall back to the image's extent when it is known, and otherwise answer 400 "The walls drawn do not enclose a room.".
 
 **The solver is bounded by its own `time_limit`** (`SOLVER_TIME_LIMIT_S`, 10 seconds): it is an anytime solver, returning the best packing found by then.
@@ -515,11 +586,11 @@ So [the PNG export](#export-png) passes each of the map's colours through `canva
 ## A save writes only its layout
 
 **A floorplan is a location's layout, and a save writes only it** (T257).
-`POST /floorplans/save-to-market` ([`back-end/api/floorplans_save.py`](../../../back-end/api/floorplans_save.py)) takes `{market_id, floorplan, revision}`, refuses a body that is not a JSON object (400), a `floorplan` that is not one ("floorplan is required") and a `revision` that is not a whole number from 0 ("revision is required"), needs EDITOR, refuses an archived market (403), then parses the floorplan as `FloorplanObject`: a field that does not parse answers 400 "Invalid floorplan: ..." naming it, a floorplan with no id of its own answers "A floorplan needs its id.", and an unknown key is dropped, the beta's `walls`, `placedTables` and `sections` among them.
+`POST /floorplans/save-to-market` ([`back-end/api/floorplans_save.py`](../../../back-end/api/floorplans_save.py)) takes `{market_id, floorplan, revision}`, refuses a body that is not a JSON object (400), a `floorplan` that is not one ("floorplan is required") and a `revision` that is not a whole number from 0 ("revision is required"), needs EDITOR, refuses an archived market (403), then parses the floorplan as `FloorplanObject`: a field that does not parse answers 400 "Invalid floorplan: ..." naming it, a floorplan with no id of its own answers "A floorplan needs its id." (a save replaces the floorplan of the same id, so the id must be the one the client holds, never the model's default), and an unknown key is dropped, the beta's `walls`, `placedTables` and `sections` among them.
 **It writes through the plan's own writer, so it can never store a market that does not read.**
-It puts the floorplan in the stored plan's `floorplans` in the place of the one of its id, or after them, so saving again replaces it, and hands that list to `prepared_plan` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), which judges it as it judges a plan write and derives the sections' counts from it; sections and locations are Market Setup's, and the save never writes them.
+It puts the floorplan in the stored plan's `floorplans` in the place of the one of its id, or after them, so saving again replaces it, and hands that list to `prepared_plan` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), which judges it as it judges a plan write and derives the sections' counts from it; sections and locations are Market Setup's, and the save never writes them; a market whose plan was never saved starts from the empty plan Market Setup starts from (no priorities, dates, tiers, locations or sections).
 The route writes the whole `setupObject` that returns through [the market write](market-write.md#the-plans-revision), holding the phase and the plan's revision as read and counting it, as every write of the plan does: a plan, a layout or the table types saved since the save read the market refuse it with the 409 `STALE_LAYOUT`, and a Market Setup page read before it is refused with the 409 "market changed" rather than storing its older plan over the layout.
-Before the plan's writer judges it, a table naming a section that is not one of its location's (removed on Section Setup, or another location's) is stored in no section and of no number (`in_its_sections`), as the editor sends it.
+Before the plan's writer judges it, a table naming a section that is not one of its location's (removed on Section setup, or another location's) is stored in no section and of no number (`in_its_sections`), as the editor sends it.
 Then [`layout.py`](../../../back-end/layout.py)'s `layout_refusal` answers 400 with one sentence for a layout whose location is not one of the plan's ("This layout's location is not one of the market's locations.", which a floorplan of no location gets too), two tables of one id ("Every table must have an id of its own."), a section's tables not numbered 1 to N (or a number on a table of no section), a table of a type the market does not have, a table with no scale to stand by, or a table whose centre is outside the floorplan.
 The save used to write the plan's sections and locations by hand, which on a market whose plan was never saved left a plan of those alone, and with one wrong field a floorplan that did not parse: either way the market then answered as missing to every reader and refused every write, its Delete included (T272, [`test_a_floorplan_save_keeps_the_market_readable.py`](../../../back-end/tests/test_a_floorplan_save_keeps_the_market_readable.py)).
 The route has no blanket `except`, so a refusal `prepared_plan` raises answers its own status and sentence.
@@ -530,7 +601,7 @@ It answers 409 "This layout changed elsewhere. Reload to see the latest." when t
 Once the market has left draft (`setup_lock_reason`), after the revision's 409, a save that `layout.settled_layout_refusal` finds changing the seats of a layout started in Draft (each table's id, section, number and type), the table types or the set of those layouts is refused 409 with the setup-settled sentence; a table moved or turned, the zones, the image, the scale and the section styles save.
 A new layout past draft starts, and follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)): `settled_part` leaves it out, so its tables are added, removed, renumbered and put in another of its location's sections, a kept table keeping its type (`settled_layout_refusal`), and `derive_counts` never counts it, so its sections keep their typed counts.
 Its rules replace "numbered 1 to N": each section's tables numbered once each from 1 to the section's count, fewer saving, else 400 "<Section>'s tables are numbered 1 to <count>, each number once.", a number that is not whole among them (`_not_whole_refusal`, answered before the parse's own sentence).
-A layout keeps its location, its starting counts and whether it follows the plan (`followsPlan`, [the public map](public-map.md#what-a-layout-stores-for-it)) whatever the body sends; a new one records `startingCounts`, Section Setup's count for each section of its location as the save found them, follows the plan when it starts past draft, and gives a market with no table type "Standard 6 ft" (1830 by 760 mm), through `prepared_plan`'s `table_types`, which past draft the setup's comparison takes as held for a market that had none (`_setup_as_held`).
+A layout keeps its location, its starting counts and whether it follows the plan (`followsPlan`, [the public map](public-map.md#what-a-layout-stores-for-it)) whatever the body sends; a new one records `startingCounts`, Section setup's count for each section of its location as the save found them, follows the plan when it starts past draft, and gives a market with no table type "Standard 6 ft" (1830 by 760 mm), through `prepared_plan`'s `table_types`, which past draft the setup's comparison takes as held for a market that had none (`_setup_as_held`).
 An image the layout no longer names is deleted by id once the write has landed.
 The answer is `{floorplan, sections}`, the layout and the plan's sections as stored, so the editor adopts the revision and the derived counts at once.
 
@@ -542,23 +613,34 @@ A plan write, or the CSV start, that would leave a section's count below a numbe
 A floorplan whose location is no longer one of the plan's goes with it: the write drops it, and `release_removed_floorplans` deletes its image by id once the write has landed and records `floorplan_removed` through the recorder it is passed, the plan write's or the layout save's asking of Market Setup; the CSV start does the same after its write, through the unasked door.
 A floorplan of no location, which only the beta saved, is kept and ignored by every reader until [`migrations/migrate_layouts.py`](../../../back-end/migrations/migrate_layouts.py) removes it.
 What of a layout settles on leaving draft is the seats of a layout started in Draft and the market's table types (`layout.settled_part`), never where a table stands: past draft the plan write refuses a change to them 400 through `setup_part`, and a layout's save 409 through `layout.settled_layout_refusal`, as above.
+`layout.layout_seats` lists the seats in one order whatever the tables' order, every one kept, so a table repeated under an id is a seat more; a table kept on a layout that follows the plan keeps its type too, as the page holds it, since the types settle with the market (T422, D23).
+A table's centre may stand `_EDGE_MM` (0.5 mm) past the floorplan's edge, since the extent is a division of pixels by a scale and a table dropped on the edge can land a float's width beyond it.
 Every writer of the plan, the plan write, a layout's save, the table types write and the CSV start, holds the plan's revision as read and counts it ([the plan's revision](market-write.md#the-plans-revision)), so none puts back what another wrote between its read and its write: a layout's save then answers 409 `STALE_LAYOUT`, and the others the one 409 "market changed".
 
 **A floorplan is held to its bounds wherever it is written.**
 [`back-end/floorplan_limits.py`](../../../back-end/floorplan_limits.py) is the one statement of them, and `prepared_plan` asks it of the floorplans a layout's write passes, before a floorplan of a location gone is dropped, so the bounds answer first: with 400 and one sentence for more than 20 floorplans on a market, more than 1,000 tables, 100 no-table zones, 200 section styles or 200 starting counts, a string over 200 characters, or a number that is not finite or past 10,000,000 by absolute value ("A floorplan's measurements must be finite numbers no larger than 10,000,000.").
 `table_types_refusal()` holds the market's table types the same way when a write passes them: at most 50, each side 100 mm to 20,000 mm, and the same walk; `MAX_UPLOAD_BYTES` (4,000,000), `MAX_PDF_PAGES` (20) and `MAX_PDF_PAGE_SIDE_PX` (8,000) are stated there, the first two with their sentences, for the upload.
+`MAX_UPLOAD_BYTES` is held under the host's 4.5 MB request limit, multipart overhead included ([the host's limits](../../OPERATIONS.md#the-hosts-limits)), and the request around the file may carry `UPLOAD_FORM_ALLOWANCE_BYTES` (64,000) of the form's own bytes beyond it; a PDF page larger than `MAX_PDF_PAGE_SIDE_PX` at 200 dpi is drawn smaller, and the browser shrinks an image to the same side (`shrinkImage.ts`).
 A new market's create body (`create_market`) is made as the plan write makes a plan, against a market holding none: its floorplans and table types are dropped, since only a layout's own write passes them, and `_plan_refusal` judges the rest as it does for `prepared_plan`.
 `floorplan_refusal()` finds the strings and numbers by walking the floorplan's model dump, so a field added to `FloorplanObject` later is bounded with no new line; the list bounds are named one by one.
 `NaN` and `Infinity` pass Flask's JSON reader and a float field alike, and a market holding one is echoed back by the market read as bare tokens that are not JSON, so the browser could not read the market at all (Market Setup said "This market could not be loaded.").
 **The bounds are the request's, never the stored model's**: `datatypes.py` gains no constraint, since one there would make a market already holding a larger floorplan fail to read.
 So a floorplan restated unchanged (equal, as a model, to one the market holds) is not judged again, the same "restating is not a change" rule as [the setup lock](../../business/rules/the-setup-settles-on-leaving-draft.md), and the count refuses only a list longer than both 20 and the stored one, since the save once added a copy on every save; a stored floorplan holding `NaN` never equals itself, so it is always judged.
+An Auto-Place request is not stored, but it holds an instance for as long as the placement takes, so `placement_refusal()` bounds what it is asked to place and where: how many tables (`tables_to_place`: each type's count, and one of a type the counts name none for; a count for a type not listed places nothing), how large each is, how large the room and its aisles, and how much geometry, since the wall ordering is quadratic; a layout's Fill an area is the same request with an area and the tables already placed, so its size, corners and standing tables are bounded with it.
+The geometry is walked for numbers that are not finite or too large first, since no other bound can be read on them; the room the walls enclose is bounded by the placement service, which is where that room is built.
 **A floorplan names only an image uploaded for its market**: each changed floorplan's `image_gridfs_id` must be one `get_image_market_id()` answers this market for, else 400 "The floorplan's image was not uploaded for this market.", which covers another market's image, an image stored without a market and an id naming no image.
 
 **Saving a layout, deleting an image and a layout taken with its location record into [the market's history](../data/history.md)** (`floorplan`, `floorplan_image_deleted`, `floorplan_removed`, under `change-setup`), a layout's save as one `floorplan` entry and never also a `plan` one.
 Its subject is the layout's id and its location's name (`floorplan_id`, `location`), and its detail is `layout.describe_change`: what the save changed in the layout's own terms (`started`, tables `added` and `removed` per section, `moved`, `turned`, `renumbered`, `zones`, `image`, `scale` in metres across before and after, `colours`, `labels`), never a table itself; a save that changes nothing records nothing.
+A table counts as moved at 0.5 mm and as turned at 0.01°, below which a drag let go where it began or a float's noise is no change; a table that changed section left one and joined the other, a section the plan no longer has reading as none ("in no section"), since a table of a section removed on Section setup was in no section already, so the save that stores it so moved it nowhere; and the scale is recorded to the millimetre so a recalibration by a few centimetres shows.
 Its zones read "marked 2 no-table zones in Upper Hall", "changed 1 no-table zone in Upper Hall" and "removed 1 no-table zone in Upper Hall".
 Manage market reads it in words, "started Upper Hall's layout", "calibrated Upper Hall's layout to 30.0 m across", "recalibrated ...", "replaced Upper Hall's floorplan image", "added 12 tables to Silver aisle in Upper Hall", "removed 1 table from Gold row in Upper Hall", "moved 3 tables in Upper Hall", "turned 2 tables in Upper Hall", a save of anything else reading "changed Upper Hall's layout" ([`historyReaders/setup.ts`](../../../front-end/src/utils/historyReaders/setup.ts)), and an entry the beta's save recorded, its detail the plan's and the floorplan's two sides, reads as it did.
 An upload stores an image the market uses only once a layout is saved, so it records nothing.
+
+`UNTIED_FLOORPLAN_IMAGE` is why a floorplan naming an image another market, no market or nothing holds is refused (T272).
+`PAGE_FROM_BEFORE_IDS` is why a plan write from a page opened before every location and section had an id is refused where a row it sends with none would read as another row than the market's, on a market with a layout (T257): it would drop the layout and delete its image, or take tables out of a section.
+`_from_a_page_before_ids` asks whether a row the body sends with no id is given one (as the plan parsed) that none of the stored rows of its kind has, while the market holds a layout; a row the market reads with the id its name gives, as a market stored before ids does, is no such row.
+`PreparedPlan` is a plan write judged and not yet written: the plan as parsed, the `$set` that writes it, and the layouts it drops because their location is gone, whose images and history entries `release_removed_floorplans` sees to once the write has landed.
 
 ## Why
 

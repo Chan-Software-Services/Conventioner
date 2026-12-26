@@ -2,12 +2,13 @@
 layer: business
 kind: rule
 describes:
-  - back-end/api/applicants.py#applicant_visible_status
   - back-end/api/applicants.py#_application_response
+  - back-end/api/applicants.py#applicant_visible_status
   - back-end/result_outcome.py#outcome_of
   - back-end/result_outcome.py#seats_of
+  - front-end/src/assets/types/datatypes.ts#ApplicantApplication
+  - front-end/src/assets/types/datatypes.ts#Application
   - front-end/src/utils/applicantOutcome.ts
-verified: 2026-11-26
 sources:
   - wayfinding/rejection-visibility/01
   - wayfinding/rejection-visibility/02
@@ -17,8 +18,6 @@ sources:
   - E36/F05/S02
   - E26/F07/S02
   - bug/20
-  - T202
-  - T496
 ---
 
 # An applicant never reads a verdict early
@@ -54,6 +53,9 @@ A stranger applying to a closed market stays wrong, so the save refuses otherwis
 - The words are [`front-end/src/utils/applicantOutcome.ts`](../../../front-end/src/utils/applicantOutcome.ts), which only words what the server decided.
 - The save's phase refusal is `save_applicant_application`, behind [the gate](a-gated-market-answers-as-absent.md) that serves a form market in every phase but draft.
 - `back-end/tests/test_applicant_publication_gate.py`, `front-end/e2e/vendors-see-their-application-after-close.spec.ts` and `front-end/e2e/results-wait-for-the-allocation.spec.ts` pin it.
+  Its check that publishing sends no email turns mail on with a mailer ready, so any send would reach Resend and be seen.
+
+The front end declares `Application` and `ApplicantApplication` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Superseded
 

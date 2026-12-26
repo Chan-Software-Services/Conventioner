@@ -2,68 +2,56 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/market_write.py
-  - back-end/market_documents.py#market_from_document
-  - back-end/api/markets.py#rename_market
-  - back-end/api/markets.py#save_review_highlights
-  - back-end/api/markets.py#save_rejection_rules
-  - back-end/api/markets.py#set_permission
-  - back-end/api/markets.py#reset_permission
-  - back-end/api/markets.py#reset_permissions
+  - back-end/api/applicants.py#publish_results
+  - back-end/api/applicants.py#set_applications_stopped
+  - back-end/api/discord_connection.py#RolesGivenOnAChangedMarket
+  - back-end/api/door.py#make_door_code
+  - back-end/api/floorplans_save.py#save_floorplan_to_market
+  - back-end/api/layouts.py#save_table_types
+  - back-end/api/markets.py#apply_phase_transition
   - back-end/api/markets.py#copy_organization_default
   - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#remove_market_role
-  - back-end/api/markets.py#update_market_role
-  - back-end/api/markets.py#apply_phase_transition
-  - back-end/api/markets.py#write_application_form
+  - back-end/api/markets.py#rename_market
+  - back-end/api/markets.py#reset_permission
+  - back-end/api/markets.py#reset_permissions
   - back-end/api/markets.py#save_plan
-  - back-end/api/floorplans_save.py#save_floorplan_to_market
-  - back-end/api/applicants.py#publish_results
-  - back-end/api/applicants.py#set_applications_stopped
-  - back-end/api/door.py#make_door_code
-  - back-end/api/discord_connection.py#RolesGivenOnAChangedMarket
+  - back-end/api/markets.py#save_rejection_rules
+  - back-end/api/markets.py#save_review_highlights
+  - back-end/api/markets.py#set_permission
+  - back-end/api/markets.py#update_market_role
+  - back-end/api/markets.py#write_application_form
+  - back-end/assignment/lifecycle.py#publish
+  - back-end/assignment/lifecycle.py#store
   - back-end/csv_import.py#save_mapping
   - back-end/csv_start.py#confirm
-  - back-end/tests/test_every_market_write_holds_what_it_read.py
-  - back-end/tests/test_the_market_write.py
-  - back-end/tests/real_mongo/test_the_market_write.py
+  - back-end/market_documents.py#market_from_document
+  - back-end/market_write.py
+  - back-end/migrations/migrate_assignment_state.py
   - back-end/tests/real_mongo/test_a_judged_write_lands_only_on_the_market_it_judged.py
+  - back-end/tests/real_mongo/test_an_assignment_write_holds_the_market_it_read.py
   - back-end/tests/real_mongo/test_every_held_write_is_refused_on_a_changed_market.py
   - back-end/tests/real_mongo/test_roles_written_per_person.py
-  - back-end/tests/real_mongo/test_an_assignment_write_holds_the_market_it_read.py
   - back-end/tests/real_mongo/test_the_form_holds_its_revision.py
+  - back-end/tests/real_mongo/test_the_market_write.py
   - back-end/tests/real_mongo/test_the_plan_holds_its_revision.py
-  - front-end/src/utils/api.ts#isMarketChanged
-  - front-end/src/utils/api.ts#onMarketChanged
-  - front-end/src/stores/market.ts#installMarketChanged
-  - front-end/src/utils/savedOnTheMarket.ts#useSavedOnTheMarket
-  - front-end/src/__tests__/aMarketThatChangedUnderAWrite.test.ts
-  - front-end/src/__tests__/manageMarketMeetsAChangedMarket.test.ts
-  - front-end/src/views/ResultView.vue#runPlacementChange
-  - front-end/src/components/MarketPermissions.vue
-  - front-end/src/views/ManageMarketOverlay.vue#handleRename
-  - front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts
-  - front-end/src/__tests__/aFormSaveThatMetAChangedMarket.test.ts
-  - front-end/src/__tests__/aStartThatMetAChangedMarket.test.ts
+  - back-end/tests/test_every_market_write_holds_what_it_read.py
+  - back-end/tests/test_the_market_write.py
+  - front-end/e2e/a-plan-save-from-an-older-tab.spec.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
-  - front-end/e2e/a-plan-save-from-an-older-tab.spec.ts
-  - back-end/api/layouts.py#save_table_types
-  - back-end/assignment/lifecycle.py#store
-  - back-end/assignment/lifecycle.py#publish
-  - back-end/migrations/migrate_assignment_state.py
-verified: 2026-11-26
-sources:
-  - T244
-  - T274
-  - T307
-  - T277
-  - T316
-  - T315
-  - T318
-  - T411
-  - T421
-  - T538
+  - front-end/src/__tests__/aFormSaveThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/aMarketThatChangedUnderAWrite.test.ts
+  - front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/aStartThatMetAChangedMarket.test.ts
+  - front-end/src/__tests__/manageMarketMeetsAChangedMarket.test.ts
+  - front-end/src/components/MarketPermissions.vue
+  - front-end/src/stores/market.ts#installMarketChanged
+  - front-end/src/utils/api.ts#isMarketChanged
+  - front-end/src/utils/api.ts#onMarketChanged
+  - front-end/src/utils/savedOnTheMarket.ts#useSavedOnTheMarket
+  - front-end/src/views/ManageMarketOverlay.vue#handleRename
+  - front-end/src/views/ResultView.vue#runPlacementChange
 ---
 
 # The market write
@@ -94,6 +82,7 @@ write_market(as_read, update, *, holds=(), revisions=None, counts=()) -> Written
 A key under a null or scalar parent reads as absent, as the server reads it.
 A sub-document is held by equality, which the server reads in field order; that is safe because the value is the server's own, read back in the order it is stored.
 A path through a list is refused with `RuntimeError`: a dotted filter matches any element there, so equality would not hold it.
+A key is held by plain equality, since a stored key never starts with `$`; a value that would read as operators, a sub-document whose first key does, is held by `$eq` instead.
 
 **Each key in `revisions` at the revision the writer stood on**, `{"$in": [null, 0]}` for 0 or none, so a market that never stored one matches; the write counts it up by one.
 Each key in `counts` is counted up by one and not held.
@@ -101,12 +90,15 @@ An update that counts one of those keys itself is refused with `RuntimeError`.
 
 **One round trip**: the write is one `find_one_and_update` answering the document after it, projected to the counted keys, so no other request lands between a check and a write.
 
+`_write_role` writes one person's role holding what the decision read (ADR 0024): that person's role and the requester's, each as read (absent when the requester's right comes through the organization), and the whole map when the decision counted the market's owners, so two role changes at once land on the people they name and never undo each other.
+
 ## What it answers
 
 - A write that matched answers `Written`.
 - No match, and the market is gone or being deleted: `MarketNotFoundError`, "Market not found", 404.
   The class lives here, and `api/markets.py` imports it, since `market_write` cannot import the markets API.
 - No match, and the market is there: `MarketChanged`, a `ConflictError`, carrying `latest`, the market as it now stands.
+  `latest` is for a caller that answers in its own terms (the phase move's blockers); the client reads the sentence and `code`, which it tells this refusal apart by, and re-reads the market.
   Its body is `{"error": MARKET_CHANGED, "code": "market_changed"}`, status 409 ([an exception never reaches a client](../conventions/an-exception-never-reaches-a-client.md#the-types)).
 - `MARKET_CHANGED` is the one sentence: "This market changed while you were working on it, so your change was not saved. Reload to see the latest, then make your change again."
 
@@ -157,7 +149,7 @@ Elsewhere:
 - The floorplan save (`save_floorplan_to_market` in [`back-end/api/floorplans_save.py`](../../../back-end/api/floorplans_save.py)), a location's layout, which writes the plan through the plan's own judge, holding the phase and `planRevision` as read and counting it; it answers its refusal as its own 409 `STALE_LAYOUT`, which the layout editor offers Reload for ([a location's layout](floorplan-placement.md)).
 - The table types write (`save_table_types` in [`back-end/api/layouts.py`](../../../back-end/api/layouts.py)), holding the phase and `planRevision` as read and counting it, since it writes part of the plan ([a location's layout](floorplan-placement.md)).
 - Every write of the assignment, a run, a placement, a free and a swap (`store` in [`back-end/assignment/lifecycle.py`](../../../back-end/assignment/lifecycle.py), which [`back-end/api/placements.py`](../../../back-end/api/placements.py) calls), counting `assignmentObject.revision` from the one read; a run also holds `resultsPublished`, so an allocation never lands after Publish results, and no placement lands on a market archived a moment before ([placements](placements.md#the-four-doors)).
-  The Tables page reads its grid again on the refusal and says the sentence in the seat's dialog ([placing by hand](../../business/flows/placing-by-hand.md)).
+  The Assignments page reads its grid again on the refusal and says the sentence in the seat's dialog ([placing by hand](../../business/flows/placing-by-hand.md)).
 - The assignment state's migration (`set_one` in [`back-end/migrations/migrate_assignment_state.py`](../../../back-end/migrations/migrate_assignment_state.py)), holding the state, `madeFrom`, `resultsPublished`, `publishedRevision` and the assignment's `revision` as it judged them, the revision held but not counted, since the rows are unchanged; a market changed meanwhile is judged again, up to three tries ([the assignment's lifecycle](assignment-lifecycle.md#the-migration)).
 - The swap of two locations' names (`swap` in [`back-end/migrations/swap_location_names.py`](../../../back-end/migrations/swap_location_names.py)), an operator's script, holding the phase, the assignment's `revision` and `madeFrom` as read, and `planRevision`, which it counts, since it writes the plan; the assignment's `revision` is held and not counted, so published results do not read as changed, and so a seat written by hand from a read before the swap is not refused, which is why it is run while no organizer is working on the market ([the setup settles on leaving draft](../../business/rules/the-setup-settles-on-leaving-draft.md#where-it-is-kept)).
 - The rename of one location (`rename` in [`back-end/migrations/rename_location.py`](../../../back-end/migrations/rename_location.py)), an operator's script, holding and counting what the swap does, for the same reasons.
@@ -169,6 +161,9 @@ The market document keeps `formRevision`, a count of the writes of the form's qu
 A form save's body (`PUT /markets/<id>/application-form`) carries `formRevision`, the revision its copy of the form was read at, and the answer carries the revision now stored, for the next save.
 A body naming none, the page from before the revision existed still open after a deploy, is answered `MarketChanged`, so it reloads; one naming anything but a whole number from 0 (`true` included) is answered 400 "formRevision must be a whole number.".
 The lock and the form's own refusals are judged first, so a locked form still says why it is locked.
+`FORM_REVISION_KEY` is the stored count of the form's question writes, which a form save holds at the revision its copy was read at and counts up; `FORM_REVISION_NOT_A_COUNT` is what a body that names a revision that is not a count is told.
+`_revision_in` reads the revision a save's body says its copy was read at: none when it names none (the page from before the revision existed), or a 400 for one that is not a count, `true` refused though Python counts it as 1.
+The form read serves `formRevision`, the revision a save of this copy carries, so one from an older copy is refused.
 A vendor's save holds no `formRevision`: it holds the form version, a fingerprint of the form as the vendor's page drew it, plan's options included ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md)).
 
 The write sets `applicationForm.fields` and `applicationForm.unaskedEssentials` only, never `publishedAt`, which Open applications stamps, or `essentialOptions`, which the first application freezes, and holds the phase, `applicationForm.essentialOptions` as read and the revision.
@@ -183,6 +178,7 @@ The market document keeps `planRevision`, a count of the plan's writes (absent r
 A plan save's body (`PUT /markets/<id>/plan`) carries `planRevision`, the revision its copy of the plan was read at, beside `setupObject` and `intakeMode`, and the answer is `{"message": "Plan saved", "planRevision": <new>}`, for the next save.
 A body naming none, the page from before the revision existed still open after a deploy, is answered `MarketChanged`, so it reloads; one naming anything but a whole number from 0 (`true` included) is answered 400 "planRevision must be a whole number.".
 The plan's own refusals are judged first, so a settled setup still says why it is settled.
+`PLAN_REVISION_KEY` is the stored count of the plan's writes, which a plan save holds at the revision its copy was read at and counts up, and every other writer of the plan counts; `PLAN_REVISION_NOT_A_COUNT` is what a save whose body names a revision that is not a count is told.
 
 The plan is sent whole, so the write holds the revision: a save from an older copy is refused rather than putting back what another person saved since.
 It holds the phase, so an edit judged in draft that lands after Open applications is refused and [the setup settles on leaving draft](../../business/rules/the-setup-settles-on-leaving-draft.md) holds against a move in flight, and `resultsPublished`, which the assignment rules' lock reads, so a rules change crossing Publish results is refused.
@@ -219,8 +215,9 @@ A migration that reaches the markets collection by a name the walk does not read
 `isMarketChanged(err)` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts) is a 409 whose body's `code` is `market_changed`.
 `onMarketChanged(handler)` is a response interceptor beside `onSessionEnded`: the request still fails, so the screen's own catch runs and shows the server's sentence through `getApiErrorMessage`.
 `installMarketChanged()` in [`front-end/src/stores/market.ts`](../../../front-end/src/stores/market.ts), installed from `main.ts` beside the session's interceptor, re-reads the open market through the store's `refresh`, so every screen reading [the market store](market-store.md) follows.
+It returns the function that removes the interceptor.
 
-The Tables page reads the market from the store, but its grid and an open vendor's details are reads of their own, so on that refusal from a placement it reads those again, as after a success, inside the seat dialog's submission, so the dialog holds until they are read, and the sentence stands in its error line (`runPlacementChange` in [`front-end/src/views/ResultView.vue`](../../../front-end/src/views/ResultView.vue), T411).
+The Assignments page reads the market from the store, but its grid and the vendors' details, once they have been read, are reads of their own, so on that refusal from a placement it reads those again, as after a success, inside the seat dialog's submission, so the dialog holds until they are read, and the sentence stands in its error line (`runPlacementChange` in [`front-end/src/views/ResultView.vue`](../../../front-end/src/views/ResultView.vue), T411).
 Beside it, `isVendorHere(err)` is the placements' other coded 409, `vendor_is_here`, a free, a move or a swap of a vendor who has checked in that day: nothing changed, so the page reads nothing again and the dialog asks with the sentence ([placements](placements.md)).
 
 The form tab ([F2](../../business/flows/form-tab.md#f2-custom-questions)) keeps the `formRevision` its form read answered, sends it with Save and with the unasked-essentials toggle, and takes the one each save answers.
@@ -234,12 +231,19 @@ A seed or spec writes the form through [`e2e/helpers/saveApplicationForm.ts`](..
 
 Manage market keeps a copy of the market of its own, so on that refusal from adding, changing or taking a role, from a change to the permission table (a row, Reset or Copy), or from a rename, it re-reads that copy, and the sentence stands where that action's refusal always has: under the add form, in the removal's confirmation, under the person's row, in the table change's confirmation, under the name ([ending and managing a market](../../business/flows/ending-and-managing-a-market.md)).
 The permission dialog ([`MarketPermissions.vue`](../../../front-end/src/components/MarketPermissions.vue)) asks [`ManageMarketOverlay.vue`](../../../front-end/src/views/ManageMarketOverlay.vue) for the re-read with its `marketChanged` event, and an open confirmation follows the table read again: a row's change takes the row as it now stands, and one with nothing left to change, or a reset with no row left to return, closes, its sentence then on the Permissions dialog's own error line and focus taken back inside that dialog, since Reset, disabled then, or a row gone cannot take it; after a refused rename (`handleRename`) the re-read market may be past draft, so the name field gives way to why the name is fixed.
+A row's confirmation takes the row as it now stands inside the pending change it is open on, so it is the same opening to its `useDialogSubmit` handle and its refusal stays said.
 Manage market's re-read after a refused add, take, rename or transfer of ownership runs inside that write's submission ([dialogs](../conventions/dialogs.md)), so the dialog holds until its copy is read again, and a re-read for a market Manage market has since left, asked of that submission's `isCurrent`, reads nothing (T411).
 Every read of that copy, the one as Manage market opens, a write's and the one `marketChanged` asks for, is one keyed read ([reads keyed by market](market-store.md#reads-keyed-by-market)), keyed by the market Manage market is open on: a read of a market it has left never lands, a re-read overtakes every read asked before it, so an older answer never puts back what a write changed, and each write is sent to that key's address (T421).
 
 A list saved on the market a click at a time (`useSavedOnTheMarket` in [`front-end/src/utils/savedOnTheMarket.ts`](../../../front-end/src/utils/savedOnTheMarket.ts), the highlights and the automatic rejections) is the [autosave](plan-autosave.md)'s no-pause case: one write out at a time, a click made while one is out sent when it answers with the list as it then stands, and the market re-read once the last of them lands; a re-read landing while a click is unsaved is skipped.
+Each click shows at once and is written as the whole list, and the re-read moves every screen that reads the list from the store.
+Writes go one at a time so they land in order: two quick clicks once put two out at once, and when both failed the first click stayed on screen though the server never took it.
+A write's own answer goes on screen only when no click came after that write was sent.
+A re-read landing on an unsaved click is skipped because it may have been asked before the click, and would un-tick what was just ticked; the write's answer and the re-read after the last write bring the list up to date.
+Each of the two lists also carries the organizer's choice of none as a flag of its own (`nothingLeadsTheCard`, `noAutomaticRejections`), since an empty list says only that nothing is marked: `chooseNone` writes the empty list with the flag true, `save` writes it false, so the next mark replaces the choice, and the screen takes the flag as the market holds it (`storedNone`) and as the write answers it.
 A write that does not land drops the clicks behind it and puts back what the server last answered, never the click before, with the reason, since the screen has no Retry.
-On that refusal it takes the store's list back instead: the re-read may land before the refusal reaches the screen, while the click is still unsaved and the list's watch skips it, and the watch takes one that lands after.
+A write that landed before it stays on screen.
+On that refusal it takes the store's list back instead, since what the server last answered this screen is older than what the market now holds: the re-read may land before the refusal reaches the screen, while the click is still unsaved and the list's watch skips it, and the watch takes one that lands after.
 [`src/__tests__/aReviewListPutsBackWhatTheServerHolds.test.ts`](../../../front-end/src/__tests__/aReviewListPutsBackWhatTheServerHolds.test.ts) and [`e2e/a-review-list-saves-one-click-at-a-time.spec.ts`](../../../front-end/e2e/a-review-list-saves-one-click-at-a-time.spec.ts) pin it.
 
 ## How it is tested
@@ -261,7 +265,7 @@ On that refusal it takes the store's list back instead: the re-read may land bef
 - `e2e/application-form.spec.ts`: two tabs of one organizer on one draft's form, the later save from the older copy refused in the sentence, its tab showing the question the other saved, and nothing of its own stored.
 - `src/__tests__/planAutosave.test.ts`, "the plan's revision": Market Setup sending the revision it read, then each one a save answered, a wanted save taking the answer's without a re-read, Allocate tables' save sending it, a refused save dropping the edit and showing the plan as it now stands with the sentence, and the keepalive of an edit made while a save is out refused, the save that was out kept.
 - [`e2e/a-plan-save-from-an-older-tab.spec.ts`](../../../front-end/e2e/a-plan-save-from-an-older-tab.spec.ts): two tabs of one organizer on Market Setup of one draft, A adding a market date, B, opened before, renaming a section: B's save refused in the sentence, B showing A's date, B's rename not stored.
-- [`src/__tests__/aPlacementThatMetAChangedMarket.test.ts`](../../../front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts): the Tables page, after a refused placement, reading the tables and an open vendor's details again with the sentence in the seat's dialog, leaving the market to the interceptor; after a seat taken meanwhile, reading the tables and the market again with the refusal in the dialog; and reading nothing again after a refusal that is not a 409.
+- [`src/__tests__/aPlacementThatMetAChangedMarket.test.ts`](../../../front-end/src/__tests__/aPlacementThatMetAChangedMarket.test.ts): the Assignments page, after a refused placement, reading the tables and the vendors' details, once read, again with the sentence in the seat's dialog, leaving the market to the interceptor; after a seat taken meanwhile, reading the tables and the market again with the refusal in the dialog; and reading nothing again after a refusal that is not a 409.
 - [`src/__tests__/aStartThatMetAChangedMarket.test.ts`](../../../front-end/src/__tests__/aStartThatMetAChangedMarket.test.ts): the start from a CSV, refused with the sentence, showing it on the review step and going nowhere.
 
 ## Why

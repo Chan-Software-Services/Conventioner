@@ -3,12 +3,9 @@ layer: implementation
 kind: adr
 describes:
   - back-end/utils/captcha.py
-  - front-end/src/utils/captcha.ts
   - front-end/src/components/HumanCheck.vue
+  - front-end/src/utils/captcha.ts
   - front-end/vercel.json
-verified: 2026-11-25
-sources:
-  - T539
 status: accepted
 ---
 
@@ -34,6 +31,11 @@ The vendor's code request and a sign-in past its limits each need the same kind 
 - **It is asked on every organizer sign-up and every vendor code request, and on a sign-in past its per-address limit**, each request carrying its token as `captcha_token` and each check its own action (`sign-up`, `vendor-sign-in`, `sign-in`), which the server requires the token to carry.
   A request the check is needed for and not passed is answered 403 with `captcha: required`, one answer for every address and market.
 - **One component renders it**: [`HumanCheck.vue`](../../front-end/src/components/HumanCheck.vue), over the loader in [`front-end/src/utils/captcha.ts`](../../front-end/src/utils/captcha.ts), which loads Cloudflare's script once a page and holds the two sentences a person is told: that the check did not load, and that it could not confirm them after the one automatic retry a `captcha: required` answer gets.
+  A load that fails, or takes over 15 seconds, is forgotten, so the next check tries again.
+  The widget is reset after every answer, since a token is spent once sent, and a check that cannot give a token sends nothing.
+  The component's `token()` gives the widget's unspent token or waits for the next one, without limit while Cloudflare shows its tick box and up to 30 seconds otherwise, and rejects with `HumanCheckUnavailable` when the script does not load, when the widget errs or does not run in the browser, or when the 30 seconds pass.
+  After the widget errs a call that finds no unspent token rejects until the widget gives one or the form resets it; after a script that did not load, or in a browser the widget does not run in, it rejects for as long as the form stands.
+  A reset that arrives after its form has gone, as after a sign-in that worked, does nothing.
 - **Cloudflare unreachable lets the request through under the sign-in limits.**
   When the server cannot reach siteverify (a timeout, a connection error, a 5xx, a body that is not JSON, or Cloudflare's `internal-error`), [`captcha_passes`](../../back-end/utils/captcha.py) passes and logs the kind alone, so the door does not depend on a third party being up; the limits still stand in front of the request.
   A token longer than the 2048 characters Cloudflare issues is no Turnstile token: it is refused and never sent, so only a check that was sent can be let through.

@@ -1,10 +1,3 @@
-"""The door's roster carries each vendor's business name (T502).
-
-An organizer at the door finds a vendor by the name on their name tag, and for some that is a
-business name. Each roster row carries it beside the two names (``vendorBusinessName``), read as
-the organizer reads answers: an organizer's update stands over the vendor's own answer, and a
-vendor with none, or whose business name an organizer removed, has ``""``.
-"""
 import pytest
 
 from conftest import FakeApplicationsCollection, FakeMarketsCollection, stored_market
@@ -42,7 +35,6 @@ def update(value, over=None):
 
 @pytest.fixture
 def roster(monkeypatch):
-    """A running market's roster: four vendors seated on a day, and one checked in with no seat."""
     market = stored_market(
         phase=MarketPhase.MARKET_DAYS,
         setupObject={"marketDates": [{"date": DAY}]},
@@ -53,13 +45,10 @@ def roster(monkeypatch):
     applications = FakeApplicationsCollection()
     applications.documents = [
         application(ANA, {EF.BUSINESS_NAME_KEY: "Paper & Pine"}),
-        # A vendor who gave none stores no key at all.
         application(BEN, {}),
-        # An organizer corrected the spelling: their update stands over the vendor's answer.
         application(
             CY, {EF.BUSINESS_NAME_KEY: "Cy Ceramcs"},
             {EF.BUSINESS_NAME_KEY: update("Cy Ceramics", over="Cy Ceramcs")}),
-        # An organizer removed it: the update is "", which reads as none.
         application(
             DEE, {EF.BUSINESS_NAME_KEY: "Dee's Dyes"},
             {EF.BUSINESS_NAME_KEY: update("", over="Dee's Dyes")}),
@@ -81,7 +70,6 @@ def roster(monkeypatch):
 class TestTheRosterNamesAVendorsBusiness:
     def test_a_seated_row_carries_the_business_name_the_vendor_gave(self, roster):
         assert roster[ANA]["vendorBusinessName"] == "Paper & Pine"
-        # Beside the name, never in its place.
         assert roster[ANA]["vendorName"] == "Ana"
 
     def test_a_vendor_who_gave_none_has_an_empty_one(self, roster):

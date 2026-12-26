@@ -1,15 +1,3 @@
-"""The organizer's sign-in is bounded like the applicant's (``sign_in_limits``).
-
-Every try is counted per caller, per caller and address, and per address alone before the account
-is looked up, so a refusal is the same for an address with an account and without, and whether the
-password was right. Only a caller's own tries at an address refuse it with a wait; past the
-address's own count the sign-in asks the human check instead
-(``test_a_strangers_tries_shut_no_one_out.py``). A try that signs in takes its count back, so an
-organizer who signs in all day is never held back and only wrong tries pile up. A request that mails a code or a link is counted per caller and address
-and per address by the hour instead (``test_a_strangers_requests_use_up_no_ones.py``). A refusal
-answers 429 with a sentence that says the wait, under the key the route's other answers use, and
-``Retry-After``.
-"""
 import copy
 import os
 import sys
@@ -40,7 +28,6 @@ PASSWORD = "fixture-password-1"
 WRONG_PASSWORD = "not-the-password"
 CALLER = "203.0.113.7"
 
-# The start of a 15-minute window, so a refusal's wait is the whole window.
 WINDOW_STARTS = datetime(2026, 11, 9, 12, 0, 0, tzinfo=timezone.utc)
 
 DO_NOT_MATCH = "That email and password do not match."
@@ -49,13 +36,6 @@ TOO_MANY_SIGN_INS = "Too many sign-in attempts. Try again in 15 minutes, or rese
 
 
 class Users:
-    """A users collection read and written the way Mongo does, recording every read.
-
-    A conditional update is applied whole under a lock, as Mongo applies one to a document, and a
-    plain read can be made slow (``slow_reads``), so tries arriving at once are held to a code's
-    five only by a count made in that one update.
-    """
-
     def __init__(self, *docs):
         self.docs = [dict(doc) for doc in docs]
         self.reads = []
@@ -91,7 +71,6 @@ class Users:
         return SimpleNamespace(matched_count=0, modified_count=0)
 
     def _apply(self, doc, update):
-        # In place, so a test holding an account sees what the write left.
         after = mongo_update(doc, update)
         doc.clear()
         doc.update(after)
@@ -107,7 +86,6 @@ def _account(email, verified=True, password=PASSWORD):
         "id": f"id-{email}",
         "email": email,
         "password": app_module.bcrypt.generate_password_hash(password).decode("utf-8"),
-        "organizations": [],
         "email_verified": verified,
         "login_id": f"login-{email}",
     }
@@ -122,8 +100,6 @@ def users(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The server's clock, the limits' and the sign-in secrets' alike, held at the start of a
-    window until a test moves it."""
     now = {"at": WINDOW_STARTS}
     monkeypatch.setattr(UsersApi, "_now", lambda: now["at"].timestamp())
     monkeypatch.setattr(account_secrets, "now", lambda: now["at"])
@@ -137,7 +113,6 @@ def client():
 
 @pytest.fixture
 def password_checks(monkeypatch):
-    """Every bcrypt check the sign-in makes, by the hash it checked against."""
     checked = []
     check = app_module.bcrypt.check_password_hash
 
@@ -180,7 +155,6 @@ class TestThePasswordSignInIsBounded:
         ]
 
         assert refusals == [REFUSED] * 4
-        # Another caller's tries at the address are its own.
         assert _sign_in(client, ACCOUNT_EMAIL, PASSWORD, "198.51.100.3").status_code == 200
 
     def test_the_address_is_counted_as_typed_or_not(self, client, users, clock):
@@ -190,14 +164,12 @@ class TestThePasswordSignInIsBounded:
         assert _answer(_sign_in(client, f" {ACCOUNT_EMAIL} ", PASSWORD)) == REFUSED
 
     def test_past_fifty_tries_from_a_caller_every_address_waits_alike(self, client, users, clock):
-        # Five tries at each of ten addresses: every address within its own limit.
         statuses = [_sign_in(client, f"fixture-guess-{n % 10}@example.com", WRONG_PASSWORD)
                     .status_code for n in range(sign_in_limits.PASSWORD_PER_CALLER.attempts)]
         assert set(statuses) == {401}
 
         assert _answer(_sign_in(client, NO_ACCOUNT_EMAIL, WRONG_PASSWORD)) == REFUSED
         assert _answer(_sign_in(client, ACCOUNT_EMAIL, PASSWORD)) == REFUSED
-        # Another caller is not held back by this one's tries.
         assert _sign_in(client, ACCOUNT_EMAIL, PASSWORD, "198.51.100.9").status_code == 200
 
     def test_a_request_with_no_address_still_counts_against_its_caller(
@@ -273,9 +245,6 @@ class TestARightPasswordTakesItsTryBack:
         assert set(statuses) == {200}
 
     def test_a_sign_in_gives_the_caller_no_more_wrong_tries(self, client, users, clock):
-        # Rounds of 49 wrong passwords over five addresses with no account, each within its own
-        # ten, then a right password for an account of the caller's own: the caller's fifty count
-        # every wrong try, whatever right ones come between them.
         guesses = [f"fixture-guess-{n}@example.com" for n in range(15)]
         rounds = []
         for round_ in range(3):
@@ -285,15 +254,12 @@ class TestARightPasswordTakesItsTryBack:
             rounds.append(wrong)
 
         assert {status for status, _, _ in rounds[0]} == {401}
-        # The fiftieth wrong try is the last one let through.
         assert rounds[1][0] == (401, {"message": DO_NOT_MATCH}, None)
         assert rounds[1][1:] == [REFUSED] * (sign_in_limits.PASSWORD_PER_CALLER.attempts - 2)
         assert rounds[2] == [REFUSED] * (sign_in_limits.PASSWORD_PER_CALLER.attempts - 1)
 
 
 class TestAPasswordLongerThanBcryptReads:
-    """bcrypt reads at most 72 bytes of a password; a longer one is one that does not match."""
-
     @pytest.mark.parametrize("password", ["p" * 73, "é" * 37], ids=["73 ASCII", "37 accented"])
     @pytest.mark.parametrize("email", [ACCOUNT_EMAIL, NO_ACCOUNT_EMAIL])
     def test_it_answers_as_a_password_that_does_not_match_and_is_never_checked(
@@ -313,13 +279,9 @@ class TestAPasswordLongerThanBcryptReads:
         assert _sign_in(client, "fixture-long@example.com", password).status_code == 200
 
 
-# The code sign-in.
-
 CODE = "123456"
 WRONG_CODE = "000000"
 WRONG_CODE_SAYS = "That code is not right."
-# A code is issued at the start of the window, lasting five minutes; the next may be asked for an
-# hour after it expires.
 CODE_EXPIRES = WINDOW_STARTS + timedelta(minutes=5)
 NEXT_CODE_AT = CODE_EXPIRES + timedelta(hours=1)
 
@@ -327,7 +289,6 @@ CODE_REFUSED = (429, {"msg": TOO_MANY_SIGN_INS}, "900")
 
 
 def _issue_code(users, email, code=CODE):
-    """A code mailed to ``email`` at the start of the window."""
     users.account(email)["secrets"] = {"code": live_code(code, CODE_EXPIRES)}
 
 
@@ -337,7 +298,6 @@ def _code(users, email):
 
 @pytest.fixture
 def coded(users):
-    """The verified and the unverified account, each holding a live code."""
     _issue_code(users, ACCOUNT_EMAIL)
     _issue_code(users, UNVERIFIED_EMAIL)
     return users
@@ -351,7 +311,6 @@ def _enter_code(client, email, code, caller=CALLER):
 
 @pytest.fixture
 def code_comparisons(monkeypatch):
-    """Every comparison of a code, as ``account_secrets`` reaches ``secrets.compare_digest``."""
     compared = []
     real = account_secrets.secrets
 
@@ -386,18 +345,15 @@ class TestTheCodeSignInIsBounded:
         ]
 
         assert refusals == [CODE_REFUSED] * 4
-        # Another caller's tries at the address are its own.
         assert _enter_code(client, ACCOUNT_EMAIL, CODE, "198.51.100.3").status_code == 200
 
     def test_past_sixty_tries_from_a_caller_every_address_waits_alike(self, client, coded, clock):
-        # Six tries at each of ten addresses with no account: every address within its own limit.
         statuses = [_enter_code(client, f"fixture-guess-{n % 10}@example.com", WRONG_CODE)
                     .status_code for n in range(sign_in_limits.ORGANIZER_CODE_PER_CALLER.attempts)]
         assert set(statuses) == {401}
 
         assert _answer(_enter_code(client, NO_ACCOUNT_EMAIL, WRONG_CODE)) == CODE_REFUSED
         assert _answer(_enter_code(client, ACCOUNT_EMAIL, CODE)) == CODE_REFUSED
-        # Another caller is not held back by this one's tries.
         assert _enter_code(client, ACCOUNT_EMAIL, CODE, "198.51.100.9").status_code == 200
 
     def test_a_request_with_no_code_still_counts_against_its_caller(self, client, coded, clock):
@@ -437,7 +393,6 @@ class TestARightCodeTakesItsTryBack:
         assert set(statuses) == {200}
 
     def test_a_right_code_takes_back_only_its_own_try(self, client, coded, clock):
-        # The fifth wrong code discards the code, so a new one is issued for the right try.
         wrong = [_enter_code(client, ACCOUNT_EMAIL, WRONG_CODE).status_code for _ in range(9)]
         _issue_code(coded, ACCOUNT_EMAIL)
         right = _enter_code(client, ACCOUNT_EMAIL, CODE).status_code
@@ -468,9 +423,6 @@ class TestARightCodeTakesItsTryBack:
         assert set(statuses) == {200}
 
     def test_a_sign_in_gives_the_caller_no_more_wrong_tries(self, client, coded, clock):
-        # Rounds of 59 wrong codes over six addresses with no account, each within its own ten,
-        # then a right code for an account of the caller's own: the caller's sixty count every
-        # wrong try, whatever right ones come between them.
         guesses = [f"fixture-guess-{n}@example.com" for n in range(18)]
         rounds = []
         for round_ in range(3):
@@ -481,15 +433,12 @@ class TestARightCodeTakesItsTryBack:
             rounds.append(wrong)
 
         assert {status for status, _, _ in rounds[0]} == {401}
-        # The sixtieth wrong try is the last one let through.
         assert rounds[1][0] == (401, {"msg": WRONG_CODE_SAYS}, None)
         assert rounds[1][1:] == [CODE_REFUSED] * (sign_in_limits.ORGANIZER_CODE_PER_CALLER.attempts - 2)
         assert rounds[2] == [CODE_REFUSED] * (sign_in_limits.ORGANIZER_CODE_PER_CALLER.attempts - 1)
 
 
 class TestACodesTriesAreCountedInOneUpdate:
-    """No more than five tries ever reach one code, even when they arrive at once."""
-
     def test_ten_wrong_codes_at_once_reach_the_code_at_most_five_times(
         self, coded, clock, code_comparisons,
     ):
@@ -545,7 +494,6 @@ class TestACodesTriesAreCountedInOneUpdate:
     def test_a_right_code_another_try_consumed_first_does_not_sign_in(
         self, monkeypatch, client, coded, clock,
     ):
-        # Another right try consumes the code between this one's count and its own consuming.
         consume = coded.update_one
 
         def consumed_first(query, update):
@@ -581,15 +529,11 @@ class TestACodesTriesAreCountedInOneUpdate:
             429, {"msg": "You can ask for a new code in 1 minute."})
 
 
-# The requests that send a mail: a code, a reset link, a verification link, and the sign-up.
-
 ASKED_TOO_OFTEN = "You have asked several times. Try again in 15 minutes."
 ASKED_REFUSED = (429, {"msg": ASKED_TOO_OFTEN}, "900")
 
 
 class MailRequest:
-    """One request that sends a mail, its limits, and an address it would send to if let through."""
-
     def __init__(self, path, per_caller_and_address, per_caller, sends_to, extra=None):
         self.path = path
         self.per_caller_and_address = per_caller_and_address
@@ -619,8 +563,6 @@ MAIL_REQUESTS = [
 
 
 class MailingUsers(Users):
-    """The users collection, which a sign-up also inserts into."""
-
     def insert_one(self, doc):
         with self._lock:
             self.docs.append(dict(doc))
@@ -639,7 +581,6 @@ def mailing_users(monkeypatch):
 
 @pytest.fixture
 def outbox(monkeypatch):
-    """Every mail sent, by the address it went to."""
     sent = []
 
     def sender(to, *_secret):
@@ -672,18 +613,15 @@ class TestTheMailRequestsAreBounded:
         refusals = [_answer(asked.ask(client, email, caller)) for email, caller in addresses]
 
         assert refusals == [ASKED_REFUSED] * 3
-        # Another caller asking for the same address is not held back by these.
         assert _answer(asked.ask(client, ACCOUNT_EMAIL, "198.51.100.4")) != ASKED_REFUSED
 
     def test_past_thirty_from_a_caller_every_address_waits_alike(self, client, mail, asked):
-        # Three requests for each of ten addresses: every address within its own limit.
         answers = [_answer(asked.ask(client, f"fixture-guess-{n % 10}@example.com"))
                    for n in range(asked.per_caller.attempts)]
         assert ASKED_REFUSED not in answers
 
         assert _answer(asked.ask(client, NO_ACCOUNT_EMAIL)) == ASKED_REFUSED
         assert _answer(asked.ask(client, ACCOUNT_EMAIL)) == ASKED_REFUSED
-        # Another caller is not held back by this one's requests.
         assert _answer(asked.ask(client, ACCOUNT_EMAIL, "198.51.100.9")) != ASKED_REFUSED
 
     def test_a_request_refused_at_its_caller_and_address_reads_no_account_and_sends_nothing(
@@ -696,7 +634,6 @@ class TestTheMailRequestsAreBounded:
         mail.human_checks.clear()
 
         assert _answer(asked.ask(client, asked.sends_to)) == ASKED_REFUSED
-        # A sign-up asks the human check before it counts the address.
         checked = ["sign-up"] if asked.path == "/register" else []
         assert (mail.users.reads, mail.outbox, mail.human_checks) == ([], [], checked)
 
@@ -751,9 +688,6 @@ SIGN_UP = next(asked for asked in MAIL_REQUESTS if asked.path == "/register")
 
 
 class TestASignUpAsksTheHumanCheckBetweenItsCounts:
-    """A sign-up counts its caller, then asks the human check, then counts its caller and address
-    and its address."""
-
     def test_a_sign_up_that_fails_the_check_is_not_counted_on_its_address(
         self, client, mail, human_check,
     ):
@@ -779,7 +713,6 @@ class TestASignUpAsksTheHumanCheckBetweenItsCounts:
         assert human_check.actions == []
 
 
-# A password longer than bcrypt reads, at sign-up and at a reset.
 TOO_LONG = ("That password is too long. Use 72 characters or fewer; an accented letter or an emoji "
             "counts as more than one.")
 TOO_SHORT = "Password must be at least 8 characters long"
@@ -793,7 +726,6 @@ RESET_TOKEN = "fixture-reset-token"
 
 @pytest.fixture
 def hashes_made(monkeypatch):
-    """Every password the app hashes."""
     hashed = []
     generate = app_module.bcrypt.generate_password_hash
 
@@ -807,7 +739,6 @@ def hashes_made(monkeypatch):
 
 @pytest.fixture
 def resettable(mail):
-    """The account, with a reset link sent an hour from expiring."""
     account = mail.users.account(ACCOUNT_EMAIL)
     account["secrets"] = {"reset": live_link(RESET_TOKEN, WINDOW_STARTS + timedelta(hours=1))}
     return account
@@ -823,8 +754,6 @@ def _reset(client, password):
 
 
 class TestAPasswordLongerThanBcryptReadsIsRefused:
-    """A sign-up or a reset with a password longer than 72 UTF-8 bytes says so, and stores nothing."""
-
     @LONG_PASSWORDS
     def test_a_sign_up_says_the_password_is_too_long_and_stores_nothing(
         self, client, mail, hashes_made, password,

@@ -101,6 +101,7 @@ test('an admin invited and accepting, and the organization renamed, each read ba
     `${me} renamed the organization from "${org.name}" to "${renamed}"`,
     `${me} gave ${ADMIN.email} the Admin role, which they accepted`,
     `${me} invited ${ADMIN.email} as an Admin`,
+    `Conventioner approved the organization as it was made`,
   ]);
   const day = await today(page);
   for (const when of await orgs.historyEntries.getByTestId('org-history-when').all()) {
@@ -117,7 +118,7 @@ test('an admin invited and accepting, and the organization renamed, each read ba
   await expect(orgs.historySentences.first()).toHaveText(
     `${me} invited ${MEMBER.email} as a Member`,
   );
-  await expect(orgs.historySentences).toHaveCount(4);
+  await expect(orgs.historySentences).toHaveCount(5);
   // Accepted, so nothing is left waiting for the address.
   await acceptInvitation(MEMBER, org.id);
 });
@@ -137,6 +138,7 @@ test('a member opens the organization and reads its History', async ({ browser, 
     await expect(orgs.historySentences).toHaveText([
       `${TEST_USER.email} gave ${MEMBER.email} the Member role, which they accepted`,
       `${TEST_USER.email} invited ${MEMBER.email} as a Member`,
+      `Conventioner approved the organization as it was made`,
     ]);
   } finally {
     await context.close();
@@ -166,14 +168,15 @@ test('a long history opens on one page in its box, and the box’s end brings th
   await expect(orgs.history).not.toContainText('Load more');
 
   await orgs.scrollHistoryToEnd();
-  await expect(orgs.historySentences).toHaveCount(CHANGES);
+  await expect(orgs.historySentences).toHaveCount(CHANGES + 1);
 
   // The rest came beneath the same entries, in order, and the box did not grow to take them.
   const all = await orgs.historySentences.allInnerTexts();
   expect(all.slice(0, PAGE)).toEqual(first);
-  expect(all.at(-1)).toBe(
+  expect(all.at(-2)).toBe(
     `${TEST_USER.email} renamed the organization from "${org.name}" to "${org.name} 1"`,
   );
+  expect(all.at(-1)).toBe('Conventioner approved the organization as it was made');
   expect(await orgs.historyBox.evaluate((box) => box.clientHeight)).toBe(height);
   await expect(orgs.historySentinel).toHaveCount(0);
 

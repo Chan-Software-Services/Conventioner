@@ -1,10 +1,3 @@
-"""Transferring a market's ownership, on a real server, with real threads meeting (T283).
-
-A transfer is one write holding the Owner's role and the new Owner's as read, so the market never
-has two Owners. The hermetic suite lands a second transfer between one's read and its write
-(``test_handing_a_market_on.py``); this runs that losing branch where it lives: both threads read
-the market and judge who has access, and only then do their writes meet on the server.
-"""
 import threading
 
 import pytest
@@ -19,9 +12,7 @@ from real_mongo.test_a_judged_write_lands_only_on_the_market_it_judged import _h
 OWNER = "fixture-owner@example.com"
 ADMIN = "fixture-admin@example.com"
 EDITOR = "fixture-editor@example.com"
-#: The judgment of who has access, as the module holds it before the test wraps it.
 WITH_ACCESS = PermissionsApi.people_with_market_role
-#: How long a racing thread waits for the other at the meeting point, so a bug fails, not hangs.
 MEETING_TIMEOUT_SECONDS = 20
 
 
@@ -64,7 +55,6 @@ def test_a_refused_hand_on_answers_409_through_the_route(
     owner, admin, editor = (signed_in(email) for email in (OWNER, ADMIN, EDITOR))
     market = market_in(MarketPhase.APPLICATIONS, roles={
         owner.account_id: "owner", admin.account_id: "admin", editor.account_id: "editor"})
-    # The Owner's other tab transfers it to the Admin between this request's read and its write.
     interleave("api.markets.load_market_context",
                lambda: MarketsApi.hand_on_market(market["id"], admin.account_id, OWNER))
 

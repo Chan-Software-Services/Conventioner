@@ -2,17 +2,13 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/InvitationsView.vue
+  - front-end/e2e/answering-an-invitation.spec.ts
+  - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/pages/InvitationsPage.ts
+  - front-end/src/__tests__/theInvitationsPage.test.ts
   - front-end/src/components/InvitationRow.vue
   - front-end/src/utils/invitations.ts
-  - front-end/src/__tests__/theInvitationsPage.test.ts
-  - front-end/e2e/answering-an-invitation.spec.ts
-  - front-end/e2e/pages/InvitationsPage.ts
-  - front-end/e2e/helpers/invitations.ts
-verified: 2026-11-24
-sources:
-  - T538
-  - T647
+  - front-end/src/views/InvitationsView.vue
 ---
 
 # Answering an invitation
@@ -22,7 +18,8 @@ sources:
 **Serves:** [A request can only do what its session may](../intents/a-request-can-only-do-what-its-session-may.md).
 
 An organizer who may give a role on a market, or a place in an organization, invites an address to it, and only accepting it gives the role or the place ([a person accepts before they join](../rules/a-person-accepts-before-they-join.md)); on a market that is Manage market's "Invite someone", which lists what waits under "Invited" until it is accepted or withdrawn ([L3](ending-and-managing-a-market.md#l3-manage-who-has-access)), through the same [`invitations.ts`](../../../front-end/src/utils/invitations.ts).
-The Invitations page ([`InvitationsView.vue`](../../../front-end/src/views/InvitationsView.vue)) lists every invitation waiting for the signed-in address, newest first, each a row ([`InvitationRow.vue`](../../../front-end/src/components/InvitationRow.vue)) answered in place; its words are [`invitations.ts`](../../../front-end/src/utils/invitations.ts)'s.
+The Invitations page ([`InvitationsView.vue`](../../../front-end/src/views/InvitationsView.vue)) lists every invitation waiting for the signed-in address, newest first, each a row ([`InvitationRow.vue`](../../../front-end/src/components/InvitationRow.vue), this page's alone, with no entry in the component library) answered in place; its words are [`invitations.ts`](../../../front-end/src/utils/invitations.ts)'s.
+The page, the Markets list, Manage market and Manage organization all reach invitations through that one module, so a screen's test mocks one import.
 The routes it reads and answers through are [the invitations module](../../implementation/modules/invitations.md#answering-an-invitation)'s.
 Only invitations to the signed-in address are listed, so a forwarded email lets nobody else answer one.
 The page fits a phone, as the Markets list does: nothing scrolls sideways, and each button is a 44px target ([the design language](../../design-system.md#layout)).
@@ -42,6 +39,7 @@ Covered by:
 1. Open the email's link, which is `/invitations`; signed out, sign in first and the page opens after, or create an account with that address, verify it and sign in, and the Markets list points to it, as step 2 says ([accounts](accounts.md)).
 2. Or, on the Markets list, read "You have an invitation waiting." or "You have 2 invitations waiting." above the other lines, and "See invitations" ([C2](finding-a-market.md#c2-the-markets-list)).
 3. Expect the heading "Invitations", "Loading invitations…" while it first reads, then a row each: "dana@example.com invited you to Riverside Market as an Editor." (an Admin, a Viewer), or "… invited you to the organization Ember Makers as a member." (an admin), and under it "Until 8 December, 16:44.", the moment it ends in the reader's own timezone, then "Accept" and "Decline".
+   The line gives the time as well as the day, so it never names a day already gone by while the invitation waits, nor more time than it gives.
 
 None waiting reads "No invitations are waiting for you."
 A read that fails says why ("Could not read your invitations." when the server gives no sentence of its own), with "Try again".

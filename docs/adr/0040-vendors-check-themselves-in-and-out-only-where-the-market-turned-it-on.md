@@ -2,13 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/api/door.py#set_self_check_in
   - back-end/api/attendance.py#record_check_out
   - back-end/api/attendance.py#undo_check_out
+  - back-end/api/door.py#set_self_check_in
   - back-end/datatypes.py#vendor_self_check_in_from_market_document
-verified: 2026-11-24
-sources:
-  - T496
 status: accepted
 ---
 
@@ -42,6 +39,8 @@ The vendor's takes the door code, as their check-in does, since the code proves 
 `vendorSelfCheckIn` on the market document says whether its vendors check themselves in and out on their vendor page, and undo either; absent is off (`vendor_self_check_in_from_market_document` in [`back-end/datatypes.py`](../../back-end/datatypes.py)), so every market, the ones already running included, is the organizers' door until someone who may check vendors in turns it on (`set_self_check_in` in [`back-end/api/door.py`](../../back-end/api/door.py)), in Market Days, on the door code's screen.
 While it is off, the vendor's four routes answer 403 with one sentence and write nothing, and the organizer's four writes never read it.
 It is apart from the door code: the code stays stored while the switch is off and works again, with every poster of it, once it is on, and making a code does not turn it on.
+
+`DoorApi.set_self_check_in` is the only writer of the switch, and no market has it on until someone turns it on.
 
 ## Consequences
 

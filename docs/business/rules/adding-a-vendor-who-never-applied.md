@@ -4,19 +4,15 @@ kind: rule
 describes:
   - back-end/api/added_vendors.py
   - back-end/api/markets.py#adding_refusal
-  - back-end/api/markets.py#needs_a_table
   - back-end/api/markets.py#count_outside_vendors_who_need_tables
+  - back-end/api/markets.py#needs_a_table
   - back-end/assignment/vendor_input.py#approved_solver_vendors
   - front-end/src/components/AddVendorDialog.vue
-verified: 2026-11-17
 sources:
   - wayfinding/rejection-visibility/02
   - E36/F03/S01
   - E38/F08/S02
   - E43/F01/S03
-  - T263
-  - T429
-  - T411
 ---
 
 # Adding a vendor who never applied
@@ -49,6 +45,7 @@ An essential choice a group may read, the table choice or the dates, is not aske
 **Out of the run, but needing a table like anyone.**
 "In the run" says only who the run places; a vendor added by hand needs a table on every market day, so one without a table is unassigned: listed under the Vendors page's "Unassigned only" (and on each date they hold none, with a date chosen), "Unassigned" beside "Added" on their row, and counted in the Assignments page's "N unassigned" and "N of M approved applicants assigned", so the link and the list agree (bug 10).
 The server says it of each vendor apart from "in the run" (`needs_a_table` and `count_outside_vendors_who_need_tables` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), which counts every vendor outside the run who needs a table); seated on any day, they count as assigned, as the run's vendors do.
+A seat the plan no longer has is still their seat, as it is a run vendor's: the statistics, the Vendors list and the export hold them as seated, and the Assignments page asks to move or free them.
 
 ## Who may
 
@@ -59,7 +56,12 @@ The market read serves the table's Add a vendor who never applied answer and the
 
 - `POST /markets/:id/vendors` is `add_vendor` in [`back-end/api/added_vendors.py`](../../../back-end/api/added_vendors.py): a missing name or address, a missing price answer, one the form would refuse, or an answer to a question adding does not ask is a 400; the wrong phase or a held address is a 409, each a [client error](../../implementation/conventions/an-exception-never-reaches-a-client.md) saying why.
 - The questions asked are `Groups.fields` in [`back-end/pricing.py`](../../../back-end/pricing.py), the form's own of those the market read serves as `priceReads`; the dialog, [`AddVendorDialog.vue`](../../../front-end/src/components/AddVendorDialog.vue), asks them in the form's order with the form's own controls, offers "Add vendor" only once each is answered, and holds its closes while the write is out through its submission (`useDialogSubmit`, T411), so a refusal stays in view and a second press adds nobody ([dialogs](../../implementation/conventions/dialogs.md)).
+  It marks each question it asks required but a checkbox, and sends `false` for a checkbox left unticked.
+  Its Name and Email fields are drawn as the questions under them are, so the dialog asks in one voice: a label over its input, the label in the question label's size, weight and ink, and the asterisk in the required mark's red, the values of `.form-field`, `.form-label` and `.form-required` in `ApplicationFormFields.vue` written again in the dialog's own scoped rules.
 - The phases are `adding_refusal` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), served as `addingVendorsReason`.
+  They are the phases once the review has closed and seats are being given (E36/F03/S01).
+- `is_approved` is whether the review approved the applicant (E36/F02/S02), and a vendor added by hand is approved by the adding and outside the run for another reason.
+- The place dialog's list says `inTheRun` and `needsATable` (E36/F02/S04, E38/F08/S02) rather than leaving them inferred: a vendor added by hand is approved and still outside the run, and counting them in it made Vendors and Result disagree again (bug 10); they are unassigned like anyone until seated.
 - The run skips an application whose origin is still `added` (`is_added`) in `approved_solver_vendors` ([`back-end/assignment/vendor_input.py`](../../../back-end/assignment/vendor_input.py), [the assignment solver](../../implementation/modules/assignment-solver.md)); the export's "Added by hand", the Stats tab's count and the placement dialog's `addedByHand` ask the same.
 - Adding is the review state's `add` in [`back-end/application_status.py`](../../../back-end/application_status.py), which answers None for an address the market already holds, so a request in flight never writes over an application.
 - The stored application, its full name and its price answers as its only answers, and the `added_by`/`added_at` stamp are [the application document](../../implementation/data/application-document.md); the held seat is [placements](../../implementation/modules/placements.md).

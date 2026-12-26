@@ -1,15 +1,3 @@
-"""Deleting an organization is safe (E20/F04/S01).
-
-Owner-only was the AUTHORITY rule and stays. This is the SAFETY rule it never had: deletion used
-to set every one of the organization's markets to belong to nothing - a state `POST /markets`
-refuses to produce, and one that made those markets invisible to everyone who reached them through
-the organization.
-
-The risk this carries is recorded rather than argued: an ARCHIVED market is still publicly served
-and holds the placement record of a market that actually ran, and deleting one takes a live
-check-in URL off the air with no undo. That was raised during charting and reaffirmed, which is
-why the confirmation has to name what each deletion destroys and why the deletion leaves a trail.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -35,11 +23,6 @@ MID_LIFECYCLE = [
 
 
 def _market(market_id, phase, name=None, placements=0, reached=None, intake_mode=None):
-    """A stored market document, camelCase as every write leaves one.
-
-    ``reached`` is its phase history, the record of where it has been (E26/F06/S03).
-    ``intake_mode`` is stored as ``intakeMode``; absence means CSV, the write path's own default.
-    """
     document = {
         "id": market_id,
         "name": name or f"Market {market_id}",
@@ -61,9 +44,6 @@ def _market(market_id, phase, name=None, placements=0, reached=None, intake_mode
 
 
 class Markets:
-    """The organization's markets, filtered and written as MongoDB does; ``writes`` keeps every
-    update it was sent."""
-
     def __init__(self, docs):
         self.docs = docs
         self.writes = []
@@ -135,7 +115,6 @@ class TestItRefusesWhileAMarketIsUnderWay:
         assert [doc["id"] for doc in markets.docs] == ["m-1"], "a refused deletion deleted something"
 
     def test_the_refusal_names_each_market_and_its_phase(self, org):
-        """"You cannot delete this" without saying which market is a refusal only guessing answers."""
         org(
             _market("m-1", MarketPhase.APPLICATIONS, name="Spring Market"),
             _market("m-2", MarketPhase.MARKET_DAYS, name="Summer Market"),
@@ -159,7 +138,6 @@ class TestItRefusesWhileAMarketIsUnderWay:
         with pytest.raises(OrgsApi.OrganizationHasLiveMarkets):
             OrgsApi.delete_organization(ORG_ID, OWNER_EMAIL)
 
-        # Not a partial deletion: the draft survives too.
         assert sorted(doc["id"] for doc in markets.docs) == ["draft", "live"]
 
 
@@ -172,10 +150,6 @@ class TestWhatGoesWithIt:
         assert markets.docs == []
 
     def test_an_archived_market_is_deleted(self, org):
-        """Reaffirmed on 2026-09-22, and recorded as a choice rather than an oversight.
-
-        An archived market is still publicly served and holds the record of a market that ran.
-        """
         markets, _ = org(_market("m-1", MarketPhase.ARCHIVED, placements=12))
 
         OrgsApi.delete_organization(ORG_ID, OWNER_EMAIL)
@@ -183,11 +157,6 @@ class TestWhatGoesWithIt:
         assert markets.docs == []
 
     def test_no_market_is_ever_written_with_no_organization(self, org):
-        """The update that orphaned them is gone outright, not kept as a fallback.
-
-        A fallback would preserve the exact state this exists to prevent, so the absence is what
-        is asserted: a deletable market leaves the collection, and nothing is written at all.
-        """
         markets, _ = org(_market("m-1", MarketPhase.DRAFT))
 
         OrgsApi.delete_organization(ORG_ID, OWNER_EMAIL)
@@ -196,7 +165,6 @@ class TestWhatGoesWithIt:
         assert [write for write in markets.writes if "organizationId" in str(write)] == []
 
     def test_its_invitations_go_with_it(self, org, market_records):
-        """Nobody accepts their way into an organization that is gone (T538)."""
         invitations = market_records.invitations
         org(_market("m-1", MarketPhase.DRAFT))
         for invitation_id, kind, target in (("to-it", "organization", ORG_ID),
@@ -244,7 +212,6 @@ class TestTheConfirmationCanSayWhatItDestroys:
         assert archived["public_slug"] == "m-1", "the URL that stops resolving is named"
 
     def test_a_market_assigned_but_never_published_did_not_run(self, org):
-        """Placements are not proof it ran (bug 9): it was never on the air, so no URL is lost."""
         org(_market(
             "m-1", MarketPhase.ARCHIVED, placements=12,
             reached=["draft", "assignment", "archived"],
@@ -275,7 +242,6 @@ class TestTheConfirmationCanSayWhatItDestroys:
         assert [m["id"] for m in preview["markets_to_delete"]] == ["m-2"]
 
     def test_the_stage_reads_review_on_a_google_form_market(self, org):
-        """The one stage is named by intake (E38/F04/S01): Review on a Google Form market."""
         org(
             _market("m-1", MarketPhase.APPLICATIONS, intake_mode="csv"),
             _market("m-2", MarketPhase.APPLICATIONS, intake_mode="form"),
@@ -312,11 +278,6 @@ class TestTheTrail:
         assert doomed[0]["placements"] == 9
 
     def test_it_is_written_before_anything_is_destroyed(self, org, monkeypatch):
-        """A failure here fails the whole operation.
-
-        An organization deleted with no record of what went with it is the thing this exists for,
-        so the trail is not allowed to be best-effort.
-        """
         markets, _ = org(_market("m-1", MarketPhase.DRAFT))
         monkeypatch.setattr(
             OrgsApi.DeletionTrail,
@@ -330,7 +291,6 @@ class TestTheTrail:
         assert [doc["id"] for doc in markets.docs] == ["m-1"]
 
     def test_the_entry_names_the_markets_rather_than_pointing_at_them(self):
-        """An id that points at nothing is not a record of what was destroyed."""
         written: list = []
 
         class Collection:
@@ -355,10 +315,6 @@ class TestTheTrail:
 
 
 class TestAMarketsRecordsGoWithIt:
-    """A market's applications, check-ins, sign-in codes and placement trail are kept beside it
-    and deleted with it, by either door (bug 47). Deleting the document alone left every vendor's
-    name, email and answers behind for ever, describing a market nobody could reach."""
-
     @staticmethod
     def _plant(applications, market_records, market_id):
         applications.documents.append({"id": f"app-{market_id}", "market_id": market_id})
@@ -407,9 +363,6 @@ class TestAMarketsRecordsGoWithIt:
 
 
 class TestARecordWrittenAsItsMarketIsDeleted:
-    """A request that read its market live and wrote after the deletion swept: what it wrote is
-    taken back once its last write is in (``market_deletion.kept_only_while_live``)."""
-
     def test_is_taken_back_when_the_market_is_being_deleted(self, applications, market_records):
         from conftest import FakeMarketsCollection, stored_market
 
@@ -435,9 +388,6 @@ class TestARecordWrittenAsItsMarketIsDeleted:
 
 
 class TestACutDeletionResumesFromItsTombstone:
-    """The real-MongoDB suite cuts every step (``real_mongo/test_a_deletion_leaves_a_tombstone``);
-    these run the same rules over the fakes, so the gate's hermetic run holds them too."""
-
     def test_a_retry_after_a_cut_writes_one_trail_entry_naming_every_market(
             self, org, monkeypatch):
         markets, trail = org(_market("m-1", MarketPhase.DRAFT), _market("m-2", MarketPhase.ARCHIVED))

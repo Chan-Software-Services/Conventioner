@@ -140,13 +140,13 @@ describe('Manage market opened on B never shows or writes A', () => {
     await w.setProps({ market: B });
     await flushPromises();
     expect(dialogText()).toContain('Market B');
-    expect(dialogText()).toContain('Loading...');
+    expect(dialogText()).toContain('Loading…');
     expect(dialogText()).not.toContain('Market A');
     expect(dialogText()).not.toContain('ana@example.com');
 
     readB.settle({ data: { market: B } });
     await flushPromises();
-    expect(dialogText()).not.toContain('Loading...');
+    expect(dialogText()).not.toContain('Loading…');
     expect(dialogText()).toContain('ben@example.com');
   });
 
@@ -236,7 +236,7 @@ describe('a failed first read', () => {
 
     const window = byTestId('manage-market-window')!;
     expect(window.querySelector('.content')).not.toBeNull();
-    expect(dialogText()).not.toContain('Loading...');
+    expect(dialogText()).not.toContain('Loading…');
     reads[1]!.settle({ data: { market: { ...A, name: 'Market A renamed' } } });
     await flushPromises();
     expect(window.querySelector('.market-name')?.textContent).toBe('Market A renamed');

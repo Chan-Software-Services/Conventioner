@@ -1,11 +1,3 @@
-"""Exporting the market's vendors to a CSV (E42/F01/S01).
-
-An organizer exports the vendors the Vendors page shows, choosing the columns, as a CSV for a Google
-Sheet and YAMM. The file is built on the server from the same filters the dialog shows, so what is
-exported is what the server holds; one row per vendor, the header the columns as named, UTF-8 with a
-byte-order mark, and every cell of the applicant's own text written so a spreadsheet shows it as
-text rather than running it.
-"""
 import csv
 import io
 from types import SimpleNamespace
@@ -93,7 +85,6 @@ PLACEMENTS = [
 
 @pytest.fixture
 def market(monkeypatch, applications):
-    """The market and its applications, read by a person holding ``role`` on it."""
     def holding(role=MarketRole.VIEWER, phase=MarketPhase.ASSIGNMENT, name="Fall Market"):
         doc = stored_market(
             phase, name=name, setupObject=PLAN, applicationForm=FORM,
@@ -167,7 +158,6 @@ class TestTheFile:
         assert filename == "Fall_Market_Example_Hall_2026_vendors_2026-10-29.csv"
 
     def test_it_is_named_for_the_organizers_day_when_the_dialog_sends_it(self, market):
-        """Their evening is the server's tomorrow."""
         market()
 
         _content, filename = VendorExport.export("market-123", {
@@ -202,8 +192,6 @@ class TestTheFile:
         assert _rows(content)[0] == ["Name", "Preferred name", "Email", "Status", "Business name"]
 
     def test_the_built_in_business_name_is_a_column_to_choose(self, market, applications):
-        """Not among the default columns, and read as the organizer reads it (T502): given, none,
-        and an organizer's update standing over what the vendor wrote."""
         market()
         ana, ben = applications.documents[0], applications.documents[1]
         ana["form_data"][EF.BUSINESS_NAME_KEY] = "Paper & Pine"
@@ -273,8 +261,6 @@ class TestTheFile:
         }
 
     def test_every_stored_spelling_reads_as_the_state_it_stands_for(self, market, applications):
-        """The file says what the screens say: the review state's one rule reads every stored
-        spelling, so none falls back to its raw status."""
         market()
         applications.documents = [
             _application("open@example.com", "under_review"),
@@ -285,7 +271,6 @@ class TestTheFile:
             _application("refused@example.com", "vendor_refused"),
             _application("turned@example.com", "reviewer_rejected", added_by=ADDED_BY,
                          origin="added"),
-            # Added by hand, then imported: their answers arrived, so they are an applicant.
             _application("imported@example.com", "reviewer_approved", added_by=ADDED_BY,
                          origin="imported"),
         ]
@@ -321,9 +306,6 @@ def _date_columns(date):
 
 
 class TestTheAssignmentColumns:
-    """Each market date's seat as columns, so one row carries a vendor's whole assignment
-    (E42/F01/S02)."""
-
     def test_a_vendor_placed_on_two_of_three_dates_fills_two_date_groups_and_leaves_one_empty(
             self, market):
         doc = market()
@@ -382,9 +364,6 @@ class TestTheAssignmentColumns:
 
     def test_a_pin_and_a_seat_moved_by_hand_export_where_the_assignments_page_shows_them(
             self, market):
-        """The columns read the stored placements, the rows the Assignments page draws: a seat
-        an organizer pinned a vendor in, or swapped them into, is the seat exported. Both are a
-        stored row flagged as placed by hand (ADR 0002)."""
         doc = market()
         doc["assignmentObject"]["vendorAssignments"] = [
             {**_placed("ana@example.com", "2099-08-01", "North Wing 3", "North Wing", "Gold"),
@@ -415,7 +394,6 @@ class TestTheAssignmentColumns:
             ["Opening night - table", "Dates assigned"], ["North Wing 1", "1"]]
 
     def test_a_seat_on_a_date_the_plan_no_longer_holds_is_not_counted(self, market):
-        """The count is the date groups filled, so it never says more than the row shows."""
         doc = market()
         doc["setupObject"] = {**PLAN, "marketDates": [{"date": "2099-08-01"}]}
 
@@ -446,10 +424,6 @@ class TestTheFilters:
         assert _emails(content) == ["ben@example.com"]
 
     def test_an_added_vendors_orphaned_pin_is_a_seat_as_anyones(self, market):
-        """A pin whose seat the plan no longer has is still the vendor's seat, as the statistics
-        and the Vendors page count it (E38/F08/S02): the Assignments page marks it "No longer in
-        the plan" and Publish refuses until it is moved or freed, so the file, the count and the
-        list all hold the added vendor as seated, and none of them as unassigned."""
         doc = market()
         doc["assignmentObject"]["vendorAssignments"] = [
             _placed("ana@example.com", "2099-08-01", "Atrium 1", "Atrium", "Gold"),
@@ -492,8 +466,6 @@ class TestTheFilters:
             "ana@example.com"]
 
     def test_a_section_and_tier_hold_of_the_same_seat(self, market):
-        """Ana sits in North Wing (Gold) one day and South Wing (Silver) the other: never North
-        Wing in Silver."""
         market()
 
         content, _filename = _file(filters={
@@ -515,8 +487,6 @@ class TestTheFilters:
         assert "fay@example.com" not in _emails(_file(filters={"statuses": ["approved"]})[0])
 
     def test_mine_is_the_follow_ups_the_one_exporting_owns(self, market, applications):
-        """As the Applications tab's Mine (E42/F01/S03): a follow-up someone else owns is not
-        theirs, and neither is an application no longer waiting on a follow-up."""
         market()
         viewer = {"user_id": "user-viewer", "email": "Viewer@Market.test"}
         applications.documents[3]["follow_up_owner"] = viewer
@@ -556,7 +526,6 @@ class TestTheFilters:
         assert _emails(_file(filters={"search": "Ana"})[0]) == ["ana@example.com"]
 
     def test_the_search_finds_the_name_on_their_identification_too(self, market):
-        """Applications All's find field does, and Export opens on its words (T223)."""
         market()
 
         assert _emails(_file(filters={"search": "LIMA"})[0]) == ["ana@example.com"]
@@ -678,8 +647,6 @@ INVITE = "https://discord.gg/example-market"
 
 
 def _connected(doc, applications, *, checked=True, invite=True, states=None):
-    """The market connected to a Discord server, its card naming the username question; checked,
-    by default, with Ana in the server, Ben not found and Cy with no username."""
     doc["applicationForm"] = {"fields": [*FORM["fields"], DISCORD_QUESTION]}
     doc["discord"] = {
         "guildId": "2909267986263572999", "guildName": "Example Makers",
@@ -706,9 +673,6 @@ def _connected(doc, applications, *, checked=True, invite=True, states=None):
 
 
 class TestTheDiscordColumns:
-    """The Discord username as updated, the state the last "Check Discord" found and the market's
-    invite link, so "please fix your Discord username" is one export (E42/F01/S05)."""
-
     def test_a_connected_and_checked_market_offers_them_under_their_own_heading(
             self, market, applications):
         _connected(market(), applications)
@@ -781,15 +745,12 @@ class TestTheDiscordColumns:
             ["ben@example.com", "benbuns", "Not found", INVITE],
             ["cy@example.com", "", "No username", INVITE],
             ["dee@example.com", "deepark", "Has the role", INVITE],
-            # Applied since the check: no state until the next.
             ["eve@example.com", "", "", INVITE],
             ["fay@example.com", "", "", INVITE],
         ]
 
     def test_a_username_written_with_a_leading_at_is_exported_without_it(
             self, market, applications):
-        """Tidied as the check reads it, so a mail merge never quotes "'@name" (T157 review
-        note 2)."""
         _connected(market(), applications)
         dee = next(a for a in applications.documents if a["applicant_email"] == "dee@example.com")
         dee["form_data"]["discord_username"] = "@fixture_name"
@@ -800,7 +761,6 @@ class TestTheDiscordColumns:
 
     def test_the_username_is_not_offered_once_the_form_no_longer_asks_it(
             self, market, applications):
-        """The check asks for the question again then (T157 review note 3)."""
         doc = market()
         _connected(doc, applications)
         doc["applicationForm"] = {"fields": list(FORM["fields"])}
@@ -880,8 +840,6 @@ class TestTheDiscordColumns:
 
 
 def _ben_updated_since_the_check(doc, applications):
-    """Ben was checked "Not found" for "benbuns", and an organizer has since updated his username,
-    so the Vendors page shows him "Check again" (T156 rereview note 7)."""
     _connected(doc, applications)
     for state in doc["discord"]["vendorStates"]:
         if state["applicationId"] == "app-ben@example.com":
@@ -892,7 +850,6 @@ def _ben_updated_since_the_check(doc, applications):
 
 
 def _ana_offered_a_possible_match(doc, applications):
-    """Ana was not found, and the check offered a member whose name looks like hers."""
     _connected(doc, applications, states={
         "ana@example.com": "not_found", "ben@example.com": "in_server",
         "cy@example.com": "no_username", "dee@example.com": "has_role"})
@@ -904,10 +861,6 @@ def _ana_offered_a_possible_match(doc, applications):
 
 
 class TestTheDiscordStateAsThePageShowsIt:
-    """The export reads each vendor as the Vendors page shows them (``shown_vendors``), so a vendor
-    updated since the check, or offered a possible match, exports and filters as the page says
-    (T156 rereview note 7)."""
-
     def test_a_vendor_updated_since_the_check_exports_as_check_again(
             self, market, applications):
         _ben_updated_since_the_check(market(), applications)
@@ -952,7 +905,6 @@ class TestTheDiscordStateAsThePageShowsIt:
     @pytest.mark.parametrize("state", ["possible_match", "check_again"])
     def test_a_state_the_page_links_to_is_a_filter_the_export_accepts(
             self, market, applications, state):
-        """The page's ``?discord=possible_match`` and ``?discord=check_again`` seed the export."""
         _connected(market(), applications)
 
         content, _ = _file(filters={"discord": [state]}, columns=["email"])
@@ -972,7 +924,6 @@ def test_an_application_another_market_holds_is_not_exported(market, application
 
 @pytest.fixture
 def client(market, monkeypatch):
-    """Signed in through the session, as in production, as a Viewer of the market."""
     import app as App
     import api.users as UsersApi
     from conftest import sessions_load_through_get_user

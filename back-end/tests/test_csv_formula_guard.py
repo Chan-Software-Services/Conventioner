@@ -1,10 +1,3 @@
-"""The assignment CSV never hands the organizer a live formula.
-
-A vendor's name, full name and address are the applicant's own text, and a spreadsheet reads a
-cell beginning ``=``, ``+``, ``-``, ``@``, tab, CR or LF as a formula. So the export prefixes such a
-cell with a single quote, which the spreadsheet shows as text (OWASP, CSV injection), and leaves
-every other cell exactly as it was.
-"""
 import csv
 import io
 
@@ -29,7 +22,6 @@ def _market(*emails):
 
 
 def _rows(market, names=None, full_names=None):
-    """The file as the organizer's spreadsheet reads it."""
     return list(csv.DictReader(io.StringIO(market_csv_to_string(market, names, full_names))))
 
 
@@ -64,7 +56,6 @@ def test_every_character_a_spreadsheet_reads_as_a_formula_is_guarded(lead):
 
 
 def test_ordinary_values_export_exactly_as_before():
-    """A dash, an at sign or a quote inside a value is not at its start, so nothing changes."""
     rows = _rows(
         _market("nadia@ember.test", "theo@thistle.test", "blank@ember.test"),
         {"nadia@ember.test": "Nadia Okonkwo-Reyes", "theo@thistle.test": "Theo's Thistles @ Home"},
@@ -79,7 +70,6 @@ def test_ordinary_values_export_exactly_as_before():
 
 
 def test_the_table_cells_are_not_touched():
-    """Only the applicant's own text is guarded; the date cells are the organizer's plan."""
     [row] = _rows(_market("nadia@ember.test"), {"nadia@ember.test": "=1+1"})
 
     assert row["2026-08-01"] == "Front Row 1 - Full Table"

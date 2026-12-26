@@ -1,8 +1,3 @@
-"""Leaving draft is finalizing, and the transition records when it happened (E18/F03/S01).
-
-`ApplicationForm.published_at` was designed for this, threaded through the market API and read by
-two front-end components - and nothing ever assigned it, so it was null on every market.
-"""
 import pytest
 
 import api.markets as MarketsApi
@@ -35,8 +30,6 @@ class TestWhatTheTransitionStamps:
         assert update["applicationForm.publishedAt"]
 
     def test_a_market_with_no_stored_form_still_gets_a_stamp(self):
-        # The essential questions ARE a form, so a market can open applications with no custom
-        # fields and no stored form object at all. It is still finalized.
         update = MarketsApi.finalization_update(
             MarketPhase.DRAFT.value, MarketPhase.APPLICATIONS.value, _doc(applicationForm=None)
         )
@@ -57,8 +50,6 @@ class TestWhatTheTransitionStamps:
         assert update == {"applicationForm.publishedAt": None}
 
     def test_publishing_straight_from_draft_does_not_stamp(self):
-        # This is what keeps the field from being a restatement of `phase != draft`: a market
-        # published by this route never opened its form to anybody.
         update = MarketsApi.finalization_update(
             MarketPhase.DRAFT.value, MarketPhase.ARCHIVED.value, _doc()
         )

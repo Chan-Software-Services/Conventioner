@@ -1,13 +1,3 @@
-"""An organization's people on a real server, with real threads meeting (T283).
-
-Each change to a person's place is one write conditional on the places it judged, and handing the
-organization on is one write filtered on the giver being owner. A place is given only by an
-invitation accepted, which claims the invitation before it writes, and judges again and writes
-again when its write meets another change. The hermetic suite proves that logic over the shared
-fake (``test_one_writer_holds_each_place_it_judged.py``,
-``test_an_organizations_people_stay_one_map.py``); these run the losing branch where it lives:
-each racing thread judges on its own read, and only then do the writes meet on the server.
-"""
 import threading
 from types import SimpleNamespace
 
@@ -25,15 +15,12 @@ OWNER = "race-owner@example.com"
 ADMIN = "race-admin@example.com"
 MEMBER = "race-member@example.com"
 NEW = "race-new@example.com"
-#: How long a racing thread waits for the other at a meeting point, so a bug fails, not hangs.
 MEETING_TIMEOUT_SECONDS = 20
-#: The one conditional write of a place, as the module holds it before any test wraps it.
 WRITE = OrganizationPeople._write
 
 
 @pytest.fixture
 def people(real_db):
-    """An account for each address, and their ids by address."""
     import api.users as UsersApi
     from create_account import create_account
 
@@ -43,8 +30,6 @@ def people(real_db):
 
 @pytest.fixture
 def organization(real_db, people):
-    """The organization: its owner, an admin and a member, stored with its people map. Answers a
-    reader of it as stored."""
     doc = {"id": ORG, "name": "Race Markets",
            "people": {people[OWNER]: "owner", people[ADMIN]: "admin", people[MEMBER]: "member"},
            "markets": [], "theme": None}
@@ -55,10 +40,6 @@ def organization(real_db, people):
 
 @pytest.fixture
 def judged_then(monkeypatch):
-    """``judged_then(meet)``: each racing thread runs ``meet(thread)`` once, ``thread`` its index,
-    when its change has read and judged and is about to make its first conditional write (an
-    accept, after its claim too), so the changes meet after their reads, before their writes. A
-    write made again, by an accept that met a change, meets nothing."""
     here = threading.local()
 
     def install(meet):
@@ -78,8 +59,6 @@ def judged_then(monkeypatch):
 
 
 def _outcomes(answered):
-    """Which threads landed (answered no error) and which met the other's change; any other answer
-    fails the test with it."""
     unexpected = [a for a in answered
                   if isinstance(a, BaseException) and not isinstance(a, OrganizationChanged)]
     assert unexpected == []
@@ -88,15 +67,12 @@ def _outcomes(answered):
 
 
 def _invited(people, email, place, by):
-    """``by``'s invitation of ``email`` to ``place``, written as the invite writes it: as the
-    invitee reads it to accept it."""
     sent = Invitations.invite(Invitations.ORGANIZATION, ORG, email, place, people[by], by,
                               Invitations.now())
     return Invitations.addressed(sent["id"], email)
 
 
 def _accept(people, invitation):
-    """The invitee accepting ``invitation``, through the module function the accept route calls."""
     email = invitation["email"]
     return OrganizationPeople.place_by_invitation(
         invitation, SimpleNamespace(id=people[email], email=email))
@@ -104,10 +80,6 @@ def _accept(people, invitation):
 
 def test_a_member_place_judged_before_the_owner_hands_that_person_the_organization_is_refused(
         organization, people, judged_then, race):
-    # Thread 0, NEW, accepts the admin's invitation to be a member. Between its judgment and its
-    # write, thread 1, the owner, invites NEW to be an admin, NEW accepts, and the owner hands them
-    # the organization. On dev a member's place written then landed the new owner in members,
-    # which did not parse. Judged again, NEW owns it, so the invitation ends.
     member_invitation = _invited(people, NEW, "member", ADMIN)
     member_judged, handed_on = threading.Event(), threading.Event()
 
@@ -158,12 +130,6 @@ def test_two_transfers_by_the_owner_to_two_people_land_one(organization, people,
                                              "the accept writes first"])
 def test_a_transfer_to_an_admin_beside_another_accepting_admin(
         organization, people, judged_then, race, first):
-    # The transfer holds only the giver's and the new owner's keys (T583), so an admin placed by
-    # the owner's invitation meanwhile is no change to it: written first, the accept lands and so
-    # does the transfer. Written first, the transfer makes the owner an admin, so the accept, which
-    # holds its inviter's place as read, meets it, judges again, and ends: an admin may not give an
-    # admin's place. Either way the map holds one owner. Both judge on one read, then the one named
-    # writes first and the other only once it has returned.
     admin_invitation = _invited(people, NEW, "admin", OWNER)
     both_judged = threading.Barrier(2, timeout=MEETING_TIMEOUT_SECONDS)
     written = threading.Event()

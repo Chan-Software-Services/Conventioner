@@ -1,8 +1,3 @@
-"""A location's layout, as ``layout.py`` judges it (T257): the counts it gives its sections, the
-rules its tables keep, what of it settles on leaving draft, and what a save of it changed.
-
-Pure: plans and floorplans built here, no request and no database.
-"""
 import pytest
 
 import layout as Layout
@@ -18,7 +13,6 @@ SQUARE = "tt-square"
 
 
 def _plan(floorplans=None, gold_count=9, silver_count=4, blue_count=7, table_types=None):
-    """Two locations; Gold row and Silver aisle in Upper Hall, Blue row in Lower Hall."""
     upper = {"id": UPPER, "name": "Upper Hall"}
     lower = {"id": LOWER, "name": "Lower Hall"}
     return SetupObject.model_validate({
@@ -43,7 +37,6 @@ def _table(table_id, section=GOLD, number=1, x=1000.0, y=1000.0, rotation=0.0, k
 
 
 def _floorplan(tables=(), location=UPPER, floorplan_id="fp-upper", **overrides):
-    """A calibrated layout 30 m across: an 800 x 600 px image at 800 / 30,000 px per mm."""
     floorplan = {
         "id": floorplan_id, "location_id": location, "revision": 1,
         "image_gridfs_id": "img-1", "image_width": 800, "image_height": 600,
@@ -315,8 +308,6 @@ class TestDescribeChange:
         assert change["added"] == {"Gold row": 2}
 
     def test_tables_of_a_section_that_is_gone_were_in_no_section_already(self):
-        """A section removed on Section Setup leaves its tables naming it; the editor's next save
-        stores them in no section, which moved them nowhere."""
         before = _floorplan([*_gold(2), _table("x-1", "sec-removed", 1),
                              _table("x-2", "sec-removed", 2)])
         after = _floorplan([*_gold(2), _table("x-1", None, None), _table("x-2", None, None)])
@@ -467,17 +458,11 @@ class TestDescribeChange:
             "labels": ["Gold row"]}
 
 
-# ── A layout that follows the plan (T422 ticket 03, D21, D22) ─────────────────
-
 def _following(tables=(), location=UPPER, **overrides):
-    """A layout started after Draft: it draws the seats Section Setup settled."""
     return _floorplan(tables, location, follows_plan=True, **overrides)
 
 
 class TestALayoutThatFollowsThePlan:
-    """Its sections keep the counts typed on Section Setup, whatever tables it holds; its tables
-    are numbered once each from 1 to their section's count, fewer than the count saving."""
-
     def test_its_sections_keep_their_typed_counts(self):
         plan = _plan([_following([*_gold(3), _table("s-1", SILVER, 2)])], gold_count=13)
 
@@ -535,9 +520,6 @@ class TestALayoutThatFollowsThePlan:
 
 
 class TestItsSeatsDoNotSettle:
-    """Past Draft its tables are added, removed, renumbered and moved between its location's
-    sections; the set of layouts started in Draft and the table types still settle."""
-
     def _settled(self, stored, proposed, stored_types=None, proposed_types=None):
         return Layout.settled_layout_refusal(
             _plan(stored, table_types=stored_types), _plan(proposed, table_types=proposed_types),
@@ -566,9 +548,6 @@ class TestItsSeatsDoNotSettle:
 
 
 class TestAPlanWriteUnderItsNumbers:
-    """A plan write that would leave a section's count below a number one of its tables holds on
-    a layout that follows the plan is refused."""
-
     def test_a_count_below_a_held_number_is_refused(self):
         plan = _plan([_following([_table("g-3", GOLD, 3), _table("g-7", GOLD, 7)])],
                      gold_count=6)

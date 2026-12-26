@@ -3,7 +3,6 @@ layer: implementation
 kind: module
 describes:
   - front-end/src/utils/marketGuide.ts
-verified: 2026-11-14
 sources:
   - wayfinding/what-to-show-and-when/02
   - wayfinding/what-to-show-and-when/map
@@ -15,14 +14,7 @@ sources:
   - E33/F01/S02
   - E33/F01/S01
   - E38/F04
-  - T142
   - E38/F15/S04
-  - T207
-  - T260
-  - T277
-  - T316
-  - T318
-  - T452
 ---
 
 # The market guide
@@ -84,12 +76,14 @@ A CSV market's vendors apply on the organizer's own Google Form, so nothing it s
 - **The moves open to the market** (`movesOf`): the keys of `transitionBlockers` as the read served them; the browser keeps no copy of which moves a path has.
 - **The spine a market is drawn on** (`spineFor`): the lifecycle, with a phase it leaves out, such as `offers`, put where the table places it when the market is actually in it.
 - **Each phase's and each move's name on each path** (`pathPhaseLabel`, `pathTransitionLabel`): on the CSV path `applications` is "Review" and the move into it from draft "Begin review", on the other "Applications" and "Open applications" ([ADR 0016](../../adr/0016-one-stage-for-applications-and-review.md)), and the move into it from `assignment` is "Back to review" on both ([ADR 0021](../../adr/0021-the-review-reopens-until-results-are-published.md)); a CSV market's form tab is "Questions" (`pathTabLabel`), and its form has no preview step (`formSteps`), so `formStepNamed` reads a `?step=` address as a step only while the path has it.
+  A move is named for what the organizer wants to do rather than for the phase it lands in: going back to draft is there so that the setup and the form can be edited again, and going back from `assignment` so that a verdict can change (T207).
 - **What the stage says it is** (`stageLead`): every imported response is here, or the vendor page takes applications, or it is not taking applications; it leads the stage's statement and its blocker alike, and `watchedStageLead` says the same in words that ask nobody to review, for someone who may not decide.
 - **The stage's actions that are not moves** (`stageActions`): "Redo import" on the CSV path, and "Stop taking applications" or "Take applications again" on the other, each for someone the server would let take it.
 - **The line a tab shows while out of its phase** (`tabNote`), rendered in place of the tab's pages, never a flow it holds, once, by [the market frame](market-frame.md): Applications before the market leaves draft, and Attendance before it is published, or for an archived market that never ran.
   The locks the server owns (the setup's, the form's, the rules') are the server's and shown where they apply; this says only what the phase alone decides.
 - **Today, on the viewer's own calendar** (`calendarToday`), read by the rail and by Attendance alike.
   The server calls a date over only once it is over everywhere, so any date it refuses is over on this calendar too.
+  It is not the day in UTC, by which a Vancouver market would read its last day as over by four in the afternoon.
 
 **Every tab stays on the bar for the market's whole life**, Attendance included; a tab out of its phase shows its note rather than leaving the bar.
 

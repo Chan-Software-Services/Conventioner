@@ -1,11 +1,3 @@
-"""The organization's default table, copied into each new market (E39/F02/S01).
-
-An organization keeps the rows it sets for the markets it will hold; its owner and its admins
-change them, its members read them, and every change is recorded in its history (Daniel, Q22:
-"org admins can", "every change is logged and recorded. who did what."). A market created in it
-copies them, each marked as copied; a copy, not a link (Q22: "copy"), so a later change reaches only
-markets created after it, or one whose owner copies the default again.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -21,8 +13,7 @@ from conftest import (
 )
 from test_the_history import FakeHistoryCollection
 from test_the_market_keeps_its_own_rows import (
-    ADMIN, EDITOR, ORG_ADMIN, ORG_ID, ORG_OWNER, OWNER, VIEWER, FakeMarkets, _set_path,
-    _unset_path, market_doc, row,
+    ADMIN, EDITOR, ORG_ADMIN, ORG_ID, ORG_OWNER, OWNER, VIEWER, FakeMarkets, market_doc, row,
 )
 
 import app as app_module
@@ -42,15 +33,12 @@ NOT_THEIRS = "Only the organization's owner or its admins may change its default
 
 
 class Markets(FakeMarkets):
-    """``FakeMarkets``, which a new market is inserted into and read back from."""
-
     def insert_one(self, document):
         stored = {**copy.deepcopy(document), "_id": f"mongo-{document['id']}"}
         self.docs.append(stored)
         return SimpleNamespace(inserted_id=stored["_id"])
 
     def find(self, query, projection=None):
-        """The organizations list reads its markets' roles, for what removing someone takes."""
         return [
             mongo_project(copy.deepcopy(doc), projection)
             for doc in self.docs if mongo_matches(doc, query)
@@ -68,11 +56,6 @@ def organization(**overrides):
 
 @pytest.fixture
 def world(monkeypatch):
-    """One organization, a market it already holds, and the history both record into.
-
-    A person's id is their address, and roles resolve as they do in production, so the
-    organization's admin holds Admin on its markets and is not their owner.
-    """
     organizations = FakeOrganizations(organization())
     markets = Markets(market_doc("market-123"))
     history = FakeHistoryCollection()
@@ -104,7 +87,6 @@ def market_table(market_id, who=OWNER):
     return MarketsApi.get_market_for_user(who, market_id)["permissionTable"]
 
 
-#: What a create body needs besides its name and organization.
 NEW_MARKET = {"creation_date": "2026-11-01T00:00:00Z"}
 
 
@@ -146,8 +128,6 @@ class TestTheOrganizationsDefault:
 
     def test_the_organizations_list_carries_its_default_table(self, world):
         OrgsApi.set_default_permission(ORG_ID, "check-in", "admin", ORG_ADMIN)
-        # The list finds a person's organizations by a dotted path of their id, which never holds
-        # a dot as these addresses do: a reader whose id has none.
         world.organizations.doc["people"]["a-member"] = "member"
 
         [listed] = OrgsApi.get_organizations_for_user("a-member")
@@ -276,7 +256,6 @@ class TestTheWriteRefuses:
         ("no-such-row", "admin"), ("delete-market", "admin"), ("check-in", "root"),
     ])
     def test_who_asks_is_answered_before_what_they_ask(self, world, action_id, role):
-        """A member is refused as not theirs to change, never told what is wrong with the row."""
         for write in (
             lambda: OrgsApi.set_default_permission(ORG_ID, action_id, role, ORG_MEMBER),
             lambda: OrgsApi.reset_default_permission(ORG_ID, action_id, ORG_MEMBER),

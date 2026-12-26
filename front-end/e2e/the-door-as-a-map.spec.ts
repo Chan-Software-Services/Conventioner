@@ -240,6 +240,83 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The door as a map, South Wing');
     });
 
+    if (size.phone) {
+      test('a tap that opens the drawer is not closed by its own click, however late the click comes', async ({
+        authenticatedPage: page,
+        request,
+      }) => {
+        const seeded = await seedMarketDayMap(
+          request,
+          BACKEND_URL,
+          TEST_USER.email,
+          TEST_USER.password,
+        );
+        const vendors = aisleA(seeded);
+        await page.addInitScript(() => {
+          const seen = { ended: 0, onOverlay: 0 };
+          (window as unknown as { tapSeen: typeof seen }).tapSeen = seen;
+          window.addEventListener('pointerup', (event) => {
+            if (event.pointerType !== 'touch') return;
+            const until = performance.now() + 120;
+            while (performance.now() < until);
+          });
+          window.addEventListener('touchend', () => {
+            seen.ended += 1;
+            document
+              .getAnimations()
+              .filter(
+                (a) =>
+                  (a.effect as KeyframeEffect).target?.getAttribute('data-testid') ===
+                  'vendors-detail-overlay',
+              )
+              .forEach((a) => a.finish());
+          });
+          window.addEventListener(
+            'click',
+            (event) => {
+              const target = event.target instanceof Element ? event.target : null;
+              if (target?.getAttribute('data-testid') === 'vendors-detail-overlay') {
+                seen.onOverlay += 1;
+              }
+            },
+            true,
+          );
+        });
+        const door = await openTheMap(page, seeded);
+        const tapSeen = () =>
+          page.evaluate(
+            () =>
+              new Promise<{ ended: number; onOverlay: number }>((done) =>
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() =>
+                    done(
+                      (window as unknown as { tapSeen: { ended: number; onOverlay: number } })
+                        .tapSeen,
+                    ),
+                  ),
+                ),
+              ),
+          );
+        for (const [at, [half, email]] of (
+          [
+            ['left', vendors.loom],
+            ['right', vendors.moth],
+          ] as const
+        ).entries()) {
+          await door.mapTable('Aisle A 3', half).tap();
+          await expect(door.drawerEmail).toHaveText(email);
+          await expect
+            .poll(async () => (await tapSeen()).ended, { message: 'the tap lifts' })
+            .toBe(at + 1);
+          expect((await tapSeen()).onOverlay, 'no click of the tap falls on the overlay').toBe(0);
+          await expect(door.drawer).toHaveAttribute('aria-hidden', 'false');
+          await expect(page).toHaveURL(/[?&]vendor=/);
+          await door.drawerClose.click();
+          await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
+        }
+      });
+    }
+
     test('the search finds one vendor, and a pick opens their drawer and outlines their table', async ({
       authenticatedPage: page,
       request,

@@ -1,11 +1,3 @@
-"""Publish results and going live need a table allocation run (T316, T277 ticket 03).
-
-The reproduction, driven through the routes as an organizer and a vendor meet them: in Assignment,
-an organizer assigned one approved vendor a table by hand and pressed Publish results, with no
-table allocation ever run. The publish was taken, the market went live, and every other approved
-vendor read "You did not get assigned" on their vendor page, though nobody decided it: the solver
-never ran. Publish results and the move to market days now wait for a run.
-"""
 import pytest
 
 from conftest import FakeApplicationsCollection, mongo_matches
@@ -27,9 +19,7 @@ PINS_ONLY = (
 
 @pytest.fixture
 def market(world, monkeypatch):
-    """A form market in Assignment with two approved vendors and a plan, nothing allocated."""
     markets = world.install(_market())
-    # The vendor page finds its market by slug, the one read the route world's markets lacks.
     markets.find = lambda query, _projection=None, **_kw: (
         [dict(markets.doc)] if mongo_matches(markets.doc, query or {}) else [])
     world.applications.documents = [
@@ -75,7 +65,6 @@ class TestAMarketWithOnlyATableAssignedByHand:
         live = _go_live(world.client)
         read = _the_other_vendors_read(world.client)
 
-        # One comparison of everything the organizer and the vendor met, so a failure shows it all.
         assert {
             "publish": (published.status_code, published.get_json().get("error")),
             "move": (live.status_code,

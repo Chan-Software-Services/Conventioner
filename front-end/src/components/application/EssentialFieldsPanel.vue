@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * The always-present essential questions, as the form builder shows them to the organizer.
- *
- * These are purpose-built, not custom fields: an organizer cannot remove or reorder them, and
- * the only thing they customise is what the questions offer - which is the market plan itself
- * (dates, sections and tiers; table type is stubbed to one until the floorplan ships). This panel
- * therefore renders the current
- * offering read-only and points at where each list is edited, instead of offering a second
- * place to edit it.
- */
 import { computed } from 'vue';
 import type { EssentialFormOptions } from '@/assets/types/datatypes';
 import {
@@ -32,24 +22,16 @@ import {
 const props = withDefaults(
   defineProps<{
     options: EssentialFormOptions;
-    /** True once the offering is frozen (an application exists); the hints change tense. */
     locked?: boolean;
-    /** False while the form cannot be edited at all (wrong phase, or an applicant has answered). */
     editable?: boolean;
-    /**
-     * False on a Google Form market (E33/F01/S02): its vendors are imported, nobody fills its form
-     * in, so the panel says what the import reads rather than what an applicant would see.
-     */
     forApplicants?: boolean;
   }>(),
   { forApplicants: true },
 );
 
-/** Why an unconfigured question is not there yet, on this market's path. */
 const notYet = computed(() =>
   props.forApplicants ? 'this question is hidden from applicants' : 'the import does not read this',
 );
-/** That a question is left out, on this market's path: nobody is asked one on a Google Form's. */
 const doesNot = computed(() =>
   props.forApplicants
     ? 'This market does not ask applicants'
@@ -58,13 +40,6 @@ const doesNot = computed(() =>
 
 const emit = defineEmits<{ (e: 'toggleUnasked', key: string, unasked: boolean): void }>();
 
-/**
- * Whether this market asks a given preference ordering (E01/F06).
- *
- * A ranking is the only kind of essential question a market may switch off, because the solver
- * never filters on one: every applicant getting the same answer changes nothing but the tie-break.
- * The rule itself lives in `UNASKABLE_ESSENTIAL_KEYS`; this is just the view of it.
- */
 function asks(key: string): boolean {
   return !(props.options.unasked ?? []).includes(key);
 }
@@ -72,7 +47,6 @@ function asks(key: string): boolean {
 
 <template>
   <div class="essential-panel" data-testid="essential-fields-panel">
-    <!-- Named by the form tab's step, "Essential questions" (E33/F01/S01), so not again here. -->
     <div class="essential-panel-header">
       <p class="essential-panel-note">
         {{
@@ -100,8 +74,6 @@ function asks(key: string): boolean {
       </p>
     </div>
 
-    <!-- Both names are asked of every form, whatever the plan - this list omitted them while the
-         preview beside it and every review card showed them (bug 17). -->
     <div class="essential-item" data-testid="essential-item-full-name">
       <div class="essential-item-header">
         <span class="essential-item-label">{{ FULL_NAME_LABEL }}</span>
@@ -249,12 +221,6 @@ function asks(key: string): boolean {
         No sections yet - {{ notYet }} until your market plan defines sections (Market Setup or the
         floorplan editor).
       </p>
-      <!-- Only a ranking gets this switch. Turning off a constraint - dates, tiers, table choice -
-           would let a default answer for the applicant, so those have none.
-
-           At the card's bottom right (E17/F03/S01): in the header, beside the label and the type
-           badge, it read as a third LABEL rather than as the control deciding whether the question
-           is asked at all. -->
       <label v-if="editable" class="essential-asks-toggle" data-testid="essential-asks-section">
         <input
           type="checkbox"
@@ -287,8 +253,6 @@ function asks(key: string): boolean {
       </p>
     </div>
 
-    <!-- The vendor's request (E31/F04/S01): free text the solver never reads, so it may be switched
-         off like a ranking. What the organizer knows and did about it lives in their own notes. -->
     <div class="essential-item" data-testid="essential-item-request">
       <div class="essential-item-header">
         <span class="essential-item-label">{{ REQUEST_LABEL }}</span>
@@ -319,12 +283,11 @@ function asks(key: string): boolean {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-card);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
-/* The badge keeps to the note's first line rather than floating at its middle. */
 .essential-panel-header {
   display: flex;
   flex-direction: row;
@@ -336,7 +299,7 @@ function asks(key: string): boolean {
 .essential-badge {
   font-size: var(--text-xs);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
   white-space: nowrap;
@@ -354,9 +317,9 @@ function asks(key: string): boolean {
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .essential-item-header {
@@ -374,10 +337,6 @@ function asks(key: string): boolean {
   min-width: 0;
 }
 
-/*
- * `--mm-border` is exempt from the token contrast contract because it "never carries text" - and
- * here it carried text, at 3.73:1, on thirteen badges the rendered sweep had never walked.
- */
 .essential-type-badge {
   font-size: var(--text-xs);
   background: var(--mm-beige);
@@ -406,8 +365,8 @@ function asks(key: string): boolean {
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--mm-black);
-  background: rgba(54, 130, 111, 0.16);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-card);
   padding: var(--space-hairline) var(--space-2);
 }
@@ -417,7 +376,7 @@ function asks(key: string): boolean {
   height: 16px;
   border-radius: 50%;
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   font-size: var(--text-xs);
   display: inline-flex;
   align-items: center;
@@ -428,7 +387,7 @@ function asks(key: string): boolean {
   font-size: var(--text-xs);
   line-height: 1.4;
   color: var(--mm-text-yellow-on-tint);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border: 1px solid var(--mm-yellow);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
@@ -440,6 +399,6 @@ function asks(key: string): boolean {
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  color: rgba(39, 35, 35, 0.66);
+  color: color-mix(in srgb, var(--mm-black) 66%, transparent);
 }
 </style>

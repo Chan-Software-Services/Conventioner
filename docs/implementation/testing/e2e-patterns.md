@@ -2,31 +2,33 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/pages/
+  - front-end/e2e/a-saved-sign-in-is-shared-and-renewed.spec.ts
+  - front-end/e2e/date-display-timezone.spec.ts
   - front-end/e2e/fixtures.ts
+  - front-end/e2e/global-setup.ts
+  - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/browserSaid.ts
-  - front-end/e2e/helpers/withUser.ts
-  - front-end/e2e/helpers/mongo.ts
+  - front-end/e2e/helpers/humanCheck.ts
   - front-end/e2e/helpers/marketScreens.ts
-  - front-end/e2e/helpers/upcoming.ts
-  - front-end/e2e/helpers/settledPlanChanged.ts
+  - front-end/e2e/helpers/mongo.ts
+  - front-end/e2e/helpers/mongoScript.ts
+  - front-end/e2e/helpers/mongoSession.ts
+  - front-end/e2e/helpers/networkSettles.ts
+  - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
+  - front-end/e2e/helpers/savedSignIns.ts
   - front-end/e2e/helpers/seeds.ts#SEED_MARKET_DATE
   - front-end/e2e/helpers/seeds.ts#completePlan
-  - front-end/e2e/date-display-timezone.spec.ts
-  - front-end/e2e/global-setup.ts
-  - front-end/e2e/helpers/networkSettles.ts
   - front-end/e2e/helpers/settle.ts
-  - front-end/src/utils/utils.ts#getFormattedDate
-  - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
-  - front-end/e2e/helpers/stackReady.ts
-  - front-end/e2e/helpers/signInWindow.ts
-  - front-end/e2e/helpers/mongoSession.ts
-  - front-end/e2e/helpers/mongoScript.ts
-  - front-end/e2e/helpers/humanCheck.ts
+  - front-end/e2e/helpers/settledPlanChanged.ts
   - front-end/e2e/helpers/signInLimits.ts
-  - front-end/e2e/serialSpecs.ts
+  - front-end/e2e/helpers/signInWindow.ts
   - front-end/e2e/helpers/stackLock.ts
-verified: 2026-11-26
+  - front-end/e2e/helpers/stackReady.ts
+  - front-end/e2e/helpers/upcoming.ts
+  - front-end/e2e/helpers/withUser.ts
+  - front-end/e2e/pages/
+  - front-end/e2e/serialSpecs.ts
+  - front-end/src/utils/utils.ts#getFormattedDate
 sources:
   - E21/F02/S02
   - E22/F04/S02
@@ -36,38 +38,9 @@ sources:
   - E34/F01/S01
   - E06/F01/S01
   - E33/F01/S01
-  - T45
-  - T75
   - E38/F05/S01
-  - T121
-  - T161
   - E38/F15/S03
-  - T169
   - E42/F01/S05
-  - T177
-  - T181
-  - T211
-  - T205
-  - T223
-  - T251
-  - T260
-  - T263
-  - T284
-  - T257
-  - T315
-  - T337
-  - T318
-  - T422
-  - T469
-  - T501
-  - T519
-  - T507
-  - T538
-  - T539
-  - T510
-  - T618
-  - T568
-  - T612
 ---
 
 # E2E patterns
@@ -90,7 +63,6 @@ A test must be E2E when what it proves needs one of these:
 
 A rule the page computes (which words, which items, which order, which keys do what) is a unit test, and the E2E test, when one is needed at all, proves only the wiring, once.
 
-Every spec file a change adds starts its header comment with a line `Why E2E: <the reasons above it needs, in a few words>`.
 Every test a change adds, to a new file or an existing one, is listed in the pull request's body under **New E2E tests**, one line each, `<file>:<line> <title> - <the reason it needs>`; a test that runs once per window size says what it measures at each size, or runs at one size.
 A test a change adds that a unit or component test could prove is written as that test instead.
 
@@ -98,6 +70,9 @@ A test a change adds that a unit or component test could prove is written as tha
 
 **Every selector is a `data-testid`, named `viewname-element`** (`login-email-input`, `markets-create-button`), so a spec never depends on a CSS class or on the words on screen.
 Adding a `data-testid` changes no behaviour; a view gains them as specs need them.
+**The lint refuses a `locator()` whose selector starts with a class** (`locator('.some-class')`, `app/e2e-finds-by-what-a-person-sees`, [why](ci-and-the-gate.md#the-constructs-reviews-kept-finding)).
+Find the element by its `data-testid`, or by a `data-*` attribute for a state it shows (`data-open` on an open vendor row, `data-forward` on a forward phase button, `data-status` on a table's row, `data-active` on a picker's active option), and by role or name only where that node's exceptions say.
+A part a spec reads in many places has a helper in [`e2e/helpers/`](../../../front-end/e2e/helpers/), such as [`pickerParts.ts`](../../../front-end/e2e/helpers/pickerParts.ts) for a picker's option, chip and group labels.
 **The one exception is a location's layout** (T257): its map's tables are found by their accessible names ("Gold row 5, Standard 6 ft"), and its toolbar's tools, its menus' items, its location links and its sections' swatches by role and name ([`LayoutPage.ts`](../../../front-end/e2e/pages/LayoutPage.ts)), since what its specs prove is what a screen reader hears: a table's code and type are read back from its name, as the spec of the layout asks.
 A layout's day map (T422) is found the same way, on the public map ([`PublicMapPage.ts`](../../../front-end/e2e/pages/PublicMapPage.ts)) and on Attendance's map ([`AttendanceStatusPage.ts`](../../../front-end/e2e/pages/AttendanceStatusPage.ts)): a table, or a half of a shared one, by the start of its name ("Aisle A 3, Standard 6 ft, left half"); Attendance chooses its location with its toolbar's select (`locationSelect`), by the option's label (T466).
 Attendance's `tone(code, half)` reads how a table or half is drawn off its fill: `filled`, `checkedOut` (a section's `-out` token, T501), `outlined` or `free`.
@@ -108,7 +83,7 @@ Everything else on the page is found by its `data-testid`.
 `LoginPage.login` opens a bare `/login` first; `signIn` signs in on the page as it stands, so a spec about where signing in returns to keeps the address's `next`.
 `waitForMarkets` waits for where signing in lands by the path, since `/login?next=/markets` ends in `/markets` too and a glob would be met before the sign-in had happened; a spec asserts a landing the same way.
 A move on the phase rail shows the new phase before it lands on that phase's page, so a spec that uses the rail again after a move first waits for the page the move lands on to draw: a menu opened in between is gone once the landing draws its page, as [`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s full walk waits for the door after publishing.
-`signInToMarkets`, the sign-in of the `authenticatedPage` fixture and of `withUser()`, returns only once Markets has the answers to its three reads, the account's markets, its organizations and the invitations waiting for it ([a seed's sign-in ends the page's](#sharp-edges)).
+`signInToMarkets`, the form sign-in of the `pageSignedInByTheForm` fixture and of the worker's saved sign-in when it signs an account in, returns only once Markets has the answers to its three reads, the account's markets, its organizations and the invitations waiting for it ([a seed's sign-in ends the page's](#sharp-edges)).
 A new page follows the existing ones (`LoginPage`, `MarketsPage`, `NewMarketPage`, `MarketSetupPage`, `ResultPage`, `OrganizationsPage`, `ManageMarketPage`); TESTING.md lists them all.
 `OrganizationsPage.waitForManageOverlay` waits for the window and, in an owner's or an admin's dialog, for the dialog's own read, since its Admins and Members list nobody until that answers ([the organization's people](../modules/organization-people.md#manage-organization-reads-it-as-it-opens)); a spec that holds the read waits for `manageWindow` alone, and each of the sweeps' states in it waits for the read too, one opened by `at`'s clicks through `manageOrgAt`.
 `MarketSetupPage` holds more than the plan: the market's tabs and the phase rail are there too, because every market page stands in the same frame, and `publishResults`, which a walk into market days takes on either path.
@@ -120,15 +95,25 @@ A picker of people is one too: [`PersonChooser`](../../../front-end/e2e/pages/Pe
 
 **The Application Form tab is a sequence of steps** (E33/F01): the builder, the preview and the highlights are never all on screen.
 A spec opens the step it asserts on, with `ApplicationFormPage.openStep(step)`, whose header is `form-step-<step>` and whose body is `form-step-body-<step>`.
-Each step can show before the form's own read has answered, the copy the market holds under "Loading the application form...", so a spec that sweeps a step waits for `ApplicationFormPage.loading` to be hidden first, as the walked states do with `formAt` (T315).
+Each step can show before the form's own read has answered, the copy the market holds under "Loading the application form…", so a spec that sweeps a step waits for `ApplicationFormPage.loading` to be hidden first, as the walked states do with `formAt` (T315).
 
 ## Fixtures
 
 [`front-end/e2e/fixtures.ts`](../../../front-end/e2e/fixtures.ts) is what a spec imports `test` and `expect` from.
-It provides `TEST_USER` (`e2e@example.com`) and `NO_ORG_USER` (`e2e-noorg@example.com`, in no organization), the `authenticatedPage` fixture (signed in through the login page before the test), `BACKEND_URL` (the `BACKEND_URL` variable, else `stack().backendURL`) for direct API calls from a request context of their own, `APP_API` (`/api`, the address the app's pages call the API at) for calls made with a page's cookies (`page.request`), and re-exports of the page objects.
+It provides `TEST_USER` (`e2e@example.com`) and `NO_ORG_USER` (`e2e-noorg@example.com`, in no organization), the `authenticatedPage` fixture (signed in as `TEST_USER` from the worker's saved sign-in, on `about:blank`) and the `pageSignedInByTheForm` fixture (signed in through the login page, landing on Markets), `BACKEND_URL` (the `BACKEND_URL` variable, else `stack().backendURL`) for direct API calls from a request context of their own, `APP_API` (`/api`, the address the app's pages call the API at) for calls made with a page's cookies (`page.request`), and re-exports of the page objects.
 A spec that needs several people at once drives each in a browser context of its own with `withUser()` ([`front-end/e2e/helpers/withUser.ts`](../../../front-end/e2e/helpers/withUser.ts)), so no two share a session cookie.
+
+`authenticatedPage` and `withUser()` sign in from the worker's saved sign-in ([`helpers/savedSignIns.ts`](../../../front-end/e2e/helpers/savedSignIns.ts)), so a test no longer walks the login form (T905).
+Each Playwright worker signs an account in through the form once per browser string, in a browser context of its own, and keeps that sign-in's storage state in memory only, so no run reads another's and a restarted worker starts with none.
+Every later test of the worker gets the state applied to its context, then one `GET /api/check-session` through `page.request`, which no `page.route` or request count of a test sees, asks whether that sign-in is still alive.
+When none is saved or the check is not a 200, the worker signs in through the form again, saves that and checks again, so a test that ends the shared sign-in (Sign out, a seed's `loginViaApi` on `page.request`, Sign out everywhere, a reset, an account made again) costs the next test one form sign-in and never fails it; two calls that miss on one key at once share one form sign-in.
+The key is the address lowercased and `navigator.userAgent`, since a sign-in is held to its browser string ([ADR 0030](../../adr/0030-an-organizers-session-is-held-to-the-browser.md)), so a `withUser()` phone gets a sign-in of its own.
+A test handed a saved sign-in starts on a blank page, signed in, and goes where it needs, Markets included.
+A test whose subject is signing in, signing out or a sign-in ending takes `pageSignedInByTheForm`, which walks the form and lands on Markets, or opens a context and uses `LoginPage`; a test that needs two pages of one account with separate sign-ins does the same.
+[`a-saved-sign-in-is-shared-and-renewed.spec.ts`](../../../front-end/e2e/a-saved-sign-in-is-shared-and-renewed.spec.ts) proves the saving is not lost (two tests in a row hold one session cookie), the recovery from a sign-out, a phone's own sign-in that the desk's does not overwrite, and the shared form sign-in of two people at once; run it as a file, never with `--repeat-each`, since its tests read each other's cookie.
+Only an approved organization creates a market, and the site admin, `TEST_USER`, makes approved ones: a spec that makes an organization as any other account and creates a market in it calls [`approveOrganization(orgId)`](../../../front-end/e2e/helpers/approveOrganization.ts) between the two ([when, and what it does](e2e-seeds.md#markets-require-an-organization)); a spec that signs in as another account to see an ordinary organizer's app bar or screens gets no "Approvals" link, which `TEST_USER` has.
 Every `page`, and the page `withUser()` opens, is watched by [`helpers/browserSaid.ts`](../../../front-end/e2e/helpers/browserSaid.ts) so that a failing test carries what the browser said (console errors, page errors, crashes, failed requests other than a navigation's aborts), since the suite has failed on pages that never painted with nothing in the stack's logs to say why.
-The fixture's page attaches it when the test fails, and a `withUser()` page when its sign-in or body throws, headed with whose page it was; [`a-stalled-helper-says-why.spec.ts`](../../../front-end/e2e/a-stalled-helper-says-why.spec.ts) shows both that and the people-at-scale wait for quiet naming each API request still open and its age.
+The fixture's page attaches it when the test fails, and a `withUser()` page when its sign-in or body throws, headed with whose page it was; when the form sign-in behind a saved sign-in fails, its own context attaches what it said, headed "the saved sign-in of <email>", for `authenticatedPage` and `withUser()` alike; [`a-stalled-helper-says-why.spec.ts`](../../../front-end/e2e/a-stalled-helper-says-why.spec.ts) shows the `withUser()` page's attachment and the people-at-scale wait for quiet naming each API request still open and its age.
 That wait ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts), `requestsWhile`) lets go of the requests the old page still had out when a reload or a `goto` inside it brings a new page, since Playwright reports neither their end nor their failure, and still waits for the new page's own.
 It fails after 15 seconds, or after the `within` its caller gives: the self-test gives it 2, since its stall is certain.
 `expectAccessible(state)` runs axe over the page as it stands and fails on any WCAG A or AA violation, one line per element as `rule (impact) target`; its configuration and why `color-contrast` is off are [the design language's](../../design-system.md#what-keeps-this-true).
@@ -187,7 +172,7 @@ Any other such step runs under the stack's lock, `withStackLock` ([`helpers/stac
 A lock is judged by its holder, never by its age: a waiter takes it over once the holder's process is gone, as when a hook timed out inside the step and Playwright replaced its worker, so a retry waits only for the old worker to exit; a takeover removes the lock only when it still names the holder judged gone, and a release only when it names the releaser, so no waiter removes a lock another has just made.
 A live holder is waited on for a minute, then the waiter fails naming the lock, and [`global-setup.ts`](../../../front-end/e2e/global-setup.ts) clears the stack's locks before any worker of a run starts.
 A seed of a spec's own documents needs neither.
-Each entry's comment names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's sessions, and the fixture organizer's whole market list.
+Each entry's comment names the kind of shared state that puts it there; today's are three: the profiler's database-wide read counts, the sign-in counters, and the fixture organizer's whole market list.
 The sign-in counters' limits are of two kinds, an address's and a caller's ([sharp edges](#sharp-edges)): every test of a pass reaches the stack as the same callers and shares their counts, in both passes, and a spec that clears the counters to make room empties them for every address, so a spec that asserts a limit is reached, or needs the counters it cleared, is serial.
 A spec that fails only beside another, as `people-at-scale-organization.spec.ts` did in `T509`, joins the list rather than gains a wait.
 Only the shard script keeps the list's files apart: a plain `npx playwright test` with `E2E_WORKERS` above one runs them beside the rest ([TESTING.md](../../TESTING.md#end-to-end-e2e-tests)).
@@ -209,7 +194,7 @@ CI retries a failed test twice in the same run, on the same counters, so a const
 A spec that fills an organizer's count signs in with an account of its own (`ensureVerifiedUser`), so no other spec's sign-in as `TEST_USER` meets the check.
 **The organizer's password and code sign-ins are rate limited too**, each per caller and address, per address from all callers before a try asks the human check, and per caller, by the `password:*` and `organizer-code:*` counts in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded).
 A try that signs in takes its count back, so the suite's hundreds of fixture sign-ins cost nothing; wrong passwords and codes share the caller's counts across a whole pass, so a spec that goes past a limit, or tries many wrong ones, clears the counters in its `finally` (`db.sign_in_attempts.deleteMany({})`), as `the-sign-in-says-what-to-do-next.spec.ts` does.
-Asking for an organizer's code, a reset link or a verification link, and signing up, take nothing back: each is counted per caller and address, per caller, and per address in the hour, so a spec that goes past one clears the counters in its `finally` too.
+Asking for an organizer's code, a reset link or a verification link, and signing up, take nothing back: each is counted per caller, per caller and address by the quarter hour and by the hour, and per address in the hour, so a spec that goes past one clears the counters in its `finally` too.
 **The counts are kept in fixed quarter hours on the clock** (`back-end/sign_in_limits.py`), so tries that straddle a quarter hour's end are counted in two windows: a spec that fills a limit and then meets it calls `waitForRoomInWindow` ([`helpers/signInWindow.ts`](../../../front-end/e2e/helpers/signInWindow.ts)) first, which waits out a window with less than a minute left, or the try past the limit can land in a fresh window and be allowed.
 Every signed-out vendor page, and every vendor request that finds its tab's sign-in ended, also asks to resume a remembered sign-in, counted per caller (`resume:caller`); a refused resume draws the sign-in as no cookie does, so only a spec that needs a resume to pass clears the counters first, as `remember-me-on-the-vendor-page.spec.ts` does.
 
@@ -235,12 +220,13 @@ Prefer that to making the describe `serial`, which chains every test in it: one 
 
 **A spec ends an organizer's session on the server**: `mongoEval` unsets the user's `login_id`, so the cookie names a login no account holds and the next request answers 401, as after a password reset; the next sign-in gives the account a new one.
 `context.clearCookies()` ends it only in the browser: the stack keeps its sessions on disk, where it stays until it lapses.
-A spec that ends it to have a press find it ended ends it as the press's request is sent, from that request's route, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s "a session that ends mid-review" does: ended before the press, a read the page sent on its own, such as a drawer's on opening, can find it ended first and take the page to sign in, and the press then waits out the test on a control that is gone.
+A spec that ends it to have a press find it ended ends it as the press's request is sent, from that request's route, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s "a session that ends mid-review" does, on an account of its own, since ending `TEST_USER`'s ends every worker's saved sign-in and the pages in flight on it: ended before the press, a read the page sent on its own, such as a drawer's on opening, can find it ended first and take the page to sign in, and the press then waits out the test on a control that is gone.
 
 **A call made with a page's cookies goes to `APP_API`, as the page's own calls do** (E38/F14/S01).
 `APP_API` is the address the app's pages call the API at, through the dev server's proxy, so such a call reaches the back end the way the page's do.
 Until T318 a `page.request` at `BACKEND_URL` was refused as signed out, since the back end held a session to the client's address as well as its browser; it holds it to the browser string alone now ([the cookies](../conventions/security-invariants.md#the-cookies)), so one there is taken too, but no spec relies on that.
-A seed that signs in with a page's cookies (`loginViaApi` on `page.request`) ends the page's own sign-in first, as every sign-in ends the one its browser held, so a read the page still has out answers 401 and the page goes to sign in; the fixture's sign-in therefore waits for Markets' reads before the test starts, since a fixture account's sign-in, hashed at bcrypt's lowest cost, takes a few milliseconds and lands among them.
+A seed that signs in with a page's cookies (`loginViaApi` on `page.request`) ends the page's own sign-in first, as every sign-in ends the one its browser held, so a read the page still has out answers 401 and the page goes to sign in; `pageSignedInByTheForm`'s sign-in therefore waits for Markets' reads before the test starts, since a fixture account's sign-in, hashed at bcrypt's lowest cost, takes a few milliseconds and lands among them, and `authenticatedPage` starts on a blank page with no read out.
+The same seed ends the worker's saved sign-in too, which the next test's check finds dead and renews through the form.
 That wait covers only a seed made before the test opens anything, so a spec seeds before it opens a page, as [`phase-rail.spec.ts`](../../../front-end/e2e/phase-rail.spec.ts)'s "a CSV market carries the market's chips" seeds its two markets; a seed made with a page's cookies needs no sign-in of its own, since `page.request` carries the page's session to `ensureTestOrgAuthenticated` and to the spec's own calls to the API, as [`dialog-idiom.spec.ts`](../../../front-end/e2e/dialog-idiom.spec.ts)'s "the name field reads as a field" seeds, before it opens the dialog.
 A page of another browser context (`withUser()`'s) is a page too; a request context of its own (the `request` fixture, `playwright.request.newContext()`) is a client of its own, and may call either.
 A request with no cookie at all answers 401; [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts) holds that, from a page of the app's origin that runs none of its code.
@@ -255,7 +241,7 @@ Such a field rewrites its text on focus, "$50.00" to "50.00", and `fill` selects
 Likewise `selectOption` leaves the focus where it was, so focus a select first where a field must have been left.
 
 **`waitForURL` returns when the route changes, not when the new page has loaded.**
-An element assertion made straight after it spends its budget on the page's own fetch, which under a full suite's contention sometimes takes longer: the applicant form's spec failed one full run in two this way, on "Loading application form...", while passing alone every time.
+An element assertion made straight after it spends its budget on the page's own fetch, which under a full suite's contention sometimes takes longer: the applicant form's spec failed one full run in two this way, on "Loading application form…", while passing alone every time.
 Wait for the page to have finished loading, either way, then assert what it shows ([`essential-fields.spec.ts`](../../../front-end/e2e/essential-fields.spec.ts) waits for the signed-in vendor page or its load-failed state, `vendor-page-signed-in-as` or `vendor-page-load-failed`, and takes the retry the page offers).
 
 **An app request reaches the network a little after the code that made it**, since axios (1.21 on) awaits the XSRF cookie from the browser's Cookie Store before it sends each same-origin XHR, where the browser has one (Chromium does), and a stack's API is same-origin, through the front end's `/api` proxy.

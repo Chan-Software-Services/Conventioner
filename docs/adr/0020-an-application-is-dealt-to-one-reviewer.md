@@ -2,16 +2,14 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/review_team.py
   - back-end/datatypes.py#ReviewTeam
-verified: 2026-11-24
+  - back-end/review_team.py
 sources:
   - E38/F07
   - E38/F07/S01
   - E38/F07/S02
   - E38/F07/S03
   - E38/F07/S04
-  - T484
 status: accepted
 ---
 
@@ -37,12 +35,13 @@ Absent, both read as before this existed: no reviewers, first come, first served
 
 **The deal is strict round robin, in arrival order.**
 One module, [`back-end/review_team.py`](../../back-end/review_team.py), decides both fields; the writes of an application's `reviewer` are [`back-end/application_status.py`](../../back-end/application_status.py)'s, called only from there ([ADR 0037](0037-an-applications-review-state-has-one-owner.md)).
-Choosing reviewers stores the team with its turn reset, then deals every open application (stored `open` or `under_review`; one stored with no status waits for [the status migration](../implementation/data/application-document.md#the-migration) to store `open`) round robin from the first reviewer in the order they arrived, and sets the turn to how many it dealt; the first reviewers in address order take the remainder, and the next arrivals go first to those who got one fewer.
+Choosing reviewers stores the team with its turn reset, then deals every open application (stored `open` or `under_review`; one stored with no status waits for [the status migration](../implementation/data/application-document.md#the-migration) to store `open`) round robin from the first reviewer in the order they arrived, and sets the turn to how many it went through; the first reviewers in address order take the remainder, and the next arrivals go first to those who got one fewer.
 A deal never counts what each reviewer has left open.
 
 **Every deal holds the market, so the turn has one writer at a time.**
-The invariant: the turn always counts the applications dealt since the reviewers last changed, so the next arrival goes to the reviewer after the last one dealt, an application arriving is dealt once, and no reviewer is skipped, whatever order a change of reviewers and arrivals land in.
-It holds by construction rather than by conditions on each write, which four rounds of review each found one more order to break (the turn taken before the application was won, a change landing after the turn, an emptied team, a turn taken inside a change).
+The invariant: while a deal keeps its hold, the turn counts the applications it went through since the reviewers last changed, so the next arrival goes to the next reviewer in turn, an application arriving is dealt once, and no reviewer is skipped, whatever order a change of reviewers and arrivals land in.
+A deal of arrivals whose hold another deal took before it wrote the turn leaves the turn where it was, and logs it.
+It holds by the lease rather than by conditions on each write, which four rounds of review each found one more order to break (the turn taken before the application was won, a change landing after the turn, an emptied team, a turn taken inside a change).
 A deal holds the market by a short lease on the team, which a deal that stopped half way lets run out, so the turn is only ever read and written by the deal holding the market.
 An arrival never waits for the market: **every move into open, an undo back into a follow-up and a follow-up's hand-on is marked as waiting for the deal, not only an arrival** (T277), in the same update that moves it, whether or not reviewers are chosen and whoever its reviewer is, and the deal holding the market, or the next one, deals it.
 The deal holding the market judges who may review: it keeps an able reviewer, or a follow-up's owner who may still own one here (anyone with a role on the market, whether or not they may be chosen to review), deals the rest to the next in turn, and with nobody able leaves the mark for the next deal, which a reviewer's next card starts.
@@ -76,6 +75,8 @@ One application's story is the history narrowed to its vendor, in the vendor dra
 - The share is also the order a chosen reviewer is handed cards in: `review/next` hands them the open applications dealt to them, and the follow-ups they own when follow-ups are asked for, first, and with `mineOnly` nothing else, so One by one can say their share is done before offering the rest (`claim_next_for_review`, E38/F07/S04); for anyone else the hand-out is first come, first served.
 - Whose share an application is in, and whether it waits for the deal, are served on every application an organizer reads (`review.share` and `review.waiting`, read by `share_of` and `is_waiting` in [`back-end/review_team.py`](../../back-end/review_team.py), [the served review state](../implementation/data/application-document.md#the-served-review-state)), by the rule this record keeps: an unable chosen reviewer's open applications stay theirs, a follow-up is also its owner's while they hold any role on the market, and an open application whose reviewer is not chosen waits.
 - A change of reviewers can answer 409 ("The reviewers are being dealt applications right now. Try again in a moment.") when another deal holds the market longer than it waits; an arrival never does, since it leaves its application to whoever holds the market.
+
+- The market read serves the reviewers with whether they may still review here, and never the `turn`: it is the deal's own state, so every reader of the market gets the people and none gets the count.
 
 ## Considered and rejected
 

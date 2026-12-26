@@ -2,26 +2,21 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/public_map.py
-  - back-end/public_answers.py
-  - back-end/market_documents.py#public_map_market_by_slug
   - back-end/datatypes.py#PublicMapSettings
+  - back-end/market_documents.py#public_map_is_open
+  - back-end/market_documents.py#public_map_market_by_slug
+  - back-end/public_answers.py
+  - back-end/public_map.py
+  - back-end/tests/test_a_layouts_stored_shapes.py
+  - back-end/tests/test_public_answers.py
   - back-end/tests/test_the_public_map.py
   - back-end/tests/test_the_public_map_settings.py
-  - back-end/tests/test_public_answers.py
-  - back-end/tests/test_a_layouts_stored_shapes.py
+  - front-end/e2e/the-public-map-card.spec.ts
+  - front-end/src/__tests__/thePublicMapCard.test.ts
+  - front-end/src/assets/types/datatypes.ts#PublicMapSettings
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/utils/historyReaders/publicMap.ts
-  - front-end/src/__tests__/thePublicMapCard.test.ts
-  - front-end/e2e/the-public-map-card.spec.ts
-  - back-end/market_documents.py#public_map_is_open
-verified: 2026-11-25
-sources:
-  - T422
-  - T469
-  - T496
-  - T502
-  - T501
+  - front-end/src/utils/useCopyAddress.ts
 ---
 
 # The public map
@@ -42,6 +37,8 @@ How an Admin opens it and a visitor uses it is [the market's map](../../business
 - It writes the settings whole through [the market write](market-write.md), holding `publicMap` as read: a product-made market stores `publicMap: null`, under which no field can be created, and a change saved meanwhile in another tab, of another setting even, refuses it 409 rather than being written over.
 - It answers 200 `{"publicMap": {...}}` as stored, and records a history entry through the asking `_market_change` returned, action `publish-map`, kind `public_map`, its detail the fields that changed, each question by its key and its label (`name_question` and `name_question_label`, and so for the website and Instagram; the built-in business name by its label, "Business name"), as Discord's question is ([the market's history](../data/history.md)); a write that changes nothing writes and records nothing.
 
+The front end declares `PublicMapSettings` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ## The card
 
 **The Public map card stands on the Tools tab, after Discord's** ([`MarketPublicMapCard.vue`](../../../front-end/src/components/market/MarketPublicMapCard.vue), in [`ToolsView.vue`](../../../front-end/src/views/ToolsView.vue), [the market frame](market-frame.md)).
@@ -54,6 +51,7 @@ The "Public name" picker alone offers "Business name (built in)" next, before th
 - Off with no public name chosen, the switch is disabled with "Choose the public name's question first." under it; on, it can always be turned off, even after the form lost the name's question.
 - Someone the "Publish the map" row refuses reads the same controls, disabled, with the row's sentence; on an archived market the card says "An archived market's map is closed." in its place.
 - While on, it shows the address, the market page's `/<slug>` under the app's origin (`marketPagePath`), built as the rail builds its two addresses, with "Copy link" (`useCopyAddress`, "Copied" for two seconds) and "Open the map", a new tab with `rel="noopener noreferrer"`.
+  [`useCopyAddress`](../../../front-end/src/utils/useCopyAddress.ts) also copies the rail's addresses, the vendor page's address in Publish results and the Approvals page's link: `copied` holds the address last copied, so two addresses on one screen do not share one "Copied", and since a browser can refuse the clipboard, each of those places also shows the address or links it, so copying is never the only way to get it.
 - It says the first thing the map still lacks, the archived market's sentence above first, then: "Lay out a location first: the map draws the market's layouts." with "Open the layout", while no location is laid out as `mapped_locations` reads it (a scale, and a table numbered in one of the location's sections); then "The map opens once results are published." until `vendorsWereTold` ([`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts), the server's `results_are_out`).
 
 The market's history reads each change in words ([the market's history](../data/history.md), [`historyReaders/publicMap.ts`](../../../front-end/src/utils/historyReaders/publicMap.ts)).
@@ -62,6 +60,7 @@ The market's history reads each change in words ([the market's history](../data/
 
 **`public_map_market_by_slug`, in [`back-end/market_documents.py`](../../../back-end/market_documents.py) beside the vendor page's lookup, is the one gate** of the read and the image ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)).
 The market is found by its slug as the vendor page finds it (`vendor_page_market_by_slug`), and `public_map_is_open` holds of its document: its results are out (`results_are_out`), it is not archived, it reads as a `Market`, and `is_open` holds: the switch on, its name question the built-in business name or still a `text` question of the form (`chosen_question`, which reads a key the form lost as not chosen), and at least one location the map draws (`mapped_locations`).
+The results check is the gate's own: a form market's vendor page opens before its results do, so the lookup alone would let its map open early.
 The vendor page's read answers `public_map_is_open` as `mapOpen`, which is how the market page chooses the map, so the two can never disagree; `test_the_vendor_page.py` closes the map one condition at a time and asserts `mapOpen` is whether the map's read answers 200.
 A location is drawn when its layout has a scale and at least one table in one of the location's sections with a number.
 A market that fails answers 404 with the vendor page's own not-found body, byte for byte as a slug naming no market, and both routes are classed "the public map" in `test_every_route_asks.py` and listed with the public vendor endpoints in `test_a_google_form_markets_page.py`.
@@ -81,9 +80,20 @@ A vendor's address joins a seat to its answers here and is never in the answer.
 
 **The cleaning is `public_answers.py`, pure, with a table of inputs for each value**:
 
-- `public_name`: trimmed, inner whitespace made one space, cut at 80 characters, and null when empty or when an email address stands anywhere in it;
+- `public_name`: trimmed, inner whitespace made one space, cut at 80 characters, and null when empty, when it has nothing to see in it or when an email address stands anywhere in it;
+  five characters that draw as blank count as spaces in it (U+115F, U+1160, U+2800, U+3164 and U+FFA0), so a name spelled with one between two words reads with a space there, and an address spelled with one is withheld as one spelled with a space is;
+  a name has nothing to see in it when, after the cut, every character left shows nothing (`_shows_nothing`): a space, a control or format character (the joiner of an emoji is one), a mark (a variation selector, a combining mark) or a code point no font draws (`_NEVER_DRAWN`: the unassigned ones Unicode says to ignore, U+2065, U+FFF0 to U+FFF8 and those of U+E0000 to U+E0FFF, and the object replacement character, U+FFFC); any other character Python's Unicode tables do not know still counts as something to see, since a newer emoji is one;
+  the address is looked for in the name as written and again without those characters (`_without_what_shows_nothing`), every run of blank space read as one space, and either finding withholds it, so an address with a joiner, a variation selector or a combining mark after its at sign or inside its domain is withheld as the plain one is, and a name that holds one rightly is served with it;
+  the `_NEVER_DRAWN` code points, the joiner, the variation selectors, U+034F and two Khmer vowel signs (U+17B4, U+17B5) are what Chromium draws nothing for after an at sign, of the characters the address pattern reads as neither blank space nor part of a word; most other marks draw ink, and are left out of the search all the same, since a mark on a letter of an address leaves it read as one, which withholds a name such as `jane@` with an accent on the `e` of `example.org`;
+  its control and format characters are left out (a control, a zero-width space, a direction override; the joiner of an emoji stays), and an address written with spaces round its at sign, with a look-alike at sign or with a literal host in brackets reads as an email address too;
+  markup is kept as written, since the page renders it as text, never as HTML, and the cut comes before the trim, so no name ends in a space;
 - `public_website`: trimmed, a bare domain (letters, digits, dots and hyphens, a dot, a top-level label of 2 letters or more, an optional path) given `https://`, and kept only as an `http` or `https` address with a host and no user part, of at most 200 characters with no whitespace;
+  it holds no control or format character either, and no email address in its path, query or fragment, which the link would publish, each read decoded and by that same search, so a percent-encoded joiner or blank hides none; a user part is refused since it is an address hidden in a link, and a password in one is worse;
+  an at sign that starts a profile's path is no address;
 - `instagram_handle`: `@name`, `name`, or an `instagram.com/name` address with or without its scheme, `www.`, a trailing slash or a query, kept as `name` when it is 1 to 30 letters, digits, dots and underscores.
+  A handle has a letter or a digit among them, and a page of Instagram's own (`p`, `explore`, `reels` and the like) is none.
+
+Every search in it runs in time linear in the answer, since no limit holds a short text answer's length and the map is read by anyone.
 
 ## The image
 
@@ -99,7 +109,7 @@ A layout stores `followsPlan`, whether it was started after Draft: true on one s
 
 ## Tests
 
-- [`back-end/tests/test_the_public_map.py`](../../../back-end/tests/test_the_public_map.py): the answer's key set at every level, exactly; a marker for an email, a full name, a preferred name, another answer and a note, none of them anywhere in the answer's text; a name that is an email withheld; the organizer's update of a name answered; each gate condition answering byte for byte as an unknown slug, for the read and the image; a map named by the built-in business name, its seats' names read, cleaned, cut and withheld as any, an organizer's update and blank update of it, open on a form with no short text question and closed for the same reasons; the image's type and cache header; and the answer the same bytes before a check-in, after it and after a check-out, since the map shows who sits where, never who came or left (T496).
+- [`back-end/tests/test_the_public_map.py`](../../../back-end/tests/test_the_public_map.py): the answer's key set at every level, exactly; a marker for an email, a full name, a preferred name, another answer and a note, none of them anywhere in the answer's text; a name that is an email withheld, and one whose address a character that draws nothing hides; the organizer's update of a name answered; each gate condition answering byte for byte as an unknown slug, for the read and the image; a map named by the built-in business name, its seats' names read, cleaned, cut and withheld as any, an organizer's update and blank update of it, open on a form with no short text question and closed for the same reasons; the image's type and cache header; and the answer the same bytes before a check-in, after it and after a check-out, since the map shows who sits where, never who came or left (T496).
 - [`back-end/tests/test_the_public_map_settings.py`](../../../back-end/tests/test_the_public_map_settings.py): the write and its refusals one by one, its history entry, a write that changes nothing, and the built-in business name taken as the name question on a form with no short text question, refused as the website and the Instagram question, and recorded by its label.
 - [`back-end/tests/test_public_answers.py`](../../../back-end/tests/test_public_answers.py): the cleaning's table for each value, hostile inputs included.
 - The walks every write joins hold it too: it records (`test_every_write_records.py`), names its row (`test_every_check_names_an_action.py`), is refused on an archived market (`test_an_archive_is_read_only.py`), and is refused on a changed market against a real MongoDB (`test_every_held_write_is_refused_on_a_changed_market.py`).

@@ -2,29 +2,28 @@
 layer: implementation
 kind: module
 describes:
+  - back-end/api/attendance.py#checked_in_on
+  - back-end/api/markets.py#assignment_to_show
+  - back-end/api/markets.py#derive_unassigned_tables_from_rows
   - back-end/api/placements.py
-  - back-end/app.py#run_assignment
-  - back-end/app.py#write_placement
   - back-end/app.py#remove_placement
+  - back-end/app.py#run_assignment
   - back-end/app.py#swap_placements
-  - back-end/datatypes.py#VendorAssignmentResult
-  - back-end/datatypes.py#AssignmentObject
-  - back-end/datatypes.py#MarketTableRow
+  - back-end/app.py#write_placement
   - back-end/assignment/assignment.py#MarketAssignment._seat_pins
   - back-end/assignment/assignment.py#describe_stored_assignment
   - back-end/assignment/assignment.py#held_vendors_for
+  - back-end/assignment/assignment.py#vendors_to_show
   - back-end/assignment/vendor_input.py#held_solver_vendors
+  - back-end/datatypes.py#AssignmentObject
+  - back-end/datatypes.py#MarketTableRow
+  - back-end/datatypes.py#VendorAssignmentResult
+  - back-end/guards.py#NoOrphanedPinGuard
   - back-end/placement_reasons.py#orphaned_pins
   - back-end/placement_reasons.py#overridden_placements
-  - back-end/guards.py#NoOrphanedPinGuard
-  - back-end/api/markets.py#assignment_to_show
-  - back-end/api/markets.py#derive_unassigned_tables_from_rows
-  - back-end/assignment/assignment.py#vendors_to_show
-  - front-end/src/views/ResultView.vue#runPlacementChange
-  - front-end/src/components/PlacementDialog.vue
-  - back-end/api/attendance.py#checked_in_on
   - back-end/tests/test_a_vendor_who_is_here_is_asked_for.py
-verified: 2026-11-16
+  - front-end/src/components/PlacementDialog.vue
+  - front-end/src/views/ResultView.vue#runPlacementChange
 sources:
   - wayfinding/readable-journey/08
   - wayfinding/claims-and-room/map
@@ -44,20 +43,6 @@ sources:
   - E30/F01/S01
   - E44/F01/S01
   - E44/F01/S02
-  - T139
-  - T142
-  - T208
-  - T213
-  - T224
-  - T253
-  - T263
-  - T270
-  - T201
-  - T277
-  - T316
-  - T335
-  - T318
-  - T411
 ---
 
 # Placements
@@ -103,12 +88,19 @@ It hands the rows it seats as `seated`, the rows of the assignment it read that 
 Each seated day takes the `seated` event: a freed record on a day held before is one a stopped free left, tidied with no history entry, and only a day not held before, which really read as freed, records "owed taken back".
 Each dropped day takes `dropped_by_run`, and an amount an Admin set for it goes with it, recorded as `owed_dropped` under the run's row by whoever allocated tables (Daniel's choice, T335, [payments](../data/payments.md#the-owed-days-state)); so is an Admin's amount a day seated afresh finds there, which no line showed, marked `held_no_table`.
 
-**All four ask the table's Assignment row** ([the market's actions](market-actions.md)), whose default is EDITOR, the bar every other market write sets, and deliberately not stricter: an EDITOR already owns the tiers, sections and table counts the whole assignment is computed from, so withholding "move one vendor between two seats" protects nothing.
+**A run is also held to the organization's day**: `run_assignment` asks `MarketsApi.assignment_run_refusal` after the phase check and before the setup is read, so a run that then fails still counts, and `get_assigned_market` (the `GET` that computes without storing) asks it too when its asker may allocate tables, and counts against the same day.
+Past 50 a day the organization is answered 429 with `Retry-After`, and `app.answered` sends that response as it is where it would otherwise jsonify a body ([usage limits](usage-limits.md#the-daily-caps), [assign runs only in assignment](../../business/rules/assign-runs-only-in-assignment.md#the-days-cap)).
+
+**All four ask the table's Assignment row** ([the market's actions](market-actions.md)), whose default is Editor, as [the doors section](#what-the-doors-refuse-and-why) explains.
 Each loads its market through `_market_change`, so an archived market is refused, and records through the Assign asking it returned: the history's placement writers and `assignment_written` are handed it, and a free's deduction is recorded through the free's own asking of "Change the amount owed".
+Only the run is held to a phase: a placement, a free and a swap are taken in any phase until the market is archived.
 A placement that names no seat the plan has is a `PlacementError` (400); a seat someone else holds is a `SeatTakenError` (409), naming the occupant, the seat and the day as the screens say it (`_said_day`, "May 1, 2099"), and offering another seat or the swap; a run outside its phase is an `AssignPhaseError` (409); a free, a move or a swap of a vendor who has checked in that day is a `VendorIsHere` (409), below; a change that would land over another, or on a market that changed since the change read it, is a `MarketChanged` (409), below.
 After a 409 from a change, the Assignments page (`runPlacementChange` in [`ResultView.vue`](../../../front-end/src/views/ResultView.vue)) keeps the dialog open on the refusal and reads the tables again, so a seat taken meanwhile leaves the dialog's choices ([J19](../../business/flows/placing-by-hand.md#j19-move-a-vendor-to-an-empty-seat)); a `VendorIsHere` it asks about instead, and reads nothing again.
 Each change goes through the seat dialog's submission (`useDialogSubmit`, [dialogs](../conventions/dialogs.md), T411), opened on the seat the dialog was opened for, so the dialog holds until the answer lands, its Cancel, "View vendor" and other changes disabled with the shell's closes, and a second press sends nothing; a 409's re-read is inside the hold, while a success closes the dialog before its re-read.
-An answer that lands after the dialog was opened on another seat never closes or speaks in it: a late success reads the tables and the market again, and a late refusal is dropped.
+An answer that lands after the dialog was opened on another seat, or on the same seat again, since each opening is a seat object of its own, never closes or speaks in it: a late success reads the tables and the market again, and a late refusal is dropped.
+The dialog draws its own footer in the shell's `actions` slot, since a held seat has a destructive action, "Free this seat", beside the primary one: the primary alone is `type="submit"`, so Enter reaches it through the form and nothing else there, and Enter is never the way a vendor loses their table; a question has no submit at all, so its button goes ahead only when pressed.
+The page mounts the dialog with the seat that opened it, so the watch that sets the dialog's choices to that seat is `immediate`: a watch that waited for a change would not run for that opening and would leave the seat at its default, and the free half of a shared table would read "The whole table - the other side is taken.".
+After a change lands the page reads the tables again, with the vendors' details once they have been read, and the market through the store, so every screen reading [the market store](market-store.md) follows (`rereadAfterAChange`); it never patches its grid from the change's answer.
 Each is a [client error](../conventions/an-exception-never-reaches-a-client.md) carrying that status.
 The routes catch nothing: each refusal reaches the handler with its own status and copy, and anything else answers the generic 500.
 Each reads its body with `json_object` ([a body that is not an object is refused in words](../conventions/an-exception-never-reaches-a-client.md)): a body that is not a JSON object answers `A JSON object is required`, 400, a placement with no body or an empty one `No data provided`, 400, and a swap or a freed seat with none is read as empty and refused by the API in its own words; a swap whose `emails` is not a list names no vendor, and is refused as such.
@@ -120,6 +112,7 @@ The whole-market PUT that once let a stale client copy move vendors on market da
 **No change displaces an occupant.**
 A move into an empty seat displaces nobody, so it is allowed, as one write: `write_placement` replaces the seat the vendor held that date, and its history entry names the table left.
 Placing into a taken seat is still refused while the organizer can see both vendors, and trading two seated vendors is still the swap, which says out loud that two people are changing places.
+Putting a vendor into a held seat would unassign its holder without a word, so a free is a control of its own on a held seat, never the side effect of a placement, a move or a swap.
 A swap is atomic because three separate operations invite a half-finished state, and the half-finished state is a vendor standing at no table on market day.
 
 **A vendor who is here is asked about first** (T318).
@@ -130,6 +123,7 @@ With `whileHere: true` the change goes ahead as before, and the check-in is left
 Seating a vendor who holds no table that day asks nothing, one freed while here included: it moves nobody, and gives them the table the roster says they lack.
 The server asks, not only the screen, so a second organizer whose roster had not caught up with the door is asked too.
 The seat's dialog ([`PlacementDialog.vue`](../../../front-end/src/components/PlacementDialog.vue)) is told this 409 apart by its `code` (`isVendorHere` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts)) and asks with the server's sentence, its address drawn by `EmailAddress` as the dialog's other names and notes are ([placing by hand](../../business/flows/placing-by-hand.md)); confirming sends the same request again with `whileHere: true`, a free's `deductOwed` with it.
+The page sends a placement and a move as the one request, and the server asks first only of a move, so that request's question is always worded as a move's, "Move anyway".
 [`test_a_vendor_who_is_here_is_asked_for.py`](../../../back-end/tests/test_a_vendor_who_is_here_is_asked_for.py) holds each door's question through the routes: its sentence, that nothing is written, the free's deduction, the history's `while_here`, and the vendor not here, the check-in on another day and the seatless vendor seated again, none of them asked.
 
 **No change lands over another.**
@@ -138,12 +132,25 @@ So the write goes through [the market write](market-write.md), `store` taking th
 A run also holds `resultsPublished` as read, so an allocation never lands after Publish results told applicants the one before it; and since the phase is held, no placement, free or swap lands on a market archived a moment before.
 Otherwise the change is refused with the market write's `MarketChanged` (409) and [its one sentence](market-write.md#what-it-answers), before any history or payments line is recorded.
 An assignment stored before the count existed has none, and reads as 0.
-On the Tables page (`runPlacementChange` in [`front-end/src/views/ResultView.vue`](../../../front-end/src/views/ResultView.vue)) a change refused this way reads the tables, and an open vendor's details, again as a success does, and the sentence stands in the seat dialog's error line; the market itself is read again by the market-changed interceptor, as for every refused write, and by the page after any other 409.
+On the Assignments page (`runPlacementChange` in [`front-end/src/views/ResultView.vue`](../../../front-end/src/views/ResultView.vue)) a change refused this way reads the tables, and the vendors' details once they have been read, again as a success does, and the sentence stands in the seat dialog's error line; the market itself is read again by the market-changed interceptor, as for every refused write, and by the page after any other 409.
 A free refused this way puts back what it kept for the seat, its line and any $0 it set, unless a free of the same seat landed meanwhile and kept its own ([payments](../data/payments.md)).
 
 **A seat goes only to an applicant.**
 `write_placement` writes the applicant's normalised address, and a placement or a swap naming someone the market has no application for is refused (`has_applied`, `_applicant_address`): [a seat only for an applicant](../../business/rules/a-seat-only-for-an-applicant.md).
 A vendor who never applied is first [added by hand](../../business/rules/adding-a-vendor-who-never-applied.md), which gives them an application.
+
+## What the doors refuse, and why
+
+A placement's section and tier are read from the plan (`_seat_section`), never taken from the request, so a placement can never name a tier the organizer did not give that table: the tier sets the price.
+The seat a placement names is taken when anyone else holds it: a whole table needs both seats, so any occupant is in the way, a half needs the side it names, and the vendor's own row never counts, since a placement replaces whatever they held that date.
+A market an old run stored may hold two rows for one vendor on one date, and a placement leaves that vendor one.
+Two vendors pinned to the same seat on the same date are a contradiction rather than a preference the solver can weigh, so the moment to refuse it is the pin, while the organizer can see both, and the refusal names the occupant, since "that seat is taken" leaves them hunting.
+`PlacementError` is a type of its own and not a `ValueError`, because anything else escaping a placement write is a bug, and reporting a bug to the client as a bad request would hide it; `SeatTakenError` and `AssignPhaseError` are conflicts rather than malformed requests, since the seat describes a real seat that would have been written a moment earlier and the run is right one transition earlier or later.
+Freeing a seat nobody holds is not an error, since the caller asked for the seat to be empty and it is; it is also how an orphaned pin is cleared when the organizer decides not to re-place it.
+A swap keeps each vendor's own row and trades the whole seat between them (`table_code`, `table_choice`, `section`, `tier`, `location`), flags both rows hand-placed since it is two deliberate placements, and records one history entry, since a trade recorded as two placements reads as two unrelated decisions a week later.
+A run over no vendor to seat is refused, 400 `NOTHING_TO_ASSIGN`, as `get_assigned_market` refuses it, since a run over nobody shows a screen indistinguishable from a run that failed; a run with an incomplete application is refused with the applicants and where each is, since the organizer has to go and fix something; and a run answers the same shape as `GET /markets/:id/assignment`, the organization's display name included, because the browser replaces the market it holds with the response and the summary card reads it.
+The Assignment row's default is Editor, the same as Change Market Setup's, and deliberately not stricter: an Editor can already rewrite the tiers, sections and table counts the whole assignment is computed from, so withholding "move one vendor between two seats" protects nothing.
+`assignmentObject.vendorAssignments` is what check-in reads at the door, so only these doors change it, each through the assignment's lifecycle (T316), which stores the assignment's state beside the rows.
 
 ## Pins
 
@@ -156,15 +163,27 @@ A pin for someone the run does not place (an applicant the review did not approv
 The seat is occupied, they are placed nowhere else, and the solver never counts them among the run's vendors; the statistics the Assignments page reads then count a vendor added by hand among the vendors who need a table, seated or not, and never a not-approved one (`count_outside_vendors_who_need_tables` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), [adding a vendor who never applied](../../business/rules/adding-a-vendor-who-never-applied.md)).
 
 **A pin that overrides an answer stands, and is marked.**
-`overridden_placements` in [`back-end/placement_reasons.py`](../../../back-end/placement_reasons.py) compares every hand placement with the vendor's answers as the organizer reads them (an organizer's update included) when the statistics are read, never when the pin is made: someone the review left out of the run first, then a date they did not offer, a tier they did not accept on a date they did offer (the one that costs money, since tier sets the price), and a table size they did not ask for.
+An organizer may place a vendor against their answers, for a sponsor, a late deal or an accessibility need, and the mark means a date, tier or table size the vendor did not answer, or more dates than they asked for, is not silent for a vendor in the run, an applicant the review did not approve or a vendor added by hand.
+`overridden_placements` in [`back-end/placement_reasons.py`](../../../back-end/placement_reasons.py) compares every hand placement of those three with the vendor's answers as the organizer reads them (an organizer's update included) when the statistics are read, never when the pin is made: someone the review left out of the run first, then a date they did not offer, a tier they did not accept on a date they did offer (the one that costs money, since tier sets the price), a table size they did not ask for, and last the number of dates, when they hold more than they asked for.
+A vendor added by hand (`added_by_hand`, the applications `was_added_by_hand` holds of) was never asked for their dates, tiers, table size or number of dates, so theirs are those an organizer's update gave them, and while they offer no date the date is not compared (`was_asked_their_dates`), as the place dialog does not warn of it (`offersNoDateUnasked` in [`placementChange.ts`](../../../front-end/src/utils/placementChange.ts)); their table size and their number of dates are compared whenever one is set, and one the review then rejected is marked not approved first, as any applicant.
+So the card and the dialog compare them by one rule, whether the dialog seats, moves or swaps them.
+A hand placement of anyone else outside the run is compared with nothing and never marked.
+The dates a vendor holds are the distinct dates of all their placements, the run's included, and every hand placement of a compared vendor past their own number is marked, since no one of them is the extra one; so a vendor who asked for one date, given one by the run and a second by hand, is marked on the second alone.
+A vendor who set no number is never marked for it, and neither is one past the market's own ceiling on dates per vendor, which is the organizer's rule and not the vendor's answer.
 A solver row is never compared, since the run never contradicts an answer.
 The statistics serve the list as `overriddenPlacements`, and it is the second of the vendor date card's three states ([why a vendor was not placed](../../business/rules/why-a-vendor-was-not-placed.md)).
 
 **A pin the plan can no longer hold is orphaned, never deleted.**
 Deleting the section a pinned seat belongs to, or dropping its table count below the pin, leaves the row in place (`orphaned_pins` in [`back-end/placement_reasons.py`](../../../back-end/placement_reasons.py)).
+Only the seat is judged: a pin whose vendor has withdrawn is another problem, and reporting it as the plan's would send the organizer to the plan editor for something that is not wrong there.
+A solver row at a seat the plan no longer holds is not orphaned: the next run recomputes it.
 `NoOrphanedPinGuard` in [`back-end/guards.py`](../../../back-end/guards.py) refuses the moves into `assignment` and into `market_days` until the seat is restored to the plan or the vendor is moved or freed, naming each vendor and seat.
+Deleting the pin would lose the guarantee with nobody told, and refusing the plan edit would make pins a lock on the floor plan that an organizer rearranging their room should not meet, so the pin is orphaned and the reckoning waits for the next move into assignment, the moment they were going to look anyway.
 The market read serves the same list as `orphanedPins`, for the Assignments page and the vendor's panel to mark (bug 31).
 The solver keeps an orphaned pin's vendor on the date it claimed, at that pin and nowhere else, rather than quietly placing them elsewhere; the pin stays their seat for the statistics, the Vendors list and the export alike.
+
+**A placement always names a side.**
+A table holds two seats, so a row is assigned as one of three seats, in one spelling for the solver, its check and the placement routes (`TABLE_CHOICES`): `Full Table`, `Half Table (Left)` or `Half Table (Right)`; "the vendor at Front Row 1" is not an address anyone can stand at.
 
 ## What a read shows
 
@@ -187,6 +206,22 @@ Do not conflate them; see `MarketTableRow` in [`back-end/datatypes.py`](../../..
 
 **Statistics are never stored.**
 A write sets `vendorAssignments`, `assignmentDate`, `state` and, for a run alone, `madeFrom`, counts `assignmentObject.revision` one up, and clears `assignmentStatistics`, so a stale copy is never resurrected.
+
+**A table's seats are read seat by seat.**
+`assignment` on a table is the occupants and nothing else, so its length is how many seats are taken, and `assignment_slots` is the same table as `[left, right]`, `None` for vacant, because which side is free is a fact the occupant list cannot carry: one email in a list of one says somebody is here, not which half they sit at.
+Nothing could put a vendor on the right with the left empty until pins could (E11), and then the grid drew them on the left.
+
+## What a read sends beside the rows
+
+A market as the create dialog leaves it has no plan, so no table to place anyone at: the read answers an empty assignment, not an error, which Result and Vendors answered 500 for (E30/F01/S01).
+Everyone outside the run is read once (`outside_the_run`), the one read of them that the statistics, the not-approved marks and the place dialog share, so the three cannot drift, and it is called through this module's own name for `outside_solver_vendors`, which the tests patch.
+`not_approved_vendors` are the applicants outside the run whom the review did not approve (E36/F02/S03): a seat given to one by hand is marked "not approved" wherever the other overrides show.
+Unassigned vendors are a list of bare addresses, so the payload carries `vendorNames` for the payoff screen to name them, and a vendor with no stored name has no entry.
+The same `vendorNames` ride with the rows rather than being fetched separately, so the grid and its occupants' names can never be a request apart.
+`vendorSearch` is what the page's search finds each vendor by beyond their address (E35/F02/S01): every vendor at a table, and every one the place dialog offers, whose picker searches by the same terms (E38/F08/S03).
+`vendors` (the route's `placeable`) is who may be put in a seat and what they asked for, sent with the grid because the view has to warn, before the change and not after, when a placement would alter a vendor's table choice away from their own answer (E11/F03/S01): every applicant, those outside the run with why (E36/F02/S02), since an organizer may seat anyone by hand, warned, and the run's own come first.
+`_placeable` gives one such vendor: what they answered, whether the run reads them, and for an applicant outside it their status, who gave it and whether the review left them `undecided`, which the dialog's "Not approved" warning reads and never the status; or that they were added by hand with nothing answered to check a seat against.
+Each carries `acceptedTiersByDate` (empty when never asked, which accepts any) and how many dates they want (none for no personal limit), the two answers a hand change could override without a word (bugs 18 and 32).
 
 ## The trail
 

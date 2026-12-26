@@ -1,10 +1,6 @@
 ---
 layer: business
 kind: rule
-verified: 2026-11-24
-sources:
-  - T538
-  - T647
 ---
 
 # A person accepts before they join

@@ -2,36 +2,31 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/discord_client.py
-  - back-end/discord_fake.py
   - back-end/api/discord_connection.py
   - back-end/datatypes.py#DiscordConnection
+  - back-end/datatypes.py#DiscordRoleRun
+  - back-end/discord_client.py
+  - back-end/discord_fake.py
+  - front-end/src/assets/types/datatypes.ts#DiscordConnection
+  - front-end/src/assets/types/datatypes.ts#DiscordPossibleMatch
+  - front-end/src/assets/types/datatypes.ts#DiscordRole
+  - front-end/src/assets/types/datatypes.ts#ServedDiscordVendor
+  - front-end/src/components/VendorDiscordOffer.vue
   - front-end/src/components/market/MarketDiscordCard.vue
-  - front-end/src/views/DiscordConnectedView.vue
+  - front-end/src/utils/discordCheck.ts
   - front-end/src/utils/discordConnected.ts
   - front-end/src/utils/discordQuestion.ts
-  - front-end/src/utils/discordCheck.ts
-  - front-end/src/components/VendorDiscordOffer.vue
-  - scripts/discord_rest_proof.py
   - front-end/src/utils/discordRoles.ts
-  - back-end/datatypes.py#DiscordRoleRun
-verified: 2026-11-11
+  - front-end/src/views/DiscordConnectedView.vue
+  - scripts/discord_rest_proof.py
 sources:
-  - T92
   - E46
   - E46/F01/S01
   - E46/F01/S02
   - E46/F01/S03
   - E46/F01/S05
-  - T137
   - E42/F01/S05
   - E46/F01/S04
-  - T210
-  - T217
-  - T223
-  - T263
-  - T274
-  - T411
 ---
 
 # The Discord connection
@@ -107,7 +102,7 @@ A save of the card, a connection and a disconnection hold each field they change
 Connecting is two requests around Discord's approval screen, which opens in a new tab so the market stays open in its own:
 
 1. "Connect Discord" opens a blank tab in the click itself (one opened after the request would be taken for a pop-up), cuts its `opener`, which `noopener` would do but leave nothing to send on, then posts `POST /markets/:id/discord/authorization` and sends the tab to the address it answers; a blocked tab says how to allow it and starts nothing.
-   The request keeps a one-time state in the person's session, bound to this market, and answers the screen's address: `scope=bot`, the permissions Manage Roles and Create Instant Invite, `response_type=code`, and the redirect `FRONTEND_URL` + `/discord/connected`.
+   The request keeps a one-time state in the person's session, bound to this market, and answers the screen's address: `scope=bot`, the permissions Manage Roles (to give the market's role) and Create Instant Invite (so the bot may make invites to the server, E46/F01/S02), `response_type=code`, and the redirect `FRONTEND_URL` + `/discord/connected`.
    The state leads with the market's id and a dot, so the page Discord returns to knows which market it was.
 2. Discord sends the person back, in that tab, to [`DiscordConnectedView.vue`](../../../front-end/src/views/DiscordConnectedView.vue) with a code and the state, and the page posts both to `POST /markets/:id/discord/connection`, then says "Discord is connected. You can close this tab: the market's Tools tab shows the server.", with a link to the market's Tools; a cancelled approval or a refused state is said there too.
    On success it tells the market's own tab on a `BroadcastChannel` ([`discordConnected.ts`](../../../front-end/src/utils/discordConnected.ts)), and the card re-reads the market and the server's roles without a reload; a browser that misses the message re-reads the market when its tab is shown again (`useOpenMarket`).
@@ -123,11 +118,16 @@ Connecting again to the same server keeps the role and the invite link; connecti
 **Disconnecting** (`DELETE /markets/:id/discord/connection`, after a confirmation) forgets the server, its role and its invite link, and keeps the username question, which is about the form; the bot stays in the server until someone removes it there, since another market may use it.
 The confirmation writes through `useDialogSubmit` (T411): held while it disconnects, one request however often Disconnect is pressed, and a refusal said in it until it is pressed again or opened again.
 
+A market that is not connected has no `discord` on its document (absent is not connected); disconnecting keeps only the username question, which is about its form.
+Who connected it, and when, is the history's (`discord_connected`), not a field of the connection.
+
+The front end declares `DiscordConnection`, `DiscordPossibleMatch`, `ServedDiscordVendor` and `DiscordRole` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ## Who is in the server
 
 **"Check Discord" on the Vendors page** ([the Vendors page](../../business/flows/vendors.md)) reads who is in the connected server and keeps each vendor's state with when it was checked (`POST /markets/:id/discord/check`, `check`).
 It asks the same row as the card, and is offered on a market connected to a server, with a username question chosen, on a Conventioner with Discord's values ([`discordCheck.ts`](../../../front-end/src/utils/discordCheck.ts), `mayCheckDiscord`); an archived market refuses it, as every write.
-The check reads every member of the server, a page of 1000 at a time after the last member read (`server_members`), and matches each vendor to them:
+The check reads every member of the server, a page of 1000 at a time after the last member read (`server_members`; Discord lists members in id order, [List Guild Members](https://docs.discord.com/developers/resources/guild#list-guild-members)), and matches each vendor to them:
 
 - **The vendors** are the market's main applications, one each, whatever their status; a waitlist application is not one.
 - **The username** is the answer to the card's username question as the organizer reads it, an organizer's update in its place (`effective_answers`, [the application document](../data/application-document.md#an-organizers-update-of-an-answer)), tidied: lowercased, trimmed, a leading `@` dropped and an old `#1234` tag dropped (`tidied_username`).
@@ -150,7 +150,8 @@ Neither the market read nor the Markets list serves `vendorStates` or `declinedM
 The market's contract says the same (`DiscordConnectionContract` and `ServedDiscordVendorContract` in `back-end/datatypes.py`, generated into `docs/schema.d.ts`), and a test pins it to what the read serves (T156 rereview note 9).
 
 **The Vendors page shows them** once a check has run: a Discord chip on each vendor's row, a "Discord" filter of every state with how many are in it, in the address as `discord` (`?discord=not_found`) so a filter is a link, and "Checked 5 minutes ago", ageing as the page sits.
-**The pages show two more than the check keeps, worked out by the server on every market read** (`shown_vendors`, served as `discordVendors`: each vendor's `state`, what is `shown`, the members still offered and `moreMatches`), from the kept states and the applications as the organizer reads them now, so the Vendors page, the drawer and the export say the same (T156 review note 1): `possible_match`, "Possible match", a vendor not found with a member still offered, the declined left out; and `check_again`, "Check again", with nothing offered, a vendor whose answer now reads as another username than the one their state was read for, from an update, a confirmed match, their own edit or a re-import (T137 ticket 28's note: until then a corrected username kept its old state until the next check, with nothing to say so).
+**The pages show two more than the check keeps, worked out by the server on every market read** (`shown_vendors`, served as `discordVendors`: each vendor's `state`, what is `shown`, the members still offered and `moreMatches`), from the kept states and the applications as the organizer reads them now, so the Vendors page, the drawer and the export say the same (T156 review note 1; the front end leaves out a value its build does not know): `possible_match`, "Possible match", a vendor not found with a member still offered, the declined left out; and `check_again`, "Check again", with nothing offered, a vendor whose answer now reads as another username than the one their state was read for, from an update, a confirmed match, their own edit or a re-import (T137 ticket 28's note: until then a corrected username kept its old state until the next check, with nothing to say so).
+A possible match's chip is in the attention tone, as not found's is, since it asks the organizer's answer; check again's is neutral, since it says only that the state is old.
 The answers are compared as the check matches them, tidied, so a change of case, spaces, a leading `@` or an old tag reads the same member and keeps the state; "No username" had nothing to read, so any username that tidies to something is new, while one that tidies to nothing (" @ ") keeps it (T156 review note 2); any other state an older build kept, without its `answer`, cannot tell, and reads as it was kept.
 The read lists the market's applications for it only once a check has run, and only each one's id and its answer to the username question (`list_applications_with_answers`), never its whole `form_data`.
 The vendor export reads them as the pages do, through `shown_vendors` over the applications it lists: a Discord state filter of all six and a "Discord state" column, beside the username, tidied as the check reads it and offered while the form still asks its question (`asked_username_question`), and the invite link ([export the vendors](../../business/flows/vendors.md#j15-export-the-vendors-to-a-csv), [`vendor_export.py`](../../../back-end/api/vendor_export.py)), each state in the page's words (`STATE_LABELS`, one for each of `SHOWN`).
@@ -159,7 +160,7 @@ After a check the page reads the market again ([one market, from the server](../
 ## Possible matches
 
 **A vendor "Not found" is offered the members whose name looks like the username on file** (E46/F01/S05), since a vendor often writes a display name, a real name or a shop's name where the form asks for a username (the 29 unmatched of the March 2025 market, T92).
-The check works them out as it reads the members (`_possible_matches`): a member is offered when their username, display name (Discord's `global_name`) or nickname in this server reads the same as the vendor's answer once both are tidied as a username is, folded (`NFKC`, then case) and kept to their letters and digits (`looks_alike`), so "Maple Crafts", "maple_crafts" and "@MAPLE-crafts" are alike; an answer with no letter or digit offers nobody.
+The check works them out as it reads the members (`_possible_matches`): a member is offered when their username, display name (Discord's `global_name`) or nickname in this server reads the same as the vendor's answer once both are tidied as a username is, folded (`NFKC`, then case) and kept to their letters and digits (`looks_alike`), so "Maple Crafts", "maple_crafts" and "@MAPLE-crafts" are alike; an answer with no letter or digit offers nobody, since emoji and marks alone would look like every other name made of them.
 At most five are offered, in username order, each with its username, display name and nickname (`DiscordPossibleMatch`), one of which looked alike, and none that was declined for that vendor; how many more looked alike is kept beside them.
 
 **An offer is never applied by the check** (Daniel, T92 Q19: never by a display name alone).
@@ -168,17 +169,24 @@ In the vendor's drawer ([`VendorDiscordOffer.vue`](../../../front-end/src/compon
 - **"Confirm…"** opens a dialog of what the vendor wrote and the member's username, and "Save update" sends it as the ordinary update of the vendor's answer, `PUT /markets/:id/applications/:applicationId/answers` ([the application document](../data/application-document.md#an-organizers-update-of-an-answer)): who, when, and their own answer kept beside it, recorded as every update is; the row is "Update a vendor's info" (Editor by default), and "Update info the assignment or price reads" too where a price group reads the username question, as for any update.
   The vendor's state then reads "Check again", and the next check reads the update, so it matches them.
   The confirmation is held while it saves and belongs to the vendor it was opened for (T411): the drawer keeps the section across a change of vendor, so the change closes it, and an update that lands after that is handed on as `refreshed`, never as the `confirmed` that closes what is open.
+  The change closes it at once, by a watcher on the application's id that runs synchronously (`flush: 'sync'`), so no answer can land between the change and the close.
 - **"Not them"** declines the member, `POST /markets/:id/discord/possible-matches/:applicationId/declined` with the `username` (`decline_match`): the member's username joins that vendor's list in `declinedMatches` (`$addToSet`, written only while the market is still connected to the server it was loaded with, else the one 409), which a check never writes and reads to leave the member out of that vendor's offers; the vendor stays "Not found".
   It asks the rows confirming asks (`assert_may_update_what_the_assignment_or_prices_read`, shared with the update), the price-read row too where a price group reads the username question, since answering an offer is about the vendor's info, not the check; only a member the last check offered that vendor may be declined, else it answers 400; an archived market refuses it.
   A price group reads only a choice question and the username question is a text one, so that row is asked only once the question stopped being text.
   It records one entry (`discord_match_declined`, under `update-vendor-info`), naming the vendor, with the member's username and names and the answer it was offered for.
+  Once the decline's request ends, accepted, refused or failed, the drawer reads the market again ([one market, from the server](../conventions/one-market-from-the-server.md)), since what was declined is the market's and another person may have answered the offer meanwhile.
 
 Someone either row refuses reads the members offered, with no control (`answersDiscord` in [`VendorDrawer.vue`](../../../front-end/src/components/VendorDrawer.vue)).
+While a confirmation saves or a decline is out, "Confirm…" and "Not them" are disabled on every member offered (`answering`).
+The lead says how many look alike since several say the match is not one person's for certain, and its count is joined to "members" by a no-break space, so a line never ends on the number alone.
+Each offer is a `--mm-beige` row, where the member's `@username` takes `--mm-text-muted-on-beige`, since `--mm-text-muted` is under AA there ([the contrast contract](../../design-system.md#the-contrast-contract)).
+The space before that `@` is written inside the username's `span`, since the template drops the line break between the span and the name.
 
 ## Giving the role
 
 **"Give roles" on the Vendors page gives the card's role to every assigned vendor in the server, in one run** (`POST /markets/:id/discord/role-run`, `give_roles`; [the Vendors page](../../business/flows/vendors.md#j18-give-the-markets-role-to-the-assigned-vendors)).
 It asks the same row as the card and the check, and is offered where the check is, on a market whose card names a role, once anyone holds a seat (`mayGiveRoles` in [`discordRoles.ts`](../../../front-end/src/utils/discordRoles.ts)); an archived market refuses it, as every write.
+The page's offer decides nothing: the server judges the role and the question again, and works out who holds a seat.
 It confirms first, by the role's name and how many vendors hold a seat on any date, counted from where the page reads them: "Give Vendor Nov 2026 to 54 assigned vendors?".
 
 - **Assigned is holding a seat on any date** of the stored assignment (`seated_addresses` in [`result_outcome.py`](../../../back-end/result_outcome.py)), among the market's main applications.
@@ -186,6 +194,8 @@ It confirms first, by the role's name and how many vendors hold a seat on any da
 - **Each assigned vendor ends in one outcome**: `given`, `already_had`, `not_found` (no member has the username), `no_username`, `not_yet` (the run's time ended first), or `failed` with its reason in Conventioner's words.
 - **A run asks Discord for `ROLE_RUN_SECONDS` (50) at most, from the route's start**, then stops asking, and every assigned vendor still to be given the role is "Not given yet", with "A run asks Discord for under a minute, and Discord was still pacing it. Give roles again to finish."; a second run finds those given already holding the role and gives the rest.
   The back end is a Vercel function, ended at its maximum duration with whatever it had not yet written: with Fluid compute, which [`back-end/vercel.json`](../../../back-end/vercel.json) turns on, that is 300 seconds by default and at most on the Hobby plan ([Vercel's duration limits](https://vercel.com/docs/functions/configuring-functions/duration#duration-limits)), and nothing in this repository lowers it.
+  `test_discord_connection.py` holds `vercel.json` to Fluid compute, and any `maxDuration` it sets to at least twice the run's time.
+  It holds Fluid on because without it the function's limit could end a run before it records what it gave.
   The run stops far sooner, since the organizer watches "Giving roles…" meanwhile and a connection idle for a minute may be closed on the way.
   At half a second a page of 1000 members, a slow pace for Discord, the read's 15 seconds fit 29 full pages and a last one, a server of fewer than 30,000 members (`PAGES_THAT_FIT` in `test_discord_connection.py`); a larger or slower server answers "Discord was slow to list the server's members".
   No request, neither the member read nor a grant, is sent, no 429 waited out and no request waited on past that time: a wait that would pass it, or a request cut short by it, ends the run there (`OutOfTime`); a grant cut short while Discord answered may have landed, and the second run then finds the role held.
@@ -196,10 +206,16 @@ It confirms first, by the role's name and how many vendors hold a seat on any da
   **Any other refusal would refuse every grant alike**, so the run stops asking and every assigned vendor still to be given the role fails with the same reason: the bot's role below the market's role, or the bot without Manage Roles (Discord's Missing Permissions), says "Conventioner's role is below Vendor Nov 2026, or may not manage roles." with the card's steps to fix it; a role the server no longer has asks to choose the role again; a server the bot cannot reach, the deployment's settings refused, a 429 that holds and Discord out of reach say what any call says. A run thus asks a limit that holds, or a permission it lacks, once, never once a vendor.
 - **The run updates every vendor's state**, as a check would set it, with the possible matches a check would offer, a vendor given the role then "Has the role" and one who left "Not found", and sets `checkedAt`; a check that wrote while the run asked is overwritten, since the run's grants are newer than what that check read.
 - **The last run's report is kept on the connection** as `roleRun` (`DiscordRoleRun`): `ranAt`, the role's name then, and each assigned vendor's outcome with a failure's reason, by application id; the page counts the groups from them.
+  The report and the states are the market's, so the Vendors page reads the market again when a run answers, and when one is refused too, since the card may have changed.
+  An outcome the front end's build does not know is left out of the report.
+  An outcome's chip says what it asks: given and already had it are done, not found and not given yet ask the organizer to act, and failed went wrong.
   The market read serves it to every reader, so the report stands above the list for anyone who reads the page ([`DiscordRoleReport.vue`](../../../front-end/src/components/DiscordRoleReport.vue)): "Vendor Nov 2026, last run 5 minutes ago", how many in each group, and "Show who" opening a dialog over the page (`vendors-role-report-who`, `size="wide"`, `scroll="body"`, titled with the report's own line) of each group's vendors, a failure's reason, or the reason the rest are not given yet, said once for the vendors it held back, so a list of up to every vendor never pushes the table down.
   The dialog is a [`ListFrame`](../../design-system.md#the-primitive-layer) over one row per vendor, each knowing its group (`roleRunRows`), with no `findKey`, so its words go with the dialog (T223): past `LIST_FIND_FROM` (12) vendors it opens on "Find by name or address", which finds by the name the page shows, the address and the name on their identification, as the Vendors page's search does, and draws 50 at a time; the `rows` slot puts each group's outcome, whole count, reason and possible-match line over its first drawn row (`roleRunGroupsDrawn`), and a group with no row drawn is not there.
   A vendor the page no longer lists is a row no words find, drawn with no words typed.
   At 12 or fewer the frame is given no `finds`, so the dialog has no field and no count line, as before.
+  Given `finds` there, the frame would say "12 vendors" over groups that each count themselves.
+  The `rows` slot draws the groups in one box of its own, since what the slot holds stands straight in the frame's column, whose gap would otherwise come between the groups in place of their own.
+  The report's section is named by an id of its own (`useId`), since the component library draws two reports on one page.
   A vendor not found whom the market's `discordVendors` now show as a possible match is counted beside "not found" ("1 not found (1 possible match)"), so the report and their row agree.
   It is about the server and the username question it read against, so connecting to another server, choosing another username question (`CHECK_FIELDS`, on the card or when connecting again chooses afresh) or disconnecting forgets it, as each forgets the check, even when the run finished after the card was read; restating the same question keeps it, and so does a later check, which writes only its own fields.
 
@@ -215,7 +231,8 @@ The redirect registered in the Developer Portal is `FRONTEND_URL` + `/discord/co
 **`FRONTEND_URL` must be the address the organizer signs in at**: the state lives in that host's session, so a stack whose `FRONTEND_URL` says `localhost` while the organizer signs in at `127.0.0.1` sends Discord a redirect that is not registered, or brings the organizer back to a host without their session; locally it is `FRONTEND_URL=http://127.0.0.1:5173`.
 
 **A local stack may have a fake answer for Discord** (`DISCORD_FAKE=true`, [a fake Discord](../../TESTING.md#a-fake-discord), T156 review note 6): the client's one sender, `_send`, then asks [`back-end/discord_fake.py`](../../../back-end/discord_fake.py) instead of Discord, which answers the routes the client uses (the bot itself, a server's roles and members, a page at a time, the code exchange, and a role given to a member) from the servers in the `fake_discord_servers` collection, in Discord's own shapes, and 404 for a server it has none of; a grant lands on the member's `roles` in that collection, so a check after a run reads the role held, and is refused as Discord refuses one: Unknown Member, Unknown Role, or Missing Permissions for a role at or above the bot's highest; `credentials()` are the fake's own, and the approval address is the market's return address with a code naming the first fake server.
-It is honoured only under `ALLOW_INSECURE_LOCAL_DEV` ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)), so the E2E runs the real check, the offers and the history against it, and a deployment never does.
+A fake server is one document: `guildId`, `name`, `roles` (each with `id`, `name`, `position` and `managed`), `botRoles` (the ids of the bot's own roles) and `members` (each a `user` with `id`, `username` and `global_name`, a `nick` and its `roles`).
+It is honoured only under `ALLOW_INSECURE_LOCAL_DEV` ([security invariants](../conventions/security-invariants.md#the-one-escape-hatch)), as `DISABLE_CAPTCHA` and `DISABLE_EMAIL` are, so the E2E runs the real check, the offers and the history against it, and a deployment never does, even one that inherited `DISCORD_FAKE` from a copied env file; each use is logged as the hatch logs every defense it turns off.
 
 ## REST only
 
@@ -233,6 +250,11 @@ The calls the Discord stories need, each from [Discord's guild resource](https:/
 The intent is a switch in the Developer Portal, not something a connection asks for: "privileged intents also affect the HTTP API endpoints your app is permitted to call", and "HTTP API restrictions are independent of Gateway restrictions", "unaffected by which intents your app passes in the `intents` parameter" ([Gateway, privileged intents](https://docs.discord.com/developers/events/gateway)).
 None of these endpoints says a gateway connection is required.
 [`scripts/discord_rest_proof.py`](../../../scripts/discord_rest_proof.py) proves it against a real server: run by hand with the bot's token read from the environment, it lists every member a page of 1000 at a time and gives one member a role, then reads the member back; its tests run it against a fake.
+The token is read from `DISCORD_BOT_TOKEN`, never from an argument, so it stays out of the shell's history; read it in without echoing it: `read -rs DISCORD_BOT_TOKEN && export DISCORD_BOT_TOKEN`, then `python3 scripts/discord_rest_proof.py --server <server id> --role "Vendor Test" --member <username>`.
+Listing members needs the Server Members Intent switched on in the Developer Portal, and giving the role needs Manage Roles and a role below the bot's own.
+It uses only the standard library, exits 0 when both calls worked, and exits 1 naming the step that did not.
+
+`leave_out_what_is_not_served` drops a Discord check's stored inputs (`vendor_states`, `declined_matches`) from a market list entry, which no list entry serves, as no market read does.
 
 ## Sharp edges
 
@@ -246,10 +268,12 @@ A 403 or 404 from List Guild Members says "can no longer reach this server", as 
 **The market keeps the role's and the server's names** beside their ids, so a reader the row refuses, and a card whose roles cannot be read, still says them; a role the server no longer lists stays offered under its kept name.
 
 **The market document's `discord` field is `DiscordConnection`** in [`back-end/datatypes.py`](../../../back-end/datatypes.py), stored camelCase ([the market document](../data/market-document.md)).
+A market the product creates stores `discord: null`, and Mongo cannot create a field under an explicit null parent, so the first connection writes the whole sub-document, holding the none it read, and every later write `$set`s its own fields.
 
 **Every change records one entry** in [the market's history](../data/history.md) under `connect-discord`, with the card's fields before and after (`discord_connected`, `discord`, `discord_disconnected`), the username question's label beside its key; who connected it and when are the entry's actor and time, and the market keeps no field of its own for them, and starting the approval screen changes nothing on the market.
+The fields an entry holds are `RECORDED_FIELDS`: the server, the role, the invite link and the username question, never who connected the card or when, which the entry's actor and time already say, and never a check's, which records its own entry.
 **Declining a possible match is one entry** (`discord_match_declined`, under `update-vendor-info`), and confirming one is the update it is ([possible matches](#possible-matches)).
-**A check is one entry** (`discord_checked`), as an assignment run is, naming each vendor whose state it changed, with their states before and after and their address, each by application id, and how many it found in each; one that changed nobody still records who checked and when.
+**A check is one entry** (`discord_checked`), as an assignment run is, naming each vendor whose state it changed, with their states before and after and their address, each by application id, since the entry's addresses leave out an empty one, and how many it found in each; one that changed nobody still records who checked and when.
 **A "Give roles" run is one entry** (`discord_roles_given`), even one that gave nobody the role: the role by its name, the application ids it gave the role, each vendor it gave the role or whose state it changed, with their states before and after and their address, by application id, and how many assigned vendors ended in each outcome ([the market's history](../data/history.md)).
 The history says each in words, by the server's and the role's names and the question's label, never Discord's ids or the question's key (T127 review 6 note 30, [`historyReaders/discord.ts`](../../../front-end/src/utils/historyReaders/discord.ts)).
 

@@ -18,37 +18,19 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
+import { BASE_CSS, BASE_TOKENS, parseTokens } from './helpers/baseTokens';
 import { SEAT_TONES, sectionPaint, seatPaint } from '@/components/layout/layoutDrawing';
 
 const AA_NORMAL = 4.5;
 
+const DESIGN_SYSTEM = readFileSync(resolvePath(process.cwd(), '../docs/design-system.md'), 'utf8');
+
+const tokenHex = (name: string): string =>
+  `#${resolve(name)
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`;
+
 type Rgb = [number, number, number];
-
-// Resolved from the project root rather than `import.meta.url`: vitest transforms this module,
-// so its `import.meta.url` is not a file: URL and `fileURLToPath` refuses it.
-const BASE_CSS = readFileSync(resolvePath(process.cwd(), 'src/assets/base.css'), 'utf8');
-
-/**
- * Whether a token's value is a colour at all.
- *
- * `base.css` also holds the type, spacing, radius and elevation scale (E16/F02), and a contrast
- * contract has nothing to say about `12px`. Filtering on the VALUE rather than keeping a list of
- * non-colour names means a token added to the scale later needs no edit here, while a colour added
- * later still has to declare itself as ink or paint below - which is the whole point of that rule.
- */
-function isColour(value: string): boolean {
-  return /^(#|rgb|hsl)/i.test(value.trim());
-}
-
-function parseTokens(css: string): Record<string, string> {
-  const tokens: Record<string, string> = {};
-  // Strip comments first: they quote old values ("was 2.65"), which would otherwise parse.
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const [, name, value] of withoutComments.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    if (isColour(value)) tokens[name] = value.trim();
-  }
-  return tokens;
-}
 
 function toRgb(value: string): Rgb | null {
   const hex = value.match(/^#([0-9a-f]{6})$/i);
@@ -88,7 +70,17 @@ function contrast(a: Rgb, b: Rgb): number {
   return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
 }
 
-const tokens = parseTokens(BASE_CSS);
+function colourGroups(names: string[], from: Record<string, string>): string[][] {
+  const named = new Map<string, string[]>();
+  for (const name of names) {
+    const key = `${toRgb(from[name]!)!.join(',')},${alphaOf(from[name]!)}`;
+    named.set(key, [...(named.get(key) ?? []), name]);
+  }
+  return [...named.values()];
+}
+
+const { tokens, aliases } = BASE_TOKENS;
+const literals = Object.keys(tokens).filter((name) => !(name in aliases));
 
 function resolve(name: string): Rgb {
   const raw = tokens[name];
@@ -160,9 +152,9 @@ describe('the palette carries a contrast contract', () => {
     '--mm-text-muted',
     '--mm-text-muted-on-beige',
     '--mm-text-yellow',
-    // The attention chip's ink. `--mm-text-yellow` is 4.52 on white and 3.96 on the chip's own
-    // tint, which is how two phase labels shipped below AA - so the chip has its own, and this
-    // asserts it on white while the rendered sweep measures the tint pairing.
+    // The attention chip's ink. `--mm-text-yellow` is 4.52 on white and 3.62 on the chip's own
+    // ground (3.96 on its paler one), which is how two phase labels shipped below AA - so the chip
+    // has its own, and this asserts it on white while the rendered sweep measures the pairing.
     '--mm-text-yellow-on-tint',
     // The destructive chip's ink, for the same reason: `--mm-red` is 4.41 on that chip's ground.
     '--mm-text-red-on-tint',
@@ -288,6 +280,200 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
+  const TINTS = ['--mm-tint-attention', '--mm-tint-attention-light'];
+  const INKS_ON_TINTS = [
+    '--mm-black',
+    '--mm-text-muted-on-beige',
+    '--mm-text-link',
+    '--mm-text-yellow-on-tint',
+    '--mm-text-green',
+  ];
+  const INKS_REFUSED_ON_TINTS: Array<[string, string, string]> = [
+    ['--mm-text-muted', '--mm-tint-attention', '--mm-text-muted-on-beige'],
+    ['--mm-text-yellow', '--mm-tint-attention', '--mm-text-yellow-on-tint'],
+    ['--mm-text-yellow', '--mm-tint-attention-light', '--mm-text-yellow-on-tint'],
+    ['--mm-green', '--mm-tint-attention', '--mm-text-green'],
+    ['--mm-green', '--mm-tint-attention-light', '--mm-text-green'],
+  ];
+
+  for (const tint of TINTS) {
+    for (const ink of INKS_ON_TINTS) {
+      it(`${ink} is legible on the ${tint} ground`, () => {
+        expect(alphaOf(tokens[tint])).toBe(1);
+        expect(contrast(inkOn(ink, resolve(tint)), resolve(tint))).toBeGreaterThanOrEqual(
+          AA_NORMAL,
+        );
+      });
+    }
+  }
+
+  it('--mm-text-muted is legible on the light attention tint', () => {
+    const tint = resolve('--mm-tint-attention-light');
+    expect(contrast(inkOn('--mm-text-muted', tint), tint)).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  for (const [ink, tint, instead] of INKS_REFUSED_ON_TINTS) {
+    it(`${ink} is below AA on ${tint}, so ${instead} takes its place there`, () => {
+      expect(contrast(inkOn(ink, resolve(tint)), resolve(tint))).toBeLessThan(AA_NORMAL);
+      expect(contrast(inkOn(instead, resolve(tint)), resolve(tint))).toBeGreaterThanOrEqual(
+        AA_NORMAL,
+      );
+    });
+  }
+
+  const NOTE_GROUND = '--mm-tint-note';
+  const INKS_ON_NOTE = ['--mm-black', '--mm-text-link', '--mm-text-muted-on-beige'];
+
+  for (const ink of INKS_ON_NOTE) {
+    it(`${ink} is legible on the ${NOTE_GROUND} ground`, () => {
+      expect(alphaOf(tokens[NOTE_GROUND])).toBe(1);
+      expect(
+        contrast(inkOn(ink, resolve(NOTE_GROUND)), resolve(NOTE_GROUND)),
+      ).toBeGreaterThanOrEqual(AA_NORMAL);
+    });
+  }
+
+  it(`--mm-text-muted is below AA on ${NOTE_GROUND}, so --mm-text-muted-on-beige takes its place there`, () => {
+    const ground = resolve(NOTE_GROUND);
+    expect(contrast(inkOn('--mm-text-muted', ground), ground)).toBeLessThan(AA_NORMAL);
+  });
+
+  const labOf = (rgb: Rgb): [number, number, number] => {
+    const [r, g, b] = rgb.map((c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    const xyz = [
+      (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+      0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+      (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+    ].map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
+    return [116 * xyz[1]! - 16, 500 * (xyz[0]! - xyz[1]!), 200 * (xyz[1]! - xyz[2]!)];
+  };
+  const deltaE = (a: Rgb, b: Rgb): number => {
+    const [l1, a1, b1] = labOf(a);
+    const [l2, a2, b2] = labOf(b);
+    return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+  };
+
+  const GROUNDS_TOLD_APART: Array<[string, string]> = [
+    ['white', '--mm-tint-attention-light'],
+    ['--mm-tint-attention-light', '--mm-tint-attention'],
+    ['white', '--mm-tint-attention'],
+    ['--mm-chip-attention', '--mm-tint-attention'],
+    ['--mm-chip-attention', '--mm-tint-attention-light'],
+  ];
+
+  for (const [one, other] of GROUNDS_TOLD_APART) {
+    it(`${one} and ${other} stand at a CIE76 distance of 5 or more`, () => {
+      expect(
+        deltaE(one === 'white' ? WHITE : resolve(one), other === 'white' ? WHITE : resolve(other)),
+      ).toBeGreaterThanOrEqual(5);
+    });
+  }
+
+  it('no two colour tokens hold one literal value: a colour that is two names is one literal and an alias', () => {
+    expect(colourGroups(literals, tokens).filter((names) => names.length > 1)).toEqual([]);
+  });
+
+  const SHARED_COLOURS: Record<string, string[]> = {
+    '--mm-gold-tint': ['--mm-chip-attention', '--layout-section-1-fill'],
+    '--mm-green-tint': ['--mm-chip-positive', '--layout-section-4-fill'],
+  };
+
+  for (const [primitive, users] of Object.entries(SHARED_COLOURS)) {
+    it(`${users.join(' and ')} are each ${primitive}, a literal named for the colour`, () => {
+      expect(literals).toContain(primitive);
+      expect(users.map((user) => aliases[user])).toEqual(users.map(() => primitive));
+    });
+  }
+
+  it('no section fill aliases a token named for a use: each is a literal or a shared primitive', () => {
+    const fills = LAYOUT_PAIRS.map(([fill]) => fill);
+    expect(fills.filter((fill) => fill in aliases && !(aliases[fill]! in SHARED_COLOURS))).toEqual(
+      [],
+    );
+  });
+
+  it('every colour a section fill shares with another token is that token an alias of the one primitive', () => {
+    const sharedBySection = LAYOUT_PAIRS.flatMap(([fill]) =>
+      colourGroups(Object.keys(tokens), tokens).filter(
+        (names) => names.includes(fill) && names.length > 1,
+      ),
+    );
+    for (const names of sharedBySection) {
+      const primitive = names.find((name) => name in SHARED_COLOURS);
+      expect(primitive, names.join(' ')).toBeDefined();
+      expect(
+        names.filter((name) => name !== primitive).map((name) => aliases[name]),
+        names.join(' '),
+      ).toEqual(names.filter((name) => name !== primitive).map(() => primitive));
+    }
+  });
+
+  it('two spellings of one translucent colour are one literal value', () => {
+    const spelled = parseTokens(':root { --x: rgba(0, 0, 0, 0.5); --y: rgba(0,0,0,.5); }').tokens;
+    expect(colourGroups(Object.keys(spelled), spelled)).toEqual([['--x', '--y']]);
+  });
+
+  const NEAR_DUPLICATE = 2;
+
+  const TOLD_APART_BY_OTHER_MEANS: Array<[string, string, string]> = [
+    [
+      '--mm-fill-nearly',
+      '--layout-section-4-out',
+      'a cell of the How full table is a square in a grid of white gaps, its step said in words; a checked-out seat is a table drawn on the map, edged in its section green',
+    ],
+    [
+      '--mm-fill-third',
+      '--mm-green-tint',
+      'a cell of the How full table is a square in a grid of white gaps; a positive chip is a pill round its words, in green ink; a table of section 4 is drawn on the map, edged in green, with its number in black',
+    ],
+    [
+      '--mm-chip-informational',
+      '--layout-section-2-fill',
+      'an informational chip is a pill round its words, in blue ink; a table of section 2 is drawn on the map, edged in blue, with its number in black',
+    ],
+    [
+      '--mm-beige',
+      '--layout-no-section-fill',
+      'a card fill is a block of the page, with no edge of its own; a table in no section is drawn on the map, edged in grey, with its number in black',
+    ],
+    [
+      '--mm-white-pressed',
+      '--layout-zone-fill',
+      'a pressed button is a flat block with its label in black; a no-table zone is hatched with diagonal lines inside a dashed edge',
+    ],
+    [
+      '--layout-floor',
+      '--layout-zone-fill',
+      'the floor is the plain ground of the whole map; a no-table zone on it is hatched with diagonal lines inside a dashed edge',
+    ],
+  ];
+
+  const opaqueLiterals = literals.filter((name) => alphaOf(tokens[name]!) === 1);
+  const nearPairs = (): Array<[string, string]> =>
+    opaqueLiterals.flatMap((one, i) =>
+      opaqueLiterals
+        .slice(i + 1)
+        .filter((other) => deltaE(resolve(one), resolve(other)) < NEAR_DUPLICATE)
+        .map((other): [string, string] => [one, other]),
+    );
+  const orderedPair = (pair: string[]) => [...pair].sort().join(' ');
+
+  it(`no two colour tokens stand within a CIE76 distance of ${NEAR_DUPLICATE}, bar the pairs named here`, () => {
+    expect(nearPairs().map(orderedPair).sort()).toEqual(
+      TOLD_APART_BY_OTHER_MEANS.map(([one, other]) => orderedPair([one, other])).sort(),
+    );
+  });
+
+  for (const [one, other, reason] of TOLD_APART_BY_OTHER_MEANS) {
+    it(`${one} and ${other} stay named as near pairs only while they stand under ${NEAR_DUPLICATE} apart`, () => {
+      expect(reason.length).toBeGreaterThan(0);
+      expect(deltaE(resolve(one), resolve(other))).toBeLessThan(NEAR_DUPLICATE);
+    });
+  }
+
   /*
    * A button under the pointer and pressed (T229): a fill a step darker than its rest, then another,
    * each opaque and each held to every ink the button sets on it. `opacity` 0.9 and 0.8 faded the
@@ -338,6 +524,10 @@ describe('the palette carries a contrast contract', () => {
     expect(contrast(WHITE, resolve('--mm-yellow'))).toBeLessThan(AA_NORMAL);
   });
 
+  it('names white as the ground the contrast pairs are measured on', () => {
+    expect(resolve('--mm-white')).toEqual(WHITE);
+  });
+
   it('exempts only tokens that never carry text', () => {
     // If a token is added to base.css, it is either ink (and covered above) or paint (and listed
     // here). A name that is neither should fail this, which is the point.
@@ -349,12 +539,19 @@ describe('the palette carries a contrast contract', () => {
       '--color-background',
       ...FILLS.map(([f]) => f),
       ...CHIPS.map(([ground]) => ground),
+      ...TINTS,
+      NOTE_GROUND,
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
+      ...Object.keys(SHARED_COLOURS),
       ...CHART_MARKS,
       // Lines, hover states and a scroller's edge shades. These never sit under text.
+      '--focus-border',
       '--focus-border-on-fill',
       '--mm-border',
       '--mm-border-soft',
+      '--mm-scrim',
+      '--mm-scrim-soft',
+      '--mm-white',
       '--hover-grey',
       '--edge-shade',
       '--edge-shade-on-dark',
@@ -362,8 +559,6 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_PAIRS.flat(),
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
-      // The paper under the public map's backdrop (T465), which carries no text.
-      '--mm-paper',
     ]);
     const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);
@@ -394,6 +589,60 @@ describe('the section palette carries its own contract', () => {
       ]).flat(),
     );
   });
+
+  const SECTION_NAMES = ['gold', 'blue', 'terracotta', 'green', 'violet', 'teal', 'rose', 'olive'];
+  const ratio = (a: string, b: Rgb): string => contrast(resolve(a), b).toFixed(2);
+  const sectionLines = new Map(
+    [...BASE_CSS.matchAll(/^\s*(--layout-[\w-]+):[^;]+;\s*\/\*([^*]*)\*\/$/gm)].map(
+      ([, name, said]) => [name!, said!.trim()],
+    ),
+  );
+
+  for (let i = 1; i <= 8; i++) {
+    const fill = `--layout-section-${i}-fill`;
+    const edge = `--layout-section-${i}-edge`;
+    const out = `--layout-section-${i}-out`;
+
+    it(`base.css states section ${i}'s figures as the tokens measure them`, () => {
+      const floor = resolve('--layout-floor');
+      expect(sectionLines.get(fill)).toBe(
+        `${SECTION_NAMES[i - 1]}; --mm-black on it: ${ratio('--mm-black', resolve(fill))}`,
+      );
+      expect(sectionLines.get(edge)).toBe(
+        `on the floor: ${ratio(edge, floor)}; on white: ${ratio(edge, WHITE)}`,
+      );
+      expect(sectionLines.get(out)).toBe(
+        `--mm-black on it: ${ratio('--mm-black', resolve(out))}; from the tint: ${ratio(out, resolve(fill))}`,
+      );
+    });
+
+    it(`design-system.md's table gives section ${i}'s colours and figures as the tokens measure them`, () => {
+      const row = DESIGN_SYSTEM.split('\n').find((line) => line.startsWith(`| ${i} `));
+      const cells = row?.split('|').map((cell) => cell.replace(/`/g, '').trim());
+      expect(cells?.slice(2, 8)).toEqual([
+        SECTION_NAMES[i - 1],
+        tokenHex(fill),
+        `${ratio('--mm-black', resolve(fill))}:1`,
+        tokenHex(edge),
+        `${ratio(edge, resolve('--layout-floor'))}:1`,
+        `${ratio(edge, WHITE)}:1`,
+      ]);
+    });
+  }
+
+  for (let i = 1; i <= 8; i++) {
+    it(`design-system.md's out shade table gives section ${i}'s shade and figures as the tokens measure them`, () => {
+      const out = `--layout-section-${i}-out`;
+      const row = DESIGN_SYSTEM.split('\n').filter((line) => line.startsWith(`| ${i} `))[1];
+      const cells = row?.split('|').map((cell) => cell.replace(/`/g, '').trim());
+      expect(cells?.slice(2, 6)).toEqual([
+        SECTION_NAMES[i - 1],
+        tokenHex(out),
+        `${ratio('--mm-black', resolve(out))}:1`,
+        `${ratio(out, resolve(`--layout-section-${i}-fill`))}:1`,
+      ]);
+    });
+  }
 
   /**
    * A checked-out vendor's seat (T501) is filled in its section's out shade: its number reads at
@@ -458,14 +707,14 @@ describe('the section palette carries its own contract', () => {
 });
 
 /**
- * The focus halo's figures, as `base.css` and `docs/design-system.md` state them (E38/F01/S01).
+ * The focus halo's figures, as `docs/design-system.md` states them (E38/F01/S01).
  *
  * The halo is a `box-shadow`, not a colour token, so the palette contract above never reads it:
  * this takes the translucent colour out of each halo, lays it over the grounds it is drawn on, and
  * holds the stated ratios, so a change to an alpha breaks here rather than leaving the docs wrong.
  * The light grounds fall below 3:1 by Daniel's choice of look; the dark ground reaches it.
  */
-describe('the focus halo measures what its comment says', () => {
+describe('the focus halo measures what the design system states', () => {
   /** The translucent colour in a halo token, and its alpha. */
   function haloColour(name: string): { rgb: Rgb; alpha: number } {
     const value = BASE_CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(

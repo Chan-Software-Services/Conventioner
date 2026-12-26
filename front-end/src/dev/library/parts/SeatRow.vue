@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * One table on the Assignments page, on the fixture: its code, its size and the real `ResultSeat`.
- * The fixture seats one vendor at a table, so every row holds a whole one. The look is
- * `ResultView.vue`'s, copied rather than shared, since no real screen changes here. A seat there
- * opens the placement dialog and the vendor drawer; here a press reads out under the row it was
- * made on, since a page of sections has no one place that would be in view.
- */
 import { ref } from 'vue';
 import ResultSeat from '@/components/ResultSeat.vue';
 import { FULL_TABLE } from '@/utils/placementChange';
@@ -45,9 +38,8 @@ const who = () => vendorHeadline(props.email, props.names);
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background-color: white;
+  background-color: var(--mm-white);
   border-radius: var(--radius-card);
-  border-left: 4px solid var(--mm-green);
   box-shadow: var(--shadow-card);
 }
 
@@ -59,7 +51,7 @@ const who = () => vendorHeadline(props.email, props.names);
 }
 
 .seat-row__code {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--mm-black);
   letter-spacing: 0.5px;

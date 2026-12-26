@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * The way between entries: a side index of every entry at a desk, a native select of them on a
- * phone (a fixed short set, so a select is right there).
- */
 import { useRouter } from 'vue-router';
 import { ENTRIES, LIBRARY_PATH } from './catalog';
 

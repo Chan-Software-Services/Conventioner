@@ -91,7 +91,7 @@ for (const { name, open } of PAGES) {
 
 // The same card, met signed in: Discord sends the organizer back to it, in the tab Connect Discord
 // opened (E46/F01/S02). Cancelled on Discord, so it settles with no request.
-test('the page Discord returns to fits a phone', async ({ authenticatedPage: page }) => {
+test('the page Discord returns to fits a phone', async ({ pageSignedInByTheForm: page }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/discord/connected?error=access_denied&state=a-market.a-nonce');
   await expectItFits(page, page.getByTestId('discord-connected-error'));

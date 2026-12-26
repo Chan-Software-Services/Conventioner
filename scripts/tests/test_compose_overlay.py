@@ -1,5 +1,3 @@
-"""The worktree overlay as Compose renders it through th-compose.sh: what every agent and nm-test.sh stack gets."""
-
 import json
 import shutil
 import subprocess
@@ -30,7 +28,6 @@ def render(worktree, *args, **env):
 
 
 def slot_worktree(root, number):
-    """A treehouse slot's worktree, as the wrapper reads it from the path: the base file and the images' build inputs."""
     worktree = slot_path(root, number)
     worktree.mkdir(parents=True)
     shutil.copy(REPO / "docker-compose.yml", worktree)
@@ -42,7 +39,6 @@ def slot(tmp_path):
     return slot_worktree(tmp_path, 3)
 
 
-# No TH_MONGO_EXPRESS_PORT: the explicit mode does not need one, since mongo-express is a tool.
 EXPLICIT = {
     "COMPOSE_PROJECT_NAME": "nmtest-4242",
     "TH_MONGO_PORT": "41001",
@@ -60,7 +56,6 @@ TEAM = {
 
 
 def labelled(config):
-    """Every object Compose creates for the stack that can carry a label."""
     for kind in ("services", "volumes", "networks"):
         for name, spec in config[kind].items():
             yield f"{kind}.{name}", spec.get("labels", {})
@@ -122,15 +117,12 @@ def test_no_bind_mount_creates_its_missing_source(worktree_and_env):
             where: False for where in binds
         }
     else:
-        # Compose <= 2.38 (CI's) drops a false bool, its zero value, from `config`'s JSON:
-        # read the overlay's own keys instead, never a comment that quotes them.
         keys = [
             line.strip()
             for line in (REPO / "docker-compose.worktree.yml").read_text().splitlines()
             if line.strip().startswith("create_host_path:")
         ]
         assert keys == ["create_host_path: false"] * len(binds)
-    # Relative sources stay relative to the worktree, not to the wrapper's own checkout.
     assert binds[("backend", "/app")]["source"] == str(worktree / "back-end")
     assert binds[("mongodb", "/docker-entrypoint-initdb.d/mongo-init.js")]["read_only"] is True
 
@@ -168,10 +160,9 @@ def test_every_port_is_published_on_loopback_with_the_ports_host_port(worktree_a
             "mongodb": [("127.0.0.1", "41001", 27017)],
             "backend": [("127.0.0.1", "41002", 5001)],
             "frontend": [("127.0.0.1", "41003", 5173)],
-            # Docker picks a free host port when none is named.
             "mongo-express": [("127.0.0.1", "", 8081)],
         }
-    else:  # slot 3: offset 30
+    else:
         expected = {
             "mongodb": [("127.0.0.1", "27047", 27017)],
             "backend": [("127.0.0.1", "5031", 5001)],
@@ -182,7 +173,6 @@ def test_every_port_is_published_on_loopback_with_the_ports_host_port(worktree_a
 
 
 def test_auto_mode_leaves_every_host_port_empty_for_docker_to_pick():
-    # The caller's own ports are ignored: Docker assigns each one as the container starts.
     result = subprocess.run(
         [str(WRAPPER), "--profile", "tools", "config", "--format", "json"],
         env=clean_env(TH_DIR=str(REPO), COMPOSE_PROJECT_NAME="nmtest-4242", TH_PORTS="auto", TH_BACKEND_PORT="41002"),
@@ -247,7 +237,6 @@ def test_email_is_off_unless_the_caller_turns_it_on(worktree_and_env):
 
 
 def primary_config():
-    """The base file alone, as Compose renders it: Daniel's primary stack and CI's."""
     result = subprocess.run(
         ["docker", "compose", "-f", str(REPO / "docker-compose.yml"), "config", "--format", "json"],
         env=clean_env(),
@@ -284,7 +273,6 @@ def test_the_back_end_and_front_end_run_the_shared_images_of_their_build_inputs(
 
 
 def test_a_shared_image_is_built_when_missing_and_never_pulled(worktree_and_env):
-    # Docker Hub's conventioner/* is not ours: a missing image is built from the worktree.
     worktree, env = worktree_and_env
     services = render(worktree, **env)["services"]
 
@@ -304,7 +292,6 @@ def test_two_slots_with_the_same_dependencies_run_the_same_images(tmp_path):
 
 
 def test_the_primary_stack_names_its_own_images():
-    # The base file alone, Daniel's primary stack and CI's, builds images named after its project.
     result = subprocess.run(
         ["docker", "compose", "-f", str(REPO / "docker-compose.yml"), "-p", "conventioner", "config", "--images"],
         env=clean_env(),
@@ -317,13 +304,18 @@ def test_the_primary_stack_names_its_own_images():
         "mongo:7",
         "conventioner-backend",
         "conventioner-frontend",
-        "mongo-express:latest",
+        "mongo-express:1.0.2",
     }
 
 
+def test_the_back_end_keeps_pythons_cache_out_of_the_checkout(worktree_and_env):
+    worktree, env = worktree_and_env
+
+    for config in (render(worktree, **env), primary_config()):
+        assert config["services"]["backend"]["environment"]["PYTHONPYCACHEPREFIX"] == "/tmp/pycache"
+
+
 def test_the_back_end_reloads_on_a_change_to_its_code(worktree_and_env):
-    # back-end/ is bind-mounted, so without the reloader a stack left up serves the code it started
-    # on, and an E2E run after a back-end change passes or fails against the old routes.
     worktree, env = worktree_and_env
 
     for config in (render(worktree, **env), primary_config()):

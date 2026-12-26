@@ -1,11 +1,3 @@
-"""An Admin changes the amount owed and the amount paid; freeing a table asks (E44/F01/S02).
-
-The pricing sets what a table-day owes, and an Admin may change it: $0 is how a fee is waived
-(Daniel, T92 Q26: "instead of a button to waive, the admin will set amount owed to zero"). Freeing
-a table asks whether it is still owed, so a refund to issue shows as paid more than owed; once the
-refund is given back, an Admin records it, and the account squares. Each change confirms on screen
-and is recorded in the market's history.
-"""
 import pytest
 from pymongo.errors import DuplicateKeyError
 
@@ -23,7 +15,6 @@ ADMIN = "admin@example.com"
 
 @pytest.fixture
 def holding(monkeypatch):
-    """The asker holds this role, every check asking its row of it."""
     def hold(role):
         monkeypatch.setattr(
             PermissionsApi, "user_has_permission",
@@ -131,8 +122,6 @@ class TestFreeingATableAsks:
         assert recorded["detail"]["after"]["cents"] == -3500
 
     def test_seated_again_the_day_owes_its_new_seat_not_the_deduction(self, admin, stores):  # noqa: F811
-        """Review 3, note 16: the $0 a free's deduction set was about the freed table, so seating
-        the day again takes it back; an amount an Admin set by hand stays."""
         PlacementsApi.remove_placement(MARKET, ANA, SUN, ADMIN, deduct_owed=True)
         PaymentsApi.set_amount_owed(MARKET, ANA, SAT, {"cents": 2000}, ADMIN)
 
@@ -143,7 +132,6 @@ class TestFreeingATableAsks:
         assert (sunday["freed"], sunday["owedCents"], sunday["owedSetBy"]) == (False, 3000, None)
         assert line(SAT)["owedCents"] == 2000
 
-        # Recorded under the seating's own row, by whoever seated them (review, note 18).
         [taken_back] = [entry for entry in stores.history.documents
                         if entry["kind"] == History.OWED_TAKEN_BACK]
         assert (taken_back["action"], taken_back["actor"], taken_back["vendors"]) == (
@@ -152,7 +140,6 @@ class TestFreeingATableAsks:
         assert taken_back["detail"] == {"before": {"owed_cents": 0}, "after": {"owed_cents": 3000}}
 
     def test_the_deduction_is_told_apart_from_an_amount_set_by_hand(self, admin):
-        """Review, note 19: the tab says which amounts hold when the day is seated again."""
         PlacementsApi.remove_placement(MARKET, ANA, SUN, ADMIN, deduct_owed=True)
         PaymentsApi.set_amount_owed(MARKET, ANA, SAT, {"cents": 2000}, ADMIN)
 
@@ -183,19 +170,8 @@ class TestFreeingATableAsks:
 
 
 class TestAnAmountSetAsTheSeatIsFreed:
-    """An Admin setting what a vendor owes for a day at the moment an Editor frees that vendor's
-    seat that day (T270).
-
-    Both read the day with no record and both insert its first; the unique index on the vendor's
-    day refuses the second with a duplicate key error. The write that lost reads the day again and
-    applies its change to the winner's record, so the day is one record holding both: the amount
-    set sticks, and the freed line stays.
-    """
-
     @staticmethod
     def _the_other_lands_first(monkeypatch, stores, other):  # noqa: F811
-        """This request read no record; ``other`` inserts the day's record before this one's
-        insert, which the unique index then refuses."""
         the_insert = stores.owed.insert_one
 
         def raced(*_args, **_kwargs):
@@ -252,8 +228,6 @@ class TestAnAmountSetAsTheSeatIsFreed:
 
     def test_seating_again_reads_only_the_records_holding_a_freed_line(self, admin, stores,  # noqa: F811
                                                                        monkeypatch):
-        """A market's owed records are mostly amounts set by hand; seating a day again looks only
-        for the freed lines it forgets."""
         PaymentsApi.set_amount_owed(MARKET, ANA, SAT, {"cents": 2000}, ADMIN)
         PlacementsApi.remove_placement(MARKET, ANA, SUN, ADMIN)
         the_find = stores.owed.find
@@ -295,8 +269,6 @@ class TestAdjustingTheAmountPaid:
                                       "after": {"cents": 3500, "note": "Miscounted"}}
 
     def test_a_refund_edited_only_in_its_note_is_still_said_to_be_a_refund(self, admin, stores):  # noqa: F811
-        """Review 2's note 8: an edit records only the fields it changed, so the entry's kind rides
-        in its subject for the history to word it."""
         refund = PaymentsApi.record_refund(
             MARKET, ANA, {"cents": 1500, "method": "cash", "paidOn": "2099-04-10"}, ADMIN,
         )["payments"][0]
@@ -326,7 +298,6 @@ class TestAdjustingTheAmountPaid:
         paid = pay(3500)["payments"][0]
         PaymentsApi.remove_payment(MARKET, paid["id"], ADMIN)
 
-        # Refused as removed, with the account showing it struck (``EntryChangedMeanwhile``).
         with pytest.raises(PaymentsApi.EntryChangedMeanwhile, match="was already removed"):
             PaymentsApi.remove_payment(MARKET, paid["id"], ADMIN)
         with pytest.raises(PaymentsApi.EntryChangedMeanwhile, match="was removed while"):
@@ -380,8 +351,6 @@ class TestAnEditorChangesNeither:
 
 class TestTheVendorsDrawerHistory:
     def test_each_change_is_in_the_vendors_history_with_who_and_when(self, admin, monkeypatch):
-        """The drawer's History tab reads the market's history narrowed to the vendor
-        (E40/F01/S04), so every payment change names them."""
         from test_reading_the_history import PagedHistory
 
         monkeypatch.setattr(History, "history_collection", PagedHistory())

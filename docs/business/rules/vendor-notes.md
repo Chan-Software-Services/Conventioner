@@ -2,11 +2,10 @@
 layer: business
 kind: rule
 describes:
-  - back-end/essential_fields.py#REQUEST_KEY
   - back-end/api/markets.py#get_vendor_notes
-  - back-end/api/markets.py#save_vendor_note
   - back-end/api/markets.py#mark_vendor_request_handled
-verified: 2026-11-16
+  - back-end/api/markets.py#save_vendor_note
+  - back-end/essential_fields.py#REQUEST_KEY
 sources:
   - wayfinding/what-to-show-and-when/03
   - wayfinding/what-to-show-and-when/map
@@ -28,7 +27,11 @@ Neither is one field with two authors, and the vendor never sees the organizer's
   On the Google Form path it is an import target, so a Google Form's own "anything else" column maps onto it.
   It is the vendor's answer: they see it, and the organizer reads it; an organizer who updates it in Update info has the update kept beside it, never written over it, and the vendor still sees their own.
 - **The organizer's note** is one editable text per vendor, shared by everyone who works on the market, carrying who last edited it and when.
-  Writing again replaces it; a blank note is no note.
+  A save replaces only the note it was edited from: one over a note saved since the page last read it is refused and says so, unless that note already reads the same words.
+  Words typed are never replaced by a note read again: the newer note is shown above them, with who changed it and when, and saving waits until the person chooses "Keep my words" or "Use theirs".
+  A blank note is no note.
+  Words typed and not saved are never dropped unasked: leaving them, acting on a card over them, or signing out, asks first whether to stay, drop them or, unless a newer note is waiting for a choice, save them.
+  A session that ends by itself cannot save them, so the sign-in page names each note that was not saved.
 - **A sheet's own column**, the notes an organizer kept beside the responses in their spreadsheet, can be mapped on import to a third, read-only line, "From your sheet".
   Each import replaces every vendor's line, a vendor the file no longer has a line for loses theirs, and it never touches the note written in the product.
   It is never a verdict: a review decided in the sheet does not come in as approvals.
@@ -39,6 +42,7 @@ Neither is one field with two authors, and the vendor never sees the organizer's
 The review card, the vendor drawer (opened from Vendors, Assignments, Attendance and the review's All view) and the door's roster show both kinds, each under its own label: "Request" (or "Request handled"), "Your note" and "From your sheet".
 A compact marker says when anything is there, and the roster draws the notes only under a vendor who has some, with the request as outstanding or handled.
 The organizer's note is written wherever it is shown ([reviewing applications](../flows/review.md), [the vendor drawer](../flows/vendor-drawer.md), [the door on market day](../flows/market-day-door.md)).
+It is written only once the notes have been read: until then no box is offered, so a note is not written over from a box that opened empty because the notes were unread.
 
 ## Why
 
@@ -48,7 +52,7 @@ The sheet's line is its own, so a re-import neither clobbers the note written in
 
 ## Who may
 
-Every role on the market reads both kinds; an EDITOR and up writes the note and marks a request handled, the bar every market write has, which a door volunteer with EDITOR meets ([what each role may do](what-each-role-may-do.md)).
+Every role on the market reads both kinds; whoever the row "Write vendor notes" allows writes the note and marks a request handled, an EDITOR and up unless the organization's default table or the market's own says otherwise, which a door volunteer with EDITOR meets by default ([what each role may do](what-each-role-may-do.md)).
 An archived market refuses both writes ([an archived market is read-only](an-archived-market-is-read-only.md)).
 The vendor, who has no role, never reads the organizer's side.
 

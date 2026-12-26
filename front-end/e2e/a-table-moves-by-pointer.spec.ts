@@ -389,7 +389,7 @@ test.describe('A table moves by pointer', () => {
     expect((await gold(request, seeded.marketId, 1)).rotation).toBe(15);
   });
 
-  test('removing Gold row 2 of 4 makes 3 and 4 into 2 and 3, and Section Setup reads 3', async ({
+  test('removing Gold row 2 of 4 makes 3 and 4 into 2 and 3, and Section setup reads 3', async ({
     authenticatedPage: page,
     request,
   }) => {

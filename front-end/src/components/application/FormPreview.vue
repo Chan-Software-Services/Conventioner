@@ -16,10 +16,6 @@ const sortedFields = computed(() => {
 
 const hasFields = computed(() => sortedFields.value.length > 0);
 
-/**
- * The preview renders the same essential component the applicant gets, disabled. Rankings are
- * seeded here (the disabled component never writes), so the preview shows the plan's order.
- */
 const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   essential_section_ranking: props.essentialOptions?.sections ?? [],
   essential_table_type_ranking: props.essentialOptions?.tableTypes ?? [],
@@ -40,6 +36,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         prefix="form-preview"
         email="applicant@example.com"
         disabled
+        compact
       />
       <div class="preview-custom-divider">Your questions</div>
     </div>
@@ -55,10 +52,8 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         class="preview-field"
         :data-testid="`form-preview-field-${field.key}`"
       >
-        <!-- Each question names its control, as the live form does: the preview's labels pointed at
-             nothing, so a screen reader announced every field here as unnamed (bug 44). -->
         <component
-          :is="isLongQuestion(field) ? 'span' : 'label'"
+          :is="isLongQuestion(field) || field.type === 'multi_select' ? 'span' : 'label'"
           :id="`preview-${field.key}-label`"
           class="preview-label"
           :for="
@@ -69,12 +64,16 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
           :aria-hidden="isLongQuestion(field) ? 'true' : undefined"
         >
           {{ field.label }}
-          <span v-if="field.required" class="preview-required">*</span>
+          <span
+            v-if="field.required"
+            class="preview-required"
+            :data-testid="`preview-${field.key}-required`"
+            >*</span
+          >
         </component>
 
         <p v-if="field.helpText" class="preview-help">{{ field.helpText }}</p>
 
-        <!-- Past 12 options, as an applicant gets it: its field takes these words as its name. -->
         <LongQuestion
           v-if="isLongQuestion(field)"
           class="preview-long"
@@ -84,12 +83,13 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
           :field-id="`preview-${field.key}`"
           disabled
           previewing
+          compact
         />
 
         <input
           v-else-if="field.type === 'text' || field.type === 'email'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           :type="field.type === 'email' ? 'email' : 'text'"
           :placeholder="`Enter ${field.label.toLowerCase()}`"
           disabled
@@ -98,7 +98,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <input
           v-else-if="field.type === 'number'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           type="number"
           :placeholder="`Enter ${field.label.toLowerCase()}`"
           disabled
@@ -107,7 +107,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <input
           v-else-if="field.type === 'date'"
           :id="`preview-${field.key}`"
-          class="preview-input"
+          class="field field--compact preview-input"
           type="date"
           disabled
         />
@@ -123,7 +123,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
         <select
           v-else-if="field.type === 'select'"
           :id="`preview-${field.key}`"
-          class="field field--select preview-select"
+          class="field field--select field--compact preview-select"
           disabled
         >
           <option value="">-- Select --</option>
@@ -167,7 +167,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   border-radius: var(--radius-control);
   font-size: var(--text-xs);
   color: var(--mm-text-yellow-on-tint);
@@ -175,7 +175,7 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
 
 .preview-badge {
   background: var(--mm-yellow);
-  color: black;
+  color: var(--mm-black);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
   font-weight: 600;
@@ -191,8 +191,6 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
 .preview-custom-divider {
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--mm-text-muted);
   border-bottom: 1px solid var(--mm-border);
   padding-bottom: var(--space-1);
@@ -233,19 +231,9 @@ const essentialPreviewData = computed<Record<string, unknown>>(() => ({
   margin: 0;
 }
 
-.preview-input {
-  height: 32px;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--text-xs);
-  border: 1px solid var(--mm-border);
-  border-radius: var(--radius-control);
-  background: var(--mm-beige);
-}
-
-/* The primitive, at the height and type of the preview's other fields. */
+.preview-input,
 .preview-select,
 .preview-long :deep(.field) {
-  height: 32px;
   font-size: var(--text-xs);
 }
 

@@ -1,13 +1,3 @@
-"""No test reaches a database the shell that runs the suite names.
-
-A shell may have exported ``MONGODB_URI`` or ``MONGODB_HOST`` and the rest (to run a one-off script
-against a stack, say). ``conftest.py`` used to keep them and point the suite at its unreachable
-address only when none was set, so a test that reached a collection no fake stands in for talked to
-that database instead of failing fast.
-``conftest.py`` therefore clears each before any test runs and names its unreachable address, and a
-test that needs one sets it itself. This is what keeps that true. The real-MongoDB suite reads
-``REAL_MONGODB_URI``, which this leaves alone.
-"""
 import json
 import os
 import subprocess
@@ -17,7 +7,6 @@ from conftest import MONGO_ENV_KEYS, UNREACHABLE_MONGODB_URI, skip_without_real_
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 
-#: Run in a process of its own, as pytest starts: load conftest, then read what a test would.
 _PROBE = f"""
 import json, os, sys
 sys.path.insert(0, {TESTS_DIR!r})
@@ -31,7 +20,6 @@ if not conftest.STUBBED_MODULES:
 print(json.dumps(seen))
 """
 
-#: Fixture values for every variable; the address they name, 127.0.0.1:9, is a port nothing listens on.
 _A_SHELLS_DATABASE = {
     "MONGODB_URI": "mongodb://127.0.0.1:9/",
     "MONGODB_HOST": "127.0.0.1",
@@ -43,8 +31,6 @@ _A_SHELLS_DATABASE = {
 
 
 def _what_a_test_sees(**exported):
-    """What a test reads of the ``MONGODB_*`` variables, and the server it would dial, when the
-    suite is run from a shell that exported ``exported``."""
     environment = {key: value for key, value in os.environ.items() if key not in MONGO_ENV_KEYS}
     environment.update(exported)
     done = subprocess.run(

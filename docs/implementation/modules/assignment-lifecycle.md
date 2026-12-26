@@ -2,15 +2,18 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/assignment/lifecycle.py
-  - back-end/migrations/migrate_assignment_state.py
-  - back-end/datatypes.py#AssignmentState
   - back-end/api/markets.py#get_market_for_user
+  - back-end/assignment/lifecycle.py
+  - back-end/datatypes.py#AssignmentState
+  - back-end/migrations/migrate_assignment_state.py
+  - back-end/tests/conftest.py#a_solver_vendor
+  - back-end/tests/conftest.py#assignment_object
+  - back-end/tests/conftest.py#made_from_now
+  - back-end/tests/conftest.py#stored_assignment
   - back-end/tests/test_the_allocation_table.py
-verified: 2026-11-19
-sources:
-  - T277
-  - T316
+  - front-end/src/assets/types/datatypes.ts#Allocation
+  - front-end/src/assets/types/datatypes.ts#Market
+  - front-end/src/utils/marketPage.ts#settledBy
 ---
 
 # The assignment's lifecycle
@@ -38,6 +41,10 @@ Otherwise it returns the state `derived_state` gives: `run` where `madeFrom` exi
 An absent state (a market neither written nor migrated since T316, a raw seed) is derived without a word.
 A disagreeing one, which a write by a release rolled back to leaves, logs one warning naming the market by id and both states, never an address.
 It never raises, since a market read must not fail on a stored contradiction; the migration repairs it.
+
+`AssignmentState` is written only by the assignment lifecycle, beside the rows it describes.
+Every write of the rows is conditional on the `revision` it read, counting it, so two changes at once never store one over the other (`api/placements.py`); an assignment written before the count existed reads it as 0.
+A stored state this build does not know (a later release's, read after a rollback) reads as absent, so the read derives it from the rows rather than failing the market.
 
 ## Where the allocation stands
 
@@ -126,7 +133,7 @@ A rule change after results is refused (400, the rules lock), so "published" sta
   A run with no `made_from`, or anything else with one, is a `RuntimeError` before anything is written, since only code calls it.
 - `publish_refusal(market)`, why Publish results waits, in this order: results out ("Results are already published."); outside `assignment`; `none` ("Allocate tables first: results tell each applicant whether they have a table."); `pinned` ("Only tables assigned by hand are stored. Allocate tables first: allocating keeps them and assigns every other approved vendor, so each applicant is told whether they have a table."); `stale` (out of date); a `current` run with no row ("Nobody has a table in this allocation, ..."); else None.
   `publish_results_refusal` in [`back-end/api/applicants.py`](../../../back-end/api/applicants.py) returns it, and the market read serves it as `publishWaitsReason`; `may_publish` is it having nothing to say.
-- `publish(document)`: Publish results' write, `resultsPublished` and `publishedRevision` set to the revision read (0 when none), holding the phase, the flag and the revision ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)).
+- `publish(document)`: Publish results' write, `resultsPublished` and `publishedRevision` set to the revision read (0 when none), holding the phase, the flag and the revision: Back to review checks the flag and then moves the phase, and the flag is held against a second publish, so two requests in flight together never leave the review open on published results; the revision is held so an allocation stored after this one was judged refuses the publish rather than be published unjudged, and an assignment that never stored a revision stood on 0, as the model reads it ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)).
 - `may_go_live(market)`: results out, on at least one stored row.
   The `market_days` entry invariants keep one guard per condition (`assignment_computed`, `assignment_after_review`, `results_published`), so the rail names the one that stands; together they pass exactly when this holds.
 - `unallocated_refusal(market)`: the `assignment_computed` guard's sentence and remedy, `Remedy.RUN` (Allocate tables on Settings) or `Remedy.BY_HAND` (Assign tables on Assignments, where nobody is seated and a run is refused: results out, or a market left in Offers).
@@ -147,12 +154,19 @@ They ask whether applicants were told, which is the flag, not where the allocati
 
 The front end reads the served `allocation` and never derives it from rows: an absent one reads as `none`.
 The rail and the market's pages read it through [the market guide](market-guide.md) and [the market frame](market-frame.md) (`resultsAreOut` and `settledBy` in `marketPage.ts`); the out-of-date line speaks only on `stale` ([an assignment knows when it is out of date](../../business/rules/an-assignment-knows-when-it-is-out-of-date.md)); the seat dialog says what a vendor's page says once results are out ([placing by hand](../../business/flows/placing-by-hand.md)); Settings words its run "again" only on an allocation that was run ([the assignment and its result](../../business/flows/assignment-and-result.md)).
+`settledBy` in [`marketPage.ts`](../../../front-end/src/utils/marketPage.ts) reads a settled allocation off the server's `assignment_computed` blocker, never off the phase, since the remedy there is to assign tables on Assignments.
 Whether a run may happen is never the allocation's to say: it is the served `assignRefusalReason`.
+
+The front end declares `Market` and `Allocation` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## The migration
 
 [`back-end/migrations/migrate_assignment_state.py`](../../../back-end/migrations/migrate_assignment_state.py), `[--dry-run]`, gives every live market the state `derived_state` reads where its stored one is absent or disagrees, the legacy marker where the rule gives it and no `madeFrom` is stored, and a published market with none recorded its `publishedRevision`, the stored `revision` (0 when none).
 Each write goes through `write_market`, holding the revision rather than counting it, since the rows are unchanged and a count would read a published market as changed; a market changed meanwhile is judged again, up to three tries, then listed as skipped.
+An archived market is migrated like any other: the write holds only what the judgment read, so its phase refuses nothing.
+A market whose assignment does not parse is left and listed, since the app cannot read it either.
+The migration refuses any database but the configured one, since `write_market` writes that one's markets, so reading another's would judge one set and write another.
+It reads a stored assignment as the app does but keeps `madeFrom` as spelled, since its keys are a run's groups, not field names.
 It prints each market's id and what it sets, never a name or an address, and a count ("would set" on a dry run).
 It is safe to run again, and has no boot marker, since an unmigrated market reads correctly through `state_of`.
 When to run it: [`docs/RELEASING.md`](../../RELEASING.md#migrate_assignment_statepy).
@@ -167,6 +181,17 @@ Which rows they were told is not kept: a change by hand after results reads `cha
 
 **A test's run carries `madeFrom`.**
 `stored_assignment` in [`back-end/tests/conftest.py`](../../../back-end/tests/conftest.py) refuses `run` without one, so no test whose verdict depends on the allocation stands on a run the product cannot make; `made_from_now(doc)` gives the fingerprint a run made now would record.
+It also refuses a `pinned` assignment with no row, an unflagged row or a `madeFrom`, and a `none` with a row or a `madeFrom`; a test of how a contradiction is read builds its document by hand.
+`assignment_object`, its model twin, keeps `made_from`'s keys as they are spelled, since they are a run's groups and not field names.
+`a_solver_vendor` gives a real `SolverVendor` rather than a placeholder, since a run fingerprints what it read and a string has no fields to read.
+
+**`store` writes the assignment's own keys, and refuses a write made on a read that is gone.**
+It sets those keys rather than the whole `assignmentObject`, so a stale `assignmentStatistics` is never resurrected (statistics are never persisted; every read derives them) and `publishedRevision` stays as Publish results stored it.
+The rows are the whole assignment as the request read and changed it, so the write lands only while the market is in the phase it was read in and the stored `revision` is the one read, and counts one more; otherwise another change landed in between and the request is refused with `MarketChanged`, nothing stored.
+Two organizers moving two vendors into one empty seat at once both got a 200 and one move was lost, and a placement judged on a market's days landed on the market archived a moment before.
+The revision is read from the stored document, which a run's solver does not touch; an assignment written before the count existed has none, and one a market was created with holds 0, so the write matches either for 0 or none.
+A run also holds `resultsPublished` as read, so an allocation never lands after Publish results told applicants the one before it.
+A hand placement is an edit to the result, not an input, so it leaves `madeFrom` alone.
 
 ## Why
 

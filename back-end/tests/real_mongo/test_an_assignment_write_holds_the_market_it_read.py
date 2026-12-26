@@ -1,11 +1,3 @@
-"""Every write of the assignment lands only on the market it read: a run never lands after Publish
-results, and no placement, free or swap lands on a market archived a moment before.
-
-Each test lands a second change between the request's read and its write (``interleave``), made
-through its own module function, and asserts what a person and a later reader see: the 409 and its
-one sentence, the stored assignment as the other change left it, and only the other change's
-history.
-"""
 import api.applicants as ApplicantsApi
 import api.market_actions as Actions
 from conftest import a_solver_vendor, let_in
@@ -17,7 +9,6 @@ from real_mongo.test_a_judged_write_lands_only_on_the_market_it_judged import (
 
 ORGANIZER = "fixture-organizer@example.com"
 CHANGED = {"error": MARKET_CHANGED, "code": "market_changed"}
-#: ``COMPLETE_PLAN``'s one date, and two of its tables.
 DATE = "2099-08-01"
 FIRST, SECOND = "Main Hall 1", "Main Hall 2"
 SEATED = "vendor-1@example.com"
@@ -67,7 +58,6 @@ class TestAllocateTables:
         assert response.status_code == 409, response.get_json()
         assert response.get_json() == CHANGED
         assert _stored(real_db, market)["resultsPublished"] is True
-        # The allocation the applicants were told is the one still stored.
         _assignment_left_as(real_db, market, assignment)
         assert _actions(market_records, market) == [Actions.PUBLISH_RESULTS.id]
 

@@ -1,39 +1,26 @@
 ---
 layer: business
 kind: flow
-verified: 2026-11-14
+describes:
+  - front-end/src/components/SignInMessage.vue
+  - front-end/src/views/EmailVerificationView.vue
+  - front-end/src/views/LoginView.vue
 sources:
   - E26/F01/S01
   - E32/F03/S04
   - bug/22
   - bug/44
-  - T73
-  - T148
   - E38/F11/S01
-  - T161
   - E38/F14/S01
-  - T169
   - E38/F14/S02
-  - T176
-  - T181
-  - T209
-  - T211
-  - T251
   - E47/F02/S01
-  - T263
-  - T283
-  - T311
-  - T315
-  - T338
-  - T318
-  - T411
-  - T539
 ---
 
 # Accounts
 
 **Who:** an organizer, or someone about to become one; vendors have no account (they sign in per market with a code, [H3](applying-online.md#h3-vendors-apply-online)).
-**Where they start:** `/login`, which has three tabs: Sign in, Register and Sign-in code.
+**Where they start:** `/login` ([`LoginView.vue`](../../../front-end/src/views/LoginView.vue)), which has three tabs: Sign in, Register and Sign-in code.
+The three are a tab list, not a row of buttons (bug 44): each has the tab role, the open one is the selected one, the Left and Right arrow keys open the one before or after, wrapping at the ends, Home and End open the first and the last, and the focus follows, since only the open tab is in the tab order.
 The pages that get an organizer in fit a phone, since the door on market day sits behind sign-in, and so does the Markets list sign-in lands on ([C1](finding-a-market.md#c1-signing-in-lands-on-markets), T148; [the design language](../../design-system.md#layout); `sign-in-fits-a-phone.spec.ts`).
 **Serves:** [A request can only do what its session may](../intents/a-request-can-only-do-what-its-session-may.md).
 
@@ -48,7 +35,7 @@ Steps 1 to 3 were walked live as far as reCAPTCHA, the human check before Turnst
 1. Go to `/login` and choose the Register tab.
 2. Enter email, password (at least 8 characters) and the same password again; choose "Create account", which reads "Creating account…" and is disabled until the answer lands.
 3. Expect a success message asking them to check their email to verify the account; the line under "Create account" already says sign-in waits until the emailed link is followed.
-4. Open the emailed link, which lands on `/verify-email`; expect confirmation and "Redirecting to sign in…"; three seconds later the page goes to sign in.
+4. Open the emailed link, which lands on `/verify-email` ([`EmailVerificationView.vue`](../../../front-end/src/views/EmailVerificationView.vue)); expect confirmation and "Redirecting to sign in…"; three seconds later the page goes to sign in.
 5. Sign in (A2).
 
 The server keeps the link only as its hash, so a copy of the database holds no link that verifies ([the sign-in secrets](../../implementation/data/users-and-email.md#the-sign-in-secrets)).
@@ -81,10 +68,12 @@ Covered by:
 1. Open a link that fails (expired, used, or cut short); `/verify-email` says why.
 2. Type the address in the page's Email field and choose "Send the link again".
 3. Expect "If that address needs verifying, a new link is on its way.", whatever the address, and the page to stay where it is: only a link that worked goes on to sign in.
-   The form goes, and focus moves to "Back to sign in", the one control left.
+   The form goes, and focus moves to "Back to sign in", the one control left, so a keyboard is never left on the page itself.
 
 The page asks for the address on the page itself, in a labelled field.
-"Send the link again" with nothing typed says "Type your email address." under the field and sends nothing; a double click sends one link.
+It says one line at a time, why the link failed and then what sending again did, the newer replacing the older.
+Its error line and its line for a link on its way both stay in the page, hidden while empty, so a screen reader announces each as it changes, the first as an alert and the second as a status.
+"Send the link again" with nothing typed says "Type your email address." under the field and sends nothing, the page's own words since its form is `novalidate`; a double click sends one link.
 A server's fault or no answer says so, and keeps the form and the address to try again.
 Each new link replaces the one sent before, which then says "Invalid verification token", and a new one can be asked for at once; a link that could not be mailed leaves none, the one before included, and asking again sends one at once ([a failed send leaves no wait armed](../../implementation/data/users-and-email.md#a-failed-send-leaves-no-wait-armed)).
 Past the links allowed from one caller for one address, for one address in an hour whoever asks, or from one caller ([the limits](../../implementation/data/users-and-email.md#the-sign-in-is-bounded)), the next says "You have asked several times. Try again in N minutes." in place of a link on its way, the same for every address, and keeps the form and the address.
@@ -104,18 +93,22 @@ Covered by:
 
 1. At `/login`, Sign in tab, enter email and password, choose "Sign in", which reads "Signing in…" and is disabled until the answer lands, so a double press is one try.
    "Remember me" under the password is unticked: the sign-in then ends when the browser closes, and at the latest 12 hours after it; ticked, it lasts 30 days from signing in, however the browser is used.
+   What the choice does is said under it, "Keeps you signed in on this device for 30 days. Leave it unticked on a shared one.", since the laptop at a door is often a shared one.
    Either way it is held to the browser, not the network: a phone that moves from the venue's wifi to cellular stays signed in, and the same cookies in another browser are refused (T318, [the cookies](../../implementation/conventions/security-invariants.md#the-cookies)).
 2. Expect the Markets list (`/markets`), or the page the address carried in `next` (E38/F11/S01).
 3. Choose "Sign out" in the app bar ([C4](finding-a-market.md#c4-the-navigation-menu)); expect `/login`.
+   With a vendor note typed and not saved, "Your note on <name> is not saved" is asked first, with "Stay", "Drop it" and, unless a newer note is waiting for a choice, "Save it" ([vendor notes](../rules/vendor-notes.md)): "Stay" signs nobody out, and "Sign out everywhere" asks the same before its own dialog opens.
    Sign out ends the sign-in on the server, so a copy of the browser's cookies taken before is signed out with it ([a sign-in is kept on the server](../../implementation/data/users-and-email.md#a-sign-in-is-kept-on-the-server)).
-4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too.
+4. Or choose "Sign out everywhere", below Sign out, to end every sign-in of the account, on every device and browser, this one too, and every app connected to it ([connecting an app](connecting-an-app.md)).
    It asks first, "Sign out everywhere?", opening on Cancel; confirmed, expect `/login` saying "You are signed out on every device."
    Every other browser signed in to the account, remembered or not, lands on sign-in at its next page, saying "Your session has ended. Sign in again.", and signing in again works at once.
    When the request fails the dialog stays, saying "Could not sign out everywhere. Try again.", and every browser is still signed in.
+   To end one app and keep the rest, choose "Connected apps", first in the account menu, and disconnect it there ([connecting an app](connecting-an-app.md#q6-the-connected-apps-page)).
 
 Branches: wrong password, unverified account, too many tries, "Show" password toggle, visiting an organizer URL while signed out (redirects to `/login`, which returns there after signing in), visiting `/login` while signed in (redirects to that `next`, else the Markets list).
 A market link opened while signed out returns there after sign-in, by password or by code, rather than to the Markets list.
 A session that ends mid-work lands on sign-in saying "Your session has ended. Sign in again.", and signing in returns to the page it was on.
+It says under that "Your note on <name> was not saved before your session ended." for each vendor note typed and not saved, until the page is left.
 A browser closed and reopened is signed out unless "Remember me" was ticked, or, if it restores its session cookies with its tabs, 12 hours after signing in.
 Signing in ends the sign-in the browser held before, whoever's it was, so a browser remembered for someone else, or remembered before an unticked sign-in, keeps no earlier sign-in on the server.
 Every sign-in by password or by code starts a fresh session, so no session cookie the browser held before it carries the new sign-in; signing back in by "Remember me" starts a fresh session too.
@@ -130,10 +123,15 @@ Each form says one line at a time, the newer replacing the older, and says what 
   Until the server asks, the sign-in loads no script of the check's.
 - A right password on an account not yet verified says "Verify your email address first: we sent you a link when you registered.", with "Send the link again" (A1a).
 
+The password form and the code form each say their line through [`SignInMessage.vue`](../../../front-end/src/components/SignInMessage.vue): its error line, an alert, and its success line, a status, both stay in the page, hidden while empty, so a screen reader announces each as it changes.
+Tab never stops on either line (`tabindex="-1"`), and each can still take the focus when "Send the link again" goes (A1a).
+Both forms hand it the one resend in flight, so only the form whose "Send the link again" was pressed moves the focus when the send ends.
+
 Covered by:
 
 - `a-changed-network-keeps-the-organizer-signed-in.spec.ts`
 - `a-failure-says-what-to-do.spec.ts`
+- `a-note-not-saved-is-asked-about.spec.ts`, which signs out over a note not saved
 - `an-organizer-signs-in-past-others-wrong-tries.spec.ts`, which fills the address's count as many others' wrong tries would, for the password and the code
 - `auth.spec.ts`
 - `remember-me.spec.ts`

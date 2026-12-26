@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * The reusable components that exist today and mount from their props alone, each in the variants
- * and states its props allow, on the library's fixture: what is shared already, beside what the
- * later entries propose.
- *
- * Every component here is the real one from `src/components/`, mounted as its screens mount it:
- * nothing is copied or restyled. A section names the component and the screens that use it; a
- * panel names the variant, and says so when the variant is a state (failed, empty, disabled,
- * waiting). Where a component answers a press with an event, the line under it reads out what
- * it did.
- */
 import { computed, reactive, ref } from 'vue';
 import {
   IntakeMode,
@@ -26,6 +15,7 @@ import FileDropZone from '@/components/FileDropZone.vue';
 import InvitationSent from '@/components/InvitationSent.vue';
 import InvitationsWaiting from '@/components/InvitationsWaiting.vue';
 import ListFreshness from '@/components/ListFreshness.vue';
+import NewerNote from '@/components/NewerNote.vue';
 import PhaseBadge from '@/components/PhaseBadge.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import RowMenu from '@/components/RowMenu.vue';
@@ -37,6 +27,7 @@ import VendorNameButton from '@/components/VendorNameButton.vue';
 import { OFFLINE_MESSAGE, SERVER_FAULT_MESSAGE, SESSION_ENDED_MESSAGE } from '@/utils/api';
 import { ledgerRows } from '@/utils/barLedger';
 import { formSteps, type FormStepId } from '@/utils/marketGuide';
+import type { NewerEntry } from '@/utils/noteDraft';
 import { getRoleDisplayName } from '@/utils/permissions';
 import { LINK_RESENT, type SignInNotice } from '@/utils/signInNotice';
 import type { SummaryFact } from '@/utils/summary';
@@ -58,18 +49,44 @@ const second = applications[1]!;
 const third = applications[2]!;
 const owner = people.find((person) => person.role === 'owner') ?? people[0]!;
 
-/** The longest of the fixture's addresses: the widest an address line has to hold. */
 const longestEmail = applications.reduce(
   (widest, application) => (application.email.length > widest.length ? application.email : widest),
   '',
 );
 
-/** The names a screen hands `VendorNameButton`: every applicant's, by address. */
 const names: VendorNames = Object.fromEntries(
   applications.map((application) => [application.email.toLowerCase(), application.name]),
 );
 
-// ReadFailed: the three things `getApiErrorMessage` says of a read that failed.
+const theirNote: NewerEntry = {
+  note: 'Asked for a table by the door.\nBrings two chairs of their own.',
+  editedBy: owner.email,
+  editedAt: '2026-05-09T16:30:00.000Z',
+  again: false,
+};
+const NEWER_NOTES = [
+  { id: 'library-newer', label: "A colleague's note", newer: theirNote, saving: false },
+  {
+    id: 'library-newer-again',
+    label: 'Changed again while it was shown',
+    newer: { ...theirNote, editedBy: longestEmail, again: true },
+    saving: false,
+  },
+  {
+    id: 'library-newer-emptied',
+    label: 'Emptied, by no address on record',
+    newer: { ...theirNote, note: '', editedBy: null, editedAt: null },
+    saving: false,
+  },
+  {
+    id: 'library-newer-saving',
+    label: 'While a save is out (disabled)',
+    newer: theirNote,
+    saving: true,
+  },
+];
+const newerChoice = ref('nothing yet');
+
 const FAILURES = [
   { label: 'Failed: offline', message: OFFLINE_MESSAGE },
   { label: "Failed: the server's fault", message: SERVER_FAULT_MESSAGE },
@@ -77,14 +94,12 @@ const FAILURES = [
 ];
 const retries = ref(0);
 
-// PhaseBadge: each phase on each intake path, then the two a build can be handed that it lacks.
 const PHASES = Object.values(MarketPhase);
 const PATHS = [
   { label: 'On our page', mode: IntakeMode.Form },
   { label: 'From a Google Form', mode: IntakeMode.Csv },
 ];
 
-// SummaryCard: a market's row and an organization's, as their lists build them.
 const dates = getDateRange([...new Set(seats.map((seat) => seat.date))]);
 const marketFacts: SummaryFact[] = [
   { label: 'Dates', value: dates },
@@ -98,22 +113,17 @@ const organizationFacts: SummaryFact[] = [
   { label: 'Markets', value: '1' },
   { label: 'Owner', value: owner.email },
 ];
-/** A count of presses, as a person says it. */
 const times = (count: number) => `${count} ${count === 1 ? 'time' : 'times'}`;
 
 const cardOpened = ref<string | null>(null);
 const cardManaged = ref<string | null>(null);
 
-// EmailAddress: an address alone, the longest, and one in a sentence as the history writes it.
 const sentence = `${owner.email} changed ${people[1]!.email}'s role to ${getRoleDisplayName(people[1]!.role)}.`;
 
-// VendorNameButton: a named vendor, one whose application stored no name, and their business name
-// under the name, a long one in a column too narrow for it.
 const opened = ref<string | null>(null);
 const unnamed: VendorNames = {};
 const longBusiness = `${first.business} Stationery, Letterpress and Hand-bound Notebooks`;
 
-// RowMenu: the two menus the Payments tab gives a line and an entry, and the app bar's account menu.
 const LINE_ITEMS = [
   { id: 'owed', label: 'Change the amount owed' },
   { id: 'calculated', label: 'Use the calculated price' },
@@ -123,8 +133,6 @@ const ENTRY_ITEMS = [
   { id: 'remove', label: 'Remove', destructive: true },
 ];
 const ACCOUNT_ITEMS = [{ id: 'sign-out', label: 'Sign out' }];
-// The layout map's Floorplan menu (T422): choices that stay chosen, two of them off while the
-// first is unticked, the list hanging above its button at the foot of the map.
 const viewChoices = reactive({ shown: true, grey: true, faded: true });
 const viewItems = computed(() => [
   { id: 'shown', label: 'Show the floorplan', checked: viewChoices.shown },
@@ -141,7 +149,6 @@ const dayLabel = new Date(`${seats[0]!.date}T00:00:00`).toLocaleDateString('en-U
   weekday: 'long',
 });
 
-// StepHeader: the form tab's steps on each path, and a live one.
 const formPathSteps = formSteps(IntakeMode.Form);
 const csvPathSteps = formSteps(IntakeMode.Csv);
 const step = ref<FormStepId>('essentials');
@@ -149,15 +156,12 @@ const stepLabel = computed(
   () => formPathSteps.find((candidate) => candidate.id === step.value)?.label ?? null,
 );
 
-// AnswerValue: the fixture's answers have no web address, so one is made from a business's name
-// on the reserved example.com, as a portfolio link sits in an answer.
 const slug = first.business
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-|-$/g, '');
 const portfolio = `https://example.com/${slug}`;
 
-// SignInMessage: each notice the sign-in forms hold, in the forms' own words.
 const NOTICES: { label: string; notice: SignInNotice | null; sending?: boolean }[] = [
   { label: 'Empty: no notice', notice: null },
   { label: 'Error', notice: { tone: 'error', text: 'That code is not right.' } },
@@ -186,12 +190,9 @@ const NOTICES: { label: string; notice: SignInNotice | null; sending?: boolean }
 ];
 const resent = ref(0);
 
-// CodeInput: the emailed code's field, empty and as a vendor has typed it.
 const noCode = ref('');
 const typedCode = ref('602914');
 
-// BarLedger: rows that lead somewhere, as the Assignments page's lead to its tables, here the
-// applications by status; and the question's answers, read only, as the Stats tab draws them.
 const statusCounts = new Map<string, number>();
 for (const application of applications) {
   statusCounts.set(application.status, (statusCounts.get(application.status) ?? 0) + 1);
@@ -215,24 +216,18 @@ const byAnswer = ledgerRows(
 );
 const answerCount = question.options.length;
 
-// FileDropZone: it judges no file, so the line under it only says which one it took.
 const FILES_TAKEN = '.csv,text/csv';
 const taken = ref('');
 
-// ListFreshness: a list read as the entry opened, one read five minutes before, and the line a
-// failed re-read leaves beside the button.
 const OPENED_AT = Date.now();
 const FIVE_MINUTES_BEFORE = OPENED_AT - 5 * 60 * 1000;
 const COULD_NOT_UPDATE = 'Could not update. The roster is as it was last read.';
 const refreshes = ref(0);
 
-// ScrollBox: the fixture's applicants, in a box too small to hold them; and a list that shrinks.
 const scrolling = applications.slice(0, 40);
 const shrinkingCount = ref(40);
 const shrinking = computed(() => applications.slice(0, shrinkingCount.value));
 
-// InvitationsWaiting: the real component over the real read, its fetch and its withdrawal answered
-// here from the fixture's people in place of the server, each invitation ending 14 days on.
 const ENDS_AT = new Date(OPENED_AT + 14 * 24 * 60 * 60 * 1000).toISOString();
 function invitationsOf<Role extends string>(roles: readonly Role[], count: number) {
   return people.slice(1, 1 + count).map((person, index): SentInvitation<Role> => ({
@@ -244,7 +239,6 @@ function invitationsOf<Role extends string>(roles: readonly Role[], count: numbe
     endsAt: ENDS_AT,
   }));
 }
-/** A list the read serves and the withdrawal takes from, as the server would. */
 function waitingOn<Role extends string>(
   served: SentInvitation<Role>[],
   withdrawals: { count: number },
@@ -266,14 +260,12 @@ const marketInvitations = waitingOn<MarketInvitationRole>(
   invitationsOf([MarketRole.Admin, MarketRole.Editor, MarketRole.Viewer], 3),
   marketWithdrawals,
 );
-/** As an Admin reads them on the built-in table: every role but the Owner's is theirs to give. */
 const anAdminMayWithdraw = () => true;
 const organizationWithdrawals = reactive({ count: 0 });
 const organizationInvitations = waitingOn<OrganizationPlace>(
   invitationsOf<OrganizationPlace>(['member', 'member', 'admin'], 60),
   organizationWithdrawals,
 );
-/** As an organization's admin reads them: they withdraw only a member's invitation. */
 const anAdminWithdrawsMembers = (invitation: SentInvitation<OrganizationPlace>) =>
   invitation.role === 'member';
 const readTries = ref(0);
@@ -286,7 +278,6 @@ const failedInvitations = useInvitationsWaiting<MarketInvitationRole>({
   withdraw: async () => {},
 });
 
-// InvitationSent: what an invite row says once the invitation went, and once its email did not.
 const invitee = people[1]!.email;
 </script>
 
@@ -860,6 +851,27 @@ const invitee = people[1]!.email;
     </LibraryPanel>
   </LibrarySection>
 
+  <LibrarySection
+    title="NewerNote"
+    about="Used on: the notes block (Applications one by one, the vendor drawer, Attendance) and Needs a follow-up"
+  >
+    <LibraryPanel v-for="shown in NEWER_NOTES" :key="shown.id" :label="shown.label">
+      <div class="library-stack">
+        <NewerNote
+          :newer="shown.newer"
+          :saving="shown.saving"
+          :waitsId="`${shown.id}-waits`"
+          :testid="shown.id"
+          @keep="newerChoice = 'Keep my words'"
+          @take="newerChoice = 'Use theirs'"
+        />
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="A choice, pressed">
+      <ReadOut label="Chose" :value="newerChoice" />
+    </LibraryPanel>
+  </LibrarySection>
+
   <ChoicesForYou>
     <li>
       <code>ReadFailed</code> and <code>SignInMessage</code> each draw a red line of their own: keep
@@ -893,7 +905,6 @@ const invitee = people[1]!.email;
   width: 100%;
 }
 
-/* Copies what `FileDropZone` draws while its hidden input has keyboard focus. */
 .library-zone-focused {
   box-shadow: var(--focus-halo);
 }
@@ -904,12 +915,10 @@ const invitee = people[1]!.email;
   color: var(--mm-black);
 }
 
-/* Narrower than the fixture's longest address, so the address must break. */
 .library-narrow {
   width: 8rem;
 }
 
-/* A column of a row, as wide as a phone leaves a vendor beside the row's button. */
 .library-column {
   display: flex;
   width: 14rem;
@@ -921,7 +930,6 @@ const invitee = people[1]!.email;
   width: 100%;
 }
 
-/* A line of the Payments tab: its words, and its menu at the line's end. */
 .library-line {
   display: flex;
   align-items: center;
@@ -932,13 +940,11 @@ const invitee = people[1]!.email;
   color: var(--mm-black);
 }
 
-/* A line at the foot of its panel, with room above it for a list that opens upward. */
 .library-line--foot {
   align-items: flex-end;
   min-height: 10rem;
 }
 
-/* A box too small for what it holds, as a screen would cap one. */
 .library-scroll-down {
   width: 100%;
   height: 8rem;
@@ -959,7 +965,6 @@ const invitee = people[1]!.email;
   color: var(--mm-text-muted-on-dark);
 }
 
-/* Padding in the slot's content, so a shade lies at the box's edge and a control's halo has room. */
 .library-scroll-rows {
   display: flex;
   flex-direction: column;
@@ -976,7 +981,6 @@ const invitee = people[1]!.email;
   white-space: nowrap;
 }
 
-/* What the library says of a panel, apart from what the component draws. */
 .library-quiet {
   margin: 0;
   font-size: var(--text-xs);

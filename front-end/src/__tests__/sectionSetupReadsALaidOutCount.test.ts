@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Section Setup reads a laid-out location's counts from its layout (T257 ticket 04): the Count
+ * Section setup reads a laid-out location's counts from its layout (T257 ticket 04): the Count
  * cell of such a section is the number of the layout's tables in it, with "from the layout" under
  * it and no field, since the server counts them the same way on every write and a typed count
  * would be overwritten. A section of a location with no layout keeps its field.
@@ -63,7 +63,7 @@ function plan(): SetupObject {
 const find = (wrapper: ReturnType<typeof mount>, id: string) =>
   wrapper.find(`[data-testid="${id}"]`);
 
-describe("Section Setup's count of a laid-out location", () => {
+describe("Section setup's count of a laid-out location", () => {
   it("is the layout's tables in the section, read with its source and no field", () => {
     const wrapper = mount(ElementSectionSetup, { props: { setupObject: plan() } });
     expect(find(wrapper, 'setup-section-count-0').text()).toBe('3');
@@ -98,7 +98,7 @@ describe("Section Setup's count of a laid-out location", () => {
   });
 });
 
-describe('Section Setup beside a layout that follows the plan (T422)', () => {
+describe('Section setup beside a layout that follows the plan (T422)', () => {
   it('keeps the typed count, as a field, whatever tables the layout holds', () => {
     const setupObject = plan();
     setupObject.floorplans![0].followsPlan = true;

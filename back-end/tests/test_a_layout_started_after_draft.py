@@ -1,14 +1,3 @@
-"""A layout started after Draft follows the plan (T422 ticket 03, D21 to D23, ADR 0034).
-
-On a market past Draft a location with no layout can now be given one. Its tables draw the seats
-Section Setup already settled and never change them: each section's tables are numbered once each
-from 1 to the section's count, fewer than the count saving, and the section's count stays as typed
-on every write of the plan. Past Draft its tables may still be added, removed, renumbered and put
-in another section of its location; the market's table types and the layouts started in Draft
-still settle as before. The layout keeps which kind it is (``followsPlan``), set by the server as
-it starts and never changed after. Every save and plan write goes through the Flask client as the
-layout page and Market Setup send them.
-"""
 import copy
 
 import pytest
@@ -28,12 +17,10 @@ from test_the_plan_holds_layouts import (  # noqa: E402,F401 - fixtures by name
 
 AFTER_DRAFT = [p for p in MarketPhase if p not in (MarketPhase.DRAFT, MarketPhase.ARCHIVED)]
 
-#: The sentence each section's numbering is refused with, for Gold row's 13 seats.
 GOLD_NUMBERING = "Gold row's tables are numbered 1 to 13, each number once."
 
 
 def _past_draft(market, phase=MarketPhase.ASSIGNMENT, **plan_overrides):
-    """The market past Draft, its plan settled: Gold row's 13 seats and Blue row's 7, typed."""
     market.doc = stored_market(phase, roles={"user-owner": "owner"},
                                setupObject=_plan(tableTypes=[dict(SIX_FOOT)], **plan_overrides))
 
@@ -49,8 +36,6 @@ def _gold(table_id, number, x=1000.0, section="sec-gold"):
 
 
 def _start(client, market, tables=()):
-    """Upper Hall's layout started, calibrated 30 m across, then given ``tables``; answers the
-    layout as stored."""
     image = GridfsService.upload_image(b"\x89PNG upper hall", "upper.png", MARKET_ID)
     response = _save(client, {
         "id": "fp-upper", "locationId": "loc-upper", "imageGridfsId": image, "imageWidth": 800,
@@ -249,8 +234,6 @@ class TestPastDraftItsSeatsChange:
         assert _counts(market) == {"Gold row": 13, "Blue row": 7, "Silver aisle": 4}
 
     def test_a_tables_type_is_still_held(self, client, market):
-        """As the page holds it (the Table type field stays settled): a table kept on the layout
-        keeps its type past Draft, while the market's types settle (D23)."""
         _past_draft(market)
         _stored(market)["tableTypes"].append(
             {"id": "tt-four", "name": "Round 4 ft", "widthMm": 1220, "depthMm": 1220})
@@ -279,8 +262,6 @@ class TestPastDraftItsSeatsChange:
                              ids=["as-stored", "claiming-to-follow-the-plan"])
     def test_a_layout_started_in_draft_beside_it_still_keeps_its_seats(
             self, client, market, claim):
-        """Its seats stay settled whatever the body says of the layout's kind: the stored
-        ``followsPlan`` is the one read, so sending ``true`` opens no seat."""
         lower = {**_layout(0, location="loc-lower", floorplan_id="fp-lower", image=None),
                  "tables": [_gold("b-1", 1, section="sec-blue")]}
         sections = _plan()["sections"]

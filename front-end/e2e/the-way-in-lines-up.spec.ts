@@ -17,13 +17,13 @@ const box = async (locator: Locator) => {
   return b;
 };
 
-/** The sheet's rows a person presses, the places, Change password, Sign out and Sign out everywhere. */
 const openTheSheet = async (page: Page) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/markets');
   await page.getByRole('button', { name: 'Open menu' }).click();
   const sheet = page.getByTestId('app-bar-sheet');
   await expect(sheet.getByRole('button', { name: 'Sign out everywhere' })).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Approvals' })).toBeVisible();
   return sheet.locator('a, button');
 };
 
@@ -38,7 +38,7 @@ test('every row of the sheet is one shape, Sign out and Sign out everywhere incl
       return { x: Math.round(box.x), width: Math.round(box.width), height: Math.round(box.height) };
     }),
   );
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(7);
   for (const key of ['x', 'width', 'height'] as const) {
     expect(new Set(rows.map((row) => row[key])).size, `${key}: ${JSON.stringify(rows)}`).toBe(1);
   }
@@ -48,7 +48,7 @@ async function readsLikeSignIn(page: Page, path: string) {
   await page.goto(path);
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('Reset your password');
-  const description = page.locator('.description');
+  const description = page.getByTestId('auth-description');
   expect((await box(description)).x).toBe((await box(title)).x);
   expect(await description.evaluate((el) => getComputedStyle(el).textAlign)).not.toBe('center');
 

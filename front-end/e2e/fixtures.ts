@@ -5,6 +5,7 @@ import { settle } from './helpers/settle';
 import { stack } from './helpers/stack';
 import { startMongoSession } from './helpers/mongo';
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
+import { signInFromSaved } from './helpers/savedSignIns';
 import { withTheTestMap } from './helpers/testMap';
 import {
   annotateANetworkChange,
@@ -82,6 +83,7 @@ async function expectAccessible(page: Page, state: string, { soft = false } = {}
 export const test = base.extend<
   {
     authenticatedPage: Page;
+    pageSignedInByTheForm: Page;
     expectAccessible: (state: string, options?: { soft?: boolean }) => Promise<void>;
   },
   { mongoSession: void }
@@ -108,6 +110,10 @@ export const test = base.extend<
     }
   },
   authenticatedPage: async ({ page }, use) => {
+    await signInFromSaved(page, TEST_USER);
+    await use(page);
+  },
+  pageSignedInByTheForm: async ({ page }, use) => {
     await login(page, TEST_USER.email, TEST_USER.password);
     await use(page);
   },

@@ -1,9 +1,7 @@
-"""
-Organization API functions for CRUD operations and role management.
-"""
 import uuid
 from collections import Counter
 from typing import Optional, Dict, Any, Iterable, List, Tuple
+from pymongo.errors import DuplicateKeyError
 from pymongo.results import UpdateResult, DeleteResult
 import api.market_actions as Actions
 from assignment.utils import convert_keys_to_camel_case
@@ -25,7 +23,10 @@ import deletion_trail as DeletionTrail
 import history as History
 import invitations as Invitations
 import market_deletion as MarketDeletion
+import organization_approval as OrganizationApproval
 import organization_people as OrganizationPeople
+import site_admin as SiteAdmin
+import usage_limits as UsageLimits
 import phase_record as PhaseRecord
 import api.attendance as AttendanceApi
 import api.users as UsersApi
@@ -39,44 +40,65 @@ markets_collection = db["markets"]
 def _refuse_a_name_you_already_hold(
     user_id: str, name: str, renamed: Optional[str] = None,
 ) -> None:
-    """Refuse ``name`` when another live organization this person belongs to has it, compared with
-    its outer spaces stripped and casefolded (T352).
-
-    Only the person's own organizations are read, so the refusal never says whether anyone else's
-    organization has the name. ``renamed`` is the organization being renamed, left out, so it may
-    change its own capitals. Two creates of one name by one person at the same instant can both
-    pass: no index holds a name unique among a person's organizations.
-    """
     wanted = name.strip().casefold()
     for org in organization_documents_of(user_id):
         if org["id"] != renamed and (org.get("name") or "").strip().casefold() == wanted:
             raise ConflictError(f'You already belong to an organization named "{org["name"]}".')
 
 
-def create_organization(owner_email: str, name: str) -> str:
-    """Create a new organization, refused when another of the owner's has the name."""
+def judged_new_name(owner_id: str, name: Any) -> str:
+    trimmed = name.strip() if isinstance(name, str) else ""
+    if not trimmed:
+        raise BadRequestError("Organization name required")
+    _refuse_a_name_you_already_hold(owner_id, trimmed)
+    return trimmed
+
+
+def _organizations_owned_by(owner_id: str, except_id: Optional[str]) -> int:
+    query = {OrganizationPeople.people_key(owner_id): OrganizationRole.OWNER.value}
+    if except_id is not None:
+        query["id"] = {"$ne": except_id}
+    return organizations_collection.count_documents(live(query))
+
+
+def create_organization(owner_email: str, name: str, org_id: Optional[str] = None) -> str:
     owner = UsersApi.get_user(owner_email)
     if not owner:
         raise BadRequestError("Owner user not found")
     owner_id = owner.id
     _refuse_a_name_you_already_hold(owner_id, name)
 
-    org_id = str(uuid.uuid4())
+    fixed_id = org_id is not None
+    org_id = org_id or str(uuid.uuid4())
     org_dict = {
         "id": org_id,
         "name": name,
-        # Its people as one map (T283, ADR 0025), and no list beside it (T583).
         "people": {owner_id: OrganizationRole.OWNER.value},
         "markets": [],
         "theme": None
     }
-    
-    organizations_collection.insert_one(org_dict)
+    if SiteAdmin.is_site_admin(owner_email):
+        org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(
+            owner.email, OrganizationApproval.CREATED_BY_SITE_ADMIN)
+
+    if fixed_id:
+        org_dict["_id"] = org_id
+    with UsageLimits.reservation(UsageLimits.organizations_key(owner_id)) as ahead:
+        refusal = UsageLimits.organizations_refusal(
+            lambda: _organizations_owned_by(owner_id, org_id if fixed_id else None) + ahead)
+        if refusal:
+            raise BadRequestError(refusal)
+        try:
+            organizations_collection.insert_one(org_dict)
+        except DuplicateKeyError:
+            if not fixed_id:
+                raise
+    if OrganizationApproval.APPROVAL in org_dict:
+        OrganizationApproval.record_created_approved(org_id)
     return org_id
 
 
 def get_organization(org_id: str) -> Optional[Dict[str, Any]]:
-    """Get an organization by id, or None when there is none or it is being deleted."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if org:
         org['_id'] = str(org['_id'])
@@ -84,13 +106,6 @@ def get_organization(org_id: str) -> Optional[Dict[str, Any]]:
 
 
 def _what_removing_takes(org: Dict[str, Any]) -> Dict[str, Any]:
-    """What Manage organization's Remove says a person loses (E38/F15/S01).
-
-    ``marketCount``: the markets it holds, counted from the markets themselves, since its own
-    ``markets`` list is kept in step only at best effort. ``marketsWithOwnRole``: for each admin and
-    member who holds a role of their own on some of them, how many, since removing them from the
-    organization leaves those roles, and so those markets.
-    """
     documents = list(markets_collection.find(
         live(market_doc_filter("organization_id", org["id"])), {market_doc_key("roles"): 1}
     ))
@@ -106,8 +121,6 @@ def _what_removing_takes(org: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _people(user_ids: List[str], accounts: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Each of these people as ``{userId, email}``, in the stored order, an account that is gone
-    left out (T204): served with its id, a row never borrows the next person's id when one is gone."""
     return [
         {"userId": user_id, "email": accounts[user_id].email}
         for user_id in user_ids if user_id in accounts
@@ -115,11 +128,6 @@ def _people(user_ids: List[str], accounts: Dict[str, Any]) -> List[Dict[str, str
 
 
 def organization_documents_of(user_id: str) -> List[Dict[str, Any]]:
-    """The organizations this account owns, administers or belongs to, as stored, ``_id`` a string.
-
-    The Markets list reads these alone: it needs an organization's id, name, people and rows, never
-    the people's addresses or what removing them takes, which ``get_organizations_for_user`` adds.
-    """
     orgs = list(organizations_collection.find(live(OrganizationPeople.of_person(user_id))))
     for org in orgs:
         org['_id'] = str(org['_id'])
@@ -127,20 +135,10 @@ def organization_documents_of(user_id: str) -> List[Dict[str, Any]]:
 
 
 def _placed(people: Dict[str, Any], place: OrganizationRole) -> List[str]:
-    """The ids holding ``place`` in the map, in the map's order."""
     return [user_id for user_id, held in people.items() if held == place]
 
 
 def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
-    """Get all organizations where user is owner, admin, or member.
-
-    Every owner, admin and member of all of them is read in one ``get_users_by_ids`` (T204), never
-    one account at a time: the Organizations page and Manage organization make this read on open.
-
-    Each is served with its people read from its people map alone, in the map's order: its owner's
-    address, ``adminPeople`` and ``memberPeople``, whatever lists it still stores until the lists
-    migration runs (T283, T583), which no screen reads.
-    """
     user = UsersApi.get_user(user_email)
     if not user:
         return []
@@ -160,27 +158,21 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
             org["owner_email"] = owner.email
         org["adminPeople"] = _people(_placed(people, OrganizationRole.ADMIN), accounts)
         org["memberPeople"] = _people(_placed(people, OrganizationRole.MEMBER), accounts)
-        # The rows it sets for the markets it will hold, each read as the markets copy it.
         org["defaultPermissionTable"] = Actions.default_table(org.get(DEFAULT_PERMISSIONS))
         org.update(_what_removing_takes(org))
-        # Add user's role so frontend can show Manage button for owner/admin
         org["userRole"] = org["user_role"] = _role_in(org, user_id) or "member"
+        org["approved"] = OrganizationApproval.is_approved(org)
+        org.pop(OrganizationApproval.APPROVAL, None)
         result.append(org)
-    
+
     return result
 
 
 def update_organization(org_id: str, requesting_user_email: str, name: str) -> UpdateResult:
-    """Rename an organization. Only owner can update, and never onto the name of another
-    organization the owner belongs to (``_refuse_a_name_you_already_hold``).
-
-    The name is the one field an owner edits: its people and markets change only through their own
-    endpoints.
-    """
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
-    
+
     requesting_user = UsersApi.get_user(requesting_user_email)
     if not requesting_user:
         raise ForbiddenError("User not found")
@@ -201,20 +193,13 @@ def update_organization(org_id: str, requesting_user_email: str, name: str) -> U
     return result
 
 
-# ── The organization's own history (E40/F02/S01) ─────────────────────────────────────────────
-
-
 def _role_in(org: Dict[str, Any], user_id: str) -> Optional[str]:
-    """The person's place in the organization: ``owner``, ``admin``, ``member``, or None, read
-    from its people map alone (T283, T583)."""
     place = organization_people_of(org).get(user_id)
     return place if place in (OrganizationRole.OWNER, OrganizationRole.ADMIN,
                               OrganizationRole.MEMBER) else None
 
 
 def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """The organization, when the person asking is its owner, one of its admins or one of its
-    members: 404 for one nobody has, 403 for one they are not in, as its other routes answer."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
@@ -225,33 +210,23 @@ def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
 
 
 def read_organization(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """The organization's document, for its own people only.
-
-    It answered anyone signed in who had its id, its people's ids among it.
-    """
     org = _readable(org_id, requesting_user_email)
     if "_id" in org:
         org["_id"] = str(org["_id"])
+    org["approved"] = OrganizationApproval.is_approved(org)
+    org.pop(OrganizationApproval.APPROVAL, None)
     return org
 
 
 def get_history(
     org_id: str, requesting_user_email: str, before: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """One page of the organization's own history, newest first, for Manage organization.
-
-    Read by its owner, its admins and its members; anyone else is refused. ``before`` is the
-    cursor the last page answered with. The first page also names the table's rows, for a change
-    to the organization's default rows (E39/F02/S01), which no other read hands this dialog.
-    """
     _readable(org_id, requesting_user_email)
     if before and History.parse_cursor(before) is None:
         raise BadRequestError("That page of the history could not be read.")
 
     entries, after = History.organization_entries_page(org_id, before=before or None)
     body: Dict[str, Any] = {
-        # Only the entry's own fields are recased: its subject and detail are served as stored,
-        # as the market's history serves them.
         "entries": [
             {**convert_keys_to_camel_case({k: v for k, v in entry.items()
                                            if k not in ("subject", "detail")}),
@@ -265,12 +240,6 @@ def get_history(
     return body
 
 
-# ── The organization's default table (E39/F02/S01) ───────────────────────────────────────────
-#
-# The rows it sets for the markets it will hold, ``default_permissions`` on its document: row id to
-# ``{role}``. A market created in it copies them (``api.markets.create_market``); a change reaches
-# only the markets created after it. Its owner and its admins change it; its members read it.
-
 DEFAULT_PERMISSIONS = "default_permissions"
 NOT_THE_DEFAULTS_TO_CHANGE = (
     "Only the organization's owner or its admins may change its default permissions."
@@ -279,8 +248,6 @@ NO_SUCH_DEFAULT_ROW = "The default table has no such row."
 
 
 def _default_to_change(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """The organization whose default its owner or one of its admins is changing, or the refusal:
-    404 for one nobody has, 403 for anyone else, its members included."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
@@ -291,7 +258,6 @@ def _default_to_change(org_id: str, requesting_user_email: str) -> Dict[str, Any
 
 
 def _default_row(action_id: Any) -> Actions.Action:
-    """The row of the default being changed: one the table has, and not fixed, as a market's."""
     row = Actions.ACTIONS.get(action_id) if isinstance(action_id, str) else None
     if row is None:
         raise BadRequestError(NO_SUCH_DEFAULT_ROW)
@@ -313,10 +279,6 @@ def _record_default(
 def set_default_permission(
     org_id: str, action_id: Any, role: Any, requesting_user_email: str,
 ) -> List[Dict[str, Any]]:
-    """Set the role a row of the organization's default asks, as its owner or an admin.
-
-    Setting the role the row already asks stores and records nothing. Returns the default table.
-    """
     org = _default_to_change(org_id, requesting_user_email)
     row = _default_row(action_id)
     if not isinstance(role, str) or role not in {r.value for r in MarketRole}:
@@ -327,8 +289,6 @@ def set_default_permission(
     before = Actions.row_state(row, rows.get(row.id))
     if before["role"] == role:
         return Actions.default_table(stored)
-    # Mongo cannot set a key inside a stored null or string, so a field that is not a map, which
-    # is read as no rows set, is replaced by one holding this row.
     write = ({f"{DEFAULT_PERMISSIONS}.{row.id}": {"role": role}}
              if isinstance(stored, dict) or DEFAULT_PERMISSIONS not in org
              else {DEFAULT_PERMISSIONS: {row.id: {"role": role}}})
@@ -344,8 +304,6 @@ def set_default_permission(
 def reset_default_permission(
     org_id: str, action_id: Any, requesting_user_email: str,
 ) -> List[Dict[str, Any]]:
-    """Return a row of the organization's default to its built-in default, as its owner or an
-    admin. A row it does not set records nothing. Returns the default table."""
     org = _default_to_change(org_id, requesting_user_email)
     row = _default_row(action_id)
     stored = org.get(DEFAULT_PERMISSIONS)
@@ -363,11 +321,6 @@ def reset_default_permission(
 
 
 def reset_default_permissions(org_id: str, requesting_user_email: str) -> List[Dict[str, Any]]:
-    """Return every row of the organization's default to its built-in default, as its owner or an
-    admin: one write and one entry, as a market's whole table is reset. Returns the default table.
-
-    Exactly the rows it reads are unset, so a row this build cannot read stays, as a market's does.
-    """
     org = _default_to_change(org_id, requesting_user_email)
     stored = org.get(DEFAULT_PERMISSIONS)
     rows = Actions.organization_rows(stored)
@@ -386,25 +339,11 @@ def reset_default_permissions(org_id: str, requesting_user_email: str) -> List[D
 
 
 def get_default_permission_history(org_id: str, requesting_user_email: str) -> List[Dict[str, Any]]:
-    """Every change to the organization's default, newest first: who, when, the row, and its role
-    before and after. Read by its owner, its admins and its members, as its history is."""
     _readable(org_id, requesting_user_email)
     return [convert_keys_to_camel_case(entry)
             for entry in History.default_permission_entries(org_id)]
 
 
-# ── Deleting an organization is safe (E20/F04/S01) ───────────────────────────────────────────
-#
-# Owner-only was the AUTHORITY rule and stays. This is the SAFETY rule it never had: deleting an
-# organization used to set every one of its markets to belong to nothing, which is a state the
-# create endpoint refuses to produce - `POST /markets` rejects a payload with no organization -
-# and which made those markets invisible to everyone who reached them through it.
-#
-# The partition is by phase, and it lives HERE rather than in the transition guard registry: that
-# registry is validated against the transition table and is for transitions, and this is not one.
-
-# A market in any of these is mid-lifecycle: somebody is applying, being reviewed, being placed,
-# or trading today. Deleting the organization under it destroys work in progress, so it refuses.
 BLOCKING_PHASES: frozenset[str] = frozenset({
     MarketPhase.APPLICATIONS.value,
     MarketPhase.ASSIGNMENT.value,
@@ -414,18 +353,10 @@ BLOCKING_PHASES: frozenset[str] = frozenset({
 
 
 def _market_summary(document: Dict[str, Any]) -> Dict[str, Any]:
-    """What this market is, in the terms the confirmation has to say out loud.
-
-    A COUNT of markets does not let an organizer decide. The name, the phase, whether it ran and
-    how many placements it holds are what tell a forgotten draft apart from the record of a market
-    that actually happened - and the slug is the public URL that stops resolving.
-    """
     phase = phase_from_market_document(document)
     assignment = document.get(market_doc_key("assignment_object")) or {}
     placements = assignment.get(market_doc_key("vendor_assignments")) or []
     name = document.get("name") or ""
-    # Whether it ran is the phase record's to say (E26/F06/S03). Placements were read as proof,
-    # and they are not: a market can be assigned and archived without ever being published.
     ran = (
         phase == MarketPhase.ARCHIVED
         and PhaseRecord.phases_reached(document, AttendanceApi.market_has_attendance).ran
@@ -437,20 +368,11 @@ def _market_summary(document: Dict[str, Any]) -> Dict[str, Any]:
         "phase_label": phase_label(phase, intake_mode_from_market_document(document)),
         "ran": ran,
         "placements": len(placements),
-        # Its vendor page is the one URL deleting it takes off the air that anyone was given: an
-        # archived market keeps it as the record only if it ran (E26/F06/S02, ADR 0022), as the
-        # rail shares it.
         "public_slug": (document.get("slug") or market_name_slug(name)) if ran else None,
     }
 
 
 def organization_deletion_preview(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
-    """What deleting this organization would destroy, and what would refuse it.
-
-    Read-only, and the confirmation dialog's whole content. It is a separate call rather than a
-    field on the organization because it counts placements across every market the organization
-    holds, which no list of organizations should pay for.
-    """
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
@@ -474,12 +396,6 @@ def organization_deletion_preview(org_id: str, requesting_user_email: str) -> Di
 
 
 class OrganizationHasLiveMarkets(ConflictError):
-    """Deletion refused: the organization holds markets that are mid-lifecycle. A 409.
-
-    Carries them, because "you cannot delete this" without saying which markets is a refusal an
-    organizer can only answer by guessing.
-    """
-
     def __init__(self, blocking: List[Dict[str, Any]]):
         self.blocking = blocking
         names = ", ".join(f"{m['name']} ({m['phase_label']})" for m in blocking)
@@ -498,17 +414,6 @@ class OrganizationHasLiveMarkets(ConflictError):
 
 
 def delete_organization(org_id: str, requesting_user_email: str) -> DeleteResult:
-    """Delete an organization, and the drafts and archived markets it holds. Only owner can delete.
-
-    **No market is ever left belonging to nothing.** The update that set `organizationId` to null
-    is gone outright rather than kept as a fallback: a fallback would preserve the exact state this
-    exists to prevent.
-
-    The organization's tombstone goes first, then each of its markets', and only then is anything
-    destroyed (``tombstone``). A deletion cut at any step is resumed by the same request sent again:
-    the organization is read whatever its state, so the retry finds the tombstone and goes on with
-    its trail id, and the trail holds one entry, describing the markets as they stood.
-    """
     org = organizations_collection.find_one({"id": org_id})
     if not org:
         raise NotFoundError("Organization not found")
@@ -522,9 +427,6 @@ def delete_organization(org_id: str, requesting_user_email: str) -> DeleteResult
         _owner_asks(org, requesting_user_email, "Only organization owner can delete organization")
     trail_id = tombstone["trail_id"]
 
-    # The trail is written BEFORE anything is destroyed, and is allowed to fail the whole
-    # operation: an organization deleted with no record of what went with it is the thing this
-    # story added a trail for. Written once: a retry that finds it has nothing left to decide.
     if not DeletionTrail.is_recorded(trail_id):
         taken = _take_its_markets(org_id, trail_id, tombstone)
         DeletionTrail.record_organization_deletion(
@@ -533,8 +435,6 @@ def delete_organization(org_id: str, requesting_user_email: str) -> DeleteResult
     for market in markets_collection.find(market_doc_filter("organization_id", org_id), {"id": 1}):
         MarketDeletion.delete_market_and_records(markets_collection, market["id"])
 
-    # Its own history and its invitations go with it, as each market's go with the market; the
-    # trail above is what outlives it.
     History.delete_for_organization(org_id)
     Invitations.delete_for_organization(org_id)
 
@@ -542,7 +442,6 @@ def delete_organization(org_id: str, requesting_user_email: str) -> DeleteResult
 
 
 def _owner_asks(org: Dict[str, Any], requesting_user_email: str, refusal: str) -> None:
-    """Refuse anyone but the organization's owner."""
     requesting_user = UsersApi.get_user(requesting_user_email)
     if not requesting_user:
         raise ForbiddenError("User not found")
@@ -551,8 +450,6 @@ def _owner_asks(org: Dict[str, Any], requesting_user_email: str, refusal: str) -
 
 
 def _mark_deleting(org_id: str, tombstone: Dict[str, Any]) -> Dict[str, Any]:
-    """Set the organization's tombstone by one write held on its being live; answers the tombstone
-    it carries now, this one or the one a deletion racing this set first."""
     if organizations_collection.update_one(
             live({"id": org_id}), {"$set": {DELETING: tombstone}}).matched_count:
         return tombstone
@@ -565,18 +462,6 @@ def _mark_deleting(org_id: str, tombstone: Dict[str, Any]) -> Dict[str, Any]:
 def _take_its_markets(
     org_id: str, trail_id: str, tombstone: Dict[str, Any],
 ) -> List[Dict[str, Any]]:
-    """Give each of the organization's live markets its tombstone, each by one write held on the
-    phase the preview judged deletable, then judge every market again as it now stands, and answer
-    them described for the trail.
-
-    A market that entered a blocking phase between the preview and its tombstone (a draft's first
-    import takes it into Review) is not taken: every tombstone of this deletion, the
-    organization's included, is taken away again and the deletion refused, naming it. A market
-    another deletion is taking (its own Delete) is not judged: it is going already. A live market
-    the judgment finds in a phase that keeps no deletion back was created into the organization
-    since its markets were read (a creation stores its market before it asks the organization to
-    list it), and is taken as the others were.
-    """
     for document in markets_collection.find(live(market_doc_filter("organization_id", org_id))):
         _taken(document, tombstone)
 
@@ -603,10 +488,6 @@ def _take_its_markets(
 def _taken(
     document: Optional[Dict[str, Any]], tombstone: Dict[str, Any],
 ) -> Optional[Dict[str, Any]]:
-    """The market ``document`` was read from, given ``tombstone`` while it is live in a phase that
-    keeps no deletion back, by one write held on that phase: answered as it stands after, with the
-    tombstone it carries, or None once it is gone. One whose phase moved under the write is read
-    again and judged as it then stands."""
     while (document is not None and tombstone_of(document) is None
            and _market_summary(document)["phase"] not in BLOCKING_PHASES):
         held = MarketDeletion.mark_deleting(
@@ -618,32 +499,20 @@ def _taken(
 
 
 def remove_org_user(org_id: str, user_id: str, requesting_user_email: str) -> None:
-    """Take someone's place in the organization: the owner removes anyone but themselves, an
-    admin a member (``organization_people``). Someone already gone is a 404 saying so, which
-    Manage organization reads as done."""
     OrganizationPeople.remove(org_id, user_id, requesting_user_email)
 
 
 def change_org_place(org_id: str, user_id: str, place: Any, requesting_user_email: str) -> None:
-    """Make an admin a member or a member an admin, as the organization's owner
-    (``organization_people``). Setting the place held writes nothing."""
     OrganizationPeople.change_place(org_id, user_id, place, requesting_user_email)
 
 
 def transfer_org_ownership(org_id: str, current_owner_email: str, new_owner_email: str) -> None:
-    """Transfer the organization's ownership to one of its admins or members, as its owner, who
-    stays on it as an admin: one write (``organization_people``)."""
     OrganizationPeople.transfer(org_id, current_owner_email, new_owner_email)
 
 
-# ── Its invitations (T538, ADR 0047) ─────────────────────────────────────────────────────────
-
-#: Said to anyone but the organization's owner and its admins who reads or withdraws its
-#: invitations: nobody else may invite to it.
 ITS_INVITATIONS_ARE_THE_OWNERS_AND_ADMINS = (
     "Only the organization's owner and its admins see its invitations.")
 
-#: The action an invitation to each place is recorded under, as adding to it is.
 _PLACE_ACTION = {
     OrganizationPeople.ADMIN: History.MANAGE_ORGANIZATION_ADMINS,
     OrganizationPeople.MEMBER: History.MANAGE_ORGANIZATION_MEMBERS,
@@ -653,8 +522,6 @@ _PLACE_ACTION = {
 def _people_and_requester(
     org_id: str, requesting_user_email: str,
 ) -> Tuple[Dict[str, Any], Dict[str, str], Any]:
-    """The live organization, its people as one map, and the account asking: 404 for an
-    organization nobody has, 403 for an address with no account."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
@@ -665,19 +532,11 @@ def _people_and_requester(
 
 
 def _refused_unless_it_invites(people: Dict[str, str], requester: Any) -> None:
-    """Refuse, in one sentence, anyone who may invite to no place: all but its owner and admins."""
     if people.get(requester.id) not in (OrganizationPeople.OWNER, OrganizationPeople.ADMIN):
         raise ForbiddenError(ITS_INVITATIONS_ARE_THE_OWNERS_AND_ADMINS)
 
 
 def _kept_only_while_live(org_id: str) -> None:
-    """Called after an invitation is written: raises 404 when the organization is gone, or a
-    deletion that nothing takes back now is taking it, having deleted its invitations again.
-
-    A deletion sets its tombstone, then writes its trail, and only then deletes the invitations, so
-    an invitation written after an invite read the organization live may land after that sweep.
-    Seen live, or carrying a tombstone whose trail is not written yet, the sweep comes after this
-    write, or the deletion is refused and the organization lives on with it."""
     now = organizations_collection.find_one({"id": org_id})
     held = tombstone_of(now) if now is not None else None
     if now is not None and (held is None or not DeletionTrail.is_recorded(held["trail_id"])):
@@ -689,22 +548,6 @@ def _kept_only_while_live(org_id: str) -> None:
 def invite_to_organization(
     org_id: str, address: str, place: str, requesting_user_email: str,
 ) -> Tuple[Dict[str, Any], bool]:
-    """Invite ``address``, a normalized address, to ``place``, ``"admin"`` or ``"member"``, in the
-    organization: the invitation as its owner and admins read it, and whether its email was sent.
-
-    Asks what adding to that place asks (``OrganizationPeople.AUTHORITY``): its owner invites an
-    admin or a member, an admin a member. The answer depends only on the address typed, the place,
-    the inviter and the time: both limits are counted before the account is looked up, and an
-    address with an account and one without are sent the same email and recorded alike, the
-    entry's subject the address alone. Only an address whose account already holds a place in it is
-    refused, saying which (``OrganizationPeople.already_placed``).
-
-    Gives nothing: the organization's people are not written, and the invitation waits in
-    ``invitations`` until someone signed in with the address accepts it.
-
-    Raises:
-        Invitations.TooManyInvitations: either limit refused it.
-    """
     org, people, inviter = _people_and_requester(org_id, requesting_user_email)
     OrganizationPeople.may(people, OrganizationPeople.INVITED_TO[place], inviter.id)
 
@@ -729,8 +572,6 @@ def invite_to_organization(
 
 
 def organization_invitations(org_id: str, requesting_user_email: str) -> List[Dict[str, Any]]:
-    """The invitations waiting on the organization, to either place, newest first, for its owner
-    and its admins; anyone else is refused."""
     _org, people, requester = _people_and_requester(org_id, requesting_user_email)
     _refused_unless_it_invites(people, requester)
     return [Invitations.served(invitation)
@@ -740,16 +581,6 @@ def organization_invitations(org_id: str, requesting_user_email: str) -> List[Di
 def withdraw_organization_invitation(
     org_id: str, invitation_id: str, sent_at: Optional[str], requesting_user_email: str,
 ) -> None:
-    """Withdraw a waiting invitation, as whoever may invite to its place: its owner either, an
-    admin a member's.
-
-    ``sent_at`` is the ``sentAt`` of the send the withdrawal was confirmed for.
-
-    Anyone but its owner and its admins is refused first, in one sentence, whether or not the
-    invitation waits. One that has already ended is a 404 saying so, written and recorded as
-    nothing. One that stands at another send, because it was sent again since or between the read
-    and the delete, or a request naming none, is left, and answers 409.
-    """
     _org, people, requester = _people_and_requester(org_id, requesting_user_email)
     _refused_unless_it_invites(people, requester)
 
@@ -771,9 +602,6 @@ def withdraw_organization_invitation(
 
 
 def live_organization_names(org_ids: Iterable[str]) -> Dict[str, str]:
-    """The names of the live organizations among ``org_ids``, by id, in one read: the
-    organizations an invitee's waiting invitations are to. One gone or being deleted is not among
-    them."""
     wanted = sorted(set(org_ids))
     if not wanted:
         return {}
@@ -782,13 +610,6 @@ def live_organization_names(org_ids: Iterable[str]) -> Dict[str, str]:
 
 
 def decline_organization_invitation(invitation: Dict[str, Any], invitee_address: str) -> None:
-    """End an invitation to an organization, as the person it was sent to, and record that they
-    declined, under the action its place is added by, its actor their address. Nothing of them is
-    written to the organization.
-
-    Raises:
-        Invitations.InvitationEnded: the organization is gone, or the invitation ended meanwhile.
-    """
     org_id = invitation["target_id"]
     if organizations_collection.find_one(live({"id": org_id}), {"_id": 1}) is None:
         Invitations.end(invitation)

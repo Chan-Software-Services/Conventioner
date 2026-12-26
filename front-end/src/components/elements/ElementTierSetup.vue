@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, toRef, computed, watch } from 'vue';
+import { ref, toRef, computed, watch } from 'vue';
 import draggable from 'vuedraggable';
 import { type SetupObject } from '@/assets/types/datatypes';
 import IconAddRound from '../icons/IconAddRound.vue';
@@ -9,8 +9,6 @@ import { type TierObject } from '@/assets/types/datatypes';
 
 const props = defineProps<{
   setupObject: SetupObject;
-  /** A plan that cannot change (bug 30). Its controls sit in a disabled fieldset, which a drag
-   *  handle does not respect, so the tiers say it themselves. */
   readonly?: boolean;
 }>();
 const emit = defineEmits(['update:setupObject']);
@@ -18,18 +16,6 @@ const emit = defineEmits(['update:setupObject']);
 const setupObject = toRef(props, 'setupObject');
 const tierObjects = toRef(setupObject.value, 'tiers');
 
-/**
- * Tiers this plan declares and gives no tables to.
- *
- * Tables are generated from sections and a section carries one tier, so a tier with no section has
- * no tables on any date - a property of the plan alone, detectable with no applications and no
- * assignment. It is what produced the finding this epic answers: two vendors unplaced beside
- * nineteen free tables, because both had asked for a tier the market had no sections at.
- *
- * A warning, not an error: an organizer mid-build has one constantly, and a tier nobody has asked
- * for is harmless. `E12/F03/S02` is what refuses the assignment, and only when somebody has
- * actually asked for it.
- */
 const tiersWithNoTables = computed(() => {
   const withTables = new Set(
     (setupObject.value.sections ?? [])
@@ -83,11 +69,6 @@ const container = ref<HTMLElement | null>(null);
 const rows = ref<HTMLElement | null>(null);
 const columnTitles = ref<HTMLElement | null>(null);
 
-onMounted(() => {
-  // Tiers used to be pre-filled by scraping the uploaded spreadsheet's cell values. There is no
-  // spreadsheet now, and a tier is the organizer's decision rather than something to infer.
-});
-
 const addTierRow = () => {
   const newTierObject: TierObject = {
     id: tierObjects.value.length + 1,
@@ -119,7 +100,7 @@ const dragOptions = computed(() => ({
   <div class="container" ref="container">
     <div class="column-titles row-container" ref="columnTitles">
       <h3>Priority</h3>
-      <h3>Tier Name</h3>
+      <h3>Tier name</h3>
       <h3></h3>
     </div>
     <div class="rows" ref="rows">
@@ -210,8 +191,6 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* No side padding of its own: it put Tier's rows 5px further in than every other card's, when a
-     card's inner gutter is the card's to set (E23/F01/S01). */
   gap: var(--space-4);
 }
 
@@ -221,17 +200,6 @@ h3 {
   border-radius: var(--radius-card);
 }
 
-/*
- * One track definition, shared (E17/F01/S03).
- *
- * Both grids declared `minmax(max-content, 15%)` for the rank column - the same template, which
- * looked like agreement. It is not: `max-content` is resolved against each grid's OWN content, so
- * the heading sized to "Priority" (50px) and the rows to "1" (the 15% floor, 41px), and the column
- * boundary fell 9px apart. Identical declarations, different results.
- *
- * A fixed first track is content-independent, so the two cannot drift. `3.5rem` clears "Priority",
- * which needs 50px and was the reason `max-content` was reached for in the first place.
- */
 .column-titles {
   display: grid;
   grid-template-columns: var(--tier-columns);
@@ -254,8 +222,6 @@ h3 {
   visibility: hidden;
 }
 
-/* A warning, not a failure: amber on the market's own beige, at the size of a note rather than
-   an error. An organizer mid-build has one constantly. */
 .tier-no-tables {
   flex: 0 0 auto;
   margin-left: var(--space-2);
@@ -324,8 +290,6 @@ h3 {
   cursor: grabbing;
 }
 
-/* Was `height: 56px` inside a 48px row, absolutely positioned, so the grip lines were painted
-   outside the row and read as a rendering error rather than a handle. */
 .click-drag {
   width: 16px;
   height: 24px;
@@ -333,10 +297,6 @@ h3 {
   left: 0;
 }
 
-/* A fixed square. Sized as a percentage of its cell it rendered 8x20 in the narrow columns -
-   the same icon that came out 24x24 in Section Setup, side by side on one screen. */
-/* A real button: the control was a <div> with cursor:auto, tabIndex -1, no role and no
-   accessible name, in a 10px-wide hit target. Keyboard users could not remove a row at all. */
 .row-remove-button {
   display: flex;
   align-items: center;

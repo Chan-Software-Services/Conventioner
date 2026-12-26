@@ -1,5 +1,3 @@
-"""The files each shared image is built from, as image-tags.sh hashes them, for tests that need a worktree."""
-
 import shutil
 from pathlib import Path
 
@@ -11,11 +9,15 @@ BACKEND_INPUTS = (
     "back-end/requirements.txt",
     "back-end/requirements-floorplan-solver.txt",
 )
-FRONTEND_INPUTS = ("front-end/Dockerfile", "front-end/package.json", "front-end/package-lock.json")
+FRONTEND_INPUTS = (
+    "front-end/Dockerfile",
+    "front-end/docker-entrypoint.sh",
+    "front-end/package.json",
+    "front-end/package-lock.json",
+)
 
 
 def copy_build_inputs(worktree):
-    """Copy the repository's build inputs into a worktree; returns the worktree."""
     for name in BACKEND_INPUTS + FRONTEND_INPUTS:
         (worktree / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / name, worktree / name)

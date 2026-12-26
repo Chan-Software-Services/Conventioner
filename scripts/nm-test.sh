@@ -28,7 +28,7 @@
 # branch to a public repository and CI's own check comes only after that, while CI's required jobs
 # run every suite (docs/implementation/testing/ci-and-the-gate.md).
 #
-# Requires: Docker (not with either switch), Node.js 24.22.1 (.nvmrc; not with --real-data-only), Python 3.12 (back-end/.python-version; or set PYTHON_CMD).
+# Requires: comment-check (agent-team's release; CI runs the version .github/workflows/test.yml pins; not with --real-data-only), Docker (not with either switch), Node.js 24.22.1 (.nvmrc; not with --real-data-only), Python 3.12 (back-end/.python-version; or set PYTHON_CMD).
 #
 set -euo pipefail
 
@@ -215,6 +215,8 @@ $PYTHON -m pip install -q -r requirements.txt -r requirements-floorplan-solver.t
 # difference, which is how a lock edited by hand is caught.
 PATH="$VENV_DIR/bin:$PATH" "$REPO_ROOT/scripts/lock-backend-requirements.sh"
 git diff --exit-code -- 'requirements*.txt'
+# The check-only lint: the rules in back-end/ruff.toml and the long lines held to their baseline.
+$PYTHON "$REPO_ROOT/scripts/ruff_gate.py"
 $PYTHON -m pytest tests/ -v
 echo "Backend tests: OK"
 
@@ -283,6 +285,7 @@ npx playwright install chromium
 export DISABLE_CAPTCHA=true
 export DISABLE_EMAIL=true
 export DISCORD_FAKE=true
+export CLIENT_DOCUMENT_FAKE=true
 
 cd "$REPO_ROOT"
 # The images every run with the same dependencies shares: built only when none has their tag yet.

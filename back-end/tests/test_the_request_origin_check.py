@@ -1,13 +1,3 @@
-"""A write is taken only from the app's own origins, or from a client that is not a browser.
-
-CORS decides which origins may read a response; it does not stop a request from being sent, and a
-plain form post goes without a preflight. The browser attaches the session cookie
-(``SameSite=Lax``) to such a post from any page on the API's site, and a vendor's remember cookie
-(``SameSite=None``) to one from any page. The request-origin check refuses a state-changing
-request whose browser reports it came from an origin outside the CORS list, before the route runs,
-and lets every request from the app, and every request from a client that sends neither header,
-through.
-"""
 import io
 from types import SimpleNamespace
 
@@ -41,8 +31,6 @@ FROM_THE_APP = {"Origin": APP_ORIGIN, "Sec-Fetch-Site": "same-site"}
 
 
 class TestTheDecision:
-    """The decision on its own, for the lists a deployment can have."""
-
     PRODUCTION = ["https://app.example.com"]
     LOCAL = [LOOPBACK_ORIGINS]
 
@@ -61,8 +49,6 @@ class TestTheDecision:
         assert request_origin_allowed("POST", fetch_site, OTHER_ORIGIN, self.PRODUCTION)
 
     def test_a_request_with_neither_header_passes(self):
-        """A script, the E2E API helper or a health check sends neither, and there is nothing to
-        check."""
         assert request_origin_allowed("POST", None, None, self.PRODUCTION)
 
     @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
@@ -72,7 +58,6 @@ class TestTheDecision:
         assert not request_origin_allowed(method, "cross-site", OTHER_ORIGIN, self.PRODUCTION)
 
     def test_a_listed_origin_is_read_as_cors_reads_it(self):
-        """A host is not case-sensitive, and flask-cors compares a string entry without case."""
         assert request_origin_allowed("POST", "same-site", "https://APP.example.com", self.PRODUCTION)
         assert not request_origin_allowed(
             "POST", "same-site", "https://app.example.com.other.example", self.PRODUCTION,
@@ -87,7 +72,6 @@ class TestTheDecision:
         )
 
     def test_a_browser_request_with_no_origin_is_refused(self):
-        """Every browser that sends Fetch Metadata sends ``Origin`` on a write."""
         assert not request_origin_allowed("POST", "cross-site", None, self.PRODUCTION)
         assert not request_origin_allowed("POST", "same-site", None, self.PRODUCTION)
 
@@ -107,7 +91,6 @@ def _owner(email):
 
 @pytest.fixture
 def client(monkeypatch):
-    """A client signed in as the market's owner (the suite's list is the loopback pattern)."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(UsersApi, "get_user", _owner)
@@ -127,7 +110,6 @@ class TestPublishingResults:
 
     @pytest.fixture
     def published(self, monkeypatch):
-        """The market loads and the caller may publish; what reaches the publish is recorded."""
         monkeypatch.setattr(
             MarketsApi, "markets_collection",
             FakeMarketsCollection(stored_market(MarketPhase.ASSIGNMENT)),
@@ -197,7 +179,6 @@ class TestSigningOut:
         assert client.get("/check-session").status_code == 401
 
     def test_the_refusal_comes_before_the_sign_in_check(self):
-        """A caller with no session is answered for its origin, not asked to sign in."""
         _assert_refused(app_module.app.test_client().post("/logout", headers=FROM_ANOTHER_SITE))
 
 
@@ -205,7 +186,6 @@ class TestUploadingAFloorplan:
 
     @pytest.fixture
     def stored(self, monkeypatch):
-        """The market loads and the caller may edit it; what reaches the image store is recorded."""
         monkeypatch.setattr(
             MarketsApi, "markets_collection", FakeMarketsCollection(stored_market()),
         )

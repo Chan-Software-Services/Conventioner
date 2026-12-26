@@ -20,23 +20,32 @@ function form(...fields: FormField[]): ApplicationForm {
 }
 
 describe('applicationFormHint', () => {
-  it('explains why Save is disabled on a form with no fields', () => {
-    expect(applicationFormHint(null)).toBe(
+  it('explains why Save is disabled on a form with no fields, stored with none', () => {
+    expect(applicationFormHint(null, null)).toBe(
       'This form already asks the essential questions. Add a field to save one of your own.',
     );
-    expect(applicationFormHint(form())).toBe(
+    expect(applicationFormHint(form(), form())).toBe(
       'This form already asks the essential questions. Add a field to save one of your own.',
     );
+  });
+
+  it('stays quiet on a form with no fields while the stored form still has one to remove', () => {
+    expect(applicationFormHint(form(), form(field()))).toBeNull();
   });
 
   it('explains why Save is disabled while a just-added field is untouched', () => {
     const added = field({ key: '', label: '' });
 
-    expect(applicationFormHint(form(added))).toBe('Give every field a label to save this form.');
+    expect(applicationFormHint(form(added), form())).toBe(
+      'Give every field a label to save this form.',
+    );
+    expect(applicationFormHint(form(added), form(field()))).toBe(
+      'Give every field a label to save this form.',
+    );
   });
 
   it('stays quiet once every field is filled in', () => {
-    expect(applicationFormHint(form(field()))).toBeNull();
+    expect(applicationFormHint(form(field()), form())).toBeNull();
   });
 });
 

@@ -1,11 +1,3 @@
-"""Where the database handle comes from, and how often.
-
-A ``MongoClient`` is a connection pool with its own background monitoring threads, and nothing in
-this application ever closes one. Building one per request therefore leaks a pool and its threads
-for the life of the process. Most API modules called ``get_database()`` once at import;
-``api/applicants.py`` called it inside four request handlers, so every public applicant request
-leaked one.
-"""
 import time
 
 import db_config
@@ -52,7 +44,6 @@ class TestTheDefaultClientIsMadeOnce:
         assert len(made) == 2
 
     def test_a_caller_asking_for_its_own_timeout_gets_a_fresh_client(self, monkeypatch):
-        """The startup migration probe wants a short-lived, time-bounded handle, and runs once."""
         made = self._count_clients(monkeypatch)
 
         db_config.get_database(server_selection_timeout_ms=3000)
@@ -61,8 +52,6 @@ class TestTheDefaultClientIsMadeOnce:
         assert made == [3000, 3000]
 
     def test_the_probe_never_becomes_the_memoized_default(self, monkeypatch):
-        """A three-second selection timeout is right for a boot probe and wrong for everything
-        after it, so it must not be what every later request inherits."""
         made = self._count_clients(monkeypatch)
 
         db_config.get_database(server_selection_timeout_ms=3000)
@@ -72,9 +61,6 @@ class TestTheDefaultClientIsMadeOnce:
 
 
 class TestAFixtureScriptReachesOnlyTheDatabaseItIsTold:
-    """``require_named_database``: a script that resets or seeds test data never reaches the primary
-    checkout's stack, 127.0.0.1:27017 on a developer's machine, by default or by a stale value."""
-
     VARIABLES = ("MONGODB_URI", "MONGODB_HOST", "MONGODB_PORT", "ALLOW_PRIMARY_STACK")
 
     def _environment(self, monkeypatch, **values):
@@ -120,13 +106,6 @@ class TestAFixtureScriptReachesOnlyTheDatabaseItIsTold:
 
 @pytest.mark.skipif("pymongo" in STUBBED_MODULES, reason="reads the real driver's options")
 class TestEveryClientHasBounds:
-    """``get_mongodb_client``: every client finds a server within 5 seconds, gives up on any one
-    wait for the server's reply after 30, keeps at most 20 connections and closes one idle for a
-    minute, whatever ``MONGODB_URI`` says; the boot probe's client finds a server within 3.
-
-    Read from the real driver's own ``options``, against a closed loopback port, so no test here
-    reaches a database. Each client a test builds is closed."""
-
     CLOSED_PORT = "mongodb://127.0.0.1:1/"
     VARIABLES = ("MONGODB_URI", "MONGODB_HOST", "MONGODB_PORT")
 
@@ -177,8 +156,6 @@ class TestEveryClientHasBounds:
 
     @staticmethod
     def _probe_client():
-        """The boot probe's client, as ``get_migration_probe_database`` builds it; conftest replaces
-        that function for the whole suite, so app.py's import never waits on a database."""
         return db_config.get_database(
             server_selection_timeout_ms=db_config.MIGRATION_PROBE_TIMEOUT_MS
         ).client
@@ -206,7 +183,6 @@ class TestEveryClientHasBounds:
         }
 
     def test_the_uri_cannot_set_an_operation_timeout(self, monkeypatch, clients):
-        """A client-wide ``timeoutMS`` would make server selection wait out its whole budget."""
         self._environment(monkeypatch, MONGODB_URI=self.CLOSED_PORT + "?timeoutMS=30000")
         clients.append(db_config.get_mongodb_client())
 
@@ -214,9 +190,6 @@ class TestEveryClientHasBounds:
 
     @pytest.mark.parametrize("which, within", [("client", 8), ("probe", 5)])
     def test_a_find_at_a_closed_port_fails_within_seconds(self, monkeypatch, clients, which, within):
-        """With the driver's defaults this took about 30 seconds: half a minute of a request,
-        or of the boot, held on a database that is not there. A client-wide ``timeoutMS`` of 30
-        seconds took as long, the probe's included, since it replaces the selection timeout."""
         from pymongo.errors import PyMongoError
 
         self._environment(monkeypatch, MONGODB_URI=self.CLOSED_PORT)

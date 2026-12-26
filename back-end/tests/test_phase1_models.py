@@ -1,5 +1,3 @@
-"""Unit tests for PR 1 data-model foundation: MarketPhase, ApplicationForm, Application,
-backward compatibility, and migration idempotency."""
 import os
 import sys
 
@@ -238,20 +236,16 @@ def _make_existing_market_doc(**overrides):
 
 class TestBackwardCompatibility:
     def test_published_market_is_draft_derived_from_phase(self):
-        """is_draft is a computed field; the constructor's is_draft kwarg is ignored.
-        A market without an explicit phase defaults to DRAFT, so is_draft is True."""
         doc = _make_existing_market_doc(
             id="published-mkt",
             is_draft=False,
         )
         market = Market(**doc)
         assert market.id == "published-mkt"
-        # is_draft is derived from phase (DRAFT), not from the stored document value.
         assert market.is_draft is True
-        assert market.phase == MarketPhase.DRAFT  # default when field absent
+        assert market.phase == MarketPhase.DRAFT
 
     def test_draft_market_is_draft_derived_from_phase(self):
-        """is_draft is derived from phase regardless of what the constructor carries."""
         doc = _make_existing_market_doc(
             id="draft-mkt",
             is_draft=True,
@@ -287,7 +281,6 @@ class TestBackwardCompatibility:
 
 class TestASetupObjectDescribesNoSpreadsheet:
     def test_a_market_plan_needs_only_the_organizer_own_decisions(self):
-        """The CSV-derived fields are gone, not merely optional: there is no spreadsheet."""
         setup = SetupObject(
             priority=[],
             market_dates=[],
@@ -312,7 +305,6 @@ class TestASetupObjectDescribesNoSpreadsheet:
             assert not hasattr(options, gone), f"{gone} should no longer exist"
 
     def test_a_stored_market_written_before_this_change_still_loads(self):
-        """Pydantic ignores the keys rather than refusing the document."""
         setup = SetupObject(
             **{
                 "col_names": ["Email"],
@@ -345,7 +337,6 @@ class TestAMarketDateIsADate:
         assert md.date == "2025-01-15"
 
     def test_a_priority_rule_needs_only_an_id(self):
-        """A half-built rule is a normal state in the setup UI, not an error."""
         rule = PriorityObject(id=1)
         assert rule.target is None
         assert rule.ordering == []

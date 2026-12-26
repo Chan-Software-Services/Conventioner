@@ -1,10 +1,3 @@
-"""Tests for the essential form fields: the answers the assignment solver reads directly.
-
-``essential_fields.py`` is the single owner of the contract: the reserved answer keys, the
-derivation of what the essential questions offer (from the market plan, never a second list),
-the validation of an applicant's essential answers, and the freeze that stops the offering from
-moving under recorded answers (the D9 principle extended to the offering).
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -23,7 +16,7 @@ from api.applicants import (
     save_applicant_application,
 )
 from client_errors import BadRequestError
-from datatypes import Application, ApplicationForm, ApplicationStatus, EssentialFormOptions
+from datatypes import Application, ApplicationStatus, EssentialFormOptions
 
 
 DATES = ["2026-08-01", "2026-08-08", "2026-08-15"]
@@ -35,9 +28,6 @@ OPTIONS = EssentialFormOptions(
     dates=DATES, sections=SECTIONS, table_types=TABLE_TYPES, tiers=TIERS,
 )
 
-# What a market PLAN offers today: table type is stubbed to one type, so it differs from OPTIONS.
-# OPTIONS keeps two so the ranking validation still has something to rank - a frozen snapshot
-# written before the stub may legitimately hold more than one.
 STUB_TABLE_TYPES = [EssentialFields.STUB_TABLE_TYPE]
 PLAN_OPTIONS = EssentialFormOptions(
     dates=DATES, sections=SECTIONS, table_types=STUB_TABLE_TYPES, tiers=TIERS,
@@ -53,8 +43,7 @@ SETUP_SNAKE = {
     ],
 }
 
-# The same plan as Mongo stores it: camelCase throughout, complete enough for ``Market`` to
-# parse (the organizer endpoint loads the market through ``market_from_document``).
+
 def _camel_table_type(name: str) -> dict:
     return {"name": name, "widthMm": 1800.0, "heightMm": 800.0, "maxCapacity": 2}
 
@@ -72,14 +61,12 @@ SETUP_CAMEL = {
     ],
 }
 
-# Identity is asked unconditionally, so every valid answer set carries one (E13/F01/S01).
 A_NAME = {"essential_full_name": "Ana Rivera"}
 
 VALID_ANSWERS = {
     **A_NAME,
     "essential_available_dates": ["2026-08-08", "2026-08-01"],
     "essential_max_dates": 2,
-    # Per date (E01/F05). Given out of plan order on purpose: storage canonicalizes it.
     "essential_tier_preference": {
         "2026-08-08": ["Silver", "Gold"], "2026-08-01": ["Silver", "Gold"],
     },
@@ -99,7 +86,6 @@ class TestEssentialOptionsFromSetup:
         assert options.tiers == TIERS
 
     def test_tiers_come_from_the_plan_not_the_floorplan(self):
-        """Tier is a price band on the plan; unlike table types it owes nothing to a floorplan."""
         options = EssentialFields.essential_options_from_setup({
             "tiers": [{"id": 0, "name": "Gold"}],
             "floorplans": [{"table_types": [{"name": "Full Table"}]}],
@@ -108,13 +94,6 @@ class TestEssentialOptionsFromSetup:
         assert options.tiers == ["Gold"]
 
     def test_table_type_is_stubbed_to_one_type_and_ignores_the_floorplan(self):
-        """STUB until the floorplan ships (E01/F01/S03).
-
-        Table type is a property of an individual table, not of its section - any table in any
-        section may be any type - so only a floorplan can truly describe it, and the floorplan
-        GUI is out of MVP scope. Until then a market has exactly one type, whatever floorplans
-        it happens to carry.
-        """
         options = EssentialFields.essential_options_from_setup(SETUP_SNAKE)
 
         assert options.table_types == [EssentialFields.STUB_TABLE_TYPE]
@@ -143,7 +122,6 @@ class TestEffectiveEssentialOptions:
         assert options == PLAN_OPTIONS
 
     def test_a_frozen_snapshot_wins_over_the_live_plan(self):
-        """Once an answer froze the offering, later plan edits must never reach the form."""
         doc = stored_market(
             setupObject=SETUP_CAMEL,
             applicationForm={
@@ -168,10 +146,8 @@ class TestValidatedEssentialAnswers:
         error, stored = EssentialFields.validated_essential_answers(VALID_ANSWERS, OPTIONS)
 
         assert error is None
-        # Dates are canonicalized to the plan's order.
         assert stored["essential_available_dates"] == ["2026-08-01", "2026-08-08"]
         assert stored["essential_max_dates"] == 2
-        # Accepted tiers are canonicalized to the plan's order, like dates.
         assert stored["essential_tier_preference"] == {
             "2026-08-01": ["Gold", "Silver"], "2026-08-08": ["Gold", "Silver"],
         }
@@ -217,8 +193,6 @@ class TestValidatedEssentialAnswers:
         assert "cannot exceed" in error
 
     def test_an_import_may_carry_no_personal_limit(self):
-        """A row from a form that never asked how many dates has none (bug 24). The online form
-        asks, so it still requires an answer - and an answer given is still checked."""
         answers = {k: v for k, v in VALID_ANSWERS.items() if k != "essential_max_dates"}
 
         required, _ = EssentialFields.validated_essential_answers(answers, OPTIONS)
@@ -234,11 +208,8 @@ class TestValidatedEssentialAnswers:
         assert "at least 1" in wrong
 
     def test_max_dates_may_exceed_the_available_dates(self):
-        """STUB (product decision pending): max > len(available) is accepted; consumers treat
-        the effective cap as min(max_dates, len(available_dates))."""
         answers = {**VALID_ANSWERS, "essential_available_dates": ["2026-08-01"],
                    "essential_max_dates": 3,
-                   # Tier answers follow availability (E01/F05): one date, one tier answer.
                    "essential_tier_preference": {"2026-08-01": ["Gold"]}}
 
         error, stored = EssentialFields.validated_essential_answers(answers, OPTIONS)
@@ -247,8 +218,6 @@ class TestValidatedEssentialAnswers:
         assert stored["essential_max_dates"] == 3
 
     def test_a_partial_ranking_is_refused(self):
-        """STUB (product decision pending): rankings are total; every offered option must be
-        ranked."""
         answers = {**VALID_ANSWERS, "essential_section_ranking": ["Garden"]}
 
         error, _ = EssentialFields.validated_essential_answers(answers, OPTIONS)
@@ -264,14 +233,11 @@ class TestValidatedEssentialAnswers:
         assert "does not offer" in EssentialFields.validated_essential_answers(invented, OPTIONS)[0]
 
     def test_questions_with_an_empty_offering_are_not_asked(self):
-        """A plan with no sections or table types yet omits those questions; their answers
-        store empty. Dates likewise."""
         error, stored = EssentialFields.validated_essential_answers(A_NAME, EssentialFormOptions())
 
         assert error is None
         assert stored == {
             "essential_full_name": "Ana Rivera",
-            # Optional, and stored empty rather than absent, so every reader compares one shape.
             "essential_preferred_name": "",
             "essential_available_dates": [],
             "essential_max_dates": None,
@@ -287,15 +253,7 @@ class TestValidatedEssentialAnswers:
 
 
 class TestTierPreference:
-    """Tier is a HARD FILTER, not a ranking.
-
-    The tier determines what an applicant pays for a table on a given day, so a vendor is never
-    placed at a tier they did not accept - even if that leaves them unassigned. The answer is
-    therefore the SET of tiers they accept, not an ordering of all of them.
-    """
-
     def test_the_applicant_may_accept_a_subset_of_the_offered_tiers(self):
-        """Unlike a ranking, this is not total: accepting only Gold is a complete answer."""
         answers = {**VALID_ANSWERS, "essential_tier_preference": {
             "2026-08-08": ["Gold"], "2026-08-01": ["Gold"],
         }}
@@ -317,12 +275,6 @@ class TestTierPreference:
         assert "does not offer" in error
 
     def test_a_tier_name_is_matched_whole_never_as_a_substring(self):
-        """The regression this question was split out to kill.
-
-        The solver used to decide placement with ``table.tier.name in <the applicant's answer
-        string>``, so a tier named 'A' matched an answer of 'AB'. An explicit set of accepted
-        tier names cannot express that confusion: 'AB' is simply not on offer.
-        """
         options = EssentialFormOptions(dates=DATES, tiers=["A"])
         answers = {
             **A_NAME,
@@ -368,15 +320,6 @@ class TestTierPreference:
 
 
 class TestRankingSuppression:
-    """A ranking of fewer than two options is not a question.
-
-    The offering-empty rule generalises: asking someone to rank a list of one is the kind of
-    detail that makes software feel unserious, and it reads correctly for the real case too - a
-    market with genuinely one section has nothing to ask about section preference. It applies to
-    rankings ONLY. A single offered date or tier is still a real question, because the applicant
-    may be unable or unwilling to take it.
-    """
-
     def test_a_single_option_ranking_is_not_asked(self):
         options = EssentialFormOptions(dates=DATES, sections=["Main Hall"], table_types=["Standard"])
         answers = {
@@ -393,7 +336,6 @@ class TestRankingSuppression:
         assert stored["essential_table_type_ranking"] == []
 
     def test_a_single_offered_date_is_still_asked(self):
-        """Not a ranking: the applicant may simply not be available that day."""
         options = EssentialFormOptions(dates=["2026-08-01"])
 
         error, _ = EssentialFields.validated_essential_answers(A_NAME, options)
@@ -401,7 +343,6 @@ class TestRankingSuppression:
         assert error is not None and "'Available dates' is required" in error
 
     def test_a_single_offered_tier_is_still_asked(self):
-        """Not a ranking: accepting the only tier is a real commitment about what they pay."""
         options = EssentialFormOptions(dates=["2026-08-01"], tiers=["Gold"])
         answers = {**A_NAME, "essential_available_dates": ["2026-08-01"], "essential_max_dates": 1}
 
@@ -411,14 +352,6 @@ class TestRankingSuppression:
 
 
 class TestTableChoiceAndSharePartner:
-    """Whether the applicant wants a whole table, and who they would like to share one with.
-
-    Every table holds one full-table vendor or two halves. Table choice is required because the
-    half-table machinery has no default that is safe to guess. The partner is optional: most
-    applicants have nobody in mind, and one who names nobody is paired with whoever else wants a
-    half table - possibly a stranger.
-    """
-
     def test_the_three_table_choices_are_accepted(self):
         for choice in ("full", "half", "either"):
             answers = {**VALID_ANSWERS, "essential_table_choice": choice}
@@ -436,7 +369,6 @@ class TestTableChoiceAndSharePartner:
         assert error is not None and "'Table choice'" in error
 
     def test_a_blank_partner_email_is_a_complete_answer(self):
-        """Naming nobody is the common case, not an omission."""
         for blank in (None, "", "   "):
             answers = {**VALID_ANSWERS, "essential_table_share_email": blank}
 
@@ -461,7 +393,6 @@ class TestTableChoiceAndSharePartner:
         assert stored["essential_table_share_email"] == "buddy@example.com"
 
     def test_a_market_with_no_plan_asks_neither(self):
-        """Both follow max_dates: with no dates offered there is nothing to be assigned to."""
         error, stored = EssentialFields.validated_essential_answers(A_NAME, EssentialFormOptions())
 
         assert error is None
@@ -470,14 +401,6 @@ class TestTableChoiceAndSharePartner:
 
 
 class TestThePartnersAddressIsReadAtTheWrite:
-    """E27/F01/S01: the address is read once, where the answer is written.
-
-    The question asks for "the exact email address they submitted", and real answers do not give
-    one: of 55 in the November 2026 export, 4 gave the address in other case and 8 inside a
-    sentence. The solver compares addresses, so each of those paired nobody. The applicant's own
-    words are kept beside the address, for the organizer.
-    """
-
     def _stored(self, answer):
         answers = {**VALID_ANSWERS, "essential_table_share_email": answer}
         error, stored = EssentialFields.validated_essential_answers(answers, OPTIONS)
@@ -510,8 +433,6 @@ class TestThePartnersAddressIsReadAtTheWrite:
         assert stored["essential_table_share_answer"] == answer
 
     def test_every_address_is_kept_in_the_order_written(self):
-        """Which one is the partner depends on who applied, so the write keeps them all
-        (the user's ruling on the November file: the first that belongs to an applicant)."""
         stored = self._stored("Buddy@example.com or pal@example.com")
 
         assert stored["essential_table_share_email"] == "buddy@example.com"
@@ -544,8 +465,6 @@ class TestReservedKeyPrefix:
         ("sheet_note", "your sheet's note")])
     def test_the_builder_refuses_a_key_the_import_reads_as_something_else(
             self, monkeypatch, applications, key, meaning):
-        """A question keyed ``applicant_email`` would hold the column that says who applied
-        (E38/F02): the import's own targets are no question's key."""
         markets = FakeMarketsCollection(stored_market())
         monkeypatch.setattr(MarketsApi, "markets_collection", markets)
         monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_a, **_kw: True)
@@ -556,12 +475,9 @@ class TestReservedKeyPrefix:
         assert str(refusal.value) == (
             f"Field key '{key}' is reserved: the import reads that column as {meaning}. "
             "Choose another key.")
-        # Refused before anything is written, as the amendment's dialog relies on.
         assert markets.last_update is None
 
     def test_a_client_cannot_forge_the_frozen_offering(self, monkeypatch, applications):
-        """``essential_options`` is server-owned, like ``published_at``: whatever a payload
-        carries is discarded."""
         markets = FakeMarketsCollection(stored_market())
         monkeypatch.setattr(MarketsApi, "markets_collection", markets)
         monkeypatch.setattr(MarketWrite, "markets_collection", markets)
@@ -594,8 +510,6 @@ class TestFreezeEssentialOptions:
 
         (filter_, update), = markets.calls
         assert filter_["id"] == "market-123"
-        # None matches both a missing key and the explicit null the form save writes;
-        # either way, an existing snapshot is never overwritten.
         assert filter_["applicationForm.essentialOptions"] is None
         assert filter_["applicationForm"] == {"$type": "object"}
         written = update["$set"]["applicationForm.essentialOptions"]
@@ -650,8 +564,6 @@ def _seed_application(applications):
 
 
 class TestAFirstTimeVendor:
-    """A vendor who signed in but has never applied (bug 6, E26/F07/S01)."""
-
     def test_has_no_application_and_is_told_so_rather_than_refused(
         self, applicant_db, applications,
     ):
@@ -673,7 +585,6 @@ class TestAFirstTimeVendor:
         assert body["application"]["applicantEmail"] == "vendor@example.com"
 
     def test_a_refused_first_save_leaves_no_application_behind(self, applicant_db, applications):
-        """An empty application would sit in the organizer's review queue (the importer's bug 5)."""
         _, status = save_applicant_application(
             "test-market", _token(), {**A_NAME, "business_name": "Acme"},
             applicant_form_version(applicant_db.docs[0]),
@@ -695,8 +606,6 @@ class TestAFirstTimeVendor:
 
 
 class TestAfterApplicationsClose:
-    """Reading stays open; applying does not (bug 20, E26/F07/S02)."""
-
     @pytest.fixture
     def closed(self, monkeypatch):
         doc = _applicant_market_doc()
@@ -759,8 +668,6 @@ class TestApplicantSave:
         assert stored["essential_available_dates"] == ["2026-08-01", "2026-08-08"]
         assert stored["essential_max_dates"] == 2
         assert stored["essential_section_ranking"] == ["Garden", "Main Hall"]
-        # The offering here comes from the market plan, where table type is stubbed to one type,
-        # so the ranking is suppressed and stores empty whatever the applicant sent.
         assert stored["essential_table_type_ranking"] == []
 
     def test_a_save_missing_an_essential_answer_is_refused(self, applicant_db, applications):
@@ -793,7 +700,6 @@ class TestApplicantSave:
     def test_answers_are_validated_against_the_frozen_offering_not_the_live_plan(
         self, monkeypatch, applications,
     ):
-        """After the freeze, a plan edit must not admit answers the frozen form never offered."""
         doc = _applicant_market_doc()
         doc["applicationForm"]["essentialOptions"] = {
             "dates": ["2026-08-01"], "sections": ["Main Hall"], "tableTypes": ["Full Table"],
@@ -819,9 +725,6 @@ class TestApplicantSave:
     def test_a_save_losing_the_freeze_race_is_validated_against_the_winning_offering(
         self, monkeypatch, applications,
     ):
-        """The freeze is attempted before the answers are persisted; when a concurrent save
-        froze a different offering first, the answers are re-validated against the winner and
-        nothing is stored on failure."""
         doc = _applicant_market_doc()
         markets = FakeSlugMarketsCollection(doc)
         original_update = markets.update_one
@@ -881,12 +784,6 @@ class TestPublicForm:
 
 
 class TestWhichQuestionsAnOfferingAsks:
-    """``asked_essential_keys`` is the one statement of the offering-empty rule.
-
-    Both the applicant validator and the solver's input translation read it, so a market can
-    never be in a state where the form accepted an answer the solver then calls missing.
-    """
-
     def _offering(self, **overrides):
         base = dict(
             dates=["2026-06-01", "2026-06-02"],
@@ -921,7 +818,6 @@ class TestWhichQuestionsAnOfferingAsks:
         )
 
     def test_a_single_offered_date_is_still_a_real_question(self):
-        """The fewer-than-two rule is for rankings only: one date may still be refused."""
         assert EssentialFields.AVAILABLE_DATES_KEY in EssentialFields.asked_essential_keys(
             self._offering(dates=["2026-06-01"])
         )
@@ -930,25 +826,16 @@ class TestWhichQuestionsAnOfferingAsks:
         assert EssentialFields.TABLE_SHARE_EMAIL_KEY not in EssentialFields.REQUIRED_ESSENTIAL_KEYS
 
     def test_required_is_no_longer_solver_relevance_minus_one(self):
-        """The two lists separated when the name arrived (E13/F01/S01).
-
-        It used to be `tuple(key for key in SOLVER_RELEVANT_KEYS if key != TABLE_SHARE_EMAIL_KEY)`
-        - required-ness DEFINED AS solver-relevance-minus-one. The name is required because
-        identity is, and is deliberately not solver-read, so the derivation had to go.
-        """
         required = set(EssentialFields.REQUIRED_ESSENTIAL_KEYS)
         solver = set(EssentialFields.SOLVER_RELEVANT_KEYS)
 
         assert EssentialFields.FULL_NAME_KEY in required
         assert EssentialFields.FULL_NAME_KEY not in solver
-        # The table-share addresses are solver-read and never required (E27 split them in two).
         share = {EssentialFields.TABLE_SHARE_EMAIL_KEY, EssentialFields.TABLE_SHARE_ALSO_KEY}
         assert required | share == solver | {EssentialFields.FULL_NAME_KEY}
 
 
 class TestTheVendorsRequest:
-    """What a vendor needs beyond their table, in their own words (E31/F04/S01)."""
-
     def test_it_is_asked_of_everyone_and_kept_as_written(self):
         error, stored = EssentialFields.validated_essential_answers(
             {**A_NAME, "essential_request": "  An extra chair, please  "}, EssentialFormOptions())

@@ -1,23 +1,4 @@
 <script setup lang="ts">
-/**
- * A location's floorplan, uploaded for its market (T257): the venue's plan as an image or a page
- * of a PDF.
- *
- * It takes the file on the app's one drop zone (T205, F11 of the 2026-11-02 walk), as the import
- * and the start from a Google Form do, and checks the file itself, since the zone judges no file:
- *
- * - a file of any other type is refused with the type sentence;
- * - a PDF over the upload's 4 MB is refused here with its sentence, since a PDF is not drawn in the
- *   browser, and an image over it is shrunk before it is sent (`shrinkImage.ts`), since production
- *   refuses a request over 4.5 MB before the server reads it;
- * - the server's refusals (a PDF of too many pages, one it cannot read) are said as it words them.
- *
- * The error line is an alert, so a screen reader says a refusal as it appears. An image emits
- * `uploaded` once it is in; a PDF of one page too, and a PDF of several shows the page the server
- * drew, a choice of page and "Use page N", and emits the page chosen. The zone stays, busy, while
- * the file uploads and while the caller saves what was chosen (`busy`); an upload that fails leaves
- * it there with the error, so another file can be chosen.
- */
 import { computed, onUnmounted, ref, useId, watch } from 'vue';
 import { api, getApiErrorMessage } from '@/utils/api';
 import FileDropZone from '@/components/FileDropZone.vue';
@@ -25,9 +6,7 @@ import { ImageTooLarge, MAX_UPLOAD_BYTES, shrinkToUpload } from './shrinkImage';
 import type { UploadedFloorplan } from './layoutSave';
 
 const props = defineProps<{
-  /** The market the image is uploaded for: the server checks the caller's role on it. */
   marketId: string;
-  /** The caller is saving what was chosen: the zone takes no other file meanwhile. */
   busy?: boolean;
 }>();
 
@@ -41,14 +20,12 @@ const PDF_TOO_LARGE =
   'This PDF is larger than 4 MB. Export the page with the plan on it as a PNG or a smaller PDF.';
 const IMAGE_TOO_LARGE =
   'This image could not be made smaller than 4 MB. Export the plan at a smaller size.';
-/** The PDF's pages are stored, but the first could not be fetched to preview it. */
 const PAGE_NOT_SHOWN =
   'The floorplan was uploaded, but its page could not be shown. Choose the file again.';
 
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 
 const uploading = ref(false);
-/** What the zone is doing while it is busy with the file: making it smaller, or sending it. */
 const progress = ref('');
 const error = ref('');
 const previewUrl = ref('');
@@ -59,9 +36,6 @@ const pickerId = useId();
 const zoneBusy = computed(() => uploading.value || Boolean(props.busy));
 
 function isPdf(file: File): boolean {
-  // A file named .pdf is taken as a PDF whatever type the browser gave it, since a browser may give
-  // a PDF none: it passes the type check and is held to the PDF's 4 MB, not shrunk as an image. The
-  // server reads the file's own bytes, so the name there only chooses the sentence of its refusal.
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 }
 
@@ -87,7 +61,6 @@ function forgetPages() {
   revokePreview();
 }
 
-/** Preview a PDF's page as the image the server drew and stored for it. */
 async function previewStoredPage(page: UploadedFloorplan) {
   const { data } = await api.get(`/floorplans/${page.gridfs_id}`, { responseType: 'blob' });
   const url = URL.createObjectURL(data);
@@ -100,7 +73,6 @@ async function previewStoredPage(page: UploadedFloorplan) {
   error.value = '';
 }
 
-/** The file as it is sent: an image over the limit shrunk, a PDF over it refused (null). */
 async function sendable(file: File): Promise<File | null> {
   if (isPdf(file)) {
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -241,7 +213,6 @@ onUnmounted(() => {
       <span>{{ progress || 'Uploading' }}&hellip;</span>
     </p>
 
-    <!-- An alert, so a screen reader says the refusal as it appears (T263's sweep). -->
     <p v-if="error" class="upload-error" role="alert" data-testid="floorplan-upload-error">
       {{ error }}
     </p>
@@ -257,8 +228,6 @@ onUnmounted(() => {
   width: 100%;
 }
 
-/* The zone's own top margin keeps it off a heading above it elsewhere; here it heads the map
-   column, level with the side panel's first card. */
 .floorplan-uploader :deep(.file-drop-zone) {
   margin-top: 0;
 }

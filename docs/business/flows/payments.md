@@ -2,18 +2,12 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/PaymentsView.vue
-  - front-end/src/utils/paymentsPage.ts
   - back-end/api/payments.py#market_payments
   - back-end/payments.py#market_summary
-verified: 2026-11-16
+  - front-end/src/utils/paymentsPage.ts
+  - front-end/src/views/PaymentsView.vue
 sources:
-  - T92
   - E44/F02/S01
-  - T263
-  - T284
-  - T335
-  - T421
 ---
 
 # Payments
@@ -34,18 +28,23 @@ The server counts all of it in one answer (`GET /markets/<id>/payments`, `market
 2. "By tier" and "By date" give the same four figures per tier, in the market's order, and per market day.
    A payment is a vendor's, not a day's, so what each vendor paid is shared across their table-days by what each owes (evenly where they owe nothing), to the cent; what a vendor holding no table paid stands on a row of its own, "No table".
    Each breakdown adds up to the four figures, and the page says how a payment is shared under them.
+   The two stand side by side where each has 34rem, room for a date and its four headings on one line, and one under the other where they have not: side by side at the 1000px floor, their headings wrapped onto two lines.
 3. "Vendors" lists every vendor with a table-day line or a payment, a vendor whose table was freed included, by name with their address beneath: Owed, Paid, and the Difference in the Payment tab's words, "Owes $35.00", "Paid in full", "Paid $7.50 more than owed" or "Nothing owed".
    The list is drawn once the vendors' names are read, saying "Loading vendors…" until then, so it is drawn in its order by name and never re-sorts under the reader; the figures above it do not wait, since none reads a name (T284).
    A failed read of the names leaves it drawn by address.
    The payments and the names are each one keyed read ([`useServerRead`](../../../front-end/src/utils/useServerRead.ts)): moved to another market, the page says "Loading payments…" at once and waits for that market's names, and an answer for the market left never lands on this one (T421).
    A failed read of the payments says "The payments could not be loaded." in the list's place, unless the failure says more.
    A failed re-read says it too, and while the next re-read is out the list is drawn again without the sentence.
+   The page asks who is signed in on arriving at each market and on the frame's "Try again", and while nobody is it reads neither the payments nor the names.
+   "Try again" reads the payments and the names again, unless it finds the sign-in changed: someone signed in since starts both reads by that change, and with nobody signed in any more neither is read.
+   The Vendor column takes the spare width, so Owed, Paid and the Difference stand together at the right, not spread across a wide window: at 1440px Paid and the Difference stood 500px apart.
 4. "Owes", "Paid in full" and "Paid more than owed" each narrow the list to the vendors in that state, with how many there are; "Paid in full" is every vendor who is square and owed something, so a vendor who owes nothing and paid nothing, "Nothing owed", is in none of the three, and is listed only unfiltered; pressed again, a filter is cleared.
    The states are the server's, served with each vendor and never worked out on the page, the ones the export's "Payment" filter reads ([J15](vendors.md#j15-export-the-vendors-to-a-csv)), so the page's "Owes" and an export of "Owes" list the same vendors.
    "Search vendors" finds a vendor by name or address within it, a name being the one they chose or the one on their identification, and "N of M vendors shown" counts what is left.
 5. Each column's heading sorts the list by it, pressed again the other way: the vendor A to Z to begin with, an amount largest first; the Difference sorts who owes most first, and paid more than owed last.
 6. The filter, the search and the sort are in the address (`show`, `search`, `sort` and `order`), so a reload or a shared link shows the same list.
 7. A row opens the vendor's drawer on its Payment tab, the filter kept under it; a payment recorded or an amount changed there is read on the page again at once, also when its answer comes after the drawer moved to another vendor or was closed (T421).
+   The vendor's name or address is the row's one keyboard stop, a button as wide as its words, so its focus border hugs them in the wide Vendor column; a click anywhere on the row opens the drawer too.
 8. The table draws 50 rows, with "Showing 50 of 120" above them while the cap leaves rows off and "Show 50 more" below, which hands the focus to the first new row ([a list frame](../../design-system.md#the-primitive-layer)).
    The toolbar's line counts the rest, so the frame says nothing once every row is drawn, and the four figures, their breakdowns and each filter's count count every vendor, not the rows on screen.
    A filter, new words or a new sort go back to 50, since a new sort's first rows are the point of it, and a payment recorded in the drawer, with the read again it brings, holds the place.
@@ -61,6 +60,7 @@ There a table owes nothing but an amount someone set by hand, so the reading fol
 - a vendor owing nothing who was refunded beyond what they paid (a $10 payment and a $25 refund) owes the difference back to the market, so reads, tones and filters as owing: "Owes $15.00".
 
 Where nobody owes, which the server says (`offersPaymentStates`), the page shows no figures, since nothing is owed to compare what was paid with, and offers no filter, since whoever paid would all be "Paid more than owed" and the refunds filter would be everyone (Daniel, T153 review finding 3), and a filter in the address narrows nothing; the search and the sort stay.
+Where the figures are drawn and someone who owes nothing on a market without prices has paid, a line under them says that "Paid" includes it, never as paid more than owed.
 Where someone owes, by an amount set by hand or a refund beyond what they paid, the note says "Pricing is off for this market, so a vendor owes only an amount set by hand on their Payment tab, or a refund beyond what they paid." and the three filters are offered, each listing the vendors in that state.
 "The market's money" is drawn there too, summed by the same rule as the rows (T153 review finding 12): what a vendor owing nothing paid counts toward Paid, in the totals and each tier's and date's share, but never toward Paid more than owed.
 So Paid less Owed need not equal Paid more than owed less Still owed there; where some vendor owing nothing paid, a caption under the figures says "\"Paid\" includes what vendors who owe nothing paid; only a vendor who owes can pay more than owed.", and where every vendor who paid owes, it is not drawn (finding 15).

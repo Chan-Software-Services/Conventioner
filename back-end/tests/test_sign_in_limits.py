@@ -1,9 +1,3 @@
-"""The counters that bound the sign-in endpoints, the applicant's and the organizer's.
-
-A counter lives in the database, not in a process: a serverless deployment runs many processes and
-forgets each one, so a limit kept in memory bounds nothing. These tests hold the limiter to that
-shape with a fake collection that behaves as Mongo's upsert does (``conftest.FakeAttemptsCollection``).
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -16,7 +10,6 @@ from sign_in_limits import (
 
 
 THREE_A_MINUTE = SignInLimit("test", attempts=3, window=timedelta(minutes=1))
-# 30 seconds into a minute-long window, so the window ends 30 seconds from now.
 NOW = datetime(2026, 10, 22, 12, 0, 30, tzinfo=timezone.utc)
 
 
@@ -33,7 +26,6 @@ def test_the_attempt_past_the_limit_is_told_when_the_window_ends(sign_in_attempt
 
 
 def test_a_refused_attempt_still_counts(sign_in_attempts):
-    """A caller who keeps knocking stays refused for the rest of the window."""
     for _ in range(5):
         count_attempt(THREE_A_MINUTE, "a@example.com", now=NOW)
     assert count_attempt(THREE_A_MINUTE, "a@example.com", now=NOW + timedelta(seconds=29)) == 1
@@ -66,14 +58,12 @@ def test_the_next_window_starts_from_nothing(sign_in_attempts):
 
 
 def test_a_counter_expires_when_its_window_ends(sign_in_attempts):
-    """The TTL index removes it; nothing in the application cleans up."""
     count_attempt(THREE_A_MINUTE, "a@example.com", now=NOW)
     [doc] = sign_in_attempts.docs.values()
     assert doc["expires_at"] == datetime(2026, 10, 22, 12, 1, 0, tzinfo=timezone.utc)
 
 
 def test_a_counter_names_no_address_and_no_caller(sign_in_attempts):
-    """The counters hold who knocked for a quarter of an hour; they need not hold who it was."""
     count_attempt(THREE_A_MINUTE, "a@example.com", now=NOW)
     count_attempt(THREE_A_MINUTE, "203.0.113.7", now=NOW)
     stored = repr(sign_in_attempts.docs)
@@ -89,22 +79,25 @@ def test_the_expiry_index_removes_a_counter_once_its_window_ends(sign_in_attempt
 
 
 def test_every_limit_fits_a_real_applicant():
-    """A vendor who mistypes or asks again is never near a limit; a flood is."""
     for limit in sign_in_limits.LIMITS:
+        if limit.window == DAY:
+            assert limit.attempts >= 100
+            continue
         assert limit.attempts >= 5
         assert limit.window <= timedelta(hours=1)
 
 
 QUARTER = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
+TEN_MINUTES = timedelta(minutes=10)
 
 
 def test_the_table_holds_every_limit_in_use_once():
-    """Every limit, its count and its window; a name that left the table is never read again, and
-    its counters expire with their window."""
     assert {limit.name: (limit.attempts, limit.window) for limit in sign_in_limits.LIMITS} == {
         "request-code:caller": (300, QUARTER),
         "request-code:caller-address": (5, QUARTER),
+        "request-code:caller-address-hour": (10, HOUR),
         "request-code:address-hour": (20, HOUR),
         "verify-code:caller": (300, QUARTER),
         "verify-code:caller-address": (10, QUARTER),
@@ -119,22 +112,28 @@ def test_the_table_holds_every_limit_in_use_once():
         "organizer-code:address-ceiling": (50, QUARTER),
         "organizer-code-request:caller": (30, QUARTER),
         "organizer-code-request:caller-address": (5, QUARTER),
+        "organizer-code-request:caller-address-hour": (10, HOUR),
         "organizer-code-request:address-hour": (20, HOUR),
         "reset-link:caller": (30, QUARTER),
         "reset-link:caller-address": (5, QUARTER),
+        "reset-link:caller-address-hour": (10, HOUR),
         "reset-link:address-hour": (20, HOUR),
         "verification-link:caller": (30, QUARTER),
         "verification-link:caller-address": (5, QUARTER),
+        "verification-link:caller-address-hour": (10, HOUR),
         "verification-link:address-hour": (20, HOUR),
         "sign-up:caller": (30, QUARTER),
         "sign-up:caller-address": (5, QUARTER),
+        "sign-up:caller-address-hour": (10, HOUR),
         "sign-up:address-hour": (20, HOUR),
+        "sign-up:caller-day": (100, DAY),
         "invitation:inviter": (100, QUARTER),
         "invitation:address": (5, QUARTER),
+        "connect:authorize:caller": (60, QUARTER),
+        "connect:token:caller": (120, QUARTER),
+        "connect:calls:connection": (600, TEN_MINUTES),
     }
 
-
-# Taking a try back: a try that signs in returns its count, so only wrong tries pile up.
 
 def test_a_try_taken_back_lowers_its_windows_count_by_one(sign_in_attempts):
     for _ in range(3):
@@ -172,11 +171,15 @@ def test_taking_a_try_back_from_a_removed_counter_writes_nothing(sign_in_attempt
     assert sign_in_attempts.docs == {}
 
 
-# The wait, in words.
-
 def test_a_wait_is_said_in_whole_minutes_rounded_up():
     assert [wait_in_words(s) for s in (1, 60, 61, 120, 900)] == [
         "1 minute", "1 minute", "2 minutes", "2 minutes", "15 minutes",
+    ]
+
+
+def test_a_wait_past_two_hours_is_said_in_whole_hours_rounded_up():
+    assert [wait_in_words(s) for s in (3600, 3900, 7200, 7201, 12 * 3600, 86400)] == [
+        "60 minutes", "65 minutes", "120 minutes", "3 hours", "12 hours", "24 hours",
     ]
 
 
@@ -195,7 +198,6 @@ def test_no_refusal_when_the_limit_did_not_refuse():
 
 @pytest.mark.parametrize("retry_after, wait", [(60, "1 minute"), (899, "15 minutes")])
 def test_the_applicants_and_the_check_ins_refusals_keep_their_words(retry_after, wait):
-    """Their sentence moved into a template; what a vendor reads did not change by a byte."""
     import api.applicant_auth as applicant_auth
     import api.vendor_check_in as vendor_check_in
 
@@ -233,13 +235,16 @@ def test_each_organizer_sign_in_is_limited_per_caller_and_address_and_per_addres
     ("VERIFICATION_LINK", "verification-link"),
     ("SIGN_UP", "sign-up"),
 ])
-def test_each_mail_request_is_limited_per_caller_and_address_and_per_address_by_the_hour(
+def test_each_mail_request_is_limited_per_caller_and_address_by_the_quarter_and_the_hour_and_per_address_by_the_hour(
     prefix, name,
 ):
     per_caller_and_address = getattr(sign_in_limits, f"{prefix}_PER_CALLER_AND_ADDRESS")
+    per_caller_and_address_hour = getattr(sign_in_limits, f"{prefix}_PER_CALLER_AND_ADDRESS_HOUR")
     per_address = getattr(sign_in_limits, f"{prefix}_PER_ADDRESS_HOUR")
     assert per_caller_and_address == SignInLimit(f"{name}:caller-address", attempts=5,
                                                  window=QUARTER)
+    assert per_caller_and_address_hour == SignInLimit(f"{name}:caller-address-hour", attempts=10,
+                                                      window=HOUR)
     assert per_address == SignInLimit(f"{name}:address-hour", attempts=20, window=HOUR)
     assert not hasattr(sign_in_limits, f"{prefix}_PER_ADDRESS")
 
@@ -273,9 +278,6 @@ def _caller_from(remote_addr):
     ("not an address", "not an address"),
 ])
 def test_a_caller_is_counted_by_its_network(remote_addr, expected):
-    """An IPv6 caller is its /64 network, the block one line or one machine is handed, so one
-    machine counts as one caller on IPv6 as on IPv4; a mapped IPv4 address is that IPv4 address,
-    and anything that is not an address is counted as given."""
     assert _caller_from(remote_addr) == expected
 
 
@@ -301,14 +303,17 @@ def test_a_mapped_ipv4_caller_shares_the_ipv4_callers_count(sign_in_attempts):
     assert count_attempt(THREE_A_MINUTE, _caller_from("::ffff:192.0.2.1"), NOW) == 30
 
 
-# A request that mails: ``MailBounds``.
-
 PER_CALLER = SignInLimit("test-mail:caller", attempts=4, window=timedelta(minutes=1))
 PER_PAIR = SignInLimit("test-mail:caller-address", attempts=2, window=timedelta(minutes=1))
+PER_PAIR_HOUR = SignInLimit(
+    "test-mail:caller-address-hour", attempts=3, window=timedelta(hours=1))
 PER_ADDRESS = SignInLimit("test-mail:address-hour", attempts=3, window=timedelta(hours=1))
-MAIL = sign_in_limits.MailBounds(PER_CALLER, PER_PAIR, PER_ADDRESS)
-# 30 seconds into a minute and into an hour, so a minute's window ends in 30 seconds and the hour's
-# in 3,570.
+MAIL = sign_in_limits.MailBounds(
+    per_caller=PER_CALLER,
+    per_caller_and_address=PER_PAIR,
+    per_caller_and_address_hour=PER_PAIR_HOUR,
+    per_address=PER_ADDRESS,
+)
 MAIL_NOW = datetime(2026, 10, 22, 12, 0, 30, tzinfo=timezone.utc)
 
 
@@ -337,6 +342,7 @@ def test_a_mail_request_counts_its_caller_and_address_then_its_address(sign_in_a
     assert [_mail("203.0.113.7") for _ in range(2)] == [None, None]
 
     assert _count(sign_in_attempts, PER_PAIR, "203.0.113.7\0a@example.com") == 2
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 2
     assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 2
 
 
@@ -347,12 +353,36 @@ def test_past_its_pair_a_request_waits_for_the_pairs_window(sign_in_attempts):
     assert _mail("203.0.113.7") == sign_in_limits.TooMany(30)
 
 
+def test_past_its_pairs_hour_a_request_waits_for_the_hours_window(sign_in_attempts):
+    for now in (MAIL_NOW, MAIL_NOW, MAIL_NOW + timedelta(minutes=1)):
+        assert _mail("203.0.113.7", now=now) is None
+
+    assert _mail("203.0.113.7", now=MAIL_NOW + timedelta(minutes=2)) == sign_in_limits.TooMany(3450)
+    assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 3
+
+
 def test_a_request_the_pair_refused_is_not_counted_on_the_address(sign_in_attempts):
     for _ in range(10):
         _mail("203.0.113.7")
 
     assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 2
     assert _mail("198.51.100.1") is None
+
+
+def test_a_request_the_pairs_quarter_refused_is_not_counted_on_the_pairs_hour(sign_in_attempts):
+    for _ in range(5):
+        _mail("203.0.113.7")
+
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 2
+
+
+def test_a_request_the_pairs_hour_refused_is_not_counted_on_the_address(sign_in_attempts):
+    for now in (MAIL_NOW, MAIL_NOW, MAIL_NOW + timedelta(minutes=1),
+                MAIL_NOW + timedelta(minutes=2)):
+        _mail("203.0.113.7", now=now)
+
+    assert _count(sign_in_attempts, PER_PAIR_HOUR, "203.0.113.7\0a@example.com") == 4
+    assert _count(sign_in_attempts, PER_ADDRESS, "a@example.com") == 3
 
 
 def test_past_its_address_a_request_waits_for_the_addresss_window_whoever_asks(sign_in_attempts):
@@ -378,7 +408,6 @@ def test_the_pairs_counter_names_no_address_and_no_caller(sign_in_attempts):
 
 
 def test_the_pair_is_the_callers_network_and_the_address():
-    """Two addresses of one IPv6 network are one caller asking, as for any per-caller count."""
     one = _as("2001:db8:1:2::1", lambda: sign_in_limits.caller_and_address("a@example.com"))
     other = _as("2001:db8:1:2::9", lambda: sign_in_limits.caller_and_address("a@example.com"))
 
@@ -399,8 +428,6 @@ def test_no_refusal_is_no_answer():
     assert sign_in_limits.answer(None, "Try again in {wait}.") is None
 
 
-# A sign-in that checks a secret: ``SecretBounds``.
-
 SECRET_PER_CALLER = SignInLimit("test-secret:caller", attempts=6, window=timedelta(minutes=1))
 SECRET_PER_PAIR = SignInLimit("test-secret:caller-address", attempts=2, window=timedelta(minutes=1))
 SECRET_PER_ADDRESS = SignInLimit("test-secret:address-ceiling", attempts=3,
@@ -415,7 +442,6 @@ def _try(remote_addr, token=None, address="a@example.com"):
 
 
 def _fill_the_address(callers=("198.51.100.1", "198.51.100.2", "198.51.100.3")):
-    """Three tries from three callers, which fill the address's count of three."""
     for caller_address in callers:
         assert _try(caller_address) is None
 
@@ -485,7 +511,6 @@ def test_a_try_refused_for_want_of_the_check_is_taken_back_from_the_pair_and_the
 
 
 def test_no_ones_tries_ever_refuse_another_caller_with_a_wait(sign_in_attempts):
-    """Past the address's count a try only ever needs the check: the pair alone says to wait."""
     for caller_address in ("198.51.100.1", "198.51.100.2", "198.51.100.3", "198.51.100.4"):
         for _ in range(5):
             _try(caller_address)

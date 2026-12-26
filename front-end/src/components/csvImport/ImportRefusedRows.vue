@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * The rows of a file the import refuses, the preview's and the done step's: the first 20, "Show all
- * N", and a find field past 12, so a bad file does not push the confirm 361 rows down (T223, L10).
- * The heading that counts them, and what to do about them, are each step's to say.
- */
 import ListFrame from '@/components/ListFrame.vue';
 import { findsRefusedRow, IMPORT_LIST_FIRST } from '@/utils/importPreview';
 import type { RefusedRow } from '@/utils/importWizard';

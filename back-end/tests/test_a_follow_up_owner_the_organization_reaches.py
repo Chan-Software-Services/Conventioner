@@ -1,16 +1,3 @@
-"""A follow-up can be owned by anyone the market's roles reach, offered by who asks (T15).
-
-An organization's admins run its markets, so they review them too; but a follow-up's owner was
-checked against the market's own roles alone. An organization admin marking a follow-up was
-offered only the people named on the market, silently handed it to its owner, and choosing
-themselves answered "A follow-up's owner must have a role on this market." Everyone the role rule
-gives any role may own one, members included: they see the market, as an explicit Viewer does.
-
-Who is offered them depends on who asks (decision/2026-10-22): someone in the organization is
-offered its people too, while an Editor from outside it, there by a role on the market alone, is
-offered only the people named on the market, and the server takes no one else from them, so the
-organization's addresses never reach someone outside it.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -39,10 +26,7 @@ EMAILS = {uid: email for email, uid in PEOPLE.items()}
 ORGANIZATION_PEOPLE = ["org-owner@org.test", "org-admin@org.test", "org-member@org.test"]
 MARKET_PEOPLE = ["owner@market.test", "sam@market.test", "editor@market.test"]
 MARKET_ROLES = {"user-1": "owner", "user-sam": "viewer", "user-editor": "editor"}
-# Who asks: the organization's owner and admin, and a member the market names Editor, so that
-# they may give verdicts.
 IN_THE_ORGANIZATION = ["org-owner@org.test", "org-admin@org.test", "org-member@org.test"]
-# The market's Owner and an Editor, neither of them in its organization.
 OUTSIDE_THE_ORGANIZATION = ["owner@market.test", "editor@market.test"]
 OUTSIDER_REFUSAL = "You can hand a follow-up only to someone named in this market's roles."
 UNDO_OWNER_REFUSAL = (
@@ -61,7 +45,6 @@ def _account(email):
 
 @pytest.fixture
 def market(monkeypatch, applications):
-    """A market in review, of the organization, with an application waiting on a verdict."""
     doc = stored_market(
         MarketPhase.APPLICATIONS, _id="mongo-m1", organizationId=ORG_ID,
         roles={**MARKET_ROLES, "org-member": "editor"},
@@ -152,7 +135,6 @@ def test_someone_outside_the_organization_may_hand_one_to_the_people_named_on_th
 @pytest.mark.parametrize("owner_email", ["org-owner@org.test", "org-admin@org.test"])
 def test_someone_outside_the_organization_may_not_hand_one_to_its_people(
         monkeypatch, market, requester, owner_email):
-    """Not even by writing the request by hand: the server takes only whom it offered them."""
     client = _signed_in(monkeypatch, requester)
 
     marked = _mark(client, owner_email)
@@ -182,10 +164,6 @@ def test_an_outsider_may_not_own_one(monkeypatch, market, requester):
 
 
 def test_an_undo_over_an_owner_they_are_not_offered_hands_nothing(monkeypatch, market):
-    """An Editor from outside the organization approves a follow-up owned by its admin, who has no
-    role on the market, then undoes it: the owner is still asked as the review route asks, so it
-    is refused, but in the undo's own words, since an undo hands the follow-up to nobody, and in
-    words that never tell them the owner is the organization's (E38/F10/S01)."""
     marked = _mark(_signed_in(monkeypatch, "org-member@org.test"), "org-admin@org.test")
     assert marked.status_code == 200
     outsider = _signed_in(monkeypatch, "editor@market.test")
@@ -206,7 +184,6 @@ def test_someone_in_the_organization_reads_everyone_who_may_own_one(market, requ
     served = MarketsApi.get_market_for_user(requester, "market-123")
 
     assert sorted(served["peopleOnMarket"]) == sorted([*MARKET_PEOPLE, *ORGANIZATION_PEOPLE])
-    # Manage market lists everyone with access, the organization's people too (E38/F12/S01).
     assert sorted(person["email"] for person in served["peopleWithAccess"]) == sorted(
         [*MARKET_PEOPLE, *ORGANIZATION_PEOPLE])
 
@@ -216,7 +193,6 @@ def test_someone_outside_the_organization_reads_only_the_people_named_on_the_mar
         market, requester):
     served = MarketsApi.get_market_for_user(requester, "market-123")
 
-    # The member is named on the market, as Editor; the organization's owner and admin are not.
     assert sorted(served["peopleOnMarket"]) == sorted([*MARKET_PEOPLE, "org-member@org.test"])
 
 
@@ -224,7 +200,6 @@ def test_a_viewer_not_in_the_organization_reads_no_people(market):
     served = MarketsApi.get_market_for_user("sam@market.test", "market-123")
 
     assert served["peopleOnMarket"] == []
-    # Manage market lists the market's own roles to them, and no organization address.
     assert sorted(person["email"] for person in served["peopleWithAccess"]) == sorted(
         [*MARKET_PEOPLE, "org-member@org.test"])
 

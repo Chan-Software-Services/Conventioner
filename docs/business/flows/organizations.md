@@ -2,39 +2,23 @@
 layer: business
 kind: flow
 describes:
-  - front-end/src/views/OrganizationsView.vue
+  - front-end/e2e/inviting-someone-to-an-organization.spec.ts
   - front-end/src/__tests__/OrganizationsView.test.ts
   - front-end/src/__tests__/theMarketsAndOrganizationsAtScale.test.ts
-  - front-end/e2e/inviting-someone-to-an-organization.spec.ts
-  - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/components/InvitationSent.vue
+  - front-end/src/components/InvitationsWaiting.vue
   - front-end/src/utils/useInvitationsWaiting.ts
-verified: 2026-11-26
+  - front-end/src/views/OrganizationsView.vue
 sources:
   - E26/F06/S02
   - E26/F08/S01
   - bug/9
   - bug/37
-  - T15
   - decision/2026-10-20
   - E40/F02/S01
   - E39/F02/S01
-  - T148
   - E38/F12/S01
   - E38/F15/S01
-  - T181
-  - T204
-  - T224
-  - T217
-  - T223
-  - T283
-  - T315
-  - T352
-  - T411
-  - T469
-  - T538
-  - T637
-  - T647
 ---
 
 # Organizations
@@ -64,17 +48,22 @@ Covered by:
 
 A name another of your organizations has, in any capitals and with any spaces around it, is refused in the dialog: "You already belong to an organization named "Harbour Makers"." (T352).
 Only your own organizations are compared, so another organizer may have one of the same name, and nothing says whether anyone does ([an organization's name](../../implementation/data/organization-document.md#an-organizations-name)); [`organization-names.spec.ts`](../../../front-end/e2e/organization-names.spec.ts) walks it.
+An account owns at most 10 organizations, so the 11th is refused in the dialog: "You own 10 organizations, the most one account may own. Delete one you no longer need to make room." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 While the organization is being made nothing closes the dialog and "Create" is disabled, so a second press makes no second organization; a refusal stands until the name changes, and the next opening starts without it (T411).
 
 Each organization's card says its name, your role in it, how many markets it holds and its owner.
+Its "Manage" is the secondary button a market's card has on Markets, where it was a solid black one here and an outlined one there (bug 43).
+An organization that is not approved to create markets says "Not approved to create markets" under your role, to all its people; an approved card says nothing more ([only an approved organization creates markets](../rules/only-an-approved-organization-creates-markets.md), [D7](creating-a-market.md#d7-no-approved-organization)).
 The cards are a [list frame](../../design-system.md) (T223): a line counts them, "3 organizations", past 12 a field, "Find an organization", finds by any part of a name, capitals and accents aside, as Markets' search does, its words held in the address as `search`, and the list shows 50 at a time, "Showing 50 of 51" and "Show 1 more".
-It says "Loading organizations…" while it first reads, and again after "Try again", "No organizations found" with none, and a failed read says why with "Try again" until a later read answers.
+It says "Loading organizations…" while it first reads, "No organizations found" with none, and a failed read says why with "Try again" until a later read answers.
+"Try again" says "Loading organizations…" again, since a failed read leaves no card on screen.
+The read made after creating an organization, when Manage organization tells the list it changed something, or as it closes, keeps the cards on screen while it is out, and only the newest read asked is shown: an older read answering last once put back a list without the organization just made.
 The count is the organization read's `marketCount`, counted from the markets themselves, as is the count Remove's confirmation says from Manage organization's own read ([B3](#b3-remove-a-person)) (E38/F15/S01); [`OrganizationsView.test.ts`](../../../front-end/src/__tests__/OrganizationsView.test.ts) pins it.
 
 A person with no organization is told on the Markets list and in the create-market dialog to make one here first ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
 Covered by:
 
-- `OrganizationsView.test.ts` for one organization for two presses, its closes refused while it is made, and a refusal gone on a change and on the next opening
+- `OrganizationsView.test.ts` for one organization for two presses, its closes refused while it is made, a refusal gone on a change and on the next opening, and the card's "Not approved to create markets"
 - [`theMarketsAndOrganizationsAtScale.test.ts`](../../../front-end/src/__tests__/theMarketsAndOrganizationsAtScale.test.ts) for the field at 12 and 13 and the first 50 of 51
 - `tier2.spec.ts` ("Organization CRUD")
 
@@ -87,6 +76,8 @@ Covered by:
    A first read that fails leaves the copy's people listed, with the failure said; an organization no longer among the reader's is shown no further, with "You are no longer in this organization, or it has been deleted.".
 2. Under Admins, "Invite admin", the owner's alone; under Members, "Invite member", the owner's and the admins'.
    Each adds a person by inviting them, since nobody joins an organization unasked ([a person accepts before they join](../rules/a-person-accepts-before-they-join.md), T538): the field "Email address", "Send invitation" and "Cancel" on one row, or on a phone the field on a line above the two buttons; under it, "They get an email, and join once they accept it signed in with this address.".
+   The row carries its own Cancel, as Manage market's "Invite someone" row does: the button that opened it used to turn into a Cancel, left above the row it cancelled (bug 43).
+   Each opening of "Manage organization", on this organization or another, starts with both rows closed, their fields empty and nothing said under them, however the last one was left; "Cancel" does the same for its own row.
 3. Every address is answered alike, whether or not it has an account: the field empties, the row stays open for the next address, and "Invitation sent to <address>." is said beneath it, as a screen reader hears it; when the email could not be sent, "<address> is invited, but the email could not be sent. Invite them again to send it." is said in its place, in the warning's yellow rather than the sent line's green, since something was not done ([`InvitationSent.vue`](../../../front-end/src/components/InvitationSent.vue)).
    Inviting an address already invited replaces its invitation, with the place chosen, a new email and a new 14 days, so inviting again is how it is sent again.
    An address already in the organization is refused beneath the row in the server's words, brought into view, as a short window's body can hold it at its very foot: "<address> owns this organization.", "<address> is already an admin of this organization.", or "<address> is already a member of this organization.", which "Invite admin" follows with "Make them an admin from their row." ([B3a](#b3a-make-an-admin-a-member-or-a-member-an-admin)); so is an address the browser accepts and the server does not read as one, such as one with no dot after its "@", and too many invitations in a short time, with how long to wait; the address is kept.
@@ -94,6 +85,7 @@ Covered by:
    A member sees no "Invited", and their dialog makes no read of it once it knows they are a member.
    It is Manage market's "Invited" ([L3](ending-and-managing-a-market.md#l3-manage-who-has-access)): [`InvitationsWaiting.vue`](../../../front-end/src/components/InvitationsWaiting.vue) over [`useInvitationsWaiting`](../../../front-end/src/utils/useInvitationsWaiting.ts), in a section of its own that stays mounted, hidden, while nothing waits, so withdrawing the last invitation still closes its confirmation.
    Admins, Members and Invited are each a [list frame](../../design-system.md), so 150 members never push the sections below thousands of pixels down: Members says "Showing 50 of 150", draws 50 rows and "Show 50 more", and past 12 has a field, "Find in admins", "Find in members" or "Find in invited", that finds by any part of an address, capitals aside, since an account holds no name.
+   Admins' and Members' rows are cards, each with a border of its own, so they stand further apart than the frame sets its rows.
    The words last as long as the dialog and never reach the address.
    An address breaks before its "@" or a dot, never just after a hyphen, drawn by [`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue).
    The invitations are a read of their own, made as the dialog opens and again after each invitation and withdrawal; when the first read fails, "Could not read the invitations." with "Try again" stands in its place, a later read that fails says it above the list as last read, and the rest of the dialog works.
@@ -118,10 +110,10 @@ Covered by:
 - [`everyone-with-access.spec.ts`](../../../front-end/e2e/everyone-with-access.spec.ts) (Manage organization from its address)
 - [`inviting-someone-to-an-organization.spec.ts`](../../../front-end/e2e/inviting-someone-to-an-organization.spec.ts) (an address with an account and one without each answered "Invitation sent to <address>." in each row and waiting under "Invited", nobody under Admins or Members; a member invited as an admin pointed at "Make admin"; a withdrawal asked first, Cancel's focus and the row gone; one confirmed before the invitation was sent again leaving the newer one and saying why; the invitee accepting and listed under Admins; an admin's Withdraw on the member invitations alone; at 1440 and 390, each address the run's own and what it left withdrawn after it)
 - [`manage-organization-opens-as-it-is.spec.ts`](../../../front-end/e2e/manage-organization-opens-as-it-is.spec.ts) (reopened before the list is read again, the person who accepted meanwhile listed)
-- [`manageOrganizationInvites.test.ts`](../../../front-end/src/__tests__/manageOrganizationInvites.test.ts) (the rows' words, the sent and mail lines, the limit and a refusal in the server's words, "Invited" and its rows, where it stands, its find and pages, who reads it and who may withdraw, its failed read, and the withdrawal asked first, done, read as done on a 404 with the people read again so one accepted meanwhile shows, said on a 409, and naming the send its confirmation opened on though the list is read again, each held, sent once, and kept out of Manage organization opened on another organization)
+- [`manageOrganizationInvites.test.ts`](../../../front-end/src/__tests__/manageOrganizationInvites.test.ts) (the rows' words, the sent and mail lines, the limit and a refusal in the server's words, "Invited" and its rows, where it stands, its find and pages, who reads it and who may withdraw, its failed read, and the withdrawal asked first, done, read as done on a 404 with the people read again so one accepted meanwhile shows, said on a 409, and naming the send its confirmation opened on though the list is read again, each held, sent once, and kept out of Manage organization opened on another organization; each row empty at the next opening, on this organization or another, and after Cancel)
 - [`manageOrganizationPeople.test.ts`](../../../front-end/src/__tests__/manageOrganizationPeople.test.ts) (the shown count kept through a removal, and a refusal and a re-read kept out of Manage organization opened on another organization)
 - [`manageOrganizationReadsOnOpen.test.ts`](../../../front-end/src/__tests__/manageOrganizationReadsOnOpen.test.ts) (the read as it opens, and what it shows while it is out, when it fails and when the organization is no longer listed)
-- `OrganizationsView.test.ts` for the key it opens on, drops and keeps through a failed read, and a re-read sent after a failed one judged only once it answers
+- `OrganizationsView.test.ts` for the key it opens on, drops and keeps through a failed read, a re-read sent after a failed one judged only once it answers, and an address typed in each invite row gone at the next opening, after Escape on another organization and after the close button on the same one
 - [`people-at-scale-organization.spec.ts`](../../../front-end/e2e/people-at-scale-organization.spec.ts) (Members at 150 people: a page at a time, finding one member, the words kept through a removal; on a phone at 390 and 320)
 - `screen-sweeps-*.spec.ts`, the sweeps' states "the manage-organization dialog, its people and both invite rows" and "the manage-organization dialog, invitations waiting"
 - `screens-match-roles.spec.ts` ("an organization admin with no role on the market")
@@ -152,7 +144,7 @@ Covered by:
 
 **Status:** Works (T283, driven by `an-organizations-people-change-place.spec.ts`).
 The owner's alone: each admin's row has "Make member" and each member's "Make admin", before Remove, and an admin's or a member's Manage organization draws neither.
-Each asks first, in a confirmation that is not destructive, since another change undoes it:
+Each asks first, since one press would change what the person may do on every market of the organization, in a confirmation that is not destructive, since another change undoes it:
 
 - "Make admin@example.com a member?", "They will read every market of Seed Test Org instead of running it, unless a market gives them a role of its own.", confirmed by "Make member";
 - "Make member@example.com an admin?", "They will run every market of Seed Test Org as its Admin.", confirmed by "Make admin".
@@ -181,6 +173,8 @@ Covered by:
 ## B5. Delete an organization
 
 Manage, "Delete organization" opens a preview of what would be destroyed; confirm with "Delete it all".
+The preview is a dialog of its own (E20/F04/S01), since what it has to say is not one sentence: "Are you sure? This cannot be undone." was true and told the organizer nothing of the drafts and archived markets that go with the organization.
+Once the organization is deleted Manage organization closes too, what it managed being gone, and the list behind is told.
 A deletion record is written before anything is destroyed.
 While the deletion is out nothing closes the dialog and a second press sends nothing; a refusal is said under what it would destroy, and an answer that lands after the dialog was closed and opened again leaves the new opening alone (T411).
 Covered by:
@@ -221,7 +215,7 @@ Its gaps worth a spec are in [walking the flows](../../implementation/testing/wa
 
 1. On the organization's card, "Manage"; every one of its people has it, and a member's dialog holds only the owner, the default permissions ([B8](#b8-set-the-default-permissions-for-new-markets)) and the History.
 2. "History", a heading with a chevron, closed until opened, as [Manage market's](reading-the-markets-history.md#l6-read-the-markets-history) is; opening it reads the newest 25 changes, newest first, in a box of bounded height, as Manage market's is, and the next 25 come as its end scrolls into view.
-3. Each change is one sentence and its time, worded as the market's history words them: "e2e@example.com renamed the organization from "Ember Markets" to "Ember Fairs"", "e2e@example.com gave priya@example.com the Admin role, which they accepted", "e2e@example.com changed priya@example.com from Member to Admin", "e2e@example.com took the Member role from priya@example.com", "e2e@example.com transferred ownership of the organization to priya@example.com", "e2e@example.com created the market "Winter Fair"", "e2e@example.com deleted the market "Winter Fair"", "e2e@example.com added the floorplan template "Main hall"" (and "changed", "removed"), "e2e@example.com moved the floorplan template "Main hall" out of the organization" (and "into"), "e2e@example.com changed Check vendors in for new markets from Editor to Admin", "e2e@example.com set Check vendors in for new markets back to its default, Editor", "e2e@example.com reset Check vendors in and Export CSV for new markets to their built-in defaults".
+3. Each change is one sentence and its time, worded as the market's history words them: "e2e@example.com renamed the organization from "Ember Markets" to "Ember Fairs"", "e2e@example.com gave priya@example.com the Admin role, which they accepted", "e2e@example.com changed priya@example.com from Member to Admin", "e2e@example.com took the Member role from priya@example.com", "e2e@example.com transferred ownership of the organization to priya@example.com", "e2e@example.com created the market "Winter Fair"", "e2e@example.com deleted the market "Winter Fair"", "e2e@example.com added the floorplan template "Main hall"" (and "changed", "removed"), "e2e@example.com moved the floorplan template "Main hall" out of the organization" (and "into"), "e2e@example.com changed Check vendors in for new markets from Editor to Admin", "e2e@example.com set Check vendors in for new markets back to its default, Editor", "e2e@example.com reset Check vendors in and Export CSV for new markets to their built-in defaults", "Conventioner approved the organization to create markets" (and "Conventioner withdrew the organization's approval to create markets"), "e2e@example.com approved the organization to create markets with an approval link", "The organization was approved to create markets when approvals began", "Conventioner approved the organization as it was made" and "Conventioner approved the organization for its test markets"; only an approval by link names a person, so the site admin's address is never shown to a club.
 4. "Before and after" opens what each change recorded: a table of what it set, as it was and as it is, in one column where nothing stood before, or for an invitation the place it was to.
 5. A change made in the dialog while the History is open (an invitation sent or withdrawn, a person removed or their place changed, a rename, a change to the default permissions) shows at its top as it lands, without reopening the dialog.
 
@@ -230,7 +224,7 @@ A first page that fails says so in its place, with "Try again", which reads it a
 What is recorded, and why a member may read it: [the organization document](../../implementation/data/organization-document.md#the-organizations-history).
 Covered by:
 
-- `organizationHistory.test.ts` for the words, the paging and a member's dialog
+- `organizationHistory.test.ts` for the words (the six sentences of an approval and a revocation among them), the paging and a member's dialog
 - `the-organizations-history.spec.ts`
 
 ## B8. Set the default permissions for new markets

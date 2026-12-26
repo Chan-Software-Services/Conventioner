@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * What an entry leaves for Daniel to decide, at its end: one item each, so the answers go straight
- * into T191's fix plan.
- */
 import { useId } from 'vue';
 
 const id = useId();

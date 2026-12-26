@@ -31,7 +31,7 @@ export class ApplicationFormPage {
   readonly addDiscordButton: Locator;
   readonly lockBanner: Locator;
   /**
-   * "Loading the application form...", shown while the server's copy is read over the one the
+   * "Loading the application form…", shown while the server's copy is read over the one the
    * market already holds. A sweep waits for it to go, or it measures a page nobody stays on.
    */
   readonly loading: Locator;
@@ -135,7 +135,7 @@ export class ApplicationFormPage {
 
   /** The nth field card in the builder (0-indexed, top to bottom). */
   fieldCard(index: number): Locator {
-    return this.builder.locator('.field-item').nth(index);
+    return this.builder.getByTestId('form-builder-field-item').nth(index);
   }
 
   labelInput(index: number): Locator {

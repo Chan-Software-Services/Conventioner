@@ -1,16 +1,4 @@
 <script setup lang="ts" generic="T">
-/**
- * A list someone puts in order (T200): each row has the `.drag-handle` and its own move up and move
- * down buttons, so the order can be set with the mouse or the keyboard. Today the assignment
- * priority, the tier setup and the form builder are drag alone.
- *
- * - The first row's up and the last row's down are disabled. A move keeps the focus on the moved
- *   row's button so it can be pressed again; one that reaches the end, and so is disabled, hands the
- *   focus to the row's other button rather than dropping it on the page.
- * - A row takes its container's width: its words wrap and its buttons never shrink, so nothing is
- *   clipped on the right inside a dialog's scrolling body or tray (T191's F03).
- * - It holds nothing itself: `modelValue` is the order, and each change is a new array.
- */
 import { nextTick, ref } from 'vue';
 import draggable from 'vuedraggable';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
@@ -19,13 +7,9 @@ import IconExpandUp from '@/components/icons/IconExpandUp.vue';
 
 const props = defineProps<{
   modelValue: T[];
-  /** What tells a row from the others, across moves. */
   itemKey: (item: T) => string;
-  /** What a row is called, by its move buttons and, without a `row` slot, on the row. */
   itemLabel: (item: T) => string;
-  /** What the list is, for a screen reader. */
   label: string;
-  /** Prefixes every test id; a move button's ends with its item's key. */
   testid: string;
 }>();
 
@@ -120,7 +104,6 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   border-radius: var(--radius-control);
 }
 
-/* An empty list has no box to show. */
 .ordered-list:empty {
   display: none;
 }
@@ -131,14 +114,13 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-1) var(--space-2);
-  background: white;
+  background: var(--mm-white);
 }
 
 .ordered-list__row + .ordered-list__row {
   border-top: 1px solid var(--mm-border);
 }
 
-/* The row's first and last keep the list's corners while the row is white. */
 .ordered-list__row:first-child {
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
@@ -162,8 +144,6 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   color: var(--mm-black);
 }
 
-/* Drawn as the application form's order arrows are (`RankedChoiceInput.vue`), and its disabled beige
-   is the primitives' one disabled state (`.btn:disabled`). */
 .ordered-list__move {
   display: inline-flex;
   flex: none;
@@ -174,7 +154,7 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   padding: var(--space-hairline);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
 }

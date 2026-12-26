@@ -4,7 +4,6 @@ kind: adr
 describes:
   - back-end/guards.py#VALID_TRANSITIONS
   - back-end/migrations/migrate_publishing_to_market_days.py
-verified: 2026-11-03
 sources:
   - wayfinding/v0-1-0/map
   - wayfinding/real-market-readiness/05
@@ -53,6 +52,7 @@ And the setup wizard ended in Assign and Done without moving the phase, so after
 - `offers` stays in the phase set, off the rail's spine, until post-MVP offers are built; nothing reaches it.
 - A new lifecycle fact is a phase or a guard in [`guards.py`](../implementation/modules/guards.md), never a flag beside `phase`; a fact the phase cannot hold, such as how vendors reach a market or whether results are published, is its own field with its own writer.
   Whether a market takes applications inside the stage (`applicationsStopped`, E38/F04/S02) is such a fact: it is about the applicant form, not the market's lifecycle, so reviewing goes on and no move is made, and entering assignment closes the form whatever it says.
+  An applicant reads a market whose form is stopped as one whose applications have closed, the words such a market showed before the stage was one phase.
 - **A move confirms exactly when it cannot be undone**, and which moves those are is derived from `VALID_TRANSITIONS` (a phase with no edge back), never listed: today `market_days` and `archived` (`transitionNeedsConfirmation` in `front-end/src/utils/phase.ts`).
   Back to review asks too, by its edge, since it can be undone but costs the allocation ([ADR 0021](0021-the-review-reopens-until-results-are-published.md)).
   Adding a reverse edge stops a move confirming with no other change.

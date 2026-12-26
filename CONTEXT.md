@@ -17,6 +17,24 @@ It gives nothing until someone signed in with that address accepts it, and it en
 _Avoid_: pending member, pending role
 See [A person accepts before they join](docs/business/rules/a-person-accepts-before-they-join.md).
 
+**Approved organization**:
+An organization that may create markets; Conventioner's site admin approves it, by an approval link, by hand, or by creating it.
+_Avoid_: Verified organization, licensed
+See [Only an approved organization creates markets](docs/business/rules/only-an-approved-organization-creates-markets.md).
+
+**Approval link**:
+A one-time link, made by the site admin, that approves one organization its redeemer owns or administers, within 14 days.
+_Avoid_: Invite link (an invitation's word), API key
+
+**Site admin**:
+The person who runs Conventioner itself, named by the deployment, who approves organizations and makes approval links.
+_Avoid_: Superuser, operator (someone running a script)
+See [Organization approval](docs/implementation/modules/organization-approval.md#the-site-admin).
+
+**Usage limit**:
+A cap on what a market may hold, such as its floorplans, the same for every organization.
+_Avoid_: Rate limit (the sign-in's)
+
 **Organizer**:
 A person acting on behalf of an organization. The authenticated user of the main application.
 _Avoid_: Admin, owner (both name specific roles within an organization, not the general actor)
@@ -62,6 +80,12 @@ _Avoid_: Draft form, drafted form (Draft is a phase)
 **Proposal**:
 What the product suggests each column of a CSV becomes - a plan fact, an essential question, a question of the organizer's own, or left out - before the organizer confirms it. Written nowhere until confirmed; confirming writes the plan facts, the form and that file's import mapping at once.
 _Avoid_: Draft (a phase), suggestion, guess
+
+**Connected app**:
+An AI app, such as Claude or ChatGPT, that an organizer let connect to their account through Conventioner's sign-in, granted to read their markets and, if allowed, change them, with exactly their rights.
+Each is one connection on the Connected apps page, ended by Disconnect, a password reset, deleting the account, Sign out everywhere, a revoked or reused refresh token, a sign-in code reused within ten minutes of its allow, 30 days without a token refresh, or an hour after connecting when the app did not ask to stay signed in.
+_Avoid_: integration, token, MCP client (the protocol's word for the app's side)
+See [a connected app acts as its organizer](docs/business/rules/a-connected-app-acts-as-its-organizer.md).
 
 ### Applying
 

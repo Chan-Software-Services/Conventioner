@@ -2,10 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/guards.py#VALID_TRANSITIONS
   - back-end/datatypes.py#MarketPhase
+  - back-end/guards.py#VALID_TRANSITIONS
   - back-end/migrations/migrate_to_one_stage.py
-verified: 2026-11-03
+  - front-end/src/assets/types/datatypes.ts#MarketPhase
 sources:
   - E38/F04
   - E38/F04/S01
@@ -43,6 +43,8 @@ It is named by the intake path, never stored twice: "Review" on a Google Form ma
   With no phase left to step through, `PASSED_THROUGH`, the two-step routes and `phasesPassedThrough` went, and the form amendment's walk down to draft and back went with them: a Google Form market reaches the import with no application only in draft, where its form is writable.
 - [`migrations/migrate_to_one_stage.py`](../../back-end/migrations/migrate_to_one_stage.py) moves every market in the three phases into the stage, keeps an own-form market whose applications had closed (in `applications_closed` or `review`) not taking applications, returns a Google Form market that had imported nothing to draft, since the stage is entered by a first import, and renames their phase history.
 
+The front end declares `MarketPhase` in [`datatypes.ts`](../../front-end/src/assets/types/datatypes.ts).
+
 ## Consequences
 
 - The rail reads five stages on both paths, and its More… holds actions that are not moves beside the moves that are.
@@ -51,6 +53,10 @@ It is named by the intake path, never stored twice: "Review" on a Google Form ma
   So the deploy goes first and the migration after it, whenever the operator likes, and the deploy can be rolled back until the migration runs; a later release drops the aliases ([`docs/RELEASING.md`](../RELEASING.md#migrate_to_one_stagepy)).
 
 What the organizer meets of it: [the lifecycle](../business/flows/lifecycle.md), [taking applications](../business/flows/taking-applications.md), [reviewing applications](../business/flows/review.md), [review needs an import](../business/rules/review-needs-an-import.md) and [verdicts settle on entering assignment](../business/rules/verdicts-settle-on-entering-assignment.md).
+
+- `phase_label` derives a phase's name from the stored value (`market_days` is "Market Days") rather than keeping a second hand-maintained map of the phase spine beside the front end's `PHASE_LABELS`, which is the drift `_validate_registry` exists to refuse elsewhere; the derivation reproduces every one of the front end's labels, which `back-end/tests/test_phase_label.py` pins so a phase whose label does not survive it fails there rather than reaching an organizer as `market_days`, and the stage is the one phase each path names its own way.
+  On a Google Form market that name is "Review", as `CSV_PHASE_LABELS` in `front-end/src/utils/marketGuide.ts` has it, and the same test fails on a phase it holds no label for.
+- A market that has stopped taking applications reads from `applications_stopped_from_market_document` (the stored fact, else true for an own-form market still stored in an old closed phase, as the migration would set it); an old closed phase is `applications_closed` or `review`, and `review` was reached only through `applications_closed`.
 
 ## Considered and rejected
 

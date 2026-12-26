@@ -1,21 +1,4 @@
 <script setup lang="ts">
-/**
- * A market's page, at its own address `/<slug>` (T469): for anyone, signed in or out, in every
- * stage. While the server says the public map is open it is the map, in any stage; while a market
- * whose vendors apply on its page takes applications it is the application call, with Apply and a
- * sign-in for a vendor who already applied; and otherwise a notice of where the market stands.
- * Each leads to the vendor's side, `/<slug>/vendor`, where a vendor signs in.
- *
- * It reads the vendor page's answer before drawing anything, so a slug is never printed back
- * before the server has said there is a market here. A market with no vendor page (a draft, a
- * Google Form market before its results are out, a slug that names nothing) reads "Page not found"
- * as any address that leads nowhere; a request that never answered is neither, and says so with
- * Try again. It holds no vendor state: the read is its own, not the application store's.
- *
- * A door code on this address comes from a poster printed while it was the vendor page: the router
- * sends it on to the vendor page on the way in, and this page does on a second scan in the same
- * tab, which keeps the route and changes only its query.
- */
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import PageNotFound from '@/components/PageNotFound.vue';
@@ -40,7 +23,6 @@ const store = useApplicationStore();
 
 const marketSlug = computed(() => String(route.params.marketSlug ?? ''));
 
-/** The page has left: nothing read after it is kept. */
 let gone = false;
 
 type State = 'loading' | 'not-found' | 'failed' | 'ready';
@@ -49,31 +31,23 @@ const page = ref<VendorPageInfo | null>(null);
 
 const signedIn = computed(() => store.isAuthenticatedFor(marketSlug.value));
 
-// A "Page not found" here is no vendor's page, so the app bar keeps an organizer's way about on it,
-// as on the vendor page; a page that found its market (the call, a notice or the map) gives the bar
-// its link to the vendor's side, and whether this tab is signed in for it, which the bar's words
-// follow. Told by the slug the page answered for, kept, since by the page's unmount the route is
-// already the next page's.
 let answeredFor = marketSlug.value;
 watch(state, (now) => {
   answeredFor = marketSlug.value;
   vendorPageAnswered(answeredFor, now === 'not-found');
   marketPageAnswered(answeredFor, now === 'ready', signedIn.value);
 });
-// A sign-in that starts or ends while the page stands, for the market it answered for.
 watch(signedIn, (now) => {
   if (state.value === 'ready' && answeredFor === marketSlug.value) {
     marketPageAnswered(answeredFor, true, now);
   }
 });
 
-/** Take back what the bar was told for the slug the page last answered. */
 function takeBackAnswer() {
   vendorPageAnswered(answeredFor, false);
   marketPageAnswered(answeredFor, false);
 }
 
-/** Each read is numbered, so one answering after the address moved to another market is dropped. */
 let reads = 0;
 
 async function load() {
@@ -87,13 +61,9 @@ async function load() {
 
 void load();
 
-// The map is the page whole, with no element of this one around it, so it lays out as its own route
-// would; keyed by the slug, so another market's map is mounted afresh. No comment stands between
-// the template's roots, since a development build would render it as a root of its own.
 const shows = computed(() => (page.value ? marketPageShows(page.value) : null));
 const notice = computed(() => (page.value ? marketPageNotice(page.value) : ''));
 const vendorPage = computed(() => vendorPagePath(marketSlug.value));
-/** A door code that arrived on the open page goes on to the vendor page, which takes it. */
 function forwardDoorCode(): boolean {
   if (gone || typeof route.query.door !== 'string' || route.name !== 'market-page') return false;
   void router.replace({
@@ -107,8 +77,6 @@ function forwardDoorCode(): boolean {
 
 watch(() => route.query.door, forwardDoorCode);
 
-// The app's one RouterView is unkeyed, so an in-app move to another market's page keeps this one:
-// it forgets the first market and reads the second afresh. A move off the page reads nothing.
 watch(marketSlug, (now, before) => {
   if (now === before || gone || route.name !== 'market-page') return;
   if (typeof route.query.door === 'string') return;
@@ -181,7 +149,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* The vendor page's column, so the market's two pages read as one place. */
 .market-page {
   display: flex;
   flex-direction: column;
@@ -200,7 +167,7 @@ onUnmounted(() => {
 }
 
 .market-page__name {
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   color: var(--mm-black);
   margin: 0;
@@ -235,8 +202,6 @@ onUnmounted(() => {
   color: var(--mm-black);
 }
 
-/* Underlined, since colour alone does not set a link apart from the sentence around it (WCAG
-   1.4.1, axe's link-in-text-block). */
 .market-page__link {
   color: var(--mm-text-link);
   text-decoration: underline;

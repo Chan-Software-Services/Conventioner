@@ -2,68 +2,53 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/datatypes.py#Organization
-  - back-end/datatypes.py#OrganizationRole
-  - back-end/datatypes.py#MarketRole
-  - back-end/api/organizations.py#create_organization
-  - back-end/api/organizations.py#organization_documents_of
-  - back-end/api/organizations.py#get_organizations_for_user
-  - back-end/api/organizations.py#update_organization
-  - back-end/api/organizations.py#_refuse_a_name_you_already_hold
-  - back-end/api/organizations.py#remove_org_user
-  - back-end/api/organizations.py#transfer_org_ownership
-  - back-end/api/organizations.py#get_history
-  - back-end/api/organizations.py#read_organization
-  - back-end/api/organizations.py#set_default_permission
-  - back-end/api/organizations.py#reset_default_permission
-  - back-end/api/organizations.py#reset_default_permissions
-  - back-end/api/organizations.py#get_default_permission_history
   - back-end/api/markets.py#create_market
-  - front-end/src/views/ManageOrgOverlay.vue
-  - front-end/src/components/OrganizationHistory.vue
-  - front-end/src/components/OrganizationPermissions.vue
-  - back-end/api/permissions.py
-  - back-end/api/markets.py#get_markets_for_user
-  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
-  - back-end/tests/test_removing_someone_already_gone.py
   - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#organization_refusal
+  - back-end/api/markets.py#get_markets_for_user
   - back-end/api/markets.py#give_role_by_invitation
+  - back-end/api/markets.py#organization_refusal
   - back-end/api/markets.py#remove_market_role
   - back-end/api/markets.py#update_market_role
-  - back-end/datatypes.py#organization_people_of
-  - back-end/organization_people.py#of_person
-  - back-end/tests/test_a_persons_organizations_in_either_shape.py
+  - back-end/api/organizations.py#_refuse_a_name_you_already_hold
   - back-end/api/organizations.py#change_org_place
+  - back-end/api/organizations.py#create_organization
+  - back-end/api/organizations.py#get_default_permission_history
+  - back-end/api/organizations.py#get_history
+  - back-end/api/organizations.py#get_organizations_for_user
+  - back-end/api/organizations.py#organization_documents_of
+  - back-end/api/organizations.py#read_organization
+  - back-end/api/organizations.py#remove_org_user
+  - back-end/api/organizations.py#reset_default_permission
+  - back-end/api/organizations.py#reset_default_permissions
+  - back-end/api/organizations.py#set_default_permission
+  - back-end/api/organizations.py#transfer_org_ownership
+  - back-end/api/organizations.py#update_organization
+  - back-end/api/permissions.py
+  - back-end/datatypes.py#MarketRole
+  - back-end/datatypes.py#Organization
+  - back-end/datatypes.py#OrganizationRole
+  - back-end/datatypes.py#organization_people_of
   - back-end/migrations/migrate_drop_organization_lists.py
-  - back-end/tests/test_migrate_drop_organization_lists.py
+  - back-end/organization_people.py#of_person
   - back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py
-verified: 2026-11-26
+  - back-end/tests/test_a_persons_organizations_in_either_shape.py
+  - back-end/tests/test_migrate_drop_organization_lists.py
+  - back-end/tests/test_removing_someone_already_gone.py
+  - back-end/tests/test_the_market_list_shows_what_the_read_serves.py
+  - front-end/src/assets/types/datatypes.ts#Organization
+  - front-end/src/components/OrganizationHistory.vue
+  - front-end/src/components/OrganizationPermissions.vue
+  - front-end/src/views/ManageOrgOverlay.vue
 sources:
   - E20/F04/S01
   - E21/F03/S01
   - E26/F08/S01
   - bug/46
-  - T15
-  - T85
   - decision/2026-10-20
   - E40/F02/S01
   - E39/F02/S01
   - E38/F12/S01
   - E38/F15/S01
-  - T181
-  - T204
-  - T224
-  - T217
-  - T411
-  - T263
-  - T274
-  - T283
-  - T315
-  - T352
-  - T583
-  - T617
-  - T637
 ---
 
 # The organization document, and roles
@@ -76,16 +61,17 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 
 ## The organization
 
-| Field                        | What it is                                                                                                                                                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                         | a UUID, the primary key; the name is a display field                                                                                                                                                            |
-| `name`                       | the name its people see, unique among the organizations of whoever creates or renames it ([its name](#an-organizations-name)); no index holds it unique                                                         |
-| `people`                     | its people, user id to `owner`, `admin` or `member`, exactly one `owner`, so a person has one place ([one map of people](#one-map-of-people))                                                                   |
-| `owner`, `admins`, `members` | the lists it kept its people in before `people`, which no rule or screen reads and no request writes; [the lists migration](#migrations) removes them, and only a rollback to the release before puts some back |
-| `markets`                    | the ids of its markets, added when a market is created and pulled when one is deleted                                                                                                                           |
-| `theme`                      | carried, never applied                                                                                                                                                                                          |
-| `default_permissions`        | the rows of the table it sets for the markets it will hold: row id to `{role}`, absent, or an empty map after a reset, when it sets none ([its default table](#its-default-table))                              |
-| `deleting`                   | `{at, by, trail_id}` while its deletion runs, absent on a live organization ([the tombstone](../modules/market-deletion.md#the-tombstone))                                                                      |
+| Field                        | What it is                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                         | a UUID, the primary key; the name is a display field                                                                                                                                                                                                                                                                                                                                                  |
+| `name`                       | the name its people see, unique among the organizations of whoever creates or renames it ([its name](#an-organizations-name)); no index holds it unique                                                                                                                                                                                                                                               |
+| `people`                     | its people, user id to `owner`, `admin` or `member`, exactly one `owner`, so a person has one place ([one map of people](#one-map-of-people))                                                                                                                                                                                                                                                         |
+| `owner`, `admins`, `members` | the lists it kept its people in before `people`, which no rule or screen reads and no request writes; [the lists migration](#migrations) removes them, and only a rollback to the release before puts some back                                                                                                                                                                                       |
+| `markets`                    | the ids of its markets, added when a market is created and pulled when one is deleted                                                                                                                                                                                                                                                                                                                 |
+| `theme`                      | carried, never applied                                                                                                                                                                                                                                                                                                                                                                                |
+| `default_permissions`        | the rows of the table it sets for the markets it will hold: row id to `{role}`, absent, or an empty map after a reset, when it sets none ([its default table](#its-default-table))                                                                                                                                                                                                                    |
+| `deleting`                   | `{at, by, trail_id}` while its deletion runs, absent on a live organization ([the tombstone](../modules/market-deletion.md#the-tombstone))                                                                                                                                                                                                                                                            |
+| `approval`                   | `{at, by, via, link_id?}` once the organization may create markets, absent while it may not; absent reads as unapproved; one made by an approval link is stored with its `id` as `_id` too, so a retry of the same redemption cannot store it twice ([organization approval](../modules/organization-approval.md), [the rule](../../business/rules/only-an-approved-organization-creates-markets.md)) |
 
 Every key is one word but `default_permissions`, which no other spelling of has ever been written, so the spelling question the market document has does not arise.
 Membership is recorded here alone: an account's `organizations`, which releases before T583 kept in step with its places, is read by no rule, and no request puts a membership in it ([users and email](users-and-email.md)).
@@ -96,6 +82,7 @@ An organization that still stores its lists, until the migration has run, is ser
 Manage organization draws its rows from the pairs, each section a [list frame](../../design-system.md) over them, and each row keyed and removed by its own `userId`: it paired the address list with `admins` by position, so one deleted account shifted every later row onto the next person's id, and Remove could name one person and remove another.
 [`test_the_organizations_read_names_everyone_at_once.py`](../../../back-end/tests/test_the_organizations_read_names_everyone_at_once.py) pins the one read and the pairs, a deleted admin among them, and an organization whose stored lists disagree with its map served with the map's people.
 It serves each with what removing someone from it takes (E38/F15/S01): `marketCount`, its markets counted from the markets themselves by their indexed `organizationId`, since `markets` is kept in step only at best effort, and `marketsWithOwnRole`, for each admin and member whom any of those markets' own `roles` name, how many do, since removing them from the organization leaves those roles; Manage organization's Remove says both ([remove a person](../../business/flows/organizations.md#b3-remove-a-person)), and the organization's card says `marketCount`; the front end reads no organization's `markets` list.
+Each also carries the person's own place as `userRole` and `user_role` (`owner`, `admin` or `member`), so the front end knows what to offer the person, Manage and the default table's controls among it.
 
 **Who changes an organization**: only the owner renames it, invites an admin, changes someone's place between admin and member, or transfers ownership; the owner or an admin invites a member or changes its default table; the owner removes anyone but themselves, an admin only members.
 A person's place changes only through [the organization's people](../modules/organization-people.md), whose table says each of these and refuses the rest: the owner's `PUT /organizations/<org_id>/users/<user_id>` with `{"place": "admin" | "member"}` makes a member an admin or an admin a member (the place they hold already answers 200 and writes nothing, the owner's place is refused), and an invitation accepted places someone.
@@ -109,6 +96,8 @@ Deleting an organization is the owner's, deletes the drafts and archived markets
 **An organization being deleted reads as absent**: every read and write of it, the person's organizations, its pages, its rename, its default table and its people's writes included, passes its filter through `live` in [`back-end/tombstone.py`](../../../back-end/tombstone.py), the deletions' own and the others that `EXCEPTIONS` in [`test_every_read_of_a_target_asks_for_a_live_one.py`](../../../back-end/tests/test_every_read_of_a_target_asks_for_a_live_one.py) lists, a deleted account's among them, apart, so it leaves its people's lists, and a write that matched nothing answers 404 "Organization not found", an invitation's accept or decline apart, which answers that the invitation ended.
 What the owner and the admins do with these, screen by screen, is [the organizations flows](../../business/flows/organizations.md).
 
+The front end declares `Organization` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ### An organization's name
 
 **A name is unique among the organizations a person belongs to, and nowhere else** (T352).
@@ -121,6 +110,9 @@ The same person creating two of one name at the same instant can race past the c
 [`test_organizations.py`](../../../back-end/tests/test_organizations.py) pins each case, and [`organization-names.spec.ts`](../../../front-end/e2e/organization-names.spec.ts) the two screens and the second organizer.
 
 ## One map of people
+
+An account owns at most 10 live organizations, the ones whose `people` holds it as `owner`; `create_organization` counts them and refuses the 11th with 400, leaving out the organization a retried claim is making ([usage limits](../modules/usage-limits.md)).
+An organization holds at most 50 live markets in any phase, counted by `organization_id` on the markets, not by the `markets` list here.
 
 **An organization's people are one map, `people`, from user id to place** (T283, [ADR 0025](../../adr/0025-an-organizations-people-are-one-map.md)), the shape a market's `roles` has, so a person stands in one place by construction.
 `Organization` holds it, and nothing else of its people (T583); it refuses a document with no map, a map with no owner or two, "An organization has exactly one owner", and one whose places are not the three.
@@ -156,6 +148,10 @@ Anyone else is refused with "Only the organization's owner or its admins may cha
 Setting the role a row already asks, or resetting a row it does not set, writes and records nothing; a stored field that is not a map is replaced by one holding the row, as Mongo cannot set a key inside it, and a whole reset leaves a row this build cannot read where it is.
 Manage organization's "Default permissions for new markets" ([`OrganizationPermissions.vue`](../../../front-end/src/components/OrganizationPermissions.vue)) is a line in Manage organization and a dialog over it (T217), showing the table with Manage market's rows and changes; a change confirms first and says it reaches only markets created from now on.
 Each confirmation, a row's change and the reset, writes through its own `useDialogSubmit` handle keyed by what it was opened on (T411), so no close of its own closes it while its write is out, a second press sends nothing, and a late table is shown as a timely one is.
+Its line in Manage organization says how the default stands, so the section says whether there is anything to look at before it is opened.
+The dialog's body holds the read-only line, the rows and the changes in one box, as Manage market's Permissions dialog does, since the body's gap would otherwise come between each group as well as the group's own margins.
+It empties its changes and reads them afresh at each opening, so their box comes after the dialog has placed its focus, and a member, with no dropdown, opens on the dialog's body and not on the box.
+The reset's confirmation is destructive, since it throws away every row the organization set, so it opens on Cancel; after it "Reset to built-in defaults" is disabled, and focusing a disabled control does nothing, so the dialog takes focus in again.
 
 ## The organization's history
 
@@ -167,8 +163,10 @@ Creating the organization and deleting it record nothing here: its history start
 **Its owner, its admins and its members read it**, in Manage organization's History section ([`ManageOrgOverlay.vue`](../../../front-end/src/views/ManageOrgOverlay.vue), with its entries drawn by [`OrganizationHistory.vue`](../../../front-end/src/components/OrganizationHistory.vue)), through `get_history` (`GET /organizations/:id/history`), 25 at a time as the end of its box scrolls into view ([`PagedList`](../../../front-end/src/components/PagedList.vue)); anyone else is refused, 403.
 So every one of its people has "Manage" on the organization's card; a member's dialog holds the owner, the default permissions (read-only) and the History, and none of the other people or controls the owner and the admins manage.
 A change made in the dialog shows in its History as it lands: the section reads its first page again after each.
+Its box is drawn only with entries to stand in it, so it goes while a first page is read and the new first page starts it at its top.
+The section has no filters, since an organization's changes are few.
 A first page that fails says so in its place, "The history could not be loaded." unless the failure says more, with "Try again", which reads it again ([`ReadFailed`](../../../front-end/src/components/ReadFailed.vue)), as the market's history does.
-**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it.
+**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it. It serves `approved` and none of the stored `approval`, as the organizations list does.
 The screens read an organization only through the list, `get_organizations_for_user`, which was always scoped.
 The first page also names every row of the market's table by its label, for the changes to its default table, recorded under `change-the-default`.
 Those changes alone are also read in the default table's dialog, through `get_default_permission_history` (`GET /organizations/:id/default-permission-history`), by the same people.
@@ -203,6 +201,7 @@ An invitation accepted judges again and writes again instead (`give_role_by_invi
 The higher of the two (`higher_role`) is the one held, and holding neither means the market is not theirs to see.
 `market_role_of` resolves it the same way for someone already known by id, with the organization already loaded: `people_with_market_role` keeps whoever it gives a role, and the table's `may_be_chosen` asks it of each chosen reviewer and each one offered (E38/F07/S03).
 `people_with_access` lists each of them, for Manage market, at the role that counts with the market's own and their place in the organization (`admin` for its owner and admins, `member` for a member) beside it, and whether the organization's role is the one that counts, which it is when it reaches the market's own, a tie included (E38/F12/S01).
+The list names the owner first, then Admin, Editor and Viewer, then by address, so no screen ranks a role, and leaves out an account that is gone.
 A reader who is neither in the organization nor may give and take roles is served the market's own roles alone, with no place named.
 **An organization's admins run its markets**, but never as Owner: the Owner is the one entry in `roles` that says so, and deleting the market and changing an admin's role are rows whose role is the Owner, fixed.
 Anyone outside the organization who changes a market, a door volunteer included, needs a role on that market (Manage market); [Operations](../../OPERATIONS.md#accounts-and-access) says how to give one.
@@ -224,6 +223,24 @@ The entry's `actionRefusals` are asked of the same role, and of whether the read
 Its people see the market, its owner and admins run it, and deleting the organization deletes it, so a market belonging to nothing is a state the product never produces.
 `Market.organization_id` stays `Optional` in the model only so that a market stored before this rule still parses.
 
+## How the market read parses and names its organization and people
+
+A market's organization is resolved to its model and its raw document (`_load_organization_context`).
+Either is absent when the organization is, and the model alone is absent when the stored document fails validation: a market whose organization no longer parses is still served, and grants no organization-derived permission.
+`_organization_from_document` is that parse, logged when it fails, and the market read and the Markets list both go through it, so both grant the same.
+
+`_named_by_the_read` lists every user id the market read can name: the market's roles, and its organization's owner, admins and members when the organization is the market's.
+The lists of people only ever name ids from these, so the read needs no account beyond them.
+Reading an account there serves it to no one: each list keeps its own rule on whom a reader is served.
+`_Accounts` is the memo of those accounts by user id: the reader's, already read by address, and every other one read up front in one `get_users_by_ids`, however many lists name them (T204).
+An id with no account is remembered as none, so it is never read again alone, and an id the read did not name up front, which none of its lists makes, falls back to a read of its own.
+
+`_SummaryLookups` is the Markets list's memo of organization reads.
+A list repeats the same few organizations across every entry, so the organizations the caller already fetched seed the memo, and the common case, every market in an organization the user belongs to, costs no organization read at all.
+It parses an organization as the market read does, so it grants nothing when the document fails validation.
+The read-time fields every list entry carries are added in one place, so a market exposes the same derived state, phase included, whether the list or `get_market_for_user` served it.
+A list entry carries the market's `roles` by user id and resolves none of them to an address (E38/F12/S01 dropped its `role_emails`), so the list reads no other member's account.
+
 ## Migrations
 
 [`migrations/migrate_roles.py`](../../../back-end/migrations/migrate_roles.py) removed the old `owner`/`editors`/`viewers` fields from each market that holds a `roles` map and the old flat `users` list from each organization, and converted neither.
@@ -232,5 +249,6 @@ Its people see the market, its owner and admins run it, and deleting the organiz
 It refuses, writing and dropping nothing, while any organization holds no people map, since its lists are then the only record of its people.
 Its one write unsets the three lists on every organization whose `people` is a map, so an organization with no map stored during the run is left with its lists for the next run's refusal.
 It drops an index only when its key is exactly one of `owner`, `admins` or `members`, ascending, with no other option, whatever its name, and counts one another run dropped first (`IndexNotFound`) as dropped.
+A run cut between that write and the drops leaves the indexes, which the next run drops though it finds no list left.
 When to run it, its dry run, what its refusal asks and the fold of an organization with no `people` (by T283's `migrate_organization_people.py`, which T583 deleted) are written in full in [the migration's section of RELEASING.md](../../RELEASING.md#migrate_drop_organization_listspy).
 [`test_migrate_drop_organization_lists.py`](../../../back-end/tests/test_migrate_drop_organization_lists.py) pins each case on the shared fake, a run cut before its drops, an index another run dropped first and an organization with no map stored during the run among them; [`test_the_organization_lists_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py) runs a run, a refused run and what the release before puts back on a server, over the indexes the boot and the release before build.

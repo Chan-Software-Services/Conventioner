@@ -1,10 +1,3 @@
-"""The Google Form path enters Review by its first import (E38/F04/S01).
-
-An organizer on this path already holds their Google Form's responses when they leave draft, so the
-import is the collection: the market enters the stage, shown as Review, only once its responses are
-imported. The move from draft waits on an import (``ResponsesImportedGuard``), whose fix is the
-import itself, and the import takes the move once its rows are written.
-"""
 import os
 import sys
 
@@ -77,7 +70,6 @@ class TestReviewWaitsOnAnImport:
         assert evaluate_transition(_market(MarketPhase.DRAFT), "applications", None) == []
 
     def test_the_setup_is_asked_for_first(self, applications):
-        """The rail's fix is the move's first blocker, so Market Setup is offered before the import."""
         market = _market(MarketPhase.DRAFT).model_copy(update={"setup_object": None})
 
         blockers = evaluate_transition(market, "applications", None)

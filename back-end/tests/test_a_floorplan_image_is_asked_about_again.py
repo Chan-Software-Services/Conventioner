@@ -1,12 +1,3 @@
-"""A signed-in floorplan image is kept by the browser alone and asked about again on each use (T501).
-
-``GET /floorplans/<id>`` answers ``Cache-Control: private, no-cache`` and a strong ``ETag`` of the
-image's id, which never names other bytes (a replaced floorplan gets a new id). So a browser keeps
-the body but asks before every use, and a request whose ``If-None-Match`` names the tag gets ``304``
-with no body, after the access check and without reading the image: a reload downloads no body, and
-nobody the route refuses is ever served from the browser's copy. The public image keeps its own
-headers.
-"""
 import pytest
 from bson import ObjectId
 
@@ -41,7 +32,6 @@ def _read(client, gridfs_id, *, if_none_match=None):
 
 @pytest.fixture
 def reads(monkeypatch):
-    """Every GridFS read of an image's bytes the route makes, by id."""
     asked = []
     read = FloorplansApi.get_image
 
@@ -126,9 +116,6 @@ class TestAnAllowedReader:
 
 
 class TestARefusalIsTheSameWithATag:
-    """Whoever the route refuses gets today's answer whether or not they ask about a copy, so a
-    tag reveals nothing and no refusal is ever a 304."""
-
     @pytest.mark.parametrize("if_none_match", ["tag", "*"])
     def test_a_signed_in_stranger_finds_no_image(self, sign_in, market, hall, reads, if_none_match):
         tag = _tag(hall) if if_none_match == "tag" else "*"

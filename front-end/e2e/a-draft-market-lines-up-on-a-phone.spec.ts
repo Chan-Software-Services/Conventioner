@@ -73,7 +73,7 @@ for (const size of PHONE_AND_DESK) {
       await expect(note).toHaveText('Opens when the market is published.', { timeout: 15000 });
 
       // The rail's line is where its list of steps starts.
-      const rail = (await page.locator('.phase-spine').boundingBox())!;
+      const rail = (await page.getByTestId('phase-spine').boundingBox())!;
       expect(await textLeft(note), "the note's words start where the rail's do").toBe(rail.x);
       // On a phone the phone's gutter, 16px inside the card's own 16px; at a desk the desk's 24px.
       expect(rail.x).toBe(size.phone ? 32 : 40);

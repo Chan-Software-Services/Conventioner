@@ -3,16 +3,16 @@ layer: implementation
 kind: convention
 describes:
   - front-end/src/router/index.ts
-  - front-end/src/utils/market.ts#marketPath
-  - front-end/src/utils/market.ts#resolutionPath
-  - front-end/src/utils/market.ts#openMarket
-  - front-end/src/views/MarketLanding.vue
-  - front-end/src/utils/vendorDrawer.ts
   - front-end/src/utils/market.ts#isHere
   - front-end/src/utils/market.ts#layoutPath
   - front-end/src/utils/market.ts#marketPagePath
+  - front-end/src/utils/market.ts#marketPath
+  - front-end/src/utils/market.ts#openMarket
+  - front-end/src/utils/market.ts#resolutionPath
   - front-end/src/utils/market.ts#vendorPagePath
-verified: 2026-11-25
+  - front-end/src/utils/routeQuery.ts
+  - front-end/src/utils/vendorDrawer.ts
+  - front-end/src/views/MarketLanding.vue
 sources:
   - wayfinding/readable-journey/map
   - wayfinding/the-assignment-tab/01
@@ -28,13 +28,6 @@ sources:
   - E46/F01/S02
   - E44/F02/S01
   - E38/F13/S01
-  - T200
-  - T209
-  - T206
-  - T223
-  - T257
-  - T422
-  - T469
 ---
 
 # Every market page has an address
@@ -55,7 +48,10 @@ The routes are in [`front-end/src/router/index.ts`](../../../front-end/src/route
 - `/markets/:marketId/import`, `/start-from-csv` and `/layout/:locationId` are flows, entered from a tab rather than places to go; each stands under one tab, the import under Applications and the other two under Market Setup (see [the market frame](../modules/market-frame.md)).
   `/markets/:marketId/layout` alone opens the market's first named location's layout, and its address is built by `layoutPath(marketId, locationId)` beside `marketPath()` ([the layout page](../modules/floorplan-placement.md#the-layout-page), T257).
 - `/dev/components` and `/dev/components/:entry` are not market pages either: they are the [component library](../modules/component-library.md), registered only in a development build, so in production they are "page not found" as any unknown address is.
+- `/connect/:requestId` and `/connect/refused` are not market pages: they are where an app sends the organizer to allow it, the first signed in and named by the request's id, the second public and saying why the app was not trusted ([connecting an app](../../business/flows/connecting-an-app.md)).
+- `/account/connected-apps` is not a market page: it is the account's own, where an organizer sees the apps connected to them and disconnects one, reached from the first row of the account menu ([the Connected apps page](../../business/flows/connecting-an-app.md#q6-the-connected-apps-page)).
 - `/discord/connected` is not a market page: it is where Discord's approval screen sends the organizer back, its market named by the state it carries, in the tab Connect Discord opened; it says the outcome and links to that market's Tools ([the Discord connection](../modules/discord.md)).
+- `/organizations/approvals` and `/organizations/approval` are not market pages either: the site admin's Approvals page, and the page an approval link opens, public and carrying its token in the address's fragment, which it moves out at once ([approving an organization](../../business/flows/approving-an-organization.md)).
 - `/:marketSlug` alone is the market page (`market-page`, [ADR 0039](../../adr/0039-a-markets-address-is-its-public-page.md)), [`MarketPublicView`](../../../front-end/src/views/MarketPublicView.vue), for anyone in every stage: the market's [public map](../modules/public-map-page.md), [`PublicMapView`](../../../front-end/src/views/PublicMapView.vue), while it is open, the application call while the market takes applications, and otherwise a notice of where it stands.
   The map keeps its day, location and table in the query, `?date=<YYYY-MM-DD>&location=<id>&table=<id>`, with `router.replace`, so a printed link or QR code opens one table on one day.
 - `/:marketSlug/vendor` is the vendor page (`vendor-page`), [`VendorPage`](../../../front-end/src/views/VendorPage.vue), where a vendor signs in and reads their application, result and seats ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
@@ -65,19 +61,25 @@ The routes are in [`front-end/src/router/index.ts`](../../../front-end/src/route
 - `/markets/:marketId` alone is [`MarketLanding`](../../../front-end/src/views/MarketLanding.vue), which opens the market, shows the frame's arrival, and then replaces itself with the page the market is worked on in its phase: `currentPage` in [the market guide](../modules/market-guide.md), a reading of the guide's table.
   Opening a market from the list, its "Previously opened" line or a new market all come through it ([`openMarket`](../../../front-end/src/utils/market.ts)), so none of them has to know which page a phase belongs to.
 
+**A move to another page opens at its top**, directly under the pinned frame, wherever the last one was scrolled to, a move on the market bar's rail within one view included (E21/F04/S01, E32/F01/S01).
+Back and Forward return to where the reader was, and a change of the query alone, such as a filter, leaves the page where it is (the router's `scrollBehavior`).
+
+Which of these routes fit a phone, and why, is [the design language](../../design-system.md#layout).
+
 **Every address is built with [`marketPath()`](../../../front-end/src/utils/market.ts)**, and the market page's and the vendor page's with `marketPagePath()` and `vendorPagePath()` beside it, each slug encoded; nothing spells a market path by hand.
 The E2E specs build the two public ones with the twins of the same name in `front-end/e2e/helpers/marketScreens.ts`, but for `intake-mode.spec.ts`, which walks the two as the slug and a suffix, to compare a gated market's with an unknown slug's.
 
 ## A page's own state is replaced, the drawer's opening is pushed
 
 A page's filter, view or date kept in its query changes with `router.replace`, so a link and a refresh agree with what is on screen and Back leaves the page rather than stepping through them.
+A page that clears a filter or closes a panel kept in its address drops that key from the query, so a link, a refresh and Back agree with that too; `withoutQueryKey` ([`routeQuery.ts`](../../../front-end/src/utils/routeQuery.ts)) gives a query without one key.
 The [vendor drawer](../../business/flows/vendor-drawer.md) is the one part of a page whose opening is a step of its own ([`useVendorDrawer`](../../../front-end/src/utils/vendorDrawer.ts), E38/F13/S01): opening it from closed pushes `?vendor=` with `vendorDrawer: true` in the entry's `history.state`, and closing it goes `router.back()` when that entry is the drawer's own and the one before it is the same page without the drawer, so Back (a phone's back gesture, the browser's button) closes it and stays on the page, its filter and scroll as they were.
 Its tab and another vendor while it is open replace the entry, a vendor its History tab names on the Vendors page included, so one Back closes it; a drawer reached by a link has no step of its own to take back, and closing it replaces the address instead, so it never leaves the site.
 
 ## Old addresses
 
 Two old names of a market's pages forward, each with its query: `/markets/:marketId/assignment` to `settings` and `/markets/:marketId/result` to `assignments`.
-The Assignment and Result pages took those names ([the assignment and its result](../../business/flows/assignment-and-result.md)) after production's release of 2026-10-18, which still serves the old ones, so they are what organizers have bookmarked; they can go after a release or two.
+The Assignment and Result pages took those names ([the assignment and its result](../../business/flows/assignment-and-result.md)) after the release of 2026-10-18, which served the old ones, so those are what organizers bookmarked until v1.1.0 (2026-11-08), the first release with the new names; the two forwards can go after a release or two.
 `/dashboard`, where signing in landed until Markets took over, and `/` forward to `/markets`.
 `/markets/:marketId/floorplan`, the floorplan beta's wizard, forwards to `/markets/:marketId/layout`, which opens the market's first location's layout, since a location's layout took the beta's place (T257).
 `/:marketSlug/map`, the public map's address before T469, forwards to `/:marketSlug` with its query and hash, so a shared link opens the same day, location and table.

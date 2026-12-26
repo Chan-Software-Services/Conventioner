@@ -210,13 +210,16 @@ test("a vendor's long History scrolls with the drawer's body and fetches at its 
 }) => {
   const { marketId } = await seedTwoVendors(request);
   // Past one page, on top of the verdict, the note and the tables.
+  let storedNote = `A note on ${VENDOR.name}`;
   for (let n = 1; n <= PAGE; n++) {
+    const note = `Note ${n} on ${VENDOR.name}`;
     await ok(
       await request.put(
         `${BACKEND_URL}/markets/${marketId}/vendor-notes/${encodeURIComponent(VENDOR.email)}`,
-        { data: { note: `Note ${n} on ${VENDOR.name}` } },
+        { data: { note, editedFrom: storedNote } },
       ),
     );
+    storedNote = note;
   }
   const vendors = new VendorsPage(page);
   await page.goto(drawerPath(marketId, VENDOR.email));

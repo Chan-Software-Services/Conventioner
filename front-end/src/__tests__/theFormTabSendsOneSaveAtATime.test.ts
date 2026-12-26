@@ -1,8 +1,8 @@
 /**
  * The form tab sends one whole-form save at a time (T420).
  *
- * "Ask this" saves the whole form as it is ticked, and Save Form saves it too. Only Save Form used
- * to be refused while a save was out, so two quick ticks, or a tick while Save Form was out, put two
+ * "Ask this" saves the whole form as it is ticked, and Save form saves it too. Only Save form used
+ * to be refused while a save was out, so two quick ticks, or a tick while Save form was out, put two
  * whole-form `PUT`s out at once carrying the same `formRevision`: the server refused the second as
  * "the market changed", and the tab read the form again, dropping the questions not yet saved.
  * Both now go through one autosave with no pause: a tick shows at once, and while a save is out it
@@ -193,7 +193,7 @@ describe('the form tab sends one whole-form save at a time', () => {
     await tick(wrapper, 'a');
     // The box stays as ticked while its save is out, and the step says it is saving.
     expect(unaskedShown(wrapper)).toEqual(['a']);
-    expect(wrapper.get('[data-testid="form-builder-saving"]').text()).toBe('Saving...');
+    expect(wrapper.get('[data-testid="form-builder-saving"]').text()).toBe('Saving…');
     await tick(wrapper, 'b');
     expect(unaskedShown(wrapper)).toEqual(['a', 'b']);
     expect(puts.out()).toBe(1);
@@ -210,7 +210,7 @@ describe('the form tab sends one whole-form save at a time', () => {
     expect(wrapper.get('[data-testid="form-builder-save-success"]').text()).toBe('Saved');
   });
 
-  it('sends a tick made while Save Form is out when it answers, with the questions it saved', async () => {
+  it('sends a tick made while Save form is out when it answers, with the questions it saved', async () => {
     serve(form([SHOP]));
     formApi.mockResolvedValue(formRead(form([SHOP]), 4));
     const puts = heldPuts();
@@ -219,9 +219,9 @@ describe('the form tab sends one whole-form save at a time', () => {
     await editQuestions(wrapper, form([SHOP, WEBSITE]));
     await wrapper.get('[data-testid="form-builder-save-button"]').trigger('click');
     await flushPromises();
-    // Save Form says it is saving, and cannot start a second save.
+    // Save form says it is saving, and cannot start a second save.
     const button = wrapper.get('[data-testid="form-builder-save-button"]');
-    expect(button.text()).toBe('Saving...');
+    expect(button.text()).toBe('Saving…');
     expect(button.attributes('disabled')).toBeDefined();
 
     await openStep(wrapper, 'essentials');
@@ -259,7 +259,7 @@ describe('the form tab sends one whole-form save at a time', () => {
     expect(questionsShown(wrapper)).toEqual(['shop_name', 'website']);
   });
 
-  it('a tick refused as the market changed reads the form again, as Save Form does, and says why', async () => {
+  it('a tick refused as the market changed reads the form again, as Save form does, and says why', async () => {
     serve(form([SHOP]));
     formApi
       .mockResolvedValueOnce(formRead(form([SHOP]), 4))

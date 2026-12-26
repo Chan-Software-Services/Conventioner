@@ -1,13 +1,4 @@
 <script setup lang="ts">
-/**
- * Publish results, over both of the review's views (E38/F05/S01).
- *
- * It was in the one-by-one review's header, and the rail's "Publish results" leads to the
- * Applications page: with All the page's default, it would have led to a page without it. It is a
- * step for the market, not for a view, so it stands in the review's toolbar beside the view switch,
- * from the assignment on (T466). Once results are out it is a quiet status there, "Results
- * published · vendors can see them", until market days, when it is always true and says nothing.
- */
 import { computed, ref, watch } from 'vue';
 import { MarketPhase, type Market } from '@/assets/types/datatypes';
 import { publishResults } from '@/utils/applicantApi';
@@ -21,30 +12,15 @@ import AppDialog from '@/components/AppDialog.vue';
 
 const props = defineProps<{ market: Market | null }>();
 
-/**
- * Results go out from the assignment on, so it is drawn only from there (Daniel, 2026-10-29): before
- * it, a disabled button with its reason sat over the review it has nothing to do with.
- */
 const FROM_THE_ASSIGNMENT: readonly string[] = [
   MarketPhase.Assignment,
   MarketPhase.Offers,
   MarketPhase.MarketDays,
 ];
 const itsPhase = computed(() => FROM_THE_ASSIGNMENT.includes(props.market?.phase ?? ''));
-/** In market days results are out by definition, so the status would say what is always true. */
 const marketDays = computed(() => props.market?.phase === MarketPhase.MarketDays);
-/**
- * Whether this person may publish results at all: the table's Publish results row (E39/F01/S02),
- * not the row that moves the phase. Whether they can yet is `publishReason`, which disables the
- * button and says why.
- */
 const publishes = computed(() => mayTake(props.market, MarketAction.PublishResults));
 
-/**
- * Why results cannot be published yet, as the server judges it: who may, the table's row
- * (E39/F01/S02), then that they wait for a current run in assignment, so each applicant is told
- * whether they have a table (E36/F04/S01).
- */
 const publishReason = computed(
   () =>
     actionRefusal(props.market, MarketAction.PublishResults) ||
@@ -52,14 +28,9 @@ const publishReason = computed(
     null,
 );
 const outcomes = computed(() => props.market?.publishOutcomes ?? null);
-/** The two outcomes in the applicant's own words (E36/F05/S02), worded once. */
 const HAS_A_TABLE = outcomeHeadline({ outcome: 'has_a_table' });
 const NOT_ASSIGNED = outcomeHeadline({ outcome: 'not_assigned' });
 
-/**
- * Where vendors read their result: the market's vendor page (ADR 0022). Publishing sends nothing,
- * so the confirmation gives the organizer the address to share.
- */
 const vendorPageUrl = computed(() =>
   props.market?.slug ? `${window.location.origin}${vendorPagePath(props.market.slug)}` : '',
 );
@@ -72,10 +43,6 @@ watch(
   { immediate: true },
 );
 const confirming = ref(false);
-/**
- * Publishing, for the confirmation's one opening on this market (T411): nothing closes it while it
- * publishes, so a refusal is said in it, and a new opening starts with none.
- */
 const submission = useDialogSubmit({
   opening: () => (confirming.value ? props.market?.id : null),
   failure: 'The results were not published.',
@@ -112,7 +79,6 @@ async function publish() {
       data-testid="applications-publish-hint"
       >{{ publishReason }}</span
     >
-    <!-- What it does, said beside it: optional, never the rail's next step (E31/F03/S04). -->
     <span v-else-if="!published" class="publish-hint" data-testid="applications-publish-hint">
       Vendors read whether they have a table on the market's vendor page. No email is sent.
     </span>
@@ -121,11 +87,6 @@ async function publish() {
       Results published · vendors can see them
     </span>
 
-    <!--
-      What publishing tells whom, before it does (E36/F04/S01): it cannot be undone. Teleported to
-      the body: the button stands in the review's pinned toolbar, whose sticky block is a stacking
-      context from 1024px, which would hold the dialog under the market's frame and the app bar.
-    -->
     <Teleport to="body">
       <AppDialog
         :open="confirming"
@@ -180,7 +141,6 @@ async function publish() {
   gap: var(--space-3);
 }
 
-/* Quiet: the step is done, and the toolbar only says so. */
 .publish-status {
   display: inline-flex;
   align-items: center;
@@ -201,20 +161,17 @@ async function publish() {
   --focus-border: var(--focus-border-on-fill);
   min-height: var(--target-min);
   background: var(--mm-green);
-  color: white;
-  /* Transparent at rest, so the disabled state draws its line without a shift (`.btn`). */
+  color: var(--mm-white);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  /* Less the line's 1px, so the button stands as tall as before it had one. */
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- a border's width, not spacing: no token says 1px, and --space-hairline is 2px */
   padding: calc(var(--space-2) - 1px) var(--space-4);
   cursor: pointer;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-sm);
 }
 
 .publish-button:disabled {
-  /* The primitives' one disabled state (`.btn:disabled`): readable, never dimmed by opacity. */
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
   border-color: var(--mm-border);
@@ -233,7 +190,6 @@ async function publish() {
   color: var(--mm-black);
 }
 
-/* The page's address on a line of its own, Copy at its end. */
 .publish-address {
   display: flex;
   align-items: center;

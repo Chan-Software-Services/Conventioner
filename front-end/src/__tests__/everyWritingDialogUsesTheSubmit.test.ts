@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve as resolvePath } from 'node:path';
+import { vueFiles } from './helpers/componentSources';
 
 /**
  * Every dialog that writes holds through its write by its submission, and a dialog added later
@@ -80,7 +81,15 @@ const WRITES: Readonly<Record<string, Writer>> = {
   'components/application/AmendFormDialog.vue': { handle: 'here' },
   'components/DoorCodeScreen.vue': { handle: 'here' },
   'components/SignOutEverywhereDialog.vue': { handle: 'here' },
+  'components/UnsavedWorkDialog.vue': { handle: 'here' },
   'components/InvitationsWaiting.vue': { handle: 'here' },
+  'views/ConnectedAppsView.vue': { handle: 'here' },
+  'views/ApprovalsView.vue': {
+    handle: 'here',
+    alsoDraws: {
+      'approval-link-made': 'shows the address of a link once, and writes nothing',
+    },
+  },
 
   'components/HandOnMarketDialog.vue': { handle: ['views/ManageMarketOverlay.vue'] },
   'components/application/FollowUpDialog.vue': {
@@ -103,7 +112,6 @@ const WRITES: Readonly<Record<string, Writer>> = {
 const WRITES_NOTHING: Readonly<Record<string, string>> = {
   'components/AssignmentHistoryDialog.vue': 'reads the assignment history',
   'components/DiscordRoleReport.vue': 'reads who has the role',
-  'components/UnsavedWorkDialog.vue': 'answers its asker, which does the dropping',
   'components/elements/ElementLocationSetup.vue': 'answers locally; the setup saves the location',
   'views/StartFromCsvView.vue': 'answers locally; the import writes after it',
   'components/layout/LayoutExportDialog.vue': 'draws a PNG, held by `closeDisabled`',
@@ -114,14 +122,6 @@ const WRITES_NOTHING: Readonly<Record<string, string>> = {
   'components/PhaseRail.vue':
     'its confirmations close before the move is sent, and the rail holds the move',
 };
-
-function vueFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return vueFiles(full);
-    return full.endsWith('.vue') ? [full] : [];
-  });
-}
 
 function source(file: string): string {
   return readFileSync(join(SRC, file), 'utf-8');

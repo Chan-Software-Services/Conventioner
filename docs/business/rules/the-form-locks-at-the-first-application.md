@@ -2,13 +2,12 @@
 layer: business
 kind: rule
 describes:
+  - back-end/api/markets.py#ApplicationFormLockedError
   - back-end/api/markets.py#application_form_lock_reason
   - back-end/api/markets.py#prepared_application_form
   - back-end/api/markets.py#save_application_form
-  - back-end/api/markets.py#ApplicationFormLockedError
   - back-end/guards.py#NoApplicationsYetGuard
   - front-end/e2e/helpers/seedApplication.ts
-verified: 2026-11-17
 sources:
   - wayfinding/real-market-readiness/05
   - wayfinding/the-order-of-the-work/07
@@ -45,6 +44,10 @@ Writing a question in place from the import, while applications are open, was re
   The save writes the questions and the unasked essentials alone and holds the phase, the frozen offering and the form's revision as it read them, so a save judged before the first application, or before Open applications, that lands after it is refused with the market changed rather than changing the questions under an applicant ([the form's revision](../../implementation/modules/market-write.md#the-forms-revision)).
   That shared judgement is what makes the lock unbypassable; do not add a writer that skips it (the whole-market PUT that did is deleted, E21/F03/S06).
   `POST /markets` may carry a form, which runs through the same validator; `prepared_plan` is the plan write's equivalent.
+- `write_application_form` judges and stores the form on a market the caller loaded and asked, and answers it as stored with what the rules decided against it and the form's revision now; the caller records it.
+  A stored form that is not a form fails the market's parse, so the model has one exactly when the stored document does.
+- `parsed_application_form` is the one parse of a proposed form, answering a 400 that names each field a request body gets wrong.
+- `get_application_form` answers the form with its lock state (`editable` and `lock_reason`), so the builder renders read-only before an organizer invests work in a locked form, and `essential_options`: the frozen snapshot once one exists, otherwise the market plan as it stands.
 - **The count is of the market's applications by `market_id`**, through `back-end/api/applications.py`, their single owner; a writer storing the market reference under any other key would make the count 0 and silently disable the lock ([the application document](../../implementation/data/application-document.md#key-spelling)).
 - `NoApplicationsYetGuard` in [`back-end/guards.py`](../../../back-end/guards.py), kept by [the guards](../../implementation/modules/guards.md).
 - **E2E reaches the locked state with `seedApplication()`** ([`front-end/e2e/helpers/seedApplication.ts`](../../../front-end/e2e/helpers/seedApplication.ts)), which writes the application document straight into Mongo through `mongoEval`, snake_case as `api/applications.py` stores it.

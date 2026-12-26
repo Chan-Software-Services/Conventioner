@@ -1,16 +1,3 @@
-"""A market day's check-outs are added from the organizers' sheet (T504).
-
-On the live market's first market day check-out did not exist in Conventioner yet, so the
-organizers kept that day's attendance on a spreadsheet. ``migrations/add_check_outs_from_sheet.py``
-is the operator's way to make that day's records say what the sheet says: ``--list`` names the
-markets and each date's counts, a dry run matches each sheet row to the day's seats by table code
-and, within a shared table, each half to a vendor by name, and prints by table code what a run would
-add, leave or report.
-
-These tests run the command as the operator does, on a fixture market, a fixture sheet written into
-``tmp_path`` and fixture records, and read what it prints and what the collections hold after. Every
-name, table code and address here is made up.
-"""
 import copy
 import csv
 from datetime import date as Date
@@ -55,8 +42,6 @@ SETUP = {
     "assignmentOptions": {"maxAssignmentsPerVendor": 2, "maxHalfTableProportionPerSection": 50},
 }
 
-#: Each vendor of the fixture day: address, the seat on ``DAY`` (table code, table choice, or None
-#: for none), business name, the name they go by.
 VENDORS = [
     ("ana@example.com", "Upper Hall 1", FULL, "Paper & Pine", ""),
     ("ben@example.com", "Upper Hall 2", LEFT, "Kiln Works", ""),
@@ -87,7 +72,6 @@ def a_seat(email, table_code, choice, date=DAY):
 
 def the_seats():
     seats = [a_seat(email, code, choice) for email, code, choice, _b, _p in VENDORS if code]
-    # A seat on the market's other date, which the day's matching never reads.
     seats.append(a_seat("ana@example.com", "Upper Hall 9", FULL, date=NEXT_DAY))
     return seats
 
@@ -140,7 +124,6 @@ def the_attendance():
                    out_by=DOOR_ORGANIZER),
         a_check_in("oli@example.com", "Lower Hall 1"),
         a_check_in("quinn@example.com"),
-        # The other date's, which the day never reads, and another market's.
         a_check_in("ana@example.com", "Upper Hall 9", date=NEXT_DAY),
         a_check_in("ana@example.com", "Upper Hall 1", market_id=OTHER),
     ]
@@ -160,33 +143,24 @@ def a_row(table_code, first, second=None, location="Main Hall"):
 
 
 def the_rows():
-    """The fixture day's sheet, one row per table, as the organizers kept it."""
     return [
-        # A full table, both halves the one vendor, its code in other capitals and spaces.
         a_row("upper  hall 1", a_half("Paper & Pine", checked_in=True, checked_out=True),
               a_half("paper and pine")),
-        # A shared table matched by name across case, spaces and punctuation, the halves swapped.
         a_row("Upper Hall 2", a_half("fern and feather!", checked_in=True),
               a_half("KILN  works", checked_in=True, checked_out=True)),
-        # One half by the name they go by, the other by elimination.
         a_row("Upper Hall 3", a_half("Dee's Stall", "dee  sample", True, True),
               a_half("Mos Pottery", checked_in=True, checked_out=True)),
-        # No name matches, and the halves tick alike.
         a_row("Upper Hall 4", a_half("Studio One", checked_in=True, checked_out=True),
               a_half("Studio Two", checked_in=True, checked_out=True)),
-        # No name matches, and the halves tick differently.
         a_row("Upper Hall 5", a_half("Bee Shop", checked_in=True, checked_out=True),
               a_half("Ink Spot", checked_in=True)),
         a_row("Upper Hall 6", a_half("Jade Jewels")),
         a_row("Upper Hall 7", a_half("Kite Co")),
         a_row("Upper Hall 8", a_half("Loom Lab", checked_out=True)),
-        # A table code no seat holds that day.
         a_row("Upper Hall 9", a_half("Ghost Goods", checked_in=True, checked_out=True)),
         a_row("Upper Hall 10", a_half("Map Makers", checked_in=True)),
-        # One half by name, the other half ticked with no name; Upper Hall 11 is not on the sheet.
         a_row("Lower Hall 1", a_half("Oak and Ash", checked_in=True, checked_out=True),
               ["", "", "", "", "TRUE", ""]),
-        # A trailing blank line of the export.
         [""] * 14,
     ]
 
@@ -200,7 +174,6 @@ HEADER = [["Spring Fair attendance"], ["Day 1"], [""],
 
 @pytest.fixture
 def sheet(tmp_path):
-    """Write a sheet as the organizers' CSV export: five header lines, then the rows."""
     def write(rows=None, header=HEADER, name="sheet.csv", encoding="utf-8"):
         path = tmp_path / name
         with open(path, "w", newline="", encoding=encoding) as out:
@@ -212,9 +185,6 @@ def sheet(tmp_path):
 
 
 class Database:
-    """The collections the script reads: the markets, applications, attendance and history the
-    modules read and write."""
-
     def __init__(self, markets, applications, attendance, history):
         self.collections = {"markets": markets, "applications": applications,
                             "attendance": attendance, "history": history}
@@ -238,8 +208,6 @@ def database(monkeypatch, applications, market_records):
         db = Database(markets, applications, market_records.attendance, market_records.history)
         monkeypatch.setattr(test_db_config, "get_database", lambda *_a, **_kw: db)
         return db
-    # Only the fixture organizer may check vendors in: the real row asks, through the real
-    # ``Actions.ask``, whether they hold its role.
     monkeypatch.setattr(PermissionsApi, "user_has_permission",
                         lambda email, *_a, **_k: normalized_email(email) == ORGANIZER)
     monkeypatch.setattr(AttendanceApi, "today", lambda: Date(2026, 11, 24))
@@ -260,8 +228,6 @@ def dry_run(sheet_path, market=MARKET, day=DAY, at=AT, by=ORGANIZER, dry=True):
 def lines_of(out):
     return [line for line in out.splitlines() if line.strip()]
 
-
-# --- the listing ------------------------------------------------------------------------------
 
 def test_the_listing_counts_each_dates_seats_check_ins_and_check_outs(database, capsys):
     db = database(a_market(),
@@ -308,8 +274,6 @@ def test_the_listing_names_no_vendor(database, capsys):
         assert not preferred or preferred not in out
 
 
-# --- the command --------------------------------------------------------------------------------
-
 @pytest.mark.parametrize("argv", [
     [],
     ["--list", "--market", MARKET],
@@ -332,10 +296,7 @@ def test_missing_or_extra_arguments_print_the_usage_and_exit_one(database, capsy
     assert everything(db) == before
 
 
-# --- the refusals --------------------------------------------------------------------------------
-
 def refused(capsys, db, before, answer):
-    """The refusal's reason, after checking it exited 1 and wrote nothing."""
     assert answer == 1
     captured = capsys.readouterr()
     assert everything(db) == before
@@ -526,9 +487,6 @@ def test_every_refusal_names_no_address(database, sheet, capsys):
         assert address not in captured.err + captured.out
 
 
-# --- the dry run ---------------------------------------------------------------------------------
-
-#: What the fixture day's dry run prints, row by row.
 THE_DRY_RUN = [
     f'market market-123 "Spring Fair", {DAY}, each check-out at {AT} '
     "(dry run: nothing is written)",
@@ -608,7 +566,6 @@ def test_only_a_match_not_made_by_name_prints_conventioners_name_for_a_vendor(
     dry_run(sheet())
 
     out = capsys.readouterr().out
-    # No vendor matched by name, left off the sheet or with no seat is named, by either name.
     for name in ("Kiln Works", "Fern & Feather", "Dee Sample", "Oak & Ash", "Pip Prints",
                  "Nest Notes", "Quill Things", "Honey Hut", "Ivy Inks", "Vendor"):
         assert name not in out
@@ -618,11 +575,7 @@ def test_only_a_match_not_made_by_name_prints_conventioners_name_for_a_vendor(
     assert len(named) == 8
 
 
-# --- matching, rule by rule --------------------------------------------------------------------
-
 def one_row_dry_run(database, sheet, capsys, rows, seats, attendance=(), apps=None):
-    """The dry run's lines between its first line and its count line, the not-on-the-sheet
-    lines included, on a day of ``seats`` and a sheet of ``rows``."""
     database(a_market(seats=seats), attendance=list(attendance), apps=apps)
     assert dry_run(sheet(rows=rows)) == 0
     out = lines_of(capsys.readouterr().out)
@@ -767,7 +720,6 @@ def test_a_half_with_no_name_that_ticks_nothing_is_no_vendor(database, sheet, ca
 
 
 def test_a_sheet_vendor_left_with_no_name_match_is_unmatched(database, sheet, capsys):
-    # One seat, two sheet vendors: neither the table's one seat nor a pair left to tell apart.
     rows = [a_row("Upper Hall 1", a_half("Studio One", checked_in=True),
                   a_half("Studio Two", checked_in=True))]
 
@@ -795,8 +747,6 @@ def test_a_seat_not_on_the_sheet_and_a_check_in_with_no_seat_are_left(database, 
         "  a check-in with no seat that day (made at Upper Hall 12): not on the sheet, left",
     ]
 
-
-# --- what each match does ----------------------------------------------------------------------
 
 CHECKED_IN_NOT_OUT = "in"
 CHECKED_OUT = "out"
@@ -845,18 +795,13 @@ def test_each_match_reads_its_line_against_the_vendors_record(
 
     out = lines_of(capsys.readouterr().out)
     assert f"  Upper Hall 2, left half: {line} (by name)" in out
-    # The table's other half, matched by name and never checked in, is left too.
     added, left, reported = {"add": (1, 1, 0), "left": (0, 2, 0), "reported": (0, 1, 1)}[counted]
     assert out[-2] == (f"would add {added}, left {left}, reported {reported}, unmatched 0, "
                        "changed since the read 0")
     assert out[-1] == f"would add {1 if line == 'add a check-out' else 0} check-out(s)."
 
 
-# --- the run -------------------------------------------------------------------------------------
-
-#: ``AT`` in UTC, as the door stores a check-out's time.
 AT_IN_UTC = "2026-08-02T00:00:00+00:00"
-#: The vendors the fixture day's dry run says a run adds a check-out to, in table code order.
 ADDED = ["oli@example.com", "ana@example.com", "ben@example.com", "fay@example.com",
          "gus@example.com"]
 
@@ -873,13 +818,11 @@ def record_of(db, email, date=DAY, market_id=MARKET):
 
 
 def entries(db):
-    """The history's entries, each but for its id and time, which no two writes share."""
     return [{key: value for key, value in entry.items() if key not in ("_id", "id", "at")}
             for entry in db["history"].documents]
 
 
 def the_entry(email):
-    """The entry an organizer's check-out at Attendance records, as ``ORGANIZER``."""
     return {"market_id": MARKET, "actor": ORGANIZER, "action": "check-in", "kind": "checked_out",
             "vendors": [email], "subject": {"date": DAY},
             "detail": {"before": {"checked_out": False}, "after": {"checked_out": True}}}
@@ -930,7 +873,6 @@ def test_each_check_out_records_the_entry_a_check_out_at_attendance_records(
     recorded = entries(db)
     assert recorded == [the_entry(email) for email in ADDED]
 
-    # The same organizer checking the same vendors out at Attendance records the same entries.
     import api.market_actions as Actions
     from market_documents import market_from_document
     db = database(a_market())
@@ -1024,7 +966,6 @@ def test_a_write_that_loses_a_race_is_left_with_no_entry(
     raced = []
 
     def racing(query, update, *args, **kwargs):
-        # Between the run's read and its write of Ben's check-out, the door changes the record.
         if query.get("vendor_email") == "ben@example.com" and not raced:
             raced.append(query)
             meanwhile(db)
@@ -1074,9 +1015,6 @@ def test_a_run_cut_after_some_writes_is_finished_by_a_second(
     assert lines_of(capsys.readouterr().out)[-1] == "added 3 check-out(s)."
 
 
-# --- a vendor at two seats that day --------------------------------------------------------------
-
-#: Kim holds two whole tables on the day, each its own row of the sheet.
 KIMS_SEATS = [a_seat("kim@example.com", "Upper Hall 7", FULL),
               a_seat("kim@example.com", "Upper Hall 8", FULL)]
 

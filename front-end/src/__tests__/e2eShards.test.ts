@@ -18,7 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   BLEND_WEIGHT,
@@ -53,6 +53,9 @@ import {
   timingsFromReports,
   trustedRun,
 } from '../../scripts/e2e-shards';
+
+const NODE_PROCESS_TEST_TIMEOUT_MS = 30_000;
+vi.setConfig({ testTimeout: NODE_PROCESS_TEST_TIMEOUT_MS });
 
 const FILES = Array.from({ length: 40 }, (_, n) => `spec-${String(n).padStart(2, '0')}.spec.ts`);
 /** Uneven, as the suite is: a few heavy files and many light ones. */

@@ -2,17 +2,9 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/attendance/AttendanceMap.vue
   - front-end/src/components/market/MarketPublicMapCard.vue
   - front-end/src/views/PublicMapView.vue
-  - front-end/src/components/attendance/AttendanceMap.vue
-verified: 2026-11-18
-sources:
-  - T422
-  - T465
-  - T466
-  - T469
-  - T501
-  - T502
 ---
 
 # The market's map: published, found and directed by
@@ -54,7 +46,7 @@ Covered by:
 **Task (visitor):** "You are at the market. Find the ceramics stall."
 
 1. Open the market's address, or a link to `/<market-slug>/map`, which lands there with its day, location, table and half ([`PublicMapView.vue`](../../../front-end/src/views/PublicMapView.vue)); it opens on today when today is a market date, else the next, else the last.
-   Expect one sheet filling the window on a soft backdrop in the market's own section colours, the page never scrolling: the market's name in bold over a marker stroke with "vendor map" under it, the day ("Nov 18") and, at a market of two halls or more, the hall as two dropdowns at the map's top right, and the hall filling the rest, each table taken drawn in its section's colours and each free one a grey dashed outline, with a legend naming the hall's sections ("Section A") and "Free table" on a day the hall has one.
+   Expect one sheet filling the window on the app's white, the page never scrolling: the market's name in bold over a marker stroke with "vendor map" under it, no icon beside it, the day ("Nov 18") and, at a market of two halls or more, the hall as two dropdowns at the map's top right, and the hall filling the rest, each table taken drawn in its section's colours and each free one a grey dashed outline, with a legend naming the hall's sections ("Section A") and "Free table" on a day the hall has one.
    The no-table zones and their labels ("Stage") are drawn to orient by, with no legend item.
    The hall's floorplan is drawn as the organizer uploaded it, in its own colours and at full strength, with no control over it; a hall's tables and its floorplan appear together, the other halls' floorplans load in the background, so switching halls is instant, and a floorplan that is slow or cannot be loaded leaves the tables on the plain floor with nothing said (T501).
 2. "Find a vendor", over every named vendor of the day: type part of their public name, their website, their Instagram handle, their table's code or their section's name, and pick them from the dropdown.

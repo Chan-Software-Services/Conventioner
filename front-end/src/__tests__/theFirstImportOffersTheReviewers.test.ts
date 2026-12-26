@@ -225,6 +225,11 @@ describe('a second try after a write whose re-read and import failed', () => {
   });
 });
 
+const scrolledIntoView: Element[] = [];
+Element.prototype.scrollIntoView = function (this: Element) {
+  scrolledIntoView.push(this);
+};
+
 describe('confirming', () => {
   it('writes the ticked reviewers, then imports', async () => {
     const wrapper = await atPreview(market());
@@ -399,6 +404,9 @@ describe('confirming', () => {
     expect(wrapper.get('[data-testid="import-error"]').text()).toBe(
       'Something went wrong on our side. Try again in a moment.',
     );
+    const refusal = wrapper.get('[data-testid="import-error"]').element;
+    expect(refusal.nextElementSibling).toBe(wrapper.get('.import-actions').element);
+    expect(scrolledIntoView).toContain(refusal);
     expect(wrapper.find('[data-testid="import-preview"]').exists()).toBe(true);
     expect(chips(wrapper)).toEqual([ANA]);
 

@@ -84,11 +84,6 @@ export class PublicMapPage {
     return this.page.getByTestId('public-map-legend-item');
   }
 
-  /** The blurred backdrop dealt from the sections' colours (T465 ticket 04). */
-  get backdrop(): Locator {
-    return this.page.getByTestId('public-map-backdrop');
-  }
-
   get map(): Locator {
     return this.page.getByTestId('layout-map');
   }

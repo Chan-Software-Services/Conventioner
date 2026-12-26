@@ -1,10 +1,3 @@
-"""Back to review: from Assignment, until results are published, the review opens again (T207).
-
-Driven through the market's own doors, as an organizer meets it: the transition endpoint moves the
-market back, and the review's writes that Assignment refused - a verdict, an undo, a claim on a
-card, a change of reviewers and of the automatic rejections - are taken once it is back. Once
-results are published the move is refused, in the guard's words.
-"""
 import os
 import sys
 from types import SimpleNamespace
@@ -36,14 +29,8 @@ FIELDS = [{"key": "shop", "label": "Shop", "type": "text"}]
 
 
 class Markets:
-    """One market, written as Mongo writes it: a filter that misses writes nothing, and the update
-    lands in the document as ``conftest.mongo_update`` applies it (a revision counted up
-    included), so a read after a move reads the move."""
-
     def __init__(self, doc):
         self.doc = doc
-        # Another request's write, landing after this one has read the market and just before its
-        # own write: the window two requests in flight together share.
         self.between = None
 
     def find_one(self, query, projection=None, **_kwargs):
@@ -62,7 +49,6 @@ class Markets:
         return SimpleNamespace(matched_count=1, modified_count=1, upserted_id=None)
 
     def find_one_and_update(self, query, update, **kwargs):
-        """``update_one``, the other request's write landing first, answering the market after."""
         if not self.update_one(query, update).matched_count:
             return None
         return dict(self.doc)
@@ -142,14 +128,10 @@ def _back(client):
 
 
 def _review_writes(client):
-    """The review's writes, each answered: a verdict changed, a follow-up decided and undone, a
-    claim, reviewers and rules. An undo takes back a verdict given on an application awaiting one,
-    so the approval is first sent to a follow-up."""
     verdict = client.put(f"/markets/{MARKET}/applications/app-1/review",
                          json={"status": "needs_follow_up", "seen": seen_as_stored("app-1")})
     decided = client.put(f"/markets/{MARKET}/applications/app-1/review",
                          json={"status": "reviewer_rejected", "seen": seen_as_stored("app-1")})
-    # The undo is of the decision just given, as the card that gave it asks.
     given = (decided.get_json() or {}).get("application") or {}
     return {
         "verdict": verdict,
@@ -189,7 +171,6 @@ class TestTheWayBack:
             "verdict": 403, "decided": 403, "undo": 403, "claim": 403, "reviewers": 400,
             "rules": 400,
         }
-        # Each refusal is the review's close, as the market read serves it, not some other reason.
         closed = served["verdictsSettledReason"]
         assert closed
         assert {refused[name].get_json()["error"] for name in ("verdict", "decided", "undo", "claim")
@@ -231,10 +212,6 @@ class TestTheWayBack:
 
 
 class TestTheWayBackAndPublishingNeverCross:
-    """Back to review and Publish results each check the other's fact before they write, so each
-    write is conditional on it too: two requests in flight together (two organizers, a stale tab)
-    can never leave a market in the review with its results published (T207 review finding 1)."""
-
     def test_results_published_under_the_move_refuse_it(self, world):
         markets = world.install(_market())
         markets.between = lambda doc: doc.update(resultsPublished=True)
@@ -296,8 +273,6 @@ class TestApplyingStaysClosed:
         assert markets.doc["applicationsStopped"] is False
 
 
-# --- The stored run after the review reopens (ticket 02) ------------------------------------------
-
 PINNED_EMAIL = "pinned@example.com"
 DAY = "2099-08-01"
 
@@ -310,9 +285,6 @@ def _seat(email, table, hand_placed=False):
 
 @pytest.fixture
 def runs(world, monkeypatch):
-    """The solver runs for real over the approved applications the review left, as a run reads
-    them: each approved application, but a vendor added by hand, stands for one vendor of the
-    plan's one day."""
     import api.placements as PlacementsApi
     import assignment.made_from as MadeFrom
     from assignment.vendor_input import SolverVendor
@@ -327,7 +299,6 @@ def runs(world, monkeypatch):
                 custom_answers={}, submitted_at=doc["submitted_at"],
             )
             for doc in world.applications.documents
-            # A vendor added by hand is seated by hand, never by the run (``vendor_input``).
             if doc["status"] == ApplicationStatus.REVIEWER_APPROVED.value
             and not doc.get("added_by")
         ]
@@ -359,7 +330,6 @@ class TestTheRunAfterTheReviewReopens:
         assert _back(world.client).status_code == 200
         assert _begin(world.client).status_code == 200
 
-        # No verdict changed, and the run is still out of date: it was made before this review.
         read = _read(world.client)
         assert read["assignmentOutOfDate"] == ["review"]
         assert read["publishWaitsReason"]
@@ -403,7 +373,6 @@ class TestTheRunAfterTheReviewReopens:
                                     json={"status": "reviewer_rejected",
                                           "seen": seen_as_stored("app-2")})
         assert rejected.status_code == 200, rejected.get_json()
-        # Nothing blocks Begin assignment on the pin: it is ADR 0013's override.
         assert _begin(world.client).status_code == 200
         runs()
 
@@ -449,7 +418,6 @@ class TestGoingLiveAfterTheReviewReopens:
         )
         assert (blocker["resolutionLink"], blocker["resolutionLabel"],
                 blocker["resolutionAction"]) == ("settings", "Allocate tables", "assign")
-        # Its vendors read their results on its vendor page too, and that comes after the tables.
         assert results["id"] == "results_published"
         assert markets.doc["phase"] == "assignment"
 

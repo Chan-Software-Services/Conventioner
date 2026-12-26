@@ -1,8 +1,3 @@
-"""Tests for ApplicationForm CRUD, phase-gating, and D9 locking.
-
-``save_application_form`` is the only writer of the form; ``update_market`` preserves whatever
-is stored. Both halves of that contract are exercised here.
-"""
 import pytest
 
 from conftest import FakeMarketsCollection, client_market, stored_market
@@ -22,7 +17,6 @@ VALID_FORM = {
          "help_text": "As it appears on your permit", "order": 0},
         {"key": "size", "label": "Booth Size", "type": "select", "options": ["S", "M"], "order": 1},
     ],
-    # The revision the page's copy was read at, as every save carries it (T274).
     "form_revision": 0,
 }
 
@@ -30,7 +24,6 @@ STORED_FORM = {"fields": [{"key": "shop_name", "label": "Shop name", "type": "te
 
 
 def _bound(monkeypatch, fake):
-    """``fake`` as the markets collection the form is read from and written to."""
     monkeypatch.setattr(MarketsApi, "markets_collection", fake)
     monkeypatch.setattr(MarketWrite, "markets_collection", fake)
     monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_a, **_kw: True)
@@ -48,7 +41,6 @@ def markets_with_stored_form(monkeypatch):
 
 
 def _submitted_application(market_id: str) -> dict:
-    """An application document exactly as ``api.applications`` contracts to store it."""
     return Application(
         market_id=market_id,
         applicant_email="vendor@example.com",
@@ -104,8 +96,6 @@ class TestPhaseGate:
     def test_every_non_draft_phase_is_refused(self, monkeypatch, applications):
         monkeypatch.setattr(PermissionsApi, "user_has_permission", lambda *_a, **_kw: True)
         for phase in MarketPhase:
-            # An archived market refuses every write before this lock is asked (bug 30):
-            # `test_an_archive_is_read_only.py`.
             if phase in (MarketPhase.DRAFT, MarketPhase.ARCHIVED):
                 continue
             monkeypatch.setattr(
@@ -118,9 +108,6 @@ class TestPhaseGate:
 
 class TestD9Lock:
     def test_a_stored_application_document_engages_the_lock(self, markets, applications):
-        """Pins the storage contract: the lock counts by the snake_case ``market_id`` key
-        an ``Application`` dump actually carries. A writer that stored ``marketId`` instead
-        would leave the lock counting zero and the D9 invariant silently dead."""
         applications.insert_one(_submitted_application("market-123"))
 
         with pytest.raises(MarketsApi.ApplicationFormLockedError, match="1 application"):
@@ -151,7 +138,6 @@ class TestD9Lock:
         assert markets.last_update is not None
 
     def test_the_lock_is_not_signalled_with_a_bare_runtime_error(self, markets, applications):
-        """A RuntimeError from anywhere else in an update is a bug, not a 409 conflict."""
         applications.count = 1
 
         with pytest.raises(MarketsApi.ApplicationFormLockedError) as excinfo:
@@ -166,13 +152,6 @@ class TestFieldValidation:
             "market-123", {"fields": fields, "form_revision": 0}, "user-1")["application_form"]
 
     def test_a_form_with_no_custom_fields_is_accepted(self, markets, applications):
-        """A form is its custom fields PLUS the essential questions the plan asks (AGENTS.md).
-
-        This used to refuse an empty field list. That made a market whose intake is the essential
-        questions alone - the common case - unable to record anything about its own form, including
-        which questions it does not ask (E01/F06). Whether a form asks enough to OPEN applications
-        is FormHasFieldsGuard's decision, and it counts both halves.
-        """
         saved = self._save([])
 
         assert saved["fields"] == []
@@ -188,7 +167,6 @@ class TestFieldValidation:
 
     @pytest.mark.parametrize("field_type", ["select", "multi_select"])
     def test_blank_option_is_refused(self, markets, applications, field_type):
-        """A blank option renders as an unselectable empty row in the applicant's form."""
         with pytest.raises(BadRequestError, match="blank option"):
             self._save([
                 {"key": "size", "label": "Size", "type": field_type, "options": ["Small", "  "]}
@@ -196,7 +174,6 @@ class TestFieldValidation:
 
     @pytest.mark.parametrize("field_type", ["select", "multi_select"])
     def test_duplicate_option_is_refused(self, markets, applications, field_type):
-        """Options are the persisted answer values, so a duplicate is an ambiguous answer."""
         with pytest.raises(BadRequestError, match="Duplicate option 'Small'"):
             self._save([
                 {
@@ -220,7 +197,6 @@ class TestFieldValidation:
         assert len(markets.doc["applicationForm"]["fields"]) == 7
 
     def test_duplicate_keys_are_refused(self, markets, applications):
-        """Duplicate keys would collide in Application.form_data and lose an answer."""
         with pytest.raises(BadRequestError, match="Duplicate field key 'field_2'"):
             self._save([
                 {"key": "field_2", "label": "One", "type": "text"},
@@ -244,15 +220,11 @@ class TestFieldValidation:
 
     @pytest.mark.parametrize("key", ["a.b", "$where", "Name", "shop name", "shop-name", "aéb"])
     def test_keys_outside_the_slug_charset_are_refused(self, markets, applications, key):
-        """Keys become document keys inside Application.form_data; a dot or a leading '$' is
-        exactly what Mongo update operators cannot address."""
         with pytest.raises(BadRequestError, match="Invalid field key"):
             self._save([{"key": key, "label": "Label", "type": "text"}])
 
 
 class TestNormalization:
-    """Validation runs on the normalized value, so the persisted value must be that same one."""
-
     def _saved_fields(self, markets, fields):
         MarketsApi.save_application_form(
             "market-123", {"fields": fields, "form_revision": 0}, "user-1")
@@ -274,7 +246,6 @@ class TestNormalization:
         assert fields[0]["options"] == ["Small", "Large"]
 
     def test_order_is_renormalized_to_the_array_position(self, markets, applications):
-        """Array position is the display order; the builder and the preview must not disagree."""
         fields = self._saved_fields(markets, [
             {"key": "a", "label": "A", "type": "text", "order": 7},
             {"key": "b", "label": "B", "type": "text", "order": 7},
@@ -293,8 +264,6 @@ class TestNormalization:
 
 
 class TestPublishedAtIsServerOwned:
-    """``published_at`` is lock-bearing lifecycle state (D9); a client must never write it."""
-
     def test_a_client_supplied_published_at_is_discarded(self, markets, applications):
         MarketsApi.save_application_form(
             "market-123", {**VALID_FORM, "published_at": "2026-01-01T00:00:00Z"}, "user-1"
@@ -318,8 +287,6 @@ class TestPublishedAtIsServerOwned:
 
 
 class TestCreateMarketWritesTheFormThroughTheSameContract:
-    """A create body may carry a form, so it must pass the validation every other writer does."""
-
     @pytest.fixture
     def created(self, monkeypatch):
         fake = FakeMarketsCollection(None)
@@ -373,13 +340,11 @@ class TestCreateMarketWritesTheFormThroughTheSameContract:
         assert created.inserted["applicationForm"] is None
 
     def test_a_create_body_never_sets_the_forms_revision(self, created, applications):
-        """The revision counts the form's own writes, so a new market starts at none."""
         MarketsApi.create_market(client_market(form_revision=7), "user-1@example.com")
 
         assert created.inserted["formRevision"] == 0
 
     def test_a_create_body_never_sets_the_plans_revision(self, created, applications):
-        """Nor the plan's, which counts the plan's writes (T274)."""
         MarketsApi.create_market(client_market(plan_revision=7), "user-1@example.com")
 
         assert created.inserted["planRevision"] == 0

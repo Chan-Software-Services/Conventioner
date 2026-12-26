@@ -59,10 +59,6 @@ async function createMarketWithPlan(
   }
   const { market_id: marketId } = (await createRes.json()) as { market_id: string };
 
-  await page.evaluate((user) => {
-    localStorage.setItem('user', JSON.stringify(user));
-  }, TEST_USER.email);
-
   await page.goto(marketSetupPath(marketId));
   return marketId;
 }
@@ -504,9 +500,6 @@ test.describe('Essential form fields', () => {
 
     // The builder tells the organizer the same story: locked form, frozen offering - the
     // panel shows three dates even though the local plan now carries four.
-    await page.evaluate((user) => {
-      localStorage.setItem('user', JSON.stringify(user));
-    }, TEST_USER.email);
     await page.goto(marketSetupPath(market.marketId));
     const formPage = new ApplicationFormPage(page);
     await formPage.openFormTab();

@@ -2,8 +2,11 @@
 layer: business
 kind: flow
 describes:
+  - front-end/src/components/application/EssentialFieldsPanel.vue
+  - front-end/src/components/application/FormBuilder.vue
+  - front-end/src/components/application/FormFieldEditor.vue
+  - front-end/src/components/application/FormPreview.vue
   - front-end/src/components/market/MarketFormTab.vue
-verified: 2026-11-16
 sources:
   - brain-dump/2026-10-19#5
   - brain-dump/2026-10-19#6
@@ -20,17 +23,9 @@ sources:
   - bug/45
   - E32/F02/S01
   - E33/F01/S02
-  - T15
   - E38/F02/S02
   - E38/F06/S01
   - E46/F01/S02
-  - T206
-  - T213
-  - T223
-  - T274
-  - T271
-  - T315
-  - T420
 ---
 
 # Building the application form
@@ -47,10 +42,10 @@ The tab is a sequence of steps, each with the page's whole width, under a step h
 4. **Review setup** (F3): what a reviewer reads first, and the automatic rejections.
 
 The step header is a named navigation of buttons, the current one marked as the current step, so any step is one click away at any time; Back and Next are the obvious path, not the only one, and the step they open starts at the top of the page.
-Moving between steps never loses an unsaved edit; only "Save Form" writes the questions, and it sits on Your questions and on Preview, while how the last save went shows on every step, since "Ask this" saves the moment it is ticked.
+Moving between steps never loses an unsaved edit; only "Save form" writes the questions, and it sits on Your questions and on Preview, while how the last save went shows on every step, since "Ask this" saves the moment it is ticked.
 A locked form opens on Review setup, the step still the organizer's to change; the earlier steps stay one click away, read only under the lock's reason, and Review setup shows no lock.
 A person who may change nothing finds every step read only, Review setup included, and reads why once, above the page; a step's banner says only the form's own lock (T15).
-As the tab opens it shows the form the market already holds, if any, and reads the server's copy, saying "Loading the application form..." at the top of the step until it answers, unless a lock's reason stands there; the line is in the beige card's muted ink (`--mm-text-muted-on-beige`), since the plain muted ink is 4.23:1 on beige, below AA (T315), and nothing is editable until the answer comes.
+As the tab opens it shows the form the market already holds, if any, and reads the server's copy, saying "Loading the application form…" at the top of the step until it answers, unless a lock's reason stands there; the line is in the beige card's muted ink (`--mm-text-muted-on-beige`), since the plain muted ink is 4.23:1 on beige, below AA (T315), and nothing is editable until the answer comes.
 The step is in the address, `form?step=review` for Review setup, so a link, a bookmark or a refresh opens the step it names ([every market page has an address](../../implementation/conventions/every-market-page-has-an-address.md), T206).
 Choosing a step from the header, Back or Next replaces the address rather than adding to the browser's history, so Back leaves the tab; a link naming another step while the tab is open moves there.
 With no step named, or one the path lacks, the step is chosen once, as the tab opens: a lock that lands while the organizer is on a step does not move them off it.
@@ -64,23 +59,30 @@ On the Google Form path the essential questions are the answers each import read
 **Status:** Works (re-walked live on 2026-10-03; the step and the request read from the code as of E33/F01 and E31/F04/S01).
 
 1. The "Essential questions" step ("Always included") lists the questions every form asks, derived from the plan and not removable: Email (from sign-in), Full name (the official one), Preferred name (optional; what they like to be called), Business name (optional; the name they trade under, with nothing to switch off), Available dates, Number of dates you want, Tier preference (per date, with "Not available"), Table choice ("A whole table to myself", "Half a table, shared", "Either is fine"), Table-share partner (optional), Section preference (a ranking, with an "Ask this" checkbox; needs 2 or more sections), and "Anything else you need from us?" (optional free text, with "Ask this") (bug 17).
-2. On a market whose vendors apply on its page, the Preview step asks them as an applicant will.
+2. On a market whose vendors apply on its page, the Preview step asks them as an applicant will ([`FormPreview.vue`](../../../front-end/src/components/application/FormPreview.vue)).
 3. A question with nothing to offer is hidden from applicants and says why ("No market dates yet - this question is hidden from applicants until you add dates under Market Setup.").
 4. Untick "Ask this" under Section preference to stop asking it; every applicant is then treated equally on sections.
    It saves at once, stays off through later form edits, and the applicant form then asks no ranking (bugs 29 and 45).
-   It saves only that choice, with the questions as last saved: a question still being written stays unsaved and unsent, and is saved only by "Save Form", through its checks (T271).
+   It saves only that choice, with the questions as last saved: a question still being written stays unsaved and unsent, and is saved only by "Save form", through its checks (T271).
    "Ask this" under "Anything else you need from us?" stops asking for a vendor's request the same way.
    A question left unasked says so on its card ("This market does not ask applicants for what else a vendor needs."), at the size and in the grey of every other card's description (`theFormTabInSteps.test.ts`).
-5. "Ask this" and "Save Form" save one at a time, the whole form each, every save carrying the revision the one before it answered (T420).
-   A tick shows at once, and one made while a save is out, a tick's or Save Form's, waits for its answer and is then sent with every choice ticked since, so two quick ticks are both kept and neither is refused as the market changed by the other.
-   While any save of the form is out, "Save Form" is disabled and reads "Saving...", a step without it says "Saving..." where "Saved" shows, and "Saved" shows for 2 seconds once the last save waiting lands.
+5. "Ask this" and "Save form" save one at a time, the whole form each, every save carrying the revision the one before it answered (T420).
+   A tick shows at once, and one made while a save is out, a tick's or Save form's, waits for its answer and is then sent with every choice ticked since, so two quick ticks are both kept and neither is refused as the market changed by the other.
+   While any save of the form is out, "Save form" is disabled and reads "Saving…", a step without it says "Saving…" where "Saved" shows, and "Saved" shows for 2 seconds once the last save waiting lands.
+   A screen reader is told the same words, "Saving…", then "Saved" or the sentence of a save that did not land, by one polite live region that is in the tab before any save and only changes its words, since a region that arrives together with its words is often not read (`aSaveIsSaidToAScreenReader.test.ts`).
+   The sentence beside a held "Save form" is not said there, since it changes as a question is typed.
+   The region is empty while the form may not be changed, when the row is not drawn either, and a save that met a changed market is said once, after the form is read again.
    A tick that does not land, refused or failed on the way, puts the boxes back as the server holds them and says why where a save's error shows, "The form was not saved." when the answer gives no sentence, and a waiting tick goes with it, since the tab has no Retry.
-   The questions not yet saved stay, unless the market changed or the form locked, which reads the form again as for "Save Form".
+   The questions not yet saved stay, unless the market changed or the form locked, which reads the form again as for "Save form".
    A tick waiting when the form locks is dropped, and one waiting as the organizer leaves the tab is sent on the way out.
 
 What the questions offer follows the plan until the first applicant answers, and is frozen from then on ([essential fields](../../implementation/modules/essential-fields.md)).
+The step is drawn by [`EssentialFieldsPanel.vue`](../../../front-end/src/components/application/EssentialFieldsPanel.vue), which shows each question's offering read only and says it comes from the market plan, so the plan stays the one place an offering changes; a list with nothing in it yet names where to add to it.
+The panel draws no heading of its own, since the step header names it.
+"Ask this" stands at the bottom right of its question's card (`.essential-asks-toggle`), not in the card's header, where beside the label and the type badge it reads as a third label and not as the control that decides whether the question is asked (E17/F03/S01).
 Covered by:
 
+- `aSaveIsSaidToAScreenReader.test.ts`
 - `ask-this-stays-off.spec.ts`
 - `essential-fields.spec.ts`
 - `section-preference.spec.ts`
@@ -94,16 +96,21 @@ Covered by:
 
 1. On "Your questions", "Add field"; set Label (the Key is derived), Type (Text, Number, Select, Multi-Select, Checkbox, Date, Email), Required, Options for Select and Multi-Select ("Add option"), Help text.
 2. Drag to reorder; "Remove" deletes.
-3. "Save Form"; expect "Saved".
+3. "Save form"; expect "Saved".
 
-When someone else saved the form since this tab read it, another person or the same organizer in another tab, "Save Form" stores nothing and says [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers) where "Saved" would show, and the tab shows the questions as they were saved, so neither save replaces the other's questions ([the form's revision](../../implementation/modules/market-write.md#the-forms-revision)).
-"Ask this" is refused the same way, and the form is read again as for "Save Form".
+[`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue) holds no copy of the form: each edit emits the form it was handed with its questions replaced, so `unaskedEssentials` and whatever else the form holds ride along (bug 29), and each question's `order` is written as its place in the list.
+`MarketFormTab.vue` holds `keyTouched` beside the form, one flag a question for whether its Key is the organizer's own and no longer follows its label: the builder is drawn only on Your questions, so opening another step unmounts it, and a stored key cannot say whether it was derived or typed.
+Each question is a bounded card (`.field-card`), as each essential question is on the step before it, so the two steps agree on what a question looks like, and its fields are drawn by [`FormFieldEditor.vue`](../../../front-end/src/components/application/FormFieldEditor.vue).
+
+When someone else saved the form since this tab read it, another person or the same organizer in another tab, "Save form" stores nothing and says [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers) where "Saved" would show, and the tab shows the questions as they were saved, so neither save replaces the other's questions ([the form's revision](../../implementation/modules/market-write.md#the-forms-revision)).
+"Ask this" is refused the same way, and the form is read again as for "Save form".
 Covered by:
 
 - `aFormSaveThatMetAChangedMarket.test.ts`
 - `application-form.spec.ts`
 
 "Add Discord username", beside "Add field" ([`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue)), adds an optional Text question "Discord username" in one click, for a market that gives its vendors a role on Discord; the Discord card picks it up as the question that holds each vendor's username when the market connects ([the Discord connection](../../implementation/modules/discord.md#the-discord-card)).
+The row of these adding controls (`.builder-actions`) wraps when it runs short of room, so the "Add from your file" field is never squeezed to nothing, and "Add field" takes the control height (`--control-height`) to stand level with that field beside it.
 It is not offered once the form has a Text question whose label names Discord.
 Covered by:
 
@@ -113,17 +120,21 @@ Covered by:
 A question with more than 20 options shows its first 20 and "Show all 230 options", which unfolds the rest in place and becomes "Show fewer", so one question does not fill the step; it folds on a locked form too.
 "Add option" on a folded question unfolds it and brings the new row into view; removing an option leaves the fold as it is.
 A fold stays with its question when another question is removed or dragged past it.
-When "Save Form" is refused for a blank option behind a question's fold, that question unfolds, so the blank row shows; a fold the organizer makes after that stays.
-A fold changes what is drawn and nothing the question holds, so "Save Form" and "Use the answers in your file" reach the options behind it.
+`FormBuilder.vue` keys each question's editor by an id of its own (`ids`), held beside the questions in their order and never written to the form, and moves the ids as a question is added, removed or dragged; keyed by `order`, an editor and its fold stay at their place and pass to the neighbour.
+A form read again with another count of questions takes new ids, and a save, which answers the same questions in the same order, keeps them and every fold with them.
+When "Save form" is refused for a blank option behind a question's fold, that question unfolds, so the blank row shows; a fold the organizer makes after that stays.
+A fold changes what is drawn and nothing the question holds, so "Save form" and "Use the answers in your file" reach the options behind it.
 Covered by:
 
 - `formBuilder.test.ts`
 - `the-questions-come-from-the-file.spec.ts`
 
-"Save Form" is disabled and says why while a field is invalid ('Field "Product category" is a select and needs at least one option.'); keys may not start with `essential_`, may not be one the import reads as something else (`applicant_email`, `submitted_at`, `sheet_note`), and must be unique.
+"Save form" is disabled and says why while a field is invalid ('Field "Product category" is a select and needs at least one option.'); keys may not start with `essential_`, may not be one the import reads as something else (`applicant_email`, `submitted_at`, `sheet_note`), and must be unique.
 A form with no questions of its own says "No questions of your own yet. Add field adds one."
+While none is saved either, "Save form" is disabled beside "This form already asks the essential questions. Add a field to save one of your own."; once the last saved question is removed, "Save form" is offered without that sentence and saves the form with no question of its own.
 Covered by:
 
+- `aFormSavesWithoutItsLastQuestion.test.ts`
 - `application-form.spec.ts`
 
 On a market started from its Google Form's responses, the questions also draw on the file it was started from, which the start kept the answers of, as far as they name nobody ([the CSV proposal and start](../../implementation/modules/csv-proposal-and-start.md)); the start itself is one-shot, and this is where what it got wrong is fixed (E38/F02):
@@ -134,8 +145,11 @@ On a market started from its Google Form's responses, the questions also draw on
    It is a select while the file offered 12 such columns or fewer, counting those already questions, and past that a field that finds a column by typing and stands empty for the next, with the focus still in it.
    A Select or Multi-Select the file gives no options to choose from becomes Text, since a choice needs at least one option.
    The Key of a question the start made or "Add from your file" added is read-only, with "Kept to match its column in your file." under it, so no edit unlinks the question from its column, offers that column again or loses its saved mapping; it still takes the focus and can be copied.
+   It is `readonly` rather than disabled, on the editor's own beige (`.key-input[readonly]` in `FormFieldEditor.vue`), so it reads as it stands and not as a field to type in.
    A question added by hand keeps an editable Key that follows its label until one is typed; where its label or typed key meets a column's key it stays editable while it is written, and is that column's question, its Key kept, once the saved form is read again.
+   Clearing a typed Key hands it back to the label, and the Key is derived again as the field is left, not on each keystroke, so a cleared Key can be retyped from empty (`updateKey` and `keyBlurred`).
 6. An option on a Select or Multi-Select made from the file is a field with a list under it: every answer the file gave for that type's reading that is no other option on the question, most chosen first, with no counts ([ADR 0023](../../adr/0023-every-answer-for-an-option-to-offer.md)).
+   Whether an option is such a field is asked of the file's answers for the type, not of the answers left to offer (`optionsOfferAnswers`), so an option's field does not change control under the caret as the last answer is taken.
    A click or an arrow key opens it, not Tab; with nothing typed it shows all of them, and typing narrows it.
    Enter or a click takes a row and Escape closes the list.
    Whatever is typed is the option, less the spaces around it, so words in no list are kept when the field is left and Save never reports a blank option over them.
@@ -157,7 +171,7 @@ Covered by:
 On Review setup, under "What a reviewer reads first", tick the questions that should lead each review card; it saves itself and stays editable in every phase but Archived.
 In a draft that has not decided, the section says "Not decided yet. Opening applications waits on this." ("Your first import waits on this." on a Google Form market) and offers "Nothing leads the card", one click; chosen, it reads back "Nothing leads the card: a reviewer reads every answer, in the form's order.", with the questions still below it, and ticking one replaces it ([review waits on the review setup](../rules/review-waits-on-the-review-setup.md)).
 Someone who may not change the form reads the notice and the read-back, with no button; a market past draft shows no notice.
-A mark counts as the form is saved, as the move into Review judges it: a mark on a question not yet saved leaves the notice up until Save Form.
+A mark counts as the form is saved, as the move into Review judges it: a mark on a question not yet saved leaves the notice up until Save form.
 Under "Automatic rejections", "Add a rule on" a choice question and tick the answers that reject, or past 12 answers find them by typing and see them as chips: "An application that gives one of these answers arrives in review already rejected, with the reason. An Admin or the owner can overturn it, and the applicant never sees the reason.", naming whoever the market's row "Change a verdict, or overturn an automatic rejection" lets overturn it.
 In a draft that has not decided, the section says "Not decided yet. Opening applications waits on this." (or "Your first import waits on this.") and offers "No automatic rejections", one click, while no rule rejects an answer; chosen, it reads back "No automatic rejections: every application arrives undecided.", with "Add a rule on" still below it, and a rule replaces it, though a rule rejects nobody, and so decides nothing, until an answer is ticked.
 The rules stay editable while the review is open; from Assignment on they are shown fixed, saying why in the review's words ([automatic rejections](../rules/automatic-rejections.md)): in Assignment, "The automatic rejections are closed while tables are allocated. To change a rule, choose Back to review under More… on the phase rail; tables are then allocated again."
@@ -211,7 +225,7 @@ Moving between the tab's steps never asks, since the steps are one working copy,
 Sign out never stops on it.
 Every screen that holds unsaved work asks the same way ([unsaved work asks before it is dropped](../../implementation/conventions/unsaved-work-asks-before-it-is-dropped.md)).
 
-A phase move refuses while the questions are unsaved, "Open applications" among them, and the [phase rail](../../implementation/modules/phase-rail.md) says "The market did not move: the form has changes that are not saved. Save Form first." as the move is pressed, before "Open applications" asks for the reviewers and before any of the plan's pending edits are sent ([the plan's autosave](../../implementation/modules/plan-autosave.md)).
+A phase move refuses while the questions are unsaved, "Open applications" among them, and the [phase rail](../../implementation/modules/phase-rail.md) says "The market did not move: the form has changes that are not saved. Save form first." as the move is pressed, before "Open applications" asks for the reviewers and before any of the plan's pending edits are sent ([the plan's autosave](../../implementation/modules/plan-autosave.md)).
 It used to open the form as last saved, so applicants got a form without its last questions.
 Covered by:
 

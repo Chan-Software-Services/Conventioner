@@ -2,44 +2,30 @@
 layer: implementation
 kind: testing
 describes:
-  - back-end/tests/real_mongo/
-  - back-end/tests/test_the_real_mongo_harness.py
-  - back-end/tests/mongo_cases.py
-  - back-end/tests/test_the_shared_matcher.py
-  - back-end/tests/test_the_shared_applications_fake.py
-  - back-end/tests/test_the_shared_markets_fakes.py
-  - back-end/tests/test_every_order_of_a_deal.py
-  - back-end/tests/conftest.py#mongo_matches
-  - back-end/tests/conftest.py#mongo_update
-  - back-end/tests/conftest.py#mongo_project
+  - back-end/db_config.py#uri_targets
   - back-end/tests/conftest.py#FakeApplicationsCollection
   - back-end/tests/conftest.py#FakeMarketsCollection
   - back-end/tests/conftest.py#FakeSlugMarketsCollection
-  - back-end/db_config.py#uri_targets
+  - back-end/tests/conftest.py#mongo_matches
+  - back-end/tests/conftest.py#mongo_project
+  - back-end/tests/conftest.py#mongo_update
+  - back-end/tests/conftest.py#reject_malformed_update
+  - back-end/tests/mongo_cases.py
+  - back-end/tests/real_mongo/
+  - back-end/tests/test_every_order_of_a_deal.py
+  - back-end/tests/test_the_real_mongo_harness.py
+  - back-end/tests/test_the_shared_applications_fake.py
+  - back-end/tests/test_the_shared_markets_fakes.py
+  - back-end/tests/test_the_shared_matcher.py
   - scripts/real-mongo-test.sh
-verified: 2026-11-25
-sources:
-  - T244
-  - T274
-  - T283
-  - T309
-  - T311
-  - T315
-  - T335
-  - T318
-  - T422
-  - T496
-  - T452
-  - T583
-  - T539
-  - T647
 ---
 
 # The real-MongoDB suite
 
 [`back-end/tests/real_mongo/`](../../../back-end/tests/real_mongo/) holds the back end's pytest tests that run against a real MongoDB server, where every other back-end test runs on in-memory fakes.
 The plain `python -m pytest tests/` run collects it, so CI's `backend` job and the gate need no second command.
-Its harness, [`harness.py`](../../../back-end/tests/real_mongo/harness.py), is tested without a server in the ordinary suite, by [`test_the_real_mongo_harness.py`](../../../back-end/tests/test_the_real_mongo_harness.py).
+Its harness, [`harness.py`](../../../back-end/tests/real_mongo/harness.py), is kept apart from the package's `conftest.py` so the ordinary suite can test it without a server, by [`test_the_real_mongo_harness.py`](../../../back-end/tests/test_the_real_mongo_harness.py).
+The directory is a package, so its `conftest` is `real_mongo.conftest` and never takes the name `conftest` from [`tests/conftest.py`](../../../back-end/tests/conftest.py), which the suite's test modules import their helpers from.
 
 ## Which server
 
@@ -49,12 +35,13 @@ The server is `REAL_MONGODB_URI`, a full connection string.
 - Unset while `REAL_MONGODB_REQUIRED` is `true` (or `1`), every test fails with "REAL_MONGODB_REQUIRED is set but REAL_MONGODB_URI is not".
   CI sets the flag, so CI can never skip the suite in silence; it is a flag of its own, not `CI`, because the gate's run may set `CI` and must stay hermetic.
 - A `mongodb+srv://` URI, a host that is not loopback, or loopback port 27017 (the primary checkout's stack) is refused before any client is made, and every test fails naming why.
-  The hosts are read by `uri_targets` in [`back-end/db_config.py`](../../../back-end/db_config.py), the parser `require_named_database` reads too, so one parser decides what the primary stack is.
+  Making a client for a `mongodb+srv://` URI looks its name up in DNS, which is why the refusal comes first.
+  The hosts are read by `uri_targets` in [`back-end/db_config.py`](../../../back-end/db_config.py), the parser `require_named_database` reads too, so one parser decides what the primary stack is: it returns every (host, port) a `mongodb://` string names, a missing port as the default, and none for a `mongodb+srv://` string, which names a hosted cluster by DNS and no host.
   A refusal names a host and port at most, never the URI, which may carry a password.
 
 ## In CI, at the gate and locally
 
-- **CI**: the `backend` job runs a `mongo:7` service ([the MongoDB version](#the-mongodb-version)), its port 27017 published on the runner as 27117, with a `mongosh` ping as its health check and no credentials, and sets `REAL_MONGODB_URI=mongodb://127.0.0.1:27117/?serverSelectionTimeoutMS=5000` and `REAL_MONGODB_REQUIRED=true` for the job ([CI and the gate](ci-and-the-gate.md#ci)).
+- **CI**: the `backend` job runs a `mongo:7` service, pulled through [Google's mirror of Docker Hub](ci-and-the-gate.md#where-ci-gets-docker-hubs-images) ([the MongoDB version](#the-mongodb-version)), its port 27017 published on the runner as 27117, with a `mongosh` ping as its health check and no credentials, and sets `REAL_MONGODB_URI=mongodb://127.0.0.1:27117/?serverSelectionTimeoutMS=5000` and `REAL_MONGODB_REQUIRED=true` for the job ([CI and the gate](ci-and-the-gate.md#ci)).
   The job keeps its name, so the required check is unchanged.
 - **`scripts/nm-test.sh`**: runs the ordinary suite with the variable unset, so the package skips there and runs in CI; the gate runs no suite.
 - **Locally, or for any one-off run**: run [`scripts/real-mongo-test.sh`](../../../scripts/real-mongo-test.sh), from anywhere in the checkout.
@@ -63,7 +50,7 @@ The server is `REAL_MONGODB_URI`, a full connection string.
   The server keeps no volume: the image declares `/data/db` and `/data/configdb` as volumes, and the script mounts tmpfs on both and starts the container with `--rm`, where a server started by hand with `docker run` and removed with `docker rm -f` left both as anonymous volumes, about 0.3 GB a run with no label saying whose.
   It is removed by the script's `EXIT` trap, and after a `SIGKILL`, which runs no trap, by a guard in a process group of its own, waiting on a pipe only the script holds open; the container carries the team's labels from `TEAM_*`, as a worktree stack does, which say whose it is to a person reading `docker ps` and remove nothing.
 - **Against a worktree stack**: run it against the stack's MongoDB, which listens on `127.0.0.1:$TH_MONGO_PORT` with the stack's fixed development credentials.
-  Start the stack with `scripts/th-compose.sh up -d` (a team worker's with `team-stack up`), read the port from `scripts/th-compose.sh ports`, then, from `back-end/`:
+  Start the stack with `~/agent-team/bin/team-stack up` (a person's with `scripts/th-compose.sh up -d`), read the port from `team-stack env` (a person's `scripts/th-compose.sh ports`), then, from `back-end/`:
 
   ```bash
   REAL_MONGODB_URI="mongodb://admin:secret@127.0.0.1:<port>/?authSource=admin" python -m pytest tests/real_mongo
@@ -77,22 +64,25 @@ The server is `REAL_MONGODB_URI`, a full connection string.
   Only a database the harness made is ever written or dropped; one `MongoClient`, `real_mongo_client`, serves the session and is closed at its end.
 - Every loaded back-end module (a file under `back-end/`, not under `tests/`, `migrations/` or an installed package) has each attribute that is a PyMongo `Database`, a `Collection` or a GridFS store bound to the test's database, and each that is `db_config.get_database` replaced by a function answering it (`harness.bind_handles`).
   Handles are found by their type, never by a list of names, so a module added later is bound without anyone remembering it.
+  The walk replaces `db_config.get_database` itself, so it compares each attribute with the one read before any module is walked.
   The fakes [`tests/conftest.py`](../../../back-end/tests/conftest.py) installs at import are recorded in its `IMPORT_TIME_STAND_INS` with the value each replaced, and binding puts that value back first.
   Binding fails the test when a handle on another client, or an object of a class a test file defines, is still in a back-end module.
   Every binding is a `monkeypatch.setattr`, so each attribute is its import-time value again after the test.
-- The package's conftest names the four suite-wide autouse fakes again (`applications`, `market_records`, `sign_in_attempts`, `organizer_sessions`), so pytest resolves them to the nearer definitions, which hand back the bound real collections.
-  Since every test uses those four, every test in the package runs on its own bound database.
+- The package's conftest names the eight suite-wide autouse fakes again (`applications`, `market_records`, `sign_in_attempts`, `organizer_sessions`, `connected_apps_held`, `connected_app_requests`, `client_documents_cache`, `quota_reservations`), so pytest resolves them to the nearer definitions, which hand back the bound real collections.
+  Since every test uses those eight, every test in the package runs on its own bound database.
+  It also overrides the suite-wide `human_check` with a fixture that installs no stand-in for the human check.
 
 ## The fixtures
 
-| Fixture                         | Gives                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `real_db`                       | the test's own database, every handle bound to it                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `boot_indexes`                  | every index the boot builds, built on the test's database by the `ensure_*` functions [`app.py`](../../../back-end/app.py)'s boot calls, listed once in `harness.BOOT_INDEX_BUILDS`; a hermetic test runs `app.py`'s boot on the fakes under a profile hook, recording every back-end `ensure_*` it calls (through a helper, or defined in `app.py` itself), and fails when it calls one the list lacks. Opt-in: without it the lazy index builds do nothing, since the boot under the suite already ran them on the fakes |
-| `signed_in(email)`              | a Flask test client signed in through `POST /login`, the real route, as a verified account `create_account.create_account` made; it carries `account_id` and `email`. Addresses are fixture addresses (`@example.com`)                                                                                                                                                                                                                                                                                                     |
-| `market_in(phase, **overrides)` | `stored_market(...)` from `tests/conftest.py` with `COMPLETE_PLAN`, the first signed-in account as owner, and a fresh `id` and name, inserted and returned                                                                                                                                                                                                                                                                                                                                                                 |
-| `interleave(target, then)`      | wraps the function `target` names (`"module.attribute"`) so that on its first call, after it returns, `then()` runs once and then the result is handed back: the one seam for "a second request between this write's read and its write"                                                                                                                                                                                                                                                                                   |
-| `race(n, fn)`                   | `fn(i)` on `n` threads released together by a barrier, each result or the exception it raised returned in order; a thread that makes a request makes its own test client                                                                                                                                                                                                                                                                                                                                                   |
+| Fixture                               | Gives                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `real_db`                             | the test's own database, every handle bound to it                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `boot_indexes`                        | every index the boot builds, built on the test's database by the `ensure_*` functions [`app.py`](../../../back-end/app.py)'s boot calls, listed once in `harness.BOOT_INDEX_BUILDS`; a hermetic test runs `app.py`'s boot on the fakes under a profile hook, recording every back-end `ensure_*` it calls (through a helper, or defined in `app.py` itself), and fails when it calls one the list lacks. Opt-in: without it the lazy index builds do nothing, since the boot under the suite already ran them on the fakes |
+| `signed_in(email)`                    | a Flask test client signed in through `POST /login`, the real route, as a verified account `create_account.create_account` made; it carries `account_id` and `email`. Addresses are fixture addresses (`@example.com`)                                                                                                                                                                                                                                                                                                     |
+| `market_in(phase, **overrides)`       | `stored_market(...)` from `tests/conftest.py` with `COMPLETE_PLAN`, the first signed-in account as owner, and a fresh `id` and name, inserted and returned                                                                                                                                                                                                                                                                                                                                                                 |
+| `interleave(target, then)`            | wraps the function `target` names (`"module.attribute"`) so that on its first call, after it returns, `then()` runs once and then the result is handed back: the one seam for "a second request between this write's read and its write"                                                                                                                                                                                                                                                                                   |
+| `race(n, fn)`                         | `fn(i)` on `n` threads released together by a barrier, each result or the exception it raised returned in order; a thread that makes a request makes its own test client                                                                                                                                                                                                                                                                                                                                                   |
+| `allocated(market, rows, revision=1)` | `rows` stored on the stored `market` as one table allocation left them: state `run`, made from the market's inputs as they stand, so Publish results reads it as current; returns the assignment object stored                                                                                                                                                                                                                                                                                                             |
 
 `interleave` replaces one attribute, so name the one the reader calls through: a module that imported the function by name holds its own reference, and the wrap does not reach it.
 A request `then()` makes through another signed-in test client runs as the outer request's account, not its own: inside a request Flask reuses the app context, so Flask-Login's user in `g` is the outer one; land another organizer's change through its module function with their address, as `test_roles_written_per_person.py` does, or by a client signed in as the same account.
@@ -114,22 +104,36 @@ Documents are compared with `as_stored`, which tells field order and number type
 
 `mongo_matches`, `mongo_update`, `mongo_project` and the fake's sort raise `UnmodelledQuery`, a subclass of `AssertionError`, naming what they do not model, so a test of a filter, an update or a read they cannot answer fails instead of passing on a guess.
 `FakeApplicationsCollection` reads its filter even when it holds no document, so an unmodelled filter is refused there too.
+The shared fakes in `conftest.py` that write through `mongo_update` read their filter and their update even when the filter matches nothing or nothing is stored, so an unmodelled filter or update operator is refused either way.
+A refusal that depends on the stored value, such as an `$inc` of a string, comes only when a document matches.
+`reject_malformed_update` refuses an update document Mongo would refuse, since a fake that only records an update accepts a double-wrapped `$set` (a `$set` whose value is another `$set`), which once passed the suite and reached a running stack, where Mongo refused it.
 A new operator is modelled there with its cases in the tables, or its test runs here, on the server.
+
+As the server does, `mongo_matches` reads a condition as operators only when its first key is one, and takes any other document as a value to equal whole.
+The fakes take a naive date as a UTC one, since the server keeps a date as UTC and hands it back naive.
+The server promises no order among ties, so a `READ_CASES` case asserting an order breaks every tie.
+The templates fake matches by plain equality, and the sign-in attempts and GridFS fakes' `find_one` by key alone; the attempts and templates fakes apply their `$inc` or `$set` by hand, which the tables do not check.
+`FakeApplicationsCollection`'s tests and the server tests assert what an answered update case stores through `assert_holds`, so the two cannot drift in what they assert.
+The tables are kept apart from `conftest.py` in `mongo_cases.py`, since several tests import them and none owns them.
 
 `FakeApplicationsCollection` also stores a copy of what it is given and hands back copies, adds an `ObjectId` `_id` to an inserted document as the driver does, and refuses a second document with one `_id` with `DuplicateKeyError`; each test of that runs on both sides.
 Its `find_one_and_delete` answers the document it deleted, or None, which `undo_attendance` reads; that is tested on the fake only.
+A delete removes by identity and in place, since two stored documents may be equal and a test may hold `documents`.
 It has no other unique index and no TTL, so a race on a unique index is tested here, on the server.
 
 The two markets fakes, `FakeMarketsCollection` (one market, `doc`) and `FakeSlugMarketsCollection` (a list, `docs`), apply an `update_one`'s filter with `mongo_matches` and its update with `mongo_update` to the first market matched, and answer the server's counts, `0` on no match.
 Their `find_one_and_update` writes the same way and answers the market before it, or after it when asked, projected, or None on no match, which is what [the market write](../modules/market-write.md) reads.
 So a market write that holds what it read, the phase move's stored phase or Publish results' phase, matches nothing over a market that no longer holds it, and its test fails as the server would refuse it, where the fakes once answered every write as landed and left their market alone.
 A write that lands replaces the stored market with a new dict, so the document a test built a fake from is not the store, and reads hand back copies; `last_update` keeps the update document sent, matched or not, for a test asserting what was written.
+Their reads apply the filter too: a rename asks whether another market holds the address (`id: {$ne: ...}`), and a fake that ignored the filter would answer with the market itself.
+`FakeSlugMarketsCollection` also applies a read's projection, so the public slug lookup runs as production does: it queries the stored slug, a document without one is never returned, and a read of a field the query never fetched finds nothing.
 They make no upsert, which no market write asks for.
 
 ## The applicant side's guarantees
 
 Each guarantee the applicant side rests on the server for is run here with its losing branch, on real threads (`race`), in [`real_mongo/test_the_applicant_side_races.py`](../../../back-end/tests/real_mongo/test_the_applicant_side_races.py) and [`real_mongo/test_the_boot_indexes_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_boot_indexes_on_the_server.py).
 Each test's name says what it proves.
+The approval links' own guarantee, that two redemptions of one link at once approve one organization once, is in [`real_mongo/test_approval_links_on_the_server.py`](../../../back-end/tests/real_mongo/test_approval_links_on_the_server.py), beside its two boot indexes in the boot-indexes file.
 
 | Guarantee                                                     | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -143,6 +147,7 @@ Each test's name says what it proves.
 
 A sign-in code allows five tries, so "one right try among nine wrong ones" cannot promise a sign-in: the right try may come sixth, or land after a fifth wrong try spent the code.
 What it promises, at most one sign-in, at most five tries counted, and exactly five when none signs in, is its test; the other exact counts are the other three's.
+`test_the_boot_indexes_on_the_server.py` imports `app` as pytest collects the module, so the app's own boot builds against the suite's stand-ins: imported inside a test, the boot would build every unique index on that test's database before the duplicates are planted, and the first case run alone would fail at its insert.
 Each race opens its connections first (`harness.warm(collection, n)`, `n` reads at once): on a cold pool each thread opens and authenticates its own, which spreads the threads out until their writes no longer meet, and the first race of a run once passed with the unique index taken away.
 
 [`real_mongo/test_a_verdict_holds_what_was_seen_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_verdict_holds_what_was_seen_on_the_server.py) runs a person's verdict, held on the answers' time the reviewer saw, over an application whose answers changed since: a time of any type but a string or null matches nothing, and the time stored lands.
@@ -166,12 +171,19 @@ What each one holds is [the market write](../modules/market-write.md).
 [`test_the_location_rename_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_location_rename_on_the_server.py) runs the rename of one location the same way, a dry run, a run and a run giving the old name: the rename lands whole, also on a market that never stored a plan revision, the run back restores the document but for the plan's revision, each run records one `plan` entry with no actor, and a refusal writes and records nothing ([how it is run](../../OPERATIONS.md#giving-a-location-a-new-name)).
 [`test_the_history_follows_a_location_swap_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_history_follows_a_location_swap_on_the_server.py) renames a market's older layout lines after a swap, as an operator does, a dry run then two runs: each layout's save of the two locations takes the name its layout's location has now, keeping the name as recorded beside it, a layout removed with its location and the `plan` entries are left, the second run changes nothing, and a refusal writes nothing ([how it is run](../../OPERATIONS.md#renaming-the-older-layout-lines-after-a-swap)).
 [`test_the_business_name_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_business_name_migration_on_the_server.py) runs the business name migration the same way: a dry run writes nothing, a run moves every answer and update to the built-in key with the market following it, the public map reads the same names before, between the steps and after, a second run reads as already migrated, a run cut after step 1 and one cut after step 2 are each finished by a second, and the file the mapping was saved from imported again through the route changes no application ([how it is run](../../OPERATIONS.md#moving-a-markets-business-name-question-to-the-built-in-field)).
+[`test_seeding_the_test_markets_again_on_the_server.py`](../../../back-end/tests/real_mongo/test_seeding_the_test_markets_again_on_the_server.py) runs the test markets' seeder as an operator does, more than once: what the owner changed on the draft Google Form market between two runs, through the routes of its plan, its form, its review highlights and its rejection rules, is stored as they left it, both review decisions taken back among it, with no new entry in the market's history, and a run stopped in turn at the online market's plan, form, review highlights, rejection rules and move is finished by a later one, each of them written once ([how it is run](../../OPERATIONS.md#the-test-markets)).
+[`test_the_reset_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_reset_on_the_server.py) stores one document in every collection a back-end module holds as the app is loaded, the connected apps' four among them, and runs `reset_database()`, which leaves none of them holding one, so a collection a back-end module holds that is left off the reset's list fails here, and one reached only inside a function does not ([the reset](../../OPERATIONS.md#scripts-never-to-run-against-production)).
+[`real_mongo/test_connections_on_the_server.py`](../../../back-end/tests/real_mongo/test_connections_on_the_server.py) runs a connected app's connection on the server: the boot's indexes on both collections, the TTL on each expiry, two exchanges of one code at once making one connection (the loser 400 `invalid_grant`), and two refreshes of one token at once rotating once and ending the connection, so no connection and no token of the winner's new pair is left, whether the winner answers its pair or `invalid_grant`; a replay between the winner's two inserts is run step by step on the fakes, in [`test_a_connection_is_made_once.py`](../../../back-end/tests/test_a_connection_is_made_once.py) ([connected apps](../modules/connected-apps.md#the-code-is-exchanged-for-a-connection)).
+[`real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_connected_app_sets_up_a_market_on_the_server.py) serves the back end on a loopback port with `API_URL` set to it, under the insecure-local hatch, and signs a connected app in through the SDK's own client, the app's client document faked: the app sets a market up to Applications as the organizer, the history holding each change with `via`, a second organizer's connection reaches nothing of the first's, and a read-only connection is refused on every write tool ([the connector](../modules/the-connector.md#how-it-is-tested)).
 An organizer's sign-in secrets are run the same way in [`test_the_sign_in_secret_races.py`](../../../back-end/tests/real_mongo/test_the_sign_in_secret_races.py): five code requests at once mail one code, five right codes at once sign in once and leave only the four that lost counted on the sign-in limits, five uses of one reset link at once reset once, and five uses of one verification link at once verify once ([the sign-in secrets](../data/users-and-email.md#the-sign-in-secrets)).
+[`real_mongo/test_the_quotas_hold_under_a_burst.py`](../../../back-end/tests/real_mongo/test_the_quotas_hold_under_a_burst.py) races ten threads at the last place of each quota (the 50th market, the 10th organization, the last floorplan bytes under a lowered limit, and the last application of a market whose limit is lowered to 3) and holds the count at the limit, whatever the order they arrive in ([usage limits](../modules/usage-limits.md#a-quota-holds-exactly-under-a-burst)).
 [`real_mongo/test_a_deletion_leaves_a_tombstone.py`](../../../back-end/tests/real_mongo/test_a_deletion_leaves_a_tombstone.py) cuts a market's and an organization's deletion at each step, a step's function or a collection method raising once, and sends the same request again, and lands a deletion, or its tombstone, between an applicant's save, an import or a market's creation and its read, by `interleave` ([market deletion](../modules/market-deletion.md#the-tombstone)).
+It also races two writes of one `delete-market` history entry 200 times, each round under a fresh entry id, since a single race meets only by chance.
 
 The lease tests set `review_team`'s clock rather than wait for a lease to run out.
 [`real_mongo/test_a_persons_organizations_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_persons_organizations_on_the_server.py) runs `organization_people.of_person` over the organizations [`test_a_persons_organizations_in_either_shape.py`](../../../back-end/tests/test_a_persons_organizations_in_either_shape.py) finds through the fakes, by the person's key in each people map and never by a stale list, and asks the server's plan for it over the boot's indexes: an index scan, never a collection scan ([one map of people](../data/organization-document.md#one-map-of-people)).
 [`real_mongo/test_every_order_of_a_deal_on_the_server.py`](../../../back-end/tests/real_mongo/test_every_order_of_a_deal_on_the_server.py) imports the cases of [`test_every_order_of_a_deal.py`](../../../back-end/tests/test_every_order_of_a_deal.py) ([ADR 0020](../../adr/0020-an-application-is-dealt-to-one-reviewer.md)), every order of a change of reviewers against an arrival, of two arrivals, and of a change against an undo, a rule's return and a re-import that return an application to open, each checking that no open application sits outside every share while an able reviewer exists, and runs them over a world whose markets, applications and history are the real collections, so its `Counted` wrapper steps over the server's own calls.
+A change of reviewers landed inside an arrival, or inside a return to open, waits for that deal to let go of the market, so those cases run it on a thread of its own, as a second request would.
 Those cases read and write their world through collection calls alone (`find_one`, `find`, `insert_one`, `update_one`, `delete_many`), which is what lets one set of cases run over the fakes and over the server.
 
 ## One record per vendor's day
@@ -191,7 +203,10 @@ MongoDB retries an upsert the unique index refused when its filter is equalities
 An owed day's first record is an insert, whose refusal does come back, and the owner's read again is what lands it; the staged test is what makes every free meet it.
 [`real_mongo/test_the_owed_day_state_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_owed_day_state_migration_on_the_server.py) runs the owed day's migration as an operator does, a dry run then two runs, removes a hidden amount and a cleared record on the server with the entry, and refuses its held write on a change to each held field ([payments](../data/payments.md#the-migration)).
 [`real_mongo/test_the_application_status_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_application_status_migration_on_the_server.py) runs the application status migration the same way: a dry run then two runs, a run stopped after its first write then run again, a write landing between its read and its write read again or listed as skipped, and its held write refused on a change to each held field, absent, null or a whole sub-document ([the migration](../data/application-document.md#the-migration)).
+[`real_mongo/test_the_assignment_state_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_assignment_state_migration_on_the_server.py) runs the assignment state migration the same way, a dry run then two runs, its writes going through `write_market`, whose conditions on absent and null keys the hermetic fakes only model ([the migration](../modules/assignment-lifecycle.md#the-migration)).
 [`real_mongo/test_the_organization_lists_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py) runs the organization lists migration over the boot's indexes and the three list indexes built by hand as the release before built them: a run clears every organization's lists, one being deleted among them, drops exactly `owner_1`, `admins_1` and `members_1`, and a second run changes nothing; a run or a dry run refused on organizations with no map changes neither the documents nor the indexes; and the lists and index the release before puts back after a run are cleared by a second ([the migration](../data/organization-document.md#migrations)).
+[`real_mongo/test_the_account_organizations_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_account_organizations_migration_on_the_server.py) runs the account organizations migration as an operator does: a dry run that changes nothing, then a run that removes the field from every account holding it, an empty list, ids, a null or none at all counted, and a second run that changes nothing ([the release](../../RELEASING.md#migrate_drop_account_organizationspy)).
+[`real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_old_sign_in_fields_migration_on_the_server.py) runs the old sign-in fields migration the same way: a dry run changes neither the documents nor the indexes, a run unsets the seven fields and drops exactly the two old indexes, a second run changes nothing, and what the release before puts back is cleared by a second run ([the migration](../data/users-and-email.md#the-old-fields-retired)).
 
 ## One invitation per address and target
 
@@ -199,6 +214,12 @@ An invitation is one upsert by its target and address, and only the boot's uniqu
 [`real_mongo/test_invitations_on_the_server.py`](../../../back-end/tests/real_mongo/test_invitations_on_the_server.py) races two through `POST /markets/<id>/invitations`, by the owner and an Admin, which leave one document whose `id` both are answered and send two emails, and eight `invite` calls, which leave one; it also reads the three indexes the boot builds and a stored time served in UTC.
 It withdraws an invitation sent twice: naming the first send's served `sentAt` is the 409 and naming the listed one withdraws it, since the server keeps `sent_at` to the millisecond and reads it back without its zone.
 The index's two builds and its refusal over planted records are in the boot-index rows above.
+
+## A note names what it was edited from
+
+A vendor's note is written only over the note its save names, and a record takes one fixed `_id` ([vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from)).
+[`real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py`](../../../back-end/tests/real_mongo/test_a_note_names_what_it_was_edited_from_on_the_server.py) races, 20 rounds each, two saves from one note, which land one and refuse the other; two first notes and eight, which leave one record; and a first note with a handled mark, which leave one record holding both.
+It also reads, writes and marks a record stored under an ObjectId `_id`.
 
 ## A payment entry holds what it read
 
@@ -224,7 +245,7 @@ After each, the organization parses with one owner, and holds no `owner`, `admin
 CI's service and the local stack's `mongodb` service ([`docker-compose.yml`](../../../docker-compose.yml)) run `mongo:7`, while production's Atlas cluster runs 8.0 ([`OPERATIONS.md`](../../OPERATIONS.md)).
 mongod 8.0 refuses to start on Linux kernel 6.19 and newer (MongoDB SERVER-121912), and GitHub's `ubuntu-latest` and `ubuntu-24.04` runners both boot one now, so the move to 8.0 waits for MongoDB's fix.
 A local stack on 8.0 fails the same way on a machine with kernel 6.19 or newer, its `mongodb` container never becoming healthy.
-The move changes three lines: the compose file's `image` (which `scripts/real-mongo-test.sh` reads, so it follows), the `backend` job's service `image` in [`test.yml`](../../../.github/workflows/test.yml), and the image [`test_compose_overlay.py`](../../../scripts/tests/test_compose_overlay.py) expects among the primary stack's, which the required `knowledge-graph` job checks.
+The move changes three lines: the compose file's `image` (which `scripts/real-mongo-test.sh` reads, so it follows), the `backend` job's service `image` (`mirror.gcr.io/library/mongo:7`) in [`test.yml`](../../../.github/workflows/test.yml), and the image [`test_compose_overlay.py`](../../../scripts/tests/test_compose_overlay.py) expects among the primary stack's, which the required `knowledge-graph` job checks.
 The docs naming the version follow it: [`STARTUP.md`](../../STARTUP.md), [`TECH_STACK.md`](../../TECH_STACK.md), [`TESTING.md`](../../TESTING.md), [CI and the gate](ci-and-the-gate.md) and this node, found with `git grep -n 'mongo:7'`.
 The tables hold on both versions: on 2026-11-10 the whole back-end suite, every case of every table included, passed on a worktree stack on 8.0.34 and again on 7.0.45.
 

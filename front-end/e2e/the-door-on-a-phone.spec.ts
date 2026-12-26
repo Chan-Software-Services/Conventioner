@@ -132,18 +132,20 @@ for (const size of PHONE_AND_DESK) {
       const attendance = new AttendanceStatusPage(page);
       await page.waitForURL(/\/attendance$/);
       await expect(attendance.row(VENDOR)).toBeVisible({ timeout: 15000 });
-      await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible();
+      await expect(
+        page.getByTestId(size.phone ? 'phase-rail-menu-button' : 'phase-rail-vendor-page'),
+      ).toBeVisible();
       await expectFits(page, 'the door');
       if (size.phone) {
-        // The door has the screen, on first paint: the list starts within the top 340px of 844.
+        // The door has the screen, on first paint: the list starts within the top 290px of 844.
         const door = page.locator('[data-testid="market-frame"] + *');
-        expect((await edgesOf(door)).top, 'the door starts within 340px').toBeLessThanOrEqual(340);
+        expect((await edgesOf(door)).top, 'the door starts within 290px').toBeLessThanOrEqual(290);
       }
 
       // Scrolled, the market bar stays under the app bar: alone on a phone, with the whole rail at a desk.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-      const appBar = await edgesOf(page.locator('.app-container > header'));
+      const appBar = await edgesOf(page.getByTestId('app-header'));
       const bar = await edgesOf(page.getByTestId('market-bar'));
       const rail = await edgesOf(page.getByTestId('phase-rail'));
       const pinned = await page.evaluate(pinnedBottom);

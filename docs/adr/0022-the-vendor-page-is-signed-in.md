@@ -2,18 +2,10 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/api/applicants.py#get_vendor_page
+  - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/remembered_sign_ins.py
   - front-end/src/views/VendorPage.vue
-verified: 2026-11-18
-sources:
-  - T202
-  - T191
-  - T318
-  - T469
-  - T496
-  - T539
 status: accepted
 ---
 
@@ -106,6 +98,6 @@ Publish results says vendors read their result on the vendor page, that no email
 
 - [ADR 0013](0013-verdicts-settle-with-the-review-and-results-settle-the-allocation.md)'s "A market that imports its vendors has nobody to tell, and neither publishes nor waits": a Google Form market's vendors are told on their page, so it publishes and Publish market waits for it.
   ADR 0021, "The review reopens until results are published" (T207), also changes ADR 0013, its way back from `assignment`; the two meet only there, and neither changes what the other decides.
-- "One code, one attempt", in `applicant_auth.py`'s module docstring and in [a vendor signs in before they have applied](../business/rules/a-vendor-signs-in-before-applying.md): a code now takes five tries.
+- "One code, one attempt", which [a vendor signs in before they have applied](../business/rules/a-vendor-signs-in-before-applying.md) and `applicant_auth.py` once held: a code now takes five tries.
 - [A gated market answers as absent](../business/rules/a-gated-market-answers-as-absent.md) is narrowed: a Google Form market answers once its results are published.
   [ADR 0006](0006-intake-mode-fails-closed.md) stands: absence still means `csv`.

@@ -2,31 +2,22 @@
 layer: business
 kind: rule
 describes:
-  - back-end/review_team.py
   - back-end/api/markets.py#choose_reviewers
   - back-end/api/markets.py#reviewer_candidate_ids
+  - back-end/review_team.py
   - back-end/review_team.py#deal_arrivals
-  - front-end/src/components/market/ReviewersPanel.vue
+  - back-end/review_team.py#deal_waiting
+  - front-end/src/components/market/ReviewerName.vue
   - front-end/src/components/market/ReviewerPicker.vue
+  - front-end/src/components/market/ReviewersPanel.vue
   - front-end/src/utils/personChoice.ts
   - front-end/src/utils/reviewTeam.ts
   - front-end/src/utils/reviewers.ts
-  - front-end/src/components/market/ReviewerName.vue
-  - back-end/review_team.py#deal_waiting
-verified: 2026-11-24
 sources:
   - E38/F07
   - E38/F07/S01
   - E38/F07/S02
   - E38/F07/S03
-  - T180
-  - T181
-  - T204
-  - T270
-  - T263
-  - T411
-  - T484
-  - T452
 ---
 
 # The review is dealt among chosen reviewers
@@ -42,6 +33,7 @@ A team of four starting on 200 applications had no way to say "these 50 are your
 Dealing the open applications divides the work before anyone starts, and the record of whose share each was answers the question afterwards.
 
 **The deal is round robin, in the order the applications arrived**, to the reviewers in the order their addresses sort, so the deal is the same whoever chose them and the team can predict it.
+[`test_choosing_reviewers_deals_the_open_applications.py`](../../../back-end/tests/test_choosing_reviewers_deals_the_open_applications.py) stores its applications out of arrival order, so the deal is seen to sort them.
 It never counts what each reviewer has left open: being quick earns nobody more (Daniel: "we don't want to punish our viewer for being fast").
 Seven open applications among three reviewers deal three, two and two, the extra one to the first in address order.
 
@@ -51,7 +43,7 @@ The deal keeps it with its reviewer while they may still review here, or a follo
 So a verdict undone after the reviewers were chosen, or after its reviewer was removed, is dealt as an arrival is, and no open application is left in nobody's share while someone may review.
 Which change moves an application where is [the application document's review state](../../implementation/data/application-document.md#the-review-state), and how the deal marks, holds the market and writes is [the deal](../../implementation/data/application-document.md#the-deal).
 An application a rule rejects as it arrives is decided, so it is not dealt until the rules return it to open.
-The turn carries on from the last deal, so after seven applications among three reviewers the eighth goes to the second reviewer; however a change of reviewers and arrivals interleave, each is dealt in turn and no reviewer is skipped, since one deal at a time holds the market.
+The turn carries on from the last deal, so after seven applications among three reviewers the eighth goes to the second reviewer; however a change of reviewers and arrivals interleave, each is dealt in turn and no reviewer is skipped, since one deal at a time holds the market, while each deal keeps its hold.
 A waiting application's deal is recorded under the write that moved it, never the one dealing, and a change of reviewers records what it deals under whoever chose them, so the history never names a vendor as dealing another's.
 **A reviewer's next card deals what waits** (T270): a deal or a request the host ended part way can leave applications waiting, and a quiet spell brings no deal to take them ([waiting for the deal](../../implementation/data/application-document.md#waiting-for-the-deal)), so every card One by one asks for, whoever asks, first deals each application so left, and a chosen reviewer on their share alone is handed the last arrivals before a quiet spell.
 Each is recorded as dealt by the write it arrived by, never by the reviewer who asked; while another deal is under way, the card is handed out at once and that deal deals them; the All view's list deals nothing, since a read changes nothing.
@@ -75,8 +67,9 @@ With nobody able, nothing is dealt, and what came into open meanwhile waits: the
 **A follow-up is in its owner's share too** (E38/F07/S04): marking a follow-up never moves its reviewer, and a follow-up stays with whoever holds it, so reaching out is its owner's work.
 A reviewer's share is therefore the applications dealt to them and the follow-ups they own, wherever those were dealt, and one follow-up can be in two shares: the share it was dealt to and its owner's.
 Every reader of a share counts it so: the All view's "Assigned to" filter for anyone's share, whoever reads it; the card's and drawer's warning, which its owner is not shown; and One by one's share, its count and what it hands out first.
-Each reads the share the server serves, never the stored reviewer and owner: an application whose reviewer was removed, or a follow-up whose owner holds no role on the market and whose reviewer is not chosen, is in no share at all, though it may still carry their address, and every row and card says "Reviewer: not dealt yet" and warns of no one until the next deal deals it.
+Each reads the share the server serves, never the stored reviewer and owner: an open application whose reviewer was removed, or a follow-up whose owner holds no role on the market and whose reviewer is not chosen, is in no share at all, though it may still carry their address, and every row and card says "Reviewer: not dealt yet" and warns of no one until the next deal deals it.
 A follow-up whose owner holds no role but whose reviewer is chosen stays in that reviewer's share while it waits, and every row and card names them.
+A row, a card and the warning name the first of that share (`reviewerLine` and `dealtElsewhere` in [`reviewers.ts`](../../../front-end/src/utils/reviewers.ts)): on an undecided application the reviewer while they are chosen, else the follow-up's owner, so a follow-up whose reviewer was removed names the owner it stays with, and on a decided one the reviewer it was dealt to.
 
 ## Who may
 
@@ -89,11 +82,17 @@ Anyone else's address is refused by name; a current reviewer the chooser is not 
 The owner raising who may be chosen to Editor takes it from the chosen Viewers on that market; a Viewer who is not chosen reads the review and decides nothing.
 
 **Deciding someone else's share is allowed, after a warning** (E38/F07/S03): the server refuses no one who may give verdicts, chosen or not, and the screen says whose it is.
-With reviewers chosen, every row and card names its reviewer, and an open application or a follow-up dealt to someone other than the reader and not in the reader's share says so above its verdict buttons, on every such card and never as a dialog to click through, so helping a reviewer who is behind stays easy; a selection's confirmation counts the ticked ones dealt to others and not in the reader's share.
+With reviewers chosen, every row and card of an application in someone's share names its reviewer, and an open application or a follow-up dealt to someone other than the reader and not in the reader's share says so above its verdict buttons, on every such card and never as a dialog to click through, so helping a reviewer who is behind stays easy; a selection's confirmation counts the ticked ones dealt to others and not in the reader's share.
+A decided application carries no such warning, since deciding it again changes a verdict rather than taking someone's share.
 A follow-up the reader owns is in their share ([a follow-up is in its owner's share too](#why)), so it is neither warned of nor counted, wherever it was dealt.
 
 **Each reviewer lands on their own share** (E38/F07/S04): with reviewers chosen, the All view opens a chosen reviewer on their share, and anyone else, an Admin overseeing the review among them, on every application; anyone's share is a choice of its "Assigned to" filter away ([reviewing applications](../flows/review.md#the-all-view)).
+The filter's choice is kept in the address as `?reviewer=`: `me`, `anyone` or a chosen reviewer's address.
+It offers "Me", only to a chosen reviewer, "Anyone", and each other reviewer by address, an address naming nobody it offers reads as the default, and with no reviewers chosen it is not there (`assignedToOptions` and `assignedTo`).
+`isChosen` counts a chosen reviewer whether or not they may still review here, so the All view offers them "Me" and opens on it, while One by one hands a share first only to one who may also decide.
 One by one hands a chosen reviewer their own share first, and once it is done says how many applications are left outside it, every one "Help with the others" then walks, and offers to help with them; anyone else walks the whole queue, first come, first served ([reviewing applications](../flows/review.md#i1-work-through-the-queue)).
+What is counted as left outside the share is those dealt to others, the follow-ups others own once the follow-ups are taken in, and any dealt to nobody (`othersLeftLine`).
+Someone who is not chosen has no share in One by one, though a follow-up they own is in their share elsewhere (`myShare`).
 
 **The review is dealt and worked from a phone too** (T180): the Applications page fits a phone, so an organizer chooses the reviewers there, the picker's field and each person's row a 44px target, and a chosen reviewer reads their share and decides it at the phone's own width ([reviewing applications](../flows/review.md)).
 
@@ -106,6 +105,9 @@ One by one hands a chosen reviewer their own share first, and once it is done sa
 - A choice and the deal it made are entries of [the market's history](../../implementation/data/history.md), worded on Manage market's History and, for one vendor, in their drawer ([reading the market's history](../flows/reading-the-markets-history.md)).
 - The Reviewers panel on the Applications tab ([`ReviewersPanel.vue`](../../../front-end/src/components/market/ReviewersPanel.vue)) says the reviewers in one line ([`NameList.vue`](../../../front-end/src/components/NameList.vue), each reviewer drawn by [`ReviewerName.vue`](../../../front-end/src/components/market/ReviewerName.vue)), whose "and N more" opens the whole list, and changes them, through one picker, a `SearchPicker` of several choices, its people from [`front-end/src/utils/personChoice.ts`](../../../front-end/src/utils/personChoice.ts) ([`ReviewerPicker.vue`](../../../front-end/src/components/market/ReviewerPicker.vue)), and the words [`front-end/src/utils/reviewTeam.ts`](../../../front-end/src/utils/reviewTeam.ts) holds ([reviewing applications](../flows/review.md#dividing-the-review)).
   Its Change dialog holds by its submission through the save and the market's re-read (T411).
-  Whose share each application is, and the warning on deciding another's, are worded by [`front-end/src/utils/reviewers.ts`](../../../front-end/src/utils/reviewers.ts) for the All view's rows, its drawer and One by one's card, and the same file decides what the All view's "Assigned to" filter offers and opens on, and which of One by one's queue is the reader's share, by one test of whose share an application is (`inShareOf`), which reads the served share ([reviewing applications](../flows/review.md#dividing-the-review), [ADR 0037](../../adr/0037-an-applications-review-state-has-one-owner.md)).
+  A change starts from the team being written, else the team last written over the market object held, else what that market says (`teamToChange`): a read that fails or is overtaken leaves the old market held, and starting from what it says would offer the team before the write, which saving writes back and deals again.
+  That team is kept in `reviewTeam.ts` and not on a screen, since a tab switch remounts the panel with the same market still held, and a second try at the first import or at opening applications starts over on it.
+  Whose share each application is, and the warning on deciding another's, are worded by [`front-end/src/utils/reviewers.ts`](../../../front-end/src/utils/reviewers.ts) for the All view's rows, its drawer, a selection's confirmation and One by one's card, so they say them alike, and the same file decides what the All view's "Assigned to" filter offers and opens on, and which of One by one's queue is the reader's share, by one test of whose share an application is (`inShareOf`), which reads the served share ([reviewing applications](../flows/review.md#dividing-the-review), [ADR 0037](../../adr/0037-an-applications-review-state-has-one-owner.md)).
+  The reviewer line and the warning come back as parts ([`addressParts.ts`](../../../front-end/src/utils/addressParts.ts)), so the screen draws the address through `EmailAddress.vue` and a narrow line breaks it only before its "@" or a dot (T181).
   `POST /markets/:id/review/next` hands a chosen reviewer their share first, and with `mineOnly` nothing else (`claim_next_for_review` and `_in_share_of` in [`back-end/api/applications.py`](../../../back-end/api/applications.py)).
   The same picker is offered as an own-form market opens applications, in the phase rail's dialog ([the phase rail](../../implementation/modules/phase-rail.md), [taking applications](../flows/taking-applications.md#h1-open-applications)), and on a Google Form market's first import, in its preview step ([`CsvImportView.vue`](../../../front-end/src/views/CsvImportView.vue), [the import](../flows/import.md#h2a-first-import-everything-maps)).

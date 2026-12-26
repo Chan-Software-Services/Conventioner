@@ -15,27 +15,9 @@ import IconAddRound from '../icons/IconAddRound.vue';
 import IconClickDrag from '../icons/IconClickDrag.vue';
 import IconCloseRound from '../icons/IconCloseRound.vue';
 
-/**
- * The ordered rules that decide who is placed first when demand exceeds tables.
- *
- * A rule names one of the organizer's own form questions and arranges its answers, best first.
- * Priority is exactly where markets differ from one another, so the targets have to be the
- * organizer's own questions rather than a vocabulary we chose for them.
- *
- * There is deliberately no data-type dropdown. The one that used to sit here offered five types
- * the solver read nothing from, so a rule marked as a number in ascending order scored every
- * vendor identically and did nothing, with no error and no warning. How to order a target
- * follows from the target's own type, which makes that state unrepresentable rather than merely
- * discouraged.
- */
 const props = defineProps<{
   setupObject: SetupObject;
   formFields?: FormField[];
-  /**
-   * The rules as they were run, with nothing offering to change them (E22/F02/S02): once the
-   * market can no longer run its assignment, a changed rule would change nothing. Mirrors the plan
-   * write's refusal; the server is the rule.
-   */
   readonly?: boolean;
 }>();
 const emit = defineEmits(['update:setupObject']);
@@ -51,22 +33,9 @@ watch(
   { deep: true },
 );
 
-/**
- * The questions a rule may target: those whose answers form a fixed, orderable set.
- *
- * A free-text question has no arrangement to make, so offering it would only let an organizer
- * build a rule that cannot do anything.
- */
 const ARRANGED_FIELD_TYPES = ['select', 'multi_select'];
 const MAGNITUDE_FIELD_TYPES = ['number', 'date', 'checkbox'];
 
-/**
- * A target, whichever kind it is, reduced to what this screen needs to draw it.
- *
- * `arranged` means the answers are a fixed set and the organizer puts them in order.
- * `magnitude` means the answer has size, earliness or truth, and the organizer picks an end.
- * Which one applies follows from the target's own type; there is nothing to declare.
- */
 type PriorityTarget = {
   key: string;
   label: string;
@@ -125,10 +94,6 @@ const labelFor = (target: string | null): string => fieldFor(target)?.label ?? '
 const isArranged = (rule: PriorityObject): boolean => fieldFor(rule.target)?.kind === 'arranged';
 const isMagnitude = (rule: PriorityObject): boolean => fieldFor(rule.target)?.kind === 'magnitude';
 
-/**
- * Answers this rule's target offers that the organizer has not placed yet, "All others" first so
- * that a list cut short never hides it.
- */
 const unplacedOptions = (rule: PriorityObject): string[] => {
   const field = fieldFor(rule.target);
   if (!field) return [];
@@ -136,7 +101,6 @@ const unplacedOptions = (rule: PriorityObject): string[] => {
   return rule.ordering.includes(ALL_OTHERS) ? remaining : [ALL_OTHERS, ...remaining];
 };
 
-/** The questions a rule may order by, as its choice draws them. */
 const targetGroups = computed<PickerGroup[]>(() =>
   [
     { label: 'Your questions', targets: fieldTargets.value },
@@ -151,10 +115,6 @@ const unplacedGroups = (rule: PriorityObject): PickerGroup[] => [
   { options: unplacedOptions(rule).map((option) => ({ value: option, label: option })) },
 ];
 
-/**
- * Every answer the target offers and "All others", however many are placed, so a rule stays one
- * control as its answers are added.
- */
 const wholeAnswerCount = (rule: PriorityObject): number =>
   (fieldFor(rule.target)?.options.length ?? 0) + 1;
 
@@ -172,11 +132,6 @@ const removePriorityRow = (index: number) => {
   priorityObjects.value.splice(index, 1);
 };
 
-/**
- * Retargeting a rule discards an ordering that belonged to a different question's answers, and
- * seeds a sensible direction when the new target is ordered by magnitude instead. Choosing the
- * question it already orders by, as the field's list allows, changes nothing.
- */
 const setTarget = (index: number, target: string) => {
   const rule = priorityObjects.value[index];
   if (!target || target === rule.target) return;
@@ -207,8 +162,6 @@ const dragOptions = computed(() => ({
 </script>
 
 <template>
-  <!-- The rules table (E28/F03/S01): a ranked list of rules, each a question and its answers in
-       order, drawn from the product's field, button and drag-handle primitives. -->
   <div class="priority" :class="{ 'priority--record': readonly }">
     <div class="column-titles row-container">
       <h3>Priority</h3>
@@ -239,8 +192,6 @@ const dragOptions = computed(() => ({
               <span class="rank">{{ parentIndex + 1 }}</span>
             </div>
             <div class="cell">
-              <!-- Its empty row only until a question is chosen: going back to none would throw
-                   away the answers placed. -->
               <ChoiceField
                 :model-value="priorityObjects[parentIndex].target ?? ''"
                 :groups="targetGroups"
@@ -272,9 +223,6 @@ const dragOptions = computed(() => ({
                 </option>
               </select>
               <template v-else-if="isArranged(priorityObjects[parentIndex])">
-                <!-- `v-show`, not `v-if`: this slot's children are diffed by key, and an `ol` coming
-                     in where its placeholder stood moved the field below it, which took the first
-                     answer's added focus away from the field that stands ready for the next. -->
                 <draggable
                   v-show="priorityObjects[parentIndex].ordering.length"
                   tag="ol"
@@ -330,6 +278,7 @@ const dragOptions = computed(() => ({
                 />
                 <p
                   class="ordering-hint"
+                  data-testid="priority-ordering-hint"
                   v-if="!readonly && priorityObjects[parentIndex].ordering.length === 0"
                 >
                   Add the answers to &ldquo;{{
@@ -370,18 +319,12 @@ const dragOptions = computed(() => ({
 
 <style scoped>
 .priority {
-  /* Four columns, one per control in a rule row: rank, question, its answers in order, remove.
-     The question and the answers hold sentences and take the width; the rank and the remove need
-     only their own content. The question has a little more, so its select shows "When the
-     application arrived" whole beside the chevron at 1280. Headings and rows share the one
-     template, so each heading stands over its column. */
   --priority-columns: 4rem minmax(0, 6fr) minmax(0, 5fr) 3rem;
   display: flex;
   flex-direction: column;
   width: 100%;
 }
 
-/* A record offers nothing to remove, so it has no column for it. */
 .priority--record {
   --priority-columns: 4rem minmax(0, 6fr) minmax(0, 5fr);
 }
@@ -391,8 +334,6 @@ const dragOptions = computed(() => ({
   grid-template-columns: var(--priority-columns);
 }
 
-/* Left-aligned over the content beneath, by the same inset a cell has. The shared container
-   centres a row's text, which centred each heading in its column. */
 .column-titles h3 {
   margin: 0;
   padding: 0 var(--space-3);
@@ -418,8 +359,6 @@ const dragOptions = computed(() => ({
   text-align: left;
 }
 
-/* A cell's content starts at its top: a rule with five answers leaves its question and its remove
-   control beside the first, not floating in the middle of the row. */
 .cell {
   display: flex;
   flex-direction: column;
@@ -433,7 +372,6 @@ const dragOptions = computed(() => ({
   border-right: none;
 }
 
-/* The rank and the remove control are each one control tall, level with the question beside them. */
 .cell--rank,
 .cell--remove {
   flex-direction: row;
@@ -442,7 +380,6 @@ const dragOptions = computed(() => ({
 
 .cell--remove {
   justify-content: center;
-  /* The column is the remove control's width; a full cell inset squeezed the 36px button to 24. */
   padding-inline: var(--space-1);
 }
 
@@ -465,17 +402,11 @@ const dragOptions = computed(() => ({
 .answers {
   display: flex;
   flex-direction: column;
-  /* Pulled out by the rows' own inset, so the text keeps the cell's edge (level with "Add an
-     answer" beneath) while a hovered row's band has room around its rank. */
   margin: 0 calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
 }
 
-/* Handle, rank, answer, remove: a left edge, so the ranks and the removes form columns whatever
-   each answer's length. Each item names its track, and the handle's and the remove's are sized by
-   what they hold: a settled market draws neither, and placed by order the rank and the answer fell
-   into those two narrow tracks, a few letters to a line. */
 .answer {
   display: grid;
   grid-template-columns: [handle] auto [rank] 1.5rem [answer] minmax(0, 1fr) [remove] auto;
@@ -516,8 +447,6 @@ const dragOptions = computed(() => ({
   align-self: flex-start;
 }
 
-/* Buttons, not icons with a click handler: a keyboard could not remove a rule or an answer, and
-   nothing named either (bug 44, found again on the E26 re-walk). */
 .remove-button {
   display: inline-flex;
   align-items: center;
@@ -537,7 +466,6 @@ const dragOptions = computed(() => ({
   height: 20px;
 }
 
-/* An answer's remove is quieter than the rule's: taking one answer out is not taking the rule. */
 .remove-button--answer {
   grid-column: remove;
   width: var(--space-6);

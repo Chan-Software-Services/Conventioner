@@ -32,6 +32,8 @@ const fetchMarketApplications = vi.fn();
 const route = reactive({ query: {} as Record<string, string> });
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(async ({ query }: { query: Record<string, string> }) => {
@@ -127,7 +129,7 @@ async function tab(on: Market = market()) {
       stubs: {
         VendorDrawer: {
           template: '<div><slot name="actions" /></div>',
-          methods: { entryFor: () => null, loadNotes: () => undefined },
+          methods: { writing: () => undefined, loadNotes: () => undefined },
         },
         ExportVendorsDialog: {
           name: 'ExportVendorsDialog',

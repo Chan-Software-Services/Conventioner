@@ -5,11 +5,12 @@ description: "Conventioner's design system, generated from front-end/src/assets/
 colors:
   primary: "{colors.mm-green}" # the format's name for --mm-green; the CSS has no --primary
   mm-black: "#272323" # 15.54 on white, 12.49 on beige
+  mm-white: "#ffffff"
   mm-text-muted: "rgba(39, 35, 35, 0.63)" # #777474, 4.63 on white
   mm-text-muted-on-beige: "rgba(39, 35, 35, 0.7)"
   mm-text-yellow: "#996f1b" # 4.52 on white
   mm-text-yellow-on-tint: "#7a5815"
-  mm-text-link: "#1a6f8b" # 5.69 on white. Replaces a hardcoded #2196F3 at 3.12.
+  mm-text-link: "{colors.mm-blue}" # 5.69 on white. Replaces a hardcoded #2196F3 at 3.12.
   mm-text-green: "#2a6858" # 5.34 on rgba(54,130,111,.16) over white
   mm-text-red-on-tint: "#a93226"
   mm-text-muted-on-dark: "rgba(255, 255, 255, 0.72)" # 8.62 on --mm-black
@@ -17,6 +18,8 @@ colors:
   mm-green: "#36826f" # white text on it: 4.59
   mm-yellow: "#e4a629" # --mm-black on it: 7.24
   mm-beige: "#e9e6e1" # --mm-black on it: 12.49
+  mm-gold-tint: "#f7e4bf"
+  mm-green-tint: "#dfebe8"
   mm-red: "#c0392b" # white text on it: 5.44
   mm-blue: "#1a6f8b" # white text on it: 5.69
   mm-chart-yellow: "#bd8619" # on white: 3.19
@@ -34,22 +37,25 @@ colors:
   mm-chip-positive-pressed: "#cee1dc" # 10%
   mm-yellow-hover: "#d29926" # --mm-yellow and 8% black; --mm-black on it: 6.16
   mm-beige-hover: "#d6d4cf" # --mm-beige and 8% black; --mm-black on it: 10.49
-  mm-chip-positive: "#dfebe8" # rgba(54, 130, 111, 0.16) over white
-  mm-chip-attention: "#faefd8" # rgba(228, 166, 41, 0.18) over white
+  mm-chip-positive: "{colors.mm-green-tint}" # rgba(54, 130, 111, 0.16) over white
+  mm-chip-attention: "{colors.mm-gold-tint}" # rgba(228, 166, 41, 0.30) over white
   mm-chip-informational: "#dfebef" # rgba(26, 111, 139, 0.14) over white
   mm-chip-destructive: "#f6e3e1" # rgba(192, 57, 43, 0.14) over white
+  mm-tint-attention: "#faefd8"
+  mm-tint-attention-light: "#fdf8ee"
+  mm-tint-note: "#eff5f3"
   layout-floor: "#f4f2ee"
-  layout-section-1-fill: "#f8e7c2" # gold; --mm-black on it: 12.73
+  layout-section-1-fill: "{colors.mm-gold-tint}" # gold; --mm-black on it: 12.44
   layout-section-1-edge: "#a97a1b" # on the floor: 3.42; on white: 3.83
-  layout-section-1-out: "#d1b270" # --mm-black on it: 7.63; from the tint: 1.67
+  layout-section-1-out: "#d1b270" # --mm-black on it: 7.63; from the tint: 1.63
   layout-section-2-fill: "#dce9ee" # blue; --mm-black on it: 12.53
-  layout-section-2-edge: "#1a6f8b" # on the floor: 5.09; on white: 5.69
+  layout-section-2-edge: "{colors.mm-blue}" # on the floor: 5.09; on white: 5.69
   layout-section-2-out: "#92bbc8" # --mm-black on it: 7.52; from the tint: 1.67
   layout-section-3-fill: "#f3ddd8" # terracotta; --mm-black on it: 11.95
   layout-section-3-edge: "#b0503f" # on the floor: 4.62; on white: 5.17
   layout-section-3-out: "#daa99f" # --mm-black on it: 7.52; from the tint: 1.59
-  layout-section-4-fill: "#dfebe8" # green; --mm-black on it: 12.72
-  layout-section-4-edge: "#36826f" # on the floor: 4.10; on white: 4.59
+  layout-section-4-fill: "{colors.mm-green-tint}" # green; --mm-black on it: 12.72
+  layout-section-4-edge: "{colors.mm-green}" # on the floor: 4.10; on white: 4.59
   layout-section-4-out: "#95bdb3" # --mm-black on it: 7.56; from the tint: 1.68
   layout-section-5-fill: "#e6e0f3" # violet; --mm-black on it: 12.08
   layout-section-5-edge: "#6b54a8" # on the floor: 5.43; on white: 6.07
@@ -69,14 +75,15 @@ colors:
   layout-zone-hatch: "#c9c5bf" # --mm-black on it: 9.05
   layout-zone-edge: "#817d78" # on the floor: 3.66; on white: 4.09
   mm-border: "rgba(39, 35, 35, 0.25)"
+  mm-scrim: "rgba(0, 0, 0, 0.5)"
+  mm-scrim-soft: "rgba(0, 0, 0, 0.4)"
   mm-border-soft: "rgba(39, 35, 35, 0.16)"
-  mm-paper: "#fbfaf8"
   hover-grey: "rgba(192, 192, 192, 0.486)"
   edge-shade: "rgba(39, 35, 35, 0.12)"
   edge-shade-on-dark: "rgba(255, 255, 255, 0.25)"
   focus-border: "{colors.mm-green}"
   focus-border-on-fill: "#07231c"
-  color-background: "#ffffff"
+  color-background: "{colors.mm-white}"
   color-text: "#2c3e50" # 10.35 on white
 typography:
   text-xs:
@@ -456,6 +463,7 @@ components:
     textColor: "{colors.mm-text-link}"
     typography: "{typography.text-sm}"
   note:
+    backgroundColor: "{colors.mm-tint-note}"
     textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     padding: "var(--space-2) var(--space-3)"
@@ -528,7 +536,7 @@ A layout names its sections' colours by number (`--layout-section-1-fill` to `--
 
 ## Typography
 
-Two families: Outfit for everything, and Merge One for headings, which a heading's own rule names.
+Two families, each a token: `--font-ui` is Outfit, for everything, and `--font-display` is Merge One, for headings, which a heading's own rule names; `--font-code` is the browser's monospace, for a key or a code.
 Six sizes, `--text-xs` to `--text-2xl`, and nothing smaller than `--text-xs`: adjacent pixel sizes carry no meaning.
 Two weights, 400 and 600; 500 reads as 400 at these sizes, and 700 is heavier than this type wants.
 Running text's line height is `--leading`, a factor of the size; never give Merge One's deep descenders a tight line box.
@@ -538,7 +546,7 @@ The levels are each size at 400 (`text-*`), at 600 (`text-*-strong`) and in Merg
 ## Layout
 
 Spacing is the `--space-*` scale, `--space-1` to `--space-12`, and `--space-hairline` for the gap between an icon and its label, which nothing is laid out on.
-A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; Stylelint refuses a raw pixel.
+A margin, a padding or a gap is `0`, a spacing token, or a sum or negation of tokens; outside `base.css` and `primitives.css`, Stylelint refuses a raw pixel.
 A screen is a card of one of two widths, `--workspace-max` for a market screen and `--list-max` for Markets and Organizations, that grows to its content while the page scrolls; no screen caps its own height.
 A control is `--control-height` or `--control-height-compact` tall, and any other target at least `--target-min`; on a phone all three grow, as the table below says.
 `--market-frame-h` and `--pinned-tools-h` are measured at run time by the market frame and its pinned tools, and are zero outside them.
@@ -655,11 +663,11 @@ There is one disabled look for every intent.
 ### Links and notes
 
 `.link-alone` is a link on a line of its own, at least `--target-min` tall; a link inside a sentence is not one.
-`.note` is a fact the page states about itself, quietly, with a rule down its edge.
+`.note` is a fact the page states about itself, quietly, on a faint green ground.
 
 - **`link-alone`** (`.link-alone`): `display: inline-flex`, `align-items: center`, `min-height: var(--target-min)`, `text-decoration: none`.
 - **`link-alone-hover`** (`.link-alone`, `.link-alone:hover`): `text-decoration: underline`.
-- **`note`** (`.note`): `margin: 0`, `border-left: var(--space-hairline) solid var(--mm-green)`.
+- **`note`** (`.note`): `margin: 0`.
 - **`note-link`** (`.note`, `.note a`): `text-decoration: underline`.
 
 ### Card grid
@@ -700,6 +708,9 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 
 | Token | Value |
 | --- | --- |
+| `--font-ui` | `Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif` |
+| `--font-display` | `'Merge One', sans-serif` |
+| `--font-code` | `monospace` |
 | `--scroll-box-overflow` | `auto hidden` |
 | `--focus-border-offset` | `calc(-1 * var(--focus-border-width))` |
 | `--focus-halo` | `0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35)` |
@@ -734,7 +745,13 @@ Under `@media print`:
 - Do run `npm run design-md` in `front-end/` after changing `base.css` or `primitives.css`, and commit this file with them.
 - Don't set text in `--mm-yellow`, or white on it: yellow is a fill under `--mm-black`, and `--mm-text-yellow` is its ink.
 - Don't dim a control with `opacity` for its hover, pressed or disabled state.
-- Don't use a font size off the six steps, a weight but 400 or 600, or a family but Outfit and Merge One.
+- Don't name a font family but through `--font-ui`, `--font-display` or `--font-code`, use a font size off the six steps, or use a weight but 400 or 600.
+- Don't count on Stylelint in `front-end/src/assets/base.css` or `front-end/src/assets/primitives.css`: it ignores both, so review reads those two for every line here.
+- Don't blur anything, use a radial, conic or repeating gradient, or set uppercase or small caps: outside those two files, Stylelint refuses each.
+- Don't move a box on hover: outside those two files, Stylelint refuses a transform, a margin or an inset there, and review reads a box that its size or padding moves.
+- Don't draw a side stripe or a border image: outside those two files, Stylelint refuses a border image and a side stripe that one declaration draws with a literal width, and review reads a width written inside a function, such as `var()`, `calc()` or `max()`, and a stripe built any other way.
+- Don't write `transition: all` or a timed transition that names no property, or name a class for an eyebrow, kicker, overline or pretitle: outside those two files, Stylelint refuses each it can read, and review reads a transition holding a `var()` or `calc()`, and a `transition-duration` on its own.
+- Don't write an em dash, three full stops, an exclamation mark, an emoji, a hype word or Title Case in copy: ESLint refuses the forms its patterns name, a hype word only from its list, and review reads the rest.
 - Don't put a focus ring on a field.
 - Don't draw a scroll bar inside the app, or cap a screen's height: the page scrolls, and a box that scrolls shades its edges.
 - Don't edit this file by hand: CI fails a file the generator would not write.

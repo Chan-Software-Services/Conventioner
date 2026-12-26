@@ -4,7 +4,6 @@ kind: rule
 describes:
   - back-end/application_write.py#record_application_answers
   - back-end/essential_fields.py#validated_essential_answers
-verified: 2026-11-17
 sources:
   - wayfinding/real-market-readiness/03
   - wayfinding/claims-and-room/03
@@ -20,6 +19,7 @@ sources:
 # What an import may leave unasked
 
 "Number of dates you want" is required of an applicant online, and not of an imported row: no answer is an answer, meaning no personal limit.
+The start from a CSV reads the question no column answers as "No personal limit", not "Not asked", since it is still asked online.
 Such a vendor is bounded by the dates they can attend and the organizer's ceiling ([the ceiling on dates per vendor](max-assignments-ceiling.md)).
 
 Every other question the market asks is required of an import as of an applicant ([an incomplete application refuses the run](an-incomplete-application-refuses-the-run.md)).

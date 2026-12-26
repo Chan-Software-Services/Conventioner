@@ -1,36 +1,11 @@
-"""The cases that check the shared fakes against MongoDB: each a document, an operation, and the
-answer MongoDB gives, written down here. MongoDB 7.0 and 8.0 give the same answer to every case
-(7.0.45 and 8.0.34, on 2026-11-10); CI checks them on the version the compose file runs.
-
-Four tables: ``FILTER_CASES`` (``mongo_matches``), ``UPDATE_CASES`` (``mongo_update``, through
-the fakes' writes), ``READ_CASES`` (``find`` with ``sort`` and ``limit``) and ``PROJECTION_CASES``
-(``mongo_project``). Each is read twice. Hermetically, on every run, so the gate checks the fakes
-of ``tests/conftest.py``: ``tests/test_the_shared_matcher.py`` runs the filters,
-``tests/test_the_shared_applications_fake.py`` the updates, reads and projections through the
-applications fake, and ``tests/test_the_shared_markets_fakes.py`` the updates through the markets
-fakes. Against a real server, so CI checks the tables themselves:
-``tests/real_mongo/test_the_filter_cases_on_the_server.py`` runs the filters and
-``tests/real_mongo/test_the_collection_cases_on_the_server.py`` the other three. A case the fakes
-do not model says what they refuse, and the hermetic tests assert that refusal; the server tests
-still assert the server's answer.
-
-Kept apart from ``conftest.py`` because all five tests import it and none owns it.
-"""
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-#: The server's answer to a filter it refuses to run, such as an unknown operator.
 SERVER_REFUSES = "the server refuses"
 
 
 @dataclass(frozen=True)
 class FilterCase:
-    """One filter over one document, and whether MongoDB returns the document.
-
-    ``matches`` is ``True``, ``False`` or ``SERVER_REFUSES``. ``fake_refuses`` names the operator
-    ``mongo_matches`` refuses with ``UnmodelledQuery`` for this case, or is ``None`` when the fake
-    answers it and must answer as the server does.
-    """
     name: str
     document: dict
     filter: dict
@@ -39,12 +14,10 @@ class FilterCase:
 
 
 def _at(hour: int) -> datetime:
-    """A moment of 2099-01-01, in UTC to the millisecond, as the server stores a date."""
     return datetime(2099, 1, 1, hour, 0, 0, tzinfo=timezone.utc)
 
 
 FILTER_CASES = (
-    # Plain equality.
     FilterCase("a scalar equals itself", {"a": 1}, {"a": 1}, True),
     FilterCase("a scalar does not equal another", {"a": 1}, {"a": 2}, False),
     FilterCase("a missing field equals no value", {}, {"a": 1}, False),
@@ -58,7 +31,6 @@ FILTER_CASES = (
     FilterCase("an empty filter matches", {"a": 1}, {}, True),
     FilterCase("every field of the filter must hold", {"a": 1, "b": 2}, {"a": 1, "b": 3}, False),
 
-    # Null against missing.
     FilterCase("null matches a missing field", {}, {"a": None}, True),
     FilterCase("null matches a null field", {"a": None}, {"a": None}, True),
     FilterCase("null does not match a value", {"a": 1}, {"a": None}, False),
@@ -80,7 +52,6 @@ FILTER_CASES = (
     FilterCase("$gt null matches nothing, missing included", {}, {"a": {"$gt": None}}, False),
     FilterCase("$lt null matches nothing, null included", {"a": None}, {"a": {"$lt": None}}, False),
 
-    # A value against a list field.
     FilterCase("a scalar matches a list holding it", {"a": [1, 2]}, {"a": 1}, True),
     FilterCase("a scalar does not match a list without it", {"a": [1, 2]}, {"a": 3}, False),
     FilterCase("a list equals the same list", {"a": [1, 2]}, {"a": [1, 2]}, True),
@@ -110,7 +81,6 @@ FILTER_CASES = (
                {"a": {"$nin": ["y", "z"]}}, False),
     FilterCase("$nin [null] matches a list", {"a": [1, 2]}, {"a": {"$nin": [None]}}, True),
 
-    # Whole sub-documents.
     FilterCase("a sub-document equals itself in the same field order", {"a": {"x": 1, "y": 2}},
                {"a": {"x": 1, "y": 2}}, True),
     FilterCase("a sub-document does not equal itself in another field order",
@@ -128,7 +98,6 @@ FILTER_CASES = (
     FilterCase("a value whose first key is a field is a sub-document, not operators", {"a": 1},
                {"a": {"b": 1, "$gt": 0}}, False),
 
-    # Dotted paths through sub-documents.
     FilterCase("a dotted path reaches into a sub-document", {"a": {"b": 1}}, {"a.b": 1}, True),
     FilterCase("a dotted path reads a deeper value", {"a": {"b": {"c": "x"}}}, {"a.b.c": "x"},
                True),
@@ -141,7 +110,6 @@ FILTER_CASES = (
     FilterCase("a dotted $exists finds no role", {"roles": {"u1": "owner"}},
                {"roles.u2": {"$exists": True}}, False),
 
-    # Dotted paths through lists.
     FilterCase("a dotted path reaches any element of a list", {"rows": [{"e": "x"}, {"e": "y"}]},
                {"rows.e": "y"}, True),
     FilterCase("a dotted path through a list finds no other value",
@@ -168,7 +136,6 @@ FILTER_CASES = (
                {"a": [{"b": 1}, {"b": 2}]}, {"a.b": [1, 2]}, False),
     FilterCase("a range over an index", {"a": [1]}, {"a.0": {"$gt": 0}}, True),
 
-    # Null and existence through lists.
     FilterCase("null matches when an element lacks the field", {"a": [{"b": 1}, {"c": 2}]},
                {"a.b": None}, True),
     FilterCase("null does not match when every element has it", {"a": [{"b": 1}]},
@@ -203,7 +170,6 @@ FILTER_CASES = (
     FilterCase("$exists false holds through an empty list", {"a": []},
                {"a.b": {"$exists": False}}, True),
     FilterCase("$exists true on an index", {"a": [1, 2]}, {"a.1": {"$exists": True}}, True),
-    # A layout's writes hold a list as read by its places and the place after it (T257).
     FilterCase("$exists false on the index past a list's end", {"a": [{"b": 1}]},
                {"a.1": {"$exists": False}}, True),
     FilterCase("$exists false on an index the list reaches", {"a": [{"b": 1}, {"b": 2}]},
@@ -215,7 +181,6 @@ FILTER_CASES = (
     FilterCase("an index then a field equals a float as an integer", {"a": [{"w": 1830}]},
                {"a.0.w": 1830.0}, True),
 
-    # $exists.
     FilterCase("$exists true finds a field", {"a": 5}, {"a": {"$exists": True}}, True),
     FilterCase("$exists true finds a null field", {"a": None}, {"a": {"$exists": True}}, True),
     FilterCase("$exists true finds no missing field", {}, {"a": {"$exists": True}}, False),
@@ -223,7 +188,6 @@ FILTER_CASES = (
     FilterCase("$exists false refuses a null field", {"a": None}, {"a": {"$exists": False}}, False),
     FilterCase("$exists takes 1 as true", {"a": 5}, {"a": {"$exists": 1}}, True),
 
-    # Ranges.
     FilterCase("$gt above", {"a": 5}, {"a": {"$gt": 4}}, True),
     FilterCase("$gt at the bound", {"a": 5}, {"a": {"$gt": 5}}, False),
     FilterCase("$gte at the bound", {"a": 5}, {"a": {"$gte": 5}}, True),
@@ -257,7 +221,6 @@ FILTER_CASES = (
                {"a": {"$gt": 2, "$lt": 4}}, True),
     FilterCase("a range does not read into a nested list", {"a": [[1]]}, {"a": {"$gt": 0}}, False),
 
-    # $size.
     FilterCase("$size of a list's length", {"a": [1, 2]}, {"a": {"$size": 2}}, True),
     FilterCase("$size of another length", {"a": [1, 2]}, {"a": {"$size": 1}}, False),
     FilterCase("$size 0 of an empty list", {"a": []}, {"a": {"$size": 0}}, True),
@@ -270,7 +233,6 @@ FILTER_CASES = (
     FilterCase("$size of a fraction", {"a": [1, 2]}, {"a": {"$size": 1.5}}, SERVER_REFUSES,
                fake_refuses="$size"),
 
-    # $type "object".
     FilterCase("$type object finds a sub-document", {"a": {"b": 1}}, {"a": {"$type": "object"}},
                True),
     FilterCase("$type object finds an empty sub-document", {"a": {}}, {"a": {"$type": "object"}},
@@ -283,7 +245,6 @@ FILTER_CASES = (
     FilterCase("$type object refuses a list of scalars", {"a": [1, 2]},
                {"a": {"$type": "object"}}, False),
 
-    # $and, $or and $nor.
     FilterCase("$or holds when one clause does", {"a": 1}, {"$or": [{"a": 2}, {"a": 1}]}, True),
     FilterCase("$or fails when no clause holds", {"a": 1}, {"$or": [{"a": 2}, {"a": 3}]}, False),
     FilterCase("$and holds when every clause does", {"a": 1, "b": 2},
@@ -303,8 +264,6 @@ FILTER_CASES = (
     FilterCase("$and of an $or of missing or empty refuses rows", {"phase": "draft", "rows": [1]},
                {"phase": "draft",
                 "$and": [{"$or": [{"rows": {"$exists": False}}, {"rows": {"$size": 0}}]}]}, False),
-    # "The organizations this person is in" (``organization_people.of_person``, T283, T583): by
-    # their key in the people map alone.
     FilterCase("a person's organizations: found by their key in the people map",
                {"people": {"u1": "admin", "o": "owner"}, "owner": "o", "admins": ["u1"]},
                {"people.u1": {"$exists": True}}, True),
@@ -314,8 +273,6 @@ FILTER_CASES = (
     FilterCase("a person's organizations: one with no people map not found by its list",
                {"owner": "o", "admins": ["u1"]},
                {"people.u1": {"$exists": True}}, False),
-    # The writes of a person's place (``organization_people``, T283): each holds the places it
-    # judged, by their keys in the map.
     FilterCase("a place held: both keys as read",
                {"id": "o1", "people": {"o": "owner", "u1": "member"}},
                {"id": "o1", "people.o": "owner", "people.u1": "member"}, True),
@@ -345,7 +302,6 @@ FILTER_CASES = (
     FilterCase("an empty $or", {"a": 1}, {"$or": []}, SERVER_REFUSES, fake_refuses="$or"),
     FilterCase("an empty $nor", {"a": 1}, {"$nor": []}, SERVER_REFUSES, fake_refuses="$nor"),
 
-    # What the fake refuses.
     FilterCase("$regex", {"a": "spring"}, {"a": {"$regex": "^spr"}}, True, fake_refuses="$regex"),
     FilterCase("$elemMatch", {"a": [{"b": 1, "c": 2}]},
                {"a": {"$elemMatch": {"b": 1, "c": 2}}}, True, fake_refuses="$elemMatch"),
@@ -370,15 +326,6 @@ FILTER_CASES = (
 
 
 def as_stored(value, ordered: bool = True):
-    """``value`` as the server tells two documents apart: every document's fields in their order,
-    every number with its type, and a date in UTC without its zone, as the server hands one back.
-
-    Python's ``==`` ignores a dict's field order and calls ``True`` equal to ``1``; the server does
-    neither, so the update, read and projection cases compare through this. ``ordered=False``
-    compares fields whatever their order, for the one document whose order the server does not
-    keep steady: the one an upsert makes, whose filter terms it lays out in its query planner's
-    order (``update_one`` and ``find_one_and_update`` lay out the same filter differently).
-    """
     if isinstance(value, dict):
         fields = [(key, as_stored(item, ordered)) for key, item in value.items()]
         return ("document", fields if ordered else sorted(fields))
@@ -392,16 +339,6 @@ def as_stored(value, ordered: bool = True):
 
 @dataclass(frozen=True)
 class UpdateCase:
-    """One update sent to one stored document (``document``, ``None`` for none), and what MongoDB
-    does: the document it then holds and the counts it answers.
-
-    ``after`` is the stored document after the update, or ``SERVER_REFUSES`` when the server
-    refuses the update and stores nothing. An upsert's new document is written without its
-    ``_id`` when the filter names none, since the server makes an ``ObjectId`` for it, and is
-    compared whatever its field order (``as_stored``).
-    ``fake_refuses`` is text the shared fakes' ``UnmodelledQuery`` holds, for a case they do not
-    model, the server refusing it or not.
-    """
     name: str
     document: dict | None
     update: dict
@@ -422,13 +359,6 @@ class UpdateCase:
 
 
 def assert_holds(collection, case: UpdateCase):
-    """``collection``, holding ``case``'s document before the update was sent, now holds its
-    document after, and only it; one made by an upsert with the ``ObjectId`` it was given.
-    After an update the server refuses, it still holds the document before.
-
-    The hermetic tests read the fakes through this and the server test reads the server, so the
-    two sides cannot drift in what they assert.
-    """
     from bson import ObjectId
 
     held = list(collection.find({}))
@@ -459,7 +389,6 @@ def _upsert(name, filter, update, after, **rest) -> UpdateCase:
 
 
 UPDATE_CASES = (
-    # $set.
     _update("$set adds a field after the others", {"_id": 1, "a": 1}, {"$set": {"b": 2}},
             {"_id": 1, "a": 1, "b": 2}),
     _update("$set changes a field where it stands", {"_id": 1, "a": 1, "b": 2},
@@ -511,7 +440,6 @@ UPDATE_CASES = (
             {"$set": {"assignmentObject.rows": [2]}, "$inc": {"assignmentObject.revision": 1}},
             {"_id": 1, "assignmentObject": {"revision": 4, "rows": [2]}}),
 
-    # $unset.
     _update("$unset removes a field", {"_id": 1, "a": 1, "b": 2}, {"$unset": {"a": ""}},
             {"_id": 1, "b": 2}),
     _update("$unset of a missing field modifies nothing", {"_id": 1, "b": 2},
@@ -527,7 +455,6 @@ UPDATE_CASES = (
     _update("$unset of the last field of a sub-document leaves it empty", {"_id": 1, "a": {"x": 1}},
             {"$unset": {"a.x": ""}}, {"_id": 1, "a": {}}),
 
-    # $inc.
     _update("$inc adds to an integer", {"_id": 1, "a": 1}, {"$inc": {"a": 1}}, {"_id": 1, "a": 2}),
     _update("$inc of a missing field sets it to the amount", {"_id": 1}, {"$inc": {"a": 5}},
             {"_id": 1, "a": 5}),
@@ -546,7 +473,6 @@ UPDATE_CASES = (
     _refused_update("$inc by a string", {"_id": 1, "a": 1}, {"$inc": {"a": "1"}}, "'a'"),
     _refused_update("$inc by true", {"_id": 1, "a": 1}, {"$inc": {"a": True}}, "'a'"),
 
-    # $push.
     _update("$push appends a value", {"_id": 1, "a": [1]}, {"$push": {"a": 2}},
             {"_id": 1, "a": [1, 2]}),
     _update("$push of a value already held appends it again", {"_id": 1, "a": [1]},
@@ -576,7 +502,6 @@ UPDATE_CASES = (
             {"$push": {"a": {"$each": [0], "$position": 0}}}, {"_id": 1, "a": [0, 1, 2]},
             fake_refuses="'$position'"),
 
-    # $addToSet.
     _update("$addToSet adds a value not held", {"_id": 1, "a": [1]}, {"$addToSet": {"a": 2}},
             {"_id": 1, "a": [1, 2]}),
     _update("$addToSet of a value held modifies nothing", {"_id": 1, "a": [1, 2]},
@@ -604,7 +529,6 @@ UPDATE_CASES = (
             {"_id": 1, "members": [{"id": "u1", "roles": []}, {"id": "u2", "roles": ["r1"]}]},
             filter={"_id": 1, "members.id": "u2"}, fake_refuses="'members.$.roles'"),
 
-    # $pull.
     _update("$pull removes every element equal to the value", {"_id": 1, "a": [1, 2, 1]},
             {"$pull": {"a": 1}}, {"_id": 1, "a": [2]}),
     _update("$pull of a value not held modifies nothing", {"_id": 1, "a": [1, 2]},
@@ -632,7 +556,6 @@ UPDATE_CASES = (
     _update("$pull from a dotted path", {"_id": 1, "a": {"b": [1, 2]}}, {"$pull": {"a.b": 1}},
             {"_id": 1, "a": {"b": [2]}}),
 
-    # A person's place moved, the map alone written (``organization_people``, T283, T583).
     _update("a member made an admin: their key set where it stood",
             {"_id": 1, "people": {"o": "owner", "u1": "member", "u2": "member"}},
             {"$set": {"people.u1": "admin"}},
@@ -650,7 +573,6 @@ UPDATE_CASES = (
             {"$set": {"people.o": "admin", "people.u1": "owner"}},
             {"_id": 1, "people": {"o": "admin", "a": "admin", "u1": "owner"}}),
 
-    # $setOnInsert, and the document an upsert makes.
     _update("$setOnInsert on a document that matched modifies nothing", {"_id": 1, "a": 1},
             {"$setOnInsert": {"b": 2}}, {"_id": 1, "a": 1}, modified=0, upsert=True),
     _update("$setOnInsert beside $inc on a document that matched, as a counter is",
@@ -688,7 +610,6 @@ UPDATE_CASES = (
             {"$set": {"a": 1}, "$setOnInsert": {"a": 2}}, SERVER_REFUSES, matched=0, modified=0,
             filter={"k": 1}, upsert=True, fake_refuses="'a'"),
 
-    # What the fakes do not model.
     _update("$rename", {"_id": 1, "a": 1}, {"$rename": {"a": "b"}}, {"_id": 1, "b": 1},
             fake_refuses="'$rename'"),
     _update("$min", {"_id": 1, "a": 5}, {"$min": {"a": 3}}, {"_id": 1, "a": 3},
@@ -711,14 +632,6 @@ UPDATE_CASES = (
 
 @dataclass(frozen=True)
 class ReadCase:
-    """A ``find`` over stored documents, sorted and limited, and the ``_id`` of each document
-    MongoDB hands back, in its order.
-
-    ``sort`` is a list of ``(field, direction)``; one pair is sent as ``sort(field, direction)``,
-    several as the list. ``limit`` is ``None`` for none. ``found`` is the ``_id``s in order, or
-    ``SERVER_REFUSES``. ``fake_refuses`` is text the shared fakes' refusal holds, for a case they
-    do not model.
-    """
     name: str
     documents: tuple
     found: tuple | str
@@ -733,8 +646,6 @@ class ReadCase:
 
 
 def _by(field, *values) -> tuple:
-    """Documents ``_id`` 1, 2, ... each holding ``field`` as the value given, or missing for
-    ``_MISSING_VALUE``."""
     return tuple({"_id": index, **({} if value is _MISSING_VALUE else {field: value})}
                  for index, value in enumerate(values, start=1))
 
@@ -794,9 +705,6 @@ READ_CASES = (
 
 @dataclass(frozen=True)
 class ProjectionCase:
-    """One projection over one stored document, and the document MongoDB hands back, in its
-    field order, or ``SERVER_REFUSES``. ``fake_refuses`` is text the refusal of
-    ``mongo_project`` holds, for a case it does not model."""
     name: str
     document: dict
     projection: dict

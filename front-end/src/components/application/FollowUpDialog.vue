@@ -1,47 +1,51 @@
 <script setup lang="ts">
-/**
- * Marking an application as needing a follow-up (E34/F02/S01).
- *
- * Who will reach out - the reviewer, unless they name someone else with a role on the market,
- * explicit or through its organization, found by typing part of their address (T204) - and, if they
- * like, what is needed. Words in the field that choose no one hold the button back, so a follow-up
- * never goes to someone the field does not name. What is needed is the vendor's notes, where every
- * surface reads them, so the box opens on the note already there: the reviewer
- * adds to it, and never writes over it unseen. The box is offered only to someone the table lets
- * write vendor notes: a chosen Viewer marks the follow-up without it (E38/F07/S03).
- * Nothing is sent to the owner.
- *
- * Its parent writes the follow-up, so its parent makes the write's `submission` and hands it down
- * (T411): the shell holds the dialog while it is out and says its refusal.
- */
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
+import NewerNote from '@/components/NewerNote.vue';
+import ReadFailed from '@/components/ReadFailed.vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import { PEOPLE_CAP, findsPerson, personOption } from '@/utils/personChoice';
+import { useRetryFocus } from '@/utils/retryFocus';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
+import type { NoteWriting, NotesUnread } from '@/utils/vendorNotes';
 
 const props = defineProps<{
   open: boolean;
   applicantEmail: string;
-  /** The addresses of everyone with a role on the market, as the market read serves them. */
   people: string[];
-  /** The reviewer's own address: the owner unless they choose another. */
   me: string;
-  /** The vendor's note as it stands, which the box opens on. */
-  note?: string;
-  /** Whether this person may write the vendor's notes: the box is offered only then. */
+  writing?: NoteWriting;
+  unread?: NotesUnread | null;
   writesNotes: boolean;
-  /** The parent's write of the follow-up, keyed by this dialog's opening. */
   submission: DialogSubmission;
 }>();
 
-/** What is needed rides along only when the box was offered. */
-const emit = defineEmits<{ close: []; confirm: [{ ownerEmail: string; note?: string }] }>();
+const emit = defineEmits<{
+  close: [];
+  confirm: [{ ownerEmail: string }];
+  readNotes: [];
+}>();
 
 const owner = ref(props.me);
-const needed = ref('');
+const notesPlace = ref<HTMLElement | null>(null);
+const retry = useRetryFocus(
+  () => notesPlace.value,
+  () => props.unread,
+);
+const offeredWriting = computed(() =>
+  props.writesNotes && !props.unread ? props.writing : undefined,
+);
+const WAITS_ID = 'follow-up-note-newer-waits';
 
-/** The reviewer is offered when the read offers no one, so the field names what would be sent. */
+const box = ref<HTMLTextAreaElement | null>(null);
+
+async function choose(choice: 'keep' | 'take'): Promise<void> {
+  offeredWriting.value?.[choice]();
+  props.submission.edit();
+  await nextTick();
+  box.value?.focus();
+}
+
 const groups = computed(() => [
   { options: (props.people.length ? props.people : [props.me]).map(personOption) },
 ]);
@@ -49,12 +53,17 @@ const groups = computed(() => [
 watch(
   () => props.open,
   (opened) => {
+    retry.stopWaiting();
     if (!opened) return;
     owner.value = props.people.includes(props.me) ? props.me : (props.people[0] ?? props.me);
-    needed.value = props.note ?? '';
   },
   { immediate: true },
 );
+
+function readAgain() {
+  retry.wait();
+  emit('readNotes');
+}
 </script>
 
 <template>
@@ -63,15 +72,11 @@ watch(
     title="Needs a follow-up"
     testid="follow-up"
     confirm-label="Mark for follow-up"
-    :confirm-disabled="!owner"
+    :confirm-disabled="!owner || !!offeredWriting?.newer"
+    :confirm-described-by="offeredWriting?.newer ? WAITS_ID : undefined"
     :submission="submission"
     @close="emit('close')"
-    @submit="
-      emit(
-        'confirm',
-        writesNotes ? { ownerEmail: owner, note: needed.trim() } : { ownerEmail: owner },
-      )
-    "
+    @submit="emit('confirm', { ownerEmail: owner })"
   >
     <p class="follow-up-who">{{ applicantEmail }}'s application waits until someone reaches out.</p>
     <SearchPicker
@@ -84,19 +89,46 @@ watch(
       placeholder="Type an address…"
       testid="follow-up-owner"
     />
-    <template v-if="writesNotes">
-      <label class="follow-up-label" for="follow-up-note"
-        >Their notes: what is needed (optional)</label
-      >
-      <textarea
-        id="follow-up-note"
-        v-model="needed"
-        class="field"
-        rows="3"
-        data-testid="follow-up-note"
-        placeholder="Kept in their notes"
-      ></textarea>
-    </template>
+    <div v-if="writesNotes" ref="notesPlace" class="follow-up-notes" tabindex="-1">
+      <template v-if="unread">
+        <p class="follow-up-label">Their notes</p>
+        <ReadFailed
+          v-if="unread.why === 'failed'"
+          class="follow-up-unread"
+          name="follow-up-notes"
+          :message="unread.message"
+          @retry="readAgain"
+        />
+        <p v-else class="follow-up-waiting" role="status" data-testid="follow-up-notes-loading">
+          Loading…
+        </p>
+      </template>
+      <template v-else-if="offeredWriting">
+        <label class="follow-up-label" for="follow-up-note"
+          >Their notes: what is needed (optional)</label
+        >
+        <NewerNote
+          :key="applicantEmail"
+          :newer="offeredWriting.newer"
+          :saving="offeredWriting.saving"
+          :waitsId="WAITS_ID"
+          testid="follow-up-note"
+          @keep="choose('keep')"
+          @take="choose('take')"
+        />
+        <textarea
+          id="follow-up-note"
+          ref="box"
+          :value="offeredWriting.words"
+          class="field field--textarea"
+          rows="3"
+          :disabled="offeredWriting.saving"
+          data-testid="follow-up-note"
+          placeholder="Kept in their notes"
+          @input="offeredWriting.type(($event.target as HTMLTextAreaElement).value)"
+        ></textarea>
+      </template>
+    </div>
   </AppDialog>
 </template>
 
@@ -107,15 +139,29 @@ watch(
   color: var(--mm-black);
 }
 
-/* The dialog spaces its children; a label sits on the control it names. */
+.follow-up-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .follow-up-label {
-  display: block;
-  margin: 0 0 calc(-1 * var(--space-2));
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
 
-/* The picker's label reads as the box's below it does, as far above its field. */
+.follow-up-notes > .follow-up-unread {
+  margin: 0;
+}
+
+.follow-up-waiting {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--mm-text-muted);
+}
+
 .follow-up-owner :deep(.field-label) {
   margin-bottom: var(--space-2);
   font-size: var(--text-sm);

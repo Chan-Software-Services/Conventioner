@@ -1,25 +1,15 @@
 <script setup lang="ts">
-/**
- * Says why a vendor's table-share request pairs nobody (E27/F01/S03).
- *
- * Without it, a request the product could not meet became an ordinary half-table request in
- * silence, and a vendor who asked to sit with a friend met a stranger on market day. It blocks
- * nothing: the organizer follows up outside the product. The reason is the server's
- * (`back-end/table_share.py`); only the wording is decided here.
- */
 import { computed } from 'vue';
 import type { TableShareNotice } from '@/assets/types/datatypes';
 
 const props = defineProps<{
   notice: TableShareNotice;
-  /** The applicant's own words, for the one reason that is about them. */
   words?: string;
   testid: string;
 }>();
 
 type Reason = TableShareNotice['reason'];
 
-/** One sentence per reason, so a reason the server adds fails the type check, not the page. */
 const WORDING: Record<Reason, (address: string, words: string) => string> = {
   no_address: (_, words) =>
     words
@@ -49,6 +39,6 @@ const text = computed(() =>
 
 <style scoped>
 .table-share-notice {
-  border-left-color: var(--mm-yellow);
+  background-color: var(--mm-tint-attention-light);
 }
 </style>

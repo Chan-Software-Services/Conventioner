@@ -2,28 +2,16 @@
 layer: implementation
 kind: testing
 describes:
+  - back-end/tests/conftest.py
   - front-end/playwright.config.ts
-  - scripts/seed_fixture.sh
+  - front-end/src/__tests__/helpers/componentSources.ts
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
-verified: 2026-11-26
+  - scripts/seed_fixture.sh
 sources:
   - E34/F03/S02
   - E35/F02/S01
-  - T47
-  - T74
   - E41/F01/S01
-  - T200
-  - T205
-  - T263
-  - T284
-  - T311
-  - T317
-  - T381
-  - T375
-  - T349
-  - T510
-  - T612
 ---
 
 # Testing Conventioner
@@ -31,7 +19,7 @@ sources:
 How to run each suite, and what each covers.
 The testing nodes of the [knowledge graph](implementation/testing/README.md) hold the sharp edges of each; the [Google Form corpus](../back-end/tests/test_data/README.md) is the suite's realistic data.
 The sharp edges are in the testing nodes: [E2E patterns](implementation/testing/e2e-patterns.md), [E2E seeds](implementation/testing/e2e-seeds.md), [the market journey spec](implementation/testing/the-market-journey-spec.md), [the layout's E2E](implementation/testing/floorplan-e2e.md), [CI and the gate](implementation/testing/ci-and-the-gate.md), [the assignment behaviour suite](implementation/testing/assignment-behaviour-suite.md) and [the real-MongoDB suite](implementation/testing/real-mongo-suite.md).
-The stack is seeded by [`scripts/seed_fixture.sh`](../scripts/seed_fixture.sh), Playwright is configured in [`front-end/playwright.config.ts`](../front-end/playwright.config.ts), and [`scripts/nm-test.sh`](../scripts/nm-test.sh) runs every suite on a stack of its own; the no-mistakes gate runs only its real-data checks (`--real-data-only`) and [a lint of the front-end, docs and root Markdown files a branch changes](implementation/testing/ci-and-the-gate.md#the-gates-lint-step).
+The stack is seeded by [`scripts/seed_fixture.sh`](../scripts/seed_fixture.sh), Playwright is configured in [`front-end/playwright.config.ts`](../front-end/playwright.config.ts), and [`scripts/nm-test.sh`](../scripts/nm-test.sh) runs every suite on a stack of its own; the no-mistakes gate runs only its real-data checks (`--real-data-only`), [the comment check](implementation/conventions/code-holds-no-comments.md) and [a lint of the front-end, docs and root Markdown files a branch changes](implementation/testing/ci-and-the-gate.md#the-gates-lint-step).
 Before a merge, the suites run only in CI's required jobs: Playwright on the laptop was most of every gate run and the heaviest load the machine saw, and CI ran every suite again anyway ([CI and the gate](implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
 
 ## What a builder runs
@@ -40,8 +28,10 @@ Before it delivers, a builder runs only the tests its change reaches:
 
 - **Back end**: each test file the change reaches (those you wrote or changed, and those of the modules you changed), alone, with `cd back-end && python -m pytest <files> -q`, and the real-MongoDB tests among them through `scripts/real-mongo-test.sh tests/real_mongo/<file> -q`, since a plain pytest run skips them.
 - **Front end**: each Vitest file the change reaches, alone, with `cd front-end && npm run test:unit -- <files>`, and `npm run type-check`.
-- **E2E**: on the worktree's stack (`scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`, a team worker's with `team-stack up` then `team-stack seed`), `python3 scripts/affected-specs.py --run` from the worktree root.
+- **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
+- **Lint**: `cd front-end && npm run lint:check` for a front-end change, and `python3 scripts/ruff_gate.py` (run with the ruff that `back-end/requirements-dev.txt` pins) for a Python one, since each refuses [constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): on the front end `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec, and on the back end ([the ruff gate](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)) an unused import or variable, a blank-line slip or whitespace on a blank line, and a new line past 100 characters.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
+- **The comment check**: `comment-check check --base origin/dev` when you changed a file it reads, since a new comment fails it ([code holds no comments](implementation/conventions/code-holds-no-comments.md)).
 
 It never runs a whole suite, which CI runs on every merge queue trial commit and every push to `main`, and on a push to `dev` only when the queue did not test it ([CI and the gate](implementation/testing/ci-and-the-gate.md#which-suite-a-run-runs)).
 On a pull request's head CI runs the suites too, but of the E2E suite, on one into `dev`, [the specs the test map names](implementation/testing/ci-and-the-gate.md#what-a-pull-requests-e2e-run-runs) for it, or every spec on any doubt.
@@ -65,6 +55,8 @@ It seeds a stack that already runs and never starts one: start the stack first, 
 With the stack's back end not running, or not answering within 60 seconds, it exits non-zero before it resets anything.
 It used to bring a stopped stack up itself, so a seed after a refused or forgotten start left a stack outside whatever owned the slot's stacks.
 
+Its one temporary file, a cookie jar for the seed's own sign-in, is made under `$TMPDIR`, else `/tmp`, so a sandboxed session that refuses `/tmp` seeds a stack with `TMPDIR` set to a directory it may write.
+
 On a running stack it empties the database, creates the test users, creates an organization
 (`Seed Test Org`, reused if the user already has one), and creates a market in it.
 The output prints the credentials and market ID.
@@ -78,7 +70,7 @@ Override credentials:
 ```bash
 TEST_EMAIL=myuser@example.com TEST_PASSWORD=mypass \
   NO_ORG_EMAIL=mynoorguser@example.com NO_ORG_PASSWORD=mynoorgpass \
-  ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree
+  ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree; a team worker's: team-stack seed
 ```
 
 ## Back-End Tests
@@ -174,14 +166,29 @@ Most shared fakes in `back-end/tests/conftest.py` read a filter with `mongo_matc
 `FakeApplicationsCollection`, which stands in for applications and every record beside a market, writes with `mongo_update`, sorts and limits, and projects with `mongo_project` as the server does, and answers the server's matched and modified counts; it refuses an update operator, sort or projection it does not model the same way, and `test_the_shared_applications_fake.py` checks it against the same module's update, read and projection tables.
 `FakeMarketsCollection` and `FakeSlugMarketsCollection`, the markets fakes, apply an `update_one`'s or a `find_one_and_update`'s filter with `mongo_matches` and its update with `mongo_update`, `update_one` answering the server's matched and modified counts and `find_one_and_update` the market before or after the write as the driver does, or none when nothing matched, so a market write that holds what it read matches nothing over a market that no longer holds it; `test_the_shared_markets_fakes.py` checks them against the update table.
 So a read that fetches too little, or a write the server would apply otherwise, fails here rather than in production.
-Shared module stubs live in `back-end/tests/conftest.py`, which also points the `.env` loader at a path that does not exist.
+Shared module stubs live in [`back-end/tests/conftest.py`](../back-end/tests/conftest.py), which also points the `.env` loader at a path that does not exist.
 The suite reads no `.env`, so a stale one on your machine cannot change its result.
-It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL` and `DISCORD_FAKE` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
+It turns `ALLOW_INSECURE_LOCAL_DEV` on unless the shell set it, and clears `DISABLE_CAPTCHA`, `DISABLE_EMAIL`, `DISCORD_FAKE`, `CLIENT_DOCUMENT_FAKE` and `DISABLE_USAGE_LIMITS` before any test runs, so a shell that exported a stack's switches cannot change its result either; a test that needs a switch sets it itself, and `test_the_suite_reads_no_switch_from_its_shell.py` keeps that true.
 It also clears `SENTRY_DSN` at import, so a shell's DSN can never send a test's error to Sentry ([error tracking](implementation/modules/error-tracking.md)).
 It clears `MONGODB_URI`, `MONGODB_HOST` and the other `MONGODB_*` variables the back end connects by, and names a port nothing listens on in their place, so a test that reaches a collection no fake stands in for fails at server selection instead of reaching the database a shell exported; a test that needs one sets it itself, and `test_the_suite_reads_no_database_from_its_shell.py` keeps that true.
 The real-MongoDB suite below reads `REAL_MONGODB_URI` instead, which this leaves alone.
 It hashes every password at bcrypt's lowest cost, 4, where the app hashes at flask-bcrypt's default of 12, since a hash at 12 takes about 0.16 s and the tests that sign in make many: `back-end/tests/conftest.py` lowers it on flask-bcrypt's `Bcrypt` class before any module makes its own, so it holds for the app's and `create_account.py`'s, and for the stand-in hash an address with no account is checked against; `create_test_user.py` hashes its fixture accounts at 4 itself.
 `test_the_app_hashes_at_bcrypts_full_cost.py` holds the app and `create_account.py` to 12 outside that lowering, in a fresh interpreter, and the app's config to no `BCRYPT_LOG_ROUNDS`.
+
+A stub is installed only when the real package is not importable, so with `requirements.txt` installed, as in CI, the real modules win.
+Without it, a test module that calls `skip_without_real_dependencies` before it imports `app.py` skips itself, since the `flask` stub is no web framework.
+The unreachable address the suite names carries no timeout, since `db_config` passes its bounds as keywords, which win over the URI's.
+A test that a defense holds unsets `ALLOW_INSECURE_LOCAL_DEV`, and a test of what the hatch skips sets it itself; most other tests do not care what it skips.
+Unless the shell sets `SESSION_TYPE`, the suite keeps sessions in the signed cookie (`null`), so it writes no session into the source tree: on disk they went to `back-end/flask_session`, which a container that ran the back end leaves owned by root, and every signed-in test then answered 401 on that checkout.
+The app loads a session by its sign-in's secret, so a test that signs in by writing an address into `session["_user_id"]` and patching `UsersApi.get_user` calls `sessions_load_through_get_user`, which points the loader at that patch.
+A test of who may do what, not of session hardening, also sets `login_manager.session_protection` to `None`: `strong` compares the session's `_id` with the browser's identifier, which a session written by hand does not hold, and signs the request out.
+
+A module that imports `app.py` does so at collection time, before any fixture has run, so `conftest.py` prepares the boot at import.
+It answers the market-migration probe with a database that reports every marker of `MARKET_MIGRATION_IDS` applied, and stands in for each collection the boot builds indexes on, the lookup indexes among them.
+Only those are redirected, so a test that reaches another collection no fake stands in for still fails, and what the lookup indexes build is `test_lookup_indexes.py`'s to check.
+
+`stored_market` derives the slug from the market's name with `market_name_slug`, as `Market.slug` and a rename do, since the public lookup queries the stored slug: a hard-coded one could pin a market to a URL its name does not spell.
+`seen_as_stored` answers `{}` for an application that is not stored, so a verdict on it is refused for what it is and not for naming nothing it saw.
 
 ### The real-MongoDB suite
 
@@ -197,7 +204,7 @@ scripts/real-mongo-test.sh tests/real_mongo/test_the_applicant_side_races.py -q 
 
 Its server is made and removed as [the real-MongoDB suite](implementation/testing/real-mongo-suite.md) describes; its Python is `PYTHON_CMD` (default `python3`), with both requirements files installed.
 Never start a MongoDB for the suite by hand with `docker run`: removing such a container leaves the image's two anonymous volumes, about 0.3 GB a run, with nothing saying whose they are.
-Against a worktree stack's MongoDB instead, its port from `scripts/th-compose.sh ports`:
+Against a worktree stack's MongoDB instead, its port from `eval "$(~/agent-team/bin/team-stack env)"` for a team worker, else from `scripts/th-compose.sh ports`:
 
 ```bash
 cd back-end
@@ -238,6 +245,11 @@ blockers - all without a line of guard-specific logic, which is the point of the
 registry ([`back-end/guards.py`](../back-end/guards.py)).
 Add more component tests in `front-end/src/__tests__/`.
 
+A test that walks the app's files or its components' templates to hold a rule finds them through [`helpers/componentSources.ts`](../front-end/src/__tests__/helpers/componentSources.ts).
+`sourceFiles` lists every file under a folder that ends in one of the extensions it is given, `vueFiles` the components among them, and `elementsOf` every element of a component's template in the order it is written, by Vue's own parser, so a tag in a comment, a script or a style is no element.
+`TemplateNode` types as much of the parsed tree as those tests read: an element's tag, its source, its children and its attributes and bindings.
+Five tests keep a walk of their own, three that read the app without its tests (`noMarketInTheBrowser`, `noScreenComparesARole`, `noScreenSpellsAReviewStateOut`) and two that list a folder less the ones they name (`everyIconIsUsed`, `everyMarketReadIsKeyed`).
+
 A speed limit in the unit suite counts the work and never reads the clock, since elapsed time measures the machine's other work too and fails a run made beside other work.
 [`mathCalls`](../front-end/src/__tests__/support/mathCalls.ts) counts the calls a piece of geometry makes to `Math`'s functions, the same on any machine, and each limit is twice the count measured when it was written.
 It sees only work that goes through `Math`.
@@ -276,7 +288,7 @@ The build itself fails if any module of the development-only [component library]
 ```bash
 # Start the Docker stack, then seed test data: the seed never starts a stack
 cd ..
-DISABLE_EMAIL=true DISCORD_FAKE=true docker compose up -d  # scripts/th-compose.sh up -d in a treehouse worktree
+DISABLE_EMAIL=true DISCORD_FAKE=true CLIENT_DOCUMENT_FAKE=true docker compose up -d  # a person's treehouse worktree: scripts/th-compose.sh up -d; a team worker's: ~/agent-team/bin/team-stack up
 ./scripts/seed_fixture.sh --primary  # omit --primary in a treehouse worktree
 
 # Run E2E tests
@@ -286,8 +298,9 @@ npm run test:e2e
 
 E2E tests use Playwright driving Chromium against the running Docker stack.
 
-A second stack beside your worktree's, say for a run that must not touch the slot's database, gets
-its own project name and lets Docker pick its ports (`TH_PORTS=auto`):
+A team worker's second stack beside its worktree's, say for a run that must not touch the slot's database, is an instance: `~/agent-team/bin/team-stack up --instance my-e2e` starts and seeds it, `eval "$(~/agent-team/bin/team-stack env --instance my-e2e)"` exports its ports, and `team-stack down --instance my-e2e` removes it.
+
+A person's second stack beside their worktree's gets its own project name and lets Docker pick its ports (`TH_PORTS=auto`):
 
 ```bash
 export COMPOSE_PROJECT_NAME=my-e2e TH_PORTS=auto
@@ -388,6 +401,7 @@ The suite is built on a Page Object Model plus a fixture layer under `front-end/
 objects, fixtures, opening a market by URL, `mongoEval`, market dates and plans), and [E2E
 seeds](implementation/testing/e2e-seeds.md) is every helper that puts users and markets in the state
 a spec starts from.
+`authenticatedPage` and `withUser()` sign their account in from the worker's saved sign-in, and `pageSignedInByTheForm` walks the login form ([Fixtures](implementation/testing/e2e-patterns.md#fixtures)).
 The page objects in `front-end/e2e/pages/` are these, one a line, sorted by class name, so a new one is one line in its place ([two features never share a line](implementation/conventions/two-features-never-share-a-line.md)):
 
 - `ApplicationFormPage`
@@ -473,6 +487,29 @@ Like the two above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and for
 The primary checkout's plain `docker compose up` does not, so export it there too, or those specs find no "Check Discord" or "Give roles" and say so.
 Connecting through the card skips Discord's approval screen under it, and connects the first fake server.
 "Give roles" gives a role there too: the grant lands on the member in that collection, refused as Discord refuses one (a member not in the server, a role it lacks, or one at or above the bot's own).
+
+### The usage limits
+
+The quotas and daily caps of [usage limits](implementation/modules/usage-limits.md) are off on a local, worktree and CI stack, so the E2E suite's many markets, uploads and runs are not counted: `docker-compose.yml` sets `DISABLE_USAGE_LIMITS` to `true` unless the shell says otherwise.
+To see a refusal in a browser, start the stack with them on, as a variable before the command (`DISABLE_USAGE_LIMITS=false ~/agent-team/bin/team-stack up`; a person's worktree: `DISABLE_USAGE_LIMITS=false scripts/th-compose.sh up -d`), and lower the quota's constant in `back-end/usage_limits.py` in the working tree for the check only, never committed.
+The back-end unit suite runs with the limits on, since the conftest clears the switch, and stores bytes directly to reach the 200 MB limit, since one upload is capped at 4 MB.
+Unlike the three above, `DISABLE_USAGE_LIMITS` is not gated by `ALLOW_INSECURE_LOCAL_DEV`; a deployed host refuses it.
+
+### A fake connected app's document
+
+[`an-organizer-connects-an-app.spec.ts`](../front-end/e2e/an-organizer-connects-an-app.spec.ts) walks an AI app's whole connection ([connecting an app](business/flows/connecting-an-app.md)) against the back end's real routes: its authorization request, sign-in, the consent screen, the redirect with the code, the code's exchange for a connection, and Connected apps through to Disconnect.
+Only the app is a fake one, since an app's client document is a web address the back end would fetch.
+With `CLIENT_DOCUMENT_FAKE=true`, the document is read from the `fake_client_documents` collection instead, which the spec writes through [`fakeClientDocument.ts`](../front-end/e2e/helpers/fakeClientDocument.ts): the app `https://client.example.test/client.json`, named "Example Assistant", whose one redirect address is `https://client.example.test/callback`, which the spec answers itself, since nothing serves it.
+Like the switches above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and forwarded by `docker-compose.yml`; the CI e2e job and `scripts/nm-test.sh` set it, and a worktree's stack defaults it to `true` (pass `CLIENT_DOCUMENT_FAKE=false` to turn it off).
+The connector itself is on in every local stack, because `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the issuer the metadata names and the resource an app asks a token for is built from (`/mcp` after it).
+The back end's redirect to the consent screen names `FRONTEND_URL`, the front end's default port, which a slot's front end does not listen at, so the spec reads that redirect and opens its path on its own stack's front end.
+
+### The site admin, and approved organizations
+
+Only an approved organization creates markets ([ADR 0052](adr/0052-only-an-approved-organization-creates-markets.md)), and the site admin approves them.
+`docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the fixture organizer (`TEST_USER`), so on a local, worktree or CI stack an organization `TEST_USER` makes is approved as it is made.
+An organization any other account makes is not: a spec that makes one and creates a market in it calls `approveOrganization(orgId)` ([E2E seeds](implementation/testing/e2e-seeds.md#markets-require-an-organization)).
+The default is a local stack's only; a deployment sets its own ([security invariants](implementation/conventions/security-invariants.md)).
 
 ## CI Pipeline
 
@@ -571,7 +608,7 @@ A stack that is OOM-killed shows `OOMKilled: true` in `docker inspect`; raise it
   `front-end/src/__tests__/theLocalStackIsDialledAt127001.test.ts` loads Playwright's config, the
   suite's fixtures and Vite's config and starts the dev server.
   mongo-express is not part of a worktree or `nm-test.sh` stack unless asked for:
-  `scripts/th-compose.sh --profile tools up -d mongo-express` (the primary stack still starts it).
+  `scripts/th-compose.sh --profile tools up -d mongo-express`, by a person (the primary stack still starts it).
 - **The back end is on 5001, not Flask's default 5000**: macOS's AirPlay Receiver (System
   Settings, General, AirDrop & Handoff) listens on 5000 on both address families, so a client
   dialling 5000 can reach AirPlay instead of the back end.
@@ -580,13 +617,14 @@ A stack that is OOM-killed shows `OOMKilled: true` in `docker inspect`; raise it
 - **Worktree and `nm-test.sh` stacks share their images**: every slot stack and `nm-test.sh` run with the same
   dependencies runs the same `conventioner/backend:<tag>` and `conventioner/frontend:<tag>`, each
   tag a hash of the files its image is built from (`scripts/image-tags.sh`: the back end's
-  Dockerfile, entrypoint and two requirements files; the front end's Dockerfile, `package.json`
-  and `package-lock.json`), and the source reaches the containers through the bind mounts.
-  So a change to the source needs no build, `scripts/th-compose.sh up -d` builds an image only
+  Dockerfile, entrypoint and two requirements files; the front end's Dockerfile, entrypoint,
+  `package.json` and `package-lock.json`), and the source reaches the containers through the bind
+  mounts.
+  So a change to the source needs no build, `up` (`team-stack up` runs `scripts/th-compose.sh up -d`) builds an image only
   when none has its tag yet, and `scripts/th-compose.sh build` rebuilds one anyway (say for a
   newer base image). After the front end's dependencies change, a stack keeps its old
   `node_modules` volume however its front end is recreated:
-  `scripts/th-compose.sh rm -s -f -v frontend` then `up -d` refills it from the new image (`up --renew-anon-volumes` would too, but
+  `scripts/th-compose.sh rm -s -f -v frontend` then `up` refills it from the new image (`up --renew-anon-volumes` would too, but
   leaves the old volume behind). The primary stack and CI build their own images from
   `docker-compose.yml`, as before.
 - **Driving a layout**: every gesture is a person's own, a drag with `page.mouse`, a key on the

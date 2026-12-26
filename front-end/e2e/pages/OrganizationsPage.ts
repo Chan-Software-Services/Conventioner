@@ -54,7 +54,6 @@ export class OrganizationsPage {
   readonly invitedWithdrawButtons: Locator;
   readonly withdrawConfirm: Locator;
   readonly withdrawConsequence: Locator;
-  /** What the Withdraw confirmation says of a withdrawal the server refused. */
   readonly withdrawError: Locator;
   readonly withdrawConfirmButton: Locator;
   readonly withdrawCancelButton: Locator;

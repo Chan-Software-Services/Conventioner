@@ -13,7 +13,7 @@ import { ensureTestOrg, seedPublishedMarketWithAssignments } from './helpers/see
  *   - Two footer actions sat 21px apart on a row meant to be one line, because an explanation was
  *     stacked ABOVE its button inside a centred
  *     column.
- *   - Section Setup's "Total tables" started 3px left of the section rows above it (T73).
+ *   - Section setup's "Total tables" started 3px left of the section rows above it (T73).
  *
  * Measured rather than asserted against fixed numbers: the point is that peers agree with each
  * other, not that they sit at any particular coordinate.
@@ -39,9 +39,9 @@ test.describe('Things meant to line up do', () => {
     await page.goto(marketScreenPath(marketId, 'vendors'));
     // Wait for a ROW, not for the search box. The box renders before the list has loaded, so
     // waiting on it measured an empty list and the assertion below passed or failed on timing.
-    await expect(page.locator('.vendor-date-count').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('vendor-date-count').first()).toBeVisible({ timeout: 15000 });
 
-    const counts = await page.locator('.vendor-date-count').evaluateAll((nodes) =>
+    const counts = await page.getByTestId('vendor-date-count').evaluateAll((nodes) =>
       nodes.map((n) => ({
         text: (n.textContent ?? '').trim(),
         left: Math.round(n.getBoundingClientRect().left),
@@ -65,7 +65,7 @@ test.describe('Things meant to line up do', () => {
     }
   });
 
-  test("Section Setup's total starts on its rows' left edge", async ({
+  test("Section setup's total starts on its rows' left edge", async ({
     authenticatedPage: page,
   }) => {
     await page.goto(marketSetupPath(marketId, 'setup'));

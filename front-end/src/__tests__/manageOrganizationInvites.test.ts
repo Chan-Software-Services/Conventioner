@@ -35,6 +35,7 @@ function org(overrides: Partial<Organization> = {}): Organization {
     userRole: 'owner',
     marketCount: 2,
     marketsWithOwnRole: {},
+    approved: true,
     ...overrides,
   };
 }
@@ -261,6 +262,35 @@ describe.each([
     await flushPromises();
     await openTheRow(row);
     expect(byTestId(`manage-org-add-${row}-sent`)).toBeNull();
+  });
+
+  it('is empty when opened again after Cancel', async () => {
+    await open();
+    await openTheRow(row);
+    await type(row, 'a@example.com');
+
+    byTestId(`manage-org-add-${row}-cancel`)!.click();
+    await flushPromises();
+    await openTheRow(row);
+
+    expect(field(row).value).toBe('');
+  });
+
+  it.each([
+    { on: 'the same organization', next: org() },
+    { on: 'another organization', next: OTHER },
+  ])('is empty at the next opening of Manage organization, on $on', async ({ next }) => {
+    const wrapper = await open();
+    await openTheRow(row);
+    await type(row, 'a@example.com');
+
+    // Closed as the list closes it, and opened again by the same list.
+    await wrapper.setProps({ manageOpen: false, org: null });
+    await wrapper.setProps({ manageOpen: true, org: next });
+    await flushPromises();
+    await openTheRow(row);
+
+    expect(field(row).value).toBe('');
   });
 
   it('sends once for two presses, and holds Manage organization until the list shows it', async () => {
@@ -662,7 +692,6 @@ describe('Withdraw', () => {
     served = org({ userRole: 'admin' });
     invited = [invitation()];
     api.delete.mockImplementation(async () => {
-      // Sent again by the owner as an admin's invitation, which an admin may not withdraw.
       invited = [invitation({ role: 'admin' })];
       throw refusing(409, 'That invitation was sent again meanwhile.');
     });

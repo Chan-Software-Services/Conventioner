@@ -3,19 +3,14 @@ layer: implementation
 kind: adr
 describes:
   - back-end/application_status.py
+  - back-end/datatypes.py#ApplicationOrigin
+  - back-end/migrations/migrate_application_status.py
+  - back-end/review_team.py#review_of
+  - back-end/tests/test_changed_answers_are_one_event.py
   - back-end/tests/test_one_writer_of_the_review_state.py
   - back-end/tests/test_the_review_state_table.py
-  - back-end/tests/test_changed_answers_are_one_event.py
-  - back-end/datatypes.py#ApplicationOrigin
-  - back-end/review_team.py#review_of
-  - back-end/migrations/migrate_application_status.py
   - front-end/src/__tests__/noScreenSpellsAReviewStateOut.test.ts
   - front-end/src/__tests__/support/servedReview.ts
-verified: 2026-11-25
-sources:
-  - T277
-  - T429
-  - T452
 status: accepted
 ---
 
@@ -38,7 +33,7 @@ A rule about how an application moves between states could be kept only if every
   That module stays the owner of the collection's storage contract (its key spelling, its identity index, its reads) and keeps the writes that name no owned field: the claim's ([ADR 0014](0014-reviewers-claim-and-a-verdict-is-a-conditional-write.md)) and the deletes.
 - The owner names the states (`State`: open, follow-up, approved by a person or by being added, rejected by a person or by a rule) and reads them off the stored fields with one rule, `state_of`, so no stored status changes its spelling.
   The predicates that read the state live beside its writes: `state_of`, `origin_of`, `is_undecided`, `is_decided`, `saw_decided`, `is_judgeable`, `undo_to_of`, `undoable_by` and `UNDO_WINDOW`; the status lists are what the filters of the owner, the deal's pool and the claim need.
-- **The transition table is data** (`TABLE`, the states each event moves from), stated once in [the application document](../implementation/data/application-document.md#the-transition-table), and **each event is one function** (`give_verdict`, `change_verdict`, `undo`, `rule_rejects`, `rule_returns`, `hand_on_follow_up`, `answers_changed`) taking the application as its caller read it, and an application is created by `arrive` or `add`.
+- **The transition table is data** (`TABLE`, the states each event moves from), stated once in [the application document](../implementation/data/application-document.md#the-transition-table), and **each event is one function** (`give_verdict`, `change_verdict`, `undo`, `rule_rejects`, `rule_returns`, `hand_on_follow_up`, `answers_changed`) taking the application as its caller read it, and an application is created by `arrive` or `add`, both through `_upsert`, which refuses a new application to a market that already holds 2,000 (`MarketFull`, 409) and lets an existing one save.
   Each computes its move with one pure function, `move(doc, event)`, the move or the table's refusal, and writes it as one update held on the state as read, so a write landing in between is never written over.
   A table-driven test, [`back-end/tests/test_the_review_state_table.py`](../../back-end/tests/test_the_review_state_table.py), sends every event from every state through its route, refused pairs included, and checks `move` over the same grid.
 - **Every move into open, an undo back into a follow-up, and a follow-up's hand-on mark the application for the deal in their own update** (`arriving`, by the `Arrival` it came by), whether or not reviewers are chosen: an arrival, an undo (into open or back into a follow-up), a rule's return, a re-import's or an applicant's back to review and a follow-up's hand-on; a follow-up a person gives keeps whatever mark it had.
@@ -49,8 +44,11 @@ A rule about how an application moves between states could be kept only if every
   The import's preview reads the same `move`, so what it says is what it does; [`back-end/tests/test_changed_answers_are_one_event.py`](../../back-end/tests/test_changed_answers_are_one_event.py) drives each source through its route.
 - [`back-end/tests/test_one_writer_of_the_review_state.py`](../../back-end/tests/test_one_writer_of_the_review_state.py) walks every back-end module by AST and fails a write to the applications collection outside the owner unless it is listed with its reason, and fails a listed write whose update, replacement or inserted document names an owned field, or that the walk cannot read.
   A filter may name an owned field, since the claim holds the status it read.
+  A write whose receiver the walk cannot name may be one to the applications collection, so it is listed the same way, and a listed `bulk_write` fails, since the walk does not read its operations.
   A one-time migration an operator runs is listed and not read.
   Its second check fails a module outside the owner, `tests/` and `migrations/` that reads a status the review no longer writes (`ApplicationStatus.UNDER_REVIEW`, the old offers flow's statuses, `CANCELLED`), so no reader spells a state out again beside `state_of`; its one exception, listed with its reason, is the offers stage's count of sent offers, which nothing enters and T277 ticket 14 removes.
+  It leaves `migrations/` out because a one-time migration reads the stored spellings to rewrite them, and `datatypes.py` defines the statuses by assignment, which is not a read.
+  Tests beside the two checks find the owner's own writes and its reads of the retired statuses, so that a walk that sees nothing fails, and pin the owned fields, since a field dropped from the list could be written anywhere unseen.
 - **The state is served, and every reader outside the owner counts with it** (T277 ticket 02, phase 2): every application an organizer reads carries `review` (its state read down to four, `State.served`; whether it is undecided; whose share it is in; whether it waits for the deal), read by [`back-end/review_team.py`](../../back-end/review_team.py)'s `review_of` over one `ReviewView` of the market per request ([the served review state](../implementation/data/application-document.md#the-served-review-state)).
   Begin assignment's guard counts with the owner's `undecided_counts`, walked off `state_of`, and the export's status and the table-share notice read `state_of`, so no stored spelling of a state reads as another anywhere.
 - **The screens read the served state, never the status**: One by one, the All view and its drawer, the verdict lines and the Stats tab decide what is open, decided, in whose share and waiting from `review`, and the Stats tab counts the server's count of each state (`states`); the stored status stays for the labels and for comparing with the status a write would give.

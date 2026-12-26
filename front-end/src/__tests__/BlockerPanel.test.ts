@@ -59,7 +59,7 @@ describe('BlockerPanel', () => {
     const wrapper = await mountPanelAt('/markets/m1/setup', [reviewBlocker]);
 
     expect(wrapper.get('.blocker-heading').text()).toBe('Cannot proceed:');
-    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding →');
+    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding');
   });
 
   it('heads the list with the heading it is given, keeping the same links', async () => {
@@ -74,7 +74,7 @@ describe('BlockerPanel', () => {
       'Before its first import, this market needs:',
     );
     expect(wrapper.text()).not.toContain('Cannot proceed');
-    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding →');
+    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding');
   });
 
   it('names each blocker', async () => {
@@ -96,7 +96,7 @@ describe('BlockerPanel', () => {
   it('names the link by what following it does, as the guard words it (E32/F01/S02)', async () => {
     const wrapper = await mountPanelAt('/markets/m1/setup', [reviewBlocker]);
 
-    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding →');
+    expect(wrapper.get('[data-testid="blocker-resolution-link"]').text()).toBe('Finish deciding');
   });
 
   it('omits the resolution link when a blocker has none', async () => {
@@ -210,7 +210,7 @@ describe('BlockerPanel', () => {
       );
 
       const links = wrapper.findAll('[data-testid="blocker-resolution-link"]');
-      expect(links.map((link) => link.text())).toEqual(['Pick market dates →']);
+      expect(links.map((link) => link.text())).toEqual(['Pick market dates']);
     });
 
     it('is not offered where the blocker names no action, as from an older server', async () => {

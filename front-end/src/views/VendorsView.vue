@@ -55,63 +55,34 @@ const marketId = computed(() => String(route.params.marketId ?? ''));
 const { market } = useOpenMarket(marketId);
 const assigned = computed(() => hasAssignment(market.value));
 
-/**
- * Nobody is signed in: the page says so and reads nothing. Asked again on each market, as the page
- * reads each, and by Try again.
- */
 const signedOut = ref(!signedInEmail());
 watch(marketId, () => (signedOut.value = !signedInEmail()), { flush: 'sync' });
 
-/**
- * The market's vendors, read on arriving at each market and shared with the drawer (E35/F01/S01):
- * one keyed read, so a move to another market never shows the last one's vendors (T421).
- */
 const details = useVendorDetails(
   computed(() => (signedOut.value ? '' : marketId.value)),
   market,
   { lazy: false },
 );
 const { tableRows, vendorNames, legalNames, isLoading } = details;
-/** The open vendor and tab, in the address. */
 const drawer = useVendorDrawer();
 
-/**
- * Why the vendors are not as the server has them. Hidden while a read is out, as the drawer hides
- * its own, so a failed re-read is never said over "Loading vendors…" in place of the rows it kept.
- */
 const loadError = computed(() => {
   if (signedOut.value) return 'You must be signed in.';
   return isLoading.value ? '' : details.loadError.value;
 });
 
-/** The frame's Try again: a sign-in found since reads the market, else the vendors are read again. */
 function readAgain(): void {
   const wasSignedOut = signedOut.value;
   signedOut.value = !signedInEmail();
   if (signedOut.value === wasSignedOut) void details.load();
 }
 
-/**
- * Every applicant (E36/F02/S04): anyone may be seated by hand, so anyone may need finding. The
- * counts are of the vendors who need a table - the run's own and those added by hand (E38/F08/S02)
- * - as the Assignments page's are, because a rejected applicant counted as an unassigned vendor
- * made this page disagree with it (bug 10).
- */
 const vendors = computed(() => details.rows.value);
-/**
- * When the server cannot say where vendors sit (T123): the applications are listed, and nothing on
- * the page says who is placed or not - no date count, no "Unassigned only", no filter by where they
- * sit, no "N of M assigned".
- */
 const placementsRefused = computed(() => details.loaded.value && !details.placementsRead.value);
 const tableVendors = computed(() => vendors.value.filter((v) => v.needsATable));
 const isRejected = (v: { reviewState: ReviewState }) => v.reviewState === 'rejected';
 const anyRejected = computed(() => vendors.value.some(isRejected));
 
-/**
- * One kind of applicant, in the address so a link is a link: "Unassigned only", where "N
- * unassigned" on the Assignments page leads (E22/F04/S04), and "Rejected only" beside it.
- */
 const shown = computed<VendorsShown>(() => {
   const asked = vendorsShownFrom(route.query.show);
   return asked === 'unassigned' && placementsRefused.value ? null : asked;
@@ -125,33 +96,15 @@ function show(choice: VendorsShown): void {
   });
 }
 
-/**
- * The Assignments page's filters, asked of where each vendor is placed (E28/F02/S02): the same bar and
- * the same address keys as the tables, so a filter set there is still set here.
- */
 const { filters: addressFilters, setFilter } = useResultFilters();
-/**
- * The search, as typed, in the address, so a refresh and a link keep it. Under the Assignments page's
- * key, but it never travels between them (`placeFilterQuery`), and the bar here neither offers nor
- * clears it.
- */
 const filterText = computed(() => addressFilters.value.search);
-/** The where-filters, or the date alone beside "Unassigned only" (`filtersBeside`). */
 const offered = computed(() =>
-  // None on a refused read: a filter by where vendors sit would ask that read of the list, and
-  // Export opens on these.
   placementsRefused.value ? [] : filtersBeside('vendors', onlyUnassigned.value),
 );
 const filters = computed(() => offeredFilters(addressFilters.value, offered.value));
 const filterOptionsShown = computed(() => filterOptions(tableRows.value));
 const placeFiltered = computed(() => hasPlaceFilter(filters.value));
 
-/**
- * Who is in the market's Discord server (E46/F01/S03), as the last "Check Discord" found each
- * vendor: a column and a filter once a check has run, the filter in the address as `discord`. A
- * vendor offered a possible match, and one whose username was updated since, show as that
- * (E46/F01/S05), so the filter finds who needs an answer.
- */
 const discordChecked = computed(() => market.value?.discord?.checkedAt ?? '');
 const discordByApplication = computed(() => discordVendors(market.value));
 const discordShown = computed(() =>
@@ -172,7 +125,6 @@ function showDiscord(value: string): void {
   });
 }
 
-/** "Check Discord" is the table's Connect Discord and give roles row (Q19: "admins only"). */
 const mayCheck = computed(() => mayCheckDiscord(market.value));
 const checking = ref(false);
 const checkError = ref('');
@@ -181,27 +133,17 @@ async function runCheck(): Promise<void> {
   checkError.value = '';
   try {
     await checkDiscord(marketId.value);
-    // The states are the market's, so the market is read again (one market, from the server).
     await useMarketStore().refresh();
   } catch (err) {
     checkError.value = getApiErrorMessage(err, 'Discord could not be checked. Try again.');
-    // A refusal may mean the card changed meanwhile, so the page reads what it is now.
     void useMarketStore().refresh();
   } finally {
     checking.value = false;
   }
 }
 
-/**
- * "Give roles" (E46/F01/S04), the same row: confirmed by the role's name and how many hold a seat
- * on any date, offered once anyone does. Its last run's report is the market's, read by everyone.
- */
 const mayGive = computed(() => assigned.value && mayGiveRoles(market.value));
 const giving = ref(false);
-/**
- * While a run asks Discord, and while a check does, the other is not offered: a check that read
- * the members before a run's grants would be refused by the server anyway.
- */
 const runningRoles = ref(false);
 const seatedCount = computed(() =>
   placementsRefused.value ? null : vendors.value.filter((v) => v.assignedDateCount > 0).length,
@@ -221,16 +163,13 @@ const addressesById = computed(
 function rolesGiven(): void {
   giving.value = false;
   runningRoles.value = false;
-  // The report and the states are the market's, so the market is read again.
   void useMarketStore().refresh();
 }
 function rolesRefused(): void {
   runningRoles.value = false;
-  // A refusal may mean the card changed meanwhile, so the page reads what it is now.
   void useMarketStore().refresh();
 }
 
-/** "Checked 5 minutes ago" ages as the page sits, a turn of the minute within seconds of it. */
 const now = ref(Date.now());
 let ageing: ReturnType<typeof setInterval> | null = null;
 onMounted(() => (ageing = setInterval(() => (now.value = Date.now()), 10_000)));
@@ -243,7 +182,6 @@ const checkedWords = computed(() =>
     : '',
 );
 
-/** Whether the rows hold a slot for "Added": only while someone listed was added by hand. */
 const anyAdded = computed(() => filteredVendors.value.some((v) => v.added));
 
 const filteredVendors = computed(() => {
@@ -259,35 +197,25 @@ const filteredVendors = computed(() => {
   );
   const term = filterText.value.trim();
   if (!term) return listed;
-  // Name AND address. The box used to read "Filter by email" and match only that, which on a
-  // market of 232 vendors meant knowing someone's address to find them by name.
   return listed.filter((v) => vendorMatches(term, v.email, vendorNames.value, legalNames.value));
 });
 
-/** Everything that narrows the rows: a change of any goes back to the first page (`ListFrame`). */
 const listFilterKey = computed(() =>
   JSON.stringify([shown.value, filters.value, discordShown.value, filterText.value.trim()]),
 );
 
-/** A vendor who never applied, added by hand (E36/F03/S01): offered when the server would take it. */
 const adding = ref(false);
 const canAdd = computed(
   () => mayTake(market.value, MarketAction.AddVendor) && !market.value?.addingVendorsReason,
 );
 async function vendorAdded(email: string): Promise<void> {
   adding.value = false;
-  // A write is followed by a re-read: the market's own facts count them too (publishOutcomes).
   void useMarketStore().refresh();
   await details.load();
   drawer.open(email);
 }
 
-/**
- * The vendors shown, as a CSV (E42/F01/S01): the dialog opens on this page's filters and search,
- * taken as it opens, so the file holds who the organizer was looking at.
- */
 const exporting = ref(false);
-/** Export is the table's Export CSV row (E39/F01/S02): a market that raises it hides the button. */
 const mayExport = computed(() => mayTake(market.value, MarketAction.ExportCsv));
 const exportSeed = ref<ExportFilters>(NO_FILTERS);
 function openExport(): void {
@@ -308,8 +236,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 <template>
   <div class="vendors-view">
     <MarketFrame :market="market" @retry="readAgain">
-      <!-- The search stays in view with the frame; it used to stick inside the card's own
-           scroller, which is gone (E21/F04/S02). -->
       <template #pinned>
         <div v-if="market" class="vendors-toolbar">
           <label class="filter-label" for="vendor-filter">Search vendors</label>
@@ -369,7 +295,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
           >
             Add a vendor
           </button>
-          <!-- With anything narrowing the list, it counts what is left (E28/F02/S02). -->
           <div class="summary-line" data-testid="vendors-summary">
             <template v-if="placeFiltered || shown || discordShown || filterText.trim()">
               <span class="summary-strong">{{ filteredVendors.length }}</span>
@@ -377,7 +302,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               <span class="summary-strong">{{ totalVendorCount }}</span>
               vendors shown
             </template>
-            <!-- Where they sit was refused, so nobody is counted as placed or not (T123). -->
             <template v-else-if="placementsRefused">
               <span class="summary-strong">{{ totalVendorCount }}</span>
               {{ totalVendorCount === 1 ? 'vendor' : 'vendors' }}
@@ -400,8 +324,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
         <p v-if="loadError" class="error-text">{{ loadError }}</p>
         <NothingAssigned v-if="market && !assigned" :market="market" testid="vendors-empty" />
 
-        <!-- Who is in the Discord server (E46/F01/S03): the filter once a check has run, when it
-             ran, and the check and "Give roles" (S04) for whoever the row allows. -->
         <div
           v-if="market?.discord?.guildId && (discordChecked || mayCheck)"
           class="vendors-discord"
@@ -422,7 +344,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               </option>
             </select>
           </label>
-          <!-- At the row's far right, with the filter or without it; on a phone under the filter. -->
           <div class="vendors-discord-actions" data-testid="vendors-discord-actions">
             <span
               v-if="discordChecked"
@@ -431,7 +352,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
             >
               {{ checkedWords }}
             </span>
-            <!-- Standard buttons, the select's height, so on a desk they stand level with it. -->
             <button
               v-if="mayCheck"
               type="button"
@@ -492,7 +412,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
           <p v-else-if="shown === 'rejected'">Nobody was rejected.</p>
         </div>
 
-        <!-- Hidden through a re-read rather than gone, so the rows shown stay as many. -->
         <ListFrame
           v-if="filteredVendors.length"
           v-show="!isLoading"
@@ -511,6 +430,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
                 tabindex="-1"
                 class="vendor-row"
                 :class="{ 'vendor-row--open': vendor.email === drawer.email.value }"
+                :data-open="vendor.email === drawer.email.value ? '' : undefined"
               >
                 <button
                   type="button"
@@ -524,10 +444,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
                     :names="vendorNames"
                   />
                   <span v-if="assigned || discordChecked" class="vendor-meta">
-                    <!-- Discord leads at every width, then the badge or verdict, then "Added", then the
-                         date count, each a column of its own width, so every column holds one place down
-                         the list. A vendor who applied after the check has no state yet, and keeps the
-                         column empty. -->
                     <span v-if="discordChecked" class="vendor-discord">
                       <span
                         v-if="discordByApplication.get(vendor.applicationId)"
@@ -542,9 +458,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
                       >
                     </span>
                     <template v-if="assigned">
-                      <!-- Whoever needs a table says whether they have one, a vendor added by hand
-                         included (E38/F08/S02); for anyone else the verdict stands there
-                         (E36/F02/S04). -->
                       <span class="vendor-standing">
                         <span
                           v-if="vendor.needsATable"
@@ -565,8 +478,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
                           >{{ statusLabel(vendor.status) }}</span
                         >
                       </span>
-                      <!-- A slot of its own while anyone listed was added, held empty on everyone else,
-                           so it never moves the columns before it (T137 review note 6). -->
                       <span v-if="anyAdded" class="vendor-added">
                         <span
                           v-if="vendor.added"
@@ -631,7 +542,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 
 <style scoped>
 .vendors-view {
-  /* The frame places itself on the page (E26/F10/S01); this holds it and the vendor detail. */
   width: 100%;
 }
 
@@ -645,9 +555,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 }
 
 .vendors-toolbar {
-  background-color: white;
-  /* The label, the search, the show-only choices, the count, and adding a vendor: a row that
-     wraps, since which of them are there depends on the market and the person. */
+  background-color: var(--mm-white);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -677,7 +585,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   border-radius: var(--radius-control);
 }
 
-/* Muted by its ink, not by opacity: 0.8 over the whole line took the green counts to 3.2:1. */
 .summary-line {
   font-size: var(--text-sm);
   color: var(--mm-text-muted);
@@ -685,7 +592,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 }
 
 .summary-strong {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
   margin: 0 var(--space-hairline);
@@ -697,7 +604,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   font-size: var(--text-sm);
 }
 
-/* Why the vendors are not as the server has them: two even lines on a phone, never one word alone. */
 .vendors-body > .error-text {
   text-wrap: balance;
 }
@@ -749,9 +655,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  /* No max-height and no overflow of its own: .vendors-body is the one scroller on this page.
-     Two nested scrollers meant the wheel did different things depending on where the pointer
-     was - the page scrolled 945/900 while the list scrolled 14,374/540. */
 }
 
 .vendor-row {
@@ -767,7 +670,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   cursor: pointer;
   text-align: left;
   color: var(--mm-black);
@@ -787,22 +690,16 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   transform: translateY(1px);
 }
 
-/* The vendor whose details are open is the selected row: the on toggle's green tint inside a green
-   border (`docs/design-system.md`), where it once drew a 2px black outline. */
 .vendor-row--open .vendor-row-button {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-chip-positive);
   border-color: var(--mm-green);
 }
 
-/* The tint is a chip's own ground, so a chip on it would lose its edge: each keeps its ink on
-   white, where every chip ink measures higher than on its own tint. */
 .vendor-row--open :is(.chip, .vendor-badge) {
-  background: white;
+  background: var(--mm-white);
 }
 
-/* `--mm-text-muted` is 4.27 on the tint; this is 5.25 (`contrast.test.ts`). Both muted lines take
-   it: the address under a name, and the date count. */
 .vendor-row--open :deep(.vendor-identity-email),
 .vendor-row--open .vendor-date-count {
   color: var(--mm-text-muted-on-beige);
@@ -822,15 +719,12 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   flex-shrink: 0;
 }
 
-/* The Discord state's column, as wide as "Possible match", its longest word, so the badge after
-   it holds one column down the list. */
 .vendor-discord {
   display: inline-flex;
   justify-content: center;
   min-width: 104px;
 }
 
-/* "Added"'s column, as wide as its chip, so the date count after it holds one column too. */
 .vendor-added {
   display: inline-flex;
   justify-content: center;
@@ -844,7 +738,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   gap: var(--space-3);
 }
 
-/* Laid out as the filter bar's pickers below it: the label on the select, as wide as its options. */
 .vendors-discord-filter {
   display: flex;
   flex-direction: column;
@@ -862,7 +755,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 .vendors-discord-checked {
   font-size: var(--text-sm);
   color: var(--mm-text-muted);
-  /* On the select's line, not its label's. */
   line-height: var(--control-height);
 }
 
@@ -870,8 +762,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   flex-basis: 100%;
 }
 
-/* One column for the badge or the verdict, whatever its word, right before the date count. As wide
-   as "Unassigned", the longest; centred, so "Assigned" sits in the middle of the same slot. */
 .vendor-standing {
   display: inline-flex;
   justify-content: center;
@@ -883,36 +773,27 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   align-items: center;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-xs);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
-/* A badge is a chip's ground and ink in its own type: the opaque `--mm-chip-*` ground, which reads
-   the same whatever it sits on, and the ink `contrast.test.ts` holds to it. */
 .vendor-badge--assigned {
   background: var(--mm-chip-positive);
-  color: var(--mm-text-green); /* 5.34 on that ground */
+  color: var(--mm-text-green);
 }
 
 .vendor-badge--unassigned {
-  background: var(--mm-chip-attention); /* rgba(228, 166, 41, 0.18) over white */
-  /* `--mm-text-yellow` measured 3.96 on this tint: the Vendors page sweep never had an unassigned
-     vendor on screen until one added by hand counted as one (E38/F08/S02). */
+  background: var(--mm-chip-attention);
   color: var(--mm-text-yellow-on-tint);
 }
 
 .vendor-date-count {
-  /* Figures in a column need fixed-width digits (E15/F01/S03). Outfit's 0, 1 and 2 are different
-     widths, so a right-aligned group shifts by a pixel or two per row and the column reads ragged
-     down the list. */
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
   white-space: nowrap;
-  /* "1 of 1 date" and "2 of 2 dates" differ by a letter: a fixed width, right-aligned, keeps the
-     column's left edge straight down the list. 14ch holds "10 of 10 dates". */
   min-width: 14ch;
   text-align: end;
 }
@@ -924,9 +805,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
     gap: var(--space-2);
   }
 
-  /* Under the name, the columns keep their order and widths, starting at the name's edge, and the
-     date count holds the right. The Discord state, the badge, "Added" and the date count are wider
-     together than a phone's row, so they wrap there (T180). */
   .vendor-meta {
     width: 100%;
     flex-wrap: wrap;
@@ -948,11 +826,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   }
 }
 
-/*
- * A phone (T180): a vendor is looked up at the door, so the page fits the phone it is read on
- * (`meta.fitsAPhone`). The gutter is the door's, and the search takes a row of its own, the
- * filters, Export and Add a vendor wrapping beneath it.
- */
 @media (width <= 640px) {
   .vendors-toolbar {
     padding-inline: var(--space-4);
@@ -962,14 +835,11 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
     flex-basis: 100%;
   }
 
-  /* Under the filter, at the line's start, as the page's other wrapped controls are. */
   .vendors-discord-actions {
     margin-left: 0;
     flex-basis: 100%;
   }
 
-  /* Over the two buttons, or "Give roles" falls alone onto a line of its own at 390. The control's
-     line box was there to sit level with the select beside it, which is a line above here. */
   .vendors-discord-checked {
     flex-basis: 100%;
     line-height: normal;

@@ -1,12 +1,3 @@
-"""Each market write a phase rule or a read fact judged is refused when what it read moved.
-
-Publish results, Stop or take applications, the door code, the Discord check, run, decline and
-card, the Public map card, the saved import mapping, the CSV start and the four permission-row writes each read the
-market, judge, and then write. Each test lands a second change between that read and the write
-(``interleave``), made through its own module function, and asserts what a person and a later
-reader see: the 409 and its sentence, the stored market as the other change left it, and only the
-other change's history.
-"""
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -34,7 +25,6 @@ from test_csv_proposal_api import CSV as START_CSV
 ORGANIZER = "fixture-organizer@example.com"
 CHANGED = {"error": MARKET_CHANGED, "code": "market_changed"}
 ROW = "stop-applications"
-#: What a run records it was made from, in its shape; the values are no real fingerprints.
 MADE_FROM = {"rules": "r", "plan": "p", "applications": "a", "review": "1"}
 
 
@@ -114,7 +104,6 @@ DISCORD_QUESTION = {"key": "discord_username", "label": "Discord Username", "typ
 VENDOR_ROLE = Discord.Role("r-vendor", "Vendor Test", below_bot=True)
 OTHER_ROLE = Discord.Role("r-other", "Other Role", below_bot=True)
 OTHER_GUILD = Discord.Server("2909267986263573111", "Other Vendors")
-#: The server each connection in flight is told it was added to, the latest first.
 _servers = []
 CONNECTED = {"guildId": GUILD, "guildName": "Market Vendors", "roleId": VENDOR_ROLE.id,
              "roleName": VENDOR_ROLE.name, "usernameQuestion": DISCORD_QUESTION["key"]}
@@ -122,8 +111,6 @@ CONNECTED = {"guildId": GUILD, "guildName": "Market Vendors", "roleId": VENDOR_R
 
 @pytest.fixture
 def discord(monkeypatch):
-    """Discord's API as fakes of ``discord_client``'s calls: a server with two roles and no
-    members, whose grants give nothing."""
     monkeypatch.setenv("DISCORD_CLIENT_ID", "1565000000000000001")
     monkeypatch.setenv("DISCORD_CLIENT_SECRET", "a-client-secret-of-the-deployments")
     monkeypatch.setenv("DISCORD_BOT_TOKEN", "a-bot-token-of-the-deployments")
@@ -189,7 +176,6 @@ class TestTheDiscordRun:
 
         response = client.post(f"/markets/{market['id']}/discord/role-run")
 
-        # Any roles it gave are in Discord whatever the market took, so it says so, not "not saved".
         assert response.status_code == 409, response.get_json()
         assert response.get_json() == {"error": DiscordConnection.CHANGED_WHILE_GIVING,
                                        "code": "market_changed"}
@@ -254,8 +240,6 @@ class TestTheDiscordCard:
 
     def test_a_first_connection_is_refused_over_one_made_since_in_another_tab(
             self, discord, signed_in, market_in, interleave, real_db, market_records):
-        """A market never connected stores ``discord: null``, and its first connection writes the
-        sub-document whole: it holds the null it read."""
         client = signed_in(ORGANIZER)
         other_tab = _signed_in_again(ORGANIZER)
         market = market_in(MarketPhase.APPLICATIONS, intakeMode="form", applicationForm={
@@ -286,8 +270,6 @@ def _mapped_market(market_in, **public_map):
 class TestThePublicMapCard:
     def test_is_refused_when_another_save_changed_the_settings_before_it_landed(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """The settings are held whole as read: a change saved meanwhile in another tab, of
-        another setting even, is never written over by one made from the copy before it."""
         client = signed_in(ORGANIZER)
         market = _mapped_market(market_in)
         interleave("api.markets._market_change", lambda: PublicMap.save_settings(
@@ -303,8 +285,6 @@ class TestThePublicMapCard:
 
     def test_a_first_save_is_refused_over_one_made_since_in_another_tab(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """A market the product made stores ``publicMap: null``, and its first save writes the
-        settings whole: it holds the null it read."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.MARKET_DAYS, intakeMode="form", applicationForm={
             "fields": MAP_QUESTIONS, "essentialOptions": None}, publicMap=None)
@@ -335,7 +315,6 @@ class TestThePublicMapCard:
 
 
 def _signed_in_again(email):
-    """A second client of an account ``signed_in`` made: the same person in another tab."""
     import app as app_module
     from real_mongo.conftest import FIXTURE_PASSWORD
 
@@ -346,15 +325,12 @@ def _signed_in_again(email):
 
 
 def _started(client, market):
-    """The state Discord's approval screen hands back, from starting to connect in ``client``."""
     response = client.post(f"/markets/{market['id']}/discord/authorization")
     assert response.status_code == 200, response.get_json()
     return parse_qs(urlparse(response.get_json()["url"]).query)["state"][0]
 
 
 def _connect(client, market, state, guild=None):
-    """Finish connecting, as the page Discord sent the person back to does; Discord says the bot
-    was added to ``guild`` (the fixture's server by default)."""
     _servers.append(guild or Discord.Server(GUILD, "Market Vendors"))
     return client.post(f"/markets/{market['id']}/discord/connection",
                        json={"code": "a-code", "state": state})
@@ -442,7 +418,6 @@ class TestAPermissionRow:
 
     def test_set_is_refused_when_the_stored_rows_were_not_a_map_and_a_row_was_set_since(
             self, signed_in, market_in, interleave, real_db, market_records):
-        """A ``permissions`` stored as null is replaced whole by a set, so it is held whole."""
         client = signed_in(ORGANIZER)
         market = market_in(MarketPhase.APPLICATIONS, permissions=None)
         interleave("api.markets._row_to_change", lambda: MarketsApi.set_permission(

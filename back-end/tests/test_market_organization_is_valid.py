@@ -1,11 +1,3 @@
-"""A market's organization is set at creation and never changes (E21/F03/S01, S05, S06).
-
-`POST /markets` refuses a missing organization, an unknown one, and one the caller is not a member
-of. The market PUT checked none of them: reproduced on a running stack, `organizationId: null` and
-`organizationId: "not-a-real-org"` both answered 200 and were stored. S01 put the same rule on the
-PUT, S05 refused every organization change on it, and S06 deleted it - so creation is the only door
-a market's organization passes through, and this is its rule.
-"""
 from types import SimpleNamespace
 
 import pytest

@@ -2,16 +2,10 @@
 layer: implementation
 kind: testing
 describes:
-  - scripts/test_map.py
   - back-end/tests/test_map_plugin.py
   - front-end/e2e/helpers/testMap.ts
   - scripts/affected-specs.py
-verified: 2026-11-26
-sources:
-  - T349
-  - T582
-  - T510
-  - T612
+  - scripts/test_map.py
 ---
 
 # The test map
@@ -49,6 +43,7 @@ One JSON file, `test-map.json`:
 - An endpoint's functions are the ones whose bodies ran while the app handled one of its requests in the back end's pytest suite, by file, each by its qualified name (`outer.inner`, `Class.method`).
   The request's `before_request` and `after_request` handlers and its error handlers count with its view.
   A line outside every function's body is left out: inside a request it runs only when that request is the first to import a module, an accident of the suite's order.
+  A function's span is its whole definition, decorators included, which is what a change to the source touches; its body, from its first statement on, is what runs when it is called, since the decorators and the `def` line run where it is defined.
 
 ## Where it comes from
 
@@ -74,16 +69,21 @@ Its first job, `suite` ([`scripts/ci_suite.py`](../../../scripts/ci_suite.py)), 
    The log adds no spec's endpoint to the map: the build audits it, in step 4, for the request lines no test recorded.
 3. **The back end's suite runs once under coverage.**
    `test_map.py endpoints` runs `pytest tests/` in `back-end/` under `coverage run` with branch coverage of the back end's own code (not `tests/`, not `migrations/`), and loads [`back-end/tests/test_map_plugin.py`](../../../back-end/tests/test_map_plugin.py) as a plugin (`-p`), which names each test's coverage context by its node id and, while the app handles a request (`Flask.full_dispatch_request`), `<node id>|<METHOD> <rule>`.
+   A request no rule matches stays in its test's context, and the rules the plugin writes leave out `HEAD` and `OPTIONS`, which Flask adds itself.
    The plugin also writes the app's URL rules as the session ends.
+   `endpoints.json` holds `{"rules": [[rule, [methods]], ...], "endpoints": {"METHOD rule": {file: [functions]}}}`.
+   The pass reads coverage.py's own SQLite tables (`file`, `context`, `arc`), which the dev lock's version pins; a covered line is either end of an arc, the negative ends being a code object's entry and exit, and each is laid against the functions' bodies.
+   A module first imported while a request is handled runs its module-level lines in that request's context, and the endpoint is credited with no function for them, since which request first imports a module is the suite's order, not what the endpoint runs.
+   It exits 1 when the suite failed, writing nothing.
    Nothing else loads it as a plugin: the suite's own runs collect only the tests in it.
 4. **The build makes each spec's endpoints from its tests' records, and audits the logs.**
    `test_map.py build` reads every `*.jsonl` of each shard's directory, so a shard recorded before each worker had a file of its own, with one `records.jsonl`, still builds.
-   Each spec's endpoints are the `/api/` calls its tests recorded, each path matched to its rule, so what a `beforeAll`, the global setup or the seed does counts for no spec.
+   Each spec's endpoints are the `/api/` calls its tests recorded, each path matched to its rule as werkzeug matches them, a fixed segment before a variable one, so `/markets/new` is tried before `/markets/<market_id>`; what a `beforeAll`, the global setup or the seed does counts for no spec.
    It then audits each shard's log: a request line inside some test's window whose endpoint no record whose window holds it recorded, a test's or a `"between"` one, is unclaimed, the mark of a way of reaching the back end the recorder does not see, such as Node's own `fetch`.
    The `"between"` lines are what keeps the audit clean at two workers, where one worker's `beforeAll` reaches the back end inside the other worker's test: without them, eight specs at two workers left 16 such lines unclaimed.
    A line outside every test's window, such as the global setup's or the seed's, is left out, as is a line whose path no rule has.
    The build prints each shard's count of unclaimed lines and the five endpoints with the most, and writes them into the map as `"unclaimed": {"<shard>": {"lines": n, "endpoints": {"METHOD rule": n}}}`, with `null` for a shard that saved no log, which still builds.
-   It refuses, writing nothing, when a shard recorded no test, or when the shards that uploaded records are not as many as the matrix's (`--shards-expected`), so a map is whole or not made.
+   It refuses, writing nothing, when a shard recorded no test, or when the shards that uploaded records are not as many as the matrix's (`--shards-expected`), so a map is whole or not made; it exits 0 when it wrote the map, 1 when it refused, and 2 on a usage error.
 
 The audit is printed and kept, never a refusal: a map with unclaimed lines is written all the same, and its lines name the endpoints some test reached without the map knowing which.
 
@@ -106,7 +106,10 @@ python3 scripts/affected-specs.py --run [-- <playwright arguments>]
 python3 scripts/affected-specs.py --list [--json]
 ```
 
-The diff is from the merge-base with `origin/dev` to the worktree, uncommitted and untracked files included, both sides of every hunk read.
+The diff is from the merge-base with `origin/dev` to the worktree, uncommitted and untracked files included, both sides of every hunk read; only the lines a hunk has on each side count, so a deletion has none on the head side and a deleted function is named by the base's lines alone, and an untracked file is all head lines.
+Names are listed with `-z`, since without it git quotes a name it finds unusual, such as one outside ASCII or holding a quote; a quoted name on a diff's `---` or `+++` line, like a change with no hunk (a binary file, a change of mode), is a path with no lines, so its change counts whole.
+Git ends a name that holds a space with a tab on those lines, and a changed line that starts `-- ` or `++ ` inside a hunk is not one of them.
+A file's text at a commit is read with `git cat-file blob`, which reads a file alone: `git show` of a directory prints its listing and succeeds, so an import `./fixtures` would name `e2e/fixtures/` over `fixtures.ts`.
 The map is the newest `test-map` artifact of a run on `dev`, the nightly run's, which it downloads once a run, beside that run's shard reports, to `.stack-logs/test-map/<run id>/`, removing the ones it downloaded before; offline, it reads the one it has.
 `--map`, `--results`, `--base` and `--head` (with `--list`) name a map, shard reports and commits instead, as for replaying a merged pull request.
 CI makes the same choice for a pull request into `dev`, with no cap and without the specs the head lacks, but runs the whole suite on any doubt, such as no map or an old one ([what a pull request's E2E run runs](ci-and-the-gate.md#what-a-pull-requests-e2e-run-runs)).
@@ -119,6 +122,7 @@ A spec is chosen by five rules:
    A `.ts` or `.vue` file there whose change is to its comments alone, a `//` or `/* */` in a script or a `<!-- -->` in a template, runs nothing new, so it reaches no spec by any rule.
    Comments alone means the file reads the same at both sides of the diff with its comments taken out, each run of white space, or a script's comment, read as one space, or as one line break when it holds one, and a template's comment read as nothing; strings, templates, regexes, a tag's values, an interpolation `{{ }}` and the text of a `<style>`, `<pre>`, `<textarea>` or `<title>` are kept whole, so a `//` inside one is code.
    So is a template comment with white space beside it on its line and no line break there, as in `<b>x</b> <!-- c --> <i>y</i>`: Vue's dev build, which the E2E stack runs, keeps the comment and drops the white space between it and an element, so taking it out changes the page.
+   A `/` after a value (a word, a literal, `)`, `]` or `}`) is read as a division, and after anything else, or a word such as `return`, as opening a regex, so a regex just after a `)` or a `}` is read wrong, which a formatted file does not hold; a script ends at its first `</script`, wherever it stands, as Vue ends it.
    A file the scanner cannot read for sure (an unclosed string, comment, template literal, regex, tag or interpolation, a script whose `lang` is not `ts`, a template with a `lang`) counts whole.
 3. **It called an endpoint whose requests ran a changed back-end function.**
    The function is the one holding a changed line on either side of the hunk, so a deleted function is found by its old name.
@@ -138,7 +142,7 @@ A spec is chosen by five rules:
    - the suites that are not E2E: `back-end/tests/`, `scripts/tests/`, `front-end/src/__tests__/`, a `*.test.ts`, and a `*.test.ts(x)` or `*.spec.ts(x)` under `front-end/src/`
    - the unit suite's config: `front-end/vitest.config.ts` and `front-end/tsconfig.vitest.json`
    - the back end's pytest config, `back-end/pytest.ini`
-   - the lint and format configs: `eslint.config.ts`, `stylelint.config.js`, `.prettierrc.json`, `.prettierignore` and `.editorconfig` in `front-end/`
+   - the lint and format configs: `eslint.config.ts`, every file under `eslint/`, the folder of the local plugin that config imports, `stylelint.config.js`, `.prettierrc.json`, `.prettierignore` and `.editorconfig` in `front-end/`
    - the scripts in `front-end/scripts/` that check the build, or that nothing in CI runs: `bundle-budget.ts`, `no-eval.ts` and `brand-icons.ts`
    - the [design contract](../../design-system.md#the-contract-agents-read-designmd)'s generator, `design-md.ts` and `design-md-content.ts` in `front-end/scripts/`, which write the root `DESIGN.md` and nothing the stack or a page reads
    - the back end's deploy config, `back-end/vercel.json`
@@ -151,6 +155,10 @@ Specs of one score run the shorter first.
 
 They run in that order until the next would pass the cap, 30 CI minutes (`--minutes`), by the minutes each spec took in the map's run's shard reports, then in `front-end/scripts/e2e-shard-timings.json`, then the median of those.
 A spec the change edits runs whatever the cap.
+A shard's seconds are summed over every attempt, as the shard dealer's `refresh` sums them (`front-end/scripts/e2e-shards.ts`), and the shard's other records beside its report, `e2e-deal.json` and `e2e-phases.json`, are no report.
+A map given by `--map` carries no date, so it is never too old.
+The map of a run is downloaded whole or not at all, with whatever of its shard reports downloaded beside it: a partial download is in a directory of its own until the map is in it.
+The Playwright filter of each spec is its path escaped as `front-end/scripts/e2e-shards.ts` escapes it, `/source/` and all.
 It prints what it runs and what it leaves to CI, each with its reasons, and with `--run` leaves out a spec the map names that the worktree does not have yet, saying so, and answers with Playwright's exit code.
 
 With no map at all (no `gh`, offline with none downloaded, or no run on `dev` has made one in 90 days), it says so and chooses by rule 1 alone, which is what Playwright's own `--only-changed` chooses.
@@ -189,7 +197,7 @@ python3 scripts/affected-specs.py audit --queue --github --base HEAD^1 --head HE
 ```
 
 The trial commit's first parent is the commit the queue built it on, so the diff is the queued pull request's own change.
-The audit decides as `affected-specs.py ci` does, with no cap, and names each failed spec as one of three:
+The audit decides as `affected-specs.py ci` does, with no cap (it takes no `--minutes`), and names each failed spec as one of three:
 
 - **ran on the pull request**: the decision names specs, this one among them;
 - **the pull request ran the whole suite**: the decision is the whole suite, for the reason it gives;
@@ -198,6 +206,9 @@ The audit decides as `affected-specs.py ci` does, with no cap, and names each fa
 The job's summary lists them under "E2E selection audit (merge queue)", with the diff and any map it read, the decision's reason and the changed files.
 Each spec left out is also a warning annotation on the run, "A spec the pull request's run left out", naming the spec and the changed files.
 It decides again when it runs, so it is no record of what the pull request's run did: a `dev` that moved since, a map made since, one grown more than 7 days old or one it cannot read can change a verdict, and an `e2e-select` that could not decide ran the whole suite, whatever the audit says.
+
+`affected-specs.py` exits with Playwright's code on `--run`, 0 with nothing to run, on `--list`, on `ci` (whatever it decides) and on `audit` (whatever it finds, or when it cannot audit), and 2 on a usage error.
+`ci` prints its decision as one JSON object on stdout: `scope` `named` with its `specs`, and the `shards` they take by their `minutes` of the `suite_minutes`, 0 for none and never more than `--max-shards`, a whole run's; or `whole`, with `shards` `--max-shards`; `why` says which, `map` where the map came from, and `--github` also writes the decision to the run's summary.
 
 Neither audit fails the job: each exits 0 whatever it finds, or when it cannot audit at all, saying why in the summary, and its step continues on error, so `e2e`'s verdict never hangs on an audit.
 

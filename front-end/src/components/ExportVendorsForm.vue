@@ -1,21 +1,4 @@
 <script setup lang="ts">
-/**
- * Export vendors as it is drawn (T217), from what it is given, so the component library can mount the
- * same dialog on its fixture; `ExportVendorsDialog` is what asks the server.
- *
- * Broad, with only the choosing scrolling. The cart is pinned above the buttons, whatever is being
- * chosen: how many vendors and columns, the chosen columns in their order, to drag, move or take
- * out, and the file's first rows in that order. A preview that failed says so on the cart's line, in
- * place of a count and rows it can no longer stand by, so the words stay in view when the cart is
- * folded on a phone.
- *
- * The filters are folded behind one line saying which vendors are in, naming whatever the page's
- * filters brought, and it opens folded every time. A question's hundreds of answers are a combobox,
- * never a box each. The columns are `ColumnChecklist`'s.
- *
- * `filters` and `order` are its holder's: a field writes into `filters`, which the holder watches
- * deeply, and each change of the order is a new array.
- */
 import { computed, nextTick, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ColumnChecklist from '@/components/ColumnChecklist.vue';
@@ -39,18 +22,14 @@ import {
 
 const props = defineProps<{
   open: boolean;
-  /** What the market offers; null until the first preview answers. */
   offered: ExportOffered | null;
   preview: ExportPreview | null;
   previewError: string;
-  /** Why the download was refused. */
   error: string;
-  /** The download is under way. */
   busy: boolean;
 }>();
 
 const filters = defineModel<ExportFilters>('filters', { required: true });
-/** The ticked columns, in the file's order. */
 const order = defineModel<ExportColumn[]>('order', { required: true });
 
 const emit = defineEmits<{ close: []; download: [] }>();
@@ -65,7 +44,6 @@ const filtersSummary = computed(() =>
   props.offered ? exportFiltersSummary(filters.value, props.offered) : '',
 );
 
-/** The toggles' ids, which narrow to the product's own types on the way back. */
 const statuses = computed({
   get: () => filters.value.statuses as string[],
   set: (ids) => (filters.value.statuses = ids as ExportFilters['statuses']),
@@ -75,7 +53,6 @@ const discord = computed({
   set: (ids) => (filters.value.discord = ids as ExportFilters['discord']),
 });
 
-/** What an answer's combobox draws of what the words find, as the other long comboboxes do. */
 const ANSWERS_DRAWN = 50;
 
 const answerPickers = computed(() =>
@@ -93,13 +70,6 @@ function setAnswers(key: string, chosen: string | string[]): void {
   filters.value.answers[key] = chosen as string[];
 }
 
-/**
- * Enter in a filter's field or on its tick would submit the form around it and download what the
- * organizer is still choosing, and so, by their source, would Enter on a closed select in a Mac's
- * browsers. On Linux that Enter opened the list, which Space still does. A button keeps its key: Enter
- * presses a toggle or a chip's Remove. A combobox's open list has taken the key already, and in
- * Chromium an open select still takes the option moved to; no other browser here can show that.
- */
 function keepEnterFromTheForm(event: KeyboardEvent): void {
   const { target } = event;
   if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) {
@@ -120,12 +90,7 @@ const dialog = ref<InstanceType<typeof AppDialog> | null>(null);
 const cartEl = ref<HTMLElement | null>(null);
 const filtersToggle = ref<HTMLElement | null>(null);
 
-/**
- * Folded at 640px or less, or 500px tall or less, where only this has any effect; it opens folded
- * every time, as the words typed are forgotten.
- */
 const cartOpen = ref(false);
-/** Folded each time it opens, seed or not, since the line names what the seed brought. */
 const filtersOpen = ref(false);
 
 watch(
@@ -136,7 +101,6 @@ watch(
   },
 );
 
-/** Takes a column out from the cart. The focus was on its button, which is gone, so it goes on. */
 async function removeColumn(column: ExportColumn, at: number): Promise<void> {
   order.value = tickedColumn(order.value, column, false);
   await nextTick();
@@ -146,11 +110,6 @@ async function removeColumn(column: ExportColumn, at: number): Promise<void> {
   else void dialog.value?.focusInside();
 }
 
-/**
- * The fields arrive with the first answer, so the dialog opened onto Cancel, its first control then;
- * once they are drawn, focus moves to the first of them, the toggle, unless the organizer has moved
- * it.
- */
 watch(
   () => props.offered,
   async (now, was) => {
@@ -207,7 +166,6 @@ watch(
           </button>
         </div>
 
-        <!-- A filter only narrows what is shown, so Enter in one never downloads (dialogs.md). -->
         <div
           v-if="filtersOpen"
           id="vendor-export-filters"
@@ -229,8 +187,6 @@ watch(
               />
             </div>
 
-            <!-- A market without prices offers no payment state: nothing is owed there, so everyone
-                 who paid would be "Paid more than owed" (E44/F02/S01). -->
             <div v-if="offered.paymentStates.length" class="export-field">
               <label class="field-label" for="vendor-export-payment">Payment</label>
               <select
@@ -332,8 +288,6 @@ watch(
                 label="Status"
                 testid="vendor-export-status"
               />
-              <!-- The Applications tab's Mine (S03), whose follow-ups the server reads as the
-                   asker's. -->
               <label class="export-check">
                 <input
                   v-model="filters.mine"
@@ -346,7 +300,6 @@ watch(
             </div>
           </div>
 
-          <!-- Who is in the Discord server, once a check has run (S05). -->
           <div v-if="offered.discordStates.length" class="export-toggles">
             <span class="field-label" aria-hidden="true">
               Discord <span class="export-hint">(none pressed: any state)</span>
@@ -517,12 +470,11 @@ watch(
 
 .export-legend {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
 
-/* The line and its toggle, the toggle on the first line, and under the words where they fill it. */
 .export-which {
   display: flex;
   flex-wrap: wrap;
@@ -554,7 +506,6 @@ watch(
   min-width: 0;
 }
 
-/* As many columns of label-and-control as fit: four at the broad width, one on a phone. */
 .export-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
@@ -599,7 +550,6 @@ watch(
   cursor: pointer;
 }
 
-/* Two to a row at the broad width: a question's words are long, and a list opens under its field. */
 .export-answers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
@@ -614,7 +564,6 @@ watch(
   min-width: 0;
 }
 
-/* The order beside the rows it makes. The rows stay in view while a long order scrolls the tray. */
 .export-cart__detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -634,7 +583,7 @@ watch(
 .export-cart__preview {
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--mm-white);
 }
 
 .export-cart__title {
@@ -678,15 +627,12 @@ watch(
   height: var(--space-3);
 }
 
-/* A long answer holds its row to a line and its cell to a width. */
 .export-cart__table :is(th, td) {
   max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Stays at the tray's foot while a long order scrolls it, and at its end covers the tray's bottom
-   padding, so no row shows under it. */
 .export-cart__bar {
   position: sticky;
   bottom: 0;
@@ -697,7 +643,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  background: white;
+  background: var(--mm-white);
 }
 
 .export-cart__said {
@@ -706,7 +652,7 @@ watch(
 
 .export-cart__summary {
   margin: 0;
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-green);
 }
@@ -721,8 +667,6 @@ watch(
   display: none;
 }
 
-/* A phone, or a window split so short that the choosing needs what room there is: the cart is its
-   line and its fold, and the tray's cap never crowds the body. */
 @media (width <= 640px), (height <= 500px) {
   .export-cart__detail {
     grid-template-columns: minmax(0, 1fr);

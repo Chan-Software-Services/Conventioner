@@ -1,41 +1,20 @@
 #!/usr/bin/env python3
-"""
-Migration script to add UUID primary keys to users, organizations, and markets.
-
-This script:
-1. Adds id (uuid4) to all users, organizations, markets that lack it
-2. Creates unique index on id for each collection
-3. Migrates references from names/emails to ids:
-   - User.organizations: org name -> org id
-   - Organization.owner/admins/members: email -> user id
-   - Organization.markets: market name -> market id
-   - Market.organization -> organization_id (org id)
-   - Market.roles: email keys -> user id keys
-   - source_data.market_name -> market_id
-
-Usage:
-    python migrations/migrate_to_uuid.py
-"""
-
 import sys
 import os
 import uuid
 
-# Add parent directory to path to import modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db_config import get_database
 
 
 def migrate_to_uuid():
-    """Run the UUID migration."""
     db = get_database()
     users_collection = db["users"]
     organizations_collection = db["organizations"]
     markets_collection = db["markets"]
     source_data_collection = db["source_data"]
 
-    # Phase 1: Add ids to all entities
     print("Phase 1: Adding ids to entities...")
 
     email_to_user_id = {}
@@ -89,10 +68,8 @@ def migrate_to_uuid():
         else:
             name_to_market_id[name] = market["id"]
 
-    # Phase 2: Migrate references
     print("\nPhase 2: Migrating references...")
 
-    # Users: organizations (names -> ids)
     for user in users_collection.find({}):
         org_names = user.get("organizations", [])
         if not org_names:
@@ -110,7 +87,6 @@ def migrate_to_uuid():
             )
             print(f"  ✓ User {user.get('email')}: organizations updated")
 
-    # Organizations: owner, admins, members (emails -> user ids); markets (names -> ids)
     for org in organizations_collection.find({}):
         updates = {}
         owner_email = org.get("owner")
@@ -135,7 +111,6 @@ def migrate_to_uuid():
             )
             print(f"  ✓ Organization {org.get('name')}: references updated")
 
-    # Markets: organization -> organization_id; roles keys (emails -> user ids)
     for market in markets_collection.find({}):
         set_updates = {}
         unset_updates = {}
@@ -151,7 +126,7 @@ def migrate_to_uuid():
                 if email_or_id in email_to_user_id:
                     new_roles[email_to_user_id[email_or_id]] = role
                 else:
-                    new_roles[email_or_id] = role  # Already an id
+                    new_roles[email_or_id] = role
             set_updates["roles"] = new_roles
         if set_updates:
             markets_collection.update_one(
@@ -166,7 +141,6 @@ def migrate_to_uuid():
         if set_updates or unset_updates:
             print(f"  ✓ Market {market.get('name')}: references updated")
 
-    # Source data: market_name -> market_id
     for doc in source_data_collection.find({}):
         market_name = doc.get("market_name")
         if market_name and market_name in name_to_market_id:
@@ -176,7 +150,6 @@ def migrate_to_uuid():
             )
             print(f"  ✓ Source data for market '{market_name}' -> market_id")
 
-    # Phase 3: Create indexes
     print("\nPhase 3: Creating indexes...")
     try:
         users_collection.create_index("id", unique=True)

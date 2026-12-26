@@ -5,14 +5,13 @@ describes:
   - back-end/assignment/assignment.py#IncompleteApplicationsError
   - back-end/assignment/assignment.py#solver_vendors_for
   - back-end/assignment/assignment.py#vendors_to_show
-  - back-end/essential_fields.py#asked_essential_keys
   - back-end/essential_fields.py#REQUIRED_ESSENTIAL_KEYS
-verified: 2026-10-31
+  - back-end/essential_fields.py#asked_essential_keys
+  - front-end/src/assets/types/datatypes.ts#IncompleteApplication
 sources:
   - wayfinding/v0-1-0/02
   - E02
   - bug/42
-  - T139
 ---
 
 # An incomplete application refuses the run
@@ -30,6 +29,8 @@ Of the questions asked, every one is required except the preferred name, the bus
 A tier or a date the market's offering no longer holds is dropped from the answer, so the vendor may be unplaceable and reported unassigned; the applicant did nothing wrong, and stopping the market over the organizer's own change would be out of proportion.
 Only an answer that is absent refuses the run.
 
+The front end declares `IncompleteApplication` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 **Serves:** [Every approved vendor gets a table by the market's rules](../intents/every-approved-vendor-gets-a-table-by-the-markets-rules.md).
 
 ## Why
@@ -45,6 +46,7 @@ In practice it catches imported rows, since the online form validates the same q
   `REQUIRED_ESSENTIAL_KEYS` beside it says which asked questions must be answered.
 - The translation reports each incomplete application (`IncompleteApplication` in `vendor_input.py`), and `solver_vendors_for` raises `IncompleteApplicationsError` in [`back-end/assignment/assignment.py`](../../../back-end/assignment/assignment.py) before anything is placed ([the assignment solver](../../implementation/modules/assignment-solver.md)).
 - `POST /markets/:id/assignment` answers it with the message and the `incomplete` list ([placements](../../implementation/modules/placements.md)); the preview `GET /markets/:id/assignment`, which computes a run, answers it with the message.
+  Each entry of the list is one application's id, its applicant's email and the labels of what it lacks: the email, or an asked question with no answer, the table choice also when its answer is none of the three choices.
 - The reads of the stored assignment (the statistics, the tables grid and the CSV) read the approved applications with `vendors_to_show`, which reads an application missing an answer as it stands and refuses nothing ([placements](../../implementation/modules/placements.md#what-a-read-shows)).
   Refusing them once hid a published market's seats from the Assignments page and from a vendor's drawer while the door still read them, over one approved application missing a date (T139).
 - The cases are `TestAnIncompleteApplicationStopsTheRun` in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md).

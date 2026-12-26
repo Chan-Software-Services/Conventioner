@@ -1,9 +1,3 @@
-"""``migrations/swap_location_names.py`` on the server, run as an operator runs it: on the configured
-database, its one write through ``write_market``, which holds a sub-document (``madeFrom``) while
-setting a key inside it and counts a revision the market may never have stored, and its read of
-the ``history`` collection, where a run then records itself. The hermetic fakes
-only model those conditions.
-"""
 import copy
 
 import pytest
@@ -26,7 +20,6 @@ def seat(email, code, section, location):
 
 
 def settled_market(**fields):
-    """A market in its market days, results published, its allocation made from its plan."""
     doc = stored_market(
         MarketPhase.MARKET_DAYS, id=MARKET, name="Fixture swap", resultsPublished=True,
         setupObject={
@@ -94,7 +87,6 @@ def test_the_swap_lands_whole_and_a_second_run_swaps_back(real_db):
             after["planRevision"], after["resultsPublished"]) == (4, 4, 4, True)
 
     swap(MARKET, "North Wing", "South Wing")
-    # Every value but the plan's revision, which counts each run.
     assert stored(markets) == {**before, "planRevision": 5}
     entries = list(real_db["history"].find({}, {"_id": 0}).sort("at", 1))
     assert [(entry["market_id"], entry["actor"], entry["action"], entry["kind"])
@@ -131,7 +123,6 @@ def test_it_counts_the_history_entries_naming_either_location_and_leaves_them(re
 
     swap(MARKET, "North Wing", "South Wing")
 
-    # Each entry there before is as it was; the run's own is the one more.
     assert list(history.find({"kind": {"$ne": "plan"}}, {"_id": 0}).sort("id", 1)) == before
     assert history.count_documents({}) == len(before) + 1
     assert ("the market's history: 1 layout save(s) and 1 layout removal(s) name either location"

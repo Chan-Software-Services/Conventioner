@@ -1,15 +1,7 @@
 import { MarketPhase } from '@/assets/types/datatypes';
 
-/**
- * How a market phase is named and coloured, wherever one is shown.
- *
- * Both used to live inside `PhaseControlPanel`, which is the only place a phase appeared. The
- * market list omitted the phase entirely, so a running market looked exactly like a draft - and
- * phase is the single source of truth for a market's state.
- */
 export const PHASE_LABELS: Record<string, string> = {
   [MarketPhase.Draft]: 'Draft',
-  // A Google Form market calls it Review (`CSV_PHASE_LABELS` in `marketGuide.ts`).
   [MarketPhase.Applications]: 'Applications',
   [MarketPhase.Assignment]: 'Assignment',
   [MarketPhase.Offers]: 'Offers',
@@ -17,34 +9,22 @@ export const PHASE_LABELS: Record<string, string> = {
   [MarketPhase.Archived]: 'Archived',
 };
 
-/**
- * The phase a market is in, reading none as a draft - how a market written before `phase` existed
- * is read everywhere a phase is shown or filtered on.
- */
 export function effectivePhase(phase: string | undefined | null): string {
   return String(phase ?? MarketPhase.Draft);
 }
 
-/** A phase as a human reads it. A value this build does not know is shown as it is stored. */
 export function phaseLabel(phase: string | undefined | null): string {
   const stored = effectivePhase(phase);
   return PHASE_LABELS[stored] ?? stored;
 }
 
-/** Frontend mirror of guards.py VALID_TRANSITIONS -- single source of truth for UI routing. */
 export const VALID_TRANSITIONS: Array<[string, string]> = [
-  // Into the stage where applications arrive and are reviewed (E38/F04/S01).
   ['draft', 'applications'],
   ['draft', 'archived'],
-  // The way back, so a form can be corrected before anyone has answered it (E03/F04). Guarded
-  // server-side on no application existing; the button is offered and the guard decides.
   ['applications', 'draft'],
   ['applications', 'assignment'],
   ['applications', 'archived'],
-  // Back to review (T207, ADR 0021): the review reopens until results are published, which the
-  // server's guard decides. It asks first, by its edge (`PhaseRail`), though it can be undone.
   ['assignment', 'applications'],
-  // Publishing (E03/F03): market_days means the market is running.
   ['assignment', 'market_days'],
   ['assignment', 'offers'],
   ['assignment', 'archived'],
@@ -53,52 +33,16 @@ export const VALID_TRANSITIONS: Array<[string, string]> = [
   ['market_days', 'archived'],
 ];
 
-/**
- * Can a market leave this phase again?
- *
- * `archived` is the end: reaching it is never a way back from anywhere, so an edge into it does
- * not count as a route out. Everything else that has an outbound edge can be undone.
- */
 export function isReversible(phase: string, table = VALID_TRANSITIONS): boolean {
   return table.some(([from, to]) => from === phase && to !== MarketPhase.Archived);
 }
 
-/**
- * Does moving to this phase need confirming?
- *
- * It confirms when it cannot be undone. Today that is exactly `market_days` and `archived`:
- * `archived` has no outbound edge at all, and `market_days` reaches only `archived`. Everything
- * else can be undone, so this asks nothing of it. A move that asks for another reason asks in
- * `PhaseRail`, by its edge: Open applications offers the reviewers, and Back to review (T207) says
- * what reopening the review costs.
- *
- * Derived from the table rather than listed, and that is the whole point: the answer stays correct
- * when the table changes. Adding a reverse edge stops that transition confirming without anyone
- * touching the panel - the same reason `_validate_registry()` refuses a table that disagrees with
- * itself at import.
- */
 export function transitionNeedsConfirmation(toPhase: string, table = VALID_TRANSITIONS): boolean {
   return !isReversible(toPhase, table);
 }
 
-/**
- * Phases that exist in the machine but are not stages of the lifecycle the rail draws.
- *
- * `offers` is out of MVP scope - nothing in the product ever sets `assignment_sent`, so the
- * `assignment -> offers` edge is real in the table and dead in practice. Drawing it on the spine
- * would show an organizer a stage no market of theirs will ever reach.
- */
 export const OFF_SPINE_PHASES: readonly string[] = [MarketPhase.Offers];
 
-/**
- * The lifecycle in order, derived from the transition table rather than listed beside it.
- *
- * Listed, it would be a second source of truth: adding a phase to `VALID_TRANSITIONS` and
- * forgetting the list is exactly the drift `_validate_registry()` refuses on the server. Walked
- * forward from `draft`, taking at each step the one edge that leads somewhere new and is not the
- * terminal state, the chain is unambiguous - every phase has exactly one such edge - and
- * `archived` is appended as the end it always is.
- */
 export function phaseSpine(table = VALID_TRANSITIONS): string[] {
   const spine: string[] = [MarketPhase.Draft];
   const seen = new Set<string>(spine);
@@ -111,8 +55,6 @@ export function phaseSpine(table = VALID_TRANSITIONS): string[] {
           a === from && b !== MarketPhase.Archived && !OFF_SPINE_PHASES.includes(b) && !seen.has(b),
       )
       .map(([, b]) => b);
-    // Not exactly one: either the chain has ended, or the table has grown a fork this cannot
-    // read. Stopping is right in both cases - a guessed order is worse than a short spine.
     if (onward.length !== 1) break;
     spine.push(onward[0]);
     seen.add(onward[0]);
@@ -122,17 +64,8 @@ export function phaseSpine(table = VALID_TRANSITIONS): string[] {
   return spine;
 }
 
-/** Which way a transition moves along the spine. */
 export type TransitionDirection = 'forward' | 'back' | 'end' | 'aside';
 
-/**
- * Forward, backward, or out of the lifecycle entirely.
- *
- * Read off the spine rather than special-cased per phase. The special cases had a hole in them:
- * `applications -> draft` - the one unambiguously backwards edge in the machine, offered so
- * a form can be corrected before anyone has answered it - fell through to `advance` and was drawn
- * as the way onward.
- */
 export function transitionDirection(
   fromPhase: string,
   toPhase: string,

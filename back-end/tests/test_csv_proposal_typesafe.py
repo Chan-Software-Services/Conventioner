@@ -1,10 +1,3 @@
-"""Hosted TypeSafe settles the two questions the rules leave (E24/F02/S03).
-
-Nothing here reaches TypeSafe: every test hands the proposal a stub that records what it was asked
-and answers as told. What may be sent is ticket 01's rule, and it is asserted on what the stub
-received: one column per call, never a row, no answer fewer than 3 applicants gave, no email or
-link, and only the two questions.
-"""
 import csv
 import os
 import re
@@ -22,9 +15,6 @@ LIMIT = "Max days\nYou will be limited to 2 days in total."
 
 
 class Stub:
-    """Answers every call with ``answers[question]``: a probabilities dict, an exception to raise,
-    or a number of seconds to sleep past the deadline."""
-
     def __init__(self, **answers):
         self.answers = answers
         self.calls = []
@@ -43,8 +33,6 @@ class Stub:
 
 
 def _file():
-    """A small export whose last column is a team's notes, headed like a question, with one
-    note naming an applicant's email, and a header stating a ceiling the rules cannot read."""
     headers = ["Timestamp", "Email Address", "Full Name", "Business name", LIMIT, TEAM_NOTES]
     rows = []
     for i in range(12):
@@ -105,15 +93,12 @@ class TestWhatIsSent:
         _propose(stub)
         headers, rows = _file()
         for call in stub.calls:
-            # What is quoted is one header, or one sentence of one.
             quoted = re.search(r'"(.+?)"\n?', call["state"]).group(1)
             assert sum(1 for h in headers if quoted in " ".join(h.split())) == 1
             for row in rows:
-                # No two of one applicant's answers ever travel together.
                 assert sum(1 for cell in row if cell and cell in call["state"]) <= 1
 
     def test_the_team_question_carries_a_shape_and_no_answer_at_all(self):
-        # The shape ticket 04 measured the threshold on: no value, not even one 3 applicants share.
         stub = Stub(team=FORM, ceiling=TWO)
         _propose(stub)
         team = next(call for call in stub.calls if call["question"] == "team")
@@ -157,9 +142,6 @@ class TestWhatIsSent:
 
 
 class TestTheShareSent:
-    """The share sent is the ledger's own (E38/F15/S02): answers in the rows counted as
-    responses, over the responses, never every filled cell, so never over 100%."""
-
     @staticmethod
     def _team_state(headers, rows):
         stub = Stub(team=FORM, ceiling=TWO)
@@ -172,7 +154,6 @@ class TestTheShareSent:
         headers, rows = _file()
         width = len(headers)
         rows += [[""] * (width - 1) + ["chase payment"] for _ in range(3)]
-        # 5 of the 12 responses hold a note; the 3 status-only rows are no response.
         assert "Answered in 42% of rows;" in self._team_state(headers, rows)
 
     def test_a_file_with_no_responses_is_never_over_100_percent(self):
@@ -215,8 +196,6 @@ class TestWhatTheAnswersDo:
 
 
 def test_the_corpus_asks_only_where_the_rules_leave_something():
-    """On the five exports every ceiling the rules can read is read, and the team question is
-    asked of a handful of trailing optional text columns at most."""
     for name in ("days-as-one-question", "four-day-grid", "no-timestamp", "five-day-grid",
                  "team-status-column"):
         with open(os.path.join(CORPUS, f"{name}.csv"), newline="", encoding="utf-8") as handle:

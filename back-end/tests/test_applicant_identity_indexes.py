@@ -1,11 +1,3 @@
-"""The unique index the application-create endpoint rests on, and how it refuses.
-
-One applicant is one application at a market. That is not a promise application code can keep: the
-document is written by an upsert on a public, unauthenticated endpoint, so it is a read-then-write
-race that only the database can settle. The index *is* the guarantee, not a decoration on one - so
-a process that cannot build it does not have the guarantee, and must not pretend it does. It
-refuses, at boot, naming what is wrong, exactly as a missing market-key migration does.
-"""
 import logging
 import traceback
 
@@ -22,21 +14,17 @@ import application_status as ReviewState
 
 @pytest.fixture(autouse=True)
 def unbuilt(monkeypatch):
-    """A process that has not built its indexes yet - which every process is, once, at boot."""
     monkeypatch.setattr(ApplicationsApi, "_indexes_ready", False)
 
 
 def _arrive(market_id="market-123", email="vendor@example.com",
             application_type=ApplicationType.MAIN):
-    """An applicant's first save, as it stores their application."""
     return ReviewState.arrive(market_id, email, ApplicationOrigin.APPLIED, None,
                               ReviewState.Arrival(email, "apply"),
                               application_type=application_type)
 
 
 def _unbuildable(collection, monkeypatch):
-    """A collection whose index will not build - which, in production, means it already holds the
-    duplicates the index exists to forbid."""
     def boom(*_args, **_kwargs):
         raise PyMongoError("E11000 duplicate key error: index build failed")
 
@@ -51,8 +39,6 @@ class TestTheApplicationIdentityIndex:
             ApplicationsApi.ensure_application_indexes()
 
     def test_the_refusal_names_the_duplicates_that_are_blocking_it(self, applications, monkeypatch):
-        """The operator has to be able to act on it, and the likeliest cause is the one thing the
-        index forbids being already in the collection."""
         _unbuildable(applications, monkeypatch)
 
         with pytest.raises(ApplicationsApi.ApplicationIndexError) as exc:
@@ -65,12 +51,9 @@ class TestTheApplicationIdentityIndex:
     def test_the_refusal_names_the_duplicates_by_id_and_never_by_address(
         self, applications, monkeypatch, caplog,
     ):
-        """The driver's duplicate key error quotes the address, so neither the boot's logs nor the
-        error that stops it repeat the driver's text, its chained cause included."""
         skip_without_real_dependencies()
         import app as app_module
 
-        # Importing app boots it, which builds the index; this boot is the one that cannot.
         monkeypatch.setattr(ApplicationsApi, "_indexes_ready", False)
         duplicate = dict(market_id="market-123", applicant_email="dup-applicant@example.com",
                          application_type="main")
@@ -101,8 +84,6 @@ class TestTheApplicationIdentityIndex:
         assert "dup-applicant@example.com" not in printed
 
     def test_no_application_is_stored_while_the_index_is_absent(self, applications, monkeypatch):
-        """The write that creates an application is a race the index is the only referee of, so a
-        process that cannot build it does not get to run the race."""
         _unbuildable(applications, monkeypatch)
 
         with pytest.raises(ApplicationsApi.ApplicationIndexError):
@@ -118,14 +99,6 @@ class TestTheApplicationIdentityIndex:
 
 
 class TestCreatingAnApplicationConcurrently:
-    """Two writers for the same applicant identity leave exactly one document.
-
-    The upsert itself is not what makes this safe -- an upsert that matches nothing and inserts can
-    still duplicate when two requests both match nothing before either inserts. The unique index is
-    the difference: the second insert raises DuplicateKeyError, and ``arrive``
-    catches it, reads the winner's document back, and returns that instead.
-    """
-
     def test_two_calls_for_the_same_identity_leave_one_document(self, applications):
         first = _arrive()
         second = _arrive()
@@ -135,7 +108,6 @@ class TestCreatingAnApplicationConcurrently:
         assert second.applicant_email == "vendor@example.com"
 
     def test_the_second_call_is_a_no_op_not_an_error(self, applications):
-        """The caller gets the application that exists; it does not have to catch anything."""
         _arrive()
 
         second = _arrive()
@@ -156,13 +128,6 @@ class TestCreatingAnApplicationConcurrently:
         assert len(applications.documents) == 2
 
     def test_the_upsert_recovers_from_a_duplicate_key_race(self, applications, monkeypatch):
-        """The unique index turns a concurrent insert into a DuplicateKeyError, and the upsert
-        catches it, reads the winner's document back, and returns it.
-
-        A test that inserts sequentially proves nothing; this one drives the race by making the
-        first write raise DuplicateKeyError the way the unique index would when another writer
-        lands between the read and the insert.
-        """
         calls = 0
         real_upsert = applications.find_one_and_update
 
@@ -175,11 +140,9 @@ class TestCreatingAnApplicationConcurrently:
 
         monkeypatch.setattr(applications, "find_one_and_update", one_duplicate)
 
-        # Pre-seed the winner's document so the fallback find_one can read it back
         _arrive()
         monkeypatch.setattr(applications, "find_one_and_update", one_duplicate)
 
-        # Now race: the upsert raises DuplicateKeyError, but find_one finds the existing doc
         stored = _arrive()
 
         assert stored is not None

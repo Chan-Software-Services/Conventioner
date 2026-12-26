@@ -1,9 +1,3 @@
-"""Confirming a draft started from a Google Form's responses (E24/F03/S03).
-
-What one confirm writes - the plan facts, the form, the ceiling and the import mapping - and the seam
-it closes: the import of the same file afterwards restores every column and matches every value.
-Run on the Google Form exports in ``tests/test_data/google_forms/``.
-"""
 import copy
 import csv
 import io
@@ -24,10 +18,10 @@ from conftest import FakeMarketsCollection, let_in
 CORPUS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_data", "google_forms")
 YEARS = {"days-as-one-question": 2023, "four-day-grid": 2024, "no-timestamp": 2025,
          "five-day-grid": 2025, "team-status-column": 2026}
+EXPORTS_ASKING_WHO_THEY_ARE = [name for name in YEARS if name != "days-as-one-question"]
 
 
 def _confirmed_update(*args):
-    """The ``$set`` a confirm would write; its counts are the history's, asserted elsewhere."""
     return CsvStart.confirmed_update(*args).update
 
 
@@ -45,7 +39,6 @@ def _draft(**overrides):
 
 
 def _written(doc, update):
-    """The market as it reads back after the update."""
     after = copy.deepcopy(doc)
     after.update(update)
     return after
@@ -68,27 +61,17 @@ def test_the_seam_the_import_of_the_same_file_has_nothing_to_ask(name):
     assert preview["unmatched"] == []
 
 
-# How many rows of each export import. Every other row is refused for a reason of its own: no email,
-# an address that is not one, or an applicant whose every answer was an option too rare to keep
-# (bug 4). Three of these never reached a single row while "how many days" was required (bug 24),
-# and splitting "Woven (crochet, knitting, etc)" at its commas cost dozens more (bug 27). Another
-# 15 to 41 per export were skipped for a blank answer to a question the proposal guessed required
-# from how many answered it, until it stopped guessing (E33/F02/S01).
 IMPORTED = {"days-as-one-question": 277, "four-day-grid": 355, "no-timestamp": 235,
             "five-day-grid": 236, "team-status-column": 245}
 
 
 @pytest.mark.parametrize("name", YEARS)
 def test_the_seam_keeps_ticked_boxes_and_table_choices(name):
-    """Past the mapping, where the seam test above stops: every export imported nothing, because
-    a ticked certification read as unticked (bug 2) and "Full table"/"Half table" were saved as
-    ignored (bug 3). Neither may cost an applicant their application now."""
     doc = _draft()
     csv_text = _csv(name)
     after = _written(doc, _confirmed_update(doc, csv_text, {"year": YEARS[name]}))
     saved = CsvImport.stored_mapping(after)
     ignored = saved["resolutions"].get(EssentialFields.TABLE_CHOICE_KEY, {})
-    # A TEST row's "TEST" is rightly ignored; a table size never is.
     assert not {"Full table", "Half table", "Either"} & set(ignored)
 
     _error, headers, rows = CsvImport.parse_csv(csv_text)
@@ -96,9 +79,6 @@ def test_the_seam_keeps_ticked_boxes_and_table_choices(name):
         headers, saved, CsvImport.import_targets(after))
     preview, _ = CsvImport.preview_values(after, csv_text, restored, saved["resolutions"])
 
-    # A row is refused on a question only when it left that question blank. Each refusal names
-    # every problem (bug 40), so a row that answered nothing names these too - rightly.
-    # A value the proposal rightly ignored (a TEST row's "TEST") is no answer either.
     def answered(line, columns):
         row = rows[line - 2]
         return any(index < len(row) and row[index].strip()
@@ -116,7 +96,6 @@ def test_the_seam_keeps_ticked_boxes_and_table_choices(name):
     assert preview["validRows"] == IMPORTED[name]
 
 
-# The exports whose form never asked how many days an applicant wants.
 NEVER_ASKED_HOW_MANY_DAYS = ["days-as-one-question", "four-day-grid", "no-timestamp"]
 
 
@@ -124,15 +103,11 @@ NEVER_ASKED_HOW_MANY_DAYS = ["days-as-one-question", "four-day-grid", "no-timest
 def test_a_form_that_never_asked_how_many_days_imports_with_no_personal_limit(
     name, monkeypatch, applications,
 ):
-    """Past the preview, where the seam tests above stop: started and then imported, each of
-    these files stores every application it takes with no personal limit, whatever ceiling the
-    market has."""
     doc = _draft()
     csv_text = _csv(name)
     after = _written(doc, _confirmed_update(doc, csv_text, {"year": YEARS[name], "ceiling": 2}))
     markets = FakeMarketsCollection(after)
     monkeypatch.setattr(MarketWrite, "markets_collection", markets)
-    # A draft's first import moves it into Review, which reads the market through the markets API.
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
     saved = CsvImport.stored_mapping(after)
     _error, headers, _rows = CsvImport.parse_csv(csv_text)
@@ -156,7 +131,7 @@ def test_the_plan_facts_form_and_ceiling_are_written():
     assert [d["date"] for d in setup["marketDates"]] == [
         "2024-04-22", "2024-04-23", "2024-04-24", "2024-04-25"]
     assert [t["name"] for t in setup["tiers"]] == ["Gold", "Silver", "Bronze"]
-    assert setup["assignmentOptions"]["maxAssignmentsPerVendor"] is None  # none was sent
+    assert setup["assignmentOptions"]["maxAssignmentsPerVendor"] is None
 
     update = _confirmed_update(doc, _csv("four-day-grid"), {"year": 2024, "ceiling": 3})
     assert update["setupObject"]["assignmentOptions"]["maxAssignmentsPerVendor"] == 3
@@ -183,8 +158,6 @@ def test_the_form_asks_the_organizers_own_questions_in_file_order():
 def test_the_organizers_corrections_are_what_is_written():
     doc = _draft()
     csv_text = _csv("four-day-grid")
-    # The clubs question: one choice turned into several, a rare club kept; and the first,
-    # left-out column brought back as a question.
     clubs = 16
     update = _confirmed_update(doc, csv_text, {"year": 2024, "rows": [
         {"column": clubs, "type": "multi_select", "kept": ["Example College Printmaking Society",
@@ -208,8 +181,6 @@ def test_a_plan_that_already_has_tiers_keeps_them_and_settles_the_rest_as_value_
     assert [t["name"] for t in update["setupObject"]["tiers"]] == ["Gold", "Silver"]
     resolutions = update["importMapping"]["resolutions"][EssentialFields.TIER_PREFERENCE_KEY]
     assert resolutions["Bronze"] == "Silver"
-    # A grid column's bracket text names a plan date the import reads for itself (bug 26), so
-    # there is no decision to save for it.
     assert "Monday, October 20" not in resolutions
 
 
@@ -228,7 +199,6 @@ def test_a_market_that_left_draft_or_gained_questions_is_refused():
 
 
 def test_the_import_skips_a_saved_target_whose_question_was_deleted():
-    """A question deleted in the builder after confirm leaves its column needing a mapping."""
     doc = _draft()
     csv_text = _csv("days-as-one-question")
     after = _written(doc, _confirmed_update(doc, csv_text, {"year": 2023}))
@@ -261,8 +231,6 @@ def test_an_unsettled_day_the_plan_lacks_is_left_for_the_import_to_ask():
     tiers = update["importMapping"]["resolutions"].get(EssentialFields.TIER_PREFERENCE_KEY, {})
     assert "Wednesday, October 22" not in tiers
 
-    # The import reads the days the plan has, and asks about the one it lacks - offering the
-    # plan's days to match it to, not its tiers (bug 26).
     after = _written(doc, update)
     csv_text = _csv("five-day-grid")
     _error, headers, _rows = CsvImport.parse_csv(csv_text)
@@ -276,8 +244,6 @@ def test_an_unsettled_day_the_plan_lacks_is_left_for_the_import_to_ask():
 
 
 def test_a_legacy_draft_with_no_phase_is_written_under_its_own_shape(monkeypatch):
-    """A draft stored before markets had a phase is started as the refusal judged it: the write
-    holds the phase as absent, as it was read, and lands."""
     import market_write as MarketWrite
     from conftest import FakeMarketsCollection
 
@@ -307,8 +273,6 @@ def _started(name="five-day-grid"):
 
 
 def test_the_first_import_after_a_start_names_the_start_not_a_last_import():
-    """E30/F02/S01: the first import ever said "Restored from your last import", when the mapping
-    came from the start of the form."""
     after, csv_text = _started()
     inspected, _ = CsvImport.inspect(after, csv_text)
     assert inspected["hasSavedMapping"] is True
@@ -335,8 +299,6 @@ def test_a_mapping_saved_before_its_maker_was_recorded_reads_as_an_imports():
 
 
 def _selling_required(doc):
-    """The market with the selling question marked required, as its organizer would have to: the
-    proposal marks nothing required (E33/F02/S01)."""
     marked = copy.deepcopy(doc)
     for field in marked["applicationForm"]["fields"]:
         if field["label"] == SELLING:
@@ -353,7 +315,6 @@ def _selling_refusals(doc, csv_text, resolutions):
 
 
 def test_an_answer_the_start_left_out_is_said_to_be_the_starts():
-    """The walk: 15 rows skipped as "one you chose to ignore", which the organizer never chose."""
     after, csv_text = _started()
     after = _selling_required(after)
     refusals = _selling_refusals(after, csv_text, CsvImport.stored_mapping(after)["resolutions"])
@@ -381,9 +342,6 @@ def test_an_answer_the_organizer_left_out_since_is_theirs():
 
 @pytest.mark.parametrize("name", YEARS)
 def test_no_row_is_skipped_for_a_blank_answer_to_a_question_of_the_organizers_own(name):
-    """No question is required unless the organizer said so (E33/F02/S01). The proposal marked one
-    required when 97% of the file answered it, and a required question a row left blank skips that
-    row at import, so the guess silently dropped real applicants from the market it was started on."""
     doc = _draft()
     csv_text = _csv(name)
     after = _written(doc, _confirmed_update(doc, csv_text, {"year": YEARS[name]}))
@@ -399,8 +357,6 @@ def test_no_row_is_skipped_for_a_blank_answer_to_a_question_of_the_organizers_ow
                if any(f"'{label}' is required" in failure["error"] for label in custom)]
     assert refused == []
 
-
-# --- What the start keeps of the example file (E38/F02/S01) ---------------------------------------
 
 EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_data",
                        "example_columns.csv")
@@ -428,9 +384,6 @@ def test_the_start_keeps_both_readings_of_each_question_it_made():
 
 
 def test_what_the_start_keeps_passes_the_privacy_filter():
-    """An answer at least 3 applicants gave that holds a link or a phone number is shown on the
-    Review step but never kept; one fewer than 3 gave is kept only among every answer, for an option
-    to offer, and never among the options a type change fills (ADR 0023)."""
     kept = _kept(_confirmed_update(_draft(), _example(), {}))
     stored = repr(kept)
     for value in ("www.example.com", "555-0101", "@shop", "vendor01@example.com", "Vendor Amber"):
@@ -442,11 +395,9 @@ def test_what_the_start_keeps_passes_the_privacy_filter():
     assert "Pins" in kept["what_do_you_sell"]["answers"]["multiSelect"]
     assert "Late fee" in kept["notes"]["answers"]["select"]
     assert kept["instagram"]["options"] == {"select": [], "multiSelect": []}
-    # Every handle differs, so the column keeps nothing new, and no filter had to catch them.
     assert "answers" not in kept["instagram"]
 
 
-# Each export's "what do you sell" question, which no pattern alone can prove the filter on.
 WHAT_THEY_SELL = {"days-as-one-question": "what_will_you_bring_to_sell",
                   "four-day-grid": "what_kinds_of_work_will_you_sell",
                   "no-timestamp": "what_are_you_planning_to_sell",
@@ -459,7 +410,6 @@ def _kept_of(name):
 
 
 def _answers_in_the_file(name, heading):
-    """The column's answers read straight from the export, whole and as the options inside them."""
     rows = list(csv.reader(io.StringIO(_csv(name))))
     at = [header.strip() for header in rows[0]].index(heading)
     whole = [row[at].strip() for row in rows[1:] if at < len(row) and row[at].strip()]
@@ -476,24 +426,18 @@ def test_what_they_sell_keeps_every_answer_of_both_readings(name):
 
     assert set(column["answers"]["select"]) == named_nobody(whole)
     assert set(column["answers"]["multiSelect"]) == named_nobody(inside)
-    # Every one of them, a one-off included, and every option a type change fills.
     assert any(inside.count(value) == 1 for value in column["answers"]["multiSelect"])
     assert set(column["options"]["select"]) <= set(column["answers"]["select"])
     assert set(column["options"]["multiSelect"]) <= set(column["answers"]["multiSelect"])
 
 
-# The one export of the five with neither column does not ask who they are in a column of its own.
-@pytest.mark.parametrize("name", [name for name in YEARS if name != "days-as-one-question"])
+@pytest.mark.parametrize("name", EXPORTS_ASKING_WHO_THEY_ARE)
 def test_a_column_of_who_they_are_keeps_no_answers(name):
-    """Whole columns of Discord usernames and shop names stay off the market (ADR 0018). The
-    "Business Name" column is the built-in business name's (T502), an essential question's, so the
-    start keeps nothing of it at all: not its answers, and no question of the organizer's own."""
     kept = _kept_of(name)
     assert "answers" not in kept["discord_username"]
     assert "business_name" not in kept
 
 
-# Each export's free-text columns, by how their labels start: from 75% different up, on all five.
 FREE_TEXT = {
     "days-as-one-question": ["What experience do you have", "Anything else"],
     "four-day-grid": ["Tell us about any markets", "Any other comments"],
@@ -506,7 +450,6 @@ FREE_TEXT = {
 @pytest.mark.parametrize("name, label", [
     (name, label) for name, labels in FREE_TEXT.items() for label in labels])
 def test_a_column_of_free_text_keeps_no_answers(name, label):
-    """A column of applicants' own sentences stays off the market (ADR 0023)."""
     found = [column for column in _kept_of(name).values() if column["label"].startswith(label)]
     assert len(found) == 1
     assert "answers" not in found[0]
@@ -517,7 +460,6 @@ NEVER_STORED = re.compile(r"@|://|\d{7}")
 
 @pytest.mark.parametrize("name", YEARS)
 def test_no_stored_answer_holds_an_address_a_link_or_a_phone_number(name):
-    """Checked apart from the filter it checks, across every answer the export's market keeps."""
     stored = [value for column in _kept_of(name).values()
               for reading in column.get("answers", {}).values() for value in reading]
     assert stored
@@ -530,10 +472,7 @@ def test_a_column_the_start_left_out_is_kept_with_its_readings_and_mapped_under_
     assert (status["label"], status["type"], status["question"]) == ("Status", "select", False)
     assert status["options"]["select"] == ["Accepted", "Waitlist", "Rejected"]
     assert "status" not in {f["key"] for f in update["applicationForm"]["fields"]}
-    # So a question added from it later is restored by the first import, like the start's own.
     assert update["importMapping"]["targets"]["status"] == ["Status"]
-    # Only the organizer's own questions and left-out columns: never who applied, when, or an
-    # essential question, which are not questions to add.
     assert set(_kept(update)) == {"what_do_you_sell", "booth_size", "instagram", "status", "notes"}
 
 
@@ -583,8 +522,6 @@ def test_a_question_added_from_a_left_out_column_is_restored_by_the_first_import
 
 
 def test_a_create_body_cannot_set_what_the_start_writes(monkeypatch):
-    """The example file's columns and the import mapping are written by the start and the import
-    alone: a forged option planted at creation would be offered by "Add from your file"."""
     from conftest import FakeMarketsCollection, client_market
     import api.markets as MarketsApi
 
@@ -602,8 +539,6 @@ def test_a_create_body_cannot_set_what_the_start_writes(monkeypatch):
 
 
 def test_a_left_out_column_never_takes_a_target_the_import_reads():
-    """A second email column headed "Applicant email" is left out as a repeat; its key must not
-    be the identity target's, or the first import reads who applied from the wrong column."""
     _error, headers, rows = CsvImport.parse_csv(_example())
     extended = [headers + ["Applicant email", "Sheet note"]] + [
         row + [row[1], "Paid"] for row in rows]

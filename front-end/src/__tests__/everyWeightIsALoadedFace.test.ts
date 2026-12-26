@@ -28,11 +28,13 @@
  * against the body face.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
+import { sourceFiles } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const MAIN_CSS = readFileSync(join(SRC, 'assets/main.css'), 'utf8');
+const BASE_CSS = readFileSync(join(SRC, 'assets/base.css'), 'utf8');
 
 /** The weights `docs/design-system.md` names. Anything else is drift, not emphasis. */
 const ALLOWED_WEIGHTS = new Set([400, 600]);
@@ -45,15 +47,17 @@ function asNumber(weight: string): number | null {
   return /^\d+$/.test(cleaned) ? Number(cleaned) : null;
 }
 
-/** The family every non-heading surface inherits, when a rule names no family of its own. */
-const BODY_FACE = 'Outfit';
-
-function familyOf(declaration: string): string {
-  return declaration
+function familyOf(declaration: string, base = BASE_CSS): string {
+  const token = declaration.trim().match(/^var\((--font-[a-z-]+)\)$/)?.[1];
+  const held = token && base.match(new RegExp(`${token}:\\s*([^;]+);`));
+  return (held ? held[1] : declaration)
     .split(',')[0]
     .trim()
     .replace(/^['"]|['"]$/g, '');
 }
+
+/** The family every non-heading surface inherits, when a rule names no family of its own. */
+const BODY_FACE = familyOf('var(--font-ui)');
 
 /** Per family, the weight ranges its declared faces cover. */
 function declaredRanges(css: string): Map<string, [number, number][]> {
@@ -75,14 +79,6 @@ function declaredRanges(css: string): Map<string, [number, number][]> {
     byFamily.set(name, [...(byFamily.get(name) ?? []), range]);
   }
   return byFamily;
-}
-
-function sourceFiles(dir: string, extensions: string[]): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return sourceFiles(full, extensions);
-    return extensions.some((e) => entry.endsWith(e)) ? [full] : [];
-  });
 }
 
 /** Every `font-weight` a rule asks for, with the family it asks it of. */
@@ -142,5 +138,21 @@ describe('every weight the product asks for was actually loaded', () => {
       .map(({ weight, file }) => `${file} asks for ${weight}`);
 
     expect([...new Set(strays)]).toEqual([]);
+  });
+
+  it('reads a family a font token names as the first family the token holds', () => {
+    const base = ":root { --font-display: 'Merge One', sans-serif; --font-ui: Outfit, serif; }";
+    expect(familyOf('var(--font-display)', base)).toBe('Merge One');
+    expect(familyOf('var(--font-ui)', base)).toBe('Outfit');
+    expect(familyOf("'Merge One', sans-serif", base)).toBe('Merge One');
+    expect(BODY_FACE).toBe('Outfit');
+  });
+
+  it('reports font-family: var(--font-display) at weight 600 as synthesised', () => {
+    const byFamily = declaredRanges(MAIN_CSS);
+    const family = familyOf('var(--font-display)');
+    const covered = (byFamily.get(family) ?? []).some(([lo, hi]) => 600 >= lo && 600 <= hi);
+    expect(family).toBe('Merge One');
+    expect(covered).toBe(false);
   });
 });

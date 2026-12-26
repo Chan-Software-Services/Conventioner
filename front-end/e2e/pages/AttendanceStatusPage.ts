@@ -87,7 +87,7 @@ export class AttendanceStatusPage {
   readonly mapNone: Locator;
   /** The open location's floorplan image, drawn under its tables (T501). */
   readonly mapImage: Locator;
-  /** "Loading the floorplan..." once the tables stand on the floor without it, and the line saying
+  /** "Loading the floorplan…" once the tables stand on the floor without it, and the line saying
    *  it could not be loaded (T501). */
   readonly mapImageLoading: Locator;
   readonly mapImageFailed: Locator;

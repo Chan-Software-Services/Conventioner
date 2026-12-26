@@ -2,15 +2,15 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/guards.py
-  - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#take_move
   - back-end/api/markets.py#apply_phase_transition
+  - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#finalization_update
+  - back-end/api/markets.py#take_move
   - back-end/app.py#transition_market
+  - back-end/guards.py
+  - front-end/src/assets/types/datatypes.ts#PreconditionResult
   - front-end/src/components/BlockerPanel.vue
   - front-end/src/utils/blockerLink.ts
-verified: 2026-11-18
 sources:
   - wayfinding/readable-journey/01
   - E03/F03
@@ -22,20 +22,7 @@ sources:
   - E05
   - E32/F03/S03
   - E36/F04/S02
-  - T45
   - E38/F04/S01
-  - T142
-  - T202
-  - T207
-  - T205
-  - T206
-  - T263
-  - T274
-  - T257
-  - T277
-  - T316
-  - T315
-  - T422
 ---
 
 # The guards and the phase move
@@ -51,17 +38,23 @@ A market is moved by [`take_move`](../../../back-end/api/markets.py) (judge, the
 | `TRANSITION_GUARDS`                                | the guards on each edge, keyed by edge because a precondition can belong to one route                                                                                                                                                                                       |
 | `PHASE_ENTRY_INVARIANTS`                           | the guards every edge into a phase must carry, whatever route reaches it                                                                                                                                                                                                    |
 | `PreconditionResult`                               | the wire shape: `id`, `passed`, `message`, and an optional `resolutionLink` (a page of the market, never a redirect) with its `resolutionLabel` and its `resolutionAction` (the row of [the market's actions](market-actions.md) table the remedy takes), all three or none |
-| `route_between(a, b)`                              | the shortest route between two phases, archiving excluded, by a breadth-first walk of the table                                                                                                                                                                             |
+| `route_between(a, b)`                              | the shortest route between two phases, archiving excluded since it is terminal and a route through it ends the market, by a breadth-first walk of the table                                                                                                                 |
 | `moves_from(phase)`                                | every move open from a phase: one edge of the table each                                                                                                                                                                                                                    |
 | `evaluate_transition(market, to, db, leaving_out)` | every guard on the move's edge, less any the caller satisfies itself; failures only                                                                                                                                                                                         |
 | `transition_verdicts(market, db)`                  | every move open from the market's phase, with its blockers; served on the market read as `transitionBlockers`                                                                                                                                                               |
+
+A blocker that offers no link serves `resolutionLink`, `resolutionLabel` and `resolutionAction` as null rather than leaving them out, since `PreconditionResult.payload` serves the whole dataclass.
+
+The front end declares `PreconditionResult` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
 
 ## Sharp edges
 
 **Every precondition for every phase transition lives in `guards.py`.**
 Adding or removing one is a one-file edit: append a guard to an edge's list, or delete it.
+Guards are plain classes with no abstract base, no rules engine and no DSL, and they are stateless, so one instance of each is shared by every edge that carries it.
 The transition endpoint and the front end's [`BlockerPanel.vue`](../../../front-end/src/components/BlockerPanel.vue) are generic over `PreconditionResult` and must stay that way; the panel renders each blocker's message, and its link only where following it leads somewhere other than the page the organizer is on, and only for someone the table lets take the blocker's `resolutionAction`.
 The second rule is `blockerLink` in [`front-end/src/utils/blockerLink.ts`](../../../front-end/src/utils/blockerLink.ts), so every list of blockers decides it alike; the first is `isHere` in `front-end/src/utils/market.ts`, by which [the phase rail](phase-rail.md) judges its own links, so a link to `applications` is not offered on One by one (`applications?view=one`).
+The rail carries the panel onto the market's screens, the one holding the fix among them, and a link to the page it is on looks like a control and does nothing when pressed, which reads as a broken panel and not as being where the fix is; so the link is left out there and the blocker is still said.
 The panel is headed "Cannot proceed:" unless its caller gives a heading: the import's refusal gives "Before its first import, this market needs:" ([the CSV import](csv-import.md)).
 
 **Every remedy names the action it takes.**
@@ -85,23 +78,30 @@ A laid-out location's sections count its layout's tables, and Market Setup shows
 A market none of whose sections has a table is told one of three things (T422):
 
 - when a layout holds tables and the plan has a section on such a layout, "No table is in a section yet. Put the <location> layout's tables in its sections.", leading to the layout of the plan's first such section;
-- when layouts hold tables but no section is on any of them, "This market's tables are in no section yet. Add sections on Market Setup's Section Setup, then put the tables in them on the layout.", its remedy "Add sections" leading to Market Setup;
+- when layouts hold tables but no section is on any of them, "This market's tables are in no section yet. Add sections on Market Setup's Section setup card, then put the tables in them on the layout.", its remedy "Add sections" leading to Market Setup;
 - when no layout holds a table, "This market has no tables yet.", leading to the layout of its first section in a laid-out location as above, else "Add tables" on Market Setup.
 
-A layout that follows the plan, started after Draft, is no laid-out location to `EveryTierHasTablesGuard` (T422): its sections keep the counts typed on Section Setup, so on a market back in Draft its tiers, and its tables, are sent to Market Setup, never to that layout.
+A layout that follows the plan, started after Draft, is no laid-out location to `EveryTierHasTablesGuard` (T422): its sections keep the counts typed on Section setup, so on a market back in Draft its tiers, and its tables, are sent to Market Setup, never to that layout.
 
-A link without an action, or an action without a link, is refused at construction.
+A link without an action, or an action without a link, is refused at construction; so is a label without a link, since words never come without a link to lead to.
+The label is what following the link does, in a few words ("Add a location"), which the rail draws as its main button while the move waits on this guard.
+A link is never a redirect, since the panel compares it with the current location to decide whether it leads anywhere and cannot follow a hop.
+It is `None` when the remedy spans two pages, since the panel would rather say nothing than send the organizer to one of two, the message naming both: an application form that asks nothing (the plan on Market Setup, or a custom field on Application Form), a tier with no tables that an approved applicant waits on (a section on Market Setup, or a rejection on Applications) and an orphaned pin (the seat in the plan, or the vendor on Assignments).
 That the action is a row of the table is held by `TestEveryRemedyNamesTheActionItTakes` in [`back-end/tests/test_guards.py`](../../../back-end/tests/test_guards.py), not at construction, so a renamed row fails the build rather than answering the organizer with a 500.
+That each `resolution_link` is a literal naming one of the market's pages, or `layout/` followed by one interpolated value, and never a redirect or an absolute path, is held by `TestEveryResolutionLinkPointsAtItsFix`, which reads the source of `guards.py`, keyword and positional arguments alike, so a guard added later is covered without a test of its own.
+It is a test and not a check at construction, so a mistyped link fails the build rather than answering the organizer with a 500.
 
 **`_validate_registry()` runs at import and refuses tables that disagree**, so a misspelled phase or a dropped entry invariant is a startup error, not a silent no-op.
 It refuses an edge naming a phase `MarketPhase` lacks, guards on an edge that is not in `VALID_TRANSITIONS`, entry invariants for a phase no edge enters, and an edge into a phase that does not carry all of that phase's entry invariants.
-An entry invariant is what makes a rule hold of every market in the phase rather than only on the route its author thought of: `market_days` requires a table allocation with someone seated (tables assigned by hand alone are none), no orphaned pin, no run made before the review was last reopened and published results, on both paths ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)), on both edges into it.
+An entry invariant is what makes a rule hold of every market in the phase rather than only on the route its author thought of, so a second route added later cannot bypass it: `market_days` requires a table allocation with someone seated (tables assigned by hand alone are none), no orphaned pin, no run made before the review was last reopened and published results, on both paths ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)), on both edges into it.
+Publishing puts the market's vendor page on the air, so a market with no computed assignment would serve a page that tells nobody where to stand, and with applicants still reading "Submitted" it would put check-in on the air.
+A market need not re-enter assignment before it goes live, since only Back to review takes it back there, so an orphaned pin made in assignment, a seat dropped from the plan after the run, met no guard and was published (bug 31), which is why `NoOrphanedPinGuard` is an invariant of `market_days` and not only of `assignment`.
 
 **A guard reads the market's state, never its phase.**
 `test_no_guard_reads_the_phase` ([`back-end/tests/test_guards.py`](../../../back-end/tests/test_guards.py)) pins it, so a judgement made before a write, as the first import's below, means what it says.
 
 **One stage, two ways in** ([ADR 0016](../../adr/0016-one-stage-for-applications-and-review.md)).
-`draft -> applications` carries the setup's three, `LayoutTablesHaveSectionsGuard`, `PriceGroupsStandGuard`, `FormHasFieldsGuard`, `ReviewHighlightsDecidedGuard`, `RejectionRulesDecidedGuard` and `ResponsesImportedGuard`, in that order; `FormHasFieldsGuard` and `ResponsesImportedGuard` are its phase's entry invariants.
+`draft -> applications` carries the setup's five (`SetupHasDatesGuard`, `SetupHasALocationGuard`, `EveryTierHasTablesGuard`, `LayoutTablesHaveSectionsGuard`, `PriceGroupsStandGuard`), then `FormHasFieldsGuard`, `ReviewHighlightsDecidedGuard`, `RejectionRulesDecidedGuard` and `ResponsesImportedGuard`, in that order, so the rail offers each in the order the organizer works through them, and before the import, whose first run judges this edge less its own guard before it writes; `FormHasFieldsGuard` and `ResponsesImportedGuard` are its phase's entry invariants.
 `ReviewHighlightsDecidedGuard` and `RejectionRulesDecidedGuard` are the edge's own and deliberately no entry invariants, so no other way into Review is ever refused them ([review waits on the review setup](../../business/rules/review-waits-on-the-review-setup.md)).
 `ResponsesImportedGuard` passes a form market and refuses a Google Form market with nothing imported, its fix "Import responses" leading to the import ([review needs an import](../../business/rules/review-needs-an-import.md)).
 That market's first import judges the edge less that guard (`first_import_blockers` in [the CSV import](csv-import.md)) before it reads a row, and takes the move through `take_move` once the rows are written, so nothing moves unjudged and a market left mid-import stays a draft.
@@ -121,6 +121,7 @@ The endpoint's 409 stays, for a market that changed between the read and the cli
 
 **A market is created only through `create_owned_market` and moved only through `take_move`.**
 `POST /markets` creates through the one and the transition endpoint moves through the other, and the operator's seeder ([`back-end/seed_test_markets.py`](../../../back-end/seed_test_markets.py)) calls both, so nothing makes a market someone else owns or takes a move unjudged.
+`create_owned_market` also holds the one gate on creating a market: it refuses an organization that is not approved before it writes anything, so the route, the seeder and every later caller meet it ([organization approval](organization-approval.md#the-gate), [only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md)).
 A Google Form market's first import moves it through `take_move` too (`csv_import.enter_review`).
 `take_move` asks nothing about who is moving the market: the endpoint, and the seeder, ask the table's Move the phase row first, and the import's endpoints its Import applications row ([the market's actions](market-actions.md)).
 It records the move through the recorder its caller passes: the endpoint's asking of Move the phase, or the unasked recorder the first import and the seeder open, each with its reason ([the market's history](../data/history.md)).
@@ -145,23 +146,30 @@ Its entry invariant is the warning `AssignmentComputedGuard` heeds: a guard must
 
 **The assignment's guards ask its lifecycle owner.**
 `AssignmentComputedGuard` asks the assignment's lifecycle owner ([`back-end/assignment/lifecycle.py`](../../../back-end/assignment/lifecycle.py), [the assignment's lifecycle](assignment-lifecycle.md)) where the allocation stands, as `ResultsPublishedGuard` and `ResultsNotPublishedGuard` ask it whether results are out, without judging whether a run is out of date, so no guard reads the phase: it refuses nothing allocated, tables assigned by hand alone, and an allocation with no row (T316).
+A market published before T316 on tables assigned by hand alone still passes while it holds a row, since `allocation` reads its results as out whatever made its rows, so the rule moved nothing in a running market.
 With no row where a run is refused, once results are out or in a market left in Offers, its remedy is "Assign tables" on `assignments`, where a seat is still given by hand.
 Its words and remedy are the lifecycle owner's (`assignment/lifecycle.py#unallocated_refusal`), which reads the phase so that no guard does; its verdict is the same in every phase.
 The three entry invariants on `market_days` about the assignment (`assignment_computed`, `assignment_after_review`, `results_published`) stay one guard per condition, so the rail names the one that stands; together they pass exactly when the owner's `may_go_live` holds, which `back-end/tests/test_the_allocation_table.py` checks over every allocation.
 
 **`take_move` records the move in [the market's history](../data/history.md)** once it is taken (`move-phase`, the phase before and after, by its recorder's actor); the phase history stays the state the guards read.
 
+## A move that is not taken
+
+`_what_changed_under_the_move` gives the blockers a move meets on the market as it now stands, its phase unmoved: what its guards say now or, when they pass, that the market changed under it, so the rail still says why the move was not taken and to reload.
+When a step after the move fails, the error is logged by its type and frames and never its message, since a database error's message can quote a document it touched.
+The move's own entry is recorded after the sweep, so it counts the offers it turned to refusals: no entry of their own says who refused those vendors.
+
 ## Why
 
 The guards are where the product's rules about moving a market are kept:
 
 - [The setup settles on leaving draft](../../business/rules/the-setup-settles-on-leaving-draft.md): the three guards on `draft -> applications`.
-- [The layout](floorplan-placement.md#the-editor): `LayoutTablesHaveSectionsGuard` keeps a draft whose layout has tables in no section, which no section counts and no vendor can be given, in draft.
+- [The layout](floorplan-placement.md#the-editor): `LayoutTablesHaveSectionsGuard` keeps a draft whose layout has tables in no section, which no section counts and no vendor can be given, in draft; a table's section settles with the rest of the setup on leaving draft, so this is the last moment it can be put in one or removed (T257).
 - [A price follows the table](../../business/rules/a-price-follows-the-table.md#price-groups): `PriceGroupsStandGuard` keeps a price group with a broken condition in draft.
 - [Review waits on the review setup](../../business/rules/review-waits-on-the-review-setup.md): `ReviewHighlightsDecidedGuard` and `RejectionRulesDecidedGuard` keep a draft whose organizer has not decided what a reviewer reads first, or the automatic rejections, out of Review.
 - [Verdicts settle on entering assignment](../../business/rules/verdicts-settle-on-entering-assignment.md): `route_between` decides whether Assignment still lies ahead, which is when the review is open; `ResultsNotPublishedGuard` keeps the way back to it closed once results are published.
 - [Publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md): `ResultsPublishedGuard`, and `AssignmentNotBeforeReviewGuard` ahead of it, entry invariants on `market_days`.
-- [The form locks at the first application](../../business/rules/the-form-locks-at-the-first-application.md): `NoApplicationsYetGuard` keeps the way back to draft from being a hole in the lock.
+- [The form locks at the first application](../../business/rules/the-form-locks-at-the-first-application.md): `NoApplicationsYetGuard` keeps the way back to draft from being a hole in the lock; its message says "already in" and "applied or been imported", words true of both paths, since an imported row was never submitted here.
 - [An archived market is read-only](../../business/rules/an-archived-market-is-read-only.md): no edge leaves `archived`.
 - [Why a vendor was not placed](../../business/rules/why-a-vendor-was-not-placed.md): `NoAskedForTierWithoutTablesGuard` refuses `applications -> assignment` while an approved applicant waits on a tier with no tables.
 - [Needs follow-up](../../business/rules/needs-follow-up.md): `AllApplicationsReviewedGuard` refuses `applications -> assignment` while any application is open or needs a follow-up, naming the two counts apart, its fix "Finish deciding".

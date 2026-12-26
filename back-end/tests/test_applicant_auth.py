@@ -1,10 +1,3 @@
-"""Tests for applicant email-code login - the public, attacker-facing surface.
-
-Every test in this file PROVES a property rather than asserting it. An assertion
-that "returns 401" proves nothing about an oracle - the oracle lives in the
-*difference* between two responses. These tests compare actual response bodies,
-byte for byte, to prove the two paths are indistinguishable.
-"""
 import json
 import threading
 from datetime import datetime, timedelta, timezone
@@ -15,20 +8,10 @@ from types import SimpleNamespace
 
 import sign_in_limits
 from conftest import mongo_matches, mongo_project, reject_malformed_update
-from datatypes import Application, ApplicationStatus, ApplicationType, MarketPhase
 from market_documents import market_name_slug
 
 
-# ── Fake collections for testing ────────────────────────────────────
-
-
 class FakeMarketsCollection:
-    """A minimal fake for the markets collection that supports the slug lookup.
-
-    ``market_by_slug`` calls ``find(query, projection)`` and expects
-    the collection to apply the filter and projection the way Mongo does.
-    """
-
     def __init__(self, docs=None):
         self.docs = list(docs) if docs else []
 
@@ -38,12 +21,6 @@ class FakeMarketsCollection:
 
 
 class FakeApplicationsCollection:
-    """Fake for the applications collection.
-
-    Supports ``find_one`` with equality filters (for checking if an applicant exists)
-    and ``count_documents`` (for the D9 form lock).
-    """
-
     def __init__(self, apps=None):
         self.apps = list(apps) if apps else []
 
@@ -59,7 +36,6 @@ class FakeApplicationsCollection:
 
     def find_one_and_update(self, query=None, update=None, upsert=False,
                             return_document=None):
-        # Used by find_or_create_application - we don't need this for these tests
         raise NotImplementedError("Not needed for applicant auth tests")
 
     def create_index(self, *_args, **_kwargs):
@@ -67,14 +43,6 @@ class FakeApplicationsCollection:
 
 
 class FakeChallengesCollection:
-    """The ``applicant_login_challenges`` collection, read and written the way Mongo does.
-
-    Its filters go through ``mongo_matches`` and its updates apply ``$set``, ``$inc`` and
-    ``$setOnInsert``, so a verify that counts a try or a request that numbers its code is held to
-    the very filter it sends. Each call holds a lock, as one Mongo operation on one document is
-    atomic, so a test that races two requests races them only between calls.
-    """
-
     def __init__(self):
         self.docs = {}
         self.indexes = []
@@ -85,7 +53,6 @@ class FakeChallengesCollection:
         return "fake-index"
 
     def _write(self, query, update, upsert):
-        """Apply ``update`` to the one document ``query`` matches; (before, after), or None."""
         reject_malformed_update(update)
         key = next((k for k, doc in self.docs.items() if mongo_matches(doc, query)), None)
         inserting = key is None
@@ -118,7 +85,6 @@ class FakeChallengesCollection:
         return after if return_document else before
 
     def find_one(self, query=None):
-        """Find a challenge without touching it. Used by the tests only."""
         for doc in self.docs.values():
             if mongo_matches(doc, query or {}):
                 return dict(doc)
@@ -126,8 +92,6 @@ class FakeChallengesCollection:
 
 
 class FakeDatabase:
-    """A test database that serves the three fake collections we need."""
-
     def __init__(self, markets=None, applications=None):
         self._markets = FakeMarketsCollection(markets)
         self._applications = FakeApplicationsCollection(applications)
@@ -155,17 +119,8 @@ class FakeDatabase:
         return self._challenges
 
 
-# ── Test data ────────────────────────────────────────────────────────
-
 def _published_market_doc(market_id="test-market-1", name="Test Market",
                           phase="applications", intake_mode="form"):
-    """A minimal market document the slug lookup can resolve.
-
-    Applicant login serves a market with a vendor page (``vendor_page_market_by_slug``). A market
-    that takes its vendors by CSV import has none before its results are out (published, or its
-    market days reached unpublished), and answers here exactly as a market that does not exist,
-    which is what ``intake_mode="csv"`` is for.
-    """
     slug = market_name_slug(name)
     return {
         "id": market_id,
@@ -179,7 +134,6 @@ def _published_market_doc(market_id="test-market-1", name="Test Market",
 
 def _application_doc(market_id="test-market-1",
                      email="applicant@example.com"):
-    """A minimal application document for checking known addresses."""
     return {
         "id": "app-test-1",
         "market_id": market_id,
@@ -188,11 +142,8 @@ def _application_doc(market_id="test-market-1",
     }
 
 
-# ── Fixtures ─────────────────────────────────────────────────────────
-
 @pytest.fixture
 def test_db():
-    """A clean test database with a published market and one applicant."""
     return FakeDatabase(
         markets=[_published_market_doc()],
         applications=[_application_doc()],
@@ -201,7 +152,6 @@ def test_db():
 
 @pytest.fixture
 def applicant_auth_module(test_db, monkeypatch):
-    """Import applicant_auth with our fake database installed."""
     import api.applicant_auth as mod
     import api.applications as ApplicationsApi
     monkeypatch.setattr(mod, "db", test_db)
@@ -211,21 +161,13 @@ def applicant_auth_module(test_db, monkeypatch):
     return mod
 
 
-# ── Request code: oracle-free ────────────────────────────────────────
-
-
 class TestRequestCodeIndistinguishable:
-    """Requesting a code must produce the same observable outcome regardless
-    of whether the email is known to the market."""
-
     def test_known_and_unknown_email_produce_identical_responses(
         self, applicant_auth_module, monkeypatch
     ):
-        """The response body and status code must be byte-identical."""
         from flask import Flask
         app = Flask(__name__)
 
-        # Known applicant
         with app.test_request_context(
             "/public/markets/test-market/request-code",
             method="POST",
@@ -234,7 +176,6 @@ class TestRequestCodeIndistinguishable:
             result_known = applicant_auth_module.request_login_code("test-market")
         body_known, status_known = result_known
 
-        # Unknown address
         with app.test_request_context(
             "/public/markets/test-market/request-code",
             method="POST",
@@ -251,7 +192,6 @@ class TestRequestCodeIndistinguishable:
     def test_nonexistent_market_produces_same_response(
         self, applicant_auth_module, monkeypatch
     ):
-        """A slug that resolves to no market must produce the same 200 response."""
         from flask import Flask
         app = Flask(__name__)
 
@@ -271,7 +211,6 @@ class TestRequestCodeIndistinguishable:
     def test_missing_email_produces_same_response(
         self, applicant_auth_module, monkeypatch
     ):
-        """A request with no email must produce the same 200 response."""
         from flask import Flask
         app = Flask(__name__)
 
@@ -291,7 +230,6 @@ class TestRequestCodeIndistinguishable:
     def test_invalid_email_produces_same_response(
         self, applicant_auth_module, monkeypatch
     ):
-        """An invalid email format must produce the same 200 response."""
         from flask import Flask
         app = Flask(__name__)
 
@@ -308,8 +246,6 @@ class TestRequestCodeIndistinguishable:
             "message": "We've sent a code to this address."
         }
 
-
-# ── Verify code: five tries, then spent ──────────────────────────────
 
 RETRY_BODY = {
     "message": "That code isn't right. Check you typed the newest code and try again.",
@@ -343,25 +279,17 @@ def _verify(mod, code, email=APPLICANT, slug="test-market"):
 
 
 def _answer(result):
-    """The status and the exact bytes a caller reads."""
     body, status = result
     return status, body.get_data()
 
 
 @pytest.fixture
 def known_code(applicant_auth_module, monkeypatch):
-    """Every code this test asks for is ``KNOWN_CODE``, as its email would say."""
     monkeypatch.setattr(applicant_auth_module, "_generate_code", lambda: KNOWN_CODE)
     return KNOWN_CODE
 
 
 class TestACodeTakesFiveTries:
-    """A code lasts ten minutes and takes five tries (T202, T191 F22).
-
-    One wrong try used to burn the code, while the page went on offering "Sign in" for it, so a
-    vendor who typed the older of two codes, or slipped once, could never pass with the right one.
-    """
-
     def test_a_wrong_code_says_so_and_the_right_one_then_signs_in(
         self, applicant_auth_module, known_code
     ):
@@ -417,11 +345,6 @@ class TestACodeTakesFiveTries:
     def test_a_right_code_sent_twice_at_once_signs_in_once(
         self, applicant_auth_module, known_code, monkeypatch
     ):
-        """Both tries pass the count and the comparison before either marks the code used.
-
-        Each is counted by one atomic update, so both find the challenge live; what keeps the
-        code to one sign-in is the conditional write that marks it consumed, which only one wins.
-        """
         _request_code(applicant_auth_module)
         both_compared = threading.Barrier(2, timeout=5)
         verify_code = applicant_auth_module._verify_code
@@ -481,7 +404,6 @@ class TestACodeTakesFiveTries:
         assert (second["attempts"], second["sequence"], second["consumed"]) == (0, 2, False)
 
     def test_a_new_code_ends_the_old_one(self, applicant_auth_module, monkeypatch):
-        """The older of two emails' codes is a wrong code now, and says to type the newest."""
         codes = iter(["111111", "222222"])
         monkeypatch.setattr(applicant_auth_module, "_generate_code", lambda: next(codes))
         _request_code(applicant_auth_module)
@@ -506,13 +428,6 @@ class TestACodeTakesFiveTries:
 
 
 class TestVerifyCodeIndistinguishable:
-    """Every way a code cannot pass answers one 401, byte for byte.
-
-    "Retry" is the one other answer, and it says only that someone asked for a code for this
-    address in the last ten minutes, which anyone can make true by asking: it says nothing of
-    whether the address applied, so the login ruling holds.
-    """
-
     def test_every_way_a_code_cannot_pass_answers_the_same_bytes(
         self, applicant_auth_module, test_db, known_code, monkeypatch
     ):
@@ -566,7 +481,6 @@ class TestVerifyCodeIndistinguishable:
         assert len(set(answers.values())) == 1, answers
 
     def test_a_retry_reads_alike_for_an_applicant_and_a_stranger(self, applicant_auth_module):
-        """Whoever asked for a code reads the same "retry", applied or not."""
         _request_code(applicant_auth_module, email=APPLICANT)
         _request_code(applicant_auth_module, email="stranger@example.com")
 
@@ -579,7 +493,6 @@ class TestVerifyCodeIndistinguishable:
     def test_the_answer_to_asking_for_a_code_never_carries_its_number(
         self, applicant_auth_module
     ):
-        """The number would say how often someone asked for that address."""
         first = _answer(_request_code(applicant_auth_module))
         second = _answer(_request_code(applicant_auth_module))
         stranger = _answer(_request_code(applicant_auth_module, email="stranger@example.com"))
@@ -587,20 +500,13 @@ class TestVerifyCodeIndistinguishable:
         assert first == second == stranger
 
 
-# ── Cross-market isolation ───────────────────────────────────────────
-
-
 class TestCrossMarketIsolation:
-    """A code issued for market A cannot authenticate against market B."""
-
     def test_code_for_market_a_fails_on_market_b(
         self, applicant_auth_module, monkeypatch
     ):
-        """The cross-market bypass: a code is scoped to the market it was issued for."""
         from flask import Flask
         app = Flask(__name__)
 
-        # Two markets in the fake DB
         db = FakeDatabase(
             markets=[
                 _published_market_doc("market-a", "Market A"),
@@ -617,7 +523,6 @@ class TestCrossMarketIsolation:
         monkeypatch.setattr(mod, "challenges_collection", db["applicant_login_challenges"])
         monkeypatch.setattr(mod, "_send_code_email", lambda *a, **kw: True)
 
-        # Request a code for Market A
         slug_a = market_name_slug("Market A")
         with app.test_request_context(
             f"/public/markets/{slug_a}/request-code",
@@ -626,13 +531,11 @@ class TestCrossMarketIsolation:
         ):
             mod.request_login_code(slug_a)
 
-        # Get the stored challenge for Market A
         challenge_a = db.challenges.find_one(
             {"market_id": "market-a", "email": "applicant@example.com"}
         )
         assert challenge_a is not None
 
-        # The same email has no challenge for Market B yet
         challenge_b_before = db.challenges.find_one(
             {"market_id": "market-b", "email": "applicant@example.com"}
         )
@@ -640,7 +543,6 @@ class TestCrossMarketIsolation:
             "Challenge for Market B should not exist - only Market A was requested"
         )
 
-        # Now try to verify the Market A code against Market B's slug → should fail
         slug_b = market_name_slug("Market B")
         with app.test_request_context(
             f"/public/markets/{slug_b}/verify-code",
@@ -653,30 +555,17 @@ class TestCrossMarketIsolation:
         )
 
 
-# ── D9 lock preservation ─────────────────────────────────────────────
-
-
 class TestD9LockPreservation:
-    """The D9 hard lock engages on the first Application document and is not
-    affected by the applicant login challenge collection."""
-
     def test_requesting_code_does_not_create_application(
         self, applicant_auth_module, test_db, monkeypatch
     ):
-        """Requesting a login code must NOT create an Application document.
-        A vendor's first save that the form accepts creates it
-        (``docs/business/rules/a-vendor-signs-in-before-applying.md``), and a
-        market's first application locks its form for good (D9,
-        ``docs/business/rules/the-form-locks-at-the-first-application.md``)."""
         from flask import Flask
         app = Flask(__name__)
 
-        # The fixture's one application
         assert test_db.applications.count_documents({}) == 1, (
             "Test setup should have exactly one application"
         )
 
-        # Request a code for an email that has NO application
         with app.test_request_context(
             "/public/markets/test-market/request-code",
             method="POST",
@@ -684,7 +573,6 @@ class TestD9LockPreservation:
         ):
             applicant_auth_module.request_login_code("test-market")
 
-        # The application count must remain unchanged
         assert test_db.applications.count_documents({}) == 1, (
             "Requesting a code for a non-applicant must not create an Application document"
         )
@@ -692,7 +580,6 @@ class TestD9LockPreservation:
     def test_requesting_code_does_not_create_application_for_unknown_market(
         self, applicant_auth_module, test_db, monkeypatch
     ):
-        """Even for a nonexistent market, no Application should be created."""
         from flask import Flask
         app = Flask(__name__)
 
@@ -708,14 +595,8 @@ class TestD9LockPreservation:
         assert test_db.applications.count_documents({}) == initial_count
 
 
-# ── Success path ─────────────────────────────────────────────────────
-
-
 class TestSuccessfulVerification:
-    """The happy path: a real applicant requests a code and verifies it."""
-
     def test_known_applicant_can_verify_code(self, applicant_auth_module, known_code):
-        """An applicant who requests a code can verify it successfully."""
         _request_code(applicant_auth_module)
 
         body, status = _verify(applicant_auth_module, known_code)
@@ -725,23 +606,16 @@ class TestSuccessfulVerification:
         assert body_json["success"] is True
         assert body_json["marketId"] == "test-market-1"
         assert body_json["applicantEmail"] == "applicant@example.com"
-        assert "token" in body_json  # JWT for subsequent API calls
-
-
-# ── Edge cases ───────────────────────────────────────────────────────
+        assert "token" in body_json
 
 
 class TestEdgeCases:
-    """Boundary and edge case behavior."""
-
     def test_request_code_overwrites_previous_challenge(
         self, applicant_auth_module, test_db, monkeypatch
     ):
-        """A second code request overwrites the first challenge."""
         from flask import Flask
         app = Flask(__name__)
 
-        # First request
         with app.test_request_context(
             "/public/markets/test-market/request-code",
             method="POST",
@@ -755,7 +629,6 @@ class TestEdgeCases:
         first_hash = first["code_hash"]
         assert first["consumed"] is False
 
-        # Second request
         with app.test_request_context(
             "/public/markets/test-market/request-code",
             method="POST",
@@ -776,7 +649,6 @@ class TestEdgeCases:
     def test_draft_market_unreachable_by_slug(
         self, applicant_auth_module, monkeypatch
     ):
-        """A draft market cannot be resolved by slug for code requests."""
         from flask import Flask
         app = Flask(__name__)
 
@@ -800,31 +672,17 @@ class TestEdgeCases:
         body, status = result
 
         assert status == 200
-        # Should get the same response as "market not found" - indistinguishable
         assert body.get_json() == {
             "message": "We've sent a code to this address."
         }
 
-        # No challenge should be created since the market was not resolved
         challenge = db.challenges.find_one(
             {"market_id": "draft-market", "email": "someone@example.com"}
         )
         assert challenge is None
 
 
-# ── Timing oracle ────────────────────────────────────────────────────
-
-
 class TestTheCodeIsSentWithinTheRequest:
-    """The code is sent before the response returns (E32/F03/S02).
-
-    It was sent from a daemon thread after the response, to close a timing oracle between an
-    applicant (sent a code) and a stranger (not). Every address is sent one now (bug 6), so the work
-    is the same for both and that oracle is gone; and on serverless hosting a process may be frozen
-    the moment its response is out, so a send left running after it may never finish - no applicant
-    code was ever seen to reach Resend from production. What a slow send reveals now is only that
-    the market takes applications online, which its public page says to anyone."""
-
     def _request(self, applicant_auth_module, email="applicant@example.com"):
         from flask import Flask
 
@@ -878,10 +736,6 @@ class TestTheCodeIsSentWithinTheRequest:
     def test_an_address_that_has_not_applied_is_sent_its_code(
         self, applicant_auth_module, test_db, monkeypatch
     ):
-        """A first-time vendor needs a code to sign in and apply (bug 6, E26/F07/S01).
-
-        This asserted the opposite - no email for an unknown address - which is the rule that kept
-        every new vendor out. Sending to every address also makes the work identical for all."""
         from flask import Flask
 
         call_recorded = []
@@ -906,17 +760,7 @@ class TestTheCodeIsSentWithinTheRequest:
 
 
 class TestTheCodeEmail:
-    """What a vendor receives (E26/F10/S02).
-
-    Its text linked to ``/markets/<id>/login``, an address the product has no page for, so a vendor
-    who followed it met "not found"; and it called the code a "login code" where every screen says
-    sign-in.
-    """
-
     def test_it_links_to_the_markets_vendor_page(self, monkeypatch):
-        """The link a vendor receives is the one they keep: the market's vendor page,
-        ``/<slug>/vendor`` (ADR 0022, T469)."""
-        # Not the module fixture: it replaces the very function under test.
         import resend
         import utils.email as email_mod
         from api import applicant_auth as applicant_auth_module
@@ -941,10 +785,6 @@ class TestTheCodeEmail:
             assert "/markets/" not in body
 
     def test_each_codes_subject_carries_its_own_number_and_never_the_code(self, monkeypatch):
-        """A mail client threads emails by subject, and buried the newest code under the old one.
-
-        The number in each subject keeps them apart, and the body says only the newest works.
-        """
         import resend
         import utils.email as email_mod
         from api import applicant_auth as applicant_auth_module
@@ -981,18 +821,17 @@ class TestTheCodeEmail:
         assert numbers == [1, 2, 1]
 
 
-# ── Rate limits ──────────────────────────────────────────────────────
-
-
 class TestSignInIsBounded:
-    """Nobody can use these endpoints to flood an address with codes, or to guess one (T12).
-
-    Past a limit both endpoints answer 429 with a Retry-After, and do nothing else: no challenge,
-    no email, no code consumed. The refusal is the same for every address and every slug, so it is
-    no oracle either.
-    """
-
     CALLER = "203.0.113.7"
+
+    @pytest.fixture(autouse=True)
+    def _clock_in_the_middle_of_a_window(self, monkeypatch):
+        import api.applicant_auth as mod
+
+        now = datetime.now(timezone.utc)
+        next_hour = (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1))
+        middle = next_hour + timedelta(minutes=7, seconds=30)
+        monkeypatch.setattr(mod, "_limit_clock", lambda: middle)
 
     def _post(self, handler, path, payload, caller=CALLER):
         from flask import Flask
@@ -1043,7 +882,6 @@ class TestSignInIsBounded:
         assert "Too many sign-in attempts" in body["message"]
         assert len(sent) == allowed
         assert test_db.challenges.find_one({"email": "applicant@example.com"}) == stored
-        # Another caller's request for the address is not held back by these.
         assert self._request(applicant_auth_module, caller="198.51.100.99")[1] == 200
 
     def test_asking_for_codes_past_the_hours_limit_for_an_address_is_refused_whoever_asks(
@@ -1072,7 +910,6 @@ class TestSignInIsBounded:
         self._refused(self._request(applicant_auth_module))
 
     def test_a_venues_shared_address_may_ask_for_300_codes_in_15_minutes(self):
-        """Vendors on one venue's wifi share a caller, so it is allowed far more than an address."""
         assert sign_in_limits.REQUEST_CODE_PER_CALLER == sign_in_limits.SignInLimit(
             "request-code:caller", attempts=300, window=timedelta(minutes=15),
         )
@@ -1101,7 +938,6 @@ class TestSignInIsBounded:
     def test_a_caller_past_its_limit_is_refused_alike_for_every_address_and_every_slug(
         self, applicant_auth_module
     ):
-        """Counted before the body or the slug is read, so a refusal tells nobody anything."""
         for i in range(sign_in_limits.REQUEST_CODE_PER_CALLER.attempts):
             self._request(applicant_auth_module, email=f"v{i}@example.com")
 
@@ -1119,7 +955,6 @@ class TestSignInIsBounded:
     def test_the_caller_is_counted_before_the_body_is_read(
         self, applicant_auth_module, monkeypatch, endpoint
     ):
-        """What the caller sends cannot shape how the caller is counted: the count comes first."""
         events = []
         count_attempt = sign_in_limits.count_attempt
         monkeypatch.setattr(sign_in_limits, "count_attempt", lambda limit, subject, *rest: (
@@ -1152,20 +987,15 @@ class TestSignInIsBounded:
         assert "Too many sign-in attempts" in body["message"]
         challenge = test_db.challenges.find_one({"email": "applicant@example.com"})
         assert challenge["consumed"] is False
-        # Another caller's try at the address is not held back by these.
         assert self._verify(applicant_auth_module, code="135790", caller="198.51.100.99")[1] == 200
 
     def test_a_right_code_takes_its_try_back(self, applicant_auth_module, monkeypatch):
-        """Only wrong codes pile up, so a vendor who signs in again and again is never refused."""
         monkeypatch.setattr(applicant_auth_module, "_generate_code", lambda: "135790")
         for i in range(sign_in_limits.VERIFY_CODE_PER_CALLER_AND_ADDRESS.attempts + 1):
-            # Each code asked from a caller of its own, within the code request's own limits.
             assert self._request(applicant_auth_module, caller=f"198.51.100.{i}")[1] == 200
             assert self._verify(applicant_auth_module, code="135790")[1] == 200
 
     def test_a_venues_shared_address_may_enter_300_codes_in_15_minutes(self):
-        """Per caller only: a caller may still try ten at one address, which is what bounds a
-        guess at a code, and an address fifty from every caller before the human check is asked."""
         assert sign_in_limits.VERIFY_CODE_PER_CALLER == sign_in_limits.SignInLimit(
             "verify-code:caller", attempts=300, window=timedelta(minutes=15),
         )
@@ -1209,7 +1039,6 @@ class TestSignInIsBounded:
     def test_a_vendor_who_asks_again_and_mistypes_signs_in(
         self, applicant_auth_module, monkeypatch
     ):
-        """Under the limits sign-in is exactly as it was."""
         codes = iter(["111111", "222222", "333333"])
         monkeypatch.setattr(applicant_auth_module, "_generate_code", lambda: next(codes))
         self._request(applicant_auth_module)
@@ -1222,13 +1051,9 @@ class TestSignInIsBounded:
 
 
 class TestTheBootRefusal:
-    """The boot refuses when the challenge indexes cannot be built, naming no address."""
-
     def test_the_refusal_names_the_driver_error_by_type_and_never_the_address(
         self, applicant_auth_module, monkeypatch, caplog
     ):
-        """The driver's duplicate key error quotes the vendor's address, so neither the boot's
-        logs nor the error that stops it repeat the driver's text, its chained cause included."""
         import logging
         import traceback
 
@@ -1239,7 +1064,6 @@ class TestTheBootRefusal:
         skip_without_real_dependencies()
         import app as app_module
 
-        # Importing app boots it, which builds the indexes; this boot is the one that cannot.
         monkeypatch.setattr(applicant_auth_module, "_indexes_ready", False)
 
         def duplicate_key(*_args, **_kwargs):

@@ -1,13 +1,5 @@
 import { ref } from 'vue';
 
-/**
- * Copy a public address, and say "Copied" beside it for two seconds: the rail's address chips and
- * Publish results' vendor page address.
- *
- * `copied` is the address last copied, so two addresses on one screen do not share one "Copied".
- * Clipboard access can be refused, and the address is shown and linked either way, so the copy is
- * a convenience, never the only way to get it.
- */
 export function useCopyAddress() {
   const copied = ref('');
 

@@ -189,6 +189,30 @@ async function expectShownInTheBody(body: Locator, inside: Locator) {
   expect(within, 'it scrolled into view in the body').toBe(true);
 }
 
+async function holdInvitations(page: Page, url: string): Promise<() => void> {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await released;
+    await route.fulfill({
+      json: {
+        invitations: [
+          {
+            id: 'held-invitation',
+            email: 'held-invitee@example.com',
+            role: 'editor',
+            invitedBy: TEST_USER.email,
+            sentAt: '2026-12-15T00:00:00Z',
+            endsAt: '2026-12-29T00:00:00Z',
+          },
+        ],
+      },
+    });
+  });
+  return release;
+}
+
 test.describe('in a window too short to show the whole body', () => {
   test.use({ viewport: { width: 1280, height: 480 } });
 
@@ -270,6 +294,27 @@ test.describe('in a window too short to show the whole body', () => {
       await expect(page.getByTestId('manage-org-window')).toBeVisible();
       await expectShownInTheBody(body, page.getByTestId(error));
     }
+  });
+
+  test("Manage market's invite field stays in view when the invited list arrives over it", async ({
+    authenticatedPage: page,
+  }) => {
+    const release = await holdInvitations(page, '**/markets/*/invitations');
+    await openManageMarket(page);
+    const body = page.getByTestId('manage-market-body');
+
+    const add = page.getByTestId('manage-market-add-user-button');
+    await add.scrollIntoViewIfNeeded();
+    await add.click();
+    const field = page.getByTestId('manage-market-add-user-input');
+    await expect(field).toBeFocused();
+    await expect(page.getByTestId('manage-market-invited-row')).toHaveCount(0);
+
+    release();
+    await expect(page.getByTestId('manage-market-invited-row')).toHaveCount(1);
+    await settle(page);
+    await expect(field).toBeFocused();
+    await expectShownInTheBody(body, field);
   });
 });
 

@@ -1,14 +1,3 @@
-"""``/register``, ``/resend-verification`` and ``/verify-email`` answer as they always have
-(ADR 0028).
-
-The verification link is one record of ``account_secrets`` now, kept as its hash; what an organizer
-reads of each route is unchanged, status and words, but for two answers to cases the record made
-new: a resend while another request's link is being mailed mails none and answers as sent, since
-one link is on its way, and a link used meanwhile is answered as one that is not there. The bounds
-are held in ``test_the_organizer_sign_in_is_bounded.py``; a refused mail, in
-``test_a_failed_mail_leaves_no_wait_armed.py``; a taken address, in
-``test_one_account_per_address.py``.
-"""
 import copy
 from datetime import timedelta
 
@@ -20,7 +9,7 @@ skip_without_real_dependencies()
 
 import account_secrets
 import api.users as UsersApi
-from sign_in_secrets import live_verification_link, stored_verification_link
+from sign_in_secrets import OLD_SIGN_IN_FIELDS, live_verification_link, stored_verification_link
 from test_a_failed_mail_leaves_no_wait_armed import outbox  # noqa: F401
 from test_the_organizer_sign_in_is_bounded import (  # noqa: F401
     ACCOUNT_EMAIL, CALLER, UNVERIFIED_EMAIL, WINDOW_STARTS, client, clock,
@@ -32,7 +21,7 @@ PASSWORD = "fixture-password-1"
 LINK = "fixture-planted-verification-link"
 
 SIGNED_UP = (201, {
-    "msg": "User registered successfully. Please check your email to verify your account."})
+    "msg": "Account created. Check your email to verify your account."})
 SEND_FAILED = (500, {
     "msg": "Registration failed: Unable to send verification email. Please check your email "
            "configuration or contact support.",
@@ -105,10 +94,10 @@ class TestSigningUp:
             "hash": account_secrets.hash_link(link),
             "expires_at": WINDOW_STARTS + timedelta(hours=1), "next_allowed_at": WINDOW_STARTS,
             "tries": 0, "state": account_secrets.LIVE}
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
         assert _answer(_post(client, "/verify-email", {"token": link})) == (
-            200, {"msg": "Email verified successfully"})
+            200, {"msg": "Email verified."})
         assert _account(users, NEW_EMAIL)["email_verified"] is True
 
     def test_a_failed_send_leaves_no_account(self, client, users, outbox, clock):
@@ -199,7 +188,7 @@ class TestFollowingTheLink:
         first = _post(client, "/verify-email", {"token": LINK})
         again = _post(client, "/verify-email", {"token": LINK})
 
-        assert _answer(first) == (200, {"msg": "Email verified successfully"})
+        assert _answer(first) == (200, {"msg": "Email verified."})
         assert _answer(again) == INVALID
         account = _account(planted, UNVERIFIED_EMAIL)
         assert account["email_verified"] is True

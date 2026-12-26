@@ -2,12 +2,11 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/typesafe_client.py
-  - back-end/csv_proposal.py#_team_column_state
   - back-end/csv_proposal.py#_ceiling_state
   - back-end/csv_proposal.py#_shape
   - back-end/csv_proposal.py#_team_candidates
-verified: 2026-11-01
+  - back-end/csv_proposal.py#_team_column_state
+  - back-end/typesafe_client.py
 sources:
   - wayfinding/the-form-started-from-a-csv/01
   - wayfinding/the-form-started-from-a-csv/02
@@ -45,6 +44,7 @@ The tickets are the form-started-from-a-CSV map's, named in `sources`.
 - Ticket 01 also allowed the answers at least 3 applicants share; the 0.8 threshold was not measured with them, so none are sent.
 - **The key is optional and never a boot requirement.** `TYPESAFE_API_KEY` is read through `configured_secret()` when asked for, never at import, so a blank or published placeholder is no key; no key means the rules alone.
 - An answer is taken at probability 0.8 or above and never below, on the pinned model `jev-1.13.0`; a failure, a timeout past 5 seconds or an answer below the threshold leaves the rules' answer, and the row says why it is worth a look ("Couldn't reach TypeSafe", "Could be a column your team added").
+  The model is pinned because the threshold means nothing on another one, nothing retries, a failure being the caller's to absorb, and the team-column question is worded as ticket 04's wording "C", with neutral choice names and each side described by who writes the answers.
 
 ## Consequences
 

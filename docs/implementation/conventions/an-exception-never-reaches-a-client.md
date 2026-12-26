@@ -2,130 +2,114 @@
 layer: implementation
 kind: convention
 describes:
-  - back-end/client_errors.py
-  - back-end/utils/request_body.py#json_object
-  - back-end/tests/test_an_exception_never_reaches_a_client.py
-  - back-end/app.py#get_assigned_market
-  - back-end/app.py#get_assignment_statistics
-  - back-end/app.py#get_assignment_csv
-  - back-end/app.py#export_vendors
-  - back-end/app.py#preview_vendor_export
-  - back-end/app.py#get_market_tables
-  - back-end/app.py#get_organizations
-  - back-end/app.py#create_organization
-  - back-end/app.py#get_organization
-  - back-end/app.py#get_organization_history
-  - back-end/app.py#update_organization
-  - back-end/app.py#organization_deletion_preview
-  - back-end/app.py#delete_organization
-  - back-end/app.py#invite_to_organization
-  - back-end/app.py#remove_org_user
-  - back-end/app.py#transfer_org_ownership
+  - back-end/api/added_vendors.py#AddVendorRefused
+  - back-end/api/applicant_auth.py#_send_code_email
+  - back-end/api/applicant_auth.py#request_login_code
+  - back-end/api/applicants.py#list_market_applications
+  - back-end/api/markets.py#_load_market_for
+  - back-end/api/markets.py#_load_organization_context
+  - back-end/api/markets.py#_log_unreadable_market
+  - back-end/api/markets.py#create_owned_market
+  - back-end/api/markets.py#parsed_application_form
+  - back-end/api/markets.py#take_move
+  - back-end/api/placements.py#AssignPhaseError
+  - back-end/api/vendor_export.py#ExportInvalid
+  - back-end/app.py#_door_write
   - back-end/app.py#_named_market_role
-  - back-end/app.py#invite_to_market
-  - back-end/app.py#remove_market_role
-  - back-end/app.py#update_market_role
-  - back-end/app.py#get_market
-  - back-end/app.py#get_markets_by_owner_email
-  - back-end/app.py#create_market
-  - back-end/app.py#rename_market
-  - back-end/app.py#save_plan
-  - back-end/app.py#get_vendor_notes
-  - back-end/app.py#save_vendor_note
-  - back-end/app.py#mark_vendor_request_handled
-  - back-end/app.py#save_review_highlights
-  - back-end/app.py#save_rejection_rules
-  - back-end/app.py#delete_market
-  - back-end/app.py#set_applications_stopped
-  - back-end/app.py#save_application_form
-  - back-end/app.py#get_application_form
   - back-end/app.py#_named_phase
-  - back-end/app.py#transition_market
-  - back-end/app.py#pending_offers_count
-  - back-end/app.py#run_assignment
+  - back-end/app.py#_named_status
   - back-end/app.py#add_vendor
-  - back-end/app.py#write_placement
-  - back-end/app.py#get_history
-  - back-end/app.py#swap_placements
-  - back-end/app.py#remove_placement
   - back-end/app.py#applicant_login_request_code
   - back-end/app.py#applicant_login_verify_code
-  - back-end/app.py#public_get_application_form
-  - back-end/app.py#public_get_applicant_application
-  - back-end/app.py#public_save_applicant_application
+  - back-end/app.py#confirm_csv_proposal
+  - back-end/app.py#create_market
+  - back-end/app.py#create_organization
+  - back-end/app.py#delete_market
+  - back-end/app.py#delete_organization
+  - back-end/app.py#export_vendors
+  - back-end/app.py#get_application_form
+  - back-end/app.py#get_assigned_market
+  - back-end/app.py#get_assignment_csv
+  - back-end/app.py#get_assignment_statistics
+  - back-end/app.py#get_history
+  - back-end/app.py#get_market
+  - back-end/app.py#get_market_attendance
+  - back-end/app.py#get_market_tables
+  - back-end/app.py#get_markets_by_owner_email
+  - back-end/app.py#get_organization
+  - back-end/app.py#get_organization_history
+  - back-end/app.py#get_organizations
+  - back-end/app.py#get_vendor_notes
+  - back-end/app.py#hold_for_review
+  - back-end/app.py#import_applications
+  - back-end/app.py#inspect_application_import
+  - back-end/app.py#invite_to_market
+  - back-end/app.py#invite_to_organization
   - back-end/app.py#list_market_applications
-  - back-end/app.py#_named_status
+  - back-end/app.py#mark_vendor_request_handled
+  - back-end/app.py#next_for_review
+  - back-end/app.py#organization_deletion_preview
+  - back-end/app.py#pending_offers_count
+  - back-end/app.py#preview_application_import
+  - back-end/app.py#preview_vendor_export
+  - back-end/app.py#propose_from_csv
+  - back-end/app.py#public_get_applicant_application
+  - back-end/app.py#public_get_application_form
+  - back-end/app.py#public_save_applicant_application
+  - back-end/app.py#publish_market_results
+  - back-end/app.py#reassign_follow_up
+  - back-end/app.py#remove_market_role
+  - back-end/app.py#remove_org_user
+  - back-end/app.py#remove_placement
+  - back-end/app.py#rename_market
   - back-end/app.py#review_application
   - back-end/app.py#review_selection
-  - back-end/app.py#next_for_review
-  - back-end/app.py#hold_for_review
-  - back-end/app.py#reassign_follow_up
-  - back-end/app.py#propose_from_csv
-  - back-end/app.py#confirm_csv_proposal
-  - back-end/app.py#inspect_application_import
-  - back-end/app.py#preview_application_import
-  - back-end/app.py#import_applications
-  - back-end/app.py#publish_market_results
-  - back-end/app.py#get_market_attendance
-  - back-end/app.py#_door_write
-  - back-end/api/markets.py#_load_market_for
-  - back-end/api/markets.py#parsed_application_form
-  - back-end/api/markets.py#create_owned_market
-  - back-end/api/markets.py#_log_unreadable_market
-  - back-end/api/markets.py#_load_organization_context
-  - back-end/application_write.py#_field_answer
-  - back-end/csv_import.py#parse_csv
-  - back-end/csv_start.py#confirm
-  - back-end/api/applicants.py#list_market_applications
-  - back-end/api/added_vendors.py#AddVendorRefused
-  - back-end/api/vendor_export.py#ExportInvalid
-  - back-end/api/placements.py#AssignPhaseError
-  - back-end/csv_start.py#ConfirmRefused
-  - back-end/seed_test_markets.py#main
-  - front-end/src/utils/api.ts
-  - front-end/src/utils/download.ts#downloadErrorMessage
-  - front-end/src/components/ReadFailed.vue
-  - front-end/src/utils/signInNext.ts
-  - front-end/src/utils/sessionEnded.ts
-  - front-end/src/utils/pageFailed.ts
-  - front-end/e2e/a-failure-says-what-to-do.spec.ts
+  - back-end/app.py#run_assignment
+  - back-end/app.py#save_application_form
+  - back-end/app.py#save_plan
+  - back-end/app.py#save_rejection_rules
+  - back-end/app.py#save_review_highlights
+  - back-end/app.py#save_vendor_note
+  - back-end/app.py#set_applications_stopped
+  - back-end/app.py#swap_placements
+  - back-end/app.py#transfer_org_ownership
+  - back-end/app.py#transition_market
+  - back-end/app.py#update_market_role
+  - back-end/app.py#update_organization
   - back-end/app.py#vendor_check_in
   - back-end/app.py#vendor_undo_check_in
-  - back-end/api/applicant_auth.py#_send_code_email
-  - back-end/utils/email.py#send_mail
-  - back-end/tests/test_account_emails_log_no_address.py
-  - back-end/api/applicant_auth.py#request_login_code
-  - back-end/api/markets.py#take_move
-  - back-end/tests/test_captcha.py
-  - front-end/e2e/a-request-too-large-to-carry.spec.ts
-  - back-end/host_limits.py
-  - back-end/tests/test_the_hosts_request_limit.py
+  - back-end/app.py#write_placement
   - back-end/application_status.py#_upsert
+  - back-end/application_write.py#_field_answer
+  - back-end/client_errors.py
+  - back-end/csv_import.py#parse_csv
+  - back-end/csv_start.py#ConfirmRefused
+  - back-end/csv_start.py#confirm
+  - back-end/host_limits.py
+  - back-end/seed_test_markets.py#main
+  - back-end/tests/test_account_emails_log_no_address.py
+  - back-end/tests/test_an_exception_never_reaches_a_client.py
+  - back-end/tests/test_captcha.py
   - back-end/tests/test_no_log_line_carries_an_exceptions_message.py
+  - back-end/tests/test_the_hosts_request_limit.py
   - back-end/utils/captcha.py#captcha_passes
-verified: 2026-11-26
+  - back-end/utils/email.py#send_mail
+  - back-end/utils/request_body.py#json_object
+  - front-end/e2e/a-failure-says-what-to-do.spec.ts
+  - front-end/e2e/a-request-too-large-to-carry.spec.ts
+  - front-end/src/App.vue
+  - front-end/src/components/ReadFailed.vue
+  - front-end/src/main.ts
+  - front-end/src/router/index.ts#requireSignIn
+  - front-end/src/utils/api.ts
+  - front-end/src/utils/download.ts#downloadErrorMessage
+  - front-end/src/utils/pageFailed.ts
+  - front-end/src/utils/routerReady.ts
+  - front-end/src/utils/sessionEnded.ts
+  - front-end/src/utils/signInNext.ts
 sources:
-  - T74
   - E41/F01/S01
-  - T139
   - E38/F11/S01
-  - T161
-  - T181
-  - T224
-  - T253
-  - T254
-  - T251
-  - T263
-  - T273
-  - T274
-  - T311
-  - T315
-  - T318
-  - T335
-  - T422
-  - T507
-  - T584
-  - T539
 ---
 
 # An exception never reaches a client
@@ -148,11 +132,13 @@ A parse that fails says what was wrong in our words, with the status it always h
 - A body a model refuses answers 400 with `field_named_copy(heading, error)`: `Invalid plan: sections.0.count: Input should be a valid integer, ...`.
   The plan is parsed in `prepared_plan`, the application form in `parsed_application_form` and a new market's body in `create_owned_market` (`Invalid market: ...`), all in [`back-end/api/markets.py`](../../../back-end/api/markets.py); the form write is the one parse of a form, the [form amendment](../modules/form-amendment.md)'s included.
   It names each failing field by its dotted location and pydantic's short `msg`, and never the error's `input`, `ctx`, `url` or `type`.
-  Its log line is `parse_failure_detail(error)`: each location and pydantic's error type.
+  Its log line is `parse_failure_detail(error)`: each location and pydantic's error type. Anything but a `ValidationError` is named by its type alone, since its message may quote the input too.
   The value is parsed with `model_validate`, so a value that is not an object is refused the same way rather than raising a `TypeError`.
 - A stored market the model refuses is answered `Invalid market data`, 400, by `_load_market_for`, and `_log_unreadable_market` logs the same detail with the market's id for `_load_market_for` and `load_market_context` alike.
   The routes built on `load_market_context` decide their own answer, the market read among them: `get_market_for_user` serves it to no one, a 404, and the Markets list leaves it out and lists the rest ([the market document](../data/market-document.md)).
   A stored organization the model refuses is logged the same way with its id by `_load_organization_context`, and its market is still served, granting nothing through the organization.
+- A text answer past 10,000 characters answers `'<label>' can be at most 10,000 characters.` from the same validator, 422 on the vendor's save and 400 on an organizer's update ([`back-end/application_write.py`](../../../back-end/application_write.py), [`back-end/essential_fields.py`](../../../back-end/essential_fields.py)), and a note past it answers `A note can be at most 10,000 characters.`, 400, from `write_note` ([usage limits](../modules/usage-limits.md)).
+- A first save or an added vendor on a market that holds 2,000 applications raises `MarketFull`, a `ConflictError`: 409 with `This market holds 2,000 applications, the most a market may hold.`, from `_upsert`, and an import row that meets it is skipped with that sentence; an import that would pass the limit is refused whole, 400, before anything is written.
 - A number question answered with text ([`back-end/application_write.py`](../../../back-end/application_write.py)) answers `'<label>' must be a number.`, 422, and logs nothing: why the conversion failed is the answer itself, which is the applicant's and never a log's.
 - A CSV Python's reader refuses (`parse_csv` in [`back-end/csv_import.py`](../../../back-end/csv_import.py)): the import's endpoints and the [CSV start](../modules/csv-proposal-and-start.md)'s proposal answer `That file could not be read as CSV.`, 400, and the CSV start's confirm answers it as a `ConfirmRefused`, 409.
   The reader's message is logged, which names a limit or a character, never a cell.
@@ -192,6 +178,7 @@ Its own types are client errors too:
 - [`back-end/organization_people.py`](../../../back-end/organization_people.py), the one writer of an organization's people, raises the table's `BadRequestError`, `ForbiddenError` and `NotFoundError`, and `OrganizationChanged`, a 409 whose `body()` adds `code: "organization_changed"`, for a change that met another ([the organization's people](../modules/organization-people.md)).
 - [Placements](../modules/placements.md): `PlacementError` is a `BadRequestError`, `SeatTakenError` one with status 409, and `AssignPhaseError` a `ConflictError`.
 - [Placements](../modules/placements.md): `VendorIsHere` is a `ConflictError` whose `body()` adds `code: "vendor_is_here"`, a free, a move or a swap of a vendor who has checked in that day, asked first (T318).
+- [Vendor notes](../modules/vendor-notes.md#a-save-names-the-note-it-was-edited-from): `NoteChanged` is a `ConflictError` whose `body()` adds `code: "note_changed"`, for a save over a note that changed since it was read.
 - `AddVendorInvalid` is a `BadRequestError` and `AddVendorRefused` a `ConflictError`, in [`back-end/api/added_vendors.py`](../../../back-end/api/added_vendors.py) ([adding a vendor who never applied](../../business/rules/adding-a-vendor-who-never-applied.md)).
 - The vendor export's `ExportInvalid` is a `BadRequestError`, in [`back-end/api/vendor_export.py`](../../../back-end/api/vendor_export.py).
 - Updating a vendor's info refuses with `BadRequestError` (an answer the form refuses, a question it does not ask), `ForbiddenError` (an answer the assignment or a price group reads, to whoever the row "Update info the assignment or price reads" refuses, before the answer is judged) and `NotFoundError` (an application not on the market), in [`back-end/api/vendor_info.py`](../../../back-end/api/vendor_info.py).
@@ -215,9 +202,9 @@ What stays a builtin is a bug if it escapes: the room with neither walls nor a s
 - The handler is on `Exception`, not `InternalServerError`, because under `TESTING` or debug Flask propagates an unhandled exception instead of calling a 500 handler; registered on `Exception`, the suite exercises it the way production runs it.
 
 **The log line** names the method, `request.endpoint`, and the view argument `market_id`, `market_slug` or `org_id` when the route has one, then the traceback as `traceback_without_messages(error)` writes it.
-That is Python's own traceback, each chained cause or context first under Python's own linking line, with every exception's qualified type (`module.Name`, a builtin by its name) and its stack frames (file, line, function and source line), and never an exception's message, its notes or its `args`, since a library's message can quote what it was given, an applicant's address among it.
+That is Python's own traceback, each chained cause or context first under Python's own linking line, with every exception's qualified type (`module.Name`, a builtin by its name) and its stack frames (file, line, function and source line), and never an exception's message, its notes or its `args`, since a library's message can quote what it was given, an applicant's address among it. A frame's source line is our code, never a value.
 A context suppressed by `raise ... from None` is left out, as Python leaves it out.
-It never names the path, the query string, the body or the view argument `vendor_email`, since each can hold an applicant's address.
+It never names the path, the query string, the body or the view argument `vendor_email`, since each can hold an applicant's address. The view arguments it names are `error_tracking.NAMED_VIEW_ARGS`, the error tracker's own list, so an event and a log line never name different things.
 
 The assignment reads (`get_assigned_market`, `get_assignment_statistics`, `get_assignment_csv` and `get_market_tables`, in `app.py` and in `api/markets.py`) answer this way: an `IncompleteApplicationsError` is still the preview's (`get_assigned_market`) 400 with its own message, the other three never raise it ([placements](../modules/placements.md#what-a-read-shows)), and anything else reaches the handler.
 
@@ -291,18 +278,23 @@ Before that it refuses a database the environment does not name, or the primary 
   Each organization and market role route answers a refusal with its status and copy, an organization or market that does not exist with 404, and an injected exception with exactly the generic 500, logged with the organization or market id and no address.
   So does each market setup route, and creating a market answers its one-owner invariant with the generic 500 too, logged by its type and frames without the invariant's words.
   So does each application form and phase route, and a phase that is not a name is unknown.
+  The two site-admin approval routes take no body, so each is listed in `READS_NO_BODY` and runs to its success answer ([organization approval](../modules/organization-approval.md#the-routes)).
+  So are the approval-link routes: making and withdrawing a link take no body and are listed there, and reading and redeeming one are in `REQUIRED_BODIES`; a used, ended, withdrawn, unknown or non-text token answers one `LINK_ENDED` 404 and never the reason ([approval links](../modules/organization-approval.md#approval-links)).
   So does each assignment and placement route; a run over incomplete answers names them, and a body that is not an object is refused in words.
   So does each applicant, review, import and door route; on a public route the failure is logged with the market's slug and never the vendor's address in the path, an applicant whose session expired is asked to sign in again, and an application that cannot be parsed is logged without its answers.
+  A vendor's save is sent there as the page sends it, with a form version, so a refusal the save makes before it compares versions stays that refusal and not the version's.
   An applicant's code send and the offers sweep, each raising an exception whose message holds an address, log its type and frames with the market and not the address, and the route answers as it would have.
   A stored market that cannot be read refuses the vendor notes, whose route catches no `ValueError`, with `Invalid market data`, 400.
   `TestABodyThatIsNotAnObject` reads `app.url_map` and classifies every POST, PUT or DELETE route whose view is defined in `app.py` as one of a required body or an optional body read in the view, no body, or a body another module reads, each route in exactly one of those lists.
   Each route that takes no body runs to its success answer, and each whose body another module reads has that module's function stubbed out, while every way to read the body (`get_json` and `request.json`, `get_data` and `request.data`, the form parser and `request.form`, `.values` and `.files`, and `request.stream`) records the read and raises: none is read in the view on its way to its success answer, which is the one path each runs.
+  Werkzeug's `stream` is a cached property, so the guard replaces it with a plain property, which records each read as a call does.
   Each route the required and optional lists hold answers JSON that is not an object `A JSON object is required`; each required one answers no body, `null`, `{}`, a body that is not JSON and broken JSON `No data provided`; each optional one reads no body as empty; each account route answers no body, a body that is not JSON and broken JSON with a 400 in JSON; and a market name, review highlights or a ticked entry of the wrong type is read as a missing one.
   No client error, nor any refusal built on one, is a `ValueError` or a `PermissionError`, and the seeder says each as `Not done` while a library's `ValueError` escapes it.
   Each refusal of the modules above, raised for real where a route reaches it and spied on as it passes, is answered with exactly its own status and `body()`.
   Each refused parse above answers its own copy with nothing of the parser's message or the input in it, and its log holds the field but not the input; so does a stored organization that cannot be read.
   An unknown URL, a wrong method and a signed-out call still answer Flask's 404, 405 and Flask-Login's 401.
 - [`test_no_log_line_carries_an_exceptions_message.py`](../../../back-end/tests/test_no_log_line_carries_an_exceptions_message.py) walks the syntax of every back-end module outside `tests/` and fails on a logging call in an `except` handler that formats the exception it caught, naming each file, line and call.
+  A logging call is a call of one of the logging methods on any receiver, whatever the logger is called.
   A handler whose every class is a `class` statement the same walk finds, by its last dotted name, is passed over, and so is a (module, class) pair in its `ALLOWED`, which holds `csv_import.py`'s `csv.Error` and its reason; a test fails once a pair names a handler that is gone.
   Its own fixture modules prove it flags an f-string, a `%s` argument, `str(e)`, `repr(e)`, `e.args` and `traceback.format_exc()`, and passes `type(e).__name__`, `e.code`, `parse_failure_detail(e)`, `traceback_without_messages(e)`, a repository class and the allowed pair, only in its own module.
 - [`test_the_error_tracker_is_sent_no_value.py`](../../../back-end/tests/test_the_error_tracker_is_sent_no_value.py) raises in a route whose address, body, query, cookie, headers and locals hold a fixture address, answer and token, and finds exactly one event, carrying the exception's type, its frames and the route's rule, and none of the values; `/healthz`'s 503 is one event too, with no message.
@@ -346,9 +338,10 @@ Applications (both views, `applications`), Markets (`markets`), Organizations (`
 A list the server pages shows it at the list's end for a page that failed, from [`PagedList.vue`](../../../front-end/src/components/PagedList.vue) (Manage market's History and a vendor's, `market-history`, and the organization's, `org-history`).
 Its button is a `.btn`, so it is 44px on a phone.
 
-**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from `main.ts` by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), takes the organizer to sign in again.
+**A session that ends mid-work** answers 401 to the next request, and one response interceptor on `api`, installed from [`main.ts`](../../../front-end/src/main.ts) by `installSessionEnded` in [`front-end/src/utils/sessionEnded.ts`](../../../front-end/src/utils/sessionEnded.ts), which answers the function that removes it, takes the organizer to sign in again.
 It clears `localStorage` and the market store, as signing out does, and goes to `/login?next=<the page's full path>&ended=1`, where the sign-in page says "Your session has ended. Sign in again.".
-It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public.
+Under it the page names each vendor note that was not saved ([signing out, and a session that ends](unsaved-work-asks-before-it-is-dropped.md#signing-out-and-a-session-that-ends)).
+It leaves alone a 401 from signing in, from the shell's session probe (`/check-session`, which `App.vue` answers itself, through `keepsTheSession`) and from any `/public/...` request, which carries no organizer session (a vendor signs in on their own vendor page, where they also check in), and any 401 while the page is public, which has no organizer session to end (the sign-in page is one).
 The request still fails as it would have, so the screen's own catch runs too.
 `aSessionThatEnded.test.ts` holds each of those exemptions, the sign-in endpoints' included, though no screen sends them through `api` today.
 Sign out everywhere (`signOutEverywhere`, [the app bar](../modules/app-bar.md#sign-out-everywhere)) posts through `api`, so its 401 is a session that ended, told as one; done, it goes to `/login?everywhere=1`, where the sign-in page says "You are signed out on every device." in that line's place (`loginAddress`'s `everywhere` in [`signInNext.ts`](../../../front-end/src/utils/signInNext.ts)).
@@ -359,19 +352,33 @@ A second response interceptor, `installMarketChanged` in [`front-end/src/stores/
 **A vendor's save from a page drawn from an older form** answers 409 with `code: "form_changed"`, which `isFormChanged` in `api.ts` tells apart by its `code`; no interceptor reads it, since it is never `market_changed` and re-reads nothing.
 The vendor page's store marks it (`formChanged`), and the form shows the server's sentence where any refused save's shows, with Reload beside it ([a vendor's save is held to the form they saw](../../business/rules/a-vendors-save-is-held-to-the-form-they-saw.md#on-the-page)).
 
+**A vendor note's save over a note that changed to other words** answers 409 with `code: "note_changed"`, which `isNoteChanged` in `api.ts` tells apart by its `code`; no interceptor reads it either.
+The screen that saved reads the market's notes again and shows the newer note above the words ([vendor notes](../modules/vendor-notes.md#a-newer-note)).
+
+**The mount (`main.ts`) and the session probe ([`App.vue`](../../../front-end/src/App.vue)) wait for the first navigation through `routerSettled`** in [`front-end/src/utils/routerReady.ts`](../../../front-end/src/utils/routerReady.ts), since until it lands the router has matched nothing and nothing can say whether the page is public.
+`router.isReady()` cannot serve both: when the first navigation fails (a lazy chunk a deploy replaced, or a guard that threw), vue-router rejects the promises it has handed out and stays not ready, so a later `isReady()` waits for another navigation that nothing need ever start, and the probe would never run, leaving an organizer on an empty shell, never sent to `/login`.
+So `routerSettled` asks once per router and gives every caller that one answer, and it logs a failure and resolves, so the mount goes on and the shell can say what happened.
+Its first call has to be made while the first navigation is in flight, so `main.ts` calls it in the same tick as `app.use(router)`, which starts that navigation.
+
 **The shell's session probe at load ends a session only on an answer that says so.**
 No answer, or a 5xx, says nothing of the session, so `keepsTheSession` keeps the stored user and the page, whose own read says what went wrong; any other failure goes to sign in carrying the page, with `ended=1` on a 401.
 An answer that arrives after the organizer has signed out under it counts for nothing, since it is about a session already over ([the app bar](../modules/app-bar.md#who-sees-what)).
 It used to sign the organizer out on any failure, so a dropped connection at load sent them to sign in, saying nothing.
 
 **A link opened signed out keeps its place**: `requireSignIn` in [`front-end/src/router/index.ts`](../../../front-end/src/router/index.ts) sends it to `/login?next=<its full path>`, and both ways of signing in, by password and by code, continue to `next`, else to `/markets`; so does a signed-in visit to `/login?next=`.
-`next` is honoured only when `safeNext` in [`front-end/src/utils/signInNext.ts`](../../../front-end/src/utils/signInNext.ts) finds it a path of this app: one leading `/` (not `//`, not `/\`), no backslash or control character, not the sign-in page itself in any spelling the router matches to it (`/Login`, `/login/`: the router ignores case and one trailing slash), and resolving to this origin; anything else is dropped for `/markets`.
+`next` is a value anyone can put in a link, so it is honoured only when `safeNext` in [`front-end/src/utils/signInNext.ts`](../../../front-end/src/utils/signInNext.ts) finds it a path of this app: one leading `/` (not `//`, not `/\`), no backslash or control character, not the sign-in page itself in any spelling the router matches to it (`/Login`, `/login/`: the router ignores case and one trailing slash), and resolving to this origin; anything else is dropped for `/markets`.
 `requireSignIn` tells the sign-in page by its route's name, not its path, for the same reason.
+It asks whether the page is sign-in before whether it is public, since sign-in is public too; a stale stored user there costs one hop, to a page where a 401, the shell's session probe's at load or the page's own read's, forgets the user and comes back to sign in.
 
-**A page whose code could not be fetched says so**: a screen's code is fetched the first time it is opened, so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
+**A page is public when its route says `meta.public`, and nowhere else** (E26/F01/S01), since the guard and the shell's session probe (`App.vue`) both read that one flag.
+A list of public paths that only the guard read once let a signed-out person open a password-reset or verification link, and then the probe sent them to `/login` before the page could be used.
+The guard reads who is signed in with `signedInEmail`, as everywhere, so a stored value that holds no text, or cannot be parsed, is nobody; it only chooses the page, and the server judges every request on the session.
+
+**A page whose code could not be fetched says so**: most screens' code is fetched the first time they are opened (sign-in, email verification and the two password pages come with the app), so with no connection, or once a deploy has replaced the files, the navigation fails and the click did nothing.
 `watchPageFailed` in [`front-end/src/utils/pageFailed.ts`](../../../front-end/src/utils/pageFailed.ts), installed from `main.ts` before the router, catches any failed navigation, and `App.vue` shows a `ReadFailed` strip (`page-read-failed`, `page-retry`) under the app bar: the offline line when the browser is offline, else "The page could not be opened. Try again to load it.".
 Try again loads the page afresh, which fetches the files a deploy put in their place, and only where `safeNext` says it is a path of this app, as sign-in's `next` is; any other address, `//host` say, reloads the page the organizer is on instead.
 The strip goes once a page opens.
+It has a notice's padding, and its line is centred on the window, as every page's frame is; on a phone, where the line wraps, it starts on the page's 16px gutter with Try again under its start, not centred under a left-aligned sentence.
 
-[`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts) holds it end to end: each screen's read under one kind, the generic 500 or no connection, each kind on three screens, since every screen says it through `getApiErrorMessage`; the verdict, selection, plan save, phase move and Manage organization writes under both kinds; Try again on a read that keeps failing until the retry (the retry is the first request through), a session ended mid-review returning to the same address, whether the press or a read of the page's own finds it ended, a signed-out link by password and by code, a `next` of another host, a page whose code could not be fetched (offline and after a deploy), the session probe failing without ending the session, and a request with no cookie answering 401.
+[`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts) holds it end to end: each screen's read under one kind, the generic 500 or no connection, each kind on three screens, since every screen says it through `getApiErrorMessage`; the verdict, selection, plan save, phase move and Manage organization writes under both kinds; Try again on a read that keeps failing until the retry (the retry is the first request through), a session ended mid-review returning to the same address, whether the press or a read of the page's own finds it ended, a signed-out link by password and by code, a `next` of another host (these on an account of the spec's own, so that ending its sign-ins reaches no worker's `TEST_USER` page), a page whose code could not be fetched (offline and after a deploy), the session probe failing without ending the session, and a request with no cookie answering 401.
 `api.test.ts` and `signInNext.test.ts` hold each kind and each hostile shape, `aPageThatCouldNotOpen.test.ts` the strip's wording.

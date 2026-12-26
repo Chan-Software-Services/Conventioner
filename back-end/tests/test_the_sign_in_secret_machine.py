@@ -1,22 +1,3 @@
-"""An account's sign-in secrets move between their states only as the table says (ADR 0028).
-
-Each test is one column of the table in ``account_secrets`` (an event) over every row (a state the
-kind's record can be in), driven through the module's functions on a users collection read and
-written by the suite's shared matcher and update, and reads what the database then holds and what
-the module answered. The rows a time splits (a wait ahead or passed) are each a row of their own.
-
-The "expires" column is the clock passing a record's ``expires_at``, which writes nothing: each of
-its cells is the move from an unexpired row to its expired row ("treated as none" for a secret
-being mailed, "treated as expired" for a live one), whose cells the other columns check.
-
-The "password reset" column is a reset by a live reset link, over every row of the code and of the
-verification link; for the reset link itself it is the "link used" column. Tries are not counted on
-a link, so it has no "wrong try" column: a link that is not the one stored is found by no hash.
-
-The verification link has no wait: once mailed, its ``next_allowed_at`` is the moment it was mailed,
-so a new link may be asked for at once, while the last is live. Its rows have no wait ahead but a
-discarded one, which no event reaches but which the table still answers.
-"""
 import copy
 from datetime import datetime, timedelta, timezone
 
@@ -50,7 +31,6 @@ def _record(state, expires_at, next_allowed_at, tries=0):
             "next_allowed_at": next_allowed_at, "tries": tries, "state": state}
 
 
-#: Every state the code's record can be in, by name; None is no record.
 ROWS = {
     "none": None,
     "sending, unexpired": _record(SENDING, NOW + 3 * MINUTE, None),
@@ -81,8 +61,6 @@ def _users(row):
 def _code(users):
     return (users.docs[0].get("secrets") or {}).get("code")
 
-
-# issue: sending where no wait is ahead and no unexpired code is being mailed, else the wait.
 
 ISSUE = {
     "none": "issued",
@@ -121,8 +99,6 @@ def test_issue_needs_a_verified_account(clock):
     assert account_secrets.issue(users, CODE, users.docs[0]) is None
     assert _code(users) is None
 
-
-# provider accepted, provider refused: only the issued code, while it is being mailed.
 
 def _issued_now(users):
     return account_secrets.issue(users, CODE, users.docs[0])
@@ -174,8 +150,6 @@ def test_a_provider_answer_for_a_code_no_longer_held_writes_nothing(clock, row, 
 
     assert users.docs == before
 
-
-# right try, wrong try.
 
 RIGHT_TRY = {
     "none": Tried.WRONG,
@@ -250,8 +224,6 @@ def test_the_fifth_wrong_try_discards_the_code_and_keeps_its_wait(clock, row):
     assert account_secrets.try_code(users, EMAIL, THE_CODE).outcome is Tried.WRONG
 
 
-# password reset, over the code: a reset by a live link ends the code, whatever state it is in.
-
 def _with_a_live_link(users):
     users.docs[0].setdefault("secrets", {})["reset"] = _link_record(
         LIVE, NOW + 30 * MINUTE, NOW + 30 * MINUTE + HOUR)
@@ -267,15 +239,11 @@ def test_a_password_reset_ends_the_code(clock, row):
     assert _code(users) is None
 
 
-# The reset link's rows.
-
 def _link_record(state, expires_at, next_allowed_at):
     return {"hash": account_secrets.hash_link(THE_LINK), "expires_at": expires_at,
             "next_allowed_at": next_allowed_at, "tries": 0, "state": state}
 
 
-#: Every state the reset link's record can be in, by name; None is no record. A discarded link is
-#: what the fields of one release held for a link cleared with its wait kept.
 LINK_ROWS = {
     "none": None,
     "sending, unexpired": _link_record(SENDING, NOW + 30 * MINUTE, None),
@@ -385,8 +353,6 @@ def test_a_provider_answer_for_a_link_no_longer_held_writes_nothing(clock, row, 
     assert users.docs == before
 
 
-# link used: the reset, in one write, and only by a live link.
-
 LINK_USED = {
     "none": Link.INVALID,
     "sending, unexpired": Link.INVALID,
@@ -447,15 +413,11 @@ def test_of_two_uses_of_one_link_one_resets(clock):
     assert users.docs[0]["password"] == "fixture-first-hash"
 
 
-# The verification link's rows.
-
 def _verify_record(state, expires_at, next_allowed_at):
     return {"hash": account_secrets.hash_link(THE_LINK), "expires_at": expires_at,
             "next_allowed_at": next_allowed_at, "tries": 0, "state": state}
 
 
-#: Every state the verification link's record can be in, by name; None is no record. A link mailed
-#: 30 minutes ago is live, unexpired, with its ``next_allowed_at`` passed when it was mailed.
 VERIFY_ROWS = {
     "none": None,
     "sending, unexpired": _verify_record(SENDING, NOW + 30 * MINUTE, None),
@@ -581,8 +543,6 @@ def test_a_provider_answer_for_a_verification_link_no_longer_held_writes_nothing
     assert users.docs == before
 
 
-# link used: the address verified, in one write, and only by a live link.
-
 VERIFY_USED = {
     "none": Link.INVALID,
     "sending, unexpired": Link.INVALID,
@@ -645,8 +605,6 @@ def test_a_live_link_on_an_address_verified_meanwhile_is_used_and_says_so(clock)
     assert _verify(users)["state"] == USED
 
 
-# password reset, over the verification link: a reset ends it, whatever state it is in.
-
 @pytest.mark.parametrize("row", list(VERIFY_ROWS), ids=list(VERIFY_ROWS))
 def test_a_password_reset_ends_the_verification_link(clock, row):
     users = _with_a_live_link(_verify_users(row))
@@ -656,8 +614,6 @@ def test_a_password_reset_ends_the_verification_link(clock, row):
     assert _verify(users) is None
     assert users.docs[0]["email_verified"] is True
 
-
-# operator verify: the address verified by hand, its link ended, whatever state it is in.
 
 @pytest.mark.parametrize("row", list(VERIFY_ROWS), ids=list(VERIFY_ROWS))
 def test_verified_by_hand(clock, row):

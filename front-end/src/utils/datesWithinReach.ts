@@ -1,12 +1,5 @@
 import { AVAILABLE_DATES_KEY, MAX_DATES_KEY } from '@/utils/essentialFields';
 
-/**
- * How many of the market's dates a vendor could have had: the ones they can attend, bounded by
- * their own "number of dates you want" and by the market's ceiling per vendor.
- *
- * The same bound the solver places within and satisfaction is measured against, so a vendor who
- * got every date they asked for reads as complete rather than as short of the market's count.
- */
 export function datesWithinReach(
   answers: Record<string, unknown>,
   marketDates: readonly string[],
@@ -23,11 +16,6 @@ export function datesWithinReach(
   return reach;
 }
 
-/**
- * How many of the market's dates a vendor needs a table on (E38/F08/S02): a vendor added by hand
- * who never applied (served `origin` `added`) answered nothing and needs one on every market day;
- * anyone whose answers arrived, an added vendor imported since included, the dates within reach.
- */
 export function datesTheyNeed(
   vendor: { answers: Record<string, unknown>; added: boolean },
   marketDates: readonly string[],

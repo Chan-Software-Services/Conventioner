@@ -1,14 +1,3 @@
-"""Accepting an invitation on a real server (T538): two accepts at once give one role and one
-entry, and an accept landing on a market whose roles moved since its read judges again in the same
-request, ending the invitation it claimed when the inviter can no longer give it; the same for an
-organization's place.
-
-Accepting reads the market, judges the inviter's right and the invitee's role, claims the invitation
-and writes the role holding both as read (``_write_role``); an organization's place is written
-holding the inviter's key and the invitee's as read (``organization_people._write``). The hermetic
-suite lands the change through a fake that applies the holds; these run them where the conditional
-write is the server's.
-"""
 from datetime import datetime
 
 import pytest
@@ -33,8 +22,6 @@ def mail(monkeypatch):
 
 @pytest.fixture
 def invited(boot_indexes, signed_in, market_in, mail):
-    """A market in Applications with its owner and an Admin, and an account the Admin invited as an
-    Editor, each signed in; the invitation's id."""
     owner, admin, invitee = signed_in(OWNER), signed_in(ADMIN), signed_in(INVITED)
     market = market_in(MarketPhase.APPLICATIONS, roles={
         owner.account_id: "owner", admin.account_id: "admin"})
@@ -78,8 +65,6 @@ def test_an_accept_landing_after_the_inviters_role_changed_has_ended_it(
 
 def test_an_accept_landing_after_the_invitee_was_given_a_role_writes_nothing(
         invited, interleave, real_db, market_records):
-    """The role lands in the stored market between the accept's read and its write, as the
-    hermetic suite's ``changed_after_its_read`` lands it: no route but the accept gives one."""
     market, _owner, _admin, invitee, invitation = invited
     interleave(READ, lambda: real_db["markets"].update_one(
         {"id": market["id"]}, {"$set": {f"roles.{invitee.account_id}": "viewer"}}))
@@ -93,7 +78,6 @@ def test_an_accept_landing_after_the_invitee_was_given_a_role_writes_nothing(
 
 
 def test_the_invitee_lists_it_by_name_and_accepting_takes_its_counts_back(invited):
-    """The list's reads, and the take-back's window over a time the driver hands back zoneless."""
     market, _owner, admin, invitee, invitation = invited
 
     listed = invitee.get("/invitations").get_json()["invitations"]
@@ -114,8 +98,6 @@ ORGANIZATION_READ = "organization_people.organization_people_of"
 
 @pytest.fixture
 def invited_to_an_organization(boot_indexes, signed_in, real_db, mail):
-    """An organization with its owner and an admin, and an account the admin invited as a member,
-    each signed in; the organization's id and the invitation's."""
     owner, admin, invitee = signed_in(OWNER), signed_in(ADMIN), signed_in(INVITED)
     org_id = "org-invited"
     people = {owner.account_id: "owner", admin.account_id: "admin"}

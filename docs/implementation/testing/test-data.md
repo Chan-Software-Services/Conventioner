@@ -2,30 +2,21 @@
 layer: implementation
 kind: testing
 describes:
-  - back-end/tests/test_data/google_forms/
-  - back-end/tests/test_data/example_columns.csv
-  - back-end/tests/fixtures/synthetic_form_exports.py
-  - back-end/tests/fixtures/component_library_fixture.py
-  - front-end/src/dev/library/fixture.json
   - back-end/create_test_user.py
   - back-end/seed_test_markets.py
-  - scripts/seed_fixture.sh
-  - front-end/e2e/fixtures.ts#TEST_USER
+  - back-end/tests/fixtures/component_library_fixture.py
+  - back-end/tests/fixtures/synthetic_form_exports.py
+  - back-end/tests/test_data/example_columns.csv
+  - back-end/tests/test_data/google_forms/
   - front-end/e2e/fixtures.ts#NO_ORG_USER
+  - front-end/e2e/fixtures.ts#TEST_USER
   - front-end/e2e/helpers/googleFormExport.ts#RESPONSES
   - front-end/e2e/helpers/seedApplication.ts#nameFromEmail
+  - front-end/src/dev/library/fixture.json
   - scripts/real_data_check.py
   - scripts/real_data_terms.txt
+  - scripts/seed_fixture.sh
   - scripts/seed_walk_market.sh
-verified: 2026-11-25
-sources:
-  - T109
-  - T131
-  - T200
-  - T204
-  - T263
-  - T201
-  - T317
 ---
 
 # Test data
@@ -74,9 +65,11 @@ The seeds' older synthetic names stay as they are: "Main Hall", "Hall A", "Test 
 - A real export never becomes test data in any form.
   The corpus changes only through the generator: describe the form in `synthetic_form_exports.py`, regenerate, and commit what it writes.
   `test_synthetic_form_exports.py` regenerates every file and compares the bytes, and `test_google_forms_corpus.py` holds the folder to exactly the generator's files, so a hand-edited or pasted file fails.
+  `test_synthetic_form_exports.py` also holds what the generator writes to the form of a real download: no byte order mark, a header record ending in CRLF, with LF inside it exactly when a header cell is multi-line, and a final CRLF.
   The component library's `fixture.json` is derived from the corpus, so a change to the corpus is followed by `python tests/fixtures/component_library_fixture.py` from `back-end/`; `test_component_library_fixture.py` fails until it is.
 - After a regeneration, run `python3 scripts/real_data_check.py staged` on the machine that holds the real exports: a random draw can pair a given and a family name into a real applicant's, and only that machine can tell.
 - A test that needs a real-looking value to prove a refusal composes it (`"user@" + "gmail.com"`) instead of writing it out.
+- A market is created only in an approved organization ([only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md)), so the seeder approves the test organization it makes, and a back-end test that creates a market uses `FakeOrganizations(approved=True)` from `conftest.py` ([organization approval](../modules/organization-approval.md#tests)).
 - When a real name is found in the tree later, list it: run `python3 scripts/real_data_check.py add-term` and type the name at it, never on a command line or in a file, then replace it wherever `tree` finds it.
 
 ## What the check enforces

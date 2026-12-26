@@ -15,7 +15,7 @@ import { ToolsPage } from './pages/ToolsPage';
  * a market planned with no layout to a visitor reading a vendor's table on its map.
  *
  * The market (`seedMarketDayMap`, `inAssignment`) is in Assignment with no location laid out: its
- * sections' counts were typed on Section Setup, Aisle A's four and Aisle B's three, and its seven
+ * sections' counts were typed on Section setup, Aisle A's four and Aisle B's three, and its seven
  * vendors are seated by those counts, Kiln & Co at Aisle A 2 today; its results are not out.
  *
  * The organizer starts North Wing's layout, which follows the plan, and places Aisle A's four tables

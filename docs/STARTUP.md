@@ -2,15 +2,11 @@
 layer: implementation
 kind: runbook
 describes:
-  - docker-compose.yml
   - back-end/.env.example
+  - back-end/docker-entrypoint.sh
+  - docker-compose.yml
   - front-end/.env.example
-verified: 2026-11-25
-sources:
-  - T251
-  - T263
-  - T273
-  - T584
+  - front-end/docker-entrypoint.sh
 ---
 
 # Conventioner - Development Startup Guide
@@ -23,6 +19,7 @@ Before starting, ensure you have the following installed:
 
 - **Docker** and **Docker Compose v2** (recommended - see Docker Setup below)
   - OR **Python 3.12**, **Node.js 24.22.1** (with the npm 11.19.1 it bundles), and **MongoDB** (for local development)
+- **`comment-check`**, at the version `.github/workflows/test.yml` pins as `COMMENT_CHECK_VERSION`, on your `PATH`: `scripts/nm-test.sh` (without `--real-data-only`) and the no-mistakes gate's lint step run it; download the release archive for your platform from agent-team's `comment-check-v<version>` release (check the linux-amd64 one against `COMMENT_CHECK_SHA256`, which is that archive's checksum alone), or, on a team machine, install what agent-team's `bin/lib/tools.lock` pins, which may be newer than CI's (the gate's lint step then warns and runs on)
 
 The versions are the ones the project is built, tested and deployed with: `back-end/.python-version`
 says 3.12 (Vercel reads it), `back-end/Dockerfile` pins `python:3.12-slim`, and
@@ -41,18 +38,8 @@ git config core.hooksPath .githooks
 ```
 
 The hooks refuse a commit or a push that holds a real person's email, phone number or name, since the repository is public and a pushed branch is published at once ([real data never leaves the PC](implementation/conventions/security-invariants.md#real-data-never-leaves-the-pc)).
+The `commit-msg` hook also refuses a commit message whose `Verified:` trailer names no knowledge-graph node, such as the code file a node describes, and it names the node to use instead ([the trailer](README.md#the-checks)).
 A treehouse worktree gets them from `scripts/treehouse-setup.sh`.
-
-## The knowledge-graph merge driver
-
-Once per clone:
-
-```bash
-python3 scripts/merge_node.py install
-```
-
-It registers the merge driver `.gitattributes` names for `docs/`, so two branches that each add an id to a node's `sources` or `describes` merge clean ([merging nodes](README.md#merging-nodes)).
-A treehouse worktree gets it from `scripts/treehouse-setup.sh`.
 
 ## Quick Start with Docker (Recommended)
 
@@ -106,6 +93,29 @@ sets the local-development escape hatch (`ALLOW_INSECURE_LOCAL_DEV`) and its fro
 It says so in the log on every boot.
 The `.env` copies described below belong to the without-Docker path, and to running the tooling
 directly.
+
+**The back end and the front end run as whoever owns the checkout**, so the back end reads a
+`back-end/.env` that only its owner can read.
+Each image's entrypoint ([back end](../back-end/docker-entrypoint.sh),
+[front end](../front-end/docker-entrypoint.sh)) takes the user and group of the folder mounted at
+`/app`.
+Unless they are root, the front end's also gives its `node_modules` volume to them when another
+user owns it.
+Where root owns that folder, the services stay root only if the container's root is an ordinary
+user of the machine, as under rootless Docker.
+Otherwise, and with no folder mounted, they run as the image's `appuser`.
+A `docker compose exec` runs as root in either service, so `docker-compose.yml` keeps the back end's
+Python cache in the container's `/tmp` (`PYTHONPYCACHEPREFIX`), out of the checkout.
+On ordinary Docker, any other new file such a command makes under `/app` belongs to root, for example one an npm command makes in the front end.
+To have it belong to the checkout's owner, run the command as that owner, from their own shell.
+This opens a shell that way in the front end; name `backend` for the back end, or put your own command in place of `sh`:
+
+```bash
+docker compose exec -u "$(id -u):$(id -g)" -e HOME=/tmp frontend sh
+```
+
+`HOME=/tmp` gives the command a home folder it can write to, which npm needs.
+Under rootless Docker, leave `-u` out: the container's root is already your own user.
 
 **One exception, and only for a clone you already had.**
 If the back end crash-loops saying the market-document migration has not been applied, your MongoDB
@@ -434,6 +444,9 @@ DISABLE_CAPTCHA=true
 In `back-end/.env` add `ALLOW_INSECURE_LOCAL_DEV=true` as well, which is what lets a process start with those blanks.
 Under `docker compose` you do not need it: `docker-compose.yml` sets it for the container.
 
+The usage limits (how many markets, organizations and bytes of floorplan one organization or account may hold) are off under `docker compose`, which sets `DISABLE_USAGE_LIMITS=true`.
+To run a local stack with them on, start it with `DISABLE_USAGE_LIMITS=false` as a variable before the command ([the usage limits in testing](TESTING.md#the-usage-limits)); a deployed host refuses the switch.
+
 Both templates now ship exactly that shape, so `cp .env.example .env` - at the root, in `back-end/`, or both - is the other way out.
 A blank secret plus the escape hatch is what boots; a placeholder where a secret goes is what passes a check that asks only whether the variable is set, and then fails later, naming none of it.
 
@@ -587,6 +600,18 @@ It is **optional**: without its values the card says Discord is not set up, and 
 To walk it locally, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_BOT_TOKEN` from the Discord Developer Portal in the root `.env` (forwarded by `docker-compose.yml`), with `FRONTEND_URL=http://127.0.0.1:5173`, the address you sign in at (an existing `FRONTEND_URL` line in `.env` overrides compose's default, so it must read that too): the redirect Discord is sent is `FRONTEND_URL` + `/discord/connected`, and a `localhost` one brings you back without your session.
 In the Developer Portal, add `http://127.0.0.1:5173/discord/connected` to the application's OAuth2 redirects, and switch on "Requires OAuth2 Code Grant" on the Bot page.
 Without an application of your own, `DISCORD_FAKE=true` answers for Discord from fake servers written to the database ([a fake Discord](TESTING.md#a-fake-discord)); a worktree's stack sets it unless you pass `DISCORD_FAKE=false`, which you must to use the values above there.
+
+### Connected Apps (On Locally)
+
+The connector for AI apps such as Claude or ChatGPT is on in the local stack: `docker-compose.yml` sets `API_URL=https://127.0.0.1:5001`, the origin the metadata at `/api/.well-known/oauth-authorization-server` names ([connected apps](implementation/modules/connected-apps.md)).
+An app's client document is a web address the back end fetches, so a local stack has no app to connect without a fake: `CLIENT_DOCUMENT_FAKE=true` reads it from fake documents written to the database ([a fake connected app's document](TESTING.md#a-fake-connected-apps-document)).
+A worktree's stack sets it unless you pass `CLIENT_DOCUMENT_FAKE=false`; the primary checkout's plain `docker compose up -d` needs it exported, like `DISCORD_FAKE`.
+
+### The site admin (Local Stacks)
+
+`docker-compose.yml` forwards `SITE_ADMIN_EMAILS` and defaults it to `e2e@example.com`, the account `seed_fixture.sh` makes, so on a local stack that account approves organizations (Approvals in its app bar) and an organization it makes is approved as it is made.
+Only an approved organization creates markets, so to walk the app as another account, sign in as `e2e@example.com` and approve its organization first.
+Set `SITE_ADMIN_EMAILS` in the root `.env` to name your own address instead ([security invariants](implementation/conventions/security-invariants.md)).
 
 ### Error Tracking (Off Locally)
 

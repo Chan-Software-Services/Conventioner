@@ -1,16 +1,5 @@
 import type { Market } from '@/assets/types/datatypes';
 
-/**
- * Who may do what on a market, as the server answers it for the person looking (E39/F01/S02).
- *
- * The server keeps one table of actions, each saying the lowest role that may take it
- * (`back-end/api/market_actions.py`), and the market read serves every row's answer for the person
- * asking as `actionRefusals`: null where they may, the sentence they would be refused with where
- * not. A screen offers a control on the answer of the action the control takes, and never compares
- * a role itself, so a row changed on the server reaches every screen without touching one.
- */
-
-/** Every row of the server's table, by its id, in the table's order. */
 export const MarketAction = {
   Read: 'read',
   ReadHistory: 'read-history',
@@ -45,14 +34,8 @@ export const MarketAction = {
 
 export type MarketAction = (typeof MarketAction)[keyof typeof MarketAction];
 
-/**
- * Said of an action the market in hand carries no answer for: a read that predates the action, no
- * market at all, or no action named, as a blocker from an older server names none for its remedy
- * (T142). Nothing is offered on a missing answer, since the server would refuse it.
- */
 export const UNANSWERED = 'This is not yours to do on this market.';
 
-/** Why this person may not take this action on this market, or null when they may. */
 export function actionRefusal(
   market: Pick<Market, 'actionRefusals'> | null | undefined,
   action: MarketAction | null | undefined,
@@ -62,7 +45,6 @@ export function actionRefusal(
   return answers[action] ?? null;
 }
 
-/** Whether this person may take this action on this market. */
 export function mayTake(
   market: Pick<Market, 'actionRefusals'> | null | undefined,
   action: MarketAction | null | undefined,

@@ -8,7 +8,7 @@
  * the sources and when the page goes, and an answer landing after that is dropped.
  *
  * `LayoutMap` given `imagePending` draws the hall's floor alone, at its own size; Attendance's map
- * holds its tables back while the open image loads, says "Loading the floorplan..." once the wait
+ * holds its tables back while the open image loads, says "Loading the floorplan…" once the wait
  * ran out and says when the image could not be loaded.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -576,14 +576,14 @@ describe("Attendance's map draws its floorplan in step", () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  it('draws the tables on the floor with "Loading the floorplan..." once the wait ran out', async () => {
+  it('draws the tables on the floor with "Loading the floorplan…" once the wait ran out', async () => {
     vi.useFakeTimers();
     const map = mapOf();
     await vi.advanceTimersByTimeAsync(2000);
     expect(tables(map)).toHaveLength(1);
     expect(image(map).exists()).toBe(false);
     const loading = map.find('[data-testid="attendance-map-image-loading"]');
-    expect(loading.text()).toBe('Loading the floorplan...');
+    expect(loading.text()).toBe('Loading the floorplan…');
     expect(loading.attributes('aria-live')).toBe('polite');
 
     await land('img-north');

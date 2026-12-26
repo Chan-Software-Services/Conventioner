@@ -2,15 +2,7 @@
 layer: implementation
 kind: convention
 describes:
-  - scripts/merge_node.py
-  - .gitattributes
   - scripts/knowledge_graph.py#check_covered_by
-verified: 2026-11-05
-sources:
-  - T174
-  - T178
-  - T224
-  - T263
 ---
 
 # Two features never share a line
@@ -43,8 +35,8 @@ Measured from 2026-10-24 to 2026-11-01: 187 merges of `origin/dev` into a featur
 64 of those 77 conflicted on a shared doc or code spot of this kind, and 30 conflicted on nothing else.
 The hottest was the "Who may" table of [what each role may do](../../business/rules/what-each-role-may-do.md): 15 conflict hunks in its four role cells, each one line listing everything that role may do.
 
-A node's frontmatter already merges: [`.gitattributes`](../../../.gitattributes) gives every Markdown file under `docs/` the `kg-node` merge driver, [`scripts/merge_node.py`](../../../scripts/merge_node.py), which merges `describes` and `sources` as sets and takes the later `verified` ([merging nodes](../../README.md#merging-nodes)).
-The driver leaves the body to git's own text merge, so the body is what this rule lays out.
+A node's front matter already merges as text by its own layout ([nodes merge as text](../../README.md#nodes-merge-as-text)).
+That leaves the body, which this rule lays out.
 
 ## How it is kept, and what breaks it
 
@@ -93,8 +85,8 @@ A new kind is one constant at the end of the group of the action that records it
 ### The history's words
 
 [`front-end/src/utils/historyReaders/`](../../../front-end/src/utils/historyReaders/): one file per area, by the actions table's groups (`setup`, `applications`, `lifecycle`, `vendors`, `assignment`, `payments`, `door`, `discord`, `people`), then `organization` for the organization's own verbs and `applying` for `apply`, beside `shared.ts`, for what two areas use and the generic field rows, and `index.ts`, which merges them.
-Each area file names the `action/kind` keys it reads in its header, one a line, and exports its readers as a table keyed by them; the stored values it names or words for `fieldValue` are its own tables beside them.
-A new kind's words are one reader in the file of its action's group, unless its words are another area's (`update-vendor-info/discord_match_declined` is Discord's, `assign/owed_taken_back` Payments'), one line in that file's header, and one line in each sorted key list of `historyReaders.test.ts` it has words for; `index.ts` refuses a key two areas both define.
+Each area file exports its readers as a table keyed by the `action/kind` keys it reads; the stored values it names or words for `fieldValue` are its own tables beside them.
+A new kind's words are one reader in the file of its action's group, unless its words are another area's (`update-vendor-info/discord_match_declined` is Discord's, `assign/owed_taken_back` Payments'), and one line in each sorted key list of `historyReaders.test.ts` it has words for; `index.ts` refuses a key two areas both define.
 A new placement kind is one entry of `PLACEMENT_WORDS` in [`assignment.ts`](../../../front-end/src/utils/historyReaders/assignment.ts), from which its `assign/<kind>` reader and `isPlacementKind` follow with no other change, and one line of `SENTENCES` in `historyReaders.test.ts`.
 A new area is a new file, and one line in each of the sorted lists of areas, the imports and `AREAS` of `index.ts` and of `historyReaders.test.ts`.
 A new input to the words, something a reader needs from the screen besides the entry, is one property of `HistoryContext` in `shared.ts`, which [`marketHistory.ts`](../../../front-end/src/utils/marketHistory.ts) exports, its default one line of `CONTEXT_DEFAULTS` beside it, and one line in the `context` each screen that has the input builds, [`MarketHistory.vue`](../../../front-end/src/components/MarketHistory.vue) and [`OrganizationHistory.vue`](../../../front-end/src/components/OrganizationHistory.vue), one property a line; `entryParts(entry, context)`, `entryChanges(entry, context)` and the one `context` prop of [`HistoryEntries.vue`](../../../front-end/src/components/HistoryEntries.vue) carry it to the readers with no change of their own.

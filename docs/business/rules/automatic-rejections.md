@@ -2,15 +2,15 @@
 layer: business
 kind: rule
 describes:
-  - back-end/rejection_rules.py
+  - back-end/api/applications.py#judgeable_applications
+  - back-end/api/markets.py#may_overturn
   - back-end/api/markets.py#rejection_rules_lock_reason
   - back-end/api/markets.py#save_rejection_rules
-  - back-end/api/applications.py#judgeable_applications
+  - back-end/application_status.py#is_judgeable
+  - back-end/rejection_rules.py
   - front-end/src/components/application/AutomaticRejections.vue
   - front-end/src/components/application/ChoiceConditions.vue
-  - back-end/api/markets.py#may_overturn
-  - back-end/application_status.py#is_judgeable
-verified: 2026-11-26
+  - front-end/src/utils/rejectionRules.ts
 sources:
   - wayfinding/november-2026-dry-run/map
   - wayfinding/rejection-visibility/map
@@ -22,10 +22,6 @@ sources:
   - E41/F01/S01
   - E38/F03/S02
   - E38/F06/S01
-  - T206
-  - T223
-  - T274
-  - T263
 ---
 
 # Automatic rejections
@@ -44,7 +40,7 @@ A rule does that work and says why on the card, so a reviewer spends their atten
 The question is one of the organizer's own selects, multi-selects or checkboxes, or an essential choice the market asks: the table choice, or the available dates.
 A free-text answer has no fixed set of values, so no rule may name it; the tier preference is a grid of a tier per day, not one choice, so no rule names it either.
 A checkbox's answers are "ticked" and "not ticked"; a question has one rule, naming every answer that rejects; a rule with no answer yet is kept and rejects nobody, so the organizer can pick the question first.
-A question of 12 answers or fewer draws them as checkboxes; past 12 they are a field that finds them by typing, the chosen as chips, since "Keep all" on a large export leaves a question of over a hundred answers.
+A question of 12 answers or fewer draws them as checkboxes, each one press and always in view; past 12 they are a field that finds them by typing, the chosen as chips, since "Keep all" on a large export leaves a question of over a hundred answers.
 
 **A rule judges only what no person has decided**: the undecided applications, and those a rule rejected.
 A person's verdict, an overturned rejection included, is never read, and neither is a follow-up.
@@ -81,14 +77,26 @@ The form tab's line and the import's done line name who may overturn from the ma
 ## Where it is kept
 
 - [`back-end/rejection_rules.py`](../../../back-end/rejection_rules.py) is the one statement of what a rule may say and how it judges: `Rulebook` builds the questions a rule may name and the rules as they stand, `prepared` refuses a write in the organizer's words (a 400 [client error](../../implementation/conventions/an-exception-never-reaches-a-client.md)), `rejecting` finds the first rule an application meets and words its reason, and `judge` applies them, returning a rule's rejection to undecided only when its caller says the writer may overturn one (`overturns`).
+  `rulesDecide` in [`rejectionRules.ts`](../../../front-end/src/utils/rejectionRules.ts) is the front end's mirror of the rules half of `Rulebook.decided`, its caller asking `noAutomaticRejections` beside it: a rule decides only on a question the form still asks, naming an answer it still offers.
 - `is_judgeable` in [`back-end/application_status.py`](../../../back-end/application_status.py) is which applications a rule may judge, and `judgeable_applications` in [`back-end/api/applications.py`](../../../back-end/api/applications.py) lists a market's; the giver (`{kind: rule, rule}`) and `verdict_reason` are stored on [the application document](../../implementation/data/application-document.md#the-review-state), and the reason is served to the organizer as `verdictReason` and never in an applicant's response.
 - `save_rejection_rules` and `rejection_rules_lock_reason` in [`back-end/api/markets.py`](../../../back-end/api/markets.py); the lock takes the market and asks why the review is closed (`_why_the_review_is_closed`), as the verdicts' `review_closed_reason` does, and the market read serves `rejectionQuestions`, `rejectionRules` and `rejectionRulesLockReason`, so the step offers exactly what the write takes.
 - The same write is the one writer of `noAutomaticRejections`: `{rules: [], noAutomaticRejections: true}` decides that none rejects, under the same lock; a flag that is not a JSON boolean is refused, and so is the flag beside a rule, in the organizer's words; it answers `{rejectionRules, noAutomaticRejections}` as stored, and the market read serves the flag, false when absent (`back-end/tests/test_the_review_setup_decisions.py`).
+  `NO_REJECTIONS_BESIDE_A_RULE` is the refusal of "No automatic rejections" beside a rule (T206), one with no answer yet included: it is a rule the organizer is building, which the "none" would silently discard.
+- Saving the rules judges every undecided application, and every one a rule rejected, again (E33/F03/S02), and what the rules returned to open waits for the deal (E38/F07/S03).
+- A form write judges the rules against the form as it now is (E33/F03/S02): a question taken away judges nobody, and what it rejected is judged again.
+  The write's history detail carries what the rules decided as it landed (`verdicts.counts`), and a write that changed nothing stays unrecorded, as the rules judged nothing new.
 - The import judges at its end, and its preview judges without writing ([the CSV import](../../implementation/modules/csv-import.md)).
 - Review setup saves them as it saves the highlights, through one composable (`useSavedOnTheMarket`, `front-end/src/utils/savedOnTheMarket.ts`).
 - The write holds the phase it was judged on ([the market write](../../implementation/modules/market-write.md)): a save judged on an open review that lands after the review closed, or after an archive, is refused with [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers), stores no rule, judges no application and records nothing; the step then shows the rules the market holds.
 - The organizer sets them on the form tab's Review setup ([F3](../flows/form-tab.md#f3-what-a-reviewer-reads-first), [`AutomaticRejections.vue`](../../../front-end/src/components/application/AutomaticRejections.vue)), and reads and overturns them in [the review](../flows/review.md#i2-change-a-decision).
+  Review setup's decision ([review waits on the Review setup](review-waits-on-the-review-setup.md)) is drawn inside it through its `decision` slot, under the help, which explains the rules below it; once "No automatic rejections" is read back there (`noneReadBack`), a fixed empty list's "No answer rejects automatically." is not said a second time.
 - A rule is drawn by [`ChoiceConditions.vue`](../../../front-end/src/components/application/ChoiceConditions.vue), the one condition builder, comparing the answers its question offers with `COMBOBOX_PAST`: past it a `SearchPicker` of several capped at 50, and where the rule is shown fixed only its answers, as chips in the picker's look with nothing to remove them, or "No answer chosen", with no field under them (T263), and an answer the form no longer offers a chip of its own words, named by the line under it; "Add a rule on" is a [`ChoiceField`](../../../front-end/src/components/ChoiceField.vue) counting every question the rules may name.
+  It compares the count the question offers, never the count chosen, so a choice never turns the checkboxes into the field or back.
+  A fixed condition past that count draws no field because a disabled one is an empty box that takes nothing, and its gone answer's chip looks like every other, so the line under it is what names it (`goneLine`).
+  A condition whose question the form no longer asks stands under "A question no longer on the form": the question's label went with it, and its key is a slug nobody wrote to be read.
+  Each long question's options are built once for a given `questions` (`answerGroups`), so a re-render hands its picker the list it already had, and the chips are keyed by the answer's value, since two chosen answers can read alike.
+  A ticked answer's checkbox is lined red on the rejections, where it rejects (`rejects`), and green on a price group, where it meets the condition; one the form no longer offers is lined dashed and red on both.
+  The Pricing card draws one builder per price group and passes each its `owner` ("in" and the group's label), read after the words of its Remove and Add buttons and of a long question's answers field, so two groups' are not named alike; the choice of the question to add ("Add a <noun> on") and the answers' checkboxes do not carry it.
   It is the builder a price group's conditions use too ([a price follows the table](a-price-follows-the-table.md#price-groups)); `Rulebook.met` judges a rule and a group's condition alike, and `Rulebook.broken` says a group's condition names a question or an answer the form no longer has, and the group keeps it, shown broken, where a rule's gone question or answer is simply left out.
 - A save that changes the rules or `no_automatic_rejections` is recorded in [the market's history](../../implementation/data/history.md) (`rejection_rules`), counting the applications they rejected and returned, and said "decided no automatic rejections" when the flag turned true; a rule's verdict is never an entry of its own, so the write that judged counts it: the form, an applicant's save, an organizer's update of a vendor's info, an import.
 

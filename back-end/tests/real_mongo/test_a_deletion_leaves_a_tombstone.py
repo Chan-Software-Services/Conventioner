@@ -1,11 +1,3 @@
-"""A deletion leaves a tombstone: cut at any step and retried, it leaves one trail entry and nothing
-behind, and nothing writes to its target while it is being deleted.
-
-Deleting a market is several writes, and an organization's more; each runs here on a real server.
-A cut is the step raising once, as a process killed there would leave things; the retry is the
-same request sent again. A racing write is ``interleave``: the deletion lands between the write's
-read of the market and its write.
-"""
 import copy
 import uuid
 
@@ -26,18 +18,15 @@ APPLICANT = "fixture-applicant@example.com"
 ORG = "org-being-deleted"
 ENTERED = "2026-11-01T09:00:00+00:00"
 
-#: Every collection a market keeps records in, by the ``market_records`` fixture's names.
 RECORD_KINDS = ("attendance", "challenges", "remembered", "history", "notes", "payments",
                 "amounts_owed")
 
 
 class Cut(RuntimeError):
-    """The process stopped here: the request answers 500, as any unexpected error does."""
+    pass
 
 
 class _Cutting:
-    """A collection whose one method is cut, every other call passed through."""
-
     def __init__(self, collection, method, wrapper):
         self._collection, self._method, self._wrapper = collection, method, wrapper
 
@@ -46,9 +35,6 @@ class _Cutting:
 
 
 def _cut(monkeypatch, target, on_call=1):
-    """Make ``target``'s ``on_call``-th call raise ``Cut`` once, as a process stopped there would;
-    every other call runs it as it is. A target ending in a collection's method cuts that method of
-    the module's handle."""
     def cut():
         raise Cut(target)
 
@@ -56,9 +42,6 @@ def _cut(monkeypatch, target, on_call=1):
 
 
 def _before_call(monkeypatch, target, on_call, then):
-    """Run ``then()`` once, just before ``target``'s ``on_call``-th call; every call then runs as it
-    is, unless ``then`` raises. A target ending in a collection's method names that method of the
-    module's handle."""
     module, _, method = target.rpartition(".")
     if module.endswith("_collection"):
         owner, attribute = harness._resolve(module)
@@ -88,12 +71,11 @@ def _history(*phases):
 
 @pytest.fixture
 def organization(real_db, signed_in, market_in, applications, market_records):
-    """An organization its owner is deleting: a draft and an archived market, each with an
-    application and a history entry. Answers the owner's client and the two markets."""
     client = signed_in(OWNER)
     real_db["organizations"].insert_one({
         "id": ORG, "name": "Fixture Deleted Markets", "people": {client.account_id: "owner"},
-        "markets": [], "theme": None})
+        "markets": [], "theme": None,
+        "approval": {"at": ENTERED, "by": None, "via": "operator"}})
     markets = [
         market_in(MarketPhase.DRAFT, organizationId=ORG, phaseHistory=_history(MarketPhase.DRAFT)),
         market_in(MarketPhase.ARCHIVED, organizationId=ORG,
@@ -178,9 +160,6 @@ class TestADraftEnteringReviewAfterThePreview:
 
     def test_a_write_landing_on_another_of_its_markets_meanwhile_keeps_that_markets_records(
             self, organization, monkeypatch, real_db, applications, market_records):
-        """The deletion gives the first draft its tombstone, a write beside that draft ends then,
-        and the second draft enters review before its own: refused, the deletion takes the first
-        draft's tombstone back, and the draft lives on with every record it had."""
         import market_deletion as MarketDeletion
 
         client, (kept, _archived) = organization
@@ -215,7 +194,6 @@ class TestADraftEnteringReviewAfterThePreview:
 
 
 def market_in_organization(real_db, phase, **overrides):
-    """A further market of the organization, stored in ``phase`` and listed in its markets."""
     document = stored_market(phase, **{
         "id": str(uuid.uuid4()), "name": f"Test Market {uuid.uuid4().hex[:12]}",
         "roles": {}, "setupObject": copy.deepcopy(COMPLETE_PLAN), "organizationId": ORG,
@@ -228,8 +206,6 @@ def market_in_organization(real_db, phase, **overrides):
 class TestAMarketCreatedWhileItsOrganizationIsJudged:
     def test_is_taken_with_it_rather_than_named_as_blocking(
             self, organization, monkeypatch, real_db, applications, market_records):
-        """A creation stores its market before it asks the organization, held live, to list it, so
-        a draft can appear between the deletion's tombstones and its second judgment."""
         client, markets = organization
         created = []
         _before_call(monkeypatch, "api.organizations.markets_collection.find", 3,
@@ -248,8 +224,6 @@ class TestAMarketCreatedWhileItsOrganizationIsJudged:
 class TestAMarketsOwnDeleteRacingItsOrganizations:
     def test_leaves_no_entry_in_the_history_of_the_organization_gone(
             self, organization, interleave, real_db, applications, market_records):
-        """The market's Delete reads its organization live, then the organization's deletion runs
-        whole while the market's records are being swept."""
         client, (draft, archived) = organization
         interleave("history.delete_for_market",
                    lambda: OrgsApi.delete_organization(ORG, OWNER))
@@ -262,9 +236,6 @@ class TestAMarketsOwnDeleteRacingItsOrganizations:
 
 
 class TestAWriteMeetingADecidedDeletion:
-    """An organization's deletion that has written its trail takes back nothing, though its
-    organization and its markets are still there while it sweeps."""
-
     def test_a_write_landing_after_its_market_was_swept_is_taken_back(
             self, organization, monkeypatch, real_db, applications, market_records):
         import market_deletion as MarketDeletion
@@ -288,8 +259,6 @@ class TestAWriteMeetingADecidedDeletion:
 
     def test_a_markets_own_delete_leaves_no_entry_once_the_trail_is_written(
             self, organization, monkeypatch, real_db, market_records):
-        """The organization's deletion writes its trail and sweeps its markets, then stops before
-        its history goes; the market's Delete then writes its entry into that history."""
         client, (draft, _archived) = organization
 
         def organization_deletion_stops_before_its_history():
@@ -330,12 +299,9 @@ class TestAMarketsOwnDeleteCutAndRetried:
 
 
 class TestTwoOverlappingDeletesOfOneMarket:
-    #: The race is a chance: each round is a fresh entry id written by two threads at once.
     ROUNDS = 200
 
     def test_record_that_it_went_once(self, real_db, boot_indexes, market_records, race):
-        """A double press, or a retry sent while the first Delete still runs: both reach the
-        tombstone and both record under its trail id, so the write must be atomic against itself."""
         harness.warm(market_records.history, 2)
         twice = []
         for _ in range(self.ROUNDS):
@@ -399,8 +365,6 @@ class TestAWriteRacingTheDeletion:
 
     def test_an_applicants_refused_save_meeting_the_deletion_answers_as_absent(
             self, signed_in, market_in, monkeypatch, real_db, applications, market_records):
-        """Another save froze a different offering, which refuses these answers, and the market
-        went meanwhile: the refusal is the deletion's 404, with nothing left."""
         import api.applicants as ApplicantsApi
         import essential_fields as EssentialFields
         from datatypes import EssentialFormOptions
@@ -456,8 +420,6 @@ class TestAWriteRacingTheDeletion:
 
 
 class TestACutAtTheBranchsOwnSteps:
-    """The steps a tombstone adds, and the last write of each deletion."""
-
     @pytest.mark.parametrize("target, on_call", [
         ("market_deletion.mark_deleting", 2),
         ("api.organizations.organizations_collection.delete_one", 1),
@@ -567,8 +529,6 @@ class TestATargetBeingDeletedReadsAsAbsent:
 class TestAnOwnerOfATargetBeingDeleted:
     def test_keeps_their_account_so_the_deletion_can_be_sent_again(
             self, organization, monkeypatch, real_db):
-        """The retry asks for the owner again; an owner deleted between the cut and it would leave
-        the tombstoned target for ever, so their account is refused as for a live one."""
         client, (draft, _archived) = organization
         _cut(monkeypatch, "api.applications.delete_applications_for_market")
         assert client.delete(f"/markets/{draft['id']}").status_code == 500

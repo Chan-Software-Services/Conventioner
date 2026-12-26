@@ -5,35 +5,36 @@ describes:
   - back-end/api/attendance.py
   - back-end/api/door.py
   - back-end/api/vendor_check_in.py
-  - back-end/app.py#vendor_check_in
-  - back-end/app.py#vendor_undo_check_in
-  - back-end/app.py#vendor_check_out
-  - back-end/app.py#vendor_undo_check_out
-  - back-end/app.py#get_market_attendance
   - back-end/app.py#_door_write
-  - back-end/app.py#organizer_check_in
-  - back-end/app.py#organizer_undo_check_in
-  - back-end/app.py#organizer_check_out
-  - back-end/app.py#organizer_undo_check_out
   - back-end/app.py#get_door_code
+  - back-end/app.py#get_market_attendance
   - back-end/app.py#make_door_code
+  - back-end/app.py#organizer_check_in
+  - back-end/app.py#organizer_check_out
+  - back-end/app.py#organizer_undo_check_in
+  - back-end/app.py#organizer_undo_check_out
   - back-end/app.py#set_self_check_in
-  - front-end/src/views/AttendanceStatusView.vue
-  - front-end/src/components/DoorCodeScreen.vue
-  - front-end/src/utils/doorCode.ts
-  - front-end/src/utils/qrDrawing.ts
-  - front-end/src/components/vendorPage/VendorCheckIn.vue
-  - front-end/src/App.vue#fitsAPhone
-  - front-end/src/utils/fitsAPhone.ts
+  - back-end/app.py#vendor_check_in
+  - back-end/app.py#vendor_check_out
+  - back-end/app.py#vendor_undo_check_in
+  - back-end/app.py#vendor_undo_check_out
   - back-end/app.py#verify_attendance_indexes
-  - front-end/e2e/one-record-for-a-vendors-day.spec.ts
-  - front-end/src/components/ListFreshness.vue
-  - front-end/src/components/DoorRosterPrint.vue
-  - front-end/src/components/attendance/AttendanceMap.vue
-  - front-end/src/utils/useUpdatedWords.ts
-  - front-end/src/components/attendance/laidOutLocations.ts
   - back-end/migrations/add_check_outs_from_sheet.py
-verified: 2026-11-26
+  - front-end/e2e/one-record-for-a-vendors-day.spec.ts
+  - front-end/src/App.vue#fitsAPhone
+  - front-end/src/components/DoorCodeScreen.vue
+  - front-end/src/components/DoorRosterPrint.vue
+  - front-end/src/components/ListFreshness.vue
+  - front-end/src/components/attendance/AttendanceMap.vue
+  - front-end/src/components/attendance/laidOutLocations.ts
+  - front-end/src/components/vendorPage/VendorCheckIn.vue
+  - front-end/src/stores/application.ts
+  - front-end/src/utils/doorCode.ts
+  - front-end/src/utils/fitsAPhone.ts
+  - front-end/src/utils/qrDrawing.ts
+  - front-end/src/utils/updatedAgo.ts
+  - front-end/src/utils/useUpdatedWords.ts
+  - front-end/src/views/AttendanceStatusView.vue
 sources:
   - wayfinding/real-market-readiness/map
   - wayfinding/claims-and-room/map
@@ -46,25 +47,7 @@ sources:
   - bug/1
   - bug/9
   - known-gap/3
-  - T15
-  - T82
-  - T142
-  - T148
   - E38/F15/S04
-  - T202
-  - T251
-  - T270
-  - T201
-  - T274
-  - T318
-  - T421
-  - T422
-  - T411
-  - T466
-  - T469
-  - T496
-  - T501
-  - T504
 ---
 
 # Attendance and the door
@@ -80,6 +63,7 @@ Checking in again updates the table with the time, so a vendor checked in again 
 A check-in made on the public check-in page before it was removed has `checked_in_by` None and no `checked_in_via`, and one made before T318 has no `table_code`: it is read as made at the seat the vendor holds now, which is the answer a stored table would give, so nothing was migrated.
 The vendor's address is normalised (`utils/email_address.normalized_email`) on every write and lookup.
 Undoing a check-in deletes its document: nothing else was changed by it.
+Each day's check-in has its own undo, since a market of two days offers the same button on each date and a mis-tap needs a way back.
 A check-out is three more fields on that document (`CHECK_OUT_FIELDS`, T496): `checked_out_at` (ISO 8601 UTC), `checked_out_by` (the organizer's address, or None for the vendor's own) and `checked_out_via` (`door_code` for the vendor's own, else None), set by `record_check_out` (or, on a day that has begun, by the operator's [`add_check_outs_from_sheet.py`](../../../back-end/migrations/add_check_outs_from_sheet.py), below) and unset by `undo_check_out`.
 A document with no `checked_out_at` is a vendor not checked out, which is every document stored before check-outs, so nothing was migrated.
 The collection goes with the market when it is deleted.
@@ -90,6 +74,8 @@ The one document per vendor's day is the database's to hold, not the upsert's (T
 An upsert with no unique index behind it can insert twice when two land at once, so without the index two organizers at the door, or an organizer's tap and the vendor's own door-code check-in, could leave two records: one Undo would take one away and leave the vendor reading as here, and the history would hold two arrivals.
 
 - `ensure_attendance_indexes` builds `attendance_vendor_day_unique`, unique on `(market_id, vendor_email, date)`, through [`unique_indexes.py`](../../../back-end/unique_indexes.py), and `app.py`'s `verify_attendance_indexes` refuses to boot without it, naming any duplicates by market id, date and record id, never by address ([OPERATIONS.md](../../OPERATIONS.md#when-the-back-end-refuses-to-boot)).
+  The refusal repeats no driver message and keeps none as its cause, since a duplicate key error quotes the key, the vendor's address in it.
+  A missing field is grouped as null, as the unique index keys it, so the records that block the index are named.
 - `record_attendance` writes by `find_one_and_update(..., upsert=True, return_document=BEFORE)`, so it knows whether it inserted the record and what it replaced, and runs it once more on a `DuplicateKeyError`, which then lands on the winner's record; a second refusal goes on as the error it is.
   MongoDB itself retries such an upsert when its query is equality on the unique index's fields, so the retry is the fallback when the server does not.
 - Only the call whose upsert inserted the record writes the "checked in" entry, so two racing check-ins write one.
@@ -133,6 +119,7 @@ The Stats tab's Check-in is `check_in_counts`, beside the roster: the same store
 
 **Attendance's tools are one toolbar and a count row, pinned under the market's frame at a desk** (T466, release walk F5).
 Once the roster has dates the page is a [`PinnedTools`](../../../front-end/src/components/PinnedTools.vue) (`attendance-tools`) of two [`ToolRow`](../../../front-end/src/components/ToolRow.vue)s over the padded `.door`; the loading line, a failed first read and "This market has no dates yet." stand in `.door` alone, with nothing to pin.
+"This market has no dates yet." is said only of a roster that was read (`wasRead`): under a failed first read the page says the failure and nothing of the dates.
 The toolbar (`attendance-toolbar`) starts with the date as a `.field--compact` select (`attendance-date-select`, its hidden label "Market date"), each option the day alone, written to `date` in the address with `router.replace`, and, on Map with two locations or more laid out, the location the same way (`attendance-location-select`, "Location"), written to `location`.
 Its end is three [`ToolGroup`](../../../front-end/src/components/ToolGroup.vue)s: List and Map as a [`SegmentedControl`](../../../front-end/src/components/SegmentedControl.vue) (`attendance-view`), Print roster with Door code, and [`ListFreshness`](../../../front-end/src/components/ListFreshness.vue) with no time, so Refresh is the last control in the markup and the Tab key's last stop; no style reorders a control.
 The count row (`attendance-bar`) holds "N of M checked in" (`attendance-summary`), on List the four filters (a group named "Show"), and the search, `.field--compact`, taking the row's room: on List a field that filters the rows (`attendance-search`), on Map a [`SearchPicker`](../../../front-end/src/components/SearchPicker.vue) (`attendance-map-search`).
@@ -143,11 +130,12 @@ There are no date buttons and no per-date tallies, and no note asking for paper.
 **Attendance is a list or a map of the open day** (T422, D38 to D41): "List" and "Map" stand first in the toolbar's end, the open one pressed, and Map is `view=map` in the address, written with `router.replace` beside `date`, so a change of day and a reload keep it; List is the page as it was.
 On Map, [`AttendanceMap.vue`](../../../front-end/src/components/attendance/AttendanceMap.vue) stands in place of the filters and the rows, and draws the [day map](../../../front-end/src/components/daymap/DayMap.vue) of the chosen date from the roster the page already reads and re-reads, so it is as fresh as the list, with no read of its own but the laid-out locations' floorplan images, read with the session as the layout page reads them.
 **A location's tables and its floorplan appear together** (T501): the images are read through [the one loader of a map's images](floorplan-placement.md#a-maps-floorplan-images), each keyed by its gridfs id, the open location's first and the others' behind it, so a switch to a location opened before, or read behind the open one, asks for nothing and draws at once; the day map is handed the open location's image alone and the loader's `pending` as `imagePending`, so while the open image loads it draws the floor alone, for at most two seconds.
-Past those, while the image is still on its way, the tables stand on the floor and "Loading the floorplan..." stands under the map (`attendance-map-image-loading`); an open image that cannot be loaded leaves them there with "The floorplan could not be loaded. The tables are drawn without it." (`attendance-map-image-failed`), and is read again the next time its location opens; both in the map's note style, `aria-live="polite"`.
+Past those, while the image is still on its way, the tables stand on the floor and "Loading the floorplan…" stands under the map (`attendance-map-image-loading`); an open image that cannot be loaded leaves them there with "The floorplan could not be loaded. The tables are drawn without it." (`attendance-map-image-failed`), and is read again the next time its location opens; both in the map's note style, `aria-live="polite"`.
 With "Show the floorplan" unticked nothing waits and neither line shows: the tables are drawn at once, as they are for a location with no image.
 **Under the legend stand the Layout page's three ticks**, "Show the floorplan", "Greyscale" and "Faded", a group named "Floorplan" (`attendance-map-floorplan`), the last two disabled while the floorplan is not shown: the same remembered choices, `rememberedChoice('showImage' | 'imageInGrey' | 'imageFaded', true)` in [`layoutViewChoices.ts`](../../../front-end/src/components/layout/layoutViewChoices.ts), so one made on either page is the other's on its next mount, passed to the day map as `showImage`, `imageInGrey` and `imageFaded`.
 They stand only while the open location's layout has an image, for everyone who sees the map, a Viewer and a team member with no check-in right included; on a phone each label is a 44px target and the line wraps.
-Its locations are those laid out as the public map's server chooses them (`mapped_locations`): a layout with a scale and a table numbered in one of the location's own sections, written once in [`laidOutLocations.ts`](../../../front-end/src/components/attendance/laidOutLocations.ts) (`laidOutLocations`), which the map and the page's location select both read, so they never disagree; the open one is `location` in the address when it is laid out, else the first (`openLocationId`).
+The line is drawn `--space-2` up toward the legend, so the ticks read as their own line under it rather than a row of their own, each label's `--target-min` height already standing its box clear of the legend.
+Its locations are those laid out as the public map's server chooses them (`mapped_locations`): a layout with a scale and a table numbered in one of the location's own sections, written once, pure with no store and no API, in [`laidOutLocations.ts`](../../../front-end/src/components/attendance/laidOutLocations.ts) (`laidOutLocations`), which the map and the page's location select both read, so they never disagree; the open one is `location` in the address when it is laid out, else the first (`openLocationId`).
 The page's select chooses it, so the map passes `locationSwitch: false` and the day map draws no switch of its own.
 A roster row is matched to a table by its code, its section's name and its number (`rosterSeats` in [`dayMap.ts`](../../../front-end/src/components/daymap/dayMap.ts)), each in its `rosterTone` (T501): `here` and `here_elsewhere` are `filled`, or `checkedOut` once the row has a `checkedOutAt`, in the section's out shade, `expected` is `outlined`, and a table with nobody is free; the roster's states are the server's, unchanged, and the check-out is read off the row on the page.
 The legend reads "Checked in", "Checked out" and "Not checked in", in that order, at every time of day, whether or not the day has a vendor in each, since it names the map's states, and "No vendor" only when the open location draws a table or half nobody sits at (`drawsAFreePart`); the no-table zones stay drawn, with no legend item.
@@ -158,12 +146,12 @@ On Map, "Find a vendor" is a `SearchPicker` (`compact`, `listOver`, `clearsOnCho
 Both searches also find a vendor by their business name (T502), an optional map of them that `vendorMatches` takes, and a map option's detail says it before where they sit, "Paper & Pine, Table A 1, a whole table", so a vendor found by it says why; the map's tables and its notes still name the person.
 A pick opens the vendor's drawer, so their seat is the picked one; when that seat stands on another laid-out location the page first replaces `location` in the address, then opens the drawer, so the drawer's own history step is taken on the vendor's location and Back closes it there (T466, release walk F3).
 A vendor with no seat the map draws opens with nothing outlined, and closing the drawer clears the outline.
-Typing outlines nothing: the map has no `found` prop any more, which replaces T422's D40 outline of every match, and the day map's `marked` stays for its other callers.
+Typing outlines nothing: the map has no `found` prop any more, which replaces T422's D40 outline of every match, and the day map's `marked` prop stays, though only the component library passes it.
 At a desk the map is no taller than the window leaves under the door's head (its own rule caps the day map's frame at the window less 30rem, at least 20rem), so the whole map, its zoom and its legend stand in view as the page opens; a phone keeps the day map's own height.
-Under the map, "<n> checked in with no table" and "<n> vendors are at tables not on a layout." each show only when they apply, with "Show in the list", which goes back to List with Show set to All, since the toggle is hidden on Map and would hide some of them; with no location laid out the map says "No location has a layout yet." in place of the second count, with "Open the layout" for whoever may change the setup.
+Under the map, "<n> checked in with no table" and "<n> vendors are at tables not on a layout." each show only when they apply, with "Show in the list", which goes back to List with Show set to All, since the toggle is hidden on Map and would hide some of them; with no location laid out the map says "No location has a layout yet." in place of the second count, since every seated vendor is then at a table on no layout, with "Open the layout" for whoever may change the setup.
 Nothing on the map writes: Check in, Check out, Undo? and notes stay on the list (D39), and the drawer has no check-in.
 [`aMapsFloorplanLoadsInStep.test.ts`](../../../front-end/src/__tests__/aMapsFloorplanLoadsInStep.test.ts) holds the image's loading and its two lines, [`theDoorMapKeepsTheFloorplanChoices.test.ts`](../../../front-end/src/__tests__/theDoorMapKeepsTheFloorplanChoices.test.ts) the three ticks and their keys, and the tables drawn at once with neither line while "Show the floorplan" is unticked, [`the-door-map-draws-its-floorplan-in-step.spec.ts`](../../../front-end/e2e/the-door-map-draws-its-floorplan-in-step.spec.ts) every frame of a switch with an image held, the background fetch, a reload's 304s and a failed image, and [`the-door-map-keeps-the-floorplan-choices.spec.ts`](../../../front-end/e2e/the-door-map-keeps-the-floorplan-choices.spec.ts) the ticks for an organizer, an Editor with no check-in right and a Viewer, a choice carried to the Layout page and back, and their targets on a phone.
-[`theDoorAsAMap.test.ts`](../../../front-end/src/__tests__/theDoorAsAMap.test.ts) holds the switch, the tones, the re-read, the presses, the search's rows, terms, picks and re-read, and the counts; [`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts) walks it on a phone and at a desk, where the zoom and the legend stand in the window, with a check-in on the list and one elsewhere that the re-read brings, a pick by the keys and one in South Wing, and a Viewer who reads it and writes nothing.
+[`theDoorAsAMap.test.ts`](../../../front-end/src/__tests__/theDoorAsAMap.test.ts) holds the switch, the tones, the re-read, the presses, the search's rows, terms, picks and re-read, and the counts; [`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts) walks it on a phone and at a desk, where the zoom and the legend stand in the window, with a check-in on the list and one elsewhere that the re-read brings, a pick by the keys and one in South Wing, a phone's tap that opens the drawer and is not closed by its own click, and a Viewer who reads it and writes nothing.
 
 **A check-in needs a stored placement for that vendor on that date** (`seat_on`, the stored row or None; `seated_on` asks whether there is one), or it is a 404.
 A placement is dated by the market date itself, so no reader maps anything back to a date.
@@ -191,13 +179,13 @@ It is one `find_one_and_update` filtered to the vendor's day with `checked_out_a
 `undo_attendance` refuses a checked-out day: its delete is filtered to `checked_out_at: None`, and when nothing was deleted and the day has a record it answers 409, "Undo the check-out first.", so a check-out is never dropped without its own entry.
 `record_attendance` leaves a check-out's fields as they are: checking in again is a new time, never a second arrival.
 A day's check-outs, once the day has begun, may be added from the organizers' sheet by an operator's script, [`add_check_outs_from_sheet.py`](../../../back-end/migrations/add_check_outs_from_sheet.py) (T504, [how to run it](../../OPERATIONS.md#adding-a-market-days-check-outs-from-the-organizers-sheet)), on a market in its days or archived.
-Each is stored and recorded as an organizer's: the three fields as `record_check_out` sets them, with the time the operator gives and the organizer address they give as `checked_out_by`, through one update held to `checked_out_at: None`, and one `checked_out` entry through `_record_door` and that organizer's asking of Check vendors in.
+Each is stored and recorded as an organizer's: the three fields as `record_check_out` sets them, with the time the operator gives and the organizer address they give as `checked_out_by`, through one update held to `checked_out_at: None` (which a record stored before check-outs, holding no such field, matches too), and one `checked_out` entry through `_record_door` and that organizer's asking of Check vendors in.
 It writes the attendance collection itself, since `record_check_out` stamps now and refuses an archived market, and it never writes a check-in, removes a record or changes a check-out it finds.
 [`test_an_organizer_checks_a_vendor_out.py`](../../../back-end/tests/test_an_organizer_checks_a_vendor_out.py) holds the record, a second check-out, the refused undo of a check-in, and each reader above answering the same before and after a check-out; [`test_the_public_map.py`](../../../back-end/tests/test_the_public_map.py) holds the map's answer to the same bytes; [the real-MongoDB suite](../testing/real-mongo-suite.md#one-record-per-vendors-day) races 20 check-outs and 20 undos over a record stored with no check-out fields.
 
 **A check-in, a check-out or the undo of either holds the market's phase** (T318, T496).
 The record lives in `attendance` and the phase on the market, so no one write holds both, the race [ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence leaves to compensation.
-`record_attendance`, `undo_attendance`, `record_check_out` and `undo_check_out` read the market themselves (`live`) and refuse outside `market_days`, archived with "This market has ended, so check-in is closed." (409) and otherwise "Vendors are checked in once the market is published." (409); then they write, and read the phase again (`_closed_since`).
+`record_attendance`, `undo_attendance`, `record_check_out` and `undo_check_out` read the market themselves (`live`) and refuse outside `market_days`, archived with "This market has ended, so check-in is closed." (409) and otherwise "Vendors are checked in once the market is published." (409); then they write, and read the phase again (`_closed_since`): a check-in writes the attendance collection and the phase lives on the market, so no one write can hold both ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence), and a phase that no longer reads as in its days is answered as archived, since only the archive can follow market days.
 A market no longer in its days by then gets the write taken back, with no history entry and the archived refusal (or "Market not found", 404, for one gone since): an inserted record deleted (held to the time this call wrote, so another call's is left to it), an updated one put back to the fields it had, a deleted one inserted again; a check-in of that day which landed in between keeps the day's one record.
 A check-out taken back has its three fields unset again, held to the time this call wrote, and an undone one has them put back where the day is still not checked out.
 The two refusals keep their wording for a check-out: "check-in is closed" names the door.
@@ -242,9 +230,10 @@ The organizer's four writes never read it.
 [`test_the_self_check_in_switch.py`](../../../back-end/tests/test_the_self_check_in_switch.py) holds the write, its refusals, the vendor's four refused while off and working once on, and the organizer's four untouched; `test_the_door_code.py` the reads' shape and who may set it, by role; `test_the_vendor_page.py` the public read's `selfCheckIn` and each seat's `checkedOutAt`.
 
 **The vendor page checks a scanned vendor in for today, after the sign-in it may take** ([`VendorCheckIn.vue`](../../../front-end/src/components/vendorPage/VendorCheckIn.vue), [`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue)).
-The QR code opens `/<slug>/vendor?door=<code>`, and a poster printed while the vendor page was at `/<slug>` still works, since `/<slug>?door=<code>` goes on to it ([every market page has an address](../conventions/every-market-page-has-an-address.md#old-addresses)): the page keeps the code in this tab's `sessionStorage` (the application store's `holdDoorCode`) and takes it off the address at once with `router.replace`, and "Sign in, and you'll be checked in for today." stands over the sign-in while it waits.
+The QR code opens `/<slug>/vendor?door=<code>`, and a poster printed while the vendor page was at `/<slug>` still works, since `/<slug>?door=<code>` goes on to it ([every market page has an address](../conventions/every-market-page-has-an-address.md#old-addresses)): the page keeps the code in this tab's `sessionStorage` (the application store's `holdDoorCode`) and takes it off the address at once with `router.replace`, so it is never left in the tab's history or in a link shared from the address, and "Sign in, and you'll be checked in for today." stands over the sign-in while it waits, centred as the sign-in's title is.
 Once the vendor's own read has loaded, the check-in section takes the code (`takeDoorCode`, used once) and checks them in for today's seat; with no seat today, before the market's days or once it has ended, it says so instead (`scannedCodeRefusal`) and sends nothing, and a seat already checked in to sends nothing either.
 A sign-in that ran out mid-check-in (401) takes the page back to the sign-in with the code held again for that vendor's address, so it checks them in after their next sign-in.
+A check-in, check-out or undo that answers after this tab's vendor has stopped being the one signed in (the store's `epoch`) marks nothing and says nothing (`LEFT` in [`application.ts`](../../../front-end/src/stores/application.ts)), and is not reported as `signedOut`, which would keep a scanned code for their next sign-in though they signed out and asked for nothing more.
 A held code checks in only the vendor who scanned it, since vendors may share a device at the door: scanned with nobody signed in, it is held for no address until the sign-in sends a code to one (`requestCode`), and a sign-in at the market by any other address drops it unused (`holdSignIn`); `takeDoorCode` gives it to no other address.
 Before any address was sent a code, the next sign-in, a remembered device's included, is taken for the scanner's own.
 "Today" is the vendor's own calendar day (`calendarToday`), read again whenever the page comes back into view.
@@ -262,7 +251,8 @@ One write is out at a time (`doing`), each button naming only its own ("Undoing�
 A door code scanned while the vendor is checked in and not out is put in the check-out field, taken out of the tab, and sends nothing, so a second scan by accident never ends their day; scanned once checked out, it is dropped.
 No code is held for a check-out through a sign-in that ran out, since a check-out is never sent unasked.
 With the switch off in Market Days (`onlyOrganizersCheckIn` in [`vendorPage.ts`](../../../front-end/src/utils/vendorPage.ts)) the card shows the day, the table and whichever chips the record has, with no form and no Undo, and one line (`vendor-check-in-at-door`, `atTheDoorLine`): "An organizer checks you in at the door." before a check-in, "An organizer checks you out at the door." after it, nothing once checked out.
-A door code that arrives then is dropped at once, before any sign-in, after the market's read on load and again when scanned on the open page, and the page says the server's sentence in a notice under its header (`vendor-self-check-in-off`), signed in or out; "Sign in, and you'll be checked in for today." is not shown.
+A door code that arrives then is dropped at once, before any sign-in, so nobody signs in to be checked in by it, after the market's read on load and again when scanned on the open page, where the router keeps the page and only the address changes, and the page says the server's sentence in a notice under its header (`vendor-self-check-in-off`), signed in or out; "Sign in, and you'll be checked in for today." is not shown.
+That notice is drawn as the check-in section's own (`vendor-check-in-notice`), which stands in the same place.
 The notice follows the server's order: before the market's days or once it has ended, the phase answers a scan as before.
 The other days read "(checked in at <time>, checked out at <time>)" and the ended market's record "Checked in at <time>, checked out at <time>" (`cameAndLeft`).
 The store's `checkOut(date, doorCode)` and `undoCheckOut(date)` are built as `checkIn` and `undoCheckIn` are, with the fallbacks "You were not checked out. Please try again." and "Your check-out was not undone. Please try again.".
@@ -281,13 +271,18 @@ An organizer checking a vendor in on a past market date is not refused, and on o
 **The roster stays fresh by itself** (T318).
 It was read on load and after the organizer's own tap, so a vendor who scanned themselves in, or another organizer's check-in, showed only after this organizer's next tap or a reload, and "who is missing" was stale at exactly the moment it was asked.
 Attendance reads its roster again every 15 seconds while the page is in view (`REREAD_MS`), and at once when the tab comes back into view or the browser comes back online; hidden, it reads nothing, and the clock never asks for a read while one is out.
+That is twice as often as the review's All view reads its list, every 30 seconds, since the door's question is who is here now.
+Reading nothing while hidden keeps a phone in a pocket from spending battery or data on the roster.
 A read that has not answered in `REREAD_MS` is given up (its own axios `timeout`, not the shared instance's) and fails as any read does, so a stalled request on the venue's wifi never stops the clock or holds Refresh disabled.
 The roster is one keyed read, by the market open ([reads keyed by market](market-store.md#reads-keyed-by-market)): only the newest read's answer lands, so two reads answering out of order never show a vendor just checked in as not here, and a dropped answer changes nothing on screen, its error included.
 Moved to another market, the page says "Loading…" at once, never the last market's roster, and nothing the last market's reads or writes answer lands on it.
 A check-in or its undo is held on the market whose roster the row came from, and posts there only: no read asked before it lands, so none undoes it, and it shows on its row from the server's answer at once (`checkedInAt` from the answer, `checkedInBy` the signed-in address and `state` `here` at the row's own table, or all three cleared and `state` `expected`; an undone row with no seat goes), and a re-read follows.
 Its refusal is said only on the market it was made on, so a refusal landing after the organizer moved says nothing on the market they moved to, and it is forgotten on moving, so coming back to that market never says it again; each row is held busy only while its own write is out, by its market, date and vendor, so taps on several rows all go through and a write still out on the last market holds no row of this one.
 The toolbar ends with Refresh (`attendance-refresh`), [`ListFreshness`](../../../front-end/src/components/ListFreshness.vue) given `showTime` false; when the roster was last read, ageing on screen, stands over the list's right edge (`attendance-updated`), or under the map as the day map's note.
+On the list it stands 4px over what follows it: its bottom margin takes `--space-3` back from the door's `--space-4` gap.
 Its words age by [`useUpdatedWords`](../../../front-end/src/utils/useUpdatedWords.ts), a 10-second clock that says a read landing now as "Updated just now" at once, the composable `ListFreshness` reads too; the clock runs only for the scope that called it, a component's setup, and stops with it (T466).
+The words are [`updatedAgo`](../../../front-end/src/utils/updatedAgo.ts)'s: "Updated just now" for the first minute, and for a clock behind the read, then whole minutes up to an hour, then whole hours; before the first read they are empty.
+The clock ticks every 10 seconds, so a minute's turn shows within a few seconds of it; called outside a scope the composable starts no clock, since nothing could stop it, and its words are counted from the time of the call.
 A re-read or a Refresh that fails keeps the rows and says "Could not update. The roster is as it was last read." (`attendance-refresh-error`) in red under the toolbar's end, inside the pinned block, until a read lands; the page draws that line itself, as the last item of the toolbar's end, which wraps it under the groups and adds nothing to the end's width (`contain: inline-size`), so it never moves Print roster or Door code to a line of their own; a first read that fails is still the page that could not be read, with Try again.
 The clock, a tab coming back and the browser coming back online read it again quietly, so that page stays, with its sentence, while their read is out; only Try again says "Loading…".
 There is no offline copy and no queue of taps.
@@ -299,6 +294,8 @@ Paper is the door's only fallback when the venue's network or the back end fails
 [`DoorRosterPrint.vue`](../../../front-end/src/components/DoorRosterPrint.vue), rendered by Attendance and hidden on screen, is what prints: the market's name, the chosen date in words, "<N> vendors" (the date's seats, as its tally counts them), "Printed <date> at <time>" (stamped again on the window's `beforeprint`, so a print from the browser's menu is current too), then a table of every row of the date in the roster's order, by table: Table, Vendor (the name, and the address under it; the address alone when there is no name) and Checked in (the row's status when checked in, else an empty box to tick); the date's `here_without_seat` rows print in a second table under "Checked in, with no table on this date (<n>)".
 A vendor's business name (T502) prints under their name and over their address, small and muted as the address is, and whole, wrapping where the column ends, since paper cuts nothing; a vendor with none prints no such line.
 It takes the date's rows from the roster itself, not the rows on screen, so the filters and the search never leave a vendor off the paper; notes are not printed.
+The name and the address are drawn by `EmailAddress`, so on paper too an address breaks before its "@" or a dot first; each table is the page's width with `table-layout: fixed` and its cells break anywhere (`overflow-wrap: anywhere`), so a piece wider than its column breaks rather than run off the paper.
+The date and the count are each set to weight 600 on their own `span`, not on their paragraph: the app's reset gives every element weight 400, so neither would inherit the paragraph's.
 It is teleported to `body`, beside the app, and its print rules sit in its scoped block, as the door code's do (below); only the rule hiding the app is global, and it holds only while the door code's screen is not open, so that screen's poster still prints alone.
 [The rail](market-guide.md) asks for it: "Print each day's roster, then check vendors in at the door."; the page has no note of its own (T466).
 `aRosterPrintsWhole.test.ts` holds the sheet with a filter and a search on, `AttendanceStatusView.test.ts` the button and that no note shows, and [`the-roster-prints.spec.ts`](../../../front-end/e2e/the-roster-prints.spec.ts) the sheet under print emulation at 1440: the app hidden, every vendor of the day with a filter on, nothing past the page's width, and a Letter and an A4 PDF whose first page opens on the market's name (read by `e2e/helpers/pdfText.ts`).
@@ -317,7 +314,10 @@ A row's notes, where it has them, take a third line of their own (`door-notes`, 
 For whoever may check vendors in, the chips stand one over the other there as at a desk, since side by side an "Undo?" between them read as the undo of either; for someone offered no action they stay side by side; a row with no button keeps no room for one on the vendor's line (`door-action:empty`).
 The action stays on the vendor's line while the vendor's widest unbreakable piece fits beside it, and goes under the vendor, at the line's end, when it does not; for that the name and the address inside `door-who` break by `overflow-wrap: break-word`, the same last-resort break as `anywhere`, which does not count toward the vendor's narrowest width (T496).
 So the vendor comes first in the row's markup, and at a desk `door-top` and `door-place` are `display: contents` and each cell is placed in its column, the table first.
+At a desk a row's notes stand under it, across its columns (`door-notes`, `grid-column: 1 / -1`), since notes are read standing at the door and a cell would squeeze them.
 Which of the two a row takes is the list's width, not the window's: a container query (`door-list`, below 64rem) gives a tablet's row the phone's layout, since at 768px the desk's four columns left the vendor a third of the row and broke their address inside its domain (T318).
+The 64rem was summed while the action held Check out and Undo: the table's 14rem, room for an address's longer half, a check-in's status with its table, the action's 11rem and the gaps.
+The row's one button is narrower, so the desk's columns have room to spare at the break.
 
 **A row's action follows the vendor's day, and a checked-out row says so in a second chip** (T496).
 A row ends in at most one button, and each undo is a quiet "Undo?" just left of the chip it undoes, so the page reads cleanly at the door.
@@ -330,26 +330,28 @@ For whoever may check vendors in, in Market Days:
 Each chip stands on a line of its own (`door-line`), its "Undo?" before it in the chip's own line (`door-pill-line`): a `button` (`door-undo`) in the muted ink, underlined, with no box, its tap area `--target-min` tall and wide, which grows the chip's line to a thumb's 44px on a phone.
 Each chip's words are two parts (`ChipWords`, T501): the state and when, in the chip, a one-line pill ("Checked in 9:41 AM", "Checked out 4:05 PM", "Scanned in at 9:41 AM"), and who made it, "by you" or "by <address>" (`door-chip-by`, `attendance-row-status-by` and `attendance-row-out-by`, the address drawn by `EmailAddress`), on a plain line after the chip, at `--text-xs` in `--mm-text-muted`, where an organizer made it.
 At a desk who made it stands beside its chip, on the chip's line; on a phone it stands under the chip, ending where the chip ends, "by" held to the address by `white-space: nowrap` and the address breaking only before its "@" or a dot, since the page sets `white-space: normal` again on `EmailAddress`'s pieces, and it rises into the "Undo?"'s 44px line by that line's slack, so it stands as close under its chip as where no "Undo?" is beside it.
+Risen there and drawn after the "Undo?", the line would take a tap meant for the foot of the "Undo?"'s target, so beside an "Undo?" it takes no pointer events (`pointer-events: none`) and the tap reaches the "Undo?"; the line holds no control.
 Two-line chips, the state on one line and "by" the address on the next, ran their words into the pill's rounded ends on a phone and stretched each chip across the row; Daniel chose the plain line (T501).
 On a phone a chip too wide to share its line with its "Undo?" keeps the row's width, and its "Undo?" goes under it, at the line's end (`flex-wrap: wrap-reverse`), who made it under both; while the row's write is out the "Undo?" loses its underline.
 At a desk the chips' column is as wide as its widest line where the row has room, so each is one line; the table's column is 14rem and the vendor's at least 16rem, room for a name and an address of about 35 characters on one line, so wherever the row cannot hold a long line after a chip beside those two columns, the line breaks before "at table <code>" and ends each of its lines at the row's end (`text-align: end`), where it took the vendor's column until their name broke inside a word (T501).
 For a line as long as the E2E fixture's long address and table code, that is a window of up to about 1,350px.
 
 A checked-out row keeps its status chip and gains a neutral chip after it (`attendance-row-out`, `departure`): "Scanned out at <time>" for the vendor's own (`checkedOutVia: door_code`), "Checked out <time>" for an organizer's, "by you" or "by <address>" on its plain line (T501, was "Out <time>"); at a desk the two lines stand one over the other.
+Each ends at the column's end (`door-chips`, `align-items: flex-end`); side by side, two long chips, each then holding "by" an address, took the vendor's column (T496).
 The printed roster's "Checked in" column keeps the time and who made it, "9:41 AM by you", since its header already says "Checked in" (`status`).
 A check-out and its undo go through the page's one `write(row, what)`, which takes one of the door's four writes and holds and adopts it as a check-in's is (below): the row shows the server's answer at once, `checkedOutAt`, `checkedOutBy` and `checkedOutVia` from the answer, so a check-out made after another organizer's or the vendor's own scan says theirs, never "by you", or all three cleared, and a refusal says the server's sentence, else "That check-out was not recorded." or "That check-out was not undone.".
 The map reads it (its `checkedOut` tone, above), and so do the list's filters (T501): "All N", "Not checked in N", "Checked in N" and "Checked out N" (`Show`, `attendance-show-all`, `-not-checked-in`, `-checked-in`, `-checked-out`), the last three apart, checked in meaning checked in and not out (`showsUnder`); the summary, the search, each row's status and the printed roster do not, so "N of M checked in" counts every seated vendor who checked in that day, checked out or not, as the Stats tab does.
 A filter or a search that leaves no row says "Nobody matches."; "Nobody is assigned on this date." stands for a date with no seats and no check-in.
 `theDoorChecksAVendorOut.test.ts` holds each row state's button, each "Undo?" on its chip's line, and their names, the chips' wordings, each chip's state and time alone in it and who made it on the line after it, the write's answer, each refusal, a Viewer and an archived market offered nothing, the address's halves on that line, "Not checked in" on a day to come, today, a day over and an archived market, the four filters' counts and rows, each vendor under one of the last three, and the count, the search, the statuses, the rows the map is given and the printed roster equal with and without check-outs; [`the-door-checks-a-vendor-out.spec.ts`](../../../front-end/e2e/the-door-checks-a-vendor-out.spec.ts) walks it at 390 under a phone's emulation and at 1440: a check-in, each "Undo?" left of its chip, a check-out, a reload, a seatless vendor's check-out, a long address, the undo, then the history's sentences in Manage market, and at a desk a check-out made after the vendor scanned out, read off the write's answer with the roster's re-reads held.
 [`the-door-reads-one-set-of-words.spec.ts`](../../../front-end/e2e/the-door-reads-one-set-of-words.spec.ts) walks a market of a day over, today and a day to come at 390 under a phone's emulation and at 1440: on each day the bar, the four filters and the rows each lists, "Not checked in", and none of "Here", "Expected", "Not yet" or "Did not come" in the page's text, each text node read on its own, its printed sheet and its map view included, though the market lays out no location, so its map view draws no legend: the legend's words are [`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts)'s on today and `theDoorAsAMap.test.ts`'s on every day; on a day begun, a vendor checked in and out by an organizer with a long address, each chip a one-line pill inside the row, the check-out's at `--text-xs` in `--mm-black` on `--mm-beige`, and who made it after it at `--text-xs` in `--mm-text-muted`, under the chip and ending where it ends on a phone, beside it at a desk, its address breaking only before its "@" or a dot; and the layout sweep's gating findings, none.
-A vendor's name and address are drawn by `VendorIdentity`, whose address breaks only before its "@" or a dot (`EmailAddress`); drawn as plain text, it broke after a hyphen on a phone.
+A vendor's name and address are drawn by `VendorIdentity`, whose address breaks before its "@" or a dot, and inside a piece only where that piece alone outruns the line (`EmailAddress`); drawn as plain text, it broke after a hyphen and inside the domain on a phone.
 
 **A vendor's business name stands under their name** (T502).
 An organizer at the door finds a vendor by the name on their name tag, and for some that is a business name, so a row whose vendor has one gives it to [`VendorNameButton`](../../../front-end/src/components/VendorNameButton.vue) as `business`, and `VendorIdentity` draws it as a line of its own between the name and the address (`vendor-identity-business`): `--text-xs`, `--mm-text-muted`, one line cut with an ellipsis, its whole text in its `title`.
 Only the name line reads as a link, and a vendor with none, or a row an older server served without the field, has no such element and the row it had.
 The line is clamped to one line and breakable anywhere (`-webkit-line-clamp: 1`, `word-break: break-all`), as the rail's address chip is, and not `white-space: nowrap`: its narrowest is then a character and its widest the whole name, so it widens the identity up to its cell (`max-width: 100%`) and never asks the row for more.
 An unbreakable line made the vendor as wide as their business name, and a phone's row, whose vendor is as narrow as their widest piece before the button leaves their line, sent its button to a line of its own under a business name of about 35 characters.
-The vendor drawer's head shows it too (`vendors-detail-business`, under the title and before the address), read there from the vendor's application, so it shows wherever the drawer opens, and whole, wrapping as the address does: the row cuts it, and a phone has no hover to read a `title`, so the drawer is where it is read in full.
+[The vendor drawer](../../business/flows/vendor-drawer.md)'s head shows it too (`vendors-detail-business`, under the title and before the address), read there from the vendor's application, so it shows wherever the drawer opens, and whole, wrapping as the address does: the row cuts it, and a phone has no hover to read a `title`, so the drawer is where it is read in full.
 [`theDoorNamesAVendorsBusiness.test.ts`](../../../front-end/src/__tests__/theDoorNamesAVendorsBusiness.test.ts) holds the line and its absence, both searches, the map option's detail, the printed line and the drawer's head; [`the-door-names-a-vendors-business.spec.ts`](../../../front-end/e2e/the-door-names-a-vendors-business.spec.ts) walks the row, the search, the drawer and the paper at 390 and 1440, with the button beside a vendor under a 60-character name and an 80-character business name, measures every part of such a row against its card at 320, expected, checked in and checked out, and finds a vendor on the map by it, the map still naming the person.
 It reads Attendance by its test ids, not through `AttendanceStatusPage`.
 [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts) holds both widths for a Viewer and an Editor, every address on one line, and for an Editor at most one button a row, Check in and Check out one width, each "Undo?" left of its chip, and every row's chips, or who made them, ending at one edge, and for the owner, reading the Editor's check-in and check-out, each chip, who made it and "Undo?" inside the row.
@@ -367,12 +369,13 @@ A route with `meta: { fitsAPhone: true }`, or a page its `meta.fitsAPhone` lists
 Of the organizer market screens Attendance has it, because the door is sometimes a person standing up, and so does each place the door's journey reaches; [the design language](../../design-system.md#layout) lists every place that has it, one a line.
 So the door's journey fits a phone from end to end: `/markets`, the door, a check-in, each of the vendor drawer's tabs, and "Change assignment" to the Assignments page and its change-placement dialog.
 [`the-door-on-a-phone.spec.ts`](../../../front-end/e2e/the-door-on-a-phone.spec.ts) walks it at 390x844 under a phone's own emulation (touch, device scaling), and at 1440x900, where the bar and the whole rail stay pinned.
-At that width only the app bar and the market bar stay pinned, 138px of an 844px window, and the rail scrolls away with the page ([the market frame](market-frame.md)); the rail is laid out for a phone, its addresses named as chips and its actions wrapping beside them, so on a form market in market days the door starts within the top 340px of 844 on first paint rather than at 409px, which `phase-rail.spec.ts` holds it to ([the phase rail](phase-rail.md)).
+At that width only the app bar and the market bar stay pinned, 138px of an 844px window, and the rail scrolls away with the page ([the market frame](market-frame.md)); the rail is laid out for a phone, its addresses rows of More… and its actions wrapping onto a row of their own only where they do not fit, so on a form market in market days the door starts within the top 290px of 844 on first paint rather than at 325px with two chips or 409px before the phone's own layout, which `phase-rail.spec.ts` holds it to ([the phase rail](phase-rail.md)).
 At that width the door's gutter narrows to `--space-4` and stays on both sides; at 0 its rows ran to the card's edges (T15).
 Every target the door's organizer and its vendors tap there is 44px, through the design language's [target tokens](../../design-system.md#the-primitive-layer); the layout sweep walks the attendance, the app bar's sheet, the vendor drawer on each of its tabs, rail menu and archive confirmation, and the vendor page on a market day, checked in, checked out, checked in at the door with the switch off and as the record, at 390px, and fails on a target under 44px (T82).
 A roster that could not be read says which kind of failure it was, with a Try again, 44px on a phone, that reads it once more, apart from a check-in or undo the server did not record ([what the organizer reads](../conventions/an-exception-never-reaches-a-client.md#what-the-organizer-reads)).
 
 **The door code is the market's, one at a time, and no market read serves it** ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).
+The code is six characters drawn by `secrets` from `DOOR_CODE_ALPHABET`, which has no 0, O, 1 or I, since a vendor typing the code from a poster would mistake them for each other.
 It is stored on the market document as `doorCode`, `{code, madeAt, madeBy}`, and `api/door.py` serves it on its own endpoints, to whoever may check vendors in: a Viewer who read it could check vendors in by proxy.
 So `leave_out_what_no_read_serves` in [`back-end/market_documents.py`](../../../back-end/market_documents.py) takes it off the market read and every Markets list entry.
 A code is 6 characters of `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0, O, 1 or I), each drawn by `secrets`.
@@ -383,10 +386,17 @@ Its `url`, the address the QR code opens, is the vendor page with the code, `<FR
 **Attendance offers "Door code" in Market Days to whoever may check vendors in** (`offersDoorCode` in [`doorCode.ts`](../../../front-end/src/utils/doorCode.ts)), and it opens [`DoorCodeScreen.vue`](../../../front-end/src/components/DoorCodeScreen.vue) over the whole window: the market's name, the QR code, the code in two groups of three ("K7M 4QP"), "Scan with your phone's camera to check in or out", and who made it and when.
 It is a modal, not an `AppDialog`, which is a small window: it holds the page behind inert, takes Escape while on top and gives focus back to "Door code", as [every modal](../conventions/dialogs.md) does, and its one confirmation, "Make a new door code?", is an `AppDialog` teleported beside it that opens on Cancel.
 Nothing closes the confirmation while the new code is being made, and a second press makes none; each opening starts with no refusal said (T411).
-The QR code is encoded by the `qrcode` package and drawn by the app as one SVG path (`qrDrawing` in [`qrDrawing.ts`](../../../front-end/src/utils/qrDrawing.ts), with the standard's four-module quiet zone, kept out of `doorCode.ts` so the vendor page, which reads and types the code with `normalizedDoorCode` and `DOOR_CODE_LENGTH` there, never loads the encoder), so no markup from the package reaches the page; `theDoorCode.test.ts` decodes the drawn path with `jsqr` back to the `url`.
+A new code that could not be made is said in the confirmation, which stays open: the server's sentence, else "No new door code was made.", and not in the screen's error line.
+Once a market's first code is made, "Make a door code" is gone with the empty state, so focus goes to Print.
+The screen is `position: fixed` over the whole window at `z-index` 95, over the app bar (30) and the vendor drawer (60) and under an `AppDialog` (100), so its confirmation opens over it.
+The QR code is encoded by the `qrcode` package and drawn by the app as one SVG path (`qrDrawing` in [`qrDrawing.ts`](../../../front-end/src/utils/qrDrawing.ts), with the standard's four-module quiet zone and error correction "M", which survives a smudged or creased poster and keeps the modules large enough to scan at arm's length, kept out of `doorCode.ts` so the vendor page, which reads and types the code with `normalizedDoorCode` and `DOOR_CODE_LENGTH` there, never loads the encoder), so no markup from the package reaches the page; `theDoorCode.test.ts` decodes the drawn path with `jsqr` back to the `url`.
 The package loads only with Attendance's chunk, never the entry's ([the bundle budget](../testing/ci-and-the-gate.md#the-bundle-budget)).
 The QR code's box is a square the window's width that gives up height where the rest needs it, and the typed code is the scale's display figure, `--text-2xl`.
-"Print" prints the same poster on one page: the print rules sit in the component's scoped block, since unscoped ones lost to the scoped screen rules and the poster printed as the fixed screen; only the rule that hides the app, a sibling of the screen under `body`, is global.
+The screen's column is `100dvh` tall, so the QR code has a height to give way to, and what still cannot fit a short window runs past it and scrolls in the `ScrollBox`.
+The poster centres its parts by `justify-content: safe center`, since in a window too short for them plain `center` overflows at the top too, over the controls, where nothing scrolls to.
+At 640px and below the instruction is `--text-md`, one line at 390, where `--text-lg` wrapped and left its last word on a line of its own.
+"Print" prints the same poster on one page, sized to be read from across a doorway: the print rules sit in the component's scoped block, since unscoped ones lost to the scoped screen rules and the poster printed as the fixed screen; only the rule that hides the app, a sibling of the screen under `body`, is global.
+The controls row, the switch, who made the code and the screen's error line are not printed.
 [`the-door-code.spec.ts`](../../../front-end/e2e/the-door-code.spec.ts) holds the journey, the fit at 390 and 1280, a 14cm QR code on one Letter and one A4 page, a short window where the screen scrolls in a `ScrollBox` from its controls down and prints whole with no shade, and a Viewer offered nothing and refused the code; the layout sweep walks it before a code, full screen and at its confirmation.
 
 **The self check-in switch stands on the door code's screen, and while it is off the screen shows no code** (T496).

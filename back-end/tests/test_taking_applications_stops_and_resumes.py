@@ -1,10 +1,3 @@
-"""An organizer stops taking applications, and takes them again, inside the stage (E38/F04/S02).
-
-Stopping is a fact about the applicant form, not a phase: while stopped, the market's own page
-refuses a new application in the words a closed market used, and reviewing goes on. It is offered
-only on a market whose vendors apply on its page, only in the stage, and only to an Admin. Moving to
-assignment closes the form whether or not it was stopped.
-"""
 import pytest
 
 import api.market_actions as Actions
@@ -19,7 +12,6 @@ from market_documents import market_from_document
 
 
 def _doc(**overrides):
-    """A market whose vendors apply on its page, in the stage, with ``overrides`` stored on it."""
     return {**Essential._applicant_market_doc(), **overrides}
 
 
@@ -137,9 +129,6 @@ class TestTheAction:
 
 
 class TestAStopBelongsToItsStay:
-    """Reopen for editing, then Open applications, opens applications: a stop made before does not
-    leave the form shut (review of T94, finding 2)."""
-
     def _move(self, monkeypatch, phase, to_phase, stopped=True):
         import api.markets as MarketsApi
         from conftest import FakeMarketsCollection
@@ -161,8 +150,6 @@ class TestAStopBelongsToItsStay:
         assert written["applicationsStopped"] is False
 
     def test_coming_back_from_assignment_keeps_applying_closed(self, monkeypatch):
-        """Back to review (T207) is the review again, not applying: a form market enters the stage
-        with its form stopped, in the move's own update, and Take applications again reopens it."""
         written = self._move(
             monkeypatch, MarketPhase.ASSIGNMENT.value, MarketPhase.APPLICATIONS.value,
             stopped=False,

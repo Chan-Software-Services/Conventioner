@@ -1,10 +1,3 @@
-"""The error tracker is sent what ADR 0049 allows, and never an applicant's data.
-
-Driven the way production runs it: ``error_tracking.start`` with a fixture DSN and a transport that
-records every envelope item it is handed, the real app's test client, and real log lines. Each test
-reads what would have left the process, serialised whole, so a field a later SDK adds is caught too,
-and so would be a Sentry Log or a session item if one were ever sent.
-"""
 import http.server
 import json
 import logging
@@ -44,22 +37,16 @@ OWNER_EMAIL = "owner.t584@example.com"
 OWNER_ID = "user-t584"
 MARKET_ID = "market-123"
 
-# Obviously synthetic, and in each shape the address rule has to find.
 ADDRESS = "fixture.vendor+t584@stalls.example.com"
 SHOUTED_ADDRESS = "FIXTURE.VENDOR@STALLS.EXAMPLE.COM"
 ANSWER = "Hand-poured-lanterns-fixture-answer"
 TOKEN = "fixture-token-q8Zr5t584"
 
-# What no item may hold, whatever the test put it in.
 NEVER_SENT = (ADDRESS, SHOUTED_ADDRESS, ANSWER, TOKEN, OWNER_EMAIL, OWNER_ID, "127.0.0.1")
+THE_APPS_ROOT_LEVEL = logging.INFO
 
 
 class RecordingTransport(Transport):
-    """Holds each envelope until it is flushed, as a request's events are held until the response.
-
-    ``items`` is everything handed over, held or delivered; ``delivered`` only what a flush sent.
-    """
-
     def __init__(self):
         super().__init__(None)
         self.held = []
@@ -89,7 +76,6 @@ def serialised(transport):
 
 
 def assert_sent_no_value(transport):
-    """No fixture value is in any item, in any case, and no item says who was signed in."""
     sent = serialised(transport)
     for value in NEVER_SENT:
         assert value.lower() not in sent.lower(), value
@@ -99,7 +85,6 @@ def assert_sent_no_value(transport):
 
 
 def sdk_importers(root):
-    """Each back-end `.py` under ``root`` naming `sentry_sdk`, skipping what is not our code."""
     importers = []
     for directory, subdirectories, files in os.walk(root):
         subdirectories[:] = sorted(
@@ -117,8 +102,6 @@ def sdk_importers(root):
 
 @pytest.fixture(autouse=True)
 def a_tracker_not_yet_started():
-    """Importing the app started the tracker, with the suite's environment and so no DSN; a second
-    start would change nothing, so each test starts from none."""
     ErrorTracking.stop()
     yield
     ErrorTracking.stop()
@@ -130,13 +113,11 @@ def tracker():
     ErrorTracking.start(dsn=FIXTURE_DSN, transport=transport)
     yield transport
     ErrorTracking.stop()
-    # Whatever a test did, nothing but events was sent: no Sentry Log, no session, no client report.
     assert {item.headers.get("type") for item in transport.items} <= {"event"}
 
 
 @pytest.fixture
 def client(monkeypatch):
-    """Signed in as the market's owner, through the session as in production."""
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(
@@ -159,8 +140,6 @@ def client(monkeypatch):
 
 
 def raising_with_every_value(*args, **_kwargs):
-    """A failure deep in a route, holding the vendor's address, an answer and a token in its locals
-    and in its message, as a library's error might."""
     vendor_email = ADDRESS
     answer = ANSWER
     token = TOKEN
@@ -316,7 +295,7 @@ class TestALogLine:
     def test_an_informational_line_is_one_scrubbed_breadcrumb_on_the_next_event(
         self, tracker, caplog,
     ):
-        caplog.set_level(logging.INFO)  # the app's own root level, `logging.basicConfig`'s
+        caplog.set_level(THE_APPS_ROOT_LEVEL)
         logging.getLogger("csv_import").info("Read the export of %s", ADDRESS)
         logging.getLogger("csv_import").error("Skipped an unreadable application")
 
@@ -330,7 +309,7 @@ class TestALogLine:
         assert_sent_no_value(tracker)
 
     def test_an_informational_line_alone_sends_nothing(self, tracker, caplog):
-        caplog.set_level(logging.INFO)
+        caplog.set_level(THE_APPS_ROOT_LEVEL)
         logging.getLogger("csv_import").info("Read the export of %s", ADDRESS)
 
         assert tracker.items == []
@@ -340,7 +319,7 @@ class TestALogLine:
 
         assert tracker.items == []
 
-        caplog.set_level(logging.INFO)
+        caplog.set_level(THE_APPS_ROOT_LEVEL)
         logging.getLogger("werkzeug").info(
             '"GET /markets/%s?token=%s HTTP/1.1" 200', MARKET_ID, TOKEN
         )
@@ -406,9 +385,6 @@ class TestWhereAnEventSaysItCameFrom:
 
 class TestAnotherService:
     def test_a_request_the_back_end_makes_carries_nothing_of_the_tracker(self, tracker, monkeypatch):
-        """Resend, Discord, Cloudflare and TypeSafe are sent no trace header: the SDK's default
-        attaches `sentry-trace` and `baggage`, the release and the environment in it, to every
-        request."""
         monkeypatch.setenv("BUILD_COMMIT", "0123abc")
         received = []
 
@@ -499,8 +475,6 @@ class TestStarting:
     def test_no_other_module_imports_the_sdk(self, tmp_path):
         assert sdk_importers(BACK_END_DIR) == ["error_tracking.py"]
 
-        # A developer's `back-end/venv` (docs/STARTUP.md) holds the SDK itself, and a vendored
-        # file need not be UTF-8: neither is the back end's code.
         for skipped in ("venv", ".venv", "tests", "__pycache__"):
             (tmp_path / skipped).mkdir()
             (tmp_path / skipped / "vendored.py").write_bytes(b"import sentry_sdk\n# \xff\n")

@@ -2,12 +2,13 @@
 layer: business
 kind: rule
 describes:
-  - back-end/table_share.py
-  - back-end/essential_fields.py#table_share_answers
-  - back-end/essential_fields.py#partner_addresses
-  - back-end/migrations/migrate_table_share_answer.py
   - back-end/api/applicants.py#list_market_applications
-verified: 2026-11-18
+  - back-end/essential_fields.py#partner_addresses
+  - back-end/essential_fields.py#table_share_answers
+  - back-end/migrations/migrate_table_share_answer.py
+  - back-end/table_share.py
+  - front-end/src/assets/types/datatypes.ts#TableShareNotice
+  - front-end/src/components/TableShareNotice.vue
 sources:
   - wayfinding/v0-1-0/01
   - wayfinding/november-2026-dry-run/08
@@ -43,6 +44,7 @@ One-way is enough, a person's own request outranks one about them, and an answer
 ## How the answer is written
 
 The question asks for the exact address the partner applied with, and real answers wrap one in a sentence or type it in other case.
+Of 55 answers in the November 2026 export, 4 gave the address in other case and 8 inside a sentence.
 The write (`table_share_answers` in [`back-end/essential_fields.py`](../../../back-end/essential_fields.py)) reads every address out of the applicant's words, lowercased, once each, in the order written (`partner_addresses`): the first in `essential_table_share_email`, the rest in `essential_table_share_also`, and the words themselves in `essential_table_share_answer`, which the organizer reads.
 An answer with no address in it is never refused: it costs the pairing, not the application.
 An organizer's update of the answer is read the same way, and kept beside the vendor's ([an update is kept beside the vendor's answer](an-update-is-kept-beside-the-vendors-answer.md)).
@@ -53,6 +55,7 @@ An organizer's update of the answer is read the same way, and kept beside the ve
 Decided with Daniel before the November 2026 rehearsal, and amended during it.
 **A partner is an address, not a reference to another application**: an imported row's typed address cannot be promised to name an applicant, so the answer keeps what was written and the pair is resolved when it is read ([essential fields are exactly what the solver reads](../../adr/0001-essential-fields-are-the-solver-contract.md)).
 **A request that pairs nobody is shown, never blocking**: the import and the run go ahead, and the organizer follows up from the notice.
+Unshown, such a request is seated like one that names nobody, in silence, and a vendor who asked to sit with a friend may meet a stranger on market day.
 **The write keeps every address, and the partner is chosen when pairs are read**, because who has applied can change after an answer is saved.
 That amendment came from the import: five answers named two addresses (two an applicant beside an address nobody applied with, three two applicants), and "the one address in the answer" paired all five with nobody.
 A pair outranks the half-table share because two pairs were split on one date when Gold had used its share and the Either chooser of each pair was given a whole table.
@@ -66,6 +69,9 @@ A pair outranks the half-table share because two pairs were split on one date wh
 - How the answer is stored is [essential fields](../../implementation/modules/essential-fields.md).
 - A field added to `SolverVendor` for this changes every assignment fingerprint unless `made_from._ADDED_SINCE_FINGERPRINTS` names it; `table_share_also` is there.
 - The cases are in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md) (`TestATableShareRequest`) and `tests/test_table_share_notice.py`.
+
+The front end declares `TableShareNotice` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+`TableShareNotice.vue` decides only the wording: it holds the wording for each reason in a record keyed by that type's `reason`, so a reason added to the type with no wording fails the type check, not the page.
 
 ## Superseded
 

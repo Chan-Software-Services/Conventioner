@@ -2,21 +2,20 @@
 layer: implementation
 kind: data
 describes:
-  - back-end/history.py
   - back-end/api/markets.py#get_history
-  - front-end/src/utils/marketHistory.ts
-  - front-end/src/utils/historyReaders/
-  - back-end/tests/test_reading_the_history.py
   - back-end/api/markets.py#get_permission_history
+  - back-end/api/organizations.py#get_default_permission_history
+  - back-end/api/organizations.py#get_history
+  - back-end/history.py
+  - back-end/migrations/history_follows_location_swap.py
   - back-end/migrations/migrate_placement_history.py
   - back-end/tests/test_every_write_records.py
-  - back-end/api/organizations.py#get_history
-  - back-end/tests/test_the_organizations_history.py
-  - back-end/api/organizations.py#get_default_permission_history
-  - back-end/tests/test_the_history.py
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
-  - back-end/migrations/history_follows_location_swap.py
-verified: 2026-11-25
+  - back-end/tests/test_reading_the_history.py
+  - back-end/tests/test_the_history.py
+  - back-end/tests/test_the_organizations_history.py
+  - front-end/src/utils/historyReaders/
+  - front-end/src/utils/marketHistory.ts
 sources:
   - wayfinding/readable-journey/08
   - E40/F01/S01
@@ -39,23 +38,6 @@ sources:
   - E46/F01/S05
   - E46/F01/S04
   - E38/F10/S01
-  - T206
-  - T224
-  - T217
-  - T263
-  - T283
-  - T277
-  - T316
-  - T315
-  - T335
-  - T318
-  - T422
-  - T352
-  - T496
-  - T504
-  - T538
-  - T452
-  - T647
 ---
 
 # The market's history
@@ -76,17 +58,18 @@ The glossary concepts: [Assignment](../../business/concepts/assignment.md) and [
 
 Stored snake_case with the market foreign key `market_id` (an organization's own change holds `organization_id` instead), like applications and unlike markets:
 
-| Field       | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | a UUID; an entry written once under its id, a `delete-market` entry under its deletion's trail id, holds it as its `_id` too, which the database keeps unique                                                                                                                                                                                                                                                                                                                                                              |
-| `market_id` | the market; an organization's own change holds `organization_id` in its place, and no `market_id`                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `actor`     | the address of the signed-in person who made the change; an applicant's own when they submit or edit their application; null for a vendor's own check-in, check-out or undo of either, on their vendor page, which names the vendor among its `vendors` and says how in its detail (`via`), and for one made on the public check-in page before it was removed, which asked only an address and a date and so proved nobody (`via: check_in_page`)                                                                         |
-| `at`        | ISO 8601, UTC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `action`    | the id of the [E39 action](../modules/market-actions.md) the change was, the verb its check asked: `assign` for a placement; `apply` for an applicant's own change, which no row asks; `review_state_migrated` for the deal of what the status migration marked, which no row asks either; an organization's own change uses one of the history's own verbs instead, since an organization has no table, except a market deleted from it, which keeps the table's `delete-market` ([below](#what-an-organization-records)) |
-| `kind`      | the finer kind where one action covers several changes, else null: a placement's is `placed`, `freed`, `swapped` or `assigned`                                                                                                                                                                                                                                                                                                                                                                                             |
-| `vendors`   | the lowercased addresses the entry is about, empty for a run                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `subject`   | what else the entry is about; a placement's is its table-day, `{date, table_codes}`, and a run's is empty                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `detail`    | structured, per kind: the date, table code and table choice placed, and the seat left; the date and table freed; the date and both seats swapped; how many placements a run wrote and how many pins it kept                                                                                                                                                                                                                                                                                                                |
+| Field       | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | a UUID; an entry written once under its id, a `delete-market` entry under its deletion's trail id, holds it as its `_id` too, which the database keeps unique                                                                                                                                                                                                                                                                                                                                                                                         |
+| `market_id` | the market; an organization's own change holds `organization_id` in its place, and no `market_id`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `actor`     | the address of the signed-in person who made the change; an applicant's own when they submit or edit their application; null for a vendor's own check-in, check-out or undo of either, on their vendor page, which names the vendor among its `vendors` and says how in its detail (`via`), and for one made on the public check-in page before it was removed, which asked only an address and a date and so proved nobody (`via: check_in_page`)                                                                                                    |
+| `via`       | only on an entry a connected app's tool made, as its organizer: `{app, connection}`, the app's name and the connection's id, which `_write` adds to every entry, market or organization, written while the request loader's context variable (`History.connected_app`) is set; absent on a change made in the app itself. It is the entry's own field and not the detail's `via` (how a vendor checked in); the readers word it "<person>, through <app>" ([the connector](../modules/the-connector.md#a-tools-change-is-recorded-as-its-organizers)) |
+| `at`        | ISO 8601, UTC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `action`    | the id of the [E39 action](../modules/market-actions.md) the change was, the verb its check asked: `assign` for a placement; `apply` for an applicant's own change, which no row asks; `review_state_migrated` for the deal of what the status migration marked, which no row asks either; an organization's own change uses one of the history's own verbs instead, since an organization has no table, except a market deleted from it, which keeps the table's `delete-market` ([below](#what-an-organization-records))                            |
+| `kind`      | the finer kind where one action covers several changes, else null: a placement's is `placed`, `freed`, `swapped` or `assigned`                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `vendors`   | the lowercased addresses the entry is about, empty for a run                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `subject`   | what else the entry is about; a placement's is its table-day, `{date, table_codes}`, and a run's is empty                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `detail`    | structured, per kind: the date, table code and table choice placed, and the seat left; the date and table freed; the date and both seats swapped; how many placements a run wrote and how many pins it kept                                                                                                                                                                                                                                                                                                                                           |
 
 `_record(market_id, actor, action, kind=, vendors=, subject=, detail=)` writes one, and `record_applicant` writes an applicant's own; the placement writes call `record_placed`, `record_freed`, `record_swapped` and `record_assignment_run`, which build the detail and its subject (`placement_subject`) and record it through the recorder they are given, the Assign asking of the write that called them, so none names a row of its own.
 **A change records under the row it asked** ([ADR 0038](../../adr/0038-a-change-records-under-the-row-it-asked.md)): `_record` is private, and two recorders write through it and bind its market, actor and action, so a change can be recorded only under a row it is entitled to (T105-9): the `Asked` a write's asking of its row returns (`Asked.record`, [the market's actions](../modules/market-actions.md#the-interface)), and, for a record no request asked, `unasked(market_id, actor, row, because=)`, whose `UnaskedRecorder` keeps why nothing asked it; each takes `kind`, `vendors`, `subject`, `detail` and `at` as `_record` does.
@@ -99,6 +82,7 @@ A caller holding its write's asking builds that `Arrival` from it, `Arrival.of` 
 Thirteen functions open the unasked door, each giving the reason beside it as `because`: `csv_import.enter_review` (`FIRST_IMPORT_MOVES_UNASKED`), `csv_start.confirm` (`START_RELEASES_UNASKED`), `review_team._deal_arriving` (`ARRIVALS_DEAL_UNASKED`), `seed_test_markets.seed_test_market` (`SEEDER_MOVES_UNASKED`), `record_dropped` in the owed day's migration (`MIGRATION_DROPS_UNASKED`), `record_swapped` in the location name swap (`SWAP_RECORDS_UNASKED`), `record_renamed` in the location rename (`RENAME_RECORDS_UNASKED`), `record_moved` in the business name migration (`MOVE_RECORDS_UNASKED`), `decline_market_invitation` in `api/markets.py` (`AN_INVITEE_ANSWERS`), and `check_in`, `undo_check_in`, `check_out` and `undo_check_out` in `api/vendor_check_in.py` (`VENDORS_OWN_CHECK_IN_UNASKED`).
 `Recorder` names the two, for a helper that records for its caller's check.
 [`back-end/tests/test_only_an_asking_writes_a_markets_history.py`](../../../back-end/tests/test_only_an_asking_writes_a_markets_history.py) holds the rule: it reads every server module and fails one outside this one and the market's actions that uses `_record`, `_write`, `history_collection` or `record` (the writer's public name before T105-9), any import of those by name, any use of `unasked` but a call from a function of its `DOORS` giving that function's reason, and any recorder built by hand, an `Asked` outside the market's actions or an `UnaskedRecorder` outside this module (`BUILDERS`); it plants each of those in a source of its own and sees it found.
+An import of a private writer by name counts as a use, since an alias would hide every use after it.
 `TestARecordNoRequestAsked` in [`back-end/tests/test_the_history.py`](../../../back-end/tests/test_the_history.py) pins what the unasked recorder writes and that it never raises.
 Every other kind of change gives its detail the changed fields before and after, never a whole document: `changes(before, after)` keeps the fields that differ, and answers None when none does; a detail that builds to None records nothing, so a write that restates what is stored (the plan's autosave, a note saved unchanged, a vendor checked in again) records nothing.
 An import, the start from a CSV and a run record their counts instead, and a verdict is recorded whole each time it is given, since each one is.
@@ -107,13 +91,18 @@ A `placed` entry written since adds one key, `before`: the seat the vendor left 
 A `placed`, `freed` or `swapped` entry written while results are published adds `after_results: true` (T316), since that vendor's page had already told them where they sit; the routes pass the lifecycle owner's `results_published` of the market they read ([the assignment's lifecycle](../modules/assignment-lifecycle.md)), and the key is absent otherwise, so every older entry, and every one written before results, reads as it always did.
 A `placed`, `freed` or `swapped` entry of a vendor who had checked in that day, made once the organizer was asked ([placements](../modules/placements.md)), adds `while_here: true` (T318); absent otherwise, as `after_results` is.
 
+**An entry says what happened, never a sentence.**
+Its wording belongs to whichever surface shows it ([`marketHistory.ts`](../../../front-end/src/utils/marketHistory.ts) and its `historyReaders/`, for every list of it) and must be changeable without a migration, the rule `placement_reasons` follows, so a finer kind is a name a surface can word, group or filter by without parsing prose.
+The `vendors` list holds lowercased addresses, since an address is a person and case is not part of who they are, and a vendor's entries are looked up by that list.
+`records_in(database)` says whether the history writes into the database a script was handed, so a script that records through it refuses one the history does not write.
+
 **A run is one entry**, not none and not one per placement.
 Leaving runs out would make the history lie by omission, since a placement changed between two hand edits would have no explanation; one entry per placement would drown the hand edits, which are the entries anyone reads.
 A swap is one entry too, because it was one action.
 
 ## What each write records
 
-The kinds are constants in `history.py`; a kind with no Vendors or Subject line has an empty list or subject.
+The kinds are constants in `history.py`; a kind with no Vendors or Subject line has an empty list or subject, and a group whose writes record no kind, as Lifecycle's, has no kind items.
 One block per action, in the order of [the actions table](../modules/market-actions.md#each-routes-row), then the history's own `apply`; a new kind is one item at the end of its action's block, and a new action a block in its row's place ([two features never share a line](../conventions/two-features-never-share-a-line.md#the-markets-history)).
 
 **`change-setup`**
@@ -249,7 +238,7 @@ One block per action, in the order of [the actions table](../modules/market-acti
 
 **`assign`**
 
-- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run
+- `placed`, `freed`, `swapped`, `assigned`: a placement, a freed seat, a swap, a run; a free is recorded though it places nobody, since it is what a vendor dropping out looks like and "where did they go" is asked about exactly that
   - Vendors: as above
   - Subject: the table-day
   - Detail: as above, `placed` with the seat left as `before`, and `after_results: true` on a `placed`, `freed` or `swapped` written while results are published
@@ -356,7 +345,7 @@ One block per action, in the order of [the actions table](../modules/market-acti
 
 **`apply`**
 
-- `submitted`, `edited`: an applicant's own application ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md))
+- `submitted`, `edited`: an applicant's own application, recorded after the automatic rules judged it, so the entry says what they did to it, since no rule records an entry of its own ([a vendor signs in before applying](../../business/rules/a-vendor-signs-in-before-applying.md))
   - Vendors: the applicant
   - Subject: `application_id`
   - Detail: the answers that changed, with their values; `rejected_by_rules` and `returned_by_rules`: whether the rules rejected it, or returned it to undecided, as it landed; `returned_to_review: true` on an edit whose changed answers sent a person's verdict back to open ([changed answers](application-document.md#changed-answers)), which the History reads as "<vendor> edited their application, which sent it back to Open" and leaves out of the entry's rows
@@ -433,7 +422,14 @@ One block per action, in the order its constants stand in `history.py`; a new ki
 - `permission_table_reset`: every row of the default returned to its built-in default, one entry for the one act
   - Detail: by row id, every row it returned, each its `role` and `source` before and after
 
-[`back-end/tests/test_the_organizations_history.py`](../../../back-end/tests/test_the_organizations_history.py) makes each change and asserts its one entry (a template's in [`back-end/tests/test_floorplan_template_access.py`](../../../back-end/tests/test_floorplan_template_access.py)), and fails on a write route under `/organizations` or `/floorplans/templates` that neither records nor says why not; creating an organization and deleting one record nothing.
+**`approve-organization`**
+
+- `approved`, `revoked`: the organization approved to create markets, or its approval revoked ([only an approved organization creates markets](../../business/rules/only-an-approved-organization-creates-markets.md), [organization approval](../modules/organization-approval.md))
+  - Detail: `via`: `site_admin`, `link`, `created_by_site_admin` (a site admin's new organization, approved as it is made), `existing` or `operator`
+  - Actor: only for `via: link`, the club member who redeemed the link; any other approval has none, since the site admin is no member of the organization (`created_by_site_admin` is recorded by `create_organization` once the organization is stored, under an id of the organization's, so a retried claim adds no second entry)
+  - Words ([`historyReaders/organization.ts`](../../../front-end/src/utils/historyReaders/organization.ts)): "Conventioner approved the organization to create markets" (`site_admin`), "<actor> approved the organization to create markets with an approval link" (`link`), "Conventioner approved the organization as it was made" (`created_by_site_admin`), "The organization was approved to create markets when approvals began" (`existing`), "Conventioner approved the organization for its test markets" (`operator`) and, for `revoked`, "Conventioner withdrew the organization's approval to create markets"; every one but `link` is worded without its actor even if an entry holds one, so the site admin's address never shows
+
+[`back-end/tests/test_the_organizations_history.py`](../../../back-end/tests/test_the_organizations_history.py) makes each change and asserts its one entry (a template's in [`back-end/tests/test_floorplan_template_access.py`](../../../back-end/tests/test_floorplan_template_access.py)), and fails on a write route under `/organizations` or `/floorplans/templates` that neither records nor says why not; deleting an organization records nothing, and creating one records nothing but a site admin's, which records its approval.
 
 No rule is a person, so a rule's verdict is never an entry of its own: the write that judged counts what the rules did in its own entry, as the form, the rules, an applicant's save and an import (`rejected_by_rules`, `returned_by_rules`) do, and a move counts the offers it swept.
 
@@ -457,6 +453,26 @@ The failure is logged by the error's type, the kind and the market's id only, ne
 
 **Recording who** attaches an organizer's identity to a market that may be exported, shared or handed to a successor organizer.
 That was weighed and accepted for the placements when the trail was decided, and widened to every change on Daniel's word (Q23).
+
+## How the readers word an entry
+
+Each area of the history has a file of its own under [`historyReaders/`](../../../front-end/src/utils/historyReaders/), and [`historyReaders/index.ts`](../../../front-end/src/utils/historyReaders/index.ts) merges their tables, refusing a key two areas both define, so a split cannot silently change which words an entry gets.
+Only `index.ts`, and its test after loading it, imports the areas: each area imports `shared.ts`, which reads the merged tables, so an area imported before `index.ts` would be merged before it had loaded, and `shared.ts` reads those tables only inside its functions, never as it loads.
+An entry's readers are asked in `readerKeys`' order: `assign/<kind>` for a placement kind, then `*/<kind>`, a kind worded alike under any action, then `<action>/<kind>`, then `<action>/*`.
+The first reader with words words the sentence and the first with rows gives the rows, and an entry with neither reads as a plain sentence and a plain before and after.
+The sentences use the organizer's words, assign and allocate tables, rather than place, seat or run; the line that says a vendor was seated again, taking back a freed table's $0, does not yet.
+A phase is named by the market's path, and a screen that gives no path words it as a Google Form market's, as `intakeModeOf` reads a market with none ([ADR 0006](../../adr/0006-intake-mode-fails-closed.md)).
+
+- A vendor is a part of their own in a sentence, so the screen draws their address beside their name, which tells two vendors of one name apart, and as a link to their drawer, save in that vendor's own drawer, which draws the name alone, as text; the vendor is named last where a possessive would follow, since the address drawn after the name cannot carry one.
+- A follow-up's owner reads "Follow-up owner", the one spelling the screens use.
+- A value with no words of its own (`valueText`) longer than `LONGEST_VALUE` is cut with "…", since a whole plan is a page of JSON.
+- An organization floorplan template's table type size and aisle width are joined by non-breaking spaces, so a size never breaks across lines, where "915 ×" over "760 mm" would read as two values.
+- The further table-share addresses are read out of the vendor's words, so they never change alone, and the table-share row is left out when it reads the same before and after.
+- The beta's floorplan save recorded `layout_digest`, which differed whenever a table, a wall, a zone, a type, the scale or the image did; it is never shown, and says only that the layout moved, which no count does.
+- A section left or joined is renumbered to close the gap or to follow on, which the tables added and removed already say, so a renumbering is said on its own only when a save added and removed none.
+- `in no section` is the key `layout.describe_change` counts the tables of no section under (`IN_NO_SECTION`).
+- The pricing fields a change set are listed in the Pricing card's order (`PRICING_FIELDS`), which is not the order `pricing_fields` in [`back-end/pricing.py`](../../../back-end/pricing.py) stores them in.
+- A change of currency writes each side's prices in its own currency.
 
 ## Reading it
 
@@ -489,7 +505,18 @@ An organization's own history is read the same way, a page at a time, newest fir
 `GET /organizations/:id/default-permission-history` (`get_default_permission_history`) serves `default_permission_entries`, the organization's history narrowed to `change-the-default`, newest first, to the same people, for the default table's own changes in Manage organization.
 
 A market's history is deleted with the market (`delete_for_market`, called by [`back-end/market_deletion.py`](../../../back-end/market_deletion.py)), and an organization's own with the organization (`delete_for_organization`, called by `delete_organization` after the deletion trail is written and the organization's markets are deleted).
+It must not outlive the market, since it names the people who made the market's changes.
 The organizer reads the placements as [the assignment history](../../business/flows/placing-by-hand.md#j13-assignment-history).
+
+## What the history read offers and refuses
+
+The kind filter offers the table's groups (`history_groups`), each with its actions' ids and labels, and an applicant's own change, which no row asks, is an application's.
+`_HISTORY_GROUPS_LEFT_OUT` names the group the filter leaves out, Reading.
+`_HISTORY_ROWS_LEFT_OUT` names the row no entry is recorded under, Be chosen as a reviewer: who may be chosen changes nothing itself, the choice is Choose reviewers' and a chosen reviewer's verdicts are Give verdicts' (E38/F07/S03).
+A filter's instant (`_history_instant`) is read into the format the history stores `at` in, and does not read when it lacks its offset, since it then names no instant.
+A filter's market day (`_history_day`) reads only as a calendar day as a placement stores it, `YYYY-MM-DD` and no other spelling, since any other would match nothing stored.
+A market's own history starts empty when it is created in an organization: its creation is the organization's change, recorded on the organization's history.
+`form_changes` is what a form write records: the questions it changed, by key, as they were and as they are, and the order and the unasked essentials when those changed, and nothing when the write changed nothing.
 
 ## The move from `placement_history`
 
@@ -499,5 +526,5 @@ It writes each entry by its `_id` before deleting it from the old collection, so
 Run it after the release that carries `history.py` is deployed, so the old build writes nothing behind it ([RELEASING.md](../../RELEASING.md#migrate_placement_historypy)), whenever is convenient.
 Until it runs, `entries_page` reads `placement_history` beside `history` ([reading it](#reading-it)), so the older placements still show from the deploy on.
 An entry can be in both for a moment, since the migration writes each one to `history` before deleting it from the old collection and a run can stop between the two, so an old entry whose `id` `history` already holds is read once.
-`delete_for_market` deletes a market's entries from both.
+`delete_for_market` deletes a market's entries from both, since the migration would otherwise carry the ones not yet moved into the history of a market that no longer exists.
 A later release removes the fallback once every database is moved.

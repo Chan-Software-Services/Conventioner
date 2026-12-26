@@ -34,9 +34,7 @@ for (const [timezoneId, over] of [
       await page.clock.setFixedTime(THE_INSTANT);
       await page.goto(marketScreenPath(seed.marketId, 'attendance'));
 
-      const archive = page.locator(
-        '.rail-button--forward[data-testid="phase-transition-archived"]',
-      );
+      const archive = page.locator('[data-forward][data-testid="phase-transition-archived"]');
       const next = page.getByTestId('phase-rail-next');
       if (over) {
         await expect(archive).toBeVisible();

@@ -1,20 +1,4 @@
 <script setup lang="ts">
-/**
- * How vendors reach this market (E18/F04/S01).
- *
- * The phase cannot express this. Application submission is already gated to `applications`, but a
- * CSV market is in that phase too - that is where its imported responses are reviewed - so its
- * public application form would be live and taking applications from strangers the organizer has
- * no way to answer.
- *
- * Settable while the market is a DRAFT and frozen afterwards, which is the rule the back end
- * already enforces in `_intake_mode_for_update`: switching mid-lifecycle strands whatever the
- * previous mode produced. A hidden control is not a rule, so the server is the authority and this
- * only stops an organizer reaching for something that would be refused.
- *
- * Absence still means CSV. Wrongly hiding an application surface is visible and gets complained
- * about; wrongly exposing one is silent until a stranger applies.
- */
 import { computed } from 'vue';
 import { IntakeMode } from '@/assets/types/datatypes';
 
@@ -25,7 +9,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (event: 'update:intakeMode', value: IntakeMode): void }>();
 
-/** Absent means CSV, the same way the back end reads it. */
 const chosen = computed(() => props.intakeMode ?? IntakeMode.Csv);
 
 const CHOICES: Array<{ value: IntakeMode; label: string; help: string }> = [
@@ -70,7 +53,6 @@ function choose(value: IntakeMode) {
       </span>
     </label>
 
-    <!-- Frozen, not broken: say which it is and why, rather than leaving a dead control. -->
     <p v-if="!editable" class="intake-frozen" data-testid="setup-intake-mode-frozen">
       This is fixed once a market leaves draft, because changing it would strand whatever the
       previous choice produced.

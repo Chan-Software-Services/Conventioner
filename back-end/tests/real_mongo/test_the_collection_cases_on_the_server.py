@@ -1,8 +1,3 @@
-"""Every update, read and projection case of ``tests/mongo_cases.py`` on the server: the documents
-stored, the case's operation sent, and the answer the table writes down, for every case, the ones
-the shared fakes refuse included. This is what makes those tables the server's word, and so what
-makes the hermetic check of ``FakeApplicationsCollection`` and ``mongo_project`` against them mean
-anything."""
 import copy
 
 import pytest

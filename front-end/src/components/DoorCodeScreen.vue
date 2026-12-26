@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * The door code, full screen (ADR 0022): what stands at the entrance on market day, on a tablet or
- * a laptop, or printed as a poster.
- *
- * The market's name, its QR code as large as the window allows, the typed code in two groups of
- * three, and one line of instructions. A vendor scans it with their phone's own camera, which opens
- * their vendor page with the code. "Print" lays the same poster on one page, with nothing of the
- * app around it; "New code" asks first, then ends the old code and every poster of it.
- *
- * Under the controls stands the market's self check-in switch, "Vendors check themselves in and
- * out" (T496), since the door code is the vendor's door. While it is off the poster's place says
- * so, and no code is shown, made or printed: the code stays stored, and it and every poster of it
- * work again once the switch is turned on.
- *
- * A modal over the whole window rather than an `AppDialog`, which is a small window over the page:
- * it holds the page behind inert, takes Escape while it is on top, and gives focus back to what
- * opened it, as every modal here does ([dialogs](docs/implementation/conventions/dialogs.md)). Its
- * one confirmation is an `AppDialog`, teleported beside it, so it is a sibling and not a window
- * inside a window. Nothing closes the confirmation while the new code is being made, and each opening
- * starts fresh (T411).
- */
 import { computed, nextTick, onMounted, ref } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import EmailAddress from '@/components/EmailAddress.vue';
@@ -46,11 +25,8 @@ const emit = defineEmits<{ close: [] }>();
 
 const door = ref<DoorCode | null>(null);
 const readError = ref('');
-/** The screen's error line: the first code's making, from the empty state, or the switch's write.
- *  A new code's failure is the confirmation's own. */
 const screenError = ref('');
 const making = ref(false);
-/** The switch's write is out: it is held, so one turn is one write. */
 const switching = ref(false);
 const confirming = ref(false);
 const newCode = useDialogSubmit({
@@ -69,9 +45,7 @@ useEscapeToClose(
 );
 useFocusGoesBack(() => true);
 
-/** Vendors check themselves in and out here; null until the door code is read. */
 const selfCheckIn = computed(() => door.value?.selfCheckIn ?? null);
-/** The code to show: none while the switch is off, though the market keeps it. */
 const live = computed(() => (door.value?.selfCheckIn && door.value.code ? door.value : null));
 const drawing = computed(() => (live.value ? qrDrawing(live.value.url) : null));
 
@@ -89,7 +63,6 @@ async function load(): Promise<void> {
   }
 }
 
-/** The first code. The view shows what the server answered. */
 async function makeFirst(): Promise<void> {
   if (making.value) return;
   making.value = true;
@@ -102,12 +75,10 @@ async function makeFirst(): Promise<void> {
   } finally {
     making.value = false;
   }
-  // The button pressed is gone with the empty state, so focus goes to what comes next.
   await nextTick();
   printButton.value?.focus();
 }
 
-/** A new code, which ends the old. The view shows what the server answered. */
 async function confirmNew(): Promise<void> {
   await newCode.submit(() => makeDoorCode(props.marketId), {
     done: (made) => {
@@ -117,10 +88,6 @@ async function confirmNew(): Promise<void> {
   });
 }
 
-/**
- * The switch, turned. It is held as turned while its write is out, the screen under it as stored,
- * then both show what the server answered; a refused turn was never the market's, so it goes back.
- */
 async function turnSelfCheckIn(): Promise<void> {
   const input = switchInput.value;
   if (!input || switching.value) return;
@@ -133,9 +100,7 @@ async function turnSelfCheckIn(): Promise<void> {
   } finally {
     switching.value = false;
   }
-  // The box holds what was clicked, which Vue leaves alone where the stored state did not change.
   input.checked = door.value?.selfCheckIn ?? false;
-  // Held, the switch lost the focus it was turned with; focus moved on since is left where it is.
   await nextTick();
   const focused = document.activeElement;
   if (!focused || focused === document.body || focused === input) input.focus();
@@ -246,7 +211,6 @@ onMounted(async () => {
               <p class="door-code-instruction" data-testid="door-code-instruction">
                 Scan with your phone's camera to check in or out
               </p>
-              <!-- Who made it and when, for whoever stands the screen at the door; not on the poster. -->
               <p class="door-code-made" data-testid="door-code-made">
                 <EmailAddress :words="`Made ${getFormattedTimestamp(live.madeAt)} by ${madeBy}`" />
               </p>
@@ -290,14 +254,13 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* The whole window, white, above the app bar and drawers and under its dialogs (100). */
 .door-code {
   position: fixed;
   inset: 0;
   z-index: 95;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
 }
 
@@ -305,8 +268,6 @@ onMounted(async () => {
   flex: 1 1 auto;
 }
 
-/* The window's height to the letter, so the QR code below has a height to give way to; what still
-   cannot fit a short window runs past it, and the box scrolls that. */
 .door-code-screen {
   display: flex;
   flex-direction: column;
@@ -322,7 +283,6 @@ onMounted(async () => {
   gap: var(--space-2) var(--space-4);
 }
 
-/* The switch and its help line, under the controls and never on the poster. */
 .door-code-self-label {
   display: inline-flex;
   align-items: center;
@@ -354,9 +314,6 @@ onMounted(async () => {
   margin-inline-start: auto;
 }
 
-/* The poster: everything is centred, and the QR code takes whatever height the rest leaves. Safely,
-   since in a window too short for it plain `center` runs it past the top too, where nothing scrolls
-   to, over the controls. */
 .door-code-poster {
   flex: 1 1 auto;
   min-height: 0;
@@ -374,9 +331,6 @@ onMounted(async () => {
   overflow-wrap: anywhere;
 }
 
-/* A square the width of the window, which gives up height where the rest needs it (a laptop's
-   short window): the code is then drawn as large as the box allows, centred, `viewBox` keeping it
-   square. */
 .door-code-qr {
   flex: 0 1 auto;
   width: 100%;
@@ -384,8 +338,6 @@ onMounted(async () => {
   min-height: 12rem;
 }
 
-/* The typed code, for a vendor whose camera will not read the QR code: the scale's display figure,
-   spaced so that two groups of three read as such. */
 .door-code-value {
   margin: 0;
   font-size: var(--text-2xl);
@@ -426,14 +378,11 @@ onMounted(async () => {
     font-size: var(--text-lg);
   }
 
-  /* One line at 390: at --text-lg it wrapped, and its last word fell to a line of its own. */
   .door-code-instruction {
     font-size: var(--text-md);
   }
 }
 
-/* The poster, on paper: the same screen laid on one page, at a size read from across a doorway. In
-   this block, so each rule is as specific as the screen's own and wins after it. */
 @media print {
   .door-code {
     position: static;
@@ -457,6 +406,7 @@ onMounted(async () => {
   }
 
   .door-code-market {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 28pt;
   }
 
@@ -468,17 +418,17 @@ onMounted(async () => {
   }
 
   .door-code-value {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 44pt;
   }
 
   .door-code-instruction {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- print's own unit, not the screen's type scale */
     font-size: 18pt;
   }
 }
 </style>
 
-<!-- Not scoped: the app is a sibling of this screen under `body`, so while it is open printing
-     hides the app and the page carries the poster alone. -->
 <style>
 @media print {
   @page {

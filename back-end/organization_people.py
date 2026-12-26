@@ -1,27 +1,3 @@
-"""An organization's people, one map from user id to place (T283, ADR 0025), and its one writer.
-
-An organization keeps its people as ``people``, ``{user_id: "owner" | "admin" | "member"}``, with
-exactly one ``"owner"``, so a person has one place by construction. Every stored organization holds
-that map, and ``datatypes.organization_people_of`` reads it alone: the old ``owner``, ``admins``
-and ``members`` lists are never read (T583).
-
-This module builds the one filter that finds the organizations a person is in, ``of_person``, by
-their key in the map; nothing else spells that query. ``people_key`` is the one spelling of a
-person's path in the map.
-
-It is also the only writer of a person's place: placing someone who accepts an invitation
-(``place_by_invitation``, T538), the only way into an organization, the owner making an admin a
-member or a member an admin (``change_place``), removing someone, transferring the organization's
-ownership (``transfer``), and forgetting a deleted account. ``TABLE`` says what
-each change does to the target's place as read, ``AUTHORITY`` who may ask for it, and
-``next_people`` answers the map a change leaves, or its refusal, without a database. Each change is
-then one conditional write (``_write``) that lands only on the places it judged: the requester's
-and the target's keys as read. Transferring its ownership is one such write too, filtered on the
-giver being owner, so no cut and no read finds an organization with two owners or none. Every
-write changes the map alone, never the old lists (T583). A write that meets a change answers 404
-when the organization or the removed person is gone, else ``OrganizationChanged``, a 409; the person
-decides again on what is true, as for a market (ADR 0024), and nothing is retried here.
-"""
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, FrozenSet, Optional, Tuple, Type, Union
@@ -53,19 +29,12 @@ NOT_A_PLACE = "A place is admin or member."
 ALREADY_OWNS_IT = "They already own this organization"
 HAND_IT_ONLY_TO_ITS_PEOPLE = (
     "Transfer ownership only to one of the organization's admins or members.")
-#: Said to an invitee accepting an invitation to a place the table will not add them to, since
-#: they already hold a place in the organization: the invitation ends.
 ALREADY_IN_IT = "You are already in this organization, so this invitation has ended."
 
-#: Said of removing the organization's owner. No screen transfers an organization's ownership yet
-#: (organizations flow B6), so the sentence names no fix.
 THE_OWNER_STAYS = "They own this organization, so they can't be removed from it."
 
 
 class OrganizationChanged(ConflictError):
-    """A change met another change to the same organization since it was read, and stored nothing:
-    a 409, whose ``code`` the front end tells this refusal apart by, to re-read the organization."""
-
     def __init__(self):
         super().__init__(ORGANIZATION_CHANGED)
 
@@ -74,44 +43,31 @@ class OrganizationChanged(ConflictError):
 
 
 def _checked(user_id: Any) -> str:
-    """A user id fit to be a key of the map and a part of a dotted path: a non-empty string with
-    no ``.`` that does not start with ``$``. Any other is a programming error, never a client's:
-    an id reaches here only from a stored account or the stored map, never from request text."""
     if not isinstance(user_id, str) or not user_id or "." in user_id or user_id.startswith("$"):
         raise RuntimeError(f"Not a user id to read an organization's people by: {user_id!r}")
     return user_id
 
 
 def people_key(user_id: str) -> str:
-    """The dotted path of this person's place in the people map."""
     return f"people.{_checked(user_id)}"
 
 
 def of_person(user_id: str) -> Dict[str, Any]:
-    """The filter for the organizations this person owns, administers or belongs to: the person's
-    key in the people map, served by the ``people.$**`` wildcard index. An organization is never
-    found by its old lists (T583).
-    """
     return {people_key(user_id): {"$exists": True}}
 
 
-# ── The table ────────────────────────────────────────────────────────────────────────────────
-
-
 class Event(str, Enum):
-    """A change to one person's place."""
     ADD_ADMIN = "add admin"
     ADD_MEMBER = "add member"
     REMOVE = "remove"
     CHANGE_TO_ADMIN = "change place to admin"
     CHANGE_TO_MEMBER = "change place to member"
-    TRANSFER = "transfer to them"  # the requester, its owner, transfers ownership, becomes an admin
-    FORGET = "forget"  # their account deleted
+    TRANSFER = "transfer to them"
+    FORGET = "forget"
 
 
 @dataclass(frozen=True)
 class Refusal:
-    """A change the table does not allow: the client error it answers, in these words."""
     error: Type[ClientError]
     sentence: str
 
@@ -121,28 +77,18 @@ class Refusal:
 
 @dataclass(frozen=True)
 class Move:
-    """A change the table allows: the target's place after it (``None``, no place), and, when
-    ``only_by`` is set, the requester's places it is allowed for, ``otherwise`` refusing the
-    rest. ``requester_to``, when set, is the requester's own place after it: the transfer's giver
-    becomes an admin."""
     to: Optional[str]
     only_by: FrozenSet[str] = frozenset()
     otherwise: Optional[Refusal] = None
     requester_to: Optional[str] = None
 
 
-#: The place change each place a request may name asks for.
 PLACE_CHANGES = {ADMIN: Event.CHANGE_TO_ADMIN, MEMBER: Event.CHANGE_TO_MEMBER}
 
-#: The change inviting to each place asks for, judged when it is sent and again when it is
-#: accepted (T538): an invitation accepted is the only way into an organization.
 INVITED_TO = {ADMIN: Event.ADD_ADMIN, MEMBER: Event.ADD_MEMBER}
 
 
 def already_placed(address: str, place: str, held: str) -> str:
-    """Said of inviting ``address`` to ``place`` when its account already holds ``held``: the
-    inviter reads them among the organization's people, so it tells nothing they cannot see. A
-    member invited as an admin is pointed at their row, where the owner makes them one."""
     if held == OWNER:
         return f"{address} owns this organization."
     if held == ADMIN:
@@ -152,20 +98,14 @@ def already_placed(address: str, place: str, held: str) -> str:
     return (f"{address} is already a member of this organization. Make them an admin from their "
             "row.")
 
-#: An account deletion never reaches an owner: ``delete_user`` refuses one before it forgets them.
+
 NEVER_REACHED = "never reached"
 
-#: The table's refusal of every add it does not allow, each of someone who already holds a place.
-#: Only an accept judges the target of an add (an invite asks only ``may`` of it, and refuses a
-#: placed address in ``already_placed``'s words), so the words are the invitee's.
 _REFUSES_THE_INVITEE = Refusal(BadRequestError, ALREADY_IN_IT)
 
-#: A place change is the owner's alone, whichever place it gives.
 _THE_OWNERS_ALONE = (frozenset({OWNER}), Refusal(
     ForbiddenError, "Only the organization's owner can change someone's place in it."))
 
-#: Who may ask for each change, by their place as read, and the refusal for anyone else. Checked
-#: before the target's place. Forgetting is the account deletion's, with no requester.
 AUTHORITY: Dict[Event, Tuple[FrozenSet[str], Refusal]] = {
     Event.ADD_ADMIN: (frozenset({OWNER}),
                       Refusal(ForbiddenError, "Only organization owner can add admins")),
@@ -179,8 +119,6 @@ AUTHORITY: Dict[Event, Tuple[FrozenSet[str], Refusal]] = {
                      Refusal(ForbiddenError, "Only current owner can transfer ownership")),
 }
 
-#: What each change does, by the target's place as read (``None``, no place). An invitation to be
-#: an admin accepted by someone who became a member meanwhile makes them an admin.
 TABLE: Dict[Tuple[Event, Optional[str]], Union[Move, Refusal, str]] = {
     (Event.ADD_ADMIN, None): Move(ADMIN),
     (Event.ADD_ADMIN, MEMBER): Move(ADMIN),
@@ -198,7 +136,6 @@ TABLE: Dict[Tuple[Event, Optional[str]], Union[Move, Refusal, str]] = {
                                 otherwise=Refusal(ForbiddenError, "Only owner can remove admins")),
     (Event.REMOVE, OWNER): Refusal(BadRequestError, THE_OWNER_STAYS),
 
-    # A place set to the place held is a Move to it, which writes and records nothing.
     (Event.CHANGE_TO_ADMIN, None): Refusal(NotFoundError, NO_LONGER_IN_THE_ORGANIZATION),
     (Event.CHANGE_TO_ADMIN, MEMBER): Move(ADMIN),
     (Event.CHANGE_TO_ADMIN, ADMIN): Move(ADMIN),
@@ -209,7 +146,6 @@ TABLE: Dict[Tuple[Event, Optional[str]], Union[Move, Refusal, str]] = {
     (Event.CHANGE_TO_MEMBER, ADMIN): Move(MEMBER),
     (Event.CHANGE_TO_MEMBER, OWNER): Refusal(BadRequestError, THE_OWNERS_PLACE),
 
-    # Ownership transferred to one of its people, who becomes its owner, the giver an admin.
     (Event.TRANSFER, None): Refusal(BadRequestError, HAND_IT_ONLY_TO_ITS_PEOPLE),
     (Event.TRANSFER, MEMBER): Move(OWNER, requester_to=ADMIN),
     (Event.TRANSFER, ADMIN): Move(OWNER, requester_to=ADMIN),
@@ -223,7 +159,6 @@ TABLE: Dict[Tuple[Event, Optional[str]], Union[Move, Refusal, str]] = {
 
 
 def may(people: Dict[str, str], event: Event, requester_id: Optional[str]) -> None:
-    """Refuse the requester when their place as read does not allow ``event``."""
     if event is Event.FORGET:
         return
     allowed, refusal = AUTHORITY[event]
@@ -234,12 +169,6 @@ def may(people: Dict[str, str], event: Event, requester_id: Optional[str]) -> No
 def next_people(
     people: Dict[str, str], event: Event, requester_id: Optional[str], target_id: str,
 ) -> Dict[str, str]:
-    """The map ``event`` leaves, by ``requester_id`` on ``target_id``, or the client error the
-    table answers. ``people`` is left as it was; a change that changes nothing answers it equal.
-
-    The target keeps their position in the map's order when their place changes, and joins at its
-    end when they had none; so does the requester when the change moves them too.
-    """
     may(people, event, requester_id)
     place = people.get(target_id)
     cell = TABLE.get((event, place))
@@ -259,12 +188,7 @@ def next_people(
     return after
 
 
-# ── The writes ───────────────────────────────────────────────────────────────────────────────
-
-
 def _moved(user_id: str, before: Optional[str], after: Optional[str]) -> Dict[str, Dict[str, Any]]:
-    """The update that moves one person from ``before`` to ``after`` (``None``, no place): their
-    key set or unset, and nothing else. The owner's place is the transfer's, never moved here."""
     key = people_key(user_id)
     if OWNER in (before, after):
         raise RuntimeError(
@@ -275,20 +199,11 @@ def _moved(user_id: str, before: Optional[str], after: Optional[str]) -> Dict[st
 
 
 def _handed_on(giver: str, taker: str) -> Dict[str, Dict[str, Any]]:
-    """The update that transfers the giver's organization to ``taker``: the taker's key set to
-    owner and the giver's to admin, and nothing else."""
     return {"$set": {people_key(giver): ADMIN, people_key(taker): OWNER}}
 
 
 def _write(org: Dict[str, Any], people: Dict[str, str], after: Dict[str, str],
            requester_id: Optional[str], target_id: str) -> bool:
-    """One conditional write of ``after`` over the organization read as ``org`` (its map as read,
-    ``people``), landing only while the places it judged still hold. Answers whether it landed.
-
-    The requester's and the target's keys as read are held, ``{"$exists": False}`` where they had
-    none, and nothing beyond them: the write changes no other path. An organization with no map
-    reads as nobody, so no change is ever judged allowed on it and none reaches here.
-    """
     held = {people_key(user_id): people.get(user_id) or {"$exists": False}
             for user_id in (requester_id, target_id) if user_id is not None}
     if after.get(target_id) == OWNER:
@@ -300,8 +215,6 @@ def _write(org: Dict[str, Any], people: Dict[str, str], after: Dict[str, str],
 
 
 def _met_a_change(org_id: str, event: Event, target_id: str) -> ClientError:
-    """What a write that matched nothing answers, from one more read: the organization gone, a
-    removed person already gone (which Manage organization reads as done), else the 409."""
     now = organizations_collection.find_one(live({"id": org_id}))
     if not now:
         return NotFoundError("Organization not found")
@@ -314,11 +227,6 @@ def _record_role(
     org_id: str, requesting_user_email: str, user_id: str,
     before: Optional[str], after: Optional[str], by_invitation: bool = False,
 ) -> None:
-    """A person given, changed or taken a place in the organization, under the admins' action
-    when an admin is either side of it, as the market's role changes are recorded. A place given
-    by an invitation accepted says so in its detail, its actor the inviter."""
-    # Imported here: ``history`` reads ``api.market_actions``, which reads ``api.permissions``,
-    # which reads this module's ``of_person``, so a module-level import is a cycle at boot.
     import history as History
 
     kind = (History.ROLE_GIVEN if before is None
@@ -339,8 +247,6 @@ def _record_role(
 
 
 def _requester(org_id: str, requesting_user_email: str) -> Tuple[Dict[str, Any], Any]:
-    """The organization as read and the account asking: 404 for an organization nobody has, 403
-    for an address with no account."""
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
@@ -352,8 +258,6 @@ def _requester(org_id: str, requesting_user_email: str) -> Tuple[Dict[str, Any],
 
 def _judged_and_written(org: Dict[str, Any], event: Event, requester: Any,
                         target_id: str) -> Tuple[Optional[str], Optional[str]]:
-    """Judge ``event`` on the organization as read and write it: the target's place before and
-    after. A change that changes nothing writes nothing."""
     people = organization_people_of(org)
     after = next_people(people, event, requester.id, target_id)
     before_place, after_place = people.get(target_id), after.get(target_id)
@@ -364,8 +268,6 @@ def _judged_and_written(org: Dict[str, Any], event: Event, requester: Any,
 
 def _change(org: Dict[str, Any], event: Event, requester: Any, target_id: str,
             requesting_user_email: str, by_invitation: bool = False) -> None:
-    """Judge ``event`` on the organization as read, write it and record it. A change that changes
-    nothing writes and records nothing."""
     before_place, after_place = _judged_and_written(org, event, requester, target_id)
     if before_place == after_place:
         return
@@ -374,28 +276,15 @@ def _change(org: Dict[str, Any], event: Event, requester: Any, target_id: str,
 
 
 def _ended(invitation: Dict[str, Any]) -> Invitations.InvitationEnded:
-    """End an invitation that can no longer be accepted, and the refusal that says so."""
     Invitations.end(invitation)
     return Invitations.InvitationEnded()
 
 
 def _judged_for_placing(invitation: Dict[str, Any], invitee: Any) -> Tuple[Dict[str, Any], Any]:
-    """The organization an invitation offers a place in, and its inviter, judged as the inviter's
-    act at this moment, in this order: the organization live, the inviter's account still the one
-    that sent it, the inviter's place still one that may add to that place (``AUTHORITY``), and the
-    invitee's place as the table judges adding them (``TABLE``).
-
-    Raises:
-        Invitations.InvitationEnded: one of the first three refused; the invitation is ended.
-        BadRequestError: the table refuses the invitee (``ALREADY_IN_IT``); the invitation is
-            ended.
-    """
     org = organizations_collection.find_one(live({"id": invitation["target_id"]}))
     if not org:
         raise _ended(invitation)
 
-    # By the address it was sent from, and the id it was sent by: an account deleted, or deleted
-    # and made again, is no longer the one that invited.
     inviter = UsersApi.get_user(invitation["invited_by_email"])
     if inviter is None or inviter.id != invitation["invited_by"]:
         raise _ended(invitation)
@@ -415,28 +304,6 @@ def _judged_for_placing(invitation: Dict[str, Any], invitee: Any) -> Tuple[Dict[
 
 
 def place_by_invitation(invitation: Dict[str, Any], invitee: Any) -> Dict[str, Any]:
-    """Place ``invitee``, the signed-in account the invitation is addressed to, in the place it
-    offers (T538, ADR 0047): what they accepted, to show them.
-
-    Judged again, at the moment it is accepted, as the inviter's act (``_judged_for_placing``); the
-    table refusing the invitee (the owner, an admin, a member invited as a member) says they are
-    already in it, and a member accepting an invitation to be an admin becomes one (``TABLE``'s
-    admin row for a member), recorded as their place changed. Then the invitation is claimed as read
-    (``Invitations.claim``): whichever came first wins, so one withdrawn, declined or sent again to
-    another place meanwhile answers ended and gives nothing. Only then is the write made,
-    ``_change``'s, holding both keys as read, recording the inviter's giving it, by an invitation
-    accepted, and its limit counts taken back.
-
-    The claim is never put back, since a withdrawal or a decline landing after it is told the
-    invitation has ended: an ``OrganizationChanged`` judges again and writes again in this request,
-    up to ``Invitations.ACCEPT_TRIES`` writes, and a judgement that now refuses answers as it does
-    above. A conflict that keeps coming back, like a cut between the claim and the write, loses the
-    invitation, and the person is invited again.
-
-    Raises:
-        Invitations.InvitationEnded: it can no longer be accepted, and is ended.
-        BadRequestError: the invitee is already in the organization, and it is ended.
-    """
     org, inviter = _judged_for_placing(invitation, invitee)
     place = invitation["role"]
     if not Invitations.claim(invitation):
@@ -449,7 +316,6 @@ def place_by_invitation(invitation: Dict[str, Any], invitee: Any) -> Dict[str, A
             org, inviter = _judged_for_placing(invitation, invitee)
             continue
         except NotFoundError:
-            # The organization went between the read and the write.
             raise Invitations.InvitationEnded() from None
         Invitations.take_back(invitation)
         return {"kind": Invitations.ORGANIZATION, "targetId": org["id"],
@@ -458,24 +324,11 @@ def place_by_invitation(invitation: Dict[str, Any], invitee: Any) -> Dict[str, A
 
 
 def remove(org_id: str, user_id: str, requesting_user_email: str) -> None:
-    """Take this person's one place in the organization: the owner removes an admin or a member,
-    an admin a member. Someone with no place in it, another organizer having removed them first,
-    is a 404 saying so, written and recorded as nothing.
-
-    ``user_id`` is the request's text: it reaches a path only once the stored map holds it.
-    """
     org, requester = _requester(org_id, requesting_user_email)
     _change(org, Event.REMOVE, requester, user_id, requesting_user_email)
 
 
 def change_place(org_id: str, user_id: str, place: Any, requesting_user_email: str) -> None:
-    """Make this admin a member, or this member an admin: the owner's to do. ``place`` is the
-    request's, ``"admin"`` or ``"member"``, refused as anything else before the organization is
-    read. Setting the place held answers as done and writes nothing; someone with no place in it is
-    a 404 saying so, and the owner's place is the transfer's, refused.
-
-    ``user_id`` is the request's text: it reaches a path only once the stored map holds it.
-    """
     event = PLACE_CHANGES.get(place) if isinstance(place, str) else None
     if event is None:
         raise BadRequestError(NOT_A_PLACE)
@@ -484,14 +337,6 @@ def change_place(org_id: str, user_id: str, place: Any, requesting_user_email: s
 
 
 def transfer(org_id: str, requesting_user_email: str, new_owner_email: str) -> None:
-    """Transfer the organization's ownership to the account at ``new_owner_email``, one of its
-    admins or members: its owner's to do, who stays on it as an admin. Transferring it to its own
-    owner is refused, and to anyone outside it, whether or not the address has an account, in one
-    sentence (``HAND_IT_ONLY_TO_ITS_PEOPLE``), before anything is written.
-
-    One write, filtered on the giver being owner and the new owner's place as read: an
-    organization is never stored with two owners or none.
-    """
     org, requester = _requester(org_id, requesting_user_email)
     may(organization_people_of(org), Event.TRANSFER, requester.id)
     new_owner = UsersApi.get_user(new_owner_email)
@@ -502,8 +347,7 @@ def transfer(org_id: str, requesting_user_email: str, new_owner_email: str) -> N
 
 
 def _record_transfer(org_id: str, requesting_user_email: str, giver: Any, taker: Any) -> None:
-    """The organization's ownership transferred, with its owner before and after."""
-    import history as History  # Imported here, as in ``_record_role``.
+    import history as History
 
     History.record_for_organization(
         org_id, requesting_user_email, History.TRANSFER_ORGANIZATION,
@@ -513,11 +357,6 @@ def _record_transfer(org_id: str, requesting_user_email: str, giver: Any, taker:
 
 
 def forget(user_id: str) -> None:
-    """Take a deleted account's place in every organization it was an admin or a member of.
-
-    Called after the account is deleted, which ``delete_user`` refuses an owner; an owner is not
-    matched by the write, should one have become an owner in between.
-    """
     key = people_key(user_id)
     organizations_collection.update_many(
         {key: {"$in": [ADMIN, MEMBER]}}, {"$unset": {key: ""}})

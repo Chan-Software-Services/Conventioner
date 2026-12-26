@@ -1,23 +1,14 @@
-"""An operator creates an organizer account by hand, or verifies one that is stuck.
-
-Sign-up needs the captcha and a delivered verification email; when either is the problem, or an
-account is wanted before its owner can click a link, an operator makes it directly. The account
-must be the shape sign-up makes, or it is a second kind of user the rest of the app never met.
-"""
 import uuid
 
 import pytest
 
 from conftest import _update_first, mongo_matches
 
-import account_secrets
 import create_account as CreateAccount
-from sign_in_secrets import live_verification_link
+from sign_in_secrets import OLD_SIGN_IN_FIELDS, live_verification_link
 
 
 class _Users:
-    """The users collection on the suite's shared matcher and update."""
-
     def __init__(self, *docs):
         self.docs = [dict(d) for d in docs]
 
@@ -42,10 +33,8 @@ def test_an_account_is_made_verified_in_the_shape_sign_up_makes():
     assert uuid.UUID(doc["id"])
     assert doc["password"] != "a long passphrase"
     assert CreateAccount.bcrypt.check_password_hash(doc["password"], "a long passphrase")
-    assert doc["organizations"] == []
-    # No sign-in secret is written at all: each lives in ``secrets`` once asked for, and the
-    # account is verified, so it is never mailed a verification link.
-    assert not {*account_secrets.LEGACY_FIELDS, "secrets"} & set(doc)
+    assert "organizations" not in doc
+    assert not {*OLD_SIGN_IN_FIELDS, "secrets"} & set(doc)
 
 
 def test_an_address_that_already_has_an_account_is_refused():
@@ -70,18 +59,6 @@ def test_an_account_stuck_unverified_is_verified_and_its_link_ended():
     doc = users.docs[0]
     assert doc["email_verified"] is True
     assert doc["secrets"] == {}
-
-
-def test_an_account_stuck_with_a_link_mailed_before_the_release_is_verified():
-    users = _Users({"email": "stuck@example.com", "email_verified": False,
-                    "verification_token": "fixture-mailed-link",
-                    "verification_token_expires": "2026-11-13T10:00:00+00:00"})
-
-    CreateAccount.verify_account(users, "stuck@example.com")
-
-    doc = users.docs[0]
-    assert doc["email_verified"] is True
-    assert not set(account_secrets.LEGACY_FIELDS) & set(doc)
 
 
 def test_verifying_an_address_with_no_account_says_so():

@@ -2,11 +2,10 @@
 layer: implementation
 kind: runbook
 describes:
-  - scripts/th-lease.sh
-  - scripts/th-compose.sh
-  - scripts/th-return.sh
   - docker-compose.worktree.yml
-verified: 2026-11-24
+  - scripts/th-compose.sh
+  - scripts/th-lease.sh
+  - scripts/th-return.sh
 ---
 
 # Treehouse worktrees for agents
@@ -31,14 +30,14 @@ The wrappers are [`th-lease.sh`](th-lease.sh), [`th-compose.sh`](th-compose.sh) 
 ```sh
 # 1. Acquire an isolated, pre-warmed worktree (leases it, copies .env files,
 #    installs front-end/node_modules from the committed lockfile with npm ci, and
-#    sets core.hooksPath to the committed .githooks/ and registers the
-#    knowledge-graph nodes' merge driver). Prints the worktree path.
+#    sets core.hooksPath to the committed .githooks/). Prints the worktree path.
 path=$(scripts/th-lease.sh my-agent-label)
 cd "$path"
 
 # 2. Work normally. Front-end runs locally (npm/vite).
 #    For the back-end, use the isolated docker stack (offset ports per worktree,
 #    so multiple worktrees + the main checkout run in parallel):
+#    A team worker starts it with ~/agent-team/bin/team-stack up instead.
 scripts/th-compose.sh up -d           # or: logs -f backend, exec backend sh, etc.
 
 # 3. Release the worktree back to the pool when done. Tears down this
@@ -75,7 +74,7 @@ Only `1` skips the teardown, and a return run by hand, which does not set it, te
 Slot = the pool index `N` in `~/.treehouse/<pool>/<N>/Conventioner`; offset = `N * 10`.
 
 | Service       | main (primary checkout) | slot 1 | slot 2 |
-|---------------|-------------------------|--------|--------|
+| ------------- | ----------------------- | ------ | ------ |
 | mongodb       | 27017                   | 27027  | 27037  |
 | backend       | 5001                    | 5011   | 5021   |
 | frontend      | 5173                    | 5183   | 5193   |
@@ -140,11 +139,13 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
 
 - **A worktree's stack never restarts by itself.** The overlay sets `restart: "no"`
   on every service, so after a reboot or a Docker restart the stack stays down until
-  `scripts/th-compose.sh up -d` brings it back. Its bind mounts are in long syntax with
+  `scripts/th-compose.sh up -d` (a team worker's `~/agent-team/bin/team-stack up`) brings it back. Its bind mounts are in long syntax with
   `create_host_path: false`: a stack whose worktree was deleted fails to start rather
   than re-creating the worktree's folders as root, and `th-compose.sh` makes the
   mountpoints of the volumes nested in them (`back-end/flask_session`,
   `front-end/node_modules`) as you, since Docker would make them as root.
+  Compose 2.38 and older, CI's among them, drops a false boolean from the JSON of `docker compose config`, so the test of `create_host_path` reads the overlay's own keys, never a comment that quotes them.
+  The back end's `flask run --reload` (`docker-compose.yml`) is what keeps a stack left up current: `back-end/` is mounted over the image's copy, so without the reloader an E2E run after a back-end change passes or fails against the old routes.
 - **Every stack carries the team's labels.** The overlay labels each container, named
   volume and network with `io.github.chanjdaniel.team.owner`, `.task`, `.kind`,
   `.worktree` and `.expires`, taken from `TEAM_OWNER`, `TEAM_TASK`, `TEAM_KIND`,
@@ -162,22 +163,28 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   and `conventioner/frontend:<tag>`, tagged by `scripts/image-tags.sh` with a hash of
   the files each is built from, so every slot stack and `nm-test.sh` stack with the
   same dependencies uses one image, and the source comes from the bind mounts.
+  `image-tags.sh` hashes with `sha256sum`, or `shasum -a 256` where there is none (macOS); its test runs each as a script that execs the tool, since `/usr/bin/shasum` and its perl pick a version by the name they are run as and refuse to run through a symlink.
   `th-compose.sh` builds an image only when none has its tag yet (`th-compose.sh
-  ensure-images` does just that, starting nothing); `th-compose.sh build` always
+ensure-images` does just that, starting nothing); `th-compose.sh build` always
   builds. The overlay never pulls them (`pull_policy: never`): `conventioner/*` on
   Docker Hub is not ours. After the front end's dependencies change, a stack keeps
   its old `node_modules` volume: `th-compose.sh rm -s -f -v frontend` then
-  `th-compose.sh up -d` refills it from the new image (`up --renew-anon-volumes`
+  `th-compose.sh up -d` (a team worker's `team-stack up`) refills it from the new image (`up --renew-anon-volumes`
   leaves the old volume behind).
 - **Email is off in a worktree's stack.** The overlay sets the backend's `DISABLE_EMAIL`
   to `true` unless the shell sets it, since an agent's stack has no Resend key;
-  `DISABLE_EMAIL=false scripts/th-compose.sh up -d` sends real mail.
+  `DISABLE_EMAIL=false scripts/th-compose.sh up -d` sends real mail (a team worker's `DISABLE_EMAIL=false ~/agent-team/bin/team-stack up`).
 - **A fake answers for Discord in a worktree's stack.** The overlay sets the backend's
   `DISCORD_FAKE` to `true` unless the shell sets it, since an agent's stack has no
-  Discord values; `DISCORD_FAKE=false scripts/th-compose.sh up -d` talks to Discord
+  Discord values; `DISCORD_FAKE=false scripts/th-compose.sh up -d` (a team worker's `DISCORD_FAKE=false ~/agent-team/bin/team-stack up`) talks to Discord
   with the values you give it ([a fake Discord](../docs/TESTING.md#a-fake-discord)).
+- **A fake answers for a connected app's client document in a worktree's stack.** The overlay sets
+  the backend's `CLIENT_DOCUMENT_FAKE` to `true` unless the shell sets it, since an app's address is
+  not one an agent's stack may fetch from; `CLIENT_DOCUMENT_FAKE=false scripts/th-compose.sh up -d` (a team worker's `CLIENT_DOCUMENT_FAKE=false ~/agent-team/bin/team-stack up`)
+  fetches a document from the address its client id names
+  ([a fake connected app's document](../docs/TESTING.md#a-fake-connected-apps-document)).
 - **Returning a slot wipes its DB/volumes.** `th-return.sh` runs `docker compose
-  down -v`, which removes the worktree's isolated mongodb and backend sessions
+down -v`, which removes the worktree's isolated mongodb and backend sessions
   volumes. A re-leased worktree always starts with a fresh DB - this
   is intentional for per-slot isolation. If that teardown fails, the lease is kept
   (see [When the teardown fails](#when-the-teardown-fails)).
@@ -204,6 +211,7 @@ docker ps -a --filter name=conventioner- --format '{{.ID}}\t{{.Names}}' \
   slot is clean whichever npm the machine has; a `package-lock.json` out of step with
   `package.json` fails the pre-warm (`ERROR: npm ci failed`) instead of being rewritten.
   `th-lease.sh` still hands out the slot, with its hooks set and no `front-end/node_modules`.
+  It runs `npm ci` inside `front-end/`, not with `--prefix`: through a symlinked path (macOS's `/tmp` is one), npm 11's `ci --prefix` names the root package after its folder and refuses a lockfile that names it after `package.json`.
   Fix the lockfile on its branch and commit it.
 - If you `treehouse destroy` or `treehouse prune` a worktree without returning it
   first, its docker stack lingers (only `th-return.sh` and `team-stack down` tear stacks down) - run

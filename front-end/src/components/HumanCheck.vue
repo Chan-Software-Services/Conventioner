@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * The human check (T539): Cloudflare Turnstile's widget, the only code that renders it.
- *
- * Managed mode, shown only when Cloudflare needs the person to tick a box (`interaction-only`), and
- * making its token as it renders, so a form's submit rarely waits. A form holds one, directly above
- * its primary button, and sends its token through `withHumanCheck` (`@/utils/captcha`), which
- * calls `token()` and `reset()`.
- *
- * - `token()` resolves with the widget's unspent token, or waits for the next one: without limit
- *   while Cloudflare shows its tick box, else up to 30 seconds. It rejects with
- *   `HumanCheckUnavailable` when the script does not load, when the widget errs or does not run in
- *   this browser, or when those 30 seconds pass.
- * - `reset()` spends the held token and asks the widget for a new one; a form resets after each
- *   answer that used a token.
- *
- * With no site key (a local development build) it renders nothing, loads nothing, and `token()`
- * resolves the placeholder the local back end accepts.
- */
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import {
   HUMAN_CHECK_SITE_KEY,
@@ -28,31 +10,23 @@ import {
 } from '@/utils/captcha';
 
 const props = defineProps<{
-  /** The action the server requires the token to carry: `sign-up`, `sign-in`, `vendor-sign-in`. */
   action: string;
-  /** The widget's site key; the build's when left out. The component library passes Cloudflare's test keys. */
   siteKey?: string;
 }>();
 
-/** How long `token()` waits for a token while no tick box shows. */
 const TOKEN_TIMEOUT_MS = 30_000;
-/** From this width the widget stretches to the form's (`flexible`); under it, it is `compact`. */
 const FLEXIBLE_FROM_PX = 300;
 
 const siteKey = props.siteKey ?? HUMAN_CHECK_SITE_KEY;
 const box = useTemplateRef<HTMLDivElement>('box');
-/** Cloudflare is showing its tick box, so a token waits for the person without limit. */
 let asking = false;
-/** Cloudflare has drawn into the box (its tick box, its success or its error), so it keeps room. */
 const drawn = ref(false);
 let resizes: ResizeObserver | null = null;
 
 let turnstile: Turnstile | null = null;
 let widgetId: string | undefined;
 let unmounted = false;
-/** The token the widget made and no request has spent yet. */
 let held: string | null = null;
-/** Why no token will come until the widget recovers, or for good when the script failed. */
 let failed: { lasting: boolean } | null = null;
 
 interface Waiter {
@@ -105,7 +79,6 @@ function token(): Promise<string> {
 }
 
 function reset() {
-  // A form that went away with its answer (a sign-in that worked) still resets after it.
   if (unmounted) return;
   held = null;
   if (!failed?.lasting) failed = null;
@@ -173,7 +146,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* The form's full width, and no room of its own until Cloudflare draws its box into it. */
 .human-check {
   width: 100%;
 }

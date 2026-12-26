@@ -2,26 +2,25 @@
 layer: business
 kind: rule
 describes:
-  - back-end/pricing.py
-  - back-end/datatypes.py#PricingObject
-  - back-end/datatypes.py#TierPrice
-  - back-end/datatypes.py#PriceGroup
-  - back-end/datatypes.py#AnswerCondition
-  - back-end/guards.py#PriceGroupsStandGuard
   - back-end/api/applications.py#vendor_answers_for_market
   - back-end/api/markets.py#get_market_tables
+  - back-end/datatypes.py#AnswerCondition
+  - back-end/datatypes.py#PriceGroup
+  - back-end/datatypes.py#PricingObject
+  - back-end/datatypes.py#TierPrice
+  - back-end/guards.py#PriceGroupsStandGuard
+  - back-end/pricing.py
+  - front-end/src/assets/types/datatypes.ts#AnswerCondition
+  - front-end/src/assets/types/datatypes.ts#PriceGroup
+  - front-end/src/assets/types/datatypes.ts#TierPrice
   - front-end/src/components/elements/ElementPricing.vue
+  - front-end/src/utils/choiceConditions.ts
   - front-end/src/utils/pricing.ts
-verified: 2026-11-16
 sources:
-  - T92
   - E43/F01/S01
   - E43/F01/S02
   - E44/F01/S01
   - E43/F01/S03
-  - T223
-  - T217
-  - T263
 ---
 
 # A price follows the table
@@ -66,6 +65,11 @@ The prices are set on Market Setup's Pricing card, are optional, and settle with
 - A cell is a full table's price for one day, from $0 to $100,000; the share is a whole percent from 0 to 100.
   A cell reads as currency once left and as the plain number while focused ([an amount reads to the cent](an-amount-reads-to-the-cent.md#an-amount-field)).
 
+A tier's price is `TierPrice`, one entry per tier in a list rather than a map keyed by tier name: every market write camel-cases its keys, and a tier's name is the organizer's text, not a key to rewrite.
+A half table costs `half_table_percent` of the full price, rounded half up to the cent (`pricing.half_price`).
+
+The front end declares `TierPrice`, `AnswerCondition` and `PriceGroup` in [`datatypes.ts`](../../../front-end/src/assets/types/datatypes.ts).
+
 ## Who may
 
 Changing the prices is part of "Change Market Setup", an Editor's ([what each role may do](what-each-role-may-do.md)); reading them is the market's people's, as the drawer is.
@@ -76,12 +80,18 @@ Changing the prices is part of "Change Market Setup", an Editor's ([what each ro
   It is a list rather than a map by tier name because every market write camel-cases its keys, and a tier's name is the organizer's text.
 - The plan write (`prepared_plan` in [`back-end/api/markets.py`](../../../back-end/api/markets.py)) refuses a price outside $0 to $100,000, a fraction of a cent, a price sent as text, an unknown currency and a share outside 0 to 100 as its models' own validation (`TierPrice` and `PricingObject` in [`back-end/datatypes.py`](../../../back-end/datatypes.py)), and a tier the plan does not have or one priced twice in a row, a group with no name, two groups of one name or one called "Everyone else", a condition whose key no form question could have (outside `FORM_FIELD_KEY_PATTERN` in `back-end/datatypes.py`, since the key reaches a Mongo projection of the answers) and two conditions in a group on one question (`pricing_refusal` in [`back-end/pricing.py`](../../../back-end/pricing.py)).
   It does not judge a condition against the form, so a form change never makes the plan unsavable; the tables read projects only whole conditions' keys, the form's own (`Groups.keys`).
+  That also keeps `a` beside `a.b`, a projection Mongo refuses, out of the read.
   A change after draft is refused with the setup's own reason, since `setup_part` includes the prices; and each change is recorded in [the market's history](../../implementation/data/history.md) as a `pricing` entry, before and after.
+  A market never priced reads there as the card starts (Canadian dollars, half off, no group, no price), so its first entry records only what the organizer typed.
 - `Groups` in `back-end/pricing.py` prices one vendor's assignment from their answers (`price`) and names the broken groups (`broken`); the tables read (`get_market_tables`) reads the answers the groups ask (`vendor_answers`, through `vendor_answers_for_market` in [`back-end/api/applications.py`](../../../back-end/api/applications.py)) and carries each vendor's price on their table's row as `prices`, `{email, cents, group}`, empty where the table has none; `group` is the group's name, "Everyone else" on a card with groups, and null on a card without.
+  A table's `prices` lists each vendor once, though a full table fills both halves.
   The drawer's date cards read it there ("Gold, full table, Example College student + club member, $12.00", or "Gold, full table, $35.00" on a card with no groups; `priceLine` in [`front-end/src/utils/pricing.ts`](../../../front-end/src/utils/pricing.ts)).
 - What an assignment costs is what the vendor owes for that table-day by default, on the drawer's Payment tab, where a line follows its seat until someone sets the amount by hand, and a freed table's line stays owed ([payments, and what a vendor owes](../../implementation/data/payments.md)).
-- The card is [`ElementPricing.vue`](../../../front-end/src/components/elements/ElementPricing.vue), on [planning the market](../flows/planning.md#e9-pricing), its table in a sideways [`ScrollBox`](../../../front-end/src/components/ScrollBox.vue) under a caption the table names as its description (`aria-describedby`), so the caption stays in view when the prices scroll; a group's conditions are drawn by `ChoiceConditions.vue` (`front-end/src/components/application/`), checkboxes on a question of 12 answers or fewer and past that a field that finds them by typing, the chosen as chips ([automatic rejections](automatic-rejections.md#where-it-is-kept)), and a broken one is judged on the screen by `brokenCondition` (`front-end/src/utils/choiceConditions.ts`) as the server judges it.
-  A tier renamed in Tier Setup keeps its price in every row, and a removed tier's prices go with it (`pricingAfterTierChange`); a group with no name or another's holds the plan's autosave until it is fixed (`groupNameProblem`); a cell or the share holding text that is no value keeps the value from before it, no price for a cell that had none, and holds the plan's autosave (`held`, the [autosave](../../implementation/modules/plan-autosave.md)'s `hold`) until it is fixed.
+- The card is [`ElementPricing.vue`](../../../front-end/src/components/elements/ElementPricing.vue), on [planning the market](../flows/planning.md#e9-pricing), its table in a sideways [`ScrollBox`](../../../front-end/src/components/ScrollBox.vue) under a caption the table names as its description (`aria-describedby`), so the caption stays in view when the prices scroll; a group's conditions are drawn by `ChoiceConditions.vue` (`front-end/src/components/application/`), checkboxes on a question of 12 answers or fewer and past that a field that finds them by typing, the chosen as chips ([automatic rejections](automatic-rejections.md#where-it-is-kept)), and a broken one is judged on the screen by `brokenCondition` ([`front-end/src/utils/choiceConditions.ts`](../../../front-end/src/utils/choiceConditions.ts)) as the server judges it.
+  A tier renamed in Tier setup keeps its price in every row, and a removed tier's prices go with it (`pricingAfterTierChange`); a group with no name or another's holds the plan's autosave until it is fixed (`groupNameProblem`); a cell or the share holding text that is no value keeps the value from before it, no price for a cell that had none, and holds the plan's autosave (`held`, the [autosave](../../implementation/modules/plan-autosave.md)'s `hold`) until it is fixed.
   That text moves with its tier's rename and goes with its tier, and the share's goes with the last tier, so no hold outlives its field.
+  Removing a group moves a later group's typed text up with it, since a cell's text is held by its group's place.
+  A blank cell's value before the typing is null, which is itself a value, so `onPrice` asks `key in` whether one is held, never `??`.
+  The caption is a paragraph outside the table's scroller, since a `<caption>` inside it scrolls away with the first column (T217).
 - Each change of the card, its groups included, is one `pricing` entry in [the market's history](../../implementation/data/history.md), with who, when, and the fields before and after; it is about the market, not a vendor, so it names none.
 - `back-end/tests/test_the_pricing_card.py`, `test_price_groups.py`, `front-end/src/__tests__/pricing.test.ts`, `elementPricing.test.ts`, `front-end/e2e/the-pricing-card.spec.ts` and `price-groups.spec.ts` (the Example College table) pin it.

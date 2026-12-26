@@ -2,13 +2,12 @@
 layer: implementation
 kind: adr
 describes:
-  - back-end/api/applications.py#claim_next_for_review
-  - back-end/api/applications.py#CLAIM_LEASE
   - back-end/api/applicants.py#review_selection
-  - front-end/src/utils/reviewClaims.ts
-  - back-end/application_status.py#give_verdict
+  - back-end/api/applications.py#CLAIM_LEASE
+  - back-end/api/applications.py#claim_next_for_review
   - back-end/application_status.py#change_verdict
-verified: 2026-11-17
+  - back-end/application_status.py#give_verdict
+  - front-end/src/utils/reviewClaims.ts
 sources:
   - brain-dump/2026-10-19#11
   - brain-dump/2026-10-19#23
@@ -43,6 +42,7 @@ A claim is `held_by` and `held_until` on the application, a five-minute lease (`
 One by one puts up the card the server handed, found by its id, rather than the queue's card at its place, while that card is still to decide, so the card shown is the card held; once a verdict takes it out of the queue, the queue's next card shows until the next hand-out answers.
 The open card renews its claim every minute while the reviewer is active and stops after five idle minutes, so a card left open on an unattended screen lapses ([`front-end/src/utils/reviewClaims.ts`](../../front-end/src/utils/reviewClaims.ts)); leaving the review lets it go, and any new status lets it go on the server.
 Hand-outs can overlap (a Next pressed again, a verdict, a refresh), and their answers can come back in either order, so only the newest is taken: an answer to one a later hand-out overtook holds nothing and is not put up, and its card, claimed on the server all the same, is let go once the newest hand-out has answered, unless that is the card now held; one that answers after the reviewer has left lets its card go (E38/F07/S04).
+A hand-out may first deal what a stopped deal left waiting (T270), so an answer that says it dealt any, overtaken or not, has the screen read its list again.
 Someone who gives no verdicts walks the queue locally and holds nothing.
 
 **A verdict is written only on what the reviewer saw.**

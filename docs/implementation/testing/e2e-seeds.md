@@ -2,39 +2,39 @@
 layer: implementation
 kind: testing
 describes:
-  - front-end/e2e/helpers/seeds.ts#loginViaApi
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
-  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
-  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
-  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
-  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
-  - front-end/e2e/helpers/seedAssignedMarket.ts
-  - front-end/e2e/helpers/seedPhaseMarket.ts
-  - front-end/e2e/helpers/seedDraftMarket.ts
-  - front-end/e2e/helpers/seedApplicantMarket.ts
-  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
-  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
-  - front-end/e2e/helpers/seedApplication.ts#insertApplications
-  - front-end/e2e/helpers/seedTheScreens.ts
-  - front-end/e2e/helpers/verifiedUser.ts
-  - front-end/e2e/helpers/backendScript.ts
   - back-end/create_test_user.py
-  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/approveOrganization.ts
+  - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
+  - front-end/e2e/helpers/exampleCollegeMarket.ts
+  - front-end/e2e/helpers/grantMarketRole.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
-  - front-end/e2e/helpers/seedPeopleAtScale.ts
-  - front-end/e2e/helpers/seedMarketAtScale.ts
-  - front-end/e2e/helpers/seeds.ts#seedLayout
-  - front-end/e2e/helpers/seeds.ts#startLayout
-  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
-  - front-end/e2e/helpers/seeds.ts#recordCheckIns
-  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
-  - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
-  - front-end/e2e/helpers/grantMarketRole.ts
-verified: 2026-11-26
+  - front-end/e2e/helpers/seedApplicantMarket.ts
+  - front-end/e2e/helpers/seedApplication.ts#approvedVendorApplication
+  - front-end/e2e/helpers/seedApplication.ts#insertApplications
+  - front-end/e2e/helpers/seedApplication.ts#seedApprovedVendor
+  - front-end/e2e/helpers/seedAssignedMarket.ts
+  - front-end/e2e/helpers/seedDraftMarket.ts
+  - front-end/e2e/helpers/seedMarketAtScale.ts
+  - front-end/e2e/helpers/seedMarketDayMap.ts
+  - front-end/e2e/helpers/seedPeopleAtScale.ts
+  - front-end/e2e/helpers/seedPhaseMarket.ts
+  - front-end/e2e/helpers/seedTheScreens.ts
+  - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrg
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgAuthenticated
+  - front-end/e2e/helpers/seeds.ts#ensureTestOrgs
+  - front-end/e2e/helpers/seeds.ts#loginViaApi
+  - front-end/e2e/helpers/seeds.ts#recordCheckIns
+  - front-end/e2e/helpers/seeds.ts#removeFromOrganization
+  - front-end/e2e/helpers/seeds.ts#seedLayout
+  - front-end/e2e/helpers/seeds.ts#seedMarketWithVendors
+  - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
+  - front-end/e2e/helpers/seeds.ts#seedSettledLayout
+  - front-end/e2e/helpers/seeds.ts#startLayout
+  - front-end/e2e/helpers/verifiedUser.ts
 sources:
   - E02
   - E11/F01/S01
@@ -42,31 +42,9 @@ sources:
   - E31/F01/S01
   - E35/F02/S02
   - E36/F04/S02
-  - T15
-  - T45
-  - T79
   - E41/F01/S01
   - E43/F01/S03
-  - T142
-  - T148
   - E38/F12/S01
-  - T181
-  - T206
-  - T204
-  - T223
-  - T234
-  - T251
-  - T263
-  - T274
-  - T257
-  - T201
-  - T318
-  - T277
-  - T316
-  - T422
-  - T411
-  - T496
-  - T568
 ---
 
 # E2E seeds
@@ -81,7 +59,9 @@ The sign-up, `/register`, leaves its account unverified until the emailed link i
 [`scripts/seed_fixture.sh`](../../../scripts/seed_fixture.sh) runs the script for two users: `TEST_EMAIL` (`e2e@example.com`, owner of `Seed Test Org`) and `NO_ORG_EMAIL` (`e2e-noorg@example.com`), deliberately in no organization so `new-market-org.spec.ts` can exercise the zero-organization fallback.
 A spec needing more users calls `ensureVerifiedUser(email, password)` ([`helpers/verifiedUser.ts`](../../../front-end/e2e/helpers/verifiedUser.ts)) in `beforeAll`: it runs [`create_test_user.py`](../../../back-end/create_test_user.py) inside the back-end container ([`helpers/backendScript.ts`](../../../front-end/e2e/helpers/backendScript.ts); `E2E_BACKEND_CONTAINER` overrides the name) and is idempotent, also when two workers make one account at once: the unique email index refuses the second insert, and it runs the script once more and passes on its "already exists" ([E2E patterns](e2e-patterns.md#specs-that-need-the-stack-to-themselves)).
 The script exits 0 whether it created the user, found one, or its insert answered no id (an insert the database refuses, as the unique email index refuses a second, raises and exits non-zero, and it refuses outright, exiting non-zero, when `MONGODB_URI` is set, as it is to reach production, when neither `MONGODB_HOST` nor `MONGODB_URI` names a database, or when they name the primary checkout's MongoDB from the host, but every stack's back-end container sets `MONGODB_HOST=mongodb` alone), so the helper reads its output for one of the two outcomes that leave a usable user and throws otherwise: a seeding failure surfaces at the `beforeAll` that caused it, not later as a login timeout.
+It refuses the unnamed case because a client given neither falls back to `127.0.0.1:27017`, which on a developer's machine is the primary checkout's stack, so a run on the host meant for another stack would seed that one.
 The script hashes the password at bcrypt's lowest cost, 4, where the app hashes at 12: a hash carries its cost, so a fixture account's sign-in checks it in about a millisecond against about 0.16 s at 12, and the suite signs in thousands of times a run.
+The account it makes holds every field the app's `User` model requires, `email_verified: true` so it signs in at once with no verification email, and an `id` set to the stored `_id` as a string.
 A sign-up through `/register` still hashes at 12, and [`test_the_app_hashes_at_bcrypts_full_cost.py`](../../../back-end/tests/test_the_app_hashes_at_bcrypts_full_cost.py) holds the app to it.
 A seed of many people makes them with one run of its bulk form, `create_test_user.py --bulk <password> <email>...`: each address made as the one-address form makes it, in one process with the password hashed once, an address already made left as it is.
 It prints one line per address, `created <email> <id>` or `exists <email> <id>`, and never the password, so the seed reads every account's id from it.
@@ -99,6 +79,14 @@ It is idempotent across runs, so it reads the organization first: an admin alrea
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
 A spec whose subject is a layout under that list seeds its market in an organization of its own, as `the-markets-history.spec.ts` does.
+
+**Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
+`POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
+`docker-compose.yml` names `e2e@example.com`, `TEST_USER`, the site admin ([E2E on a stack](../../TESTING.md#the-site-admin-and-approved-organizations)), so every organization `TEST_USER` makes, the seed's included, is approved at once and its specs need nothing.
+An organization any other account makes is not, so a spec that makes one as another account and creates a market in it calls `approveOrganization(orgId)` ([`helpers/approveOrganization.ts`](../../../front-end/e2e/helpers/approveOrganization.ts)) between the two.
+It signs in as `TEST_USER` on a request context of its own, never the caller's (a sign-in ends the one that context held), sends `PUT /site-admin/organizations/<id>/approval`, and disposes of the context; approving twice changes nothing, so it is safe to repeat.
+`ensureTestOrgAuthenticated()` and `ensureTestOrgs()` call it for the organizations they create, so a spec that gets its organization from them, as any account, needs no call of its own; one that posts `/organizations` itself does (`markets-opening-words.spec.ts`, `finding-a-market.spec.ts`, `dialog-idiom.spec.ts`).
+A spec of the screens an unapproved organization changes (Markets without "New market", the card's "Not approved to create markets") leaves its organization unapproved on purpose, as `new-market-org.spec.ts`'s account with none does.
 
 ## A role or a place is given by an invitation accepted
 
@@ -300,7 +288,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - the form's three short text questions, a business name, a website and an Instagram handle, answered by most vendors in the shapes the map cleans, one answering none and one giving an email address as their business name
 - Reckons today and tomorrow from one instant, tomorrow as the next day on the calendar after it, and answers that instant as `seededAt`, at which a spec holds its pages' clock so they open on today; it once read the clock twice, so a seed that ran across midnight got days two apart
 - With `publicMap: true`, the map turned on through the Public map card's own write, its three questions chosen
-- With `inAssignment: true`, it stops in `assignment` once today's and tomorrow's seats are given: no location laid out, its sections' counts as Section Setup typed them, its results not out and nobody checked in, so a spec starts a layout past Draft and publishes itself (the phase's journey, `a-market-past-draft-gets-a-public-map.spec.ts`)
+- With `inAssignment: true`, it stops in `assignment` once today's and tomorrow's seats are given: no location laid out, its sections' counts as Section setup typed them, its results not out and nobody checked in, so a spec starts a layout past Draft and publishes itself (the phase's journey, `a-market-past-draft-gets-a-public-map.spec.ts`)
 - Notes:
   - answers the vendors (`DAY_MAP_VENDORS`), their seats and answers, the halls and their ids, and `personalMarkers`, every name, address and note a public page must never show
   - every value is a fixture value, none from a real floorplan or export

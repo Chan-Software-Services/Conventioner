@@ -102,6 +102,7 @@ for (const window of [
         invited.invitee.password,
         async (page) => {
           const invitations = new InvitationsPage(page);
+          await page.goto('/markets');
           await expect(invitations.waitingLine).toHaveText(
             'You have 3 invitations waiting. See invitations',
           );

@@ -1,11 +1,3 @@
-"""The assignment stores its state, and one owner writes it (T316).
-
-Where the assignment stood was read off its rows, their hand-placed flags, ``madeFrom``,
-``resultsPublished`` and the phase, so a market holding only tables assigned by hand read like one
-whose tables were allocated. ``assignment.lifecycle`` stores ``none``, ``pinned`` or ``run`` beside
-the rows on every write, reads it back only while it agrees with them, and serves where the table
-allocation stands as ``allocation``.
-"""
 import copy
 import logging
 from types import SimpleNamespace
@@ -46,7 +38,6 @@ PLAN = {
                   "tier": {"id": 1, "name": "Gold"}, "count": 3}],
     "assignmentOptions": {"maxAssignmentsPerVendor": 1, "maxHalfTableProportionPerSection": 50},
 }
-#: The phases a market at Assignment has been through: in the review stage once.
 REVIEWED_ONCE = ("draft", "applications", "assignment")
 
 
@@ -61,20 +52,15 @@ def history(*phases) -> list:
 
 
 def made_from(plan=PLAN, phases=REVIEWED_ONCE) -> dict:
-    """What a run over ``plan`` and no approved application, after ``phases``, records."""
     return MadeFrom.fingerprint(
         SetupObject(**convert_keys_to_snake_case(plan)), [],
         [PhaseEntry(phase=phase, entered_at="2026-01-01T00:00:00Z") for phase in phases])
 
 
 def raw_assignment(state=None, rows=(), made_from_=None) -> AssignmentObject:
-    """An assignment object as any release may have stored it, contradictions included."""
     return AssignmentObject(
         vendor_assignments=[VendorAssignmentResult(**convert_keys_to_snake_case(r)) for r in rows],
         made_from=made_from_, state=state)
-
-
-# --- The derivation rule ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("rows, made_from_, state, recorded", [
@@ -94,12 +80,7 @@ def test_a_run_freed_to_no_row_is_still_derived_a_run():
 
 
 def test_the_legacy_marker_is_never_out_of_date():
-    """It holds no group, so it reads as a run before fingerprints always has: not known to have
-    changed, so no market's allocation reads as out of date for it."""
     assert not set(Lifecycle.LEGACY_MADE_FROM) & set(MadeFrom.GROUPS)
-
-
-# --- state_of -----------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("rows, made_from_, state", [
@@ -123,7 +104,6 @@ def test_a_stored_state_that_agrees_is_read_as_stored_without_a_word(
     ((row(hand_placed=False),), {"rules": "r"}, RUN),
 ], ids=["none", "pinned", "a run before fingerprints", "a recorded run"])
 def test_an_absent_state_is_derived_without_a_word(caplog, rows, made_from_, derived):
-    """A market no write or migration has given a state yet, or a raw seed."""
     with caplog.at_level(logging.WARNING, logger=Lifecycle.__name__):
         assert Lifecycle.state_of(raw_assignment(None, rows, made_from_), "market-123") is derived
     assert caplog.records == []
@@ -148,7 +128,6 @@ def test_an_absent_state_is_derived_without_a_word(caplog, rows, made_from_, der
 ])
 def test_a_stored_state_that_disagrees_is_read_as_derived_and_logged_by_market_id(
         caplog, stored, rows, made_from_, derived):
-    """What a rolled-back release's write leaves: it writes the rows and never the state."""
     with caplog.at_level(logging.WARNING, logger=Lifecycle.__name__):
         assert Lifecycle.state_of(raw_assignment(stored, rows, made_from_), "market-123") is derived
     [warning] = caplog.records
@@ -158,13 +137,9 @@ def test_a_stored_state_that_disagrees_is_read_as_derived_and_logged_by_market_i
 
 
 def test_a_state_this_build_does_not_know_reads_as_absent():
-    """A later release's state, read after a rollback, never fails the market's read."""
     parsed = AssignmentObject(**{"vendor_assignments": [], "state": "allocated-twice"})
     assert parsed.state is None
     assert Lifecycle.state_of(parsed, "market-123") is NONE
-
-
-# --- next_state ---------------------------------------------------------------------------------
 
 
 ONE_ROW = [VendorAssignmentResult(**convert_keys_to_snake_case(row()))]
@@ -194,9 +169,6 @@ def test_every_state_and_event_is_covered_above():
     assert covered == {(state, event) for state in AssignmentState for event in Lifecycle.Event}
 
 
-# --- allocation ---------------------------------------------------------------------------------
-
-
 def market(phase=MarketPhase.ASSIGNMENT, assignment=None, phases=REVIEWED_ONCE, **fields):
     return market_from_document(stored_market(
         phase, setupObject=PLAN, phaseHistory=history(*phases),
@@ -207,10 +179,7 @@ def a_run(**kwargs) -> dict:
     return stored_assignment("run", [row(hand_placed=False)], made_from=made_from(**kwargs))
 
 
-#: A run made before the plan gained a section: out of date by the plan group.
 PLAN_CHANGED = {"plan": {**PLAN, "sections": [{**PLAN["sections"][0], "count": 2}]}}
-#: A market that went Back to review after the run and began assignment again: out of date by
-#: the review group.
 BACK_AND_ASSIGNED = ("draft", "applications", "assignment", "applications", "assignment")
 
 
@@ -237,8 +206,6 @@ def test_in_assignment_the_groups_the_read_computed_are_used_and_not_read_again(
 
 
 def test_in_the_review_stage_a_run_is_stale_by_the_review_group_alone(monkeypatch):
-    """Back to review is the one way a run reaches the stage, and it makes it out of date; no
-    other group is read there, so the stage's reads stay off the approved applications."""
     monkeypatch.setattr(Lifecycle, "changed_since_run", lambda _market: pytest.fail("read"))
     back = ("draft", "applications", "assignment", "applications")
     assert Lifecycle.allocation(
@@ -251,8 +218,6 @@ def test_in_the_review_stage_a_run_is_stale_by_the_review_group_alone(monkeypatc
 @pytest.mark.parametrize("phase", [MarketPhase.DRAFT, MarketPhase.OFFERS,
                                    MarketPhase.MARKET_DAYS, MarketPhase.ARCHIVED])
 def test_outside_the_two_phases_a_run_is_never_judged_stale(monkeypatch, phase):
-    """No run can happen there, and a running market's reads stay off the approved
-    applications."""
     monkeypatch.setattr(Lifecycle, "changed_since_run", lambda _market: pytest.fail("read"))
     monkeypatch.setattr(Lifecycle, "review_reopened_since_run",
                         lambda _market: pytest.fail("read"))
@@ -289,7 +254,6 @@ def test_the_market_read_serves_the_allocation(monkeypatch, phase, assignment, f
 
 
 def read_market(monkeypatch, phase, assignment, **fields) -> dict:
-    """The market read of its owner, over one stored market."""
     monkeypatch.setattr(UsersApi, "get_user", lambda _email: SimpleNamespace(
         id="user-1", email="owner@example.com"))
     monkeypatch.setattr(UsersApi, "get_user_by_id", lambda _uid: None)
@@ -308,8 +272,6 @@ def read_market(monkeypatch, phase, assignment, **fields) -> dict:
 ], ids=["current", "stale"])
 def test_the_market_read_reads_the_approved_applications_once(
         monkeypatch, assignment, standing, waits):
-    """The groups the read computes for ``assignmentOutOfDate`` serve the allocation and
-    ``publishWaitsReason`` too, so the approved applications are read once for the whole read."""
     calls = []
 
     def counted(market):
@@ -328,9 +290,6 @@ def test_publish_refusal_uses_the_groups_it_is_handed(monkeypatch):
     assert Lifecycle.publish_refusal(market(assignment=a_run()), changed=["rules"]) == (
         Lifecycle.OUT_OF_DATE)
     assert Lifecycle.publish_refusal(market(assignment=a_run(**PLAN_CHANGED)), changed=[]) is None
-
-
-# --- The fixtures refuse what no write could store ----------------------------------------------
 
 
 @pytest.mark.parametrize("state, rows, made_from_", [
@@ -357,9 +316,6 @@ def test_the_fixtures_twin_is_the_same_assignment():
         RUN, {"rules": "r"}, 2, 2)
     assert Lifecycle.state_of(model, "market-123") is RUN
     assert stored["state"] == "run"
-
-
-# --- Every route's write stores the state it leaves ---------------------------------------------
 
 
 @pytest.fixture
@@ -392,7 +348,6 @@ def seat(markets, start, rows=None):
 
 
 def stored(markets) -> dict:
-    """The stored assignment, which must agree with its own rows and ``madeFrom``."""
     assignment = markets.doc["assignmentObject"]
     model = market_from_document(markets.doc).assignment_object
     assert Lifecycle.derived_state(model).state.value == assignment["state"]
@@ -468,7 +423,6 @@ def test_a_run_stores_its_state_and_what_it_was_made_from(markets, monkeypatch, 
 
 
 def test_a_write_repairs_a_state_a_rolled_back_release_left(markets):
-    """A pin written by a release that stores no state, over a market this one stored as none."""
     seat(markets, "none")
     markets.doc["assignmentObject"]["vendorAssignments"] = [row()]
     PlacementsApi.write_placement("market-123", {
@@ -491,10 +445,6 @@ def move_the_two(markets):
 
 @pytest.mark.parametrize("edit", [swap_the_two, move_the_two], ids=["a swap", "two moves"])
 def test_a_hand_edit_of_an_allocation_from_before_the_state_keeps_it_a_run(markets, caplog, edit):
-    """An allocation stored before T316 (unflagged rows, no state, no ``madeFrom``), edited by hand
-    before the migration reaches it: the write stores ``run`` with the legacy marker, so once
-    every row is hand-placed it still reads as the allocation it is, not as pins only, and the
-    migration afterwards has nothing to set."""
     markets.doc = stored_market(
         MarketPhase.ASSIGNMENT, setupObject=PLAN, phaseHistory=history(*REVIEWED_ONCE),
         assignmentObject={"vendorAssignments": [
@@ -513,9 +463,6 @@ def test_a_hand_edit_of_an_allocation_from_before_the_state_keeps_it_a_run(marke
     assert refusal is None
     assert not caplog.records
     assert what_to_set(markets.doc) == {}
-
-
-# --- store --------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("event, made_from_", [

@@ -380,7 +380,7 @@ test.describe('the Pricing card', () => {
     await card.getByRole('textbox', { name: 'Everyone else Silver' }).pressSequentially('3x');
     await expect(card.getByTestId('pricing-error')).toBeVisible();
 
-    // Tier Setup renames Silver: the text moves with it, still to fix, and fixing it saves both.
+    // Tier setup renames Silver: the text moves with it, still to fix, and fixing it saves both.
     await page.getByTestId('setup-tier-name-input-1').fill('Silvery');
     const silvery = card.getByRole('textbox', { name: 'Everyone else Silvery' });
     await expect(silvery).toHaveValue('3x');

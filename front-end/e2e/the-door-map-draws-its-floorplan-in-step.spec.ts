@@ -8,7 +8,7 @@ import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
  * Wing are laid out on two fixture images of their own bytes. A location's tables and its image
  * appear together, in the same frame, and a switch never draws one location's tables over the
  * other's image, however long the new image takes; past two seconds the tables stand on the floor
- * with "Loading the floorplan..." until it lands. Once the open image has landed the other one is
+ * with "Loading the floorplan…" until it lands. Once the open image has landed the other one is
  * fetched with no click, so a switch to it, and back, asks for no image again; a background image
  * that failed is fetched again when its location opens. A reload asks the server about the
  * browser's copy of each image, which answers 304, and an open image that cannot be loaded leaves
@@ -207,7 +207,7 @@ test.describe("Attendance's map draws its floorplan in step", () => {
 
     // The wait runs out: the tables on the plain floor, and the line under the map.
     await expect(door.mapTable('Aisle A 1')).toBeVisible({ timeout: 5000 });
-    await expect(door.mapImageLoading).toHaveText('Loading the floorplan...');
+    await expect(door.mapImageLoading).toHaveText('Loading the floorplan…');
     await expect(door.mapImage).toHaveCount(0);
 
     north.release();

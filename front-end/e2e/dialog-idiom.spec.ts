@@ -20,6 +20,7 @@ import { LayoutPage } from './pages/LayoutPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { acceptInvitation } from './helpers/invitations';
+import { approveOrganization } from './helpers/approveOrganization';
 import { MarketsPage } from './pages/MarketsPage';
 import { VendorsPage } from './pages/VendorsPage';
 
@@ -184,10 +185,13 @@ test.describe('The create-market dialog with exactly one organization', () => {
       organizations: unknown[];
     };
     if (existing.organizations.length === 0) {
-      await api.post('/organizations', {
+      const made = await api.post('/organizations', {
         headers: { 'Content-Type': 'application/json' },
         data: { name: 'The Only Org' },
       });
+      await approveOrganization(
+        ((await made.json()) as { organization_id: string }).organization_id,
+      );
     }
     await api.dispose();
   });
@@ -958,7 +962,7 @@ test.describe("Every dialog's close stands on its title's line", () => {
 
   /*
    * The vendor drawer is not on `AppDialog`, and holds the same rule: its close on the name's first
-   * line, under the "Vendor details" eyebrow, and its glyph as far in as the name, at a desk.
+   * line, and its glyph as far in as the name, at a desk.
    */
   for (const size of [
     { width: 1440, height: 900 },

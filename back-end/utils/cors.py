@@ -1,28 +1,3 @@
-"""Which browser origins this deployment lets spend an organizer's session cookie.
-
-CORS with ``supports_credentials=True`` is what decides who may make a request that *carries the
-organizer's session*. The browser attaches the organizer's cookies, ``SameSite=Lax``, to XHR from
-any page on the API's site, and a vendor's remember cookie, ``SameSite=None``, to cross-site XHR
-too. Configured with no origin list, flask-cors reflects whatever ``Origin`` the caller sent back
-in ``Access-Control-Allow-Origin`` and pairs it with ``Access-Control-Allow-Credentials: true`` -
-which is every page those cookies ride from reading and writing the API, including the
-applications collection, as whoever is signed in.
-
-So the origin list is configuration, not a default, and there is no wildcard: a credentialed wildcard
-is not a permissive setting, it is the absence of the control. ``CORS_ALLOWED_ORIGINS`` is the
-comma-separated list of origins that may do it, and a process that has not been told refuses to boot,
-naming the variable - the same shape as the Turnstile secret and the signing secret, and for the same
-reason: this used to be keyed on ``FLASK_ENV != "production"``,
-and the repo's own image exported ``FLASK_ENV=development``, so every deployment built from it served
-the reflect-any-origin branch. A security control keyed on a variable whose default is the insecure value
-is not a control.
-
-The local-development escape hatch (see ``utils.deployment``) does not restore the wildcard either.
-It allows *loopback* origins on any port - which is what a dev machine and the e2e stack actually
-need, since the Vite port moves per worktree - and nothing else. An attacker's page is not served
-from the developer's loopback, so this is an origin list too; it is just one nobody had to type.
-"""
-
 import logging
 import os
 import re
@@ -48,16 +23,10 @@ _ORIGIN_SYNTAX = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d+)?$")
 
 
 class CorsConfigError(RuntimeError):
-    """There is no origin list, so the credentialed CORS policy would allow every website."""
+    pass
 
 
 def allowed_origins() -> List[AllowedOrigin]:
-    """The origins allowed to make credentialed requests to this deployment.
-
-    Raises:
-        CorsConfigError: when no list is configured and this is not an opted-in local development
-            process, when the list contains a wildcard, or when an entry is not an origin.
-    """
     entries = [entry.strip() for entry in os.getenv(CORS_ALLOWED_ORIGINS_VAR, "").split(",")]
     entries = [entry for entry in entries if entry]
 
@@ -103,13 +72,6 @@ def allowed_origins() -> List[AllowedOrigin]:
 
 
 def origin_is_allowed(origin: str, origins: List[AllowedOrigin]) -> bool:
-    """Whether a browser's ``Origin`` is one of the list's.
-
-    A string entry must equal the origin, case aside, as flask-cors compares one. A pattern entry
-    must match the whole origin (``fullmatch``), which is at least as strict as flask-cors's
-    ``pattern.match``. The request-origin check reads the list through this, so every origin it
-    takes is one CORS takes too.
-    """
     for allowed in origins:
         if isinstance(allowed, re.Pattern):
             if allowed.fullmatch(origin):
@@ -120,18 +82,10 @@ def origin_is_allowed(origin: str, origins: List[AllowedOrigin]) -> bool:
 
 
 def install_cors(app, origins: List[AllowedOrigin]) -> None:
-    """Install the credentialed CORS policy for an already-validated origin list.
-
-    Takes the origins rather than reading them, so that deciding whether this deployment is
-    configured and *changing* the app are two different calls: flask-cors installs an
-    ``after_request`` handler per invocation, and a check that quietly installed one would leave a
-    handler behind every time anything asked it a question.
-    """
     CORS(app, origins=origins, supports_credentials=True)
 
 
 def describe_origins(origins: List[AllowedOrigin]) -> str:
-    """The origin list as an operator can read it back in the boot log."""
     return ", ".join(
         origin.pattern if isinstance(origin, re.Pattern) else origin for origin in origins
     )

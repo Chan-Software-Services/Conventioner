@@ -1,18 +1,4 @@
 <script setup lang="ts">
-/**
- * A layout's scale, set by a line of known length drawn over its floorplan (T257).
- *
- * The image is drawn in an SVG whose user units are the image's pixels, so a point of the line is
- * a point of the image whatever size the page draws it. By pointer, a drag across the image draws
- * the line, and either end can be dragged after. By keyboard, the image is one Tab stop: a
- * crosshair starts at its centre, the arrow keys move it (Shift: ten times as far), Enter sets the
- * first end and then the second, and Escape lets go of a first end; a polite live region says each
- * step. The length is typed in m, cm, mm, ft or in (m first), and "Set the scale" emits the line
- * and its length in millimetres, which the page saves as the layout's scale
- * (`calibration.ts#pxPerMm`). Recalibrating starts from the line stored. The hint and the form stand
- * above the image, where the editor's toolbar will, so the image may take the column's height and
- * "Set the scale" stays in view at a desk.
- */
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue';
 import {
   LENGTH_UNITS,
@@ -28,19 +14,13 @@ const props = defineProps<{
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;
-  /** Whose floorplan it is, for the image's name. */
   locationName: string;
-  /** The line stored by the last calibration, which recalibrating starts from. */
   start?: Point | null;
   end?: Point | null;
   lengthMm?: number | null;
-  /** True while the page saves the scale. */
   busy?: boolean;
-  /** Offered when the layout already has a scale, to keep it. */
   cancellable?: boolean;
-  /** What the way out says: "Keep the scale" unless told; a replaced image's keeps the old one. */
   cancelLabel?: string;
-  /** Why the page did not take the last line set, said in the error line until the next. */
   refusal?: string;
 }>();
 
@@ -58,13 +38,11 @@ const line = ref<{ start: Point; end: Point } | null>(
   props.start && props.end ? { start: [...props.start], end: [...props.end] } : null,
 );
 
-/** The length field, prefilled in metres from the stored line when there is one. */
 const typed = ref(props.lengthMm ? String(Math.round(props.lengthMm) / 1000) : '');
 const unit = ref<LengthUnit>('m');
 const error = ref('');
 const announced = ref('');
 
-/** How many screen pixels an image pixel is drawn at, so the handles keep their size on screen. */
 const drawnScale = ref(1);
 let resize: ResizeObserver | null = null;
 
@@ -82,7 +60,6 @@ onMounted(() => {
 });
 onUnmounted(() => resize?.disconnect());
 
-/** A length on screen, in the image's units. */
 const onScreen = (px: number) => px / drawnScale.value;
 
 function imagePoint(event: PointerEvent): Point {
@@ -92,7 +69,6 @@ function imagePoint(event: PointerEvent): Point {
   return clampToImage([point.x, point.y], props.imageWidth, props.imageHeight);
 }
 
-/** Which end a drag moves: 0 the start, 1 the end. */
 const dragging = ref<0 | 1 | null>(null);
 
 function onPress(event: PointerEvent) {
@@ -121,18 +97,13 @@ function onRelease(event: PointerEvent) {
   dragging.value = null;
   svg.value?.releasePointerCapture?.(event.pointerId);
   if (line.value && pixelLength(line.value.start, line.value.end) >= MIN_LINE_PX) {
-    // The error above the image goes once the line is drawn, never at the press: the image would
-    // move up under the pointer as it went, and the line's end with it.
     error.value = '';
     announced.value = 'Line drawn. Type its length.';
   }
 }
 
-// ── By keyboard ──────────────────────────────────────────────────────────────
-
 const focused = ref(false);
 const crosshair = ref<Point>([props.imageWidth / 2, props.imageHeight / 2]);
-/** True between Enter on the first end and Enter on the second. */
 const placingSecond = ref(false);
 const step = computed(() =>
   Math.max(1, Math.round(Math.max(props.imageWidth, props.imageHeight) / 100)),
@@ -180,8 +151,6 @@ function onKey(event: KeyboardEvent) {
     announced.value = 'Line taken back.';
   }
 }
-
-// ── Setting the scale ────────────────────────────────────────────────────────
 
 function submit() {
   const drawn = line.value;
@@ -331,16 +300,11 @@ const ends = computed<Point[]>(() => (line.value ? [line.value.start, line.value
   display: block;
   width: 100%;
   height: auto;
-  /* The window less what stands above the image (the app bar, the market's bar and rail, the
-     layout's head, the hint and the length's row) and a margin under it, so the whole floorplan
-     is in view to draw across, as the editor's stage is held. */
   max-height: max(20rem, calc(100vh - 25rem));
   background: var(--layout-floor);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
   cursor: crosshair;
-  /* A drag on it draws the line, never scrolls the page. Its focus is the app's soft halo, as any
-     keyboard stop's that is no button (primitives.css). */
   touch-action: none;
   user-select: none;
 }
@@ -357,7 +321,7 @@ const ends = computed<Point[]>(() => (line.value ? [line.value.start, line.value
 }
 
 .calibration-end {
-  fill: white;
+  fill: var(--mm-white);
   stroke: var(--mm-blue);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;

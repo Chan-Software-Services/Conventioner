@@ -2,17 +2,11 @@
 layer: business
 kind: rule
 describes:
-  - back-end/guards.py#ReviewHighlightsDecidedGuard
   - back-end/guards.py#RejectionRulesDecidedGuard
-  - back-end/review_highlights.py
+  - back-end/guards.py#ReviewHighlightsDecidedGuard
   - back-end/rejection_rules.py#Rulebook
+  - back-end/review_highlights.py
   - front-end/src/components/application/ReviewSetupDecision.vue
-verified: 2026-11-03
-sources:
-  - T206
-  - T191
-  - T205
-  - T260
 ---
 
 # Review waits on the review setup
@@ -53,7 +47,7 @@ Someone the table refuses it reads the rail's sentence and Review setup's notice
 - `ReviewHighlightsDecidedGuard` (`review_highlights_decided`) and `RejectionRulesDecidedGuard` (`rejection_rules_decided`) in [`back-end/guards.py`](../../../back-end/guards.py), in that order on `draft -> applications` after `form_has_fields` and before `responses_imported`, each fixed at `form?step=review` on the `change-form` row ([the guards](../../implementation/modules/guards.md)).
 - `highlights_decided` and `live_highlights` in [`back-end/review_highlights.py`](../../../back-end/review_highlights.py), and `Rulebook.decided` in [`back-end/rejection_rules.py`](../../../back-end/rejection_rules.py), are the one statement of each decision, which its guard reads; `liveHighlights` in `front-end/src/utils/reviewHighlights.ts` and `rulesDecide` in `front-end/src/utils/rejectionRules.ts` mirror them for the screen.
 - A Google Form market's first import judges the move before it reads a row (`first_import_blockers`, [review needs an import](review-needs-an-import.md)), so it is refused with a guard's message while a decision is open.
-- On Review setup, [`ReviewSetupDecision.vue`](../../../front-end/src/components/application/ReviewSetupDecision.vue) draws each section's notice, "none" button and read-back, shown from the served `transitionBlockers.applications` ([what a reviewer reads first](../flows/form-tab.md#f3-what-a-reviewer-reads-first)); while the rules are closed, from Assignment on, "No automatic rejections" is not read back, and the section reads as closed rules always have; Back to review reopens them, and the read-back with them.
+- On Review setup, [`ReviewSetupDecision.vue`](../../../front-end/src/components/application/ReviewSetupDecision.vue) draws each section's notice, "none" button and read-back, shown from the served `transitionBlockers.applications`, which the caller reads so the screen never disagrees with the guard ([what a reviewer reads first](../flows/form-tab.md#f3-what-a-reviewer-reads-first)); while the rules are closed, from Assignment on, "No automatic rejections" is not read back, and the section reads as closed rules always have; Back to review reopens them, and the read-back with them.
 - The "Open applications" dialog reads both from the market as served, the marks by the labels the card leads with ([the phase rail](../../implementation/modules/phase-rail.md)).
 - `back-end/tests/test_guards.py` (`TestReviewHighlightsDecidedGuard`, `TestRejectionRulesDecidedGuard`), `back-end/tests/test_csv_import.py`, `front-end/src/__tests__/reviewSetupDecidesWhatLeadsTheCard.test.ts`, `front-end/src/__tests__/reviewSetupDecidesTheAutomaticRejections.test.ts`, `front-end/src/__tests__/openApplicationsNamesTheReviewSetup.test.ts`, `front-end/e2e/review-highlights.spec.ts` ("A draft decides what a reviewer reads first"), `front-end/e2e/automatic-rejections.spec.ts` ("A draft decides the automatic rejections") and `front-end/e2e/review-waits-on-the-review-setup.spec.ts` pin it; the last walks a draft through both decisions into Review on each intake path, loads a market that reached Review undecided and finds it asked nothing, and reads both decisions among the blockers of a move refused with several things open.
 - Every seed that takes a draft into Review decides first, through `decideReviewSetup` in the E2E helpers and `REVIEW_SETUP_DECIDED` in `back-end/tests/conftest.py`; a spec that walks a draft into Review through the screens decides on Review setup (`MarketSetupPage.decideOnReviewSetup`, [E2E patterns](../../implementation/testing/e2e-patterns.md#selectors-and-page-objects)); the journey does it on its way to the import ([the market journey spec](../../implementation/testing/the-market-journey-spec.md)).

@@ -1,10 +1,3 @@
-"""A vendor checks themselves out on their vendor page, with the market's door code (T496).
-
-The check-out mirrors the check-in: the vendor's sign-in says who they are, the door code that
-they are at the door, where an organizer may want things returned, and every try is counted
-against the check-in's limit. It needs no seat, only the day's check-in. Its undo takes no door
-code, as the check-in's takes none. Every way it cannot pass writes nothing, and says why.
-"""
 import re
 from datetime import date
 
@@ -46,8 +39,6 @@ def stored(world):
 
 @pytest.fixture
 def here(client, world):
-    """The vendor checked in today with the door code, by a write that counts no try, and the
-    history as new."""
     _result, status = AttendanceApi.record_attendance(
         at_the_door(MARKET), VENDOR, TODAY, via=AttendanceApi.VIA_DOOR_CODE)
     assert status == 200
@@ -114,8 +105,6 @@ class TestARightCodeChecksThemOut:
         assert [entry["kind"] for entry in here.history.documents] == [History.CHECKED_OUT]
 
     def test_after_an_organizers_check_out_it_answers_the_time_alone(self, client, here):
-        """The organizer's door answers who made a stored check-out; the vendor's never gives an
-        organizer's address to a vendor."""
         stored_out, _status = AttendanceApi.record_check_out(
             at_the_door(MARKET, "door@example.com"), VENDOR, TODAY)
 
@@ -127,8 +116,6 @@ class TestARightCodeChecksThemOut:
 
 
 class TestEveryOtherWayWritesNothing:
-    """Each refusal, in the order a vendor is told them."""
-
     def _refused(self, response, world, status, message, kept):
         assert response.status_code == status, response.get_json()
         assert response.get_json()["error"] == message

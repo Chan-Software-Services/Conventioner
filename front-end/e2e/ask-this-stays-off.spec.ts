@@ -8,7 +8,7 @@ import { marketSetupPath } from './helpers/marketScreens';
  * (E26/F03/S01, bug 29).
  *
  * Editing any custom field rebuilt the form from its fields alone, dropping the list of essential
- * questions the market does not ask, so the next "Save Form" asked Section preference again. On a
+ * questions the market does not ask, so the next "Save form" asked Section preference again. On a
  * market started from a Google Form that made the import demand a column the file never had.
  */
 
@@ -45,14 +45,14 @@ test('"Ask this" stays off after a custom field is added and the form saved', as
   const askThis = page.getByTestId('essential-asks-section').getByRole('checkbox');
   await expect(askThis).toBeChecked();
   await askThis.uncheck();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
 
   await page.getByTestId('form-step-questions').click();
   await page.getByRole('button', { name: 'Add field' }).click();
   await page.getByTestId('form-field-label-input').first().fill('Product category');
   await page.getByTestId('form-field-required-checkbox').first().check();
-  await page.getByRole('button', { name: 'Save Form', exact: true }).click();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await page.getByRole('button', { name: 'Save form', exact: true }).click();
+  await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
 
   const res = await request.get(`${BACKEND_URL}/markets/${marketId}`);
   const { market } = (await res.json()) as {

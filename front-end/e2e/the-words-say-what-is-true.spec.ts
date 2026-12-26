@@ -179,15 +179,15 @@ test('a proposal does not call the dates unasked beside the tier grid that answe
   await expect(unasked.filter({ hasText: 'Available dates' })).toHaveCount(0);
 });
 
-test('Markets says where an organization comes from', async ({ page }) => {
+test('Markets says an organizer in no organization may not make a market yet', async ({ page }) => {
   const login = new LoginPage(page);
   await login.login(NO_ORG_USER.email, NO_ORG_USER.password);
   await login.waitForMarkets();
   await page.goto('/markets');
-  await expect(page.getByTestId('markets-no-market-yet')).toContainText(
-    'create it under Organizations first',
+  await expect(page.getByTestId('markets-only-approved')).toHaveText(
+    'Only approved organizations create markets.',
   );
-  await expect(page.getByTestId('markets-no-market-yet')).not.toContainText('the next screen');
+  await expect(page.getByTestId('markets-no-market-yet')).toHaveCount(0);
 });
 
 test('a sign-in code is called a code', async ({ page }) => {

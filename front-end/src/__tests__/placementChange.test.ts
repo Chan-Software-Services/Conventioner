@@ -360,6 +360,83 @@ describe('placing a vendor added by hand (E36/F03/S01)', () => {
     expect(warnings).toContain('This gives them 2 dates; the market allows at most 1 per vendor.');
   });
 
+  describe('the warnings the date card marks afterwards, case by case', () => {
+    const NO_ANSWERS = 'Added by hand: they gave no answers to check this seat against.';
+    const answered = vendor({
+      ...walkIn,
+      availableDates: [DATE],
+      acceptedTiersByDate: { [DATE]: ['Silver'] },
+      tableChoice: 'full',
+    });
+
+    it('warns past the dates an update says they asked for, though they offered none', () => {
+      const asked = vendor({ ...walkIn, maxDates: 1 });
+
+      expect(placementWarnings(asked, at({ datesHeld: [OTHER_DATE] }))).toEqual([
+        NO_ANSWERS,
+        'This gives them 2 dates; they asked for at most 1.',
+      ]);
+    });
+
+    it('warns of a tier they did not accept on a date they offered', () => {
+      expect(placementWarnings(answered, at())).toEqual([
+        'They did not accept the Gold tier on this date, which sets their price.',
+      ]);
+    });
+
+    it('warns of a table size they did not ask for once they offered a date', () => {
+      expect(placementWarnings(answered, at({ tier: 'Silver', seat: HALF_TABLE_LEFT }))).toEqual([
+        'They asked for a whole table. This gives them half of one.',
+      ]);
+    });
+
+    it('warns of a date they did not offer once they offered another', () => {
+      expect(placementWarnings(answered, at({ date: OTHER_DATE }))).toEqual([
+        'They did not say they were available on this date.',
+      ]);
+    });
+
+    it('warns of nothing about a seat that crosses none of their answers', () => {
+      expect(placementWarnings(answered, at({ tier: 'Silver' }))).toEqual([]);
+    });
+
+    describe('one an update gave a table size and no date', () => {
+      const sized = vendor({ ...walkIn, tableChoice: 'full' });
+      const SIZE = 'They asked for a whole table. This gives them half of one.';
+
+      it('is warned of a size they did not ask for, and not that they gave no answers', () => {
+        expect(placementWarnings(sized, at({ seat: HALF_TABLE_LEFT }))).toEqual([SIZE]);
+      });
+
+      it('is warned of the same on a move or a swap', () => {
+        expect(seatWarnings(sized, DATE, 'Gold', HALF_TABLE_LEFT)).toEqual([SIZE]);
+      });
+
+      it('is warned of nothing at the size they asked for, the date least of all', () => {
+        expect(placementWarnings(sized, at())).toEqual([]);
+      });
+    });
+
+    it('warns first that one the review rejected is not approved, and of no date', () => {
+      const rejected = vendor({
+        ...walkIn,
+        notApproved: {
+          status: ApplicationStatus.ReviewerRejected,
+          verdictBy: { kind: 'person', userId: 'u-1', email: 'alex@market.test', rule: null },
+          verdictAt: '2026-10-19T10:00:00',
+          verdictReason: null,
+          undecided: false,
+        },
+      });
+
+      const warnings = placementWarnings(rejected, at());
+
+      expect(warnings).toHaveLength(2);
+      expect(warnings[0]).toMatch(/^Not approved: /);
+      expect(warnings[1]).toBe(NO_ANSWERS);
+    });
+  });
+
   it('lists them in their own group', () => {
     const groups = groupCandidates(
       [walkIn],

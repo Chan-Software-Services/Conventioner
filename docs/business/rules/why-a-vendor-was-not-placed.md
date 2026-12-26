@@ -2,13 +2,12 @@
 layer: business
 kind: rule
 describes:
-  - back-end/placement_reasons.py#PlacementReason
-  - back-end/placement_reasons.py#unplaced_dates
-  - back-end/placement_reasons.py#_reason_for
   - back-end/guards.py#NoAskedForTierWithoutTablesGuard
-  - front-end/src/utils/placementReason.ts
+  - back-end/placement_reasons.py#PlacementReason
+  - back-end/placement_reasons.py#_reason_for
+  - back-end/placement_reasons.py#unplaced_dates
   - front-end/src/components/VendorDateCard.vue
-verified: 2026-11-03
+  - front-end/src/utils/placementReason.ts
 sources:
   - wayfinding/readable-journey/04
   - wayfinding/readable-journey/map
@@ -18,7 +17,6 @@ sources:
   - E31/F01/S01
   - E41/F01/S02
   - bug/33
-  - T263
 ---
 
 # Why a vendor was not placed
@@ -45,14 +43,21 @@ It also leaves the solver alone: nothing in the run records anything, and nothin
 
 The limits come before the tables because they are where the solver stopped: a vendor with every date they asked for is left off the rest however many tables are free, and calling such a date free invited the organizer to break the limit (bug 33).
 Their answer as the organizer reads it (an update included) is named when it is the lower of the two limits, since it is the one that bound them.
+A section at a tier they accept that has no tables counts as none: counting it would say every table they accept is taken on a date that has none.
 
 **The reason is a value, and the words are the screen's**, so a sentence changes without a migration or a back-end release.
+A date with no table and no reason among those read says "Not assigned": an unplaced date's card is words, never a dash.
 
 **Only "free" is something to do.**
 It offers "Assign them", which opens the Assignments page on that date searched for the vendor; every other reason is a report whose answer is in the plan or in their answers as the organizer reads them.
+A placed date's card offers "Change assignment" to the same page, since a change starts from a person, a vendor who drops out or must move, and the Assignments page is where a seat is changed.
+Neither link is offered to someone the row "Allocate tables, change the assignment rules, and assign, swap or free seats" refuses.
+Either link stands on a line of its own, under the placement and its price or under the reason, at least `--target-min` tall: inline, the drawer's width nearly always wrapped it to a line of its own, indented by the margin meant to part it from the text.
 
-**One card says what happened to a vendor on a date**, in one of three states: placed, placed against their answer as the organizer reads it (a hand placement at a tier, date or table size they did not ask for, or for someone not approved), or not placed and why.
+**One card says what happened to a vendor on a date**, in one of three states: placed, placed against their answer as the organizer reads it (for a vendor in the run, a hand placement at a tier, date or table size they did not ask for or one that gives them more dates than they asked for; the same for a vendor added by hand, by the answers an organizer's update gave them, the date never held against one who offers none; or any hand placement of an applicant the review did not approve), or not placed and why.
+A hand placement's line names the review's verdict first, ahead of any answer, then the tier, which sets what the vendor pays, then the date, the table size and last the number of dates.
 The mark on a placement that overrides an answer is that card's second state, not a feature of its own; it is in [placements](../../implementation/modules/placements.md#pins).
+A placement on a table the plan no longer has takes that state's look too, and says so on a line of its own.
 
 **A tier with no tables never reaches the run.**
 Tables come from sections and a section carries one tier, so a tier with no section has no tables on any date, which the plan alone shows.
@@ -65,6 +70,7 @@ Market Setup marks such a tier "No tables" while it is built, leaving draft refu
 - [`front-end/src/utils/placementReason.ts`](../../../front-end/src/utils/placementReason.ts) holds the words and which reason is actionable, and [`front-end/src/components/VendorDateCard.vue`](../../../front-end/src/components/VendorDateCard.vue) is the card, on the vendor drawer's Assignments tab ([find out why a vendor was not placed](../flows/vendors.md#j12-find-out-why-a-vendor-was-not-placed)).
 - `NoAskedForTierWithoutTablesGuard` in [`back-end/guards.py`](../../../back-end/guards.py) is the refusal on `review -> assignment`, kept by [the guards](../../implementation/modules/guards.md).
 - `back-end/tests/test_placement_reasons.py` and `front-end/src/__tests__/vendorDateCard.test.ts` pin it.
+- `back-end/tests/test_an_added_vendors_hand_seat_is_marked.py` pins the marks of a vendor added by hand, as the statistics serve them.
 
 ## Superseded
 

@@ -1,21 +1,4 @@
 <script setup lang="ts">
-/**
- * The market's days, chosen on a calendar (E18/F01/S02).
- *
- * It was one row per date, growing downwards, in the widest section on the page - a tall narrow
- * column of single values stranded in a very wide box. A calendar uses that width, reads the same
- * for a two-day market and a twelve-day one, and shows the shape of the market: two Saturdays a
- * month apart look like two Saturdays a month apart.
- *
- * It also DISSOLVES the old picker defect rather than fixing it. The row control laid an invisible
- * native `<input type="date">` across the whole row and called `showPicker()`, which opened
- * anchored to that input's left edge - the wrong side of the field. With no native date input
- * there is no popup to position and no invisible overlay to work around.
- *
- * A MARKET DATE IS A CALENDAR DAY, NOT AN INSTANT. All arithmetic is in `calendarMonth`, in UTC,
- * carrying days as strings - see its note on why a calendar is the likeliest place to reintroduce
- * the timezone bug `e2e/date-display-timezone.spec.ts` pins.
- */
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import { type SetupObject, type MarketDateObject } from '@/assets/types/datatypes';
 import {
@@ -46,16 +29,6 @@ const chosen = computed(() =>
   (marketDates.value ?? []).map((entry: MarketDateObject) => entry.date).filter(Boolean),
 );
 
-/**
- * Opens on the month the market already sits in, so a returning organizer sees their own dates.
- *
- * Settled by a watcher rather than read once at setup: the market is loaded into the plan AFTER
- * this mounts, so reading `chosen` here would find it empty and open on today - which is what it
- * did, in every timezone, until the timezone spec caught it.
- *
- * `steered` stops it moving again once the organizer has navigated. A calendar that jumps back
- * because a save round-tripped is worse than one that opens on the wrong month.
- */
 const viewing = ref(monthOf(chosen.value));
 const steered = ref(false);
 
@@ -75,7 +48,6 @@ function step(delta: number) {
   viewing.value = addMonths(viewing.value.year, viewing.value.month, delta);
 }
 
-/** A month in the list moves the calendar to it (E23/F02/S01). */
 function show(year: number, month: number) {
   steered.value = true;
   viewing.value = { year, month };
@@ -94,15 +66,9 @@ function toggle(day: string) {
   else marketDates.value.push({ date: day } as MarketDateObject);
 }
 
-/**
- * The chosen days in date order, a row each under their month (E28/F01/S01), flowed top to bottom
- * into columns no taller than the calendar: a market reads as a market rather than as a click
- * history, and twenty dates fill the room beside the calendar instead of running below it.
- */
 const months = computed(() => datesByMonth(chosen.value));
 const count = computed(() => months.value.reduce((n, m) => n + m.days.length, 0));
 
-/** Every line is one height, so the room for a column is a count of lines. */
 const LINE_PX = 28;
 const COLUMN_PX = 144;
 const linePx = `${LINE_PX}px`;
@@ -112,18 +78,12 @@ const calendarEl = ref<HTMLElement | null>(null);
 const flowEl = ref<HTMLElement | null>(null);
 const room = ref({ lines: 11, columns: 4 });
 
-/**
- * How many lines fit beside the calendar and how many columns across. Measured, not assumed: the
- * calendar's height follows its width, and the list goes under it when the card is narrow - where a
- * column is still held to the calendar's height.
- */
 function measure() {
   const calendar = calendarEl.value?.getBoundingClientRect();
   const flow = flowEl.value?.getBoundingClientRect();
   if (!calendar || !flow || !calendar.height) return;
   const beside = calendar.bottom - flow.top;
   const tall = beside >= LINE_PX * 2 ? beside : calendar.height;
-  // The gap is the stylesheet's (a spacing token), read rather than restated here.
   const gap = parseFloat(getComputedStyle(flowEl.value!).columnGap) || 0;
   room.value = {
     lines: Math.floor(tall / LINE_PX),
@@ -138,7 +98,6 @@ onMounted(() => {
   observer = new ResizeObserver(measure);
   if (calendarEl.value) observer.observe(calendarEl.value);
 });
-// The list appears with the first date and goes with the last.
 watch(flowEl, (el, was) => {
   if (was) observer?.unobserve(was);
   if (el) observer?.observe(el);
@@ -148,7 +107,6 @@ onBeforeUnmount(() => observer?.disconnect());
 
 const columns = computed(() => dateColumns(months.value, room.value));
 
-/** Each listed day's position among all of them, for its testid. */
 const indexOf = computed(() => {
   const at: Record<string, number> = {};
   months.value.flatMap((m) => m.days).forEach(({ day }, i) => (at[day] = i));
@@ -157,9 +115,6 @@ const indexOf = computed(() => {
 </script>
 
 <template>
-  <!-- The calendar on the left and the chosen dates on the right (E23/F02/S01), a row each under
-       their month (E28/F01/S01): they used to be chips centred under the calendar, leaving most of
-       a wide card empty. -->
   <div class="dates" data-testid="setup-dates">
     <div ref="calendarEl" class="calendar" data-testid="setup-dates-calendar">
       <div class="calendar-head">
@@ -209,8 +164,6 @@ const indexOf = computed(() => {
       </div>
     </div>
 
-    <!-- What was chosen, in words. The grid says WHICH days; this says how many and when, which is
-         the question an organizer is actually answering. -->
     <div class="dates-list" data-testid="setup-dates-summary">
       <p class="dates-count" data-testid="setup-dates-count">
         <template v-if="count"
@@ -280,7 +233,6 @@ const indexOf = computed(() => {
   gap: var(--space-8);
 }
 
-/* 360px beside the list, down from a centred 420: still larger than a typical picker. */
 .calendar {
   flex: 0 0 360px;
   max-width: 100%;
@@ -312,13 +264,11 @@ const indexOf = computed(() => {
   padding: 0;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
   color: var(--mm-black);
   cursor: pointer;
 }
 
-/* A drawn chevron, symmetric about its box, rather than a text glyph: "‹" sat 2.25px low in the
-   button, on the font's baseline, and its ink was 3px wide (E28/F04/S02). */
 .calendar-step svg {
   width: 14px;
   height: 14px;
@@ -373,11 +323,9 @@ const indexOf = computed(() => {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
-/* The list takes the room beside the calendar, and goes under it where there is none: a month's
-   name and a few of its days need about as much room as the calendar itself. */
 .dates-list {
   flex: 1 1 360px;
   min-width: 0;
@@ -413,7 +361,6 @@ const indexOf = computed(() => {
   padding: 0;
 }
 
-/* A heading and a day are one height, so a column's room is a count of lines. */
 .dates-line {
   display: flex;
   align-items: center;
@@ -422,14 +369,11 @@ const indexOf = computed(() => {
   border-radius: var(--radius-control);
 }
 
-/* The month the calendar shows: its heading and its days, one band. Square, so the band reads as
-   one piece rather than a stack of pills. */
 .dates-line.viewed {
   background: var(--mm-beige);
   border-radius: 0;
 }
 
-/* As wide as its words, so its focus border hugs them rather than the line. */
 .dates-month-name {
   --focus-border-offset: var(--focus-border-width);
   padding: 0;
@@ -455,7 +399,6 @@ const indexOf = computed(() => {
   white-space: nowrap;
 }
 
-/* Outlined rather than filled: the beige fill already says which month the calendar shows. */
 .dates-day:hover:not(:focus-visible) {
   outline: 1px solid var(--mm-border);
   outline-offset: -1px;
@@ -473,7 +416,6 @@ const indexOf = computed(() => {
   background: none;
   font-size: var(--text-md);
   line-height: 1;
-  /* Beige-safe: the shown month's rows are beige, where --mm-text-muted is 4.23. */
   color: var(--mm-text-muted-on-beige);
   cursor: pointer;
 }

@@ -1,10 +1,3 @@
-"""The rules reject, with a reason (E33/F03/S02).
-
-An undecided application whose answers meet a rule is stored rejected, the rule its giver and the
-answer its reason. Rules are applied when an application arrives, online or by import, and again
-whenever a rule changes: a rule that no longer matches returns its own rejections to undecided. A
-verdict a person gave is never touched, and the applicant never sees the reason.
-"""
 import os
 import sys
 
@@ -25,8 +18,6 @@ from conftest import (  # noqa: E402
 from datatypes import (  # noqa: E402
     Application, ApplicationForm, ApplicationStatus, MarketPhase, RejectionRule, VerdictGiver)
 
-#: The form a stubbed form write prepares, and what the stubbed write answers: these tests read
-#: what the rules decide as a form lands; the write itself is tested on a real server.
 EMPTY_FORM = {"fields": [], "unaskedEssentials": []}
 
 
@@ -44,7 +35,6 @@ FIELDS = [
 NO_SHOW_RULE = RejectionRule(key="no_shows", answers=[Rules.NOT_TICKED])
 AFFILIATION_RULE = RejectionRule(key="affiliation", answers=[OUTSIDER])
 ALEX = VerdictGiver(kind="person", user_id="user-alex", email="alex@market.test")
-#: The write whose rules judge here, which marks for the deal what they return to open.
 BY = ReviewState.Arrival("alex@market.test", "change-form")
 
 
@@ -70,8 +60,6 @@ class TestWhichAnswerRejects:
     def test_an_unticked_agreement(self):
         assert Rules.Rulebook(_market(NO_SHOW_RULE)).rejecting({"no_shows": False}) == (
             "no_shows", "Did not tick “I understand that no-shows”")
-        # No answer at all is not an unticked box: a checkbox added since, or a column an import
-        # left out, would otherwise reject every application at once.
         assert Rules.Rulebook(_market(NO_SHOW_RULE)).rejecting({}) is None
         assert Rules.Rulebook(_market(NO_SHOW_RULE)).rejecting({"no_shows": True}) is None
 
@@ -195,7 +183,6 @@ class TestWhoSeesTheReason:
 
         assert stored[0]["verdict_by"]["kind"] == "person"
         assert "verdict_reason" not in stored[0]
-        # A person's verdict is theirs: the rule, judged again, leaves it.
         Rules.judge(Rules.Rulebook(_market(NO_SHOW_RULE)), "market-123", arrival=BY)
         assert stored[0]["status"] == ApplicationStatus.REVIEWER_APPROVED.value
 
@@ -249,12 +236,10 @@ class TestTheyApplyWhen:
         assert status == 200, body
         stored = applications.find_one({"applicant_email": "vendor@example.com"})
         assert stored["status"] == ApplicationStatus.REVIEWER_REJECTED.value
-        # Submitted, as an undecided one reads (E36/F05/S01): nothing tells the rule's verdict.
         assert body["application"]["status"] == ApplicationStatus.OPEN.value
         assert "Half" not in repr(body)
 
     def test_the_form_changes(self, stored, monkeypatch):
-        """A question taken away judges nobody, and what it rejected is judged again."""
         import api.markets as MarketsApi
 
         stored.append(_app("a", no_shows=False))
@@ -266,7 +251,6 @@ class TestTheyApplyWhen:
         monkeypatch.setattr(MarketsApi, "write_market", _form_written)
         monkeypatch.setattr(MarketsApi, "load_market_context",
                             lambda _id: MarketsApi.MarketContext({}, without_it, None, None))
-        # The owner, who may overturn an automatic rejection (E38/F06/S01).
         monkeypatch.setattr(MarketsApi, "may_overturn", lambda *_a: True)
 
         MarketsApi.save_application_form("market-123", {"fields": [], "form_revision": 0},
@@ -276,10 +260,6 @@ class TestTheyApplyWhen:
 
 
 class TestThePreviewSaysWhoTheyWillReject:
-    """The import's preview lists every row the rules would reject, with the reason, and leaves
-    them out of its sample rows (E38/F03/S02). It judges as the import's own judging would after
-    the write, and writes nothing."""
-
     HALF = [{"key": "essential_table_choice", "answers": ["half"]}]
 
     @staticmethod
@@ -298,7 +278,6 @@ class TestThePreviewSaysWhoTheyWillReject:
 
     @pytest.fixture(autouse=True)
     def _writes_through(self, monkeypatch):
-        """Each test's markets fake is the one ``market_write`` writes the saved mapping to."""
         self._monkeypatch = monkeypatch
 
     def _markets(self, rules):
@@ -336,8 +315,6 @@ class TestThePreviewSaysWhoTheyWillReject:
         assert body["rejectedByRules"] == len(listed) and rejected == listed
 
     def test_reimporting_an_unchanged_rejected_row_is_not_newly_rejected(self, applications):
-        """A row a rule already rejected is not listed, and not a sample, when the same file is
-        imported again: the import's judging rejects nothing new for it."""
         import csv_import as CsvImport
         from test_csv_import import GOOD_ROW, MAPPING, _csv
         markets = self._markets(self.HALF)
@@ -366,8 +343,6 @@ class TestThePreviewSaysWhoTheyWillReject:
     def test_an_update_the_import_leaves_with_a_person_is_not_listed(
         self, applications, status, extra,
     ):
-        """A follow-up stays one, and an added vendor stays approved, whatever their answers now
-        say: neither is the rules' to judge."""
         import csv_import as CsvImport
         from test_csv_import import GOOD_ROW, MAPPING, _csv
         markets = self._markets([])
@@ -385,8 +360,6 @@ class TestThePreviewSaysWhoTheyWillReject:
     @pytest.mark.parametrize("status", [ApplicationStatus.REVIEWER_APPROVED,
                                         ApplicationStatus.REVIEWER_REJECTED])
     def test_a_persons_verdict_on_changed_answers_is_judged_again(self, applications, status):
-        """Changed answers send a person's verdict back to open (decision 9.1 of T277), so the
-        rules judge it as the import lands, and the preview lists what they will reject."""
         import csv_import as CsvImport
         from test_csv_import import GOOD_ROW, MAPPING, _csv
         markets = self._markets([])
@@ -402,8 +375,6 @@ class TestThePreviewSaysWhoTheyWillReject:
         assert (imported["returnedToReview"], imported["rejectedByRules"]) == (1, 1)
 
     def test_an_approval_the_import_returns_to_review_is_judged_again(self, applications):
-        """The import sends an approval whose solver answers changed back to undecided, and then
-        the rules judge it, so the preview lists it."""
         import csv_import as CsvImport
         from test_csv_import import GOOD_ROW, MAPPING, _csv
         markets = self._markets([])

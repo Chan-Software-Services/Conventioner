@@ -1,10 +1,3 @@
-"""Who changed a placement, to what, and when (E11/F04/S01).
-
-A placement that differs from what the solver produced is a fact someone will later ask about,
-and a flag saying "hand-placed" cannot answer it. The entries live in the market's history
-(E40/F01/S01), and Assignment history reads that history narrowed to the ``assign`` action. The
-endpoint that once served them alone is gone (T224), so this reads them as that dialog does.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -44,7 +37,6 @@ def collection(monkeypatch):
 
 
 def assignments(market_id):
-    """The market's history narrowed to the ``assign`` action, as Assignment history reads it."""
     entries, _after = History.entries_page(market_id, actions=[Actions.ASSIGN.id])
     return entries
 
@@ -69,7 +61,6 @@ class TestOneEntryPerAction:
         assert entry["at"]
 
     def test_a_swap_writes_one_entry_not_two(self, collection, history):
-        """It was one action. Two rows would read as two unrelated decisions a week later."""
         seat(collection, "ana@example.com", "2026-08-01", "Hall A 1")
         seat(collection, "ben@example.com", "2026-08-01", "Hall A 2")
 
@@ -83,7 +74,6 @@ class TestOneEntryPerAction:
         assert sorted(entry["vendors"]) == ["ana@example.com", "ben@example.com"]
 
     def test_freeing_a_seat_writes_one_entry(self, collection, history):
-        """Recorded even though nobody was placed: this is what a vendor dropping out looks like."""
         seat(collection, "ana@example.com", "2026-08-01", "Hall A 1")
 
         PlacementsApi.remove_placement(
@@ -103,8 +93,6 @@ class TestOneEntryPerAction:
     def test_a_solver_run_writes_one_entry_naming_what_it_touched(
         self, collection, history, monkeypatch
     ):
-        """Not one per placement: that would drown the hand edits under machine rows, and the
-        hand edits are the entries anyone actually reads."""
         from datatypes import AssignmentObject, VendorAssignmentResult
 
         def rows(market, _vendors=None):
@@ -164,7 +152,6 @@ class TestReadingTheTrail:
 
 class TestTheEndpoint:
     def test_the_history_answers_them_narrowed_to_the_assignment_group(self, collection, history):
-        """Served as stored: an entry's detail is data, so its keys stay as they were written."""
         PlacementsApi.write_placement("market-123", placement(), "organizer@x.test")
         let_in(Actions.CHECK_IN, "market-123", "organizer@x.test").record(
             vendors=["ana@example.com"], detail={})
@@ -176,7 +163,6 @@ class TestTheEndpoint:
         [entry] = body["entries"]
         assert set(entry) == {"id", "actor", "at", "action", "kind", "vendors", "subject", "detail"}
         assert entry["kind"] == "placed"
-        # A new placement also names the seat it moved the vendor from: none, here.
         assert entry["detail"] == {
             "date": "2026-08-01", "table_code": "Hall A 1", "table_choice": "Full Table",
             "before": None,
@@ -202,9 +188,6 @@ class TestTheTrailIsKeptWithTheMarket:
 
 
 def test_a_trail_that_cannot_be_written_does_not_break_the_placement(collection, monkeypatch):
-    """The seat is already taken by the time this runs, and check-in will read it. Failing the
-    request because the RECORD could not be saved would say the change did not land when it did.
-    """
     class Broken:
         def insert_one(self, _doc):
             raise RuntimeError("mongo is having a day")
@@ -217,7 +200,6 @@ def test_a_trail_that_cannot_be_written_does_not_break_the_placement(collection,
 
 
 def test_deleting_a_market_deletes_its_trail_through_the_endpoint(monkeypatch, history):
-    """The trail names the organizers who made each change, so it must not outlive the market."""
     from datatypes import MarketRole
 
     fake = FakeMarketsCollection(stored_market())
@@ -234,16 +216,11 @@ def test_deleting_a_market_deletes_its_trail_through_the_endpoint(monkeypatch, h
 
 
 def row(email, table_code):
-    """A stored placement as the record functions read it."""
     return SimpleNamespace(email=email, date="2026-08-01", table_code=table_code,
                            table_choice="Full Table")
 
 
 class TestAChangeAfterResultsSaysSo:
-    """A placement written while results are published says so in its history detail (T316):
-    that vendor's page has told them where they sit, so a change then is not like any other.
-    The key is absent otherwise, so every entry from before reads as it always did."""
-
     @pytest.fixture(params=[False, True], ids=["before results", "after results"])
     def published(self, request, collection):
         if request.param:

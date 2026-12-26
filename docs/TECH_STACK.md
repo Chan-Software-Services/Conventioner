@@ -2,25 +2,14 @@
 layer: implementation
 kind: module
 describes:
-  - back-end/requirements.txt
-  - back-end/requirements.in
-  - back-end/requirements-audit.in
-  - scripts/lock-backend-requirements.sh
-  - front-end/package.json
   - .nvmrc
+  - back-end/requirements-audit.in
+  - back-end/requirements.in
+  - back-end/requirements.txt
   - docker-compose.yml
+  - front-end/package.json
   - front-end/vite.config.ts
-verified: 2026-11-25
-sources:
-  - T254
-  - T251
-  - T263
-  - T273
-  - T317
-  - T345
-  - T588
-  - T584
-  - T582
+  - scripts/lock-backend-requirements.sh
 ---
 
 # Technology Stack
@@ -34,9 +23,11 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 - Each back-end requirements file that Vercel, Docker, CI or the gate installs is a lock: every package, direct or not, at one exact version with its hashes, so a redeploy of unchanged code installs exactly what was tested
   - The redeploy of 2026-10-23 re-resolved six packages left unpinned, openai 3.35.1 to 3.37.0 among them; the first locks hold what that deploy installed
+  - The hashes also make pip refuse any line of the file that is not pinned and hashed
 - People edit the `.in` file beside each lock (`requirements.in`, `requirements-floorplan-solver.in`, `requirements-dev.in`, `requirements-audit.in`), never the `.txt`
 - [`requirements-audit.in`](../back-end/requirements-audit.in) is pip-audit alone, for [CI's `python-advisories` job](implementation/testing/ci-and-the-gate.md#ci), which checks every lock against known advisories; it is its own lock so no test run installs the scanner
 - [`scripts/lock-backend-requirements.sh`](../scripts/lock-backend-requirements.sh) (needs any [uv](https://docs.astral.sh/uv/); it runs the uv pinned in `requirements-dev.in`, so every machine writes the same locks) is the one way to change a lock: with no options it keeps every pin and adds or drops only what an `.in` changed; `--upgrade-package <name>` moves one package on purpose, `--upgrade` everything
+  - The floorplan solver's, the dev and the audit locks are constrained by `requirements.txt`, so a package one of them shares with it has the same pin in both and they install together
 - Two checks hold the locks to that command:
   - `tests/test_requirements_are_locked.py` fails on a lock line that is not a hashed pin, a lock whose direct requirements are not exactly its `.in`'s or whose pins no longer satisfy it, and a package pinned differently in two locks
   - CI's `backend` job and `scripts/nm-test.sh` re-run the lock command and fail on any difference, which is what catches a pin edited by hand: the command writes that version's own hashes, and the files differ
@@ -72,7 +63,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Data Validation
 
-- **Pydantic 2.10** - Data validation and settings management
+- **Pydantic 2.14** - Data validation and settings management
   - Type-safe data models
   - Automatic validation
   - Used for API request/response validation
@@ -97,6 +88,13 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 - **sentry-sdk 3.0** - Sends the back end's errors to Sentry, only when `SENTRY_DSN` is set; unset, it is never imported ([error tracking](implementation/modules/error-tracking.md))
   - Every event is built from [ADR 0049](adr/0049-what-may-be-sent-to-the-error-tracker.md)'s allowlist, with the Flask integration and the logging integration's breadcrumbs, and no integration that switches itself on
+
+### The connector
+
+- **mcp 2.3** - The official MCP Python SDK, which serves `/mcp` for an organizer's AI app ([the connector](implementation/modules/the-connector.md))
+  - Run stateless and answering JSON, with its session manager held open on a loop thread the connector starts on its first request
+  - Imported by nothing until the first request to `/mcp`, so `import app` and every other route pay nothing for it
+- **a2wsgi 1.10** - The bridge that serves the SDK's ASGI application on a Flask route, so the back end stays one WSGI app ([ADR 0054](adr/0054-a-connected-apps-tool-is-the-apps-own-request-made-in-process.md))
 
 ### Utilities
 
@@ -129,6 +127,8 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Configured via `back-end/pytest.ini`
   - `tests/conftest.py` points PyMongo at a port nothing listens on, whatever database the shell's `MONGODB_*` variables name, and the tests use in-memory fakes, so no database connection is required
   - The exception is [the real-MongoDB suite](implementation/testing/real-mongo-suite.md), `tests/real_mongo/`, which runs on a MongoDB server in CI's `backend` job and skips where `REAL_MONGODB_URI` is unset
+- **ruff 0.17.7** - the back end's check-only lint, from `back-end/requirements-dev.txt`
+  - Run by `scripts/ruff_gate.py` with `back-end/ruff.toml`: [the rules and the long-line baseline](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate); it never formats or rewrites a Python file
 
 ## Frontend
 
@@ -147,7 +147,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Core Framework
 
-- **Vue 3.5.46** - Progressive JavaScript framework
+- **Vue 3.5.48** - Progressive JavaScript framework
   - Composition API (`<script setup>`)
   - Reactive data binding
   - Component-based architecture
@@ -178,32 +178,32 @@ How each part of the code works is in the implementation layer of the [knowledge
   - A widget that is hard to get right, a date picker or a menu, would start from a headless library such as Reka UI; the first combobox, the placement dialog's searchable vendor pickers, is the app's own ([`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue), [ADR 0015](adr/0015-the-app-owns-its-components.md)); `theAppOwnsItsComponents.test.ts` keeps PrimeTek's packages out
 - **QR codes are encoded by `qrcode`** and drawn by the app as one SVG path ([attendance and the door](implementation/modules/attendance-and-door.md#sharp-edges)): a library, not a component, so [ADR 0015](adr/0015-the-app-owns-its-components.md) is not touched; `jsqr`, a dev dependency, decodes the drawing in a unit test
 - **Icons are local SVG components** in [`src/components/icons/`](../front-end/src/components/icons/), no icon library or font
-  - Each draws in `currentColor`; the one Lucide icon, `IconCheck`, is copied from `lucide-static` 1.61.0 at `1em`, so the `font-size` around it sizes it, with Lucide's ISC notice beside it in `LICENSE-lucide.txt` and in a `/*! @license` banner, which reaches the bundle (`theLucideNoticeReachesTheBundle.test.ts`); the four floorplan icons copied with it went with the floorplan beta (T257)
+  - Each draws in `currentColor`; the Lucide icons, `IconCheck` and `IconKeyboard`, are copied from `lucide-static` 1.61.0 at `1em`, so the `font-size` around each sizes it, with Lucide's ISC notice beside them in `LICENSE-lucide.txt` and in a `/*! @license` banner on each, which reaches the bundle (`theLucideNoticeReachesTheBundle.test.ts`); the four floorplan icons copied for the floorplan beta went with it (T257)
   - They replaced an icon font whose next major is proprietary (T45, [ADR 0015](adr/0015-the-app-owns-its-components.md)); `theAppOwnsItsComponents.test.ts` keeps the font out
 - **The logo and the mark are brand files** in [`src/assets/brand/`](../front-end/src/assets/brand/), not icons ([brand files and icons](design-system.md#brand-files-and-icons))
 
 ### State Management
 
-- **Pinia 4.1.0** - Vue state management
+- **Pinia 4.1.1** - Vue state management
   - Stores in `src/stores/`: the open market (`market.ts`) and the applicant's application (`application.ts`)
   - The signed-in user is held by `App.vue` and handed down with provide/inject
 
 ### Routing
 
-- **Vue Router 5.5.1** - Official router for Vue.js
+- **Vue Router 5.7.5** - Official router for Vue.js
   - Client-side routing
   - Route guards for authentication
   - Public and protected routes
 
 ### HTTP Client
 
-- **Axios 1.21.1** - Promise-based HTTP client
+- **Axios 1.22.0** - Promise-based HTTP client
   - API communication through one instance, `src/utils/api.ts`
   - Cookie-based authentication support
 
 ### Utilities
 
-- **VueUse 15.0.0** - Collection of Vue composition utilities
+- **VueUse 15.1.0** - Collection of Vue composition utilities
   - Reusable composition functions
 - **VueDraggable 4.1.0** - Drag and drop component, resolved to the ES source it publishes (`vite.config.ts`), since its UMD builds evaluate a string and carry a second Vue
   - Drag-and-drop functionality for UI elements
@@ -211,13 +211,15 @@ How each part of the code works is in the implementation layer of the [knowledge
 
 ### Error Tracking
 
-- **@sentry/browser 11.17** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
+- **@sentry/browser 11.28** - Sends the front end's errors to Sentry, only when the build sets `VITE_SENTRY_DSN`, from a chunk of its own loaded after the first paint, or at the first caught error if that comes sooner; unset, the build has no Sentry chunk ([error tracking](implementation/modules/error-tracking.md#the-front-end))
 
 ### Development Tools
 
 - **ESLint 10.15.0** - JavaScript/TypeScript linter
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
+  - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
+  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` hold the copy rules, and [copy carries no AI tells](implementation/conventions/copy-carries-no-ai-tells.md) lists what they refuse
   - Vue-specific linting rules from `eslint-plugin-vue` 10 (its `flat/essential` set, plus `vue/no-v-html` as an error, so no template renders raw HTML)
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.8`, the line that has upstream's hardening
@@ -225,9 +227,10 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **Prettier 3.10.1** - Code formatter, configured in `front-end/.prettierrc.json` (semicolons, single quotes, a 100-character line, trailing commas everywhere)
   - `npm run format` fixes and `npm run format:check` verifies; both cover `front-end/`, `docs/` and the Markdown files at the repository's root (`"../*.md"`) with that config, leaving out the generated `docs/schema.d.ts`, which its test compares byte for byte, the root `DESIGN.md`, which its generator writes and its check compares byte for byte, and `CHANGELOG.md`, which release-please writes (`front-end/.prettierignore`); the root glob is quoted so Prettier expands it, passing over the `CLAUDE.md` link to `AGENTS.md`, which it refuses when the shell names it; CI runs the check in `frontend-lint-and-types`, so unformatted front-end code or docs fail the build: run `npm run format` before committing
   - The one-time reformat commits, of the front end, of `docs/` and of the root Markdown, are listed in `.git-blame-ignore-revs`, which `git blame` skips once `git config blame.ignoreRevsFile .git-blame-ignore-revs` is set
-- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`
+- **Stylelint 17** - The design language's gate (`npm run lint:css`, which refuses a warning as it does an error), configured in `stylelint.config.js`: outside `base.css` and `primitives.css`, which it ignores, it holds colour, radius, shadow, font family, font size and spacing to the tokens, refuses a blur, a side stripe that one border declaration draws with a literal width, a border image, a radial, conic or repeating gradient, uppercase, a transform, a margin or an inset on hover, `transition: all` and an eyebrow, kicker, overline or pretitle class name, and with `stylelint-value-no-unknown-custom-properties` (pinned exactly, as its 7.x needs a Stylelint newer than 18) refuses a `var(--x)` that names no property
 - **@google/design.md 0.4.0** (pinned exactly; the format is alpha) - The DESIGN.md linter, whose `lint()` checks the [design contract](design-system.md#the-contract-agents-read-designmd) at the repository's root
   - `npm run design-md` writes `DESIGN.md` from `base.css` and `primitives.css`; `npm run design-md:check` fails when the committed file is not what it writes, or lints with an error or any warning but `orphaned-tokens`, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
+- **Impeccable 4.13.16** (pinned exactly, with its engine's digest, in `scripts/impeccable-detect.sh`; installed by that script, never a dependency of the app) - A deterministic detector of slop and quality rules, run over the front end's source and against the dev server by CI's `impeccable-detect` job and by hand, which fails on a few of its rules: [Impeccable's detector](implementation/testing/impeccable-detect.md)
 - **Vue TSC 3.3.14** - TypeScript type checker for Vue
   - Type checking for Vue components
 
@@ -238,7 +241,7 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Uses the `happy-dom` environment (configured in `vitest.config.ts`)
 - **@vue/test-utils 2** - Vue component testing utilities
   - Since 2.6 a prop given as a plain object or array is not made deeply reactive, so a test that needs a setup element's in-place edit of the plan to re-render, as `assignmentPriority.test.ts` and `aRowAddedOnSetupHasAnId.test.ts` do, mounts it with the plan wrapped in `reactive()`, as the market screen hands it a reactive plan
-- **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` reads, which read every rule they check through it and no other way
+- **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` and `src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts` read, which read every rule they check through it and no other way
 - **Playwright 1.65** - End-to-end browser testing
   - Drives Chromium against the running Docker stack (`npm run test:e2e`)
   - Configured in `playwright.config.ts`
@@ -278,7 +281,7 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
    - Vite dev server with proxy
 
 4. **Mongo Express** - MongoDB admin UI
-   - Port: 8081
+   - `mongo-express:1.0.2`, port 8081
    - Database management interface
 
 ### Continuous Integration
@@ -357,7 +360,11 @@ the ports, caps each service's memory, CPU and processes, and starts mongo-expre
 - `ALLOW_INSECURE_LOCAL_DEV` - Local-development escape hatch for the [boot requirements](./RELEASING.md#pre-deploy-required-production-environment) (default OFF; set `true`/`1`). Never set it on a deployment: a back end that sees a platform variable (`VERCEL`, `VERCEL_ENV`, `VERCEL_REGION`, `AWS_LAMBDA_FUNCTION_NAME`) refuses to boot with it, or with any of the three test flags below, on
 - `DISABLE_CAPTCHA` - Test-only flag to pass any non-empty human check token without asking Cloudflare (default OFF; set `true`/`1`); a request with no token is still refused. Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
 - `DISABLE_EMAIL` - Test-only flag to skip sending verification, password reset, and OTP emails via Resend, treating them as sent (default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
+- `DISABLE_USAGE_LIMITS` - Local-only flag that lifts the quotas and daily caps of an organization and an account (`back-end/usage_limits.py`: markets, owned organizations, floorplan bytes, applications, assignment runs, TypeSafe checks; default OFF, so they hold; set `true`/`1`). The local stack's `docker-compose.yml` sets it `true`; a deployed host refuses to boot with it. Not gated by `ALLOW_INSECURE_LOCAL_DEV`
 - `DISCORD_FAKE` - Test-only flag to answer the Discord bot's requests from the fake servers in the database instead of Discord (`back-end/discord_fake.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set
+- `CLIENT_DOCUMENT_FAKE` - Test-only flag to answer a connected app's client document from the fake documents in the database instead of fetching its address (`back-end/connected_apps/client_documents.py`; default OFF; set `true`/`1`). Honored only when `ALLOW_INSECURE_LOCAL_DEV` is also set, and refused on a deployed host like the three above.
+- `API_URL` - The back end's own public origin (`https://api.conventioner.io`), which names the connector in the metadata it serves at `/.well-known/oauth-authorization-server`. Optional: unset, connected apps are off and that route answers 404. Set, a deployed back end refuses to boot unless it is an `https://` origin with no path ([connected apps](implementation/modules/connected-apps.md)).
+- `SITE_ADMIN_EMAILS` - Comma-separated addresses of the site admins, who approve the organizations that create markets. Optional: unset names nobody, and a bad entry refuses the boot. `docker-compose.yml` defaults it to `e2e@example.com`, the E2E fixture organizer, for a local stack only
 - `MONGODB_URI` - A full MongoDB connection string (production's Atlas cluster); when set, the five below are not read
 - `MONGODB_HOST` - MongoDB hostname (default: `127.0.0.1`; the compose file sets `mongodb`)
 - `MONGODB_PORT` - MongoDB port (default: `27017`)

@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * The primitive layer (`src/assets/primitives.css`, `docs/design-system.md#the-primitive-layer`)
- * in every variant and state: what every screen is drawn from.
- *
- * The live controls answer the pointer and the keyboard as the product's do. Beside them, the
- * hover, pressed and focus states are drawn held, so they can be compared at a glance; the classes
- * that hold them (`is-hover`, `is-pressed`, `is-focus` below) copy what `primitives.css` draws on
- * `:hover`, `:active` and `:focus-visible`, and the live control is the one to trust where they
- * differ.
- */
 import { ref } from 'vue';
 import IconAddRound from '@/components/icons/IconAddRound.vue';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
@@ -225,9 +215,14 @@ function toggle(label: string) {
 
   <LibrarySection title="Chips" about=".chip in its five tones">
     <LibraryPanel label="Tones">
-      <span v-for="tone in TONES" :key="tone" class="chip" :class="`chip--${tone}`">{{
-        tone
-      }}</span>
+      <span
+        v-for="tone in TONES"
+        :key="tone"
+        class="chip"
+        :class="`chip--${tone}`"
+        data-testid="primitives-chip"
+        >{{ tone }}</span
+      >
     </LibraryPanel>
   </LibrarySection>
 
@@ -340,7 +335,6 @@ function toggle(label: string) {
 </template>
 
 <style scoped>
-/* What `primitives.css` draws on `:hover`, `:active` and `:focus-visible`, held still. */
 .btn--primary.is-hover {
   background: var(--mm-green-hover);
 }
@@ -386,7 +380,6 @@ function toggle(label: string) {
   text-decoration: underline;
 }
 
-/* The two error looks the product has today, each a screen's own rule. */
 .error-ringed {
   border-color: var(--mm-red);
 }
@@ -438,7 +431,7 @@ function toggle(label: string) {
   padding: var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
   font-size: var(--text-sm);
 }

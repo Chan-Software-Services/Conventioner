@@ -279,8 +279,6 @@ function cancel() {
 .vendor-form-divider {
   font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--mm-text-muted);
   border-bottom: 1px solid var(--mm-border);
   padding-bottom: var(--space-1);

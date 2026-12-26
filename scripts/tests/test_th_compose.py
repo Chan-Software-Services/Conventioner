@@ -1,5 +1,3 @@
-"""th-compose.sh run for real, with a stub `docker` first on PATH that records what it was asked to do."""
-
 import os
 import shutil
 import subprocess
@@ -13,13 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 WRAPPER = REPO / "scripts" / "th-compose.sh"
 
 
-# The host ports the stub reports, as Docker would after an `up` with empty host ports.
 ASSIGNED = {"mongodb": "49153", "backend": "49154", "frontend": "49155", "mongo-express": "49156"}
 
-# A stub docker that logs its arguments with the stack's port variables and image tags as compose
-# sees them, answers `image inspect <image>` like Docker, with no such image for each repository
-# named in $MISSING, and answers `compose ... port <service> <port>` like Docker for each service
-# named in $RUNNING.
 STUB = """#!/usr/bin/env bash
 printf '%s | mongo=%s backend=%s frontend=%s express=%s | tags=%s %s\\n' "$*" \\
   "${TH_MONGO_PORT-unset}" "${TH_BACKEND_PORT-unset}" "${TH_FRONTEND_PORT-unset}" \\
@@ -46,7 +39,6 @@ ALL_RUNNING = " ".join(ASSIGNED)
 
 @pytest.fixture
 def docker_calls(tmp_path):
-    """A stub docker that logs its arguments; returns its directory and the log's path."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     stub = bin_dir / "docker"
@@ -81,17 +73,14 @@ def calls(log):
 
 
 def compose_calls(log):
-    """What compose was asked to do, without the arguments' variables."""
     return [call.split(" | ")[0] for call in calls(log) if call.startswith("compose ")]
 
 
 def compose_args(log):
-    """Each compose call's arguments past the two compose files."""
     return [call.split(".yml ", 2)[-1] for call in compose_calls(log)]
 
 
 def test_the_volumes_nested_in_a_bind_mount_get_their_mountpoints_from_the_user(slot, docker_calls):
-    # Docker creates a missing mountpoint as root, inside the worktree.
     bin_dir, log = docker_calls
 
     result = run_wrapper(slot, bin_dir, "up", "-d")
@@ -104,7 +93,6 @@ def test_the_volumes_nested_in_a_bind_mount_get_their_mountpoints_from_the_user(
 
 
 def test_a_missing_bind_source_is_never_created(tmp_path, docker_calls):
-    # A worktree whose sources are gone must fail to start, not start on empty directories.
     bin_dir, log = docker_calls
     worktree = slot_path(tmp_path, 3)
     worktree.mkdir(parents=True)
@@ -120,7 +108,6 @@ def test_a_missing_bind_source_is_never_created(tmp_path, docker_calls):
 
 
 def test_an_explicit_identity_needs_no_mongo_express_port(tmp_path, docker_calls):
-    # mongo-express is a tool, in its own profile; without a port Docker picks one.
     bin_dir, log = docker_calls
     worktree = copy_build_inputs(tmp_path / "gate" / "Conventioner")
     shutil.copy(REPO / "docker-compose.yml", worktree)
@@ -145,7 +132,6 @@ def test_an_explicit_identity_needs_no_mongo_express_port(tmp_path, docker_calls
 
 @pytest.fixture
 def gate(tmp_path):
-    """A worktree outside the treehouse, as the gate's is."""
     worktree = tmp_path / "gate" / "Conventioner"
     worktree.mkdir(parents=True)
     shutil.copy(REPO / "docker-compose.yml", worktree)
@@ -160,7 +146,6 @@ def assigned_lines(stderr):
 
 
 def test_auto_mode_leaves_every_host_port_to_docker(gate, docker_calls):
-    # Even ports the caller set: a stack started in auto mode keeps its config however it is called.
     bin_dir, log = docker_calls
 
     result = run_wrapper(gate, bin_dir, "build", **AUTO, TH_BACKEND_PORT="41002", TH_MONGO_EXPRESS_PORT="41004")
@@ -187,7 +172,6 @@ def test_after_an_up_in_auto_mode_the_assigned_ports_are_printed(gate, docker_ca
 
 
 def test_the_printed_ports_are_those_of_the_services_that_run(gate, docker_calls):
-    # Global options come before the subcommand; mongo-express gets a line when it runs.
     bin_dir, _ = docker_calls
 
     result = run_wrapper(
@@ -230,7 +214,6 @@ def test_other_modes_print_no_ports_after_an_up(slot, gate, docker_calls):
 
 
 def test_ports_prints_the_running_stacks_ports_as_exports(slot, gate, docker_calls):
-    # Read from Docker in every mode, so a slot's stack answers with what it was started with.
     bin_dir, log = docker_calls
 
     for worktree, env, project in ((gate, AUTO, "nmtest-4242"), (slot, {}, "conventioner-3")):
@@ -266,7 +249,6 @@ def test_ports_fails_when_the_stack_is_not_running(gate, docker_calls):
 
 
 def test_auto_mode_needs_a_project_name(slot, docker_calls):
-    # Even in a slot: two auto-mode stacks of one worktree must not share the slot's project.
     bin_dir, log = docker_calls
 
     result = run_wrapper(slot, bin_dir, "up", "-d", TH_PORTS="auto")
@@ -293,7 +275,6 @@ def image_tags(worktree):
 
 
 def test_compose_gets_the_tags_of_the_worktrees_build_inputs(slot, docker_calls):
-    # Whatever the caller set: the tag says what the image was built from.
     bin_dir, log = docker_calls
     tags = image_tags(slot)
 
@@ -359,7 +340,6 @@ def test_ensure_images_with_both_images_there_does_nothing(gate, docker_calls):
 
 
 def test_build_always_builds(slot, docker_calls):
-    # `build` is the way to rebuild an image whose inputs did not change, say for a newer base image.
     bin_dir, log = docker_calls
 
     result = run_wrapper(slot, bin_dir, "build")

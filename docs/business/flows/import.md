@@ -3,7 +3,6 @@ layer: business
 kind: flow
 describes:
   - front-end/src/views/CsvImportView.vue
-verified: 2026-11-25
 sources:
   - wayfinding/readable-journey/05
   - wayfinding/v0-1-0/04
@@ -36,16 +35,6 @@ sources:
   - E38/F04/S03
   - E38/F06/S01
   - E38/F15/S02
-  - T181
-  - T211
-  - T205
-  - T204
-  - T223
-  - T263
-  - T274
-  - T271
-  - T315
-  - T419
 ---
 
 # Importing a Google Form's responses
@@ -66,6 +55,7 @@ How the file becomes applications, and why each rule holds, is [the CSV import](
 "Maps to" is grouped under Ignore, Essential and Your questions, the ways out first so that a long list never hides them, and past 12 choices it is a field that finds a question by a word of its label.
 A question another column holds stays in the list, shown as taken and by which column, until that column lets it go.
 A question spread over several columns is one row with its columns beneath it, labelled with its shape ("3 columns · one per option"), and a list in one column says so too ("1 column · values split on commas").
+A question spread over several columns that is mapped to the tier preference or to the available dates reads "one per day" in place of "one per option", since each of its columns is a day.
 An answer that matches nothing is settled inside the row of the column it came from, where the organizer is already looking.
 The ledger won over a board of questions to fill and a walk-through of one question at a time because a later import opens with the mapping restored: a filled ledger is read for its exceptions, while the other two opened with nothing left to do.
 Its cost is that a first import is the least guided of the three.
@@ -98,6 +88,8 @@ On a first import only Timestamp and Email Address are mapped for you, even wher
    Someone else who may not import reads "Importing into this market is not yours to do" and its reason instead; a market whose vendors apply on its page, reached by its address, reads "Vendors apply on this market's page" and the server's own sentence, "This market takes applications on its own page, so nothing is imported into it.", in any phase; and a market past Review its one sentence; "Back to the market" sits under all five, its one way out, with no stepper and no "Cancel import", since there is nothing to take or cancel.
    A file that is not a CSV export, such as a binary named `.csv`, stays on Upload with "This file does not look like a CSV export. Download the responses again from Google Forms as .csv.", announced as it appears, and another file can be chosen (E38/F15/S02).
    A file too large to send, past the 4 MB one import carries once its line breaks and quotes are escaped, stays on Upload the same way with "This file is too large to send: one import carries at most 4 MB. Split its rows into smaller files, each with the header row, and import them one after another.", and nothing is sent (T315).
+   A file that would bring the market past 2,000 applications is refused whole, with "This file would bring the market to N applications, past the 2,000 a market may hold. Send a smaller file, or take the rest in another market.", and nothing is written ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
+   A market that fills while the rows are written skips each later new row, the rows already written staying.
 2. **Map columns:** "N columns in this file" ("1 column in this file" for one), then every column in file order with sample answers, mapped to a question or "Ignore this column"; "Required questions" ticks each one off; "All required questions are mapped."
 3. **Preview** ("Preview import"): "N of M rows will be imported", ending "; K of them will be rejected by your automatic rejections" when a rule rejects any, then what each row becomes, each clause only when its count is above 0: "A new row becomes an application awaiting your review; the U updated applications already decided keep their verdict; the K listed below arrive already rejected. Nothing has been written yet." ("the 1 updated application already decided keeps its verdict", "the 1 listed below arrives"), and "Nothing has been written yet." alone when no clause is said (`previewMergeLine`; `csv-import.spec.ts`, `automatic-rejections.spec.ts`).
    An update counts as keeping its verdict when the import leaves the approval or rejection as it stands (an added vendor's approval, or a rule's rejection the rules still meet for the same reason), never a person's verdict it sends back to review, one the rules newly reject, or a rule's rejection it returns to review.
@@ -105,7 +97,9 @@ On a first import only Timestamp and Email Address are mapped for you, even wher
    A row opens to its answers as the review card lays them out: the market's highlighted answers, then "N more answers" ([review highlights](../rules/review-highlights.md)).
    "Rejected by your automatic rejections", with its count, checks the rules: every row the import's judging will newly reject, in the same format, each marked "Rejected" and opening on "Rejected automatically:" and its reason; its line says who may overturn one, as the market's row "Change a verdict, or overturn an automatic rejection" stands (`rejectedRowsWhy`, "an Admin or the owner" by default, E38/F06/S01).
    Its first 20 rows show, then "Show all N", and past 12 a field finds a row by name or address.
+   The line under each of these two headings is set `text-wrap: pretty`, which asks the browser not to end a line that runs to two in a single word.
    Then "Where each answer comes from".
+   It lists each mapped target: one mapped to a single column with that column's heading, and one mapped to a question spread over several columns with the question and how many columns it has ("… (3 columns)"); the available dates, when only a grid mapped to the tier preference answers them, are listed with no source.
    Last, on a first import and for someone who may choose reviewers (an Admin or the owner, by default), "Reviewers": a field that finds each person they may choose by typing, the chosen as chips above it, none at first (or the reviewers chosen in draft before, each who can no longer review here saying so on their chip), and the hint "Choose no one and everyone reviews first come, first served. You can choose reviewers later from the Applications tab." ([the review is dealt among chosen reviewers](../rules/the-review-is-dealt-among-chosen-reviewers.md)).
    Its confirm waits first for a write of the reviewers a previous page left unanswered, so a refusal shows here and nothing imports; that page's own confirm stops at its write, so a file it held is never imported, here or into the market then on screen, and the person who leaves during the write and never comes back has a draft still waiting on its first import, its reviewers saved if the write was accepted.
    A jump through history to another market's import asks first from Map columns or Preview, as any move off the import does there (below), and, once left, starts that market at Upload, without the file, and so does a jump there and back.
@@ -113,6 +107,7 @@ On a first import only Timestamp and Email Address are mapped for you, even wher
    "Fix the form" closes at such a jump, and its form read, answered after one, opens nothing, so the first market's form is never saved over the other's; a save already sent lands on the first market.
    A Redo import offers no reviewers: by then they are the Reviewers panel's ([dividing the review](review.md#dividing-the-review)).
 4. **Confirm** ("Import N rows"): when the reviewers chosen differ from the ones it started from, they are saved first, so every imported row is dealt to the next reviewer in turn as it arrives; a save that is refused shows its error under the reviewers and imports nothing, and an import refused after the save shows its error as any refused import does, the reviewers staying chosen.
+   A refusal of the Confirm, the over-2,000 sentence among them, is said right above "Cancel import" and "Back", where the organizer pressed, and scrolled into view; the preview above it is many screens long, so the line at the top of the page, which says the refusals of the earlier steps, would be out of sight.
    Then "Imported N new applications."; on a first import "This market is now in Review: decide every application, then begin assignment.", and "Go to the review" leads to Applications (bug 16).
 5. Expect N applications, each Open and awaiting review, except those an automatic rejection rejects: "N were rejected by your automatic rejections, each with its reason; an Admin or the owner can overturn any of them.", naming whoever the market's change row lets overturn them ([F3](form-tab.md#f3-what-a-reviewer-reads-first)).
 
@@ -158,7 +153,7 @@ A custom question can be made optional on Market Setup's form while the market i
 3. Save: the form is written, as Market Setup would write it, and the market stays a draft; "Your upload and your mapping stay exactly as they are."
 
 When the change would leave the form asking nothing about what the market offers, which could not enter Review, the dialog says so before Save and names the question the change turns off that clears it ("That would leave the form asking nothing about what this market offers, so it could not enter Review. Keep asking Section preference, or add a question."), and Save stays disabled, since the import would then refuse every row; the same holds when a question is switched off under H2f.
-When the form asked nothing already (a plan with no dates, no tiers and fewer than 2 sections, or one whose ranking questions were turned off before), the dialog says so while no question is being added, and names the question to ask again, if any ("The form asks nothing about what this market offers, so it cannot enter Review until you add a question.", or "... Ask Section preference again, or add a question."); Save takes a change that leaves it so, as the server does.
+When the form asked nothing already (a plan with no dates and no tiers, each of whose ranking questions is either not offered, with fewer than 2 sections or fewer than 2 table types, or was turned off before), the dialog says so while no question is being added, and names the question to ask again, if any ("The form asks nothing about what this market offers, so it cannot enter Review until you add a question.", or "... Ask Section preference again, or add a question."); Save takes a change that leaves it so, as the server does.
 Refused, too, when the form was saved elsewhere since the dialog read it: the dialog stays open on [the market write's one sentence](../../implementation/modules/market-write.md#what-it-answers) and shows the questions as they now stand.
 "Add a question for it" and "Stop asking it" wait, disabled, while the values are checked or the questions are read again, so the dialog never opens over a request still out.
 Once anything is imported the questions are fixed, and the dead end says so in the lock's own words ("The questions are fixed: …") instead of offering the dialog.
@@ -182,6 +177,7 @@ Why a later export updates rather than adds: [ADR 0011](../../adr/0011-re-import
 1. The mapping is restored by column heading; "N columns are new since then." and lost columns are named to map again.
 2. The preview says "N new, M updated, K unchanged"; how many updated applications already decided keep their verdict (step 3 of H2a); how many decided applications "will return to review" because their answers changed (a person's approvals and rejections alike); and how many existing applications are not in the file ("They will be left exactly as they are.").
    A file with nothing new reads "Nothing to import: N of M rows are already here, unchanged", and its button "Import nothing new"; otherwise the button counts the rows the headline counts, so an unchanged row is never among them.
+   For such a file the button can still be pressed, since an import that writes no row still saves the mapping and runs the automatic rejections.
    When a rule newly rejects any row, the headline adds "; K will be rejected by your automatic rejections", which says "K of them" except when some rows are unchanged and others are still written, where it drops "of them".
 3. Confirm: "Imported N new applications, updated M."
 

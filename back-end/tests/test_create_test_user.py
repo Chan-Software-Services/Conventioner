@@ -1,8 +1,3 @@
-"""The fixture account script writes only to a database the environment names.
-
-Unnamed, the client falls back to 127.0.0.1:27017, which on a developer's machine is the primary
-checkout's stack, so a run on the host meant for another stack would seed the primary one.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -61,13 +56,11 @@ def test_the_primary_stack_s_database_gets_no_account_from_a_stale_host(monkeypa
 def test_the_named_stack_gets_a_verified_account(monkeypatch):
     users = _database(monkeypatch)
     monkeypatch.delenv("MONGODB_URI", raising=False)
-    # As every stack's back-end container sets it.
     monkeypatch.setenv("MONGODB_HOST", "mongodb")
 
     assert Script.create_test_user("e2e@example.com", "e2epassword123")
     assert [(user["email"], user["email_verified"]) for user in users.inserted] == [("e2e@example.com", True)]
-    # Read by nothing, but the release before signs in no account without it (T583).
-    assert users.inserted[0]["organizations"] == []
+    assert "organizations" not in users.inserted[0]
 
 
 def _named_stack(monkeypatch):
@@ -79,7 +72,6 @@ def _named_stack(monkeypatch):
 
 @pytest.fixture
 def hashes(monkeypatch):
-    """How many times a password was hashed: bcrypt is slow by design, so a bulk run hashes once."""
     made = []
     real = Script.Bcrypt.generate_password_hash
 
@@ -92,8 +84,6 @@ def hashes(monkeypatch):
 
 
 def test_the_bulk_form_makes_each_address_a_verified_account_hashing_once(monkeypatch, hashes):
-    """``--bulk`` (T204) makes 150 fixture accounts in one process, as the one-address form makes
-    one: stored lowercased, verified, its id its Mongo id."""
     users = _named_stack(monkeypatch)
 
     made = Script.create_test_users(["Person-001@People.test", "person-002@people.test"], "pw-123")
@@ -119,7 +109,6 @@ def test_the_bulk_form_leaves_an_address_already_made_as_it_is(monkeypatch, hash
 
 
 def test_the_bulk_form_names_every_account_it_answers(monkeypatch, capsys, hashes):
-    """Made or found, each address's line carries its id, which the seed reads."""
     users = _named_stack(monkeypatch)
     Script.create_test_users(["person-001@people.test"], "pw-123")
     capsys.readouterr()
@@ -150,9 +139,6 @@ def test_the_bulk_form_refuses_a_database_the_environment_does_not_name(monkeypa
     lambda: Script.create_test_users(["person-001@people.test"], "pw-123"),
 ], ids=["one address", "bulk"])
 def test_a_hosted_database_gets_no_fixture_account(monkeypatch, hashes, make):
-    """A fixture account's password is hashed at bcrypt's lowest cost, so it is never made in a
-    database reached by ``MONGODB_URI``, as production is: every stack names its own by
-    ``MONGODB_HOST``."""
     users = _database(monkeypatch)
     monkeypatch.setenv("MONGODB_URI", "mongodb+srv://fixture.example.net/conventioner")
     monkeypatch.setenv("MONGODB_HOST", "mongodb")

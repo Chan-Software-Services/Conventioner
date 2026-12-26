@@ -1,7 +1,3 @@
-"""``migrations/migrate_assignment_state.py`` on the server, run as an operator runs it: on the
-configured database, through ``write_market``'s held writes, whose conditions on absent and null
-keys the hermetic fakes only model.
-"""
 import copy
 
 from assignment.lifecycle import LEGACY_MADE_FROM
@@ -31,12 +27,10 @@ def assignment_of(markets, market_id):
 
 def test_every_market_is_given_its_state_and_a_second_run_changes_nothing(real_db):
     markets = real_db["markets"]
-    # Stored before T316: no state, no revision on the oldest.
     store(markets, "legacy-run", {"vendorAssignments": [row("vendor@example.com")]},
           resultsPublished=True)
     store(markets, "pins", {"vendorAssignments": [row("pin@example.com", True)], "revision": 2})
     store(markets, "empty", {"vendorAssignments": []})
-    # Written by a rolled-back release over this one's state.
     store(markets, "rolled-back", {
         "vendorAssignments": [row("walk-in@example.com", True)], "state": "none",
         "madeFrom": None, "revision": 3})
@@ -44,7 +38,6 @@ def test_every_market_is_given_its_state_and_a_second_run_changes_nothing(real_d
         "run", rows=[row("run@example.com")], made_from=MADE_FROM, revision=4))
     store(markets, "deleting", {"vendorAssignments": [row("gone@example.com")]},
           deleting={"at": "2026-11-13T00:00:00+00:00", "by": "user-1", "trail_id": "t-1"})
-    # Live and archived before T316, published on tables assigned by hand alone (T277's state).
     store(markets, "live-pins", {"vendorAssignments": [row("door@example.com", True)],
                                  "revision": 6}, phase=MarketPhase.MARKET_DAYS,
           resultsPublished=True)

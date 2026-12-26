@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * The filter toggles (T200): `FilterToggles`, the one row eight of the nine toggle places each draw
- * their own way, on the fixture's counts. It opens on Applications All's status filter, today's row
- * beside the proposed one with what each status holds, then a view switch and several phases at
- * once, the states a row meets, and all nine places, of which it would replace the first eight.
- * Pressing the chosen toggle again lets it go, in every row. Every row here is the real component;
- * the line under each reads out what it holds, so a press is seen to land.
- */
 import { computed, ref } from 'vue';
 import { ApplicationStatus, MarketPhase } from '@/assets/types/datatypes';
 import FilterToggles, { type FilterToggle } from '@/components/FilterToggles.vue';
@@ -22,7 +14,6 @@ import { fixture } from '../fixture';
 
 const { applications, people, reviewers, export: offered } = fixture;
 
-/** Each of the All view's filters, counted from the fixture by the view's own rule. */
 const statusOptions: FilterToggle[] = ALL_VIEW_FILTERS.map(({ id, label }) => ({
   id,
   label,
@@ -47,7 +38,6 @@ const viewOptions: FilterToggle[] = [
 ];
 const view = ref('all');
 
-/** As the markets list names them: the stage is Review on a Google Form market. */
 const phaseOptions: FilterToggle[] = FILTERABLE_PHASES.map((phase) => ({
   id: phase,
   label: phase === MarketPhase.Applications ? 'Applications / Review' : phaseLabel(phase),
@@ -57,7 +47,6 @@ const phasesRead = computed(() =>
   phases.value.length ? labelOf(phaseOptions, phases.value) : 'All phases',
 );
 
-/** Approved beside two statuses the deriver never deals, each counted from the fixture. */
 const zeroOptions: FilterToggle[] = [
   ApplicationStatus.ReviewerApproved,
   ApplicationStatus.VendorRefused,
@@ -69,14 +58,12 @@ const zeroOptions: FilterToggle[] = [
 }));
 const zeroChosen = ref<string>(ApplicationStatus.ReviewerApproved);
 
-/** The form's longest questions, wider than a phone's row. */
 const longOptions: FilterToggle[] = [...offered.questions]
   .sort((a, b) => b.label.length - a.label.length)
   .slice(0, 3)
   .map(({ key, label }) => ({ id: key, label }));
 const longChosen = ref<string[]>([longOptions[0]!.id]);
 
-/** Each reviewer, by the address an account holds, and their share: a row that wraps on any window. */
 const reviewerOptions: FilterToggle[] = reviewers.map((id) => ({
   id,
   label: people.find((person) => person.id === id)!.email,
@@ -282,12 +269,10 @@ const PLACES = [
   gap: var(--space-1);
 }
 
-/* A target is never narrower than it is tall, as today's row has it. */
 .library-today-row .btn {
   min-width: var(--target-min);
 }
 
-/* The list spans the section's grid, as `TodayAndProposed` does. */
 .library-places {
   display: flex;
   flex-direction: column;

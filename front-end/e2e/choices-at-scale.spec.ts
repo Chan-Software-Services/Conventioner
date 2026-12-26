@@ -311,12 +311,12 @@ test.describe('"Maps to", on a file of 30 columns', () => {
 
     // One field a row, with no native list of what it offers.
     await expect(holder.field).toBeVisible();
-    await expect(importer.map.locator('.ledger-select option')).toHaveCount(0);
+    await expect(importer.map.locator('option')).toHaveCount(0);
     await expect(other.field).toHaveValue('Ignore this column');
 
     // Grouped, and opening it moves nothing: it lies over the rows below.
     await holder.field.scrollIntoViewIfNeeded();
-    const tableBefore = await page.locator('.ledger-table').boundingBox();
+    const tableBefore = await page.getByTestId('import-ledger-table').boundingBox();
     const belowBefore = await below.field.boundingBox();
     await holder.field.click();
     await expect(holder.list.getByRole('group')).toHaveCount(3);
@@ -334,7 +334,7 @@ test.describe('"Maps to", on a file of 30 columns', () => {
       'This column has nowhere to go…',
     ]);
     expect(await below.field.boundingBox()).toEqual(belowBefore);
-    expect(await page.locator('.ledger-table').boundingBox()).toEqual(tableBefore);
+    expect(await page.getByTestId('import-ledger-table').boundingBox()).toEqual(tableBefore);
     await expectAccessible('"Maps to" open, grouped');
 
     // A word from the middle of a long label finds it, read whole on as many lines as it takes.
@@ -681,7 +681,7 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
 
     const add = new ChoiceField(rule, 'priority-ordering-add');
     await expect(add.field).toHaveAttribute('placeholder', 'Add an answer');
-    await expect(rule.locator('.ordering-hint')).toBeVisible();
+    await expect(rule.getByTestId('priority-ordering-hint')).toBeVisible();
 
     // "All others" leads the 129, so the cap never hides it, and the list says what it left out.
     await add.field.focus();
@@ -703,7 +703,7 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
       await expect(add.field).toBeFocused();
     }
     await expect(rule.getByTestId('priority-ordering-answer')).toHaveText(wanted);
-    await expect(rule.locator('.ordering-hint')).toHaveCount(0);
+    await expect(rule.getByTestId('priority-ordering-hint')).toHaveCount(0);
 
     // The hint gone, the list lies past the card's foot, whole: a body that scrolled cut it off there.
     await page.keyboard.press('ArrowDown');
@@ -755,11 +755,11 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     const form = new ApplicationFormPage(page);
     await page.goto(marketSetupPath(marketId, 'form'));
     await form.openStep('questions');
-    const before = await form.builder.locator('.field-item').count();
+    const before = await form.builder.getByTestId('form-builder-field-item').count();
 
     await form.addFromFile.field.fill(first!.label);
     await form.addFromFile.option(first!.key).click();
-    await expect(form.builder.locator('.field-item')).toHaveCount(before + 1);
+    await expect(form.builder.getByTestId('form-builder-field-item')).toHaveCount(before + 1);
     await expect(form.addFromFile.field).toHaveValue('');
     await expect(form.addFromFile.list).toHaveCount(0);
     await expect(form.addFromFile.field).toBeFocused();
@@ -770,7 +770,7 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     await form.addFromFile.field.fill('');
     await page.keyboard.type(second!.label);
     await page.keyboard.press('Enter');
-    await expect(form.builder.locator('.field-item')).toHaveCount(before + 2);
+    await expect(form.builder.getByTestId('form-builder-field-item')).toHaveCount(before + 2);
     await expect(form.labelInput(before + 1)).toHaveValue(second!.label);
   });
 });
@@ -1187,7 +1187,7 @@ test.describe('an applicant on a question of many options', () => {
     await page.goto(`${marketSetupPath(market.marketId, 'form')}?step=preview`);
     const form = new ApplicationFormPage(page);
     await expect(form.preview).toBeVisible({ timeout: 15000 });
-    await expect(form.loading).toHaveText('Loading the application form...');
+    await expect(form.loading).toHaveText('Loading the application form…');
     expect((await sweep(page)).failures, 'the loading line is below AA').toEqual([]);
 
     // Answered: the line goes, and what follows measures the page a person reads.
@@ -1258,7 +1258,7 @@ test.describe('the proposal, on the question of 129 answers', () => {
         await expect(answers.options.nth(20)).toBeFocused();
         return answers.options
           .last()
-          .locator('.option-text')
+          .getByTestId('proposal-option-text')
           .evaluate((text) => {
             return text.firstChild!.textContent!.trim();
           });
@@ -1291,7 +1291,7 @@ test.describe('the proposal, on the question of 129 answers', () => {
       // A press on its words ticks it, and the frame holds its words and its one row.
       const tick = found.locator('input');
       await expect(tick).not.toBeChecked();
-      await found.locator('.option-text').click();
+      await found.getByTestId('proposal-option-text').click();
       await expect(tick).toBeChecked();
       await expect(tick).toBeFocused();
       await expect(answers.find).toHaveValue(pastTheFold.toUpperCase());

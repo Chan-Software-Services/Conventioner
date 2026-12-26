@@ -1,12 +1,3 @@
-"""The market read tells each person every action's answer (E39/F01/S02).
-
-The screens read five role-shaped reasons from the market read, and each stood for several rows: an
-Editor was refused the import in the words of "Move the phase", and every Editor write was offered
-on the Market Setup row's answer. The read now serves every row of the table for the person asking,
-asked by the same question the writes ask, and each screen offers a control on the answer of the
-action it takes. The rules of a market's life that are not the archived one are served beside it,
-each on its own.
-"""
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,7 +19,6 @@ FRONT_END_ACTIONS = (
     Path(__file__).resolve().parents[2] / "front-end" / "src" / "utils" / "marketActions.ts"
 )
 
-#: Every role a person may hold on a market, and none.
 ROLES = [None, MarketRole.VIEWER, MarketRole.EDITOR, MarketRole.ADMIN, MarketRole.OWNER]
 
 
@@ -42,7 +32,6 @@ class FakeMarketsCollection:
 
 @pytest.fixture
 def read(monkeypatch, applications):
-    """The market read, for someone holding ``role`` on a market in ``phase``."""
     monkeypatch.setattr(
         UsersApi, "get_user", lambda _email: SimpleNamespace(id=USER_ID, email=USER_EMAIL))
     monkeypatch.setattr(UsersApi, "get_user_by_id", lambda _uid: None)
@@ -79,8 +68,6 @@ def test_an_answer_is_none_where_the_person_may_and_the_rows_sentence_where_not(
 
 
 def test_the_read_asks_the_rows_themselves(read, monkeypatch):
-    """A row changed later (E39/F01/S03) reaches the screens: the read asks ``role_refusal`` of
-    the role it resolved, as ``refusal`` does."""
     monkeypatch.setattr(Actions, "role_refusal", lambda row, *_asked: (
         None if row is Actions.CHECK_IN or row is Actions.READ else "No."))
 
@@ -91,7 +78,6 @@ def test_the_read_asks_the_rows_themselves(read, monkeypatch):
 
 
 def test_the_read_resolves_the_persons_role_once(read, monkeypatch):
-    """Resolving it costs a user read; asking each of the table's rows again cost one per row."""
     read(MarketRole.EDITOR)
     resolved = []
     monkeypatch.setattr(PermissionsApi, "get_user_market_role", lambda *_a, **_k: (
@@ -122,9 +108,6 @@ class TestAnArchivedMarket:
 
 
 class TestTheReadOnlyLine:
-    """The frame says once why a person may change nothing (T15): set when they may take none of
-    the table's changing rows, or the market is archived."""
-
     def test_a_viewer_may_change_nothing(self, read):
         assert read(MarketRole.VIEWER)["readOnlyReason"] == MarketsApi.VIEWER_REFUSAL
 
@@ -156,8 +139,6 @@ class TestTheReadOnlyLine:
 
 
 class TestTheRulesOfTheMarketsLifeAreServedOnTheirOwn:
-    """Who may is the table's; when is the market's, and each is its own fact on the read."""
-
     def test_the_verdicts_settle_on_entering_assignment(self, read):
         assert read(MarketRole.OWNER, MarketPhase.APPLICATIONS)["verdictsSettledReason"] is None
         assert read(MarketRole.OWNER, MarketPhase.ASSIGNMENT)["verdictsSettledReason"] == (
@@ -172,7 +153,6 @@ class TestTheRulesOfTheMarketsLifeAreServedOnTheirOwn:
     def test_the_closed_review_is_served_in_the_words_of_where_the_market_stands(
         self, read, phase, published, opening,
     ):
-        """The Applications tab says the served reason and keeps no copy of it (T207)."""
         served = read(MarketRole.EDITOR, phase, resultsPublished=published)
 
         assert served["verdictsSettledReason"].startswith(opening)
@@ -201,9 +181,6 @@ class TestTheRulesOfTheMarketsLifeAreServedOnTheirOwn:
         assert read(MarketRole.EDITOR)["publishOutcomes"] is None
 
 
-#: The reasons the screens read before each asked its row, served for old tabs by the release that
-#: brought the rows (1.1.0), and gone in the release after, with the market's role; and the
-#: addresses of the market's own roles, served for old tabs one release after ``peopleWithAccess``.
 GONE_FIELDS = (
     "adminActionsReason", "verdictLockReason", "addVendorReason", "publishResultsReason",
     "user_role", "role_emails",
@@ -215,17 +192,12 @@ GONE_FIELDS = (
     MarketPhase.APPLICATIONS, MarketPhase.ASSIGNMENT, MarketPhase.MARKET_DAYS,
     MarketPhase.ARCHIVED], ids=str)
 def test_the_read_serves_no_old_reason_and_no_role(read, role, phase):
-    """Every screen asks the table's rows and the rules of the market's life, so the read serves
-    nothing role-shaped beside them."""
     served = read(role, phase)
 
     assert [field for field in GONE_FIELDS if field in served] == []
 
 
 class TestTheMarketsList:
-    """The list's Manage is offered on the table's answer too, from the role the list already
-    resolves from the documents it holds."""
-
     @pytest.mark.parametrize("role", ROLES, ids=str)
     @pytest.mark.parametrize("phase", [MarketPhase.APPLICATIONS, MarketPhase.ARCHIVED], ids=str)
     def test_an_entry_answers_as_the_market_read(self, read, role, phase):
@@ -238,7 +210,6 @@ class TestTheMarketsList:
 
 
 def test_the_screens_name_exactly_the_tables_rows():
-    """The front end names each row by its id; one it misspelled would hide its control."""
     named = re.findall(r"^\s+\w+: '([a-z-]+)',$", FRONT_END_ACTIONS.read_text(), re.MULTILINE)
 
     assert named == list(Actions.ACTIONS)

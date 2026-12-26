@@ -1,10 +1,3 @@
-"""The Pricing card, and a price on each assignment (E43/F01/S01).
-
-Market Setup holds a full-table price per day for each tier and what a half table costs; an
-assignment's price is its table's, by the table's tier and by whether it is half the table or all of it. The
-prices are in cents, in the market's one currency, settle with the setup on leaving draft, and each
-change is recorded in the market's history.
-"""
 import copy
 
 import pytest
@@ -54,7 +47,6 @@ class TestAnAssignmentsPrice:
         assert Pricing.assignment_price(_pricing(), "Silver", choice) == 1500
 
     def test_the_price_follows_the_table_not_what_the_vendor_picked(self):
-        """Q20: the tier of the table they sit at, even one they did not pick."""
         assert Pricing.assignment_price(_pricing(), "Gold", "Half Table (Left)") == 1750
 
     def test_a_market_with_no_prices_prices_nothing(self):
@@ -73,11 +65,11 @@ class TestAnAssignmentsPrice:
 class TestTheHalfPrice:
     @pytest.mark.parametrize("cents, percent, half", [
         (3000, 50, 1500),
-        (3001, 50, 1501),  # 1500.5 rounds up
-        (3003, 50, 1502),  # 1501.5 rounds up
-        (999, 33, 330),    # 329.67
-        (1001, 25, 250),   # 250.25 rounds down
-        (1002, 25, 251),   # 250.5 rounds up
+        (3001, 50, 1501),
+        (3003, 50, 1502),
+        (999, 33, 330),
+        (1001, 25, 250),
+        (1002, 25, 251),
         (3500, 100, 3500),
         (3500, 0, 0),
     ])
@@ -146,7 +138,6 @@ class TestThePlanWrite:
 
     @pytest.mark.parametrize("phase", [MarketPhase.APPLICATIONS, MarketPhase.ASSIGNMENT])
     def test_after_draft_a_price_change_is_refused(self, market, phase):
-        """The prices settle with the rest of the setup (Q6)."""
         collection = market(phase, pricing=PRICED)
         dearer = {**PRICED, "everyoneElse": [{"tier": "Gold", "cents": 4000}]}
 
@@ -184,12 +175,9 @@ class TestTheHistory:
                       "everyone_else": [{"tier": "Gold", "cents": 4000},
                                         {"tier": "Silver", "cents": 3000}]},
         }
-        # The plan's own entry is the other cards': pricing is not repeated there.
         assert not [doc for doc in market_records.history.documents if doc["kind"] == History.PLAN]
 
     def test_the_first_prices_are_recorded_from_the_cards_defaults(self, market, market_records):
-        """An unpriced market is the card as it starts, Canadian dollars and half off: the first
-        price records only the prices typed, not a currency and a share nobody touched."""
         market()
 
         MarketsApi.save_plan("market-123", _with(PRICED), "dana@example.com")
@@ -203,8 +191,6 @@ class TestTheHistory:
         }
 
     def test_a_price_entry_names_the_markets_currency(self, market, market_records):
-        """The entry keeps only what changed, so the currency its prices are in rides as its
-        subject, for the History to write the money in it."""
         market(pricing={**PRICED, "currency": "USD"})
         dearer = {**PRICED, "currency": "USD",
                   "everyoneElse": [{"tier": "Gold", "cents": 4000}, {"tier": "Silver", "cents": 3000}]}
@@ -259,7 +245,6 @@ class TestTheTablesRead:
             _row("Landing 2", [None, None], "Silver", "Full Table"),
         ])
 
-        # A card with no groups names none (E43/F01/S02).
         assert rows[0]["prices"] == [{"email": "ana@example.com", "cents": 3500, "group": None}]
         assert rows[1]["prices"] == [{"email": "ana@example.com", "cents": 1500, "group": None},
                                      {"email": "ben@example.com", "cents": 1500, "group": None}]
@@ -274,7 +259,6 @@ class TestTheTablesRead:
 
 
 def test_the_pricing_object_is_not_named_after_any_one_market():
-    """Q14: the card speaks of tiers and groups only; no question is named in code."""
     assert set(PricingObject.model_fields) == {
         "currency", "half_table_percent", "groups", "everyone_else"}
 

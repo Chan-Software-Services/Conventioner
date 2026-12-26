@@ -30,11 +30,11 @@ const route = useRoute();
 const router = useRouter();
 const markets = ref<Market[]>([]);
 const organizations = ref<Organization[]>([]);
-/** False while they are loading, or when they failed to: an organization filter cannot then be
- * told from a stale one, so the address's is kept rather than dropped (see `queryFromAddress`). */
 const organizationsLoaded = ref(false);
+const mayCreateMarkets = computed(
+  () => !organizationsLoaded.value || organizations.value.some((org) => org.approved),
+);
 const organizationIds = computed(() => organizations.value.map((org) => org.id));
-/** The viewer's calendar day, re-read on every load, which splits upcoming markets from past. */
 const today = ref(localToday());
 const loading = ref(true);
 const errorMessage = ref('');
@@ -42,26 +42,11 @@ const newOpen = ref(false);
 const manageOpen = ref(false);
 const manageMarket = ref<Market | null>(null);
 
-/**
- * Which market this browser last opened: an id, never a copy (E21/F02/S05). What that market is
- * called now, and whether it still exists for this account, is the server's to say.
- */
 const rememberedId = ref(lastMarketId());
-/**
- * Whether this account is known to have had a market, so "You have not set up a market yet" is
- * never said to someone who has. Asked of the server's answers and the pointer, since a browser
- * that opened none says nothing of the account (E14/F01/S02).
- */
 const hadAMarket = ref(rememberedId.value !== null);
-/** Whether the page's first answer found the remembered market gone. */
 const rememberedIsGone = ref(false);
 let answered = false;
 
-/**
- * Takes the first successful answer as the news that a remembered market has gone, said once and
- * then forgotten, so the next visit is silent. A later answer drops the line with no note, since
- * the organizer may just have deleted that market in Manage on this page.
- */
 function readTheAnswer(loaded: Market[]) {
   const firstAnswer = !answered;
   answered = true;
@@ -72,16 +57,11 @@ function readTheAnswer(loaded: Market[]) {
   rememberedIsGone.value = firstAnswer;
 }
 
-/** The line above the finder, which the list's own filters do not touch. */
 const previouslyOpened = computed(() =>
   markets.value.length > 1
     ? (markets.value.find((m) => m.id === rememberedId.value) ?? null)
     : null,
 );
-/**
- * The note's words, which follow the list as it is re-read. There are none while the page shows no
- * answer: a re-read that keeps the list keeps the note too, so nothing moves under the organizer.
- */
 const goneNote = computed(() => {
   const noAnswer = errorMessage.value || (loading.value && markets.value.length === 0);
   if (!rememberedIsGone.value || noAnswer) return null;
@@ -90,11 +70,6 @@ const goneNote = computed(() => {
     : 'The market you last opened is no longer available, and there are no others.';
 });
 
-/**
- * How many invitations wait for this address (T538), read beside the markets and again with them,
- * so the line follows an invitation answered on the Invitations page. A read that fails says
- * nothing: the line is a pointer, and the markets load as before. The newest read wins.
- */
 const invitationsWaiting = ref(0);
 let latestInvitationsRead = 0;
 async function readInvitations() {
@@ -114,9 +89,6 @@ async function loadMarkets() {
   errorMessage.value = '';
   today.value = localToday();
   try {
-    // Together, so the list is never shown narrowed by an organization filter that cannot yet be
-    // judged. The organizations only fill the filter: failing to load them leaves the list whole
-    // rather than failing the page.
     const [loadedMarkets, loadedOrganizations] = await Promise.all([
       fetchMarkets(),
       fetchOrganizations().then(
@@ -142,16 +114,6 @@ onMounted(() => {
   loadMarkets();
 });
 
-/*
- * The page's address holds the search, the filters and the order (E25/F01/S01), so Back from an
- * opened market returns to the same narrowed list.
- *
- * The page works from ONE local copy, `query`, and the address follows it. Each change is a single
- * `router.replace` built from that copy, never from the address: a replace resolves a tick later,
- * so building from the address let a second change in the same tick (Clear filters emptying the
- * search box and the filters together) write back the filters the first had just cleared. The copy
- * is only re-read from the address when the address moves on its own - Back, a link, a reload.
- */
 const queryFromAddress = computed(() =>
   marketListQueryFromRoute(route.query, organizationsLoaded.value ? organizationIds.value : null),
 );
@@ -174,11 +136,6 @@ const narrowed = computed(
 );
 const marketsWord = computed(() => (markets.value.length === 1 ? 'market' : 'markets'));
 
-/**
- * The cards are a `ListFrame` with no `finds` (T223, L12): the finder above is the page's own and
- * stays where it is, so the frame only caps them at 50, and every control that narrows or orders
- * them goes back to the first page.
- */
 const MARKET = { one: 'market', many: 'markets' };
 const listFilterKey = computed(() =>
   JSON.stringify([
@@ -189,12 +146,6 @@ const listFilterKey = computed(() =>
   ]),
 );
 
-/**
- * The search, drawn as `ListFrame` draws its field: once the account has more than
- * `LIST_FIND_FROM` markets, while it holds words, which could not be cleared without it, and while
- * it has the focus, until the markets are next read with the focus elsewhere, so clearing it never
- * drops the caret and nothing moves under the press that took the focus away.
- */
 const searchField = ref<HTMLInputElement>();
 const searchKept = ref(false);
 const showsSearch = computed(
@@ -207,10 +158,6 @@ watch(
   },
 );
 
-/**
- * A phase as the filter names it. The list holds markets of both paths, and the stage is Review on
- * a Google Form market and Applications on the other (E38/F04/S01), so its toggle names both.
- */
 function filterLabel(phase: MarketPhase): string {
   return phase === MarketPhase.Applications ? 'Applications / Review' : phaseLabel(phase);
 }
@@ -251,7 +198,12 @@ function handleNewClose() {
   <div class="markets-view">
     <div class="header">
       <h1>Markets</h1>
-      <button class="new-market-button" @click="newOpen = true" data-testid="markets-create-button">
+      <button
+        v-if="mayCreateMarkets"
+        class="new-market-button"
+        @click="newOpen = true"
+        data-testid="markets-create-button"
+      >
         New market
       </button>
     </div>
@@ -265,7 +217,9 @@ function handleNewClose() {
         {{ waitingLine(invitationsWaiting) }}
         <RouterLink to="/invitations">See invitations</RouterLink>
       </p>
-      <!-- With the list, so nothing moves when the answer lands; the finder arrives under it. -->
+      <p v-if="!mayCreateMarkets" class="note opening-line" data-testid="markets-only-approved">
+        Only approved organizations create markets.
+      </p>
       <p v-if="goneNote" class="note opening-line" data-testid="markets-last-market-gone">
         {{ goneNote }}
       </p>
@@ -288,18 +242,15 @@ function handleNewClose() {
         <IconExpandDown class="previously-opened-go" aria-hidden="true" />
       </button>
 
-      <!-- Only before the first answer: a re-read after a dialog closes keeps the list and the finder
-           on screen, rather than unmounting the control the organizer was using. -->
-      <p v-if="loading && markets.length === 0" class="empty-state">Loading markets...</p>
+      <p v-if="loading && markets.length === 0" class="empty-state">Loading markets…</p>
       <ReadFailed
         v-else-if="errorMessage"
         name="markets"
         :message="errorMessage"
         @retry="loadMarkets"
       />
-      <!-- "New market" in the header is the step this names, so it carries no button of its own. -->
       <p
-        v-else-if="markets.length === 0 && !hadAMarket"
+        v-else-if="markets.length === 0 && !hadAMarket && mayCreateMarkets"
         class="note"
         data-testid="markets-no-market-yet"
       >
@@ -308,7 +259,7 @@ function handleNewClose() {
         first.
       </p>
       <p
-        v-else-if="markets.length === 0 && !rememberedIsGone"
+        v-else-if="markets.length === 0 && !rememberedIsGone && hadAMarket"
         class="empty-state"
         data-testid="markets-empty"
       >
@@ -436,9 +387,6 @@ function handleNewClose() {
 </template>
 
 <style scoped>
-/* A list column of the list width, centred, growing to its content while the page scrolls
-   (E16/F03). It was full-bleed, which is how a market name came to be capped at 320px inside an
-   1840px row with 1,455px of the row left empty. */
 .markets-view {
   display: flex;
   flex-direction: column;
@@ -448,7 +396,6 @@ function handleNewClose() {
   padding: var(--space-8);
 }
 
-/* On a phone the gutter narrows, as the door's does, and stays on both sides (T142). */
 @media (width <= 640px) {
   .markets-view {
     padding: var(--space-4);
@@ -473,11 +420,10 @@ function handleNewClose() {
 
 .new-market-button {
   --focus-border: var(--focus-border-on-fill);
-  /* A thumb's 44px on a phone; a desk's padding is taller than its target already. */
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-6);
   background: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
   border: none;
   border-radius: var(--radius-control);
   cursor: pointer;
@@ -486,13 +432,11 @@ function handleNewClose() {
   box-shadow: var(--shadow-card);
 }
 
-/* Darker under the pointer, never dimmed (T229): opacity 0.9 took its white words to 3.81:1. */
 .new-market-button:hover {
   background: var(--mm-green-hover);
   box-shadow: var(--shadow-card);
 }
 
-/* Pressed a step past its hover, as a `.btn` is: on a phone it is what shows the tap. */
 .new-market-button:active {
   background: var(--mm-green-pressed);
 }
@@ -505,8 +449,6 @@ function handleNewClose() {
   margin-bottom: var(--space-4);
 }
 
-/* One control, its whole width opening the market, a phone's or a desk's 44px. It is not a result
-   of the finder under it, so it wears a control's edge rather than a card's. */
 .previously-opened {
   display: flex;
   align-items: center;
@@ -514,7 +456,7 @@ function handleNewClose() {
   width: 100%;
   min-height: 44px;
   padding: 0 var(--space-3);
-  background: white;
+  background: var(--mm-white);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
   color: var(--mm-black);
@@ -554,7 +496,6 @@ function handleNewClose() {
   transform: rotate(-90deg);
 }
 
-/* The name keeps the room on a phone, the phase being on its card in the list below. */
 @media (width <= 640px) {
   .previously-opened-phase {
     display: none;
@@ -566,8 +507,6 @@ function handleNewClose() {
   font-size: var(--text-sm);
 }
 
-/* The finder: search, organization and sort on one row that wraps when the room runs out, the
-   phase toggles under it. Every control is a primitive; all this decides is where they sit. */
 .finder {
   display: flex;
   flex-direction: column;
@@ -591,7 +530,6 @@ function handleNewClose() {
   gap: var(--space-2);
 }
 
-/* The size of a list frame's count line, which stands under it once the cards pass 50 (T223). */
 .result-count {
   margin: var(--space-4) 0 var(--space-3);
   font-size: var(--text-sm);

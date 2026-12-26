@@ -1,4 +1,5 @@
 import { test, expect, TEST_USER, LoginPage } from './fixtures';
+import { MarketsPage } from './pages/MarketsPage';
 import { requestsWhile } from './helpers/peopleAtScale';
 import { withUser } from './helpers/withUser';
 
@@ -19,7 +20,7 @@ test('a withUser page that fails attaches what its browser said, naming a failed
 }, testInfo) => {
   const failed = withUser(browser, TEST_USER.email, TEST_USER.password, async (page) => {
     await page.route(THE_MARKETS_READ, (route) => route.abort());
-    await page.reload();
+    await page.goto('/markets');
     // The list never arrives, so this wait fails, as a real stall would.
     await expect(page.getByTestId('market-card-name')).toBeVisible({ timeout: 2_000 });
   });
@@ -42,7 +43,7 @@ test('the wait for quiet fails naming each API request still open, and its age',
     page,
     {},
     async () => {
-      await page.reload();
+      await page.goto('/markets');
     },
     { within: 2_000 },
   );
@@ -69,9 +70,10 @@ const THE_ORGANIZATIONS_READ = /\/api\/organizations$/;
 test('the wait for quiet ends across a reload, though the old page dropped its reads', async ({
   authenticatedPage: page,
 }) => {
-  // The sign-in returns once Markets' reads have answered, so the old page is given a read of its
-  // own, held unanswered; the reload drops it with the old page, and Playwright reports neither its
-  // end nor its failure (T284). The new page's markets read is answered.
+  // Markets is opened and its list shown, so the old page is given a read of its own, held
+  // unanswered; the reload drops it with the old page, and Playwright reports neither its end nor
+  // its failure (T284). The new page's markets read is answered.
+  await new MarketsPage(page).goto();
   let heldOne = false;
   let isOut!: () => void;
   const out = new Promise<void>((resolve) => (isOut = resolve));
@@ -91,6 +93,7 @@ test('the wait for quiet ends across a reload, though the old page dropped its r
 test("the wait for quiet still waits for the new page's reads after a reload", async ({
   authenticatedPage: page,
 }) => {
+  await new MarketsPage(page).goto();
   let reloaded = false;
   let answered = 0;
   // The new page's organizations read is answered 2s late.

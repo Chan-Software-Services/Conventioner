@@ -1,20 +1,7 @@
 <script setup lang="ts">
-/**
- * Importing vendors from a CSV of responses the organizer already collected.
- *
- * A full-width flow rather than a dialog: mapping a dozen columns against a target list is too
- * dense for one, and Market Setup already carries dates, sections, tiers, priorities and the form
- * builder.
- *
- * The layout is a column ledger - one row per CSV column, in file order, each with a "Maps to"
- * control - with a rail tracking which required questions are still unserved. That shape won a
- * three-variant prototype because mappings are pre-filled on re-import, and a filled ledger is
- * scannable: the eye goes to the exceptions. Designs built around the act of assigning opened
- * with nothing left to assign.
- */
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { whoMayTake } from '@/utils/permissionTable';
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { marketPath } from '@/utils/market';
 import { useRoute, useRouter } from 'vue-router';
 import { useOpenMarket } from '@/utils/openMarket';
@@ -96,7 +83,6 @@ import {
   UNASKABLE_ESSENTIAL_KEYS,
 } from '@/utils/essentialFields';
 
-/** Targets whose answer is several values, so one column holds a comma-separated list. */
 const MULTI_VALUE_TARGETS = new Set<string>([
   AVAILABLE_DATES_KEY,
   TIER_PREFERENCE_KEY,
@@ -104,55 +90,27 @@ const MULTI_VALUE_TARGETS = new Set<string>([
   TABLE_TYPE_RANKING_KEY,
 ]);
 
-/** The target "Submitted at", `csv_import.SUBMITTED_AT_TARGET`. */
-const SUBMITTED_AT_KEY = 'submitted_at';
+const SUBMITTED_AT_TARGET = 'submitted_at';
 
 const router = useRouter();
 
-/**
- * The market in the route, from the one store (E21/F02/S04). It used to be read out of
- * `localStorage`, because `/import-applications` carried no id - and an import writes the market
- * without ever touching that copy, so returning to Market Setup after one showed the market as it
- * had been.
- */
 const route = useRoute();
 const marketId = computed(() => String(route.params.marketId ?? ''));
 const { market, refresh: refreshMarket } = useOpenMarket(marketId);
 
-/**
- * Importing belongs to a draft's first import and to Review (E38/F04/S01). The server enforces this
- * - all three import endpoints are reachable directly, and a hidden button is not a rule - but
- * saying so before the organizer picks a file beats letting them choose one and then refusing it.
- */
 const marketPhase = computed(() => String((market.value as { phase?: string })?.phase ?? ''));
-/** Importing is the table's import row: who is asking comes before the phase (bug 37). */
 const roleRefusal = computed(() => actionRefusal(market.value, MarketAction.ImportApplications));
-/** Who may overturn what the automatic rejections rejected, from the market's table (E38/F06/S01). */
 const overturnedBy = computed(() =>
   whoMayTake(market.value?.permissionTable, MarketAction.ChangeVerdicts),
 );
 const phaseRefusal = computed(() => roleRefusal.value || importRefusal(market.value));
-/**
- * What a draft's first import waits on, for someone who may import: every blocker of the move into
- * Review at once, each linked to where it is done, so one trip to Market Setup is enough
- * (T205/F09). The role refusal is said before the plan, so its reader is shown none of them.
- */
 const firstImportWaitsOn = computed(() =>
   roleRefusal.value ? [] : firstImportBlockers(market.value),
 );
 const takingApplications = computed(() => Boolean(market.value) && !phaseRefusal.value);
-/**
- * A draft's first import takes it into Review once it is written; in Review the import reads the
- * whole responses file again (E38/F04/S01, S03). Said on the page, since the file to bring differs.
- */
 const firstImport = computed(() => marketPhase.value === MarketPhase.Draft);
 
-/**
- * Where the import stands, and everything each step stands on (`utils/importWizard`): written only
- * by `dispatch`, so a step cannot be reached that the wizard's table does not lead to.
- */
 const wizard = shallowRef<ImportWizard>(START);
-/** Move the wizard by one event; false when the event changes nothing, so nothing is sent. */
 function dispatch(event: ImportEvent): boolean {
   const next = importStep(wizard.value, event);
   if (next === wizard.value) return false;
@@ -160,51 +118,32 @@ function dispatch(event: ImportEvent): boolean {
   return true;
 }
 const step = computed(() => wizard.value.step.kind);
-/** The step's file, inspection and mapping: Map columns, its check, Preview and its import. */
 const onFile = computed(() => {
   const at = wizard.value.step;
   if (at.kind === 'mapping' || at.kind === 'values' || at.kind === 'preview') return at;
   return at.kind === 'importing' ? at.from : null;
 });
-/** The Preview shown: on Preview, and while its import is written. */
 const previewStep = computed(() => {
   const at = wizard.value.step;
   if (at.kind === 'preview') return at;
   return at.kind === 'importing' ? at.from : null;
 });
-/** Map columns, with the values check out or not. */
 const onMapColumns = computed(() => step.value === 'mapping' || step.value === 'values');
-/** Preview, with its import out or not. */
 const onPreview = computed(() => step.value === 'preview' || step.value === 'importing');
-/** What the done step reports. */
 const result = computed(() =>
   wizard.value.step.kind === 'done' ? wizard.value.step.result : null,
 );
 
-/** The market entered Review with this import: the done step says where it now stands. */
 const enteredReview = computed(() => result.value?.enteredReview ?? false);
-/**
- * The page's heading: what this import is, or on the done step what it was. Redo import is Review's
- * alone, as the rail offers it: past review a market offers none, so its refused page is named as a
- * draft's refused first import is (T315). The done step reads the import as it was when it began:
- * the import moves the market into Review, so `firstImport` reads false by then, and it redid nothing.
- */
 const heading = computed(() =>
   (result.value ? !result.value.importedFirst : marketPhase.value === MarketPhase.Applications)
     ? 'Redo import'
     : 'Import responses',
 );
 
-/**
- * The first import is where a Google Form market's review begins, so its preview step offers the
- * reviewers, as "Open applications" does on a market's own form (E38/F07/S02): chosen before the
- * rows are written, the server deals them as they arrive. A redo import offers nothing: by then the
- * reviewers are the Reviewers panel's.
- */
 const offersReviewers = computed(
   () => firstImport.value && mayTake(market.value, MarketAction.ChooseReviewers),
 );
-/** The reviewers ticked: none, or whoever was chosen in draft before. */
 const reviewers = ref<string[]>([]);
 watch(
   () => market.value?.id,
@@ -213,24 +152,13 @@ watch(
   },
   { immediate: true },
 );
-/** Why the reviewers could not be written; nothing is imported then. */
 const reviewersError = computed(() =>
   wizard.value.step.kind === 'preview' ? wizard.value.step.reviewersRefusal : '',
 );
-/**
- * The page says it is refused instead of offering a file: then it has no steps to take and nothing
- * to cancel, so it draws neither the stepper nor the actions' footer with Cancel import, and "Back
- * to the market" is the way out.
- */
 const refused = computed(
   () => step.value === 'upload' && Boolean(marketId.value) && !takingApplications.value,
 );
 
-/**
- * The refusal's heading, its reason in a few words. An archived market is said by its phase before
- * the role refusal: the served refusals put the archived sentence before every changing row's own,
- * the Owner's import among them, so the role heading would blame a role that is not the reason (T315).
- */
 const refusalHeading = computed(() => {
   if (marketPhase.value === MarketPhase.Archived) return 'An archived market takes no imports';
   if (roleRefusal.value) return 'Importing into this market is not yours to do';
@@ -240,35 +168,33 @@ const refusalHeading = computed(() => {
     : 'This market is not taking applications right now';
 });
 
-/**
- * Leave the wizard for the market it belongs to. Nothing is written until the final confirm, so on
- * Map columns and Preview the move asks first, through the route guard below.
- */
 function leaveImport() {
   if (market.value?.id) router.push(marketPath(market.value.id, 'applications'));
   else router.push('/markets');
 }
-/** Whether leaving asks first (T271): the wizard's `asksBeforeLeaving` says which steps. */
 const holdsAMapping = computed(() => asksBeforeLeaving(wizard.value.step));
 useUnsavedWork({
   unsaved: () => holdsAMapping.value,
   sentence:
     'Nothing from this file is imported yet. Leaving drops the column mapping and every value you settled.',
 });
-/** The page's error line: why the step's last request was refused, or that no market is open. */
 const error = computed(() => {
   if (!marketId.value) return 'No market is open. Open a market first, then import into it.';
   const at = wizard.value.step;
   return at.kind === 'upload' || at.kind === 'mapping' || at.kind === 'preview' ? at.refusal : '';
 });
-/** The file's name under the heading: while it is read, and on every step that holds it. */
+const previewRefusal = ref<HTMLElement | null>(null);
+watch(error, async (words) => {
+  if (!words || !onPreview.value) return;
+  await nextTick();
+  previewRefusal.value?.scrollIntoView({ block: 'nearest', inline: 'start' });
+});
 const fileName = computed(() => {
   const at = wizard.value.step;
   if (at.kind === 'upload') return at.reading?.name ?? '';
   if (at.kind === 'done') return at.fileName;
   return onFile.value?.file.name ?? '';
 });
-/** The file is being read: the drop zone says so, and takes no other. */
 const readingFile = computed(
   () => wizard.value.step.kind === 'upload' && wizard.value.step.reading !== null,
 );
@@ -276,10 +202,8 @@ const readingFile = computed(
 const NO_INSPECTION: Inspection = inspectionFrom({}).inspection;
 const NO_MAPPING: ImportMapping = inspectionFrom({}).mapping;
 const NO_VALUES: DryRun = dryRunFrom({});
-/** What the inspect said of the file, and the organizer's decisions on it. */
 const inspection = computed(() => onFile.value?.inspection ?? NO_INSPECTION);
 const mapping = computed(() => onFile.value?.mapping ?? NO_MAPPING);
-/** The values check's last answer for this mapping, if it has one. */
 const dryRun = computed<DryRun>(() => onFile.value?.values ?? NO_VALUES);
 
 const headers = computed(() => inspection.value.headers);
@@ -310,21 +234,14 @@ const absentApplications = computed(() => dryRun.value.absentApplications);
 const absentEmails = computed(() => dryRun.value.absentEmails);
 const returningToReview = computed(() => dryRun.value.returningToReview);
 const returningEmails = computed(() => dryRun.value.returningEmails);
-/**
- * Rows the file holds more than once for one applicant: each applicant is one application. The
- * preview says what the dry run found, the done step what the import replaced.
- */
 const repeats = computed(() => result.value?.repeats ?? dryRun.value.repeats);
 
 const created = computed(() => result.value?.created ?? 0);
 const updated = computed(() => result.value?.updated ?? 0);
-/** Applications already here whose answers this file does not change: nothing is written. */
 const unchanged = computed(() => result.value?.unchanged ?? 0);
-/** How many the market's automatic rejections rejected (E33/F03/S02). */
 const rejectedByRules = computed(() => result.value?.rejectedByRules ?? 0);
 const failures = computed(() => result.value?.failures ?? []);
 
-/** How many rows the import will write, as the headline counts them: the confirm button's count. */
 const writingRows = computed(() =>
   writingRowCount({
     validRows: validRows.value,
@@ -334,12 +251,6 @@ const writingRows = computed(() =>
   }),
 );
 
-/**
- * The preview's headline: what the import will write. It counted every readable row, so importing
- * the same file again read "212 of 212 rows will be imported" beside "0 new, 0 updated, 212
- * unchanged" (2026-10-18 dry run). The wording lives in `previewHeadline` (utils/importPreview),
- * so the sentences are tested apart from the view.
- */
 const previewHeadline = computed(() =>
   previewHeadlineText({
     rowCount: rowCount.value,
@@ -351,7 +262,6 @@ const previewHeadline = computed(() =>
     rejected: previewRejected.value.length,
   }),
 );
-/** The line under it, what each row becomes, worded in `previewMergeLine` (utils/importPreview). */
 const previewMergeLine = computed(() =>
   previewMergeLineText({
     newRows: newRows.value,
@@ -367,7 +277,6 @@ const groupedColumns = computed(
   () => new Set(activeGroups.value.flatMap((group) => group.columns)),
 );
 
-/** The ledger in render order: a grid appears once, at its first column's position. */
 const ledgerRows = computed(() => {
   const byFirstColumn = new Map(activeGroups.value.map((g) => [g.columns[0], g]));
   const rows: Array<{ kind: 'group'; group: ColumnGroup } | { kind: 'column'; index: number }> = [];
@@ -389,23 +298,16 @@ const mappedKeys = computed(() => {
       ...Object.entries(columnTarget.value)
         .filter(([index]) => !groupedColumns.value.has(Number(index)))
         .map(([, key]) => key)
-        // The ledger's dead-end sentinel is not a target; it must not satisfy a required question.
         .filter((key) => key !== NEEDS_A_FIELD),
       ...activeGroups.value.map((g) => groupTarget.value[g.stem]),
     ].filter(Boolean),
   );
-  // A per-date tier grid answers availability too: the days a vendor named tiers for are the days
-  // they can come. The server's `unserved_required` says so, and the rail must agree with it, or a
-  // real form's grid - the shape every Google Form export has - reads as missing a question.
   if (activeGroups.value.some((g) => groupTarget.value[g.stem] === TIER_PREFERENCE_KEY))
     keys.add(AVAILABLE_DATES_KEY);
   return keys;
 });
 
-/** What shape a mapped target is being read from, said plainly so a wrong guess is visible. */
 function shapeLabel(group: ColumnGroup): string {
-  // A grid mapped to the days is one column per day - a tier grid's options ARE days, and calling
-  // them options described the columns as the tiers they hold (bug 40).
   const target = groupTarget.value[group.stem];
   const perDay = target === TIER_PREFERENCE_KEY || target === AVAILABLE_DATES_KEY;
   return `${group.columns.length} columns · one per ${perDay ? 'day' : 'option'}`;
@@ -416,7 +318,6 @@ function singleShapeLabel(index: number): string {
   return key && MULTI_VALUE_TARGETS.has(key) ? '1 column · values split on commas' : '';
 }
 
-/** The unmatched values belonging to whatever target this ledger row is mapped to. */
 function unmatchedFor(key: string | undefined): UnmatchedValue[] {
   if (!key) return [];
   return unmatched.value.filter((entry) => entry.target === key);
@@ -429,11 +330,6 @@ function decidedFor(key: string | undefined): (DecidedValue & { decidedBy?: stri
     .map((entry) => ({ ...entry, decidedBy: decidedByStart(entry.target, entry.value) }));
 }
 
-/**
- * Whose decision a value carries, when it is still the start's (E30/F02/S01): the start sets a
- * rarely given value aside, and the import listed it as "already decided" as though the organizer
- * had. Changed here, it is the organizer's, and says nothing.
- */
 function decidedByStart(target: string, value: string): string | undefined {
   if (savedMappingFrom.value !== 'start') return undefined;
   const started = startedResolutions.value[target]?.[value];
@@ -443,42 +339,22 @@ function decidedByStart(target: string, value: string): string | undefined {
     : 'decided when your form was started';
 }
 
-/** Was this row's target restored from last time, rather than chosen just now? */
 function isRestored(key: string | undefined): boolean {
   return !!key && restoredTargets.value.has(key);
 }
 
-/** What a restored column says of where its mapping came from: the start, or the last import. */
 const restoredBadge = computed(() =>
   savedMappingFrom.value === 'start'
     ? 'mapped when your form was started'
     : 'restored from last import',
 );
 
-/**
- * A value to resolve an unmatched cell to, as a person would say it.
- *
- * Tiers and sections are the organizer's own names and read fine as they are. Dates are not: they
- * are stored as `2026-11-21`, a format shown nowhere else in the product, on the path every CSV
- * market walks. The option's value stays the stored date - that is what the import writes - and
- * only its text changes.
- */
 function offeredLabel(target: string, value: string): string {
-  // A market day reads as a day wherever it is offered: for availability, and for a tier grid's
-  // day headings, which are matched to days rather than tiers (bug 26).
   const day = target === AVAILABLE_DATES_KEY || target === TIER_PREFERENCE_KEY;
   if (day && /^\d{4}-\d{2}-\d{2}$/.test(value)) return getFormattedDate(value) ?? value;
   return value;
 }
 
-/**
- * Whether one column mapped to this target cannot be split reliably: one of its options is made of
- * others ("Prints, Cards" beside "Prints" and "Cards"). An option with a comma of its own is read
- * whole, so it is not this case (bug 27).
- *
- * A **grid** mapping is silent: its option comes from the column header and nothing is split, and
- * that is the shape a real export of this question has. Only the single-column case is ambiguous.
- */
 function cannotSplitReliably(key: string | undefined): boolean {
   return !!key && commaBearingTargets.value.has(key);
 }
@@ -487,19 +363,9 @@ function labelForTarget(key: string): string {
   return targets.value.find((t) => t.key === key)?.label ?? key;
 }
 
-/** Where a target's answer comes from: a whole grid, one column, or nothing yet. */
 type TargetSource =
   { kind: 'group'; group: ColumnGroup } | { kind: 'column'; index: number } | { kind: 'none' };
 
-/**
- * Which column, or columns, a target is being read from.
- *
- * One statement of it, because two readers need the answer and they must not disagree: the recap
- * names the source, and the sample rows read cells out of it. The recap used to look only in
- * `columnTarget`, so a target fed by a grid showed nothing at all while every single-column
- * target named its source - a blank reads as "not mapped" at the exact moment the organizer is
- * confirming that rows will be written.
- */
 function sourceFor(key: string): TargetSource {
   const group = activeGroups.value.find((g) => groupTarget.value[g.stem] === key);
   if (group) return { kind: 'group', group };
@@ -507,7 +373,6 @@ function sourceFor(key: string): TargetSource {
   return index === undefined ? { kind: 'none' } : { kind: 'column', index: Number(index) };
 }
 
-/** That source, said the way the ledger said it. */
 function sourceLabelFor(key: string): string {
   const source = sourceFor(key);
   if (source.kind === 'group') {
@@ -516,29 +381,14 @@ function sourceLabelFor(key: string): string {
   return source.kind === 'column' ? (headers.value[source.index] ?? '') : '';
 }
 
-/**
- * The first rows that will import, as the applications they will become (bug 40).
- *
- * The server sends them already read through the mapping and the same validators the write runs,
- * and they read as the review card reads an application: what the market marked first, then the
- * rest (E38/F03/S01). Built here from the file's first cells instead, the sample showed a row listed
- * as skipped a few lines above, and read availability as "no answer" when a tier grid had answered
- * it.
- */
 const previewSamples = computed<PreviewRow[]>(() => dryRun.value.samples);
 
 const sampleApplications = computed(() => previewRows(previewSamples.value));
 
-/**
- * The rows the import's judging will newly reject, with the reason, judged by the dry run as the
- * import's end judges them (E38/F03/S02); a row a rule already rejected for the same reason is
- * not among them. Not among the samples either: those check the mapping, these check the rules.
- */
 const previewRejected = computed<PreviewRow[]>(() => dryRun.value.rejected);
 
 const rejectedApplications = computed(() => previewRows(previewRejected.value));
 
-/** The preview's rows as `ImportRowList` heads and opens them. */
 function previewRows(rows: PreviewRow[]): ImportRow[] {
   const held = market.value as Market | null;
   return rows
@@ -578,29 +428,18 @@ function splitGroup(stem: string) {
 const unservedRequired = computed(() =>
   requiredTargets.value.filter((t) => !mappedKeys.value.has(t.key)),
 );
-/**
- * Required questions this file cannot answer that the market may simply stop asking (E01/F06).
- *
- * Only preference orderings appear, and that is the whole rule: the solver gives a vendor their
- * best-ranked option still open and never excludes anyone for a ranking, so treating every
- * applicant equally on it changes nothing but the tie-break. The same offer for dates or tiers
- * would let a default invent a commitment the applicant never made.
- */
 const declarableUnasked = computed(() =>
   unservedRequired.value.filter((t) => UNASKABLE_ESSENTIAL_KEYS.includes(t.key)),
 );
 
 const canPreview = computed(() => unservedRequired.value.length === 0);
 
-/** A row of the ledger: an ordinary column by its position, or a grid by its stem. */
 type LedgerRowId = { column: number; stem: null } | { column: null; stem: string };
 
-/** What the ledger calls a column, in its "Maps to" words as in its row. */
 function columnName(index: number): string {
   return oneLine(headers.value[index] ?? '') || `column ${index + 1}`;
 }
 
-/** Which rows hold each target. */
 const holders = computed(() => {
   const held = new Map<string, (LedgerRowId & { name: string })[]>();
   const hold = (key: string, holder: LedgerRowId & { name: string }) => {
@@ -618,20 +457,17 @@ const holders = computed(() => {
   return held;
 });
 
-/** What another row calls itself if it holds this target, so this row can say why it may not. */
 function takenBy(key: string, row: LedgerRowId): string | undefined {
   return holders.value
     .get(key)
     ?.find((holder) => holder.column !== row.column || holder.stem !== row.stem)?.name;
 }
 
-/** The questions every market asks, and when they applied, ahead of this market's own. */
 const isEssentialTarget = (target: ImportTarget) =>
-  target.kind === 'identity' || target.kind === 'essential' || target.key === SUBMITTED_AT_KEY;
+  target.kind === 'identity' || target.kind === 'essential' || target.key === SUBMITTED_AT_TARGET;
 const essentialTargets = computed(() => targets.value.filter(isEssentialTarget));
 const ownTargets = computed(() => targets.value.filter((target) => !isEssentialTarget(target)));
 
-/** One row's "Maps to", with what another row holds taken and naming it. */
 function mapsTo(row: LedgerRowId): PickerGroup[] {
   const option = (target: ImportTarget): PickerOption => {
     const holder = takenBy(target.key, row);
@@ -642,7 +478,6 @@ function mapsTo(row: LedgerRowId): PickerGroup[] {
       disabled: holder !== undefined,
     };
   };
-  // The ways out first, so the cap never hides them and an unmapped row's list opens at its head.
   return [
     {
       label: 'Ignore',
@@ -659,19 +494,8 @@ function mapsTo(row: LedgerRowId): PickerGroup[] {
   ];
 }
 
-/**
- * How many choices a row's "Maps to" counts: every target and a column's two ways out. A grid has
- * one way out, and counts the same, so a ledger never mixes a select with a field.
- */
 const mapsToCount = computed(() => targets.value.length + 2);
 
-/**
- * Take one file, whichever way it arrived.
- *
- * A file picked and a file dragged land here alike; anything that is not a CSV, by its name or by
- * what it holds, is refused here rather than parsed into a wall of nonsense columns, as is a file
- * too large to send, and the upload step stays for another file (`readCsvFile`).
- */
 async function acceptFile(file: File) {
   const read = await readCsvFile(file, IMPORT_FILE_TOO_LARGE);
   if ('error' in read) {
@@ -693,33 +517,18 @@ async function acceptFile(file: File) {
     return;
   }
   if (!still(token)) return;
-  // A restored mapping carries decisions about this file's values: read them before Map columns
-  // opens, so they are on the page to be seen and changed before anything is previewed (bug 28),
-  // rather than drawn a moment later, pushing the rows down.
   const values = restoresAMapping(inspected.inspection)
     ? await valuesOrNothing(chosen, inspected.inspection, inspected.mapping)
     : null;
   dispatch({ kind: 'inspected', token, ...inspected, values });
 }
 
-/* ── Fixing the form without leaving the import (E20/F03/S01) ─────────────────────────────────
- *
- * Both of the ledger's dead ends end here, because they are the same shape: a column with nowhere
- * to go needs a custom field, and a question the form never asked needs that question turned off.
- * A first import runs in draft, where the form is writable, so the dialog writes it there and the
- * file and the mapping stay; once anything is imported the form is fixed, and the dead end says so.
- */
 const amendOpen = ref(false);
 const amendFieldLabel = ref('');
 const amendUnasked = ref('');
 const amendForm = ref<ApplicationForm | null>(null);
 const amendOptions = ref<EssentialFormOptions>(EMPTY_ESSENTIAL_OPTIONS);
-/** The revision of the form the dialog edits, which its save sends (ADR 0024). */
 const amendRevision = ref<number | null>(null);
-/**
- * Whether the form may change from here, by the lock the market read serves: a control that fails
- * when pressed is a broken one, so the wizard says "the questions are fixed, and here is why".
- */
 const amendAvailability = computed(() =>
   market.value
     ? {
@@ -729,16 +538,10 @@ const amendAvailability = computed(() =>
     : null,
 );
 
-/**
- * Whether the wizard still stands where a request noted it: its token moves on whenever the step
- * changes, when the page goes and when the router keeps the page for another market's import, so an
- * answer that finds another token is another step's, and nothing more is sent for it.
- */
 function still(token: number): boolean {
   return wizard.value.token === token;
 }
 
-/** Read the form the dialog edits, with its revision; false when it could not be read here. */
 async function readAmendForm(): Promise<boolean> {
   const token = wizard.value.token;
   try {
@@ -766,15 +569,7 @@ async function openAmend(options: { fieldLabel?: string; unasked?: string }) {
   if (await readAmendForm()) amendOpen.value = true;
 }
 
-/**
- * The form changed, so the ledger's targets have, and the file and mapping must not.
- *
- * Re-inspecting is what picks up a new custom field as a target and drops a question that was
- * turned off. It rebuilds the mapping from scratch, so the organizer's own decisions are carried
- * across (`keepDecisions`) - without this the story trades a four-step round trip for a two-step one.
- */
 async function onAmended() {
-  // The form is a write, so the store re-reads the market and every screen showing it follows.
   void refreshMarket();
   if (!dispatch({ kind: 'reread' })) return;
   const token = wizard.value.token;
@@ -792,14 +587,11 @@ async function onAmended() {
     return;
   }
   if (!still(token)) return;
-  // What the values mean follows the decisions kept, not the ones inspect restored; the answer
-  // keeps them again over the mapping as it stands then, an edit made meanwhile among them.
   const kept = keepDecisions(inspected.mapping, mapping.value, inspected.inspection);
   const values = await valuesOrNothing(file, inspected.inspection, kept);
   dispatch({ kind: 'reinspected', token, ...inspected, values });
 }
 
-/** What the server reads of the file: its columns, the targets, and the mapping it suggests. */
 async function inspect(file: ImportFile) {
   const { data } = await api.post(`/markets/${marketId.value}/applications/import/inspect`, {
     csvContent: file.content,
@@ -807,7 +599,6 @@ async function inspect(file: ImportFile) {
   return inspectionFrom(data);
 }
 
-/** The dry run: what the file's values mean under this mapping. Writes nothing. */
 async function readValues(
   file: ImportFile,
   read: Inspection,
@@ -821,10 +612,6 @@ async function readValues(
   return dryRunFrom(data);
 }
 
-/**
- * The dry run beside an inspect, or nothing when it fails: the decisions still apply, and the check
- * on the way to Preview says what is wrong.
- */
 async function valuesOrNothing(
   file: ImportFile,
   read: Inspection,
@@ -837,10 +624,6 @@ async function valuesOrNothing(
   }
 }
 
-/**
- * Ask which cell values name nothing this market offers, before anything is written. Unresolved
- * values keep the organizer on the mapping step, with each one shown in the row that owns it.
- */
 async function checkValues() {
   if (!dispatch({ kind: 'check' })) return;
   const token = wizard.value.token;
@@ -858,14 +641,6 @@ async function checkValues() {
   }
 }
 
-/**
- * The confirm: the reviewers first, when the choice differs from the team they start from
- * (`teamToChange`), then the import of the file and the mapping the preview was computed for.
- * A refused reviewers write imports nothing. Once written they stay chosen, so an import that fails
- * after them is tried again without writing them twice.
- * A page left during those writes stops at them: the file was this stay's, and whatever is on
- * screen by the answer is not.
- */
 async function confirmImport() {
   const pressedOn = marketId.value;
   const first = firstImport.value;
@@ -876,7 +651,6 @@ async function confirmImport() {
   if (!at) return;
   if (offers) {
     try {
-      // A write left by a page history took: nothing imports before its answer, and a refusal shows here.
       await unansweredWrite(pressedOn)?.answer;
       if (still(token) && !sameTeam(reviewers.value, teamToChange(market.value))) {
         await chooseReviewers(pressedOn, reviewers.value);
@@ -898,7 +672,6 @@ async function confirmImport() {
       mapping: mappingBody(at.inspection, at.mapping),
       resolutions: resolutionsBody(at.mapping),
     });
-    // Applications now exist, which locks the form: part of the market every screen reads.
     void refreshMarket();
     dispatch({ kind: 'imported', token, result: resultFrom(data, first) });
   } catch (e) {
@@ -910,18 +683,14 @@ async function confirmImport() {
   }
 }
 
-/** Sample cells for a column, with empties named rather than rendered as bare separators. */
 function samplesFor(index: number): string {
   const values = (sampleValues.value[index] ?? []).filter((value) => value.trim() !== '');
   return values.length ? values.join(' · ') : 'no values in the first rows';
 }
 
-// Nothing is sent for this stay once the page has gone: every answer still out is dropped.
 onBeforeUnmount(() => {
   dispatch({ kind: 'reset' });
 });
-// A jump through history from one market's import to another's keeps this page, not its file, nor
-// a dialog holding the first market's form, which it would save over the other's.
 watch(marketId, () => {
   amendOpen.value = false;
   dispatch({ kind: 'reset' });
@@ -929,8 +698,6 @@ watch(marketId, () => {
 </script>
 
 <template>
-  <!-- A flow entered from Applications, standing in the frame like every market page: the bar with
-       that tab active (E22/F04/S02), and the rail (bug 12). -->
   <MarketFrame :market="market">
     <div class="import-view" data-testid="import-view">
       <header class="import-header">
@@ -948,9 +715,10 @@ watch(marketId, () => {
         </ol>
       </header>
 
-      <p v-if="error" class="import-error" role="alert" data-testid="import-error">{{ error }}</p>
+      <p v-if="error && !onPreview" class="import-error" role="alert" data-testid="import-error">
+        {{ error }}
+      </p>
 
-      <!-- Not taking applications: say so instead of offering a file picker. -->
       <section v-if="refused" class="import-panel" data-testid="import-wrong-phase">
         <h2>{{ refusalHeading }}</h2>
         <BlockerPanel
@@ -965,20 +733,15 @@ watch(marketId, () => {
         </button>
       </section>
 
-      <!-- 1. Upload -->
       <section
         v-if="step === 'upload' && takingApplications"
         class="import-panel"
         data-testid="import-upload"
       >
         <h2>Choose the CSV your form produced</h2>
-        <!-- Which market this writes into. The organizer reached this page from one market's
-           Applications tab, but the page itself said nothing about which, and an import is
-           232 applications landing somewhere. -->
         <p v-if="market" class="import-help" data-testid="import-target-market">
           Importing into <strong>{{ market.name }}</strong>. Nothing is written until you confirm.
         </p>
-        <!-- What this import does to the market, which differs by where it stands (E38/F04). -->
         <p class="import-help" data-testid="import-what-it-does">
           {{
             firstImport
@@ -997,7 +760,6 @@ watch(marketId, () => {
         />
       </section>
 
-      <!-- 2. Map columns -->
       <section v-if="onMapColumns" class="import-map" data-testid="import-map">
         <div class="import-ledger">
           <div v-if="hasSavedMapping" class="import-restored" data-testid="import-restored-banner">
@@ -1023,7 +785,7 @@ watch(marketId, () => {
           <p class="import-help">
             Every column, in file order. Leave a column unmapped to ignore it.
           </p>
-          <table class="ledger-table">
+          <table class="ledger-table" data-testid="import-ledger-table">
             <thead>
               <tr>
                 <th>CSV column</th>
@@ -1036,13 +798,15 @@ watch(marketId, () => {
                 v-for="row in ledgerRows"
                 :key="row.kind === 'group' ? row.group.stem : row.index"
               >
-                <!-- A grid: one question spread across several columns, mapped once. -->
                 <template v-if="row.kind === 'group'">
                   <tr class="ledger-group-row" data-testid="import-group-row">
                     <td class="ledger-header">
-                      <span class="ledger-header-text" :title="oneLine(row.group.stem)">{{
-                        oneLine(row.group.stem)
-                      }}</span>
+                      <span
+                        class="ledger-header-text"
+                        data-testid="import-ledger-header-text"
+                        :title="oneLine(row.group.stem)"
+                        >{{ oneLine(row.group.stem) }}</span
+                      >
                       <span
                         v-if="isRestored(groupTarget[row.group.stem])"
                         class="ledger-badge"
@@ -1079,7 +843,6 @@ watch(marketId, () => {
                         "
                       />
 
-                      <!-- Values the market does not recognise, fixed in the row that owns them. -->
                       <ValueFixes
                         v-if="unmatchedFor(groupTarget[row.group.stem]).length"
                         :entries="unmatchedFor(groupTarget[row.group.stem])"
@@ -1117,14 +880,14 @@ watch(marketId, () => {
                   </tr>
                 </template>
 
-                <!-- An ordinary column. -->
                 <tr v-else data-testid="import-column-row">
                   <td class="ledger-header">
-                    <!-- Two lines at most, as the proposal shows the same headings (bug 43): one
-                         export's terms-and-conditions question ran to twenty. -->
-                    <span class="ledger-header-text" :title="oneLine(headers[row.index] ?? '')">{{
-                      oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})`
-                    }}</span>
+                    <span
+                      class="ledger-header-text"
+                      data-testid="import-ledger-header-text"
+                      :title="oneLine(headers[row.index] ?? '')"
+                      >{{ oneLine(headers[row.index] ?? '') || `(column ${row.index + 1})` }}</span
+                    >
                     <span
                       v-if="isRestored(columnTarget[row.index])"
                       class="ledger-badge"
@@ -1169,12 +932,6 @@ watch(marketId, () => {
                       "
                     />
 
-                    <!--
-                    WAS the dead end (E03/F04), and is now a way through (E20/F03/S01) while the
-                    market is a draft: the dialog writes the form through
-                    PUT /markets/<id>/application-form like everything else - which is what keeps
-                    the D9 lock unbypassable.
-                  -->
                     <div
                       v-if="columnTarget[row.index] === NEEDS_A_FIELD"
                       class="ledger-deadend"
@@ -1198,10 +955,6 @@ watch(marketId, () => {
                       </p>
                     </div>
 
-                    <!-- Warn, do not block: the reconciliation screen below already refuses to
-                       advance until every unmatched value is spoken for, so nothing wrong imports
-                       silently either way, and blocking would strand an organizer whose only copy
-                       of the data is this file. -->
                     <p
                       v-if="cannotSplitReliably(columnTarget[row.index])"
                       class="ledger-deadend"
@@ -1215,7 +968,6 @@ watch(marketId, () => {
                       option.
                     </p>
 
-                    <!-- Values the market does not recognise, fixed in the row that owns them. -->
                     <ValueFixes
                       v-if="unmatchedFor(columnTarget[row.index]).length"
                       :entries="unmatchedFor(columnTarget[row.index])"
@@ -1223,7 +975,6 @@ watch(marketId, () => {
                       :label-for="offeredLabel"
                       @resolve="setResolution"
                     />
-                    <!-- And the values a decision already settles, so a wrong one can be put right. -->
                     <ValueFixes
                       v-if="decidedFor(columnTarget[row.index]).length"
                       :entries="decidedFor(columnTarget[row.index])"
@@ -1256,12 +1007,8 @@ watch(marketId, () => {
           <p v-if="canPreview" class="rail-ok" data-testid="import-all-mapped">
             All required questions are mapped.
           </p>
-          <!-- Mapping no timestamp is legal - a market with no time-based priority does not need one.
-             But this market has a rule that orders by when the application arrived, and with
-             nothing feeding it that rule decides nothing. Saying so here is the point: it used to
-             fail silently. -->
           <p
-            v-if="ordersBySubmittedAt && !mappedKeys.has(SUBMITTED_AT_KEY)"
+            v-if="ordersBySubmittedAt && !mappedKeys.has(SUBMITTED_AT_TARGET)"
             class="rail-warning"
             data-testid="import-no-submitted-at-warning"
           >
@@ -1274,9 +1021,6 @@ watch(marketId, () => {
             }}
             a match.
           </p>
-          <!-- Only when something actually is unmapped. This was `v-else` on the unresolved-values
-             warning above, so a fully mapped file showed a red "Still unmapped:" with an empty list
-             directly under the green "All required questions are mapped." -->
           <p
             v-else-if="unservedRequired.length"
             class="rail-warning"
@@ -1285,9 +1029,6 @@ watch(marketId, () => {
             Still unmapped: {{ unservedRequired.map((t) => t.label).join(', ') }}
           </p>
 
-          <!-- Turning a question off is a change to the FORM, and a form is editable only in draft
-             (D9): offered on a first import, and once anything is imported the lock says why not.
-             Same shape as the unmapped-column dead end in the ledger. -->
           <div
             v-for="target in declarableUnasked"
             :key="target.key"
@@ -1316,14 +1057,10 @@ watch(marketId, () => {
         </aside>
       </section>
 
-      <!-- 3. Preview -->
       <section v-if="onPreview" class="import-panel" data-testid="import-preview">
         <h2 data-testid="import-preview-counts">{{ previewHeadline }}</h2>
         <p class="import-help" data-testid="import-preview-merge">{{ previewMergeLine }}</p>
 
-        <!-- A person's verdict the import would invalidate, an approval or a rejection (decision
-           9.1 of T277). Said before it happens, because silently undoing what the organizer
-           already decided is not acceptable either way. -->
         <p v-if="returningToReview" class="import-note warn" data-testid="import-returning-note">
           {{ returningToReview }} decided application{{ returningToReview === 1 ? '' : 's' }} will
           return to review because
@@ -1334,7 +1071,6 @@ watch(marketId, () => {
           >.
         </p>
 
-        <!-- A vendor who applied twice is one application, not two rows judged in turn (bug 34). -->
         <div v-if="repeats.length" class="import-note" data-testid="import-repeat-note">
           <p>
             {{ repeats.length }} earlier submission{{ repeats.length === 1 ? '' : 's' }} will be
@@ -1363,8 +1099,6 @@ watch(marketId, () => {
           </ListFrame>
         </div>
 
-        <!-- Already here, not in this file. Left alone: absence is almost always a filtered export,
-           not a withdrawal, and guessing otherwise would destroy review state on a guess. -->
         <p v-if="absentApplications" class="import-note" data-testid="import-absent-note">
           {{ absentApplications }} existing application{{ absentApplications === 1 ? '' : 's' }}
           {{ absentApplications === 1 ? 'is' : 'are' }} not in this file<span
@@ -1374,7 +1108,6 @@ watch(marketId, () => {
           >. They will be left exactly as they are.
         </p>
 
-        <!-- Everything that would be skipped, before it is skipped. -->
         <div
           v-if="previewFailures.length"
           class="import-failures"
@@ -1394,8 +1127,6 @@ watch(marketId, () => {
             row-testid="import-preview-failure-row"
           />
         </div>
-        <!-- The organizer's own data, read through the mapping they just chose. Without a cell of
-           it on screen, "Preview" only restates the previous step. -->
         <section v-if="sampleApplications.length" class="preview-rows" data-testid="import-samples">
           <h3>
             The first
@@ -1406,8 +1137,6 @@ watch(marketId, () => {
           <ImportRowList :rows="sampleApplications" open-first row-testid="import-sample-row" />
         </section>
 
-        <!-- The rows the import's judging will newly reject, in the samples' format: a check of the
-           rules, before they reject anyone (E38/F03/S02). -->
         <section
           v-if="rejectedApplications.length"
           class="preview-rows"
@@ -1446,7 +1175,6 @@ watch(marketId, () => {
           </li>
         </ul>
 
-        <!-- Last, so it sits right above the confirm that writes it. -->
         <section
           v-if="offersReviewers"
           class="preview-reviewers"
@@ -1471,7 +1199,6 @@ watch(marketId, () => {
         </section>
       </section>
 
-      <!-- 4. Done -->
       <section v-if="step === 'done'" class="import-panel" data-testid="import-done">
         <h2 data-testid="import-result-summary">
           Imported {{ created }} new application{{ created === 1 ? '' : 's'
@@ -1505,12 +1232,17 @@ watch(marketId, () => {
         </div>
       </section>
 
+      <p
+        v-if="error && onPreview"
+        ref="previewRefusal"
+        class="import-error"
+        role="alert"
+        data-testid="import-error"
+      >
+        {{ error }}
+      </p>
+
       <footer v-if="!refused" class="import-actions">
-        <!-- The way out. Upload, Map columns, Preview and the value reconciliation had none at all -
-           no Cancel, no breadcrumb - so an organizer who opened this by mistake, or hit a file the
-           product could not read, had the browser's back button and nothing else. Nothing is
-           written until the final confirm, so leaving costs only the mapping, and asks before it drops
-           one. -->
         <button
           v-if="step !== 'done'"
           class="button-secondary"
@@ -1544,13 +1276,11 @@ watch(marketId, () => {
           data-testid="import-confirm-button"
           @click="confirmImport"
         >
-          <!-- Still offered with nothing to write: the import saves the mapping, and judges. -->
           <template v-if="writingRows"
             >Import {{ writingRows }} row{{ writingRows === 1 ? '' : 's' }}</template
           >
           <template v-else>Import nothing new</template>
         </button>
-        <!-- Once imported, the one next step is the review itself (E38/F04/S01). -->
         <button
           v-if="step === 'done'"
           class="button-primary"
@@ -1580,21 +1310,6 @@ watch(marketId, () => {
 </template>
 
 <style scoped>
-/*
- * The frame's width, and the PAGE scrolls (E20/F02/S01; in the frame since E26/F10/S01).
- *
- * This view never joined that model: it was uncapped, so at 1920 its 720px panel sat pinned to the
- * left of a full-bleed header with 1,200px of nothing beside it, and Cancel was the width of the
- * screen away from the thing it cancelled. That white space was the whole of the finding - it was
- * never a disagreement with the flow being a page.
- *
- * ONE shell width for all four steps, deliberately. Three of them are narrow panels and the
- * mapping step is a full-width ledger with a rail, so no single CONTENT width is right - but a
- * shell that changed width as the organizer pressed Next would read as instability, and the step
- * indicator already says where they are.
- *
- * Its sides stand on the frame's `--space-6`, the rail's inset, as every page in the card does.
- */
 .import-view {
   display: flex;
   flex-direction: column;
@@ -1649,8 +1364,6 @@ watch(marketId, () => {
   font-size: var(--text-sm);
 }
 
-/* The narrow steps sit in the middle of the shell rather than against its left edge. The mapping
-   step is not one of these - it is `.import-map`, and it keeps the whole width. */
 .import-panel {
   display: flex;
   flex-direction: column;
@@ -1665,7 +1378,6 @@ watch(marketId, () => {
   font-size: var(--text-lg);
 }
 
-/* The way back keeps its own width, as the start's refusal's does, rather than a 720px bar. */
 .import-refusal-back {
   align-self: flex-start;
 }
@@ -1698,8 +1410,6 @@ watch(marketId, () => {
 .ledger-table th {
   text-align: left;
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--mm-text-muted);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--mm-border);
@@ -1716,7 +1426,6 @@ watch(marketId, () => {
   max-width: 260px;
 }
 
-/* Its own weight: the reset gives every element 400, so the cell's 600 does not reach it. */
 .ledger-header-text {
   font-weight: 600;
   display: -webkit-box;
@@ -1741,7 +1450,7 @@ watch(marketId, () => {
 }
 
 .ledger-group-row {
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
 }
 
 .ledger-shape {
@@ -1749,7 +1458,6 @@ watch(marketId, () => {
   margin-top: var(--space-hairline);
   font-weight: 400;
   font-size: var(--text-xs);
-  /* It reads on a grid row's tint, where `--mm-green` is 3.75. */
   color: var(--mm-text-green);
 }
 
@@ -1773,9 +1481,9 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(54, 130, 111, 0.16);
+  border: 1px solid color-mix(in srgb, var(--mm-green) 16%, transparent);
   border-radius: var(--radius-control);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1790,9 +1498,8 @@ watch(marketId, () => {
   font-weight: 400;
 }
 
-/* On a grid row's own tint the chip's ground would vanish. */
 .ledger-group-row .ledger-badge {
-  background: white;
+  background: var(--mm-white);
 }
 
 .ledger-badge.new {
@@ -1806,7 +1513,6 @@ watch(marketId, () => {
   background: none;
   padding: 0;
   font-size: var(--text-xs);
-  /* It reads on a grid row's tint, where `--mm-text-muted` is 4.26. */
   color: var(--mm-text-muted-on-beige);
   text-decoration: underline;
   cursor: pointer;
@@ -1819,8 +1525,7 @@ watch(marketId, () => {
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   font-size: var(--text-xs);
   max-width: 42ch;
 }
@@ -1833,7 +1538,6 @@ watch(marketId, () => {
   max-width: 260px;
 }
 
-/* Who holds a target, by a heading that can run to twenty lines: two, as its own row reads it. */
 .ledger-select :deep(.search-picker-option-detail) {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1864,7 +1568,6 @@ watch(marketId, () => {
   font-size: var(--text-sm);
 }
 
-/* The rail is beige: both inks are its own, as the plain muted and green fall below AA there. */
 .rail-tick {
   display: inline-block;
   width: 16px;
@@ -1878,15 +1581,13 @@ watch(marketId, () => {
 .rail-ok {
   margin: 0;
   font-size: var(--text-xs);
-  /* The rail is beige, where `--mm-green` is 3.68. */
   color: var(--mm-text-green);
 }
 
 .rail-unasked {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--mm-green);
-  background: rgba(54, 130, 111, 0.16);
+  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
   font-size: var(--text-xs);
 }
 
@@ -1903,13 +1604,12 @@ watch(marketId, () => {
 }
 
 .rail-unasked-how {
-  color: rgba(39, 35, 35, 0.66);
+  color: color-mix(in srgb, var(--mm-black) 66%, transparent);
 }
 
 .rail-warning {
   margin: 0;
   font-size: var(--text-xs);
-  /* The rail is beige, where `--mm-red` is 4.37. */
   color: var(--mm-text-red-on-tint);
 }
 
@@ -1919,12 +1619,11 @@ watch(marketId, () => {
 
 .preview-rows h3,
 .preview-mapping-heading {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   margin: 0 0 var(--space-2);
 }
 
-/* `pretty`: a two-line line here left one word alone on its second line at the design width. */
 .preview-rows-why {
   margin: calc(-1 * var(--space-1)) 0 var(--space-3);
   text-wrap: pretty;
@@ -1936,8 +1635,6 @@ watch(marketId, () => {
   margin-top: var(--space-6);
 }
 
-/* Set apart from the mapping above it as the samples are, and sitting right above the confirm. The
-   picker's legend is this section's heading, so it reads as the preview's other headings do. */
 .preview-reviewers {
   display: flex;
   flex-direction: column;
@@ -1946,7 +1643,7 @@ watch(marketId, () => {
 }
 
 .preview-reviewers :deep(legend) {
-  font-family: 'Merge One', sans-serif;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   color: var(--mm-black);
 }
@@ -1968,7 +1665,7 @@ watch(marketId, () => {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--mm-white);
 }
 
 .preview-mapping span {
@@ -1977,7 +1674,7 @@ watch(marketId, () => {
 
 .import-note.warn {
   border-color: var(--mm-yellow);
-  background: rgba(228, 166, 41, 0.18);
+  background: color-mix(in srgb, var(--mm-yellow) 18%, transparent);
   color: var(--mm-text-yellow);
 }
 
@@ -1988,7 +1685,6 @@ watch(marketId, () => {
   border-radius: var(--radius-control);
   background: var(--mm-beige);
   font-size: var(--text-xs);
-  /* On beige, for what stands in the note too: a list's field label and count line. */
   --mm-text-muted: var(--mm-text-muted-on-beige);
   color: var(--mm-text-muted);
 }
@@ -2035,19 +1731,18 @@ watch(marketId, () => {
   font-size: var(--text-sm);
   cursor: pointer;
   border: 1px solid var(--mm-border);
-  background: white;
+  background: var(--mm-white);
 }
 
 .button-primary {
   --focus-border: var(--focus-border-on-fill);
   background: var(--mm-green);
   border-color: var(--mm-green);
-  color: white;
+  color: var(--mm-white);
 }
 
 .button-primary:disabled,
 .button-secondary:disabled {
-  /* The primitives' one disabled state (`.btn:disabled`): readable, never dimmed by opacity. */
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
   border-color: var(--mm-border);

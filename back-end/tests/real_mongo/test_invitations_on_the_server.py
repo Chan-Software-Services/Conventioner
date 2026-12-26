@@ -1,10 +1,3 @@
-"""Invitations on a real server (T538): one per address and target, however many are sent at once,
-and the indexes the boot builds for them.
-
-An invitation is one upsert on its target and address. Two that land at once both match nothing,
-and only the boot's unique index keeps them one document; the hermetic suite proves the retry
-through a fake that raises the index's refusal, and these run the race where the index lives.
-"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -20,7 +13,6 @@ INVITED = "fixture-invited@example.com"
 
 @pytest.fixture
 def mail(monkeypatch):
-    """The addresses every email was sent to, each send answering sent."""
     sent = []
 
     def send(_kind, email, *_message):
@@ -32,7 +24,6 @@ def mail(monkeypatch):
 
 @pytest.fixture
 def market(boot_indexes, signed_in, market_in):
-    """A market in Applications, its owner and an Admin each signed in."""
     owner, admin = signed_in(OWNER), signed_in(ADMIN)
     document = market_in(MarketPhase.APPLICATIONS, roles={
         owner.account_id: "owner", admin.account_id: "admin"})
@@ -97,9 +88,6 @@ class TestWithdrawingTheSendItWasReadAt:
     def test_the_served_send_withdraws_it_and_an_earlier_one_does_not(
         self, market, mail, monkeypatch,
     ):
-        """The server keeps ``sent_at`` to the millisecond and hands it back without its zone:
-        the ``sentAt`` a reader is served is still the one the withdrawal's read and delete
-        match."""
         document, owner, _admin = market
         invitations = f"/markets/{document['id']}/invitations"
 
@@ -112,7 +100,6 @@ class TestWithdrawingTheSendItWasReadAt:
                 f"{invitations}/{read['id']}", query_string={"sentAt": read["sentAt"]})
 
         confirmed = invite()
-        # Sent again a second on: two sends never share the millisecond the server keeps.
         now = Invitations.now
         monkeypatch.setattr(Invitations, "now", lambda: now() + timedelta(seconds=1))
         again = invite()

@@ -1,17 +1,3 @@
-"""A code or link that could not be mailed leaves the organizer free to ask again (T273, R14).
-
-The organizer's code, reset link and verification link are stored before they are mailed, since
-the mail names them. When the send failed, the next request works at once. A secret the provider
-refused is unset (``account_secrets.refused``), so it leaves no wait and no live secret, and no
-earlier one is written back: for a verification link, the link mailed before the failed resend was
-replaced when the resend issued its own, so it no longer verifies, and the next resend mails one
-that does. A newer code or link another request stored meanwhile is left. The counts per caller,
-per caller and address, and per address are not taken back: they count requests, whether or not a
-mail went.
-
-Reproduced on dev through the routes, the send made to fail: a code request answered 500 and the
-next 429 for about an hour, and a reset request 500 and then 429.
-"""
 from datetime import timedelta
 
 import pytest
@@ -24,7 +10,7 @@ import account_secrets
 import api.users as UsersApi
 import sign_in_limits
 from sign_in_secrets import (
-    live_code, live_link, live_verification_link, stored_code, stored_link,
+    OLD_SIGN_IN_FIELDS, live_code, live_link, live_verification_link, stored_code, stored_link,
     stored_verification_link,
 )
 from test_the_organizer_sign_in_is_bounded import (  # noqa: F401
@@ -45,7 +31,6 @@ ASKED_TOO_OFTEN = "You have asked several times. Try again in 15 minutes."
 @pytest.fixture
 def users(monkeypatch):
     unverified = _account(UNVERIFIED_EMAIL, verified=False)
-    # The link sign-up mailed half an hour before the tests' clock, live for half an hour more.
     unverified["secrets"] = {"verify": live_verification_link(
         FIRST_LINK, WINDOW_STARTS + timedelta(minutes=30))}
     fake = Users(_account(ACCOUNT_EMAIL), unverified)
@@ -54,8 +39,6 @@ def users(monkeypatch):
 
 
 class Mail:
-    """One of the three mails, its route and what it answers once sent."""
-
     def __init__(self, path, sender, sends_to, sent, per_caller_and_address):
         self.path = path
         self.sender = sender
@@ -81,12 +64,6 @@ MAILS = [CODE, RESET, VERIFICATION]
 
 
 class Outbox:
-    """The three mails' sends, which fail while ``failing`` and record each secret they were given.
-
-    ``meanwhile`` runs inside a send before it answers, standing for another request that stored a
-    newer code or link between this request's write and its failed send.
-    """
-
     def __init__(self):
         self.failing = False
         self.meanwhile = None
@@ -120,7 +97,6 @@ FAILED_SEND = {
 
 
 def _fail_once(client, outbox, mail):
-    """One request whose send fails, answered as a failed send always has been."""
     outbox.failing = True
     failed = mail.ask(client)
     outbox.failing = False
@@ -161,18 +137,15 @@ class TestAfterAFailedSendTheNextRequestWorks:
 
 
 class TestARefusedCodeLeavesNoCode:
-    """The code is one record (``account_secrets``): a refused mail unsets it."""
-
     def test_it_leaves_no_code_and_no_wait(self, client, users, outbox, clock):
         _fail_once(client, outbox, CODE)
 
         account = users.account(ACCOUNT_EMAIL)
         assert stored_code(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     @pytest.mark.parametrize("earlier", [account_secrets.USED, account_secrets.DISCARDED])
     def test_no_earlier_code_is_written_back(self, client, users, outbox, clock, earlier):
-        # A code mailed two hours before, since used or discarded: its wait has passed.
         code = live_code("135791", WINDOW_STARTS - timedelta(hours=2))
         code.update(state=earlier, next_allowed_at=None if earlier == account_secrets.USED
                     else code["next_allowed_at"])
@@ -197,14 +170,12 @@ class TestARefusedCodeLeavesNoCode:
 
 
 class TestARefusedResetLinkLeavesNoLink:
-    """The reset link is one record (``account_secrets``): a refused mail unsets it."""
-
     def test_it_leaves_no_link_and_no_wait(self, client, users, outbox, clock):
         _fail_once(client, outbox, RESET)
 
         account = users.account(ACCOUNT_EMAIL)
         assert stored_link(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     def test_the_next_request_mails_a_link_at_once(self, client, users, outbox, clock):
         _fail_once(client, outbox, RESET)
@@ -217,7 +188,6 @@ class TestARefusedResetLinkLeavesNoLink:
             outbox.last())
 
     def test_no_earlier_link_is_written_back(self, client, users, outbox, clock):
-        # A link mailed three hours before and used: its wait is cleared.
         used = live_link("fixture-earlier-link", WINDOW_STARTS - timedelta(hours=2))
         used.update(state=account_secrets.USED, next_allowed_at=None)
         users.account(ACCOUNT_EMAIL)["secrets"] = {"reset": used}
@@ -241,16 +211,12 @@ class TestARefusedResetLinkLeavesNoLink:
 
 
 class TestARefusedVerificationLinkLeavesNoLink:
-    """The verification link is one record (``account_secrets``): a resend replaces the link
-    mailed before, and a refused mail unsets the one it issued, so no link is left live and the
-    next resend mails one at once."""
-
     def test_it_leaves_no_link(self, client, users, outbox, clock):
         _fail_once(client, outbox, VERIFICATION)
 
         account = users.account(UNVERIFIED_EMAIL)
         assert stored_verification_link(account) is None
-        assert not set(account_secrets.LEGACY_FIELDS) & set(account)
+        assert not set(OLD_SIGN_IN_FIELDS) & set(account)
 
     def test_the_link_mailed_before_the_failed_resend_no_longer_verifies(
         self, client, users, outbox, clock,
@@ -300,8 +266,6 @@ def test_a_failed_send_keeps_its_count_so_the_sixth_request_waits(
 
 
 class TestTheResetLinksWaitSaysHowLong:
-    """One reset link at a time, until an hour after the last one expired."""
-
     def _last_link_expired(self, users, ago):
         users.account(ACCOUNT_EMAIL)["secrets"] = {
             "reset": live_link("fixture-earlier-link", WINDOW_STARTS - ago)}

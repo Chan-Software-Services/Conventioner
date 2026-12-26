@@ -765,7 +765,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 <template>
   <MarketFrame :market="market" :beforeTransition="flushLayout">
     <div v-if="market" class="layout-page" data-testid="layout-page">
-      <header class="layout-head">
+      <header class="layout-head" data-testid="layout-head">
         <h1 class="layout-title">Layout</h1>
         <nav
           v-if="locations.length"
@@ -860,7 +860,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
       </p>
 
       <p v-if="!locations.length" class="layout-empty" data-testid="layout-no-locations">
-        Name a location on Market Setup's Location Setup to lay it out.
+        Name a location on Market Setup's Location setup card to lay it out.
       </p>
       <p v-else-if="locationId && !location" class="layout-empty" data-testid="layout-no-location">
         This location is not one of the market's.
@@ -1258,7 +1258,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 
 .layout-title {
   margin: 0;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 400;
 }
@@ -1291,7 +1291,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 
 .layout-location--here,
 .layout-location--here:hover {
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -1388,7 +1388,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-card);
-  background: white;
+  background: var(--mm-white);
   box-shadow: var(--shadow-card);
 }
 

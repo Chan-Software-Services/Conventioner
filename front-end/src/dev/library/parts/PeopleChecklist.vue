@@ -1,15 +1,9 @@
 <script setup lang="ts">
-/**
- * A checkbox per person, as today's reviewer chooser draws one (C5), with each person's name,
- * address and role on a line that wraps: the long content the dialog entry scrolls. It draws no
- * scroller of its own, so the dialog it is in is what scrolls.
- */
 import { getRoleDisplayName } from '@/utils/permissions';
 import type { LibraryFixture } from '../fixture';
 
 defineProps<{ people: LibraryFixture['people']; legend: string; testid: string }>();
 
-/** The person ids ticked. */
 const ticked = defineModel<string[]>({ required: true });
 
 function toggle(id: string, on: boolean) {
@@ -58,7 +52,6 @@ function toggle(id: string, on: boolean) {
   list-style: none;
 }
 
-/* The label is the target, the box inside it: 32px at a desk, a thumb's 44px on a phone. */
 .people-checklist__choice {
   display: flex;
   align-items: center;

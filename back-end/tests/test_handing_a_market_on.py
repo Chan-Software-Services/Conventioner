@@ -1,15 +1,3 @@
-"""A market's Owner transfers its ownership to someone who has access to it (T283).
-
-``POST /markets/<market_id>/hand-on`` with ``{"userId": "<id>"}``: one write makes that person the
-Owner and the old Owner an Admin, holding both people's roles as read (``write_market``), and the
-market's history records it. Only the Owner may (the fixed row ``hand-on-market``); the new Owner
-must be someone the market read finds with access other than the Owner, a market role of their own
-or a place in its organization; and it works in every phase, archived included, since an archived
-market still needs someone who can delete it.
-
-Pinned through the test client against the real app, over collections that apply the writes as
-MongoDB does.
-"""
 from types import SimpleNamespace
 
 import pytest
@@ -54,10 +42,6 @@ ONLY_THE_OWNER = {"error": "Only the market's owner may transfer this market's o
 
 
 class Markets(FakeMarketsCollection):
-    """The ``markets`` collection: one market document, its writes applied as MongoDB applies them
-    (``FakeMarketsCollection``), each kept in ``writes``. ``before_write``, when set, runs once
-    before the next write is matched, as another request landing between a read and its write."""
-
     def __init__(self, doc):
         super().__init__(doc)
         self.writes = []
@@ -265,8 +249,6 @@ class TestToWhom:
 
 class TestAMarketThatChanged:
     def test_a_second_hand_on_on_the_same_read_is_refused(self, market, history):
-        # The Owner transfers it to the Admin from one tab; between the other tab's read and its write
-        # the first lands, so the second meets the Owner's role changed and stores nothing.
         market.before_write = lambda: MarketsApi.hand_on_market(MARKET_ID, ADMIN.id, OWNER.email)
 
         response = hand_on(OWNER, EDITOR)

@@ -15,7 +15,8 @@ vi.mock('vue-router', async (importOriginal) => ({
 
 vi.mock('@/utils/organizations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/organizations')>()),
-  fetchOrganizations: () => Promise.resolve([{ id: 'org-1', name: 'Example Collective' }]),
+  fetchOrganizations: () =>
+    Promise.resolve([{ id: 'org-1', name: 'Example Collective', approved: true }]),
 }));
 
 const api = vi.hoisted(() => ({ post: vi.fn() }));

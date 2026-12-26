@@ -1,14 +1,3 @@
-"""A vendor's code request asks the human check (T539).
-
-Every request for a vendor's sign-in code carries a token from the human check, made for the
-``vendor-sign-in`` action, and the server checks it right after the caller's limit and before
-anything else is counted, stored or sent. A request whose token is absent, refused or made for
-another action answers one 403, the same for every address and every market, real or not: it mails
-nothing, stores no challenge and counts no address, and still counts against the caller.
-
-Driven at the route a browser posts to, with Cloudflare's siteverify stood in for by a fake
-``requests.post``, so the real check runs (``real_human_check``).
-"""
 from datetime import datetime, timezone
 
 import pytest
@@ -48,8 +37,6 @@ class FakeAnswer:
 
 
 class Cloudflare:
-    """Cloudflare's siteverify: a token it made for an action passes for it, any other is refused."""
-
     ANSWERS = {
         PASSING: {"success": True, "action": "vendor-sign-in"},
         FOR_SIGN_UP: {"success": True, "action": "sign-up"},
@@ -77,7 +64,6 @@ def cloudflare(monkeypatch):
 
 @pytest.fixture
 def market_db(monkeypatch):
-    """A published form market with one applicant, and the challenges the sign-in stores."""
     db = FakeDatabase(markets=[_published_market_doc()], applications=[_application_doc()])
     monkeypatch.setattr(ApplicantAuthApi, "db", db)
     monkeypatch.setattr(ApplicantAuthApi, "challenges_collection", db["applicant_login_challenges"])
@@ -87,7 +73,6 @@ def market_db(monkeypatch):
 
 @pytest.fixture
 def mail(monkeypatch):
-    """Every code mail sent, by its address."""
     sent = []
     monkeypatch.setattr(ApplicantAuthApi, "_send_code_email",
                         lambda email, *_rest: sent.append(email) or True)
@@ -180,9 +165,6 @@ class TestARequestWithAPassingCheckMailsAsBefore:
 
 
 class TestTheLocalStack:
-    """The local stack passes the front end's placeholder token and still refuses a request that
-    sends none, so a screen that forgets the token fails there as it would in production."""
-
     @pytest.fixture
     def local_stack(self, monkeypatch):
         monkeypatch.setenv(INSECURE_LOCAL_DEV_VAR, "true")

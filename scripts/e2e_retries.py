@@ -1,47 +1,4 @@
 #!/usr/bin/env python3
-"""The e2e tests that passed only on a retry over `dev`'s last Test runs (T606): the Test workflow's
-nightly job `e2e-retries`.
-
-    e2e_retries.py [--runs N]
-
-Under CI Playwright retries a failed test twice and sets `failOnFlakyTests`, so a test that passes
-only on a retry fails its shard and its run: a red trial commit is queued again, a red pull
-request's shard is run again, and the test is forgotten. This gathers them, over the newest N
-(20 unless told) Test runs on `dev` and its merge queue that ran the e2e shards:
-
-- a run counts when it completed, on a push to `dev`, a nightly or hand-started run on `dev`, or a
-  trial commit of `dev`'s merge queue (an event `merge_group` whose head branch starts
-  `gh-readonly-queue/dev/`), and left an unexpired `e2e-results-shard-<n>` artifact; a run that
-  ran no shard, a warm push or a night whose commit had a map, is passed over and not counted
-- each such artifact's `results.json`, Playwright's JSON report, is read, and a test whose outcome
-  is `flaky` passed only on a retry; a test is named by the spec file Playwright loaded and its
-  title under that file, as Playwright joins it
-- GitHub's list of runs is read 100 at a time, ten pages at most
-- each counted run costs about seven requests of GitHub's API: its artifacts' list, a zip for each
-  of the five shards, and the list of a run passed over, about one a merge (its warm push); 20 runs
-  are about 150, a seventh of the 1,000 an hour a run's GITHUB_TOKEN may make for the repository,
-  which the Test, Promote and Deploy runs' reads share
-- a 403 or a 429 from GitHub's API (the rate limit, or a 403 for a token that may not read Actions,
-  which every later read would get too) on a run's artifacts, a zip or a later page of runs stops
-  the walk: the report holds the runs read before it and names where it stopped, and the run it
-  stopped in is left out whole; on the first page of runs it fails with the reason, having read
-  nothing
-- a refusal by the storage a zip redirects to, which `github_runs.read` names with its host (`403
-  from <host>`), is that shard's alone: it is named under the table and the walk goes on
-
-It writes the report, in Markdown, to stdout and, when GITHUB_STEP_SUMMARY is set, to the run's
-summary: each test with how many of the runs it passed only on a retry in, and a link to each run,
-most first. A run whose artifacts it could not all read is named under the table with the reason,
-since a test may be missing from it.
-
-Every read goes through `github_runs.read`, fails closed with its reason and is never retried; an
-artifact's zip redirects to storage off GitHub's API, which is never sent the token. Needs
-GITHUB_REPOSITORY and GITHUB_TOKEN (a token that may read the repository's Actions, as `gh auth
-token` gives, whose own budget is 5,000 requests an hour); GITHUB_API_URL defaults to
-https://api.github.com. Exit codes: 0 reported, 1 the list of runs could not be read (past its
-first page a 403 or a 429 stops the walk instead), 2 a usage error, with nothing on stdout. Nothing
-printed holds the token.
-"""
 import argparse
 import json
 import os
@@ -52,7 +9,6 @@ from typing import Dict, List, Optional, Tuple
 import github_runs
 
 DEFAULT_RUNS = 20
-#: The answers that stop the walk: GitHub's rate limit, or a token that may not read Actions.
 STOPS = {
     "403": "GitHub answered 403, its rate limit or a token that may not read Actions",
     "429": "GitHub answered 429, its rate limit",
@@ -61,17 +17,13 @@ PER_PAGE = 100
 MAX_PAGES = 10
 RESULTS = "results.json"
 SHARD_ARTIFACT = re.compile(r"^e2e-results-shard-\d+$")
-#: Playwright's own separator between a test's titles.
-TITLE_JOIN = " › "
-#: Every event but a trial commit's whose run on `dev` counts.
+PLAYWRIGHT_TITLE_JOIN = " › "
 ON_DEV = {"push": "push to dev", "schedule": "nightly", "workflow_dispatch": "by hand"}
 QUEUE_PR = re.compile(r"/pr-(\d+)-")
 HEADING = "### E2E tests that passed only on a retry"
 
 
 def on_dev(run: dict) -> bool:
-    """A completed run that judged `dev`, or its merge queue's trial commit; raises on an answer
-    unlike GitHub's."""
     if run["status"] != "completed":
         return False
     if run["event"] in ON_DEV:
@@ -95,9 +47,6 @@ def link(run: dict) -> str:
 
 
 def runs_on_dev(api: str, repository: str, token: str):
-    """The completed runs on `dev` and its queue, newest first, page by page, as `(run, None,
-    page)`, each once though the list shifts between pages; yields `(None, reason, page)` once and
-    stops when a page could not be read."""
     seen = set()
     for page in range(1, MAX_PAGES + 1):
 
@@ -128,8 +77,6 @@ def runs_on_dev(api: str, repository: str, token: str):
 
 
 def shard_artifacts(api: str, repository: str, run: dict, token: str) -> Tuple[Optional[list], Optional[str]]:
-    """The run's unexpired `e2e-results-shard-<n>` artifacts, by name."""
-
     def parse(data):
         found = [
             artifact for artifact in data["artifacts"]
@@ -145,13 +92,12 @@ def shard_artifacts(api: str, repository: str, run: dict, token: str) -> Tuple[O
 
 
 def retried(report: dict) -> List[Tuple[str, str]]:
-    """Each test of a Playwright JSON report that passed only on a retry, as (spec file, title)."""
     found = []
 
     def walk(suite: dict, file: str, titles: List[str]) -> None:
         for spec in suite.get("specs", []):
             if any(test.get("status") == "flaky" for test in spec.get("tests", [])):
-                found.append((file, TITLE_JOIN.join([*titles, spec["title"]])))
+                found.append((file, PLAYWRIGHT_TITLE_JOIN.join([*titles, spec["title"]])))
         for inner in suite.get("suites", []):
             walk(inner, file, [*titles, inner["title"]])
 

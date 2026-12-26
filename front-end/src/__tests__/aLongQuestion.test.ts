@@ -379,6 +379,17 @@ describe("the organizer's preview", () => {
     expect(several.find('[role="combobox"]').exists()).toBe(false);
   });
 
+  it('names a group of checkboxes by words that are no label of one control', () => {
+    const several = previewed(question('multi_select', 12));
+
+    const words = several.get('#preview-selling-label');
+    expect(words.element.tagName).toBe('SPAN');
+    expect(words.attributes('aria-hidden')).toBeUndefined();
+    expect(several.get('[role="group"]').attributes('aria-labelledby')).toBe(
+      'preview-selling-label',
+    );
+  });
+
   for (const type of ['select', 'multi_select'] as const) {
     it(`shows a ${type} past 12 as the applicant gets it, disabled, named once`, () => {
       const wrapper = previewed(question(type, 13));
@@ -396,6 +407,31 @@ describe("the organizer's preview", () => {
       expect(seen.attributes('aria-hidden')).toBe('true');
     });
   }
+});
+
+describe('the height of a long question', () => {
+  it("is the standard control's on the applicant's form", () => {
+    const { wrapper } = form(question('select', 13), '');
+    expect(fieldIn(wrapper).classes()).not.toContain('field--compact');
+    wrapper.unmount();
+  });
+
+  it("is the compact control's in the organizer's preview, as every field it draws there", () => {
+    const previewed = (field: FormField) =>
+      mount(FormPreview, { props: { applicationForm: { fields: [field] } as ApplicationForm } });
+
+    for (const type of ['text', 'email', 'number', 'date'] as const) {
+      const input = previewed(question('select', 0, { type })).get('input#preview-selling');
+      expect(input.classes(), type).toEqual(expect.arrayContaining(['field', 'field--compact']));
+    }
+    expect(previewed(question('select', 12)).get('select#preview-selling').classes()).toEqual(
+      expect.arrayContaining(['field', 'field--select', 'field--compact']),
+    );
+    for (const type of ['select', 'multi_select'] as const) {
+      const long = previewed(question(type, 13)).get(testid('form-preview-input-selling-input'));
+      expect(long.classes(), type).toEqual(expect.arrayContaining(['field', 'field--compact']));
+    }
+  });
 });
 
 describe('the dialogs that ask the same questions', () => {

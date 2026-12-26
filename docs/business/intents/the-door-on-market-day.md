@@ -1,11 +1,9 @@
 ---
 layer: business
 kind: intent
-verified: 2026-11-19
 sources:
   - E29
   - E26/F06
-  - T496
 ---
 
 # The door on market day

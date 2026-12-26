@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * Where Discord's approval screen sends the organizer back (E46/F01/S02).
- *
- * Connect Discord, on the Tools tab's Discord card, opened Discord's screen in a new tab with a
- * state that leads with the market's id; Discord returns it here, in that tab, with a code, and
- * this page posts both to that market, which checks the state against the organizer's session and
- * asks Discord which server the bot was added to. Then it tells the market's own tab, whose card
- * shows the server, and says this tab can be closed; a cancel or a refusal is told to that tab too,
- * so its card stops saying Discord is open. The `guild_id` Discord also adds is never
- * read: anyone can type one, and the server's answer is the authority.
- */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
@@ -21,7 +10,6 @@ const route = useRoute();
 
 const one = (value: unknown): string => (typeof value === 'string' ? value : '');
 const state = one(route.query.state);
-/** The market the state names: everything before its first dot. */
 const marketId = state.includes('.') ? state.slice(0, state.indexOf('.')) : '';
 const back = computed(() => (marketId ? marketPath(marketId, 'tools') : '/markets'));
 
@@ -89,7 +77,6 @@ onMounted(async () => {
   line-height: 1.5;
 }
 
-/* A link on its own line: at least a target's height, a thumb's 44px on a phone. */
 .discord-connected-link {
   display: inline-flex;
   align-items: center;

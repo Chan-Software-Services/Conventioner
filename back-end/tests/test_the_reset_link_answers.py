@@ -1,10 +1,3 @@
-"""``/request-password-reset`` and ``/reset-password`` answer as they always have (ADR 0028).
-
-The reset link is one record of ``account_secrets`` now, kept as its hash; what an organizer reads
-of either route is unchanged, status and words. The waits, a failed send and the bounds are held in
-``test_a_failed_mail_leaves_no_wait_armed.py`` and ``test_the_organizer_sign_in_is_bounded.py``;
-the states a reset settles, in ``test_the_sign_in_secrets_hold_one_state.py``.
-"""
 import copy
 from datetime import timedelta
 
@@ -94,6 +87,6 @@ class TestResetting:
         first = _post(client, "/reset-password", {"token": LINK, "new_password": NEW_PASSWORD})
         again = _post(client, "/reset-password", {"token": LINK, "new_password": NEW_PASSWORD})
 
-        assert _answer(first) == (200, {"msg": "Password reset successfully"})
+        assert _answer(first) == (200, {"msg": "Password changed."})
         assert _answer(again) == (400, {"msg": "Invalid reset token"})
         assert stored_link(_account(planted))["state"] == "used"

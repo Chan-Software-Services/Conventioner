@@ -1,15 +1,3 @@
-"""A person accepts before they join a market (T538, ADR 0047).
-
-A person signed in with an invited address lists the invitations waiting for them, accepts one and
-holds its role, or declines it and holds nothing. Accepting is judged again as the inviter's act:
-the market live, the inviter's account there, the row that gives the role asked of the inviter
-again, and the invitee holding no role yet, then the role written holding what was read. Its entry
-is the inviter giving the role, by an invitation accepted, and it takes the invitation's limit
-counts back. An invitation that is another address's, ran out, was withdrawn, or whose market is
-gone answers one sentence that it has ended.
-
-Pinned through the test client against the real app, over collections that apply the writes.
-"""
 import threading
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -40,9 +28,7 @@ OTHER_MARKET_ID = "market-456"
 OWNER = SimpleNamespace(id="user-owner", email="owner@example.com")
 ADMIN = SimpleNamespace(id="user-admin", email="admin@example.com")
 EDITOR = SimpleNamespace(id="user-editor", email="editor@example.com")
-#: The person invited: an account holding no role on the market.
 INVITEE = SimpleNamespace(id="user-invitee", email="invitee@example.com")
-#: Someone else signed in, holding no role either.
 STRANGER = SimpleNamespace(id="user-stranger", email="stranger@example.com")
 PEOPLE = (OWNER, ADMIN, EDITOR, INVITEE, STRANGER)
 ROLES = {OWNER.id: "owner", ADMIN.id: "admin", EDITOR.id: "editor"}
@@ -62,7 +48,6 @@ ALREADY_ON_IT = {"error": (
 
 @pytest.fixture
 def people(monkeypatch):
-    """The accounts, by address; a test deletes one by taking it out of ``by_email``."""
     accounts = SimpleNamespace(by_email={person.email: person for person in PEOPLE})
 
     def account(email):
@@ -84,7 +69,6 @@ def people(monkeypatch):
 
 @pytest.fixture
 def clock(monkeypatch):
-    """The invitations' clock, held at ``SENT_AT`` until a test moves it."""
     held = SimpleNamespace(now=SENT_AT)
     monkeypatch.setattr(Invitations, "now", lambda: held.now)
     return held
@@ -104,7 +88,6 @@ def a_market(**overrides):
 
 
 def market_with(monkeypatch, **overrides):
-    """The markets, the first of ``docs`` this test's own."""
     markets = FakeSlugMarketsCollection([a_market(**overrides)])
     monkeypatch.setattr(MarketsApi, "markets_collection", markets)
     monkeypatch.setattr(MarketWrite, "markets_collection", markets)
@@ -135,7 +118,6 @@ def signed_in_as(person):
 
 
 def invite(inviter, email=INVITEE.email, role="editor", market_id=MARKET_ID):
-    """Invite through the organizer's route; the invitation's id."""
     response = signed_in_as(inviter).post(
         f"/markets/{market_id}/invitations", json={"email": email, "role": role})
     assert response.status_code == 200, response.get_json()
@@ -155,7 +137,6 @@ def decline(invitation_id, person=INVITEE):
 
 
 def withdraw(person, invitation_id):
-    """Withdraw through the organizer's route, naming the send ``invite`` made, at ``SENT_AT``."""
     return signed_in_as(person).delete(
         f"/markets/{MARKET_ID}/invitations/{invitation_id}",
         query_string={"sentAt": SENT_AT.isoformat()})
@@ -288,7 +269,6 @@ class TestAccepting:
     def test_a_count_taken_back_is_the_one_of_when_it_was_sent(
         self, market, sign_in_attempts, clock,
     ):
-        """Accepted in another window than it was sent in, it leaves the window it was counted in."""
         invitation = invite(OWNER)
         clock.now = SENT_AT + timedelta(days=2)
 
@@ -302,7 +282,6 @@ class TestAccepting:
     def test_a_count_taken_back_from_a_naive_stored_time_is_read_as_utc(
         self, market, invitations, sign_in_attempts,
     ):
-        """The driver hands a stored time back without its zone."""
         invitation = invite(OWNER)
         for doc in invitations.documents:
             doc["counted_at"] = doc["counted_at"].replace(tzinfo=None)
@@ -383,7 +362,6 @@ class TestAnInvitationThatHasEnded:
         assert kinds(history) == [History.INVITED]
 
     def test_one_whose_inviters_address_has_a_new_account_has_ended(self, market, people):
-        """Even one given the same role since: it is not the account that invited."""
         invitation = invite(ADMIN)
         people.by_email[ADMIN.email] = SimpleNamespace(id="user-admin-again", email=ADMIN.email)
         market.docs[0]["roles"]["user-admin-again"] = "admin"
@@ -397,7 +375,6 @@ class TestAnInvitationThatHasEnded:
     def test_one_whose_inviter_can_no_longer_give_it_has_ended(
         self, market, invitations, history, now,
     ):
-        """An Admin's invitation, accepted once they are an Editor, or off the market."""
         invitation = invite(ADMIN)
         if now is None:
             del market.docs[0]["roles"][ADMIN.id]
@@ -434,8 +411,6 @@ class TestAnInvitationThatHasEnded:
     def test_a_cut_between_the_claim_and_the_write_loses_the_invitation(
         self, monkeypatch, market, invitations, history,
     ):
-        """The claim comes first: a cut before the role's write leaves neither, and the person is
-        invited again."""
         invitation = invite(OWNER)
         write_role = MarketsApi._write_role
 
@@ -455,9 +430,6 @@ class TestAnInvitationThatHasEnded:
 
 
 def landing_before_the_claim(monkeypatch, meanwhile):
-    """``meanwhile``, another request, lands once the accept has read the invitation and judged
-    it, before its claim. It runs on its own thread, as a request of its own: one made inside the
-    accept's would share its app context, and so its signed-in account."""
     claim = Invitations.claim
 
     def after_meanwhile(invitation):
@@ -530,7 +502,6 @@ class TestWhicheverCameFirstWins:
 
 
 def changed_after_its_read(monkeypatch, market, change):
-    """``change`` lands on the stored market once, right after the accept's first read of it."""
     read = MarketsApi.load_market_context
 
     def read_then_change(market_id):
@@ -542,9 +513,6 @@ def changed_after_its_read(monkeypatch, market, change):
 
 
 class TestAcceptingOnAMarketChanged:
-    """The write meets a market changed since the read: the claim is held, and the accept judges
-    again and writes again in the same request."""
-
     def test_an_inviter_who_can_no_longer_give_it_meanwhile_has_ended_it(
         self, monkeypatch, market, invitations, history,
     ):
@@ -608,8 +576,6 @@ class TestAcceptingOnAMarketChanged:
 
 
 def on_its_own_thread(request):
-    """``request``, another request, run to its end on a thread of its own, as
-    ``landing_before_the_claim`` runs one; its answer."""
     answers = []
     other = threading.Thread(target=lambda: answers.append(request()))
     other.start()
@@ -622,9 +588,6 @@ class TestEndingWhileAnAcceptMeetsAChange:
     def test_one_said_to_have_ended_never_waits_again(
         self, monkeypatch, market, invitations, history, ending,
     ):
-        """A withdrawal or a decline landing while the accept holds its claim, and its write meets
-        a role change, is told the invitation has ended: so it has, and nobody can accept it
-        later (review finding 5)."""
         invitation = invite(OWNER)
         write_role = MarketsApi._write_role
         endings = []

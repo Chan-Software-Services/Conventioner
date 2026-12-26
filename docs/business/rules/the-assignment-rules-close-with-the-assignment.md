@@ -4,15 +4,11 @@ kind: rule
 describes:
   - back-end/api/markets.py#assignment_rules_lock_reason
   - back-end/assignment/made_from.py#assignment_rules
-verified: 2026-11-14
 sources:
   - E22/F02
   - E22/F02/S01
   - E22/F02/S02
   - E36/F04/S02
-  - T263
-  - T277
-  - T316
 ---
 
 # The assignment rules close with the assignment
@@ -31,6 +27,7 @@ Publishing results settles the rules too, since tables are not allocated again o
 **Derived, never listed.**
 Whether the market can still reach `assignment` is a walk of the transition table (`route_between` in `back-end/guards.py`), so a phase added or an edge moved decides it with no edit here.
 Today that closes the rules in `offers`, `market_days` and `archived`; an archived market gives the archived reason instead.
+The plan write's test lists those closed phases by hand (`SETTLED` in [`back-end/tests/test_the_plan_saves_only_the_plan.py`](../../../back-end/tests/test_the_plan_saves_only_the_plan.py)) rather than walking the table, so it states independently which phases they are.
 
 **The plan saves as the organizer types, in every phase**, and always carries the rules it holds, which is why a restatement must pass: the comparison is of the rules alone (`assignment_rules`), not of the whole plan.
 

@@ -2,20 +2,16 @@
 layer: business
 kind: rule
 describes:
-  - front-end/src/utils/pricing.ts#formatPrice
-  - front-end/src/utils/pricing.ts#priceText
+  - back-end/api/vendor_export.py#money_cell
+  - back-end/pricing.py#money_text
+  - back-end/tests/fixtures/money_texts.json
+  - front-end/src/utils/payments.ts#money
   - front-end/src/utils/pricing.ts#centsFromText
   - front-end/src/utils/pricing.ts#focusedAmountText
+  - front-end/src/utils/pricing.ts#formatPrice
   - front-end/src/utils/pricing.ts#leftAmountText
-  - front-end/src/utils/payments.ts#money
+  - front-end/src/utils/pricing.ts#priceText
   - front-end/src/utils/useAmountField.ts
-  - back-end/pricing.py#money_text
-  - back-end/api/vendor_export.py#money_cell
-  - back-end/tests/fixtures/money_texts.json
-verified: 2026-11-03
-sources:
-  - T191
-  - T203
 ---
 
 # An amount reads to the cent
@@ -43,13 +39,15 @@ Every field where an amount is typed (a Pricing card cell, Record a payment's am
 - Left, a field reads its amount as currency in the market's currency, "$50.00" or "US$50.00"; focused, the plain number, "50.00", the caret at its end rather than the number selected.
 - It takes a plain number ("50", "50.5"), one led by an offered currency's sign and spaces ("$50", "€ 50"), and the text the app writes, pasted ("$1,234.50", the whole part grouped by commas in threes); a sign is decoration, never a conversion, so the amount is the field's currency's.
 - It refuses a minus, a decimal comma ("35,50"), a comma out of place ("1,23"), a third decimal and more than $100,000.00; text it refuses keeps what was typed and its error once left, and a blank stays blank, no amount.
-- The text changes only on focus and on leaving, never while typing, so the text under the caret is always what was typed.
+- The text changes only on focus and on leaving, never while typing, so the text under the caret is always what was typed; redrawn from the stored amount at each keystroke, a typed "1" would read "1.00" before the next digit could follow it.
 
 ## Where it is kept
 
 - The screen writes every amount through `formatPrice` in [`front-end/src/utils/pricing.ts`](../../../front-end/src/utils/pricing.ts), and a vendor's account through `money` in [`front-end/src/utils/payments.ts`](../../../front-end/src/utils/payments.ts), which puts the hyphen-minus before a negative amount; `priceText` in the same pricing file writes a stored price as a plain number to the cent, "35.00".
 - An amount field reads its text through `focusedAmountText` and `leftAmountText` in the same file, and takes it back through `centsFromText`, whose currency signs are read off `formatPrice` itself, so every text the screen writes is one a field takes back; `front-end/src/__tests__/pricing.test.ts` reads every case of the table below at or above zero back to its cents.
   `useAmountField` in [`front-end/src/utils/useAmountField.ts`](../../../front-end/src/utils/useAmountField.ts) is a field's focus and leaving, and `useAmountCaret` there its caret at the end, under a mouse press too.
+  Its `focused` writes the plain number into the input inside the focus handler itself, so nothing typed right after the focus is undone, and leaves the browser's selection alone where the text does not change.
+  A mouse press lands the caret where the pointer was, after the focus and over the replaced text, so the click that ends the press puts it back at the end: an input binds both `onPointerdown` and `onClick`.
   The Pricing card's cells ([`ElementPricing.vue`](../../../front-end/src/components/elements/ElementPricing.vue)) are such fields, on [planning the market](../flows/planning.md#e9-pricing), and so are Record a payment's amount and Change the amount owed, on the vendor's Payment tab ([payments, and what a vendor owes](../../implementation/data/payments.md)); `front-end/src/__tests__/paymentAmountFields.test.ts` pins the two dialogs' fields.
   An E2E spec focuses such a field before it fills it ([E2E patterns](../../implementation/testing/e2e-patterns.md#sharp-edges)).
 - The file writes every amount through `money_text` in [`back-end/pricing.py`](../../../back-end/pricing.py), its currency signs in `CURRENCY_SIGNS` there, and `money_cell` in [`back-end/api/vendor_export.py`](../../../back-end/api/vendor_export.py) applies the minus sign rule.

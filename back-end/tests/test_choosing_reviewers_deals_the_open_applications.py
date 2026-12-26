@@ -1,12 +1,3 @@
-"""Choosing reviewers deals the open applications among them (E38/F07/S02, ADR 0020).
-
-Every reviewer worked the same queue, first come, first served, and nobody could say "these 50 are
-yours". An Admin or the owner now chooses reviewers from the people with a role on the market, and
-every open application is dealt among them round robin, in the order the applications arrived and
-the reviewers' addresses sort, so the deal is the same whoever chose them. Any change of reviewers
-deals the open applications again; a decided application and a follow-up stay where they are. The
-market's history records the choice and the deal, and an unchanged set records nothing.
-"""
 import copy
 from types import SimpleNamespace
 
@@ -44,7 +35,6 @@ PEOPLE = {
 EMAILS = {user_id: email for email, user_id in PEOPLE.items()}
 CHOOSE_REFUSED = "Only an Admin or the owner may choose this market's reviewers."
 
-#: The open applications, by vendor, in the order they arrived.
 OPEN = ["v1", "v2", "v3", "v4", "v5", "v6", "v7"]
 
 
@@ -76,7 +66,6 @@ def _at(doc, path):
 
 
 def _matches(doc, query):
-    """``mongo_matches``, with a dotted key read by its path as Mongo reads one, ``$nor`` included."""
     for key, condition in query.items():
         if key == "$nor":
             if any(_matches(doc, clause) for clause in condition):
@@ -89,10 +78,6 @@ def _matches(doc, query):
 
 
 class Markets:
-    """The markets collection holding one market, applying ``$set``, ``$unset`` and ``$inc`` on
-    dotted paths and matching dotted filters as Mongo does, and counting the writes, so an
-    unchanged choice is seen to write nothing."""
-
     def __init__(self, doc):
         self.doc = copy.deepcopy(doc)
         self.writes = 0
@@ -107,7 +92,6 @@ class Markets:
         return iter([found] if found is not None else [])
 
     def find_one_and_update(self, query, update, return_document=None, **_kwargs):
-        """As Mongo answers it with ``ReturnDocument.AFTER``, the one way the deal asks it."""
         if self.update_one(query, update).matched_count == 0:
             return None
         return copy.deepcopy(self.doc)
@@ -142,14 +126,11 @@ def _account(email):
 
 
 def the_market(phase=MarketPhase.APPLICATIONS, **overrides):
-    """The market every test here deals on, as stored."""
     return stored_market(
         phase, id=MARKET, _id="mongo-1", organizationId=None, roles=dict(ROLES), **overrides)
 
 
 def the_people_sign_in(monkeypatch):
-    """Each of ``PEOPLE`` signs in by a session naming their address, and is found by address and
-    by id, with no users collection."""
     sessions_load_through_get_user(monkeypatch)
     monkeypatch.setattr(app_module.login_manager, "session_protection", None)
     monkeypatch.setattr(UsersApi, "get_user", lambda email: _account(email) if email in PEOPLE else None)
@@ -166,7 +147,6 @@ def world(monkeypatch, applications, market_records):
         return markets
 
     the_people_sign_in(monkeypatch)
-    # Stored out of arrival order, so the deal is seen to sort them.
     applications.documents = [
         _application("v5", 5), _application("v1", 1), _application("v7", 7),
         _application("v3", 3), _application("v4", 4, status="under_review"),
@@ -198,7 +178,6 @@ def _choose(addresses, who=ADMIN):
 
 
 def _reviewers(world):
-    """Each application's reviewer, by vendor, as the organizer's list answers it."""
     listed = _client(VIEWER).get(f"/markets/{MARKET}/applications").get_json()
     rows = listed["applications"] if isinstance(listed, dict) else listed
     return {
@@ -260,7 +239,6 @@ class TestChoosingDeals:
         assert dealt["v1"] == ANA
         assert [dealt[v] for v in OPEN[1:]] == [ANA, BEN, CAT, DEE, ANA, BEN]
         assert (dealt["decided"], dealt["follow-up"]) == (None, None)
-        # v2 to v7 were Ben, Cat, Ana, Ben, Cat, Ana: every one of them moves.
         assert response.get_json()["dealt"] == 6
         assert world.markets.doc["reviewTeam"]["turn"] == 6
 

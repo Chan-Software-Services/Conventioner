@@ -1,14 +1,3 @@
-"""What the organizer's sign-in answers when it does not sign in (E38/F14/S02).
-
-Each answer says what happened and what to do next, in the screen's own words, and says "sign in",
-never "log in":
-
-- A wrong password and an address with no account answer alike, so the answer never tells one
-  from the other; the sign-in screen puts "Forgot password?" beside it.
-- A right password on an account not yet verified answers that the address needs verifying first;
-  the screen offers to send the link again. The code sign-in and asking for a code answer the same.
-- A code for an address with no account answers as a wrong code does, at every try.
-"""
 import copy
 import os
 import sys
@@ -39,8 +28,6 @@ WRONG_CODE = "That code is not right."
 
 
 class Accounts:
-    """A users collection holding at most one account, read and written the way Mongo does."""
-
     def __init__(self, doc):
         self.doc = dict(doc)
 
@@ -71,7 +58,6 @@ def _account(verified: bool):
         "id": "fixture-user-id",
         "email": FIXTURE_EMAIL,
         "password": app_module.bcrypt.generate_password_hash(FIXTURE_PASSWORD).decode("utf-8"),
-        "organizations": [],
         "email_verified": verified,
         "secrets": {"code": live_code(FIXTURE_OTP)},
     }
@@ -99,8 +85,6 @@ def client():
 def _answer(response):
     return response.status_code, response.get_json()
 
-
-# The password sign-in.
 
 def test_a_wrong_password_says_the_email_and_password_do_not_match(client, verified):
     response = client.post("/login", json={"email": FIXTURE_EMAIL, "password": "not-the-password"})
@@ -131,8 +115,6 @@ def test_a_wrong_password_on_an_unverified_account_says_only_that_they_do_not_ma
     assert _answer(response) == (401, {"message": DO_NOT_MATCH})
 
 
-# The code sign-in.
-
 def test_asking_for_a_code_on_an_unverified_account_says_to_verify_first(client, unverified):
     response = client.post("/request-otp", json={"email": FIXTURE_EMAIL})
 
@@ -151,8 +133,6 @@ def test_a_code_for_an_address_with_no_account_answers_as_a_wrong_code_does(clie
 
     assert _answer(no_account) == _answer(wrong_code) == (401, {"msg": WRONG_CODE})
 
-
-# Every answer says "sign in".
 
 @pytest.mark.parametrize(
     "path, body",
@@ -174,11 +154,7 @@ def test_no_refused_sign_in_says_log_in(client, unverified, path, body):
     assert "invalid credentials" not in words
 
 
-# Not a refusal.
-
 def test_a_login_id_that_was_not_stored_answers_the_servers_fault(monkeypatch, client, verified):
-    """The account was found and the password was right, so this is the server's fault, never
-    an answer that the password was wrong."""
     verified.doc["login_id"] = None
     monkeypatch.setattr(verified, "update_one", lambda query, update: None)
 
@@ -187,22 +163,16 @@ def test_a_login_id_that_was_not_stored_answers_the_servers_fault(monkeypatch, c
     assert _answer(response) == (500, {"error": "Internal server error"})
 
 
-# A wrong code, over the tries that follow.
-
 def _wrong_codes(client, email, tries):
     return [_answer(client.post("/login-otp", json={"email": email, "otp": "000000"}))
             for _ in range(tries)]
 
 
 def test_every_wrong_code_answers_alike_with_an_account_or_without(client, verified):
-    """Alike at every try the sign-in limits let through: an account's fifth wrong code discards
-    its code in silence, so it and the tries after it answer as an address with no code does."""
     tries = sign_in_limits.ORGANIZER_CODE_PER_CALLER_AND_ADDRESS.attempts
     assert _wrong_codes(client, NO_ACCOUNT_EMAIL, tries) == _wrong_codes(client, FIXTURE_EMAIL, tries)
     assert verified.doc["secrets"]["code"]["state"] == "discarded"
 
-
-# The password is checked whether or not the address has an account.
 
 def _spy_on_the_password_check(monkeypatch):
     checked = []
@@ -235,5 +205,4 @@ def test_an_address_with_no_account_is_checked_against_one_stand_in_hash(
     assert len(checked) == 2
     assert checked[0] == checked[1], "one hash, made once"
     assert checked[0] != verified.doc["password"]
-    # Made at the app's cost factor, so the check takes as long as an account's.
     assert checked[0].split("$")[2] == verified.doc["password"].split("$")[2]

@@ -10,7 +10,7 @@
  * confirmation to ask for. It says "again" only once a table allocation has been run: on pins only
  * nothing has been allocated yet (T316).
  *
- * Assignment Priority, Assignment Options and Assign used to live in the PLAN - the earliest
+ * Assignment priority, Assignment options and Assign used to live in the PLAN - the earliest
  * stage, and the furthest possible point from where they belong. A priority rule names a form
  * field key, so it cannot be written before the form exists, and it is most meaningful once
  * applications are in hand.
@@ -74,7 +74,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
     <section class="plan-row plan-row--asymmetric">
       <ElementSettingContainer data-testid="assignment-card-priority">
         <template #setting-title>
-          <h2>Assignment Priority</h2>
+          <h2>Assignment priority</h2>
         </template>
         <template #setting-content>
           <ElementAssignmentPriority
@@ -87,7 +87,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
       </ElementSettingContainer>
       <ElementSettingContainer>
         <template #setting-title>
-          <h2>Assignment Options</h2>
+          <h2>Assignment options</h2>
         </template>
         <template #setting-content>
           <ElementAssignmentOptions
@@ -187,7 +187,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
 
 .settings-heading {
   margin: 0;
-  font-family: 'Merge One';
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: 1.3;
   color: var(--mm-black);
@@ -199,7 +199,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
 }
 
 /* A card ends at its own content, as on the plan (the row rule, E23/F01): stretched to the rules
-   beside it, Assignment Options was a short card with an empty half. */
+   beside it, Assignment options was a short card with an empty half. */
 .plan-row {
   display: grid;
   gap: var(--space-8);
@@ -231,7 +231,7 @@ const locked = computed(() => props.readOnly || Boolean(props.rulesLockReason));
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid var(--mm-red);
-  background: rgba(192, 57, 43, 0.08);
+  background: color-mix(in srgb, var(--mm-red) 8%, transparent);
   color: var(--mm-red);
   font-size: var(--text-xs);
   line-height: 1.4;
