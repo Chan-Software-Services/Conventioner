@@ -32,7 +32,7 @@ CAP_MINUTES = 30.0
 UNTIMED_SECONDS = 60.0
 MAP_MAX_AGE_DAYS = 7
 SPEC_NAME = re.compile(r"[A-Za-z0-9._+/-]+\.spec\.ts")
-PICTURE = re.compile(r"^front-end/e2e/(.+?\.spec\.ts)-snapshots/")
+PICTURE = re.compile(rf"^{re.escape(E2E)}(.+?\.spec\.ts)-snapshots/")
 
 RUN_EVERY_SPEC = re.compile(
     r"^(?:front-end/(?:e2e/fixtures\.ts|e2e/global-setup\.ts|playwright\.config\.ts"
@@ -495,11 +495,11 @@ def select(
             selection.add(spec, 1, f"imported {short(imported)}, which the change deletes")
     pictures: Set[str] = set()
     for path in sorted(changes):
-        picture = PICTURE.match(path)
-        if picture:
+        kept = PICTURE.match(path)
+        if kept:
             pictures.add(path)
-            if picture[1] in at_head:
-                selection.add(picture[1], 1, f"keeps the picture {short(path)}")
+            if kept[1] in at_head:
+                selection.add(kept[1], 1, f"keeps the picture {short(path)}")
     if test_map is None:
         return selection, at_head
 
