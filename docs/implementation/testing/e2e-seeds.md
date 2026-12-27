@@ -266,7 +266,9 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Leaves: what [the key screens' pictures](the-key-screens-pictures.md) draw, the same words on every run:
   - the organization `Harbour Makers Collective`, of an organizer of its own
   - `Harbour Spring Market`, taking applications, with five applications, one in each of five statuses
-  - `Harbour Autumn Market`, in assignment, with three approved vendors, one of them at half a table, assigned and published, and two payments, one in full and one of 5000 cents
+  - `Harbour Autumn Market`, in Market Days, assigned and published, with:
+    - three approved vendors, one of them asking for half a table
+    - two payments, one in full and one of 5000 cents
 - Notes:
   - it deletes the two markets the last run left and makes them again
   - every date it writes is fixed, so nothing drawn moves with the day

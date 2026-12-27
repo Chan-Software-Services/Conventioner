@@ -69,10 +69,10 @@ The pictures are made and checked on Linux x64 alone: elsewhere the spec is skip
 - The seed uses an organizer and an organization of its own and replaces its last run's markets, so the rows are the same on each run.
 - No date the server stamps is drawn, and no part of a picture is masked.
 - The stack's address, which differs by stack, is rewritten to `conventioner.test` in the page's text.
-- The picture waits for the screen's test id, a quiet network and the fonts, with animations and the caret off.
+- The picture waits for the screen's test id, a quiet network, the fonts and the suite's `settle`, and is taken with animations and the caret off.
 - A test is never retried.
 
-To add a screen, add it to the list, say in the spec how to reach it, seed what it draws, and make its pictures with `--screen`.
+To add a screen, add it to the list, say in the spec how to reach it, seed what it draws, and make its pictures with `--update-snapshots --screen <name>`.
 
 ## Running it
 
@@ -92,7 +92,8 @@ It also needs the installed Playwright's own Chromium on the machine (`npx playw
 - `scripts/screenshots.sh --screen <name>` compares that screen, and may be given more than once.
 - `scripts/screenshots.sh --update-snapshots` makes each differing picture again, draws it 20 times over to see that it holds, and lists the files to look at.
 
-The 20 repeats are slow: one screen's two pictures took 11.7 minutes, so all ten screens take around two hours.
+The 20 repeats are slow: one screen's two pictures took 11.7 minutes.
+From that one screen, not measured, all ten are estimated to take around two hours.
 Make the pictures once the look is settled, and run the command in the background.
 The repeats cover every picture that differs from the commit, so `--screen` narrows only the first drawing while pictures are uncommitted.
 They do not prove a picture steady: a fault that shows once in ten runs passes 20 of them about one time in eight.

@@ -1156,7 +1156,8 @@ An entry merges its selectors' rules as a state merges with its base, except tha
 
 ## What keeps this true
 
-A convention nothing enforces is how the product got here. Eight checks, the first three in `E16/F01` and `E16/F02`:
+A convention nothing enforces is how the product got here.
+Eight checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
@@ -1256,7 +1257,7 @@ A convention nothing enforces is how the product got here. Eight checks, the fir
    - a height set straight in an at-rule nested in a rule, such as a media or a container query, and a nested rule whose own selector names the control only by `&` (`&:hover`);
    - a control's `style` attribute, and a bound `:style`;
    - a sheet that is no component's.
-8. **The key screens' pictures**, [`e2e/key-screens.spec.ts`](../front-end/e2e/key-screens.spec.ts), which compares ten screens, pixel for pixel, with [pictures kept in git](implementation/testing/the-key-screens-pictures.md).
+8. **The key screens' pictures**, [`e2e/key-screens.spec.ts`](../front-end/e2e/key-screens.spec.ts), which compares the key screens, pixel for pixel, with [pictures kept in git](implementation/testing/the-key-screens-pictures.md).
    It is what fails on a changed space, corner, shadow or colour that no rule above measures.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
