@@ -62,6 +62,7 @@ Each choice saves as it is made (`PUT /markets/:id/discord`, any of `roleId`, `u
 **A refused invite link stays in its field, under its refusal's words** (`discord-invite-error`, `T210`).
 The field holds its own draft, since it saves only when left: a value bound to the stored link would be written back by the render that shows the refusal, leaving the organizer to retype what they are told to correct.
 A re-read never overwrites what is unsaved ([one market, from the server](../conventions/one-market-from-the-server.md)): a stored link read later shows only while the field still holds the link it held before, so a re-read after saving another choice or on coming back to the tab leaves typed text alone, and so does one that brings a link saved elsewhere.
+A stored link that arrives equal to the trimmed draft, as after its own save, replaces the draft too, which drops the draft's outer spaces and the refusal's words.
 Another server or market always replaces the draft and drops the words, since what was typed was about the last one.
 The link's refusal stands apart from the role's and the question's (`discord-save-error`), so saving those clears only their own: the refused text is still in the field and still not saved, and the next save of the link clears its words, whether it was finished or cleared.
 

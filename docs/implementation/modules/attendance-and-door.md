@@ -236,9 +236,10 @@ A sign-in that ran out mid-check-in (401) takes the page back to the sign-in wit
 A check-in, check-out or undo that answers after this tab's vendor has stopped being the one signed in (the store's `epoch`) marks nothing and says nothing (`LEFT` in [`application.ts`](../../../front-end/src/stores/application.ts)), and is not reported as `signedOut`, which would keep a scanned code for their next sign-in though they signed out and asked for nothing more.
 A held code checks in only the vendor who scanned it, since vendors may share a device at the door: scanned with nobody signed in, it is held for no address until the sign-in sends a code to one (`requestCode`), and a sign-in at the market by any other address drops it unused (`holdSignIn`); `takeDoorCode` gives it to no other address.
 Before any address was sent a code, the next sign-in, a remembered device's included, is taken for the scanner's own.
-"Today" is the vendor's own calendar day (`calendarToday`), read again whenever the page comes back into view.
+"Today" is the vendor's own calendar day (`calendarToday`), read again whenever the page comes back into view, so a phone left open at a door overnight does not keep marking yesterday.
+Today's seat alone is drawn in a card, since it is the one a vendor at the door acts on.
 In Market Days the section shows today's seat on top with Check in, a "Door code" field for a vendor whose camera will not read the QR code, then "Checked in at <time>" with Undo, and the other days listed below; the status card then lists no seats, since the section does.
-Archived after it ran, it is "Where you sat": each seat, and when they checked in or "Not checked in", and no check-in.
+Archived after it ran, it is "Where you sat": each seat, and when they checked in or "Not checked in", and no check-in; the status card lists no seats then either, since the record does.
 
 **Today's card has a state for each step of the vendor's day, and none of its controls while the switch is off** (T496).
 With the switch on (`selfCheckIn` of the page's public read):

@@ -3,6 +3,10 @@ layer: business
 kind: flow
 describes:
   - front-end/src/components/application/ApplicationFormFields.vue
+  - front-end/src/components/vendorPage/VendorApplication.vue
+  - front-end/src/components/vendorPage/VendorApplicationForm.vue
+  - front-end/src/components/vendorPage/VendorSignIn.vue
+  - front-end/src/components/vendorPage/VendorStatus.vue
   - front-end/src/stores/application.ts
   - front-end/src/utils/applicantApi.ts
   - front-end/src/utils/vendorPage.ts
@@ -69,19 +73,23 @@ Covered by:
 2. They enter their email and "Send code"; the page says "We've sent a code to <email>. Only the newest one works." whatever the address, and the code is sent before the page answers (E32/F03/S02); its email links back to the vendor page, "your page for <market>".
 3. The code arrives; they enter it under "Sign-in code" and choose "Sign in".
    Each press sends one request, the page moves to the code step on that request's own answer, and "Use a different email" is disabled while one is out, so a late answer never lands on the email step ([dialogs](../../implementation/conventions/dialogs.md), T411).
-4. The page reads "You have not applied to this market yet." with "Apply", which opens the form in its place, on the same page and address: "Apply", the essential questions, then "More questions" (the custom ones); "Save application" and "Cancel".
-5. Saved, the form closes on "Your answers" with "Edit", and the page reads "Submitted" (H3c).
+4. The page ([`VendorApplication.vue`](../../../front-end/src/components/vendorPage/VendorApplication.vue)) reads "You have not applied to this market yet." with "Apply", which opens the form in its place, on the same page and address: "Apply", the essential questions, then "More questions" (the custom ones); "Save application" and "Cancel".
+   Focus lands on the form's heading, since the button pressed is gone.
+5. Saved, the form closes on "Your answers" with "Edit", and the page scrolls to its top, where it reads "Submitted" (H3c).
 
 A save the server refuses says why above "Save application", and every answer typed stays; a required answer left blank is named under its question before anything is sent.
 Every answer typed and not yet saved is kept in the tab as it is typed, as the sign-in is, so nothing of it outlives the tab (T271).
 A reload, or a phone discarding the tab, opens the form again by itself on those answers, with "Your unsaved answers are back. They reach the market when you save." above the first question.
+That note is drawn in the informational tint and border of the "You have not applied to this market yet." note.
+[`VendorApplicationForm.vue`](../../../front-end/src/components/vendorPage/VendorApplicationForm.vue) keeps the answers only while they differ from what the form opened on, compared in any key order with an empty answer the same as none, so a name typed and cleared again leaves nothing kept.
+What the form opened on is taken once it is mounted, after the essential questions have seeded their defaults and before the kept answers go over them, so they are compared with the application's and not with themselves.
 A save the server takes, "Cancel", "Sign out" and another address signing in to the market on that tab drop them; answers kept for one address never open for another.
 The tab keeps one set of answers at a time, for one market and one address, so they never open at another market.
 "Sign out" drops them before it asks the server anything, so on a shared device they go even when signing out fails.
 It drops them again once the server has accepted the sign-out, since a save that was out and is refused meanwhile because the sign-in has ended keeps its answers to be saved after the next sign-in.
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
-Signed in again as the same address, the form opens on those answers and sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
+Signed in again as the same address, the form opens on those answers and, where the page's own checks pass, sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
 A save from a page drawn from an older form, the market taken back to draft and its form or plan changed while the page was open, is refused, storing nothing: "This form changed since you opened it. Reload to continue." above "Save application", with "Reload" beside it ([a vendor's save is held to the form they saw](../rules/a-vendors-save-is-held-to-the-form-they-saw.md)).
 Reload reloads the page, which opens the form again by itself on the answers typed, with the note above, drawn as the form now asks: an answer to a question it still asks is there, a question taken away is gone, and a new one is blank.
 A browser that keeps no site data loses the typed answers on that reload, as on any reload.
@@ -122,6 +130,8 @@ Covered by:
 
 **Status:** Works (re-walked live on 2026-10-03, before and after applications closed, bug 20; what a vendor reads changed since, read from the code as of E36/F05).
 Signed in, the vendor page shows the market, "Signed in as" their name and address, the outcome, "Submitted <date>", "Your answers" with "Edit" while applications are open, and "Sign out", which asks for an email address again.
+"Submitted <date>" is shown only where vendors apply on the market's page ([`VendorStatus.vue`](../../../front-end/src/components/vendorPage/VendorStatus.vue)): a Google Form market's vendor submitted nothing on it, and a row imported with no timestamp from its form is dated when the import stored it.
+The seats are read off the stored assignment on every read, so a vendor moved by hand reads their new table.
 "Sign out" ends this device's remembered sign-in on the server, then the tab's; when that request fails the vendor stays signed in and reads "You could not be signed out. Check your connection and try again.", since a remembered sign-in left standing would sign them straight back in.
 A sign-in that has ended asks for one too, saying "Your session has expired. Please sign in again." (or, met by a save, that the answers will be saved, H3a), unless the device is remembered, when the page signs them straight back in and goes on; a read that never answers says "This page could not be loaded" with "Try again".
 Until the results are published ([I7](assignment-and-result.md#i7-publish-results)) every vendor reads "Submitted", whatever their verdict, and an automatic rejection says nothing either.
@@ -142,7 +152,9 @@ A wrong code reads "That code isn't right. Check you typed the newest code and t
 After the fifth wrong try, or once the code has expired or been replaced, the step reads "That code no longer works. Send yourself a new code.", the field and "Sign in" go, and "Send a new code" is its one action.
 "Code already sent - retry in Ns", "Resend code in 60s" and "Send a new code in Ns" pace requests; neither refusal reveals whether an address applied.
 A refused code request or sign-in reaches the sign-in step in that request's own answer (`CodeAnswer`): the sentence, for a code tried where the code stands (`codeState`), and whether the server asked for the human check, which the step answers once with a new token.
-The step shows the store's `error` only until its first send, since another read may write it while a request is out.
+The step ([`VendorSignIn.vue`](../../../front-end/src/components/vendorPage/VendorSignIn.vue)) shows the store's `error` only until its first send, since another read may write it while a request is out.
+Until then it is how a vendor whose sign-in ended reads why they are asked again.
+Both steps are one native form (E20/F01/S03), so Enter runs a step's handler only while its button can be pressed, and the human check above the button stays mounted from one step to the next, reset for a new token after each send.
 A sign-in reply with no token is a failure, "Sign-in did not complete. Please request a new code and try again.", since every successful sign-in carries one, applied or not (bug 6).
 Covered by:
 
@@ -155,6 +167,7 @@ Covered by:
 Before its results are published or it reaches its market days, `/<slug>` and `/<slug>/vendor` of a market whose vendors apply on the organizer's own Google Form answer exactly as for a market that does not exist; both say the page does not exist, and the vendor page never takes an address ([a gated market answers as absent](../rules/a-gated-market-answers-as-absent.md)).
 From then its vendors sign in at the vendor page ([the Google Form path](the-google-form-path.md)).
 A signed-in address with no response on that form reads "There's no application from this address at <market>. Use the address you gave on the market's form, or ask the organizer." (`noVendorAtThisAddress`), since that market's vendors are the organizer's form responses.
+It is drawn as the application section's note that a vendor has none, in the informational tint.
 Covered by:
 
 - `intake-mode.spec.ts`

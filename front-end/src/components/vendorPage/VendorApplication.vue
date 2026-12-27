@@ -1,16 +1,4 @@
 <script setup lang="ts">
-/**
- * A signed-in vendor's application, on a market whose vendors apply on its page (ADR 0022).
- *
- * "Apply" while the market takes applications and they have none; their answers, with "Edit"
- * while it still takes them and read-only after; and with none once it no longer does, the
- * sentence that says so. Apply and Edit open the form here, in place of what they replace, and a
- * save or Cancel closes it again.
- *
- * Answers the vendor typed and did not save, kept in this tab (T271), open the form by themselves
- * on the page's read, while the section offers Apply or Edit. Once it offers neither, they are
- * dropped, and the section reads as it would without them: the market would refuse the save.
- */
 import { computed, ref } from 'vue';
 import { useApplicationStore } from '@/stores/application';
 import { applicationAnswerRows, type AnswerRow } from '@/utils/essentialFields';
@@ -24,7 +12,6 @@ const section = computed(() =>
   store.page ? applicationSection(store.page, store.application) : 'none',
 );
 
-/** The form is open: only while the section offers Apply or Edit. */
 const editing = ref(false);
 const formOpen = computed(
   () => editing.value && (section.value === 'apply' || section.value === 'edit'),
@@ -41,16 +28,11 @@ function openForm() {
   editing.value = true;
 }
 
-/** Saved: the form closes on the answers, and the vendor is taken up to "Submitted". */
 function saved() {
   editing.value = false;
   window.scrollTo({ top: 0 });
 }
 
-/**
- * What the vendor answered, in the order the form asked: the essential questions first, then the
- * organizer's own, rendered by the contract the organizer's review card reads them through too.
- */
 const answerRows = computed<AnswerRow[]>(() => {
   const { essential, custom } = applicationAnswerRows(
     store.application?.formData ?? {},

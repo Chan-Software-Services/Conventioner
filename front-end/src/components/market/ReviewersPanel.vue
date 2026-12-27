@@ -1,15 +1,4 @@
 <script setup lang="ts">
-/**
- * Who reviews this market's applications, on the Applications tab while the review is open
- * (E38/F07/S02): every reader sees the reviewers in one line (T204), and someone the table's "Choose
- * reviewers" row lets choose changes them here. Saving deals every open application again among
- * them, on the server (`back-end/review_team.py`).
- *
- * A reviewer who no longer holds a role on the market is marked as no longer able to review here,
- * and is never folded out of sight: they lead the line, and it ends with how many more of them are
- * folded. "and N more" opens the Change dialog, whose chips are the whole list and mark them too,
- * for someone who may choose, and for anyone else a read-only list.
- */
 import { computed, nextTick, ref, watch } from 'vue';
 import { MarketPhase, type Market } from '@/assets/types/datatypes';
 import AppDialog from '@/components/AppDialog.vue';
@@ -29,39 +18,32 @@ import {
 import { useMarketStore } from '@/stores/market';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
 
-/** How many the line names before "and N more". */
 const NAMED = 3;
 const REVIEWER = { one: 'reviewer', many: 'reviewers' };
 
 const props = defineProps<{ market: Market | null }>();
-/** The choice landed: the views read their lists again, to show whom each application went to. */
 const emit = defineEmits<{ saved: [] }>();
 
-/** From Assignment on the review is closed and the reviewers no longer change, so it is gone. */
 const shown = computed(
   () =>
     !!props.market &&
     props.market.phase !== MarketPhase.Archived &&
     !props.market.verdictsSettledReason,
 );
-/** Those who can no longer review first, each side in the order they are dealt to. */
 const reviewers = computed(() => {
   const team = props.market?.reviewTeam?.reviewers ?? [];
   return [...team.filter(({ able }) => !able), ...team.filter(({ able }) => able)];
 });
 const addresses = computed(() => reviewers.value.map(({ email }) => email));
 const unable = computed(() => unableReviewers(props.market));
-/** Who can no longer review here past those the line names, as they come first. */
 const unableFolded = computed(() => Math.max(unable.value.length - NAMED, 0));
 const chooses = computed(() => mayTake(props.market, MarketAction.ChooseReviewers));
 const action = computed(() => (reviewers.value.length ? 'Change reviewers' : 'Choose reviewers'));
 
 const changeButton = ref<HTMLButtonElement | null>(null);
 const open = ref(false);
-/** The read-only list, for someone who may not choose. */
 const listOpen = ref(false);
 const ticked = ref<string[]>([]);
-/** The save, for the dialog's one opening (T411): the shell holds it while the save is out. */
 const submission = useDialogSubmit({
   opening: () => open.value,
   failure: 'Could not save the reviewers.',
@@ -78,23 +60,17 @@ function showAll() {
   else listOpen.value = true;
 }
 
-/** A dialog put back: nothing on this page opened it, so nothing takes focus back when it goes. */
 let noOpener = false;
 
 async function closeDialog() {
   open.value = false;
   await nextTick();
-  // "and N more" may have opened this and gone with the save, so focus has nowhere to go back to.
   if ((noOpener || reviewers.value.length <= NAMED) && document.activeElement === document.body) {
     changeButton.value?.focus();
   }
   noOpener = false;
 }
 
-/**
- * The dialog goes only once the re-read has answered: until then the panel behind it says the team
- * before this save, and a close would hide a refusal. No close takes it meanwhile (its submission).
- */
 async function holdUntilAnswered(write: () => Promise<number>) {
   await submission.submit(
     async () => {
@@ -116,10 +92,6 @@ async function save() {
   await holdUntilAnswered(() => chooseReviewers(market.id, ticked.value));
 }
 
-/**
- * Browser history takes the panel from under a save, hold and all, and not the write. A panel drawn
- * before it answers puts the dialog back as it was, on "Saving…", and sees the save through.
- */
 watch(
   () => props.market?.id,
   (id) => {
@@ -137,7 +109,6 @@ watch(
 <template>
   <section v-if="shown" class="reviewers" aria-labelledby="reviewers-title" data-testid="reviewers">
     <div class="reviewers-head">
-      <!-- The page's h1 is the market bar's; this tab has no heading over the panel. -->
       <h2 id="reviewers-title" class="field-label reviewers-title">Reviewers</h2>
       <button
         v-if="chooses"

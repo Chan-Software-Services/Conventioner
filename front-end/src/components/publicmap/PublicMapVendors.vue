@@ -1,22 +1,4 @@
 <script setup lang="ts">
-/**
- * The public map's vendor panel (T422, T465): "Find a vendor" pinned at its top, over every vendor
- * of the day.
- *
- * - The search is the app's `SearchPicker`: its dropdown offers the vendors the words find by public
- *   fields alone (`publicMapSearch.ts`), and a pick asks the page to open that vendor, then empties
- *   the field and keeps its focus for the next search.
- * - The words never filter the list under it: the list is for browsing, every named vendor of the
- *   day at every location, by name, with no paging and no count. A day is a few hundred rows at
- *   most, already in memory, and they scroll under the field.
- * - Each row is led by its table's code in a pill of its section's colours, then the name over the
- *   hall; a reader hears "Table <code>, " before the hall rather than the pill. The vendor picked is
- *   ringed in mustard, as the map outlines their table.
- * - Once the list has scrolled, a band under the field blurs and fades the rows passing under it;
- *   at the top it is not drawn, so nothing covers the first vendor.
- *
- * The page never scrolls, so the panel takes the box the page gives it and scrolls its own list.
- */
 import { computed, ref } from 'vue';
 import ScrollBox from '@/components/ScrollBox.vue';
 import SearchPicker, { type PickerGroup, type PickerOption } from '@/components/SearchPicker.vue';
@@ -27,13 +9,9 @@ import { findsVendor, publicVendorEntries } from './publicMapSearch';
 
 const props = defineProps<{
   map: PublicMapAnswer;
-  /** The open day, `YYYY-MM-DD`. */
   date: string;
-  /** The table picked; with no seat picked alone, every vendor at it is the one picked. */
   pickedTableId: string | null;
-  /** The seat picked alone, a half's (`publicSeatKey`), or null. */
   pickedSeatKey: string | null;
-  /** Each table's section colours, by table id; a table in no section has none. */
   paints: ReadonlyMap<string, TablePaint>;
 }>();
 
@@ -75,7 +53,6 @@ function codeStyle(tableId: string): Record<string, string> | undefined {
   return paint && { background: paint.fill, borderColor: paint.edge };
 }
 
-/** Whether the list has scrolled under the field, which alone draws the fade. */
 const scrolled = ref(false);
 function onScroll(event: Event) {
   const scroller = event.target as HTMLElement;
@@ -150,7 +127,6 @@ function onScroll(event: Event) {
 </template>
 
 <style scoped>
-/* A column: the search at the top, which never scrolls, then the list taking the rest. */
 .public-map-vendors {
   display: flex;
   flex-direction: column;
@@ -158,7 +134,6 @@ function onScroll(event: Event) {
   min-height: 0;
 }
 
-/* Over the list and its fade, so the dropdown lies over the rows. */
 .public-map-vendors__find {
   position: relative;
   z-index: 2;
@@ -172,7 +147,6 @@ function onScroll(event: Event) {
   color: var(--mm-black);
 }
 
-/* The field, a white pill. */
 .public-map-vendors__search :deep(.field) {
   padding-inline: var(--space-4);
   border: 1px solid var(--mm-border-soft);
@@ -192,15 +166,11 @@ function onScroll(event: Event) {
   flex: 1 1 auto;
 }
 
-/* The page's card over the panel's top on a phone reaches this far over the list, so a row the
-   focus reaches is scrolled clear below it. */
 .public-map-vendors__scroll :deep(.scroll-box__scroller) {
   /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- declared by PublicMapView, which holds this panel */
   scroll-padding-top: var(--public-map-card-reach);
 }
 
-/* The panel's inset, inside the scroller, so a row's focus halo is never cut at its edge; the
-   first row stands --space-3 under the field at rest, the room scrolling away with the rows. */
 .public-map-vendors__rows {
   margin: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
@@ -217,8 +187,6 @@ function onScroll(event: Event) {
   color: var(--mm-text-muted);
 }
 
-/* A vendor: their table's code, then their name over their hall, the whole row the button. The
-   border is kept clear on every row, so the picked one's ring moves nothing. */
 .public-map-vendors__vendor {
   display: flex;
   align-items: center;
@@ -236,7 +204,6 @@ function onScroll(event: Event) {
   overflow-wrap: anywhere;
 }
 
-/* The vendor picked, ringed in mustard, as the map outlines their table. */
 .public-map-vendors__vendor[aria-current='true'] {
   border-color: var(--mm-yellow);
 }
@@ -248,8 +215,6 @@ function onScroll(event: Event) {
   text-underline-offset: 3px;
 }
 
-/* A table's code, a pill in its section's colours, as the map draws the table; the floor's grey
-   for a table in no section. */
 .public-map-vendors__code {
   display: inline-flex;
   flex: none;
@@ -283,7 +248,6 @@ function onScroll(event: Event) {
   color: var(--mm-text-muted);
 }
 
-/* The rows fade as they pass under the field, drawn only once the list has scrolled. */
 .public-map-vendors__fade {
   position: absolute;
   inset-inline: 0;
