@@ -195,12 +195,17 @@ A fixed account is safe at its source: `ensureVerifiedUser()` runs `create_test_
 Any other such step runs under the stack's lock, `withStackLock` ([`helpers/stackLock.ts`](../../../front-end/e2e/helpers/stackLock.ts)), and reads inside it, so a second worker that reaches it at once waits, then finds the state made and writes nothing: `seedTheScreens()` takes it around the screens' organization, its admin's and member's places and its two invitations sent only when none waits, `ensureTestOrgAuthenticated()` around its create, `ensureTestOrgs()` around its read of the user's organizations and its create of the rest, and `seedPeopleAtScale()` around its `create_test_user.py --bulk` run, whose addresses every spec that seeds people at scale shares.
 A lock is judged by its holder, never by its age: a waiter takes it over once the holder's process is gone, as when a hook timed out inside the step and Playwright replaced its worker, so a retry waits only for the old worker to exit; a takeover removes the lock only when it still names the holder judged gone, and a release only when it names the releaser, so no waiter removes a lock another has just made.
 A live holder is waited on for a minute, then the waiter fails naming the lock, and [`global-setup.ts`](../../../front-end/e2e/global-setup.ts) clears the stack's locks before any worker of a run starts.
+A release and a takeover first rename the lock aside and remove it under that name: Node's recursive removal takes the `owner` file and then the directory by its name, and a waiter's rename would land on the empty directory left between the two.
+The lock is a directory, so [`stackLock.test.ts`](../../../front-end/src/__tests__/stackLock.test.ts) drives it against a real one under the OS temp dir, in Node, and its `node:fs` mock puts another waiter's step between the lock's own file calls, which two waiters left to run would not time.
+Its takeover of a gone holder's lock polls a minute apart, so a waiter that waited even once would outsleep the test's timeout.
+Where another waiter holds the takeover, it asserts the waiter's own message, since a file error of the takeover would name the lock too.
 A seed of a spec's own documents needs neither.
 Each entry's comment names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's whole market list, and the host's network.
 The sign-in counters' limits are of two kinds, an address's and a caller's ([sharp edges](#sharp-edges)): every test of a pass reaches the stack as the same callers and shares their counts, in both passes, and a spec that clears the counters to make room empties them for every address, so a spec that asserts a limit is reached, or needs the counters it cleared, is serial.
 A spec that fails only beside another, as `people-at-scale-organization.spec.ts` did in `T509`, joins the list rather than gains a wait.
 Only the shard script keeps the list's files apart: a plain `npx playwright test` with `E2E_WORKERS` above one runs them beside the rest ([TESTING.md](../../TESTING.md#end-to-end-e2e-tests)).
 [`serialSpecs.test.ts`](../../../front-end/src/__tests__/serialSpecs.test.ts) fails when an entry names no spec file in `e2e/`, so a rename never moves a file into the parallel pass in silence.
+It also fails when the list names a file twice, or when its expression matches another file's path, which would take that file out of the parallel pass.
 
 ## Sharp edges
 

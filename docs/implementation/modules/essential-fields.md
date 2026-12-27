@@ -190,6 +190,7 @@ The code holds no comment saying so, so each rule that its keys, lists and valid
   A zero is listed as "0": a row is dropped for an empty text, never for a falsy value.
   A date shows in the product's one date format with nothing added to it (`formattedEssentialDate`): a second year was once appended to it.
   `essentialDate.test.ts` checks both that the text is `getFormattedDate`'s unchanged, which catches anything `formattedEssentialDate` adds, and that the year shows once, which catches a second year from `getFormattedDate` itself, a change the first check moves with.
+  `reviewQueue.test.ts` compares the review card's whole date line for the same reason: a `toContain` of the year passes on a doubled one.
   `askedEssentialAnswers`, what an organizer marks a highlight from, is built from the order the review card renders, so the two lists are the same list.
 
 ## The generated schema

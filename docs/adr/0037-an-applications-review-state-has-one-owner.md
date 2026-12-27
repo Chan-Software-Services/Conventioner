@@ -11,6 +11,7 @@ describes:
   - back-end/tests/test_the_review_state_table.py
   - front-end/src/__tests__/noScreenSpellsAReviewStateOut.test.ts
   - front-end/src/__tests__/support/servedReview.ts
+  - front-end/src/utils/reviewQueue.ts
 status: accepted
 ---
 
@@ -51,7 +52,7 @@ A rule about how an application moves between states could be kept only if every
   Tests beside the two checks find the owner's own writes and its reads of the retired statuses, so that a walk that sees nothing fails, and pin the owned fields, since a field dropped from the list could be written anywhere unseen.
 - **The state is served, and every reader outside the owner counts with it** (T277 ticket 02, phase 2): every application an organizer reads carries `review` (its state read down to four, `State.served`; whether it is undecided; whose share it is in; whether it waits for the deal), read by [`back-end/review_team.py`](../../back-end/review_team.py)'s `review_of` over one `ReviewView` of the market per request ([the served review state](../implementation/data/application-document.md#the-served-review-state)).
   Begin assignment's guard counts with the owner's `undecided_counts`, walked off `state_of`, and the export's status and the table-share notice read `state_of`, so no stored spelling of a state reads as another anywhere.
-- **The screens read the served state, never the status**: One by one, the All view and its drawer, the verdict lines and the Stats tab decide what is open, decided, in whose share and waiting from `review`, and the Stats tab counts the server's count of each state (`states`); the stored status stays for the labels and for comparing with the status a write would give.
+- **The screens read the served state, never the status**: One by one, the All view and its drawer, the verdict lines and the Stats tab decide what is open, decided, in whose share and waiting from `review`, One by one's queue, follow-ups and reviewed list through [`reviewQueue.ts`](../../front-end/src/utils/reviewQueue.ts), and the Stats tab counts the server's count of each state (`states`); the stored status stays for the labels and for comparing with the status a write would give.
   A front-end unit test ([`noScreenSpellsAReviewStateOut.test.ts`](../../front-end/src/__tests__/noScreenSpellsAReviewStateOut.test.ts)) fails a module that names the old spelling of open or declares one of the old lists of statuses for a state (`AWAITING`, `UNDECIDED`, `VERDICTS`), and the unit tests' fixtures state the review they stand for ([`servedReview`](../../front-end/src/__tests__/support/servedReview.ts)), so none derives it from a status.
   The test leaves out `utils/verdicts.ts` and `assets/types/datatypes.ts`, the status's labels and tones and its type, which name every status.
 - **A one-time migration brings stored applications to the machine** ([`back-end/migrations/migrate_application_status.py`](../../back-end/migrations/migrate_application_status.py), [the migration](../implementation/data/application-document.md#the-migration)): each spelling of open becomes `open`, an old offers flow's status the approval or rejection `state_of` reads it as, a missing origin what `origin_of` reads, and each application `is_waiting` reads as waiting on a market with chosen reviewers is marked for the deal under `review_state_migrated`, with no actor, so the next deal deals it.

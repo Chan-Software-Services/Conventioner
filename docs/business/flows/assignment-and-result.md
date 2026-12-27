@@ -137,6 +137,7 @@ Covered by:
 **Status:** Works (code; the published case read from the code as of E36/F04/S02).
 The button is disabled with the reason; the server refuses too, in every phase but Assignment and in Assignment once results are published ([assign runs only in assignment](../rules/assign-runs-only-in-assignment.md)).
 That reason stands in place of the line about the two assignment options, since a market that may not be assigned at all is not waiting on them.
+Whether a run may happen is the server's word alone, the served `assignRefusalReason`, and never read from the phase, so Settings offers nothing to press before the market is read.
 
 ## J4. Read the result
 
@@ -155,6 +156,7 @@ That reason stands in place of the line about the two assignment options, since 
 3. "Search" ("Name, business, email or table") keeps the tables whose label matches, or that seat a vendor matching by address, by either name, by their business name, or by a short answer (80 characters or fewer) to one of the form's text or email questions, such as a business name, a business email or a handle; a choice, a number or a date is shared by many and finds nobody.
    A whole address matches that vendor alone, and the search is kept in the address as typed (`?search=`).
    Filters by Date, Section, Tier and Table, shown as removable chips with "Clear all"; "N of M tables" and counts of assigned, partial and empty tables, each a filter of its own and each counting what the search and every filter but the status itself keep ([`resultFilters.ts`](../../../front-end/src/utils/resultFilters.ts)).
+   A count leaves out the status filter so that choosing "empty" does not turn the assigned and partial counts to 0.
    One bar draws the pickers and the chips on Assignments and on Vendors ([`ResultFilterBar.vue`](../../../front-end/src/components/ResultFilterBar.vue)), and the search on Assignments alone, Vendors' search being a field of its own under the same address key; a date, section, tier or table size set on one page is still set on the other through the page row's links (`placeFilterQuery`); each page says which filters the bar offers (`filtersBeside`), and one it does not offer draws neither a picker nor a chip in it, so nothing in the bar claims to narrow a list it does not.
    A market planned without tiers has nothing to filter by tier, so the bar draws no Tier picker there (bug 23).
    A filter's chip is a button, which removes the filter, so the bar draws it by a rule of its own and not as the `.chip` primitive, which is a label.
@@ -171,6 +173,7 @@ That reason stands in place of the line about the two assignment options, since 
    A seat is drawn on the side the server's read gives it, so a lone occupant of the right half is drawn on the right.
    A table someone sits at is badged with its table size, and an empty table with none, since an empty one was once badged "FULL TABLE" (bug 43).
    Sections are ordered by tier, as the plan orders its tiers, then as the plan lists its sections, one the plan does not name following by name, and tables by number, "A 2" before "A 10"; the placement dialog's lists read the same order.
+   By name alone a date led with "Courtyard", a Bronze section, ahead of the sections of the higher tiers (E30/F01/S05).
    A name opens the [vendor drawer](vendor-drawer.md).
    A section shows its first 20 tables and "Show all 31 in Gold Hall", which unfolds it in place, and one "Show all 59 tables" above the groups, drawn only while a section on the page passes 20, unfolds them all, so a day can be scanned and still be read whole or searched with the browser's find.
    A fold stays through a placement, a swap, a re-read and a filter, and lasts until the page is left, and a re-read leaves the tables up until the new ones come, so a placement keeps the page where it was, and until they come a seat's press opens nothing; a filter that leaves a section 20 tables or fewer shows every match and no button.

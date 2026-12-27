@@ -277,15 +277,19 @@ Its file calls `afterEach(restoreStackVars)`, and each such test takes `LOADS_A_
 A happy-dom unit test makes no network call.
 happy-dom would send an unstubbed request for real, to its page's address, `http://localhost:3000`, or to the app's `VITE_FLASK_HOST`, and log an `ECONNREFUSED` that names no test.
 Instead the setup ([`noNetwork.ts`](../front-end/src/__tests__/support/noNetwork.ts)) refuses every request sent through XHR, which the app's axios uses, or `fetch`, and fails the test that sent it, naming the request, or the file, for a request sent after its last test.
+It notes the running test in its own `beforeEach` and forgets it after, since `expect`'s `currentTestName` outlives its test, into the next `beforeAll`, whose request would be blamed on that test.
 Stub the module that sends it (`vi.mock('@/utils/api', ...)`), or `fetch` with `vi.stubGlobal` or `vi.spyOn`, over the refusal.
 CI sets no `VITE_FLASK_HOST`, and a machine's `front-end/.env` may, so a test that names the address of a request the app's axios sent builds it from the variable (`aUnitTestSendsNoRequest.test.ts`).
 A navigation (`location.assign`, a link followed, a form submitted) is not refused, since happy-dom sends it through its own fetch: a test that navigates stubs it, as `aPageThatCouldNotOpen.test.ts` passes a stub `location`.
 
 The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blanks `VITE_SENTRY_DSN` before any test runs, as the back end's conftest clears `SENTRY_DSN`, so a DSN exported in the shell or set in a `.env` changes no result: a test that needs one stubs it (`vi.stubEnv`), and a build test that loads `vite.config.ts` builds with none.
+It is blanked rather than deleted, since a `.env` file's value fills in a name the shell lacks.
+It also makes a fresh Pinia before each test, since the open market lives in one store that the phase rail and the market screens read, so no test sees a market another left behind.
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
 happy-dom moves the focus only to an element in the document, so a test that asserts on `document.activeElement`, as `listFrame.test.ts` does, mounts with `attachTo: document.body`.
+Vue writes a box's `checked` again only when the bound value changes, so after a test ticks a box its own `checked` stays true whether or not the write landed: a test of the tick reads the state the box writes to, as `proposalLedger.test.ts` reads the draft.
 With JavaScript evaluation off, happy-dom's default, a `<script src>` attached to the document is not fetched but gets an `error` event at once, so `humanCheck.test.ts` stubs `document.head.appendChild` to hold the loader's script out of the document and fires its `load` or `error` itself.
 A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
 
