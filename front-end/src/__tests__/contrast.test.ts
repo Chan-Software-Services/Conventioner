@@ -101,6 +101,28 @@ const BUTTON_STATES: Array<[string, string[], string[]]> = [
   ['--mm-beige', ['--mm-beige-hover'], ['--mm-black']],
 ];
 
+const ROLES: Record<string, string> = {
+  '--mark': '--mm-grey',
+  '--on-fill': '--mm-beige',
+  '--brand-fill': '--mm-green',
+  '--brand-fill-hover': '--mm-green-hover',
+  '--brand-fill-pressed': '--mm-green-pressed',
+  '--brand-ink': '--mm-white',
+  '--brand-line': '--mm-green',
+  '--brand-words': '--mm-green',
+  '--brand-sign': '--mm-green',
+  '--brand-focus': '--focus-border-on-fill',
+  '--bar-fill': '--mm-black',
+  '--bar-ink': '--mm-white',
+  '--bar-ink-quiet': '--mm-text-muted-on-dark',
+  '--bar-ink-hover': '--mm-text-hover-on-dark',
+  '--bar-shade': '--edge-shade-on-dark',
+  '--bar-sign': '--mm-green',
+  '--look-ground': '--mm-white',
+  '--look-ground-line': '--mm-border',
+  '--look-ground-quiet': '--mm-text-muted',
+};
+
 const MIN_STEP = 1.04;
 
 describe('the palette carries a contrast contract', () => {
@@ -445,6 +467,12 @@ describe('the palette carries a contrast contract', () => {
     expect(resolve('--mm-white')).toEqual(WHITE);
   });
 
+  it('names each role as the colour it stands for, so its pairs are the ones measured here', () => {
+    expect(Object.fromEntries(Object.keys(ROLES).map((role) => [role, aliases[role]]))).toEqual(
+      ROLES,
+    );
+  });
+
   it('exempts only tokens that never carry text', () => {
     const known = new Set([
       ...INK_ON_LIGHT,
@@ -459,6 +487,7 @@ describe('the palette carries a contrast contract', () => {
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...Object.keys(SHARED_COLOURS),
       ...CHART_MARKS,
+      ...Object.keys(ROLES),
       '--focus-border',
       '--focus-border-on-fill',
       '--mm-border',
@@ -473,9 +502,7 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
     ]);
-    const unaccounted = Object.keys(tokens).filter(
-      (t) => !known.has(t) && !known.has(aliases[t] ?? t),
-    );
+    const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
     expect(unaccounted).toEqual([]);
   });
 });

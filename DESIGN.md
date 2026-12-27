@@ -620,7 +620,7 @@ Each entry below is one under `components` in the tokens: its selectors, then th
 `.btn` and one intent: `.btn--primary`, `.btn--secondary` or `.btn--destructive`, and `.btn--compact` in a toolbar.
 A row's destructive action is `.btn--secondary.btn--destructive`, drawn as the plain secondary button, which asks before it acts; the filled `.btn--destructive` is grey with white words.
 A toggle that is on is a `.btn` with `aria-pressed="true"`: a beige ground, a grey edge and black bold words.
-Every toggle carries `data-words`, its own words, which hold their bold width open, so it stays as wide on as off.
+A toggle carries its own words again in `data-words`, held open unseen at both weights, so it stays as wide on as off.
 There is one disabled look for every intent, in which a toggle that is on keeps its grey edge and bold words.
 
 - **`btn`** (`.btn`): `display: inline-flex`, `align-items: center`, `justify-content: center`, `gap: var(--space-2)`, `border: 1px solid transparent`, `font-family: inherit`, `font-weight: 400`, `line-height: normal`, `white-space: nowrap`, `cursor: pointer`, `transition: background-color 0.15s ease-in-out`.
@@ -756,7 +756,11 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 ### Rules no entry ends on
 
 - `.btn[data-words]`: `display: inline-block`.
-- `.btn[data-words]::before`: `content: attr(data-words)`, `display: block`, `height: 0`, `overflow: hidden`, `visibility: hidden`, `font-weight: 600`.
+- `.btn[data-words]::before, .btn[data-words]::after`: `content: attr(data-words)`, `display: block`, `height: 0`, `overflow: hidden`, `visibility: hidden`.
+- `.btn[data-words]::before`: `font-weight: 600`.
+- `.btn[data-words]::after`: `font-weight: 400`.
+- `.btn[data-words*='×']::before, .btn[data-words*='×']::after`: `padding-inline-end: var(--space-2)`.
+- `.btn[data-words] > [aria-hidden='true']`: `display: inline-block`, `margin-inline-start: var(--space-2)`.
 - `.chip`: `display: inline-flex`, `align-items: center`, `gap: var(--space-1)`, `padding: var(--space-hairline) var(--space-2)`, `border-radius: var(--radius-pill)`, `font-size: var(--text-xs)`, `font-weight: 400`, `line-height: 1.5`, `white-space: nowrap`.
 - `.data-table :is(th, td)`: `padding: var(--space-2) var(--space-3)`, `text-align: left`, `vertical-align: middle`.
 - `:where(:focus-visible:not(input, textarea, select, [tabindex='-1'], .btn, button, [role='button']))`: `outline: none`, `box-shadow: var(--focus-halo)`.

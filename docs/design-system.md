@@ -661,7 +661,8 @@ One green did three jobs, so a rule now names the job, and each role is a token 
 - **Good**: a status, a success, a chart or a figure.
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
-A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red stays for a refusal, a chip and a chart.
+A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red is for a refusal, a chip and a chart.
+Three removals are still written in red, each by its own component's rule: a row menu's destructive item (`RowMenu.vue`), the phase rail's ending item (`PhaseRail.vue`) and the form builder's Remove (`FormBuilder.vue`).
 
 ### Two grounds, not one
 
@@ -1074,8 +1075,13 @@ A browser treats a focused text field as `:focus-visible` whether it was clicked
 **A grey border on every button**, a border by Daniel's word on 2026-11-04 ("for focus for the buttons green border instead of the thick green ring"), over the soft halo the 2026-10-29 walk gave them, and grey since every mark is: `--focus-border`, `--mark`, `--focus-border-width` (2px) wide, in `base.css`.
 `primitives.css` draws it on `:focus-visible` on every `button`, `.btn`, `[role='button']`, `.add-row`, `.drag-handle` and `.step-button`, so a menu's item, a button drawn as a tab and a link drawn as a `.btn` draw it too.
 It is an outline on the inside of the edge rather than a `border`, so it takes no room whatever the button's own border is, a text button's none included: focus moves nothing, it lies over the button's own border and leaves a resting shadow alone, no box that clips can cut it off, and it stays in forced colours, which drop a shadow.
-A button the grey would not show on, on a fill it is under 3:1 with or over a grey border of its own, sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green: 3.62:1 on `--mm-green`, 3.58 on `--mm-grey`, 13.32 on the on toggle's beige; so the destructive button, each screen's own green button, a pressed toggle and the Vendors page's open row, and the primary button through `--brand-focus`.
-A toggle that is on takes it so that focus is told from on, whose own edge is the grey.
+A button the grey would not show on sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green, 3.62:1 on `--mm-green`, 3.58 on `--mm-grey` and 13.32 on the on toggle's beige:
+
+- the primary button, through `--brand-focus`, and each screen's own green button, on whose fill the grey is under 3:1;
+- the destructive button, whose fill is the grey itself;
+- a toggle that is on, whose own edge is the grey, so that focus is told from on;
+- the Vendors page's open row, whose own green border the grey would lie over at the same lightness.
+
 On a dark ground, the vendor drawer's and the save dialog's close, it is the plain grey, 3.36:1 on `--mm-black`.
 A text button, with no fill, no border and no padding, would have it lie over its words, so it sets `--focus-border-offset` to the border's width in its own rule, and the border runs 2px clear around its words: a vendor's name, a seat's Change, a history entry's toggle, Payments' sorts, the first of a form's steps, which starts at its header's edge.
 A text button whose border would cross what lies around it takes room inside its edge instead, given back so the words stay put: Show on sign-in and the password reset, inside its field, by that much of the field's own padding, so its box stays inside the field's padding and the input keeps its width.
@@ -1099,7 +1105,9 @@ Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below 
 
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is beige inside a grey border, with black bold words: `--on-fill` inside `--mark`.
-A toggle marked `data-words` holds the width of its bold words while it is off, so switching it never changes its width; `primitives.test.ts` fails a `.btn` with `aria-pressed` that lacks it.
+A toggle carries its own words again in `data-words`, which `.btn` holds open unseen at both weights, so switching it never changes its width: most words are wider bold, some are wider plain.
+A cross after the words of a filter that is on stands in the room held for it, so `data-words` ends in `×` there.
+`primitives.test.ts` fails a `.btn` with `aria-pressed` that lacks the attribute; the layout editor's tools are its one exception, and have yet to take it.
 A disabled toggle that is on keeps its grey edge and bold words, in the disabled ink, so it is told from a disabled one that is off.
 **A tool that is on is filled instead** (T422, the QC walk of 2026-11-16): the layout editor's toolbar draws its tool on in `--mm-green` with white ink, its key white too, deepening to `--mm-green-hover` and `--mm-green-pressed` under the pointer and held down (white 4.59, 5.23 and 5.91:1), since the tool is a mode every press on the map obeys, where a filter's toggle only narrows a list; each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, the disabled ink on a tool that cannot be used.
 The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.

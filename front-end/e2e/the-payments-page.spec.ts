@@ -215,7 +215,11 @@ test.describe('the Payments page', () => {
     await paymentsPage(page, marketId);
     expect((await listedEmails(page)).sort()).toEqual([ALICE, BOB, CAROL]);
 
-    await page.getByTestId('payments-show-owes').click();
+    const owes = page.getByTestId('payments-show-owes');
+    const widthWhileOff = (await owes.boundingBox())!.width;
+    await owes.click();
+    await expect(owes).toHaveText('Owes (1) ×');
+    expect((await owes.boundingBox())!.width).toBe(widthWhileOff);
     await expect(rows(page)).toHaveCount(1);
     expect(await listedEmails(page)).toEqual([ALICE]);
     await expect(rows(page).first().getByTestId('payments-row-balance')).toHaveText('Owes $35.00');

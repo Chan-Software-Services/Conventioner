@@ -96,7 +96,7 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
       '`.btn` and one intent: `.btn--primary`, `.btn--secondary` or `.btn--destructive`, and `.btn--compact` in a toolbar.',
       "A row's destructive action is `.btn--secondary.btn--destructive`, drawn as the plain secondary button, which asks before it acts; the filled `.btn--destructive` is grey with white words.",
       'A toggle that is on is a `.btn` with `aria-pressed="true"`: a beige ground, a grey edge and black bold words.',
-      'Every toggle carries `data-words`, its own words, which hold their bold width open, so it stays as wide on as off.',
+      'A toggle carries its own words again in `data-words`, held open unseen at both weights, so it stays as wide on as off.',
       'There is one disabled look for every intent, in which a toggle that is on keeps its grey edge and bold words.',
     ],
   },

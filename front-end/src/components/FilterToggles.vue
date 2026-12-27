@@ -83,6 +83,7 @@ function press(id: string): void {
   padding-block: var(--space-1);
   white-space: normal;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .filter-toggles__words,
@@ -91,7 +92,6 @@ function press(id: string): void {
 }
 
 .filter-toggles__count {
-  font-variant-numeric: tabular-nums;
   color: var(--mm-text-muted);
 }
 

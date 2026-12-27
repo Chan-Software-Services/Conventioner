@@ -199,13 +199,31 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(PRIMITIVES.index(on!)).toBeGreaterThan(PRIMITIVES.index(off!));
   });
 
-  it('holds the width of its bold words open on a button that switches', () => {
-    const held = '.btn[data-words]::before';
-    expect(declaration(PRIMITIVES, held, 'content')).toBe('attr(data-words)');
-    expect(declaration(PRIMITIVES, held, 'font-weight')).toBe(
-      declaration(PRIMITIVES, ON, 'font-weight'),
+  it('holds the width of its words open at both weights on a button that switches', () => {
+    for (const [held, drawn] of [
+      ['.btn[data-words]::before', ON],
+      ['.btn[data-words]::after', '.btn'],
+    ] as const) {
+      expect(declaration(PRIMITIVES, held, 'content'), held).toBe('attr(data-words)');
+      expect(declaration(PRIMITIVES, held, 'visibility'), held).toBe('hidden');
+      expect(declaration(PRIMITIVES, held, 'font-weight'), held).toBe(
+        declaration(PRIMITIVES, drawn, 'font-weight'),
+      );
+    }
+  });
+
+  it('stands the cross of a filter that is on a gap from its words, and holds that gap open', () => {
+    const cross = ".btn[data-words] > [aria-hidden='true']";
+    expect(declaration(PRIMITIVES, cross, 'display')).toBe('inline-block');
+    expect(declaration(PRIMITIVES, cross, 'margin-inline-start')).toBe(
+      declaration(PRIMITIVES, '.btn', 'gap'),
     );
-    expect(declaration(PRIMITIVES, held, 'visibility')).toBe('hidden');
+    for (const held of ['::before', '::after']) {
+      expect(
+        declaration(PRIMITIVES, `.btn[data-words*='×']${held}`, 'padding-inline-end'),
+        held,
+      ).toBe(declaration(PRIMITIVES, '.btn', 'gap'));
+    }
   });
 
   it('gives every button that switches the words that hold its width', () => {

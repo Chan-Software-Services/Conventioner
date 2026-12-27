@@ -43,6 +43,8 @@ eachWindow('the filter toggles entry', (size) => {
     const { press } = inTheWindow(size);
     const statuses = page.getByTestId('library-toggles-statuses');
     const approved = page.getByTestId('library-toggles-statuses-reviewer_approved');
+    const open = statuses.getByRole('button', { name: 'Open 110' });
+    const widthOf = async (toggle: Locator) => (await toggle.boundingBox())!.width;
 
     await expect(statuses).toHaveAccessibleName('Status');
     await expect(statuses.getByRole('button')).toHaveText([
@@ -62,6 +64,14 @@ eachWindow('the filter toggles entry', (size) => {
       'font-weight',
       '600',
     );
+
+    await expect(open).toHaveText('Open 110');
+    const widthWhileOff = await widthOf(open);
+    await press(open);
+    await expect(pressedIn(statuses)).toHaveText(['Open 110']);
+    expect(await widthOf(open)).toBe(widthWhileOff);
+    await press(approved);
+    await expect(pressedIn(statuses)).toHaveText(['Approved 160']);
 
     // Pressed again it lets go, back to the row's All toggle, which itself has nowhere to go.
     await press(approved);

@@ -119,13 +119,31 @@
   display: inline-block;
 }
 
-.btn[data-words]::before {
+.btn[data-words]::before,
+.btn[data-words]::after {
   content: attr(data-words);
   display: block;
   height: 0;
   overflow: hidden;
   visibility: hidden;
+}
+
+.btn[data-words]::before {
   font-weight: 600;
+}
+
+.btn[data-words]::after {
+  font-weight: 400;
+}
+
+.btn[data-words*='×']::before,
+.btn[data-words*='×']::after {
+  padding-inline-end: var(--space-2);
+}
+
+.btn[data-words] > [aria-hidden='true'] {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
 }
 
 .field {
