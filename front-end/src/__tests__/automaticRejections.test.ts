@@ -1,11 +1,3 @@
-/**
- * The organizer sets the automatic rejections (E33/F03/S01).
- *
- * On the review setup step, beside what a reviewer reads first. A rule names one choice question -
- * the server says which, with the answers each offers - and the answers that reject. Every change
- * is the whole list, written at once; once the review is closed the rules are shown, fixed, with
- * the server's reason.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 
@@ -115,7 +107,6 @@ describe('who may overturn an automatic rejection (E38/F06/S01)', () => {
   });
 });
 
-/** A question whose answers pass the threshold, and one that stops at it. */
 const answers = (count: number) =>
   Array.from({ length: count }, (_, at) => ({
     value: `Answer ${at + 1}`,
@@ -228,7 +219,6 @@ describe('a rule on a question of many answers', () => {
   });
 
   it('shown fixed, two chosen answers that read alike are two chips, each keyed by its value', async () => {
-    // An answer valued "ceramics" reads "Ceramics", and a gone answer is spelt "Ceramics" too.
     const question: RejectionQuestion = {
       key: 'selling',
       label: 'What you sell',
@@ -248,7 +238,6 @@ describe('a rule on a question of many answers', () => {
         },
         attachTo: document.body,
       });
-      // Vue checks a list's keys as it patches it, so the chips are drawn again, all new.
       await wrapper.setProps({
         rules: [{ key: 'selling', answers: ['answer 3', 'ceramics', 'Ceramics', 'answer 4'] }],
       });
@@ -324,7 +313,6 @@ describe('"Add a rule on"', () => {
     await select.setValue('q3');
     await wrapper.get('[data-testid="rejection-rule-add"]').trigger('click');
     expect(lastWrite(wrapper)).toEqual([{ key: 'q3', answers: [] }]);
-    // Ready for the next.
     expect((select.element as HTMLSelectElement).value).toBe('');
   });
 

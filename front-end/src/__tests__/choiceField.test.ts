@@ -1,8 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * One choice from a set that can grow (T223): a native select at 12 choices or fewer, a capped
- * `SearchPicker` past that, the same to its screen either way.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import ChoiceField, { COMBOBOX_PAST } from '@/components/ChoiceField.vue';

@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A vendor's account on the drawer's Payment tab is theirs (T421, T277 ticket 11): the tab reads
- * the account keyed by market and vendor, so moving the drawer from Ana to Ben shows Ben's tab
- * loading and then Ben's account, never Ana's late answer, and a dialog's answer is taken only into
- * the account it was opened on.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -68,7 +62,6 @@ afterEach(() => {
   wrapper = null;
 });
 
-/** The tab open on Ana, her account read and shown. */
 async function onAna(ana: VendorAccount, ben: Promise<unknown>) {
   api.get.mockImplementation((url: string) =>
     url.includes('ana') ? Promise.resolve({ data: ana }) : ben,
@@ -149,7 +142,6 @@ describe("the drawer's Payment tab never shows one vendor's account on another's
     expect(w.get('[data-testid="payment-owed"]').text()).toBe('$10.00');
     expect(w.text()).not.toContain('9,999.00');
     expect(q('record-payment-window')).toBeNull();
-    // Payments is told once to read its totals again, the payment being recorded on Ana.
     expect(w.emitted('changed')).toHaveLength(1);
   });
 
@@ -175,7 +167,6 @@ describe("the drawer's Payment tab never shows one vendor's account on another's
 
     expect(w.get('[data-testid="payment-owed"]').text()).toBe('$10.00');
     expect(w.text()).not.toContain('9,999.00');
-    // Payments is told once to read its totals again, the payment being removed on Ana.
     expect(w.emitted('changed')).toHaveLength(1);
   });
 
@@ -256,7 +247,6 @@ describe("the drawer's Payment tab never shows one vendor's account on another's
 describe('a payment written from a dialog', () => {
   const written = vi.fn();
 
-  /** The tab on Ana inside a page that hears of a write that outlived the tab (Payments). */
   async function onAnaInAPage(
     ana: VendorAccount = account(3000),
     may: { canChangeOwed?: boolean; canAdjustPaid?: boolean } = {},
@@ -274,7 +264,6 @@ describe('a payment written from a dialog', () => {
     return wrapper;
   }
 
-  /** Record $35 cash on Ana, its answer held. */
   async function recordOnAna(w: VueWrapper) {
     await w.get('[data-testid="payment-record"]').trigger('click');
     await flushPromises();
@@ -325,8 +314,6 @@ describe('a payment written from a dialog', () => {
     await w.setProps({ email: 'ben@example.com' });
     await flushPromises();
 
-    // Back on Ana while the payment is still out: her re-read answers first, read before the
-    // payment was stored.
     const reread = held<unknown>();
     api.get.mockImplementation(() => reread.promise);
     await w.setProps({ email: 'ana@example.com' });
@@ -367,8 +354,6 @@ describe('a payment written from a dialog', () => {
   const anasReads = () =>
     api.get.mock.calls.filter(([url]) => url === '/markets/m-a/payments/ana%40example.com');
 
-  /** A confirmation pressed on Ana with its DELETE held: the account before and after it, and
-   * the figure it moves. */
   interface Confirmed {
     before: VendorAccount;
     after: VendorAccount;
@@ -438,7 +423,6 @@ describe('a payment written from a dialog', () => {
     };
   }
 
-  /** Move the drawer to Ben, then back to Ana, her read on coming back held. */
   async function awayAndBackToAna(w: VueWrapper) {
     await w.setProps({ email: 'ben@example.com' });
     await flushPromises();
@@ -479,7 +463,6 @@ describe('a payment written from a dialog', () => {
       api.get.mockImplementation(() => Promise.resolve({ data: confirmed.after }));
       confirmed.settle({ data: confirmed.after });
       await flushPromises();
-      // Her read on coming back, served before the write was stored, answers last.
       reread.settle({ data: confirmed.before });
       await flushPromises();
 

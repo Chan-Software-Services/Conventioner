@@ -1,13 +1,3 @@
-/**
- * A Viewer who may not give a verdict still reads who owns a follow-up (T15). The owner is a
- * recorded fact on the application, not a candidate option, so gating `peopleOnMarket` to
- * verdict-givers left a Viewer's "Followed up by" control empty. A Viewer reads the owner as plain
- * text; an Editor or above keeps the chooser to hand the follow-up on, found by typing (T204).
- *
- * An Editor from outside the organization is offered only the market's own roles, so when an
- * organization admin with no market role owns the follow-up, the owner is among no option and the
- * control read blank. The card still names them, while offering only `peopleOnMarket` to hand it to.
- */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -19,13 +9,9 @@ import { servedReview } from './support/servedReview';
 
 const fetchMarketApplications = vi.fn();
 
-// The review's own calls - a claim on the next card, the vendor's notes - answer nothing here,
-// rather than reaching for a server a unit test does not have.
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   const answered = () => Promise.resolve({ data: {} });
-  // A hand-out answers the first card still to decide, as the server would with nobody else here:
-  // a follow-up only when follow-ups are asked for.
   const post = async (url: string, body: { includeFollowUps?: boolean }) => {
     if (!url.endsWith('/review/next')) return { data: {} };
     const apps: Application[] = await fetchMarketApplications('m1');
@@ -61,7 +47,6 @@ function followUpApplication(email: string): Application {
   } as unknown as Application;
 }
 
-/** The market as the read serves it: the verdicts row refused with `refused`, or allowed. */
 function market(refused: string | null, peopleOnMarket: string[]): Market {
   return {
     id: 'm1',
@@ -71,7 +56,6 @@ function market(refused: string | null, peopleOnMarket: string[]): Market {
   } as unknown as Market;
 }
 
-/** Mount the review on a card that needs a follow-up, asking for follow-ups to be walked. */
 async function mountFollowUpCard(refused: string | null, peopleOnMarket: string[]) {
   const wrapper = mount(ApplicationMonitor, {
     props: { market: market(refused, peopleOnMarket), visible: true },
@@ -118,12 +102,10 @@ describe('who owns a follow-up on the card', () => {
   });
 
   it('an Editor whose people lack the recorded owner still reads that owner', async () => {
-    // robin@org.test is an organization admin with no role on the market; the Editor is outside it.
     const wrapper = await mountFollowUpCard(null, ['owner@market.test', 'editor@market.test']);
 
     expect(fieldValue(wrapper)).toBe('robin@org.test');
     await ownerField(wrapper).trigger('click');
-    // The recorded owner is only the current choice; the follow-up goes to the market's people.
     expect(offered(wrapper)).toEqual(['robin@org.test', 'owner@market.test', 'editor@market.test']);
     expect(
       wrapper

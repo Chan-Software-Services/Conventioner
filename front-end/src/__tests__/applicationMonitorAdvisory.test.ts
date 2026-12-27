@@ -1,9 +1,3 @@
-/**
- * The triage advisory told every organizer that adding a question was "possible while the market
- * is a draft and nobody has applied" - a statement of the rule, not of their market. By the time
- * anyone reads it on a queue of real applications, the form is already frozen, so it advised a
- * thing the product had just made impossible.
- */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -12,8 +6,6 @@ import { servedReview } from './support/servedReview';
 
 const fetchMarketApplications = vi.fn();
 
-// The review's own calls - a claim on the next card, the vendor's notes - answer nothing here,
-// rather than reaching for a server a unit test does not have.
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   const answered = () => Promise.resolve({ data: {} });
@@ -38,7 +30,6 @@ function application(email: string): Application {
   } as unknown as Application;
 }
 
-/** A market whose form asks only the essential questions, which is what triggers the advisory. */
 const market = { id: 'm1', applicationForm: { fields: [] } } as unknown as Market;
 
 async function advisory(): Promise<string> {
@@ -54,10 +45,6 @@ describe('the triage advisory', () => {
     fetchMarketApplications.mockResolvedValue([application('nadia@ember.test')]);
   });
 
-  /**
-   * It renders only once applications exist, and by then the D9 lock has frozen the form: pointing
-   * at the form builder could only ever advise an edit the server would refuse (E21/F02/S03).
-   */
   it('says the form is frozen, rather than advising an edit that would be refused', async () => {
     const text = await advisory();
 

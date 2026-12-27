@@ -1,11 +1,3 @@
-/**
- * Assignments reads where a run may happen from the server, never from the phase (T316).
- *
- * Before an assignment is stored, the page draws the tables and says anyone assigned first keeps
- * their table only where a run may happen (E11/F02/S01). The server also refuses a run once results
- * are published, so the page asks the served `assignRefusalReason` and says it, in the server's
- * words, when there is one, rather than working the answer out from the phase.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { reactive, ref } from 'vue';
@@ -48,7 +40,6 @@ const DRAFT =
   'This market is still a draft. Plan it, take its applications in and review them - tables are ' +
   'allocated once the market reaches the assignment phase.';
 
-/** A market with nothing stored, as the server serves it. */
 function market(overrides: Partial<Market> = {}): Market {
   return {
     id: 'market-1',
@@ -150,12 +141,6 @@ describe('the pin-before-run line is offered only where a run may happen', () =>
   });
 });
 
-/*
- * Every seat freed after results are published (the coordinator's answer to ticket 05's question):
- * the server's refusal sends the organizer to "the Assignments page", which is where they are, and
- * "Set the rules" offers rules that are settled. The page says what holds, and that a seat is
- * still given here, by hand, to whoever may.
- */
 describe('Assignments after results are published, with every seat freed', () => {
   const FREED = market({ allocation: 'changed_since_published', assignRefusalReason: PUBLISHED });
 
@@ -244,8 +229,6 @@ describe('the tables are drawn before a run only where a run may happen', () => 
     expect(wrapper.text()).not.toContain('No tables found');
   });
 
-  // Every seat freed after results are published: a seat is still given here by hand (story 9),
-  // as the phase rule drew them before T316 (the coordinator's answer to ticket 05's question).
   it.each<Allocation>(['published', 'changed_since_published'])(
     'draws them after results are published (%s) with every seat freed, to give one by hand',
     async (allocation) => {
@@ -292,14 +275,6 @@ describe('the tables are drawn before a run only where a run may happen', () => 
   });
 });
 
-/*
- * A market left in Offers with nothing stored (T316 ticket 06, the coordinator's addition): no run
- * may happen there, and the server's phase refusal sends the organizer to "the Assignments page",
- * which is where they are. The page says what holds instead, and draws the tables to whoever may
- * assign, since a seat is still given there by hand, as after results with every seat freed.
- * That a seat is given by hand, not by a run, is the server's word: the going-live blocker it
- * serves, whose remedy is Assign tables on this page; the page never reads it off the phase.
- */
 describe('Assignments in a market left in Offers with nothing stored', () => {
   const SETTLED =
     'The table allocation for this market is settled. Change a single assignment on the ' +
@@ -308,7 +283,6 @@ describe('Assignments in a market left in Offers with nothing stored', () => {
     "Nobody has a table, so this market's vendor page could not tell anyone where to stand. " +
     'The table allocation for this market is settled, so tables are not allocated again: assign ' +
     'each one by hand.';
-  /** The going-live blocker the server serves where a run is refused and nobody is seated. */
   const byHand = (resolutionLink: string) => ({
     [MarketPhase.MarketDays]: [
       {

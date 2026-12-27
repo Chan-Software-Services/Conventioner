@@ -1,13 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/**
- * The client's side of authentication is the session cookie and nothing else.
- *
- * These tests used to assert the opposite: that the client attached an `X-Owner-Email` header read
- * from localStorage. The back end authorized against that header, so any signed-in user could act
- * as any other by changing a value their own browser owned (E07/F01/S02). The header is gone from
- * both sides, and what is pinned here is its absence.
- */
 describe('api client', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -54,11 +46,6 @@ describe('api client', () => {
   });
 });
 
-/**
- * Each kind of failure reads one way, chosen here and nowhere else (E38/F11/S01): an organizer is
- * told whether the connection, the server or their session failed, and a refusal keeps its own
- * sentence.
- */
 describe('what a failed request says', () => {
   const failure = async (status: number | null, data?: unknown) => {
     const { AxiosError } = await import('axios');
@@ -172,11 +159,6 @@ describe('what a failed request says', () => {
   });
 });
 
-/**
- * A body over the host's 4.5 MB is refused before it is sent (T315). In production the host refuses
- * such a body itself, before the back end runs, with a 413 that carries no CORS header, so the
- * browser hides it from the page and the organizer would be told they seem to be offline.
- */
 describe("a body over the host's limit", () => {
   const LIMIT = 4_500_000;
   const TOO_LARGE = 'This was larger than the 4.5 MB one request can carry.';
@@ -211,7 +193,6 @@ describe("a body over the host's limit", () => {
     const { api } = await import('@/utils/api');
     const adapter = sends();
 
-    // `{"c":"..."}` is eight bytes around the text.
     await api.post('/x', { c: 'x'.repeat(LIMIT - 8) }, { adapter } as never);
 
     expect(adapter).toHaveBeenCalledOnce();
@@ -222,8 +203,6 @@ describe("a body over the host's limit", () => {
     const { api } = await import('@/utils/api');
     const adapter = sends();
 
-    // Each é is two bytes in UTF-8: 2,250,000 of them are 4,500,000 bytes, and the JSON around
-    // them eight more, though the text is barely half the limit in characters.
     const failed = await api.post('/x', { c: 'é'.repeat(LIMIT / 2) }, { adapter } as never).then(
       () => null,
       (err: unknown) => err,

@@ -1,9 +1,4 @@
 // @vitest-environment node
-/**
- * The design contract (T582): `DESIGN.md` is generated from `base.css` and `primitives.css` in
- * Google's DESIGN.md format, so it never drifts from the CSS, and the pinned `@google/design.md`
- * linter reads it as the format means.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,10 +18,6 @@ import {
   type Sources,
 } from '../../scripts/design-md';
 
-/**
- * Words naming nothing, so a fixture's few tokens pass the hand-kept guard, and one component for the
- * fixture's one primitive, so no entry names a selector the fixture's primitives lack.
- */
 const PLAIN: Content = {
   ...CONTENT,
   overview: ['The overview.'],
@@ -324,7 +315,6 @@ describe('the guards', () => {
   });
 });
 
-/** The primitives of the components' fixture: a button, its intent, a state of it, a title. */
 const COMPONENT_PRIMITIVES = `.btn {
   display: inline-flex;
   height: var(--control-height);
@@ -427,7 +417,6 @@ describe('the components, on fixture CSS', () => {
         '- **`btn-primary-hover`** (`.btn`, `.btn--primary`, `.btn--primary:hover:not(:disabled)` with `.btn--quiet:hover`).\n' +
         '- **`btn-quiet`** (`.btn`, `.btn--quiet`): `background: none`.\n' +
         '\n### Titles\n\nThe titles.\n\n' +
-        // Merge One is carried by the heading level the entry references.
         '- **`title`** (`.title`).\n' +
         '\n### Tokens the format has no group for\n',
     );
@@ -495,8 +484,6 @@ describe('the components, on fixture CSS', () => {
       ],
     };
     const { text: nestedText } = render({ ...COMPONENT_FIXTURE, primitives: nested }, withNote);
-    // The ink and the type follow the element in; the box, the corners and the fill stay outside,
-    // and so does the weight, which base.css's reset sets on every element.
     expect(frontMatter(nestedText)).toContain(
       '  note-link:\n' +
         '    textColor: "{colors.mm-green}"\n' +
@@ -504,7 +491,6 @@ describe('the components, on fixture CSS', () => {
         '  note-cell:\n' +
         '    textColor: "{colors.mm-black}"\n' +
         '    typography: "{typography.text-sm}"\n' +
-        // A later selector on the same cell, not inside it, still takes the cell's padding.
         '    padding: "0 var(--space-1)"\n' +
         '    height: "{spacing.control-height}"\n' +
         '---\n',
@@ -529,9 +515,7 @@ describe('the components, on fixture CSS', () => {
       render({ ...COMPONENT_FIXTURE, primitives }, withHeading).text;
     const text = rendered(heading);
     expect(text).toContain('- **`t-heading`** (`.t th`): `font-weight: 400`.\n');
-    // Losing the 400 is drift, as losing any declaration is.
     expect(rendered(heading.replace('  font-weight: 400;\n', ''))).not.toBe(text);
-    // Merge One's level carries the family, never a weight it does not write.
     expect(components).toContain('- **`title`** (`.title`).\n');
     expect(components).toContain(
       '- **`btn`** (`.btn`): `display: inline-flex`, `font-weight: 400`',
@@ -567,7 +551,6 @@ describe('the components, on fixture CSS', () => {
         '- `.title`: `color: black`.\n' +
         "\n## Do's and Don'ts\n\n- Do one thing.\n",
     );
-    // A rule only an entry's earlier selector names is drift when it changes.
     expect(rendered(chip.replace('gap: var(--space-1)', 'gap: var(--space-3)'))).not.toBe(chipText);
   });
 
@@ -679,7 +662,6 @@ describe('the real files', () => {
   const { text } = render(sources);
   const report = lint(text);
 
-  /** Every custom property a top-level `:root` rule of base.css declares, with its value. */
   function tokens(): Map<string, string> {
     const found = new Map<string, string>();
     for (const [, body] of sources.base.matchAll(/^:root \{\n([\s\S]*?)^\}/gm)) {
@@ -691,7 +673,6 @@ describe('the real files', () => {
     return found;
   }
 
-  /** The `#rrggbb` (or `#rrggbbaa`) a CSS colour means, alpha rounded to the nearest 1/255. */
   function hexOf(value: string, all: Map<string, string>): string {
     const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value);
     if (ref) return hexOf(all.get(ref[1]!)!, all);
@@ -719,7 +700,6 @@ describe('the real files', () => {
       (name) =>
         !new RegExp(`^  ${name.slice(2)}:`, 'm').test(text) && !text.includes(`| \`${name}\` |`),
     );
-    // `--leading` is every level's lineHeight rather than a key, and the Typography words name it.
     expect(missing).toEqual(['--leading']);
     expect(text).toContain(`lineHeight: ${tokens().get('--leading')}\n`);
     expect(text).toContain("Running text's line height is `--leading`");
@@ -767,7 +747,6 @@ describe('the real files', () => {
       }
     });
     const sections = names.filter((name) => /^--layout-section-\d+-fill$/.test(name));
-    // Each: the words' line, what it says, and what base.css has; a change to either fails here.
     const claims: [readonly string[], string, unknown, unknown][] = [
       [
         CONTENT.shapes,
@@ -842,8 +821,6 @@ describe('the real files', () => {
       height: 'height',
       width: 'width',
     };
-    // The level an entry names carries its size's step, Merge One as `heading-*`, and 600 as
-    // `-strong`; any other weight or family has to be on the entry's line.
     const carriesType = (body: string, prop: string, value: string) => {
       const level = /^ {4}typography: "\{typography\.([a-z0-9-]+)\}"$/m.exec(body)?.[1];
       if (level === undefined) return false;
@@ -864,8 +841,6 @@ describe('the real files', () => {
       .split('\n');
     const missing: string[] = [];
     let seen = 0;
-    // Each declaration is on its own rule's line: every entry ending on the rule shows it, on the
-    // entry's line or as a sub-token (as written or as a reference), else the block lists the rule.
     postcss.parse(sources.primitives).walkDecls((decl) => {
       seen++;
       const value = tidy(decl.value);
@@ -947,8 +922,6 @@ describe('the real files', () => {
     const used = new Set(
       [...block.matchAll(/"\{colors\.([a-z0-9-]+)\}"/g)].map(([, name]) => name!),
     );
-    // A colour is used when a component references it, when it names a used colour, or when a used
-    // colour names it: the linter resolves an alias to the colour it names.
     for (let grown = true; grown;) {
       grown = false;
       for (const [name, target] of aliases) {
@@ -984,7 +957,6 @@ describe('the check', () => {
     'DESIGN.md is not what front-end/scripts/design-md.ts writes from base.css and ' +
     'primitives.css: run `npm run design-md` in front-end/ and commit it.';
 
-  /** The line of `text` (1-based) that holds `needle`. */
   const lineOf = (text: string, needle: string) =>
     text.split('\n').findIndex((line) => line.includes(needle)) + 1;
 

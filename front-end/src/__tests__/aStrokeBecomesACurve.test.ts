@@ -1,11 +1,3 @@
-/**
- * A row's line drawn by hand (T257): how a stroke is read (nothing, straight, open or closed, and
- * smoothed) and how its points are chosen, so that the built `smoothRuns` makes of them one smooth
- * path with no corner, near the stroke. The numbers are as at 25 mm to the pixel unless said:
- * step 100, smooth 400, tolerance 300, gap 200, close 600, straight 250 to 600 mm; tables are
- * 6 ft, 1830 by 760 mm. "Sampled" is a true curve with a sample every 250 mm and no hand in it;
- * a "hand" is a seeded stroke over the curve (`helpers/drawnByHand.ts`).
- */
 import { describe, expect, it } from 'vitest';
 import {
   fitStroke,
@@ -51,15 +43,12 @@ const rowOn = (runs: Run[], closed: boolean): PathPose[] =>
     spread: closed,
   }).flat();
 
-/** A fit, the path the built rules make of it, and the row along that. */
 function fitted(samples: readonly PointMm[], options = AT_25) {
   const fit = fitStroke(samples, options);
   const runs = smoothRuns(fit.points, { closed: fit.closed });
   return { ...fit, runs, row: rowOn(runs, fit.closed) };
 }
 
-/** The sweep the corner rule reads at each point of a path, in degrees: the greater of the two
- *  beside it on the circle through it and its neighbours; 0 at an open end and in a line. */
 function sweeps(points: readonly PointMm[], closed: boolean): number[] {
   const n = points.length;
   return points.map((b, i) => {
@@ -88,10 +77,8 @@ function sweeps(points: readonly PointMm[], closed: boolean): number[] {
 const sharpest = (fit: { points: PointMm[]; closed: boolean }) =>
   Math.max(...sweeps(fit.points, fit.closed));
 
-/** A true curve as the line a closed stroke should come back along. */
 const closedCurve = (curve: readonly PointMm[]) => [...curve, curve[0]];
 
-/** How far each table of a row stands from the next, round a closed one. */
 function neighbourGaps(row: readonly PathPose[], closed: boolean): number[] {
   const shapes = row.map((pose) => tableCorners(pose, TABLE));
   const count = closed ? shapes.length : shapes.length - 1;
@@ -127,7 +114,6 @@ describe('reading a stroke', () => {
     [20_000, 700, 'open'],
     [3000, 90, 'straight'],
     [3000, 300, 'open'],
-    // A drag bowed 8 px over 400 px, at the 50 mm to the pixel of the E2E's window.
     [20_000, 400, 'straight'],
   ])('reads a %i mm chord bowed %i mm as %s', (chord, sagitta, kind) => {
     expect(readStroke(sampled(bowed(chord, sagitta), 250), AT_25).kind).toBe(kind);
@@ -184,7 +170,6 @@ describe('reading a stroke', () => {
     const read = readStroke(sampled(SHAPES.ring, 250), AT_25);
     if (read.kind !== 'closed') throw new Error(`read as ${read.kind}`);
     expect(offCircle(read.line)).toBeLessThan(25);
-    // A closed line's run comes back to its first point.
     const [run] = strokeRuns(read);
     expect(run).toHaveLength(read.line.length + 1);
     expect(run.at(-1)).toEqual(run[0]);
@@ -207,7 +192,6 @@ describe('reading a stroke', () => {
         continue;
       }
       if (before) {
-        // All of the last read's line but its last 1.6 m, which the smoothing still reaches.
         const run = measureRun(before);
         for (let s = 0; s < run.length - 1600; s += 100) {
           moved = Math.max(moved, offLine(pointAtLength(run, s), read.line));
@@ -230,7 +214,6 @@ describe('reading a stroke', () => {
 
 describe('fitting a stroke with no hand in it', () => {
   it.each([
-    // name, closed, points, how near the true curve (mm), the row
     ['s', false, 6, 200, 10],
     ['ring', true, 8, 25, 14],
     ['stageRing', true, 8, 60, 3],
@@ -249,23 +232,19 @@ describe('fitting a stroke with no hand in it', () => {
       expect(fit.points).toHaveLength(count);
       expect(fit.runs).toHaveLength(1);
       expect(furthestOff(fit.runs, closed ? closedCurve(curve) : curve)).toBeLessThan(within);
-      // No point the corner rule would be near making a corner of.
       expect(sharpest(fit)).toBeLessThanOrEqual(60);
       expect(fit.row).toHaveLength(tables);
       if (closed) {
-        // One run that loops.
         expect(fit.runs[0].at(-1)).toEqual(fit.runs[0][0]);
       } else {
         expect(fit.points[0]).toEqual(stroke[0]);
         expect(fit.points.at(-1)).toEqual(stroke.at(-1));
       }
-      // Every smoothed point stands within the tolerance of the path.
       const read = readStroke(stroke, AT_25);
       if (read.kind === 'none' || read.kind === 'straight') throw new Error(read.kind);
       for (const point of read.line) {
         expect(Math.min(...fit.runs.map((run) => offLine(point, run)))).toBeLessThanOrEqual(300);
       }
-      // However fast the hand moved: a sample every 50 mm and every 750 mm.
       expect(fitStroke(sampled(curve, 50), AT_25).points).toHaveLength(count);
       expect(fitStroke(sampled(curve, 750), AT_25).points).toHaveLength(count);
     },
@@ -343,15 +322,12 @@ describe('fitting a stroke 20 hands drew', () => {
 });
 
 describe('fitting anything a hand can do', () => {
-  // 300 fits, about 2.5 ms each on an idle core: a second's work, which the default 5 s failed on
-  // a busy machine (ten workers on two cores). Forty times the work fails only a fit that hangs.
   it('answers 300 random strokes with finite points, 48 at most, and a corner only where one was drawn', () => {
     const next = seeded(99);
     let curved = 0;
     let gentle = 0;
     let cornersAmongGentle = 0;
     for (let i = 0; i < 300; i += 1) {
-      // One to eight pieces, a quarter of the joins a sharp turn of up to 170°.
       const pieces: Piece[] = [];
       const count = 1 + Math.floor(next() * 8);
       let sharp = false;
@@ -379,8 +355,6 @@ describe('fitting anything a hand can do', () => {
       gentle += 1;
       if (sharpest(fit) > 70) cornersAmongGentle += 1;
     }
-    // As measured: of the strokes with no turn past 100° and no bend under 0.7 m radius, none
-    // came out with a corner.
     expect({ curved, gentle, cornersAmongGentle }).toEqual({
       curved: 264,
       gentle: 174,
@@ -395,7 +369,6 @@ describe('fitting anything a hand can do', () => {
   });
 
   it('fits a loop too small to close, let go on the very place it was pressed, to a path', () => {
-    // 4.4 m across at 100 mm to the pixel: its two ends are one place, and no path of themselves.
     const loop = sampled(ringOf(2200, 0), 100);
     loop[loop.length - 1] = loop[0];
     const options = optionsAt(100);
@@ -408,11 +381,9 @@ describe('fitting anything a hand can do', () => {
 
   it('answers what it can of numbers no view gives', () => {
     const ring = sampled(SHAPES.stageRing, 250);
-    // A gap wider than the whole stroke leaves a closed line no point to begin on.
     const wide = fitStroke(ring, { ...AT_25, gapMm: 1_000_000 });
     expect(wide.closed).toBe(true);
     expect(wide.points.length).toBeLessThan(3);
-    // No smoothing at all is the resampled stroke itself.
     const rough = fitStroke(ring, { ...AT_25, smoothMm: 0 });
     expect(rough.points.length).toBeGreaterThanOrEqual(3);
     expect(apart(rough.points[0], ring[0])).toBeLessThan(1);

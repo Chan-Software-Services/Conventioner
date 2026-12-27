@@ -4,7 +4,6 @@ import { nextTick } from 'vue';
 import BarLedger from '@/components/BarLedger.vue';
 import { ledgerRows } from '@/utils/barLedger';
 
-/** Answers in the question's order, not by count: the smallest first. */
 function answers(count: number) {
   return ledgerRows(
     Array.from({ length: count }, (_, at) => ({

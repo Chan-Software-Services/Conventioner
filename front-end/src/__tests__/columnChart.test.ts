@@ -1,8 +1,3 @@
-/**
- * The column chart (T201): a column per bucket from a baseline, an empty bucket a gap on it, the
- * largest count marked by a line at the top, the first and last bucket named under the axis, and the
- * whole read as one sentence, with every bucket in a table behind "Numbers by day".
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ColumnChart from '@/components/charts/ColumnChart.vue';

@@ -12,7 +12,6 @@ import {
 
 describe('month arithmetic for market dates', () => {
   it('builds a calendar day as a string, never as an instant', () => {
-    // `new Date(2026, 10, 1)` is midnight LOCAL - the 1st in Tokyo and still October in Honolulu.
     expect(isoDay(2026, 10, 1)).toBe('2026-11-01');
     expect(isoDay(2026, 0, 9)).toBe('2026-01-09');
   });
@@ -36,7 +35,6 @@ describe('month arithmetic for market dates', () => {
   });
 
   it('starts each month on the right weekday', () => {
-    // 1 November 2026 is a Sunday; 1 July 2026 is a Wednesday.
     expect(firstWeekday(2026, 10)).toBe(0);
     expect(firstWeekday(2026, 6)).toBe(3);
   });
@@ -50,7 +48,6 @@ describe('month arithmetic for market dates', () => {
   });
 
   it('puts every day in the month it belongs to, at both edges', () => {
-    // The first and last cells are where a local-offset bug shows up first.
     const july = monthGrid(2026, 6).flat().filter(Boolean) as string[];
     expect(july[0]).toBe('2026-07-01');
     expect(july.at(-1)).toBe('2026-07-31');
@@ -58,7 +55,6 @@ describe('month arithmetic for market dates', () => {
   });
 
   it('is always six weeks, so the calendar holds one height from month to month', () => {
-    // February 2026 starts on a Sunday and fills exactly four weeks; August 2026 needs six.
     expect(monthGrid(2026, 1)).toHaveLength(6);
     expect(monthGrid(2026, 7)).toHaveLength(6);
     expect(monthGrid(2026, 9)).toHaveLength(6);
@@ -66,11 +62,6 @@ describe('month arithmetic for market dates', () => {
   });
 });
 
-/**
- * The chosen dates, one line per month, beside the calendar (E23/F02/S01). A 20-date market reads
- * as five lines rather than twenty, and each month says its year, so a market that crosses into a
- * new one never shows "Sat, Jan 2" with nothing to say which January.
- */
 describe('the chosen dates, grouped by month', () => {
   it('groups by month in date order, whatever order they were chosen in', () => {
     const months = datesByMonth(['2026-11-07', '2026-10-10', '2026-10-03', '2026-11-01']);
@@ -92,7 +83,6 @@ describe('the chosen dates, grouped by month', () => {
   });
 
   it('names each day by UTC arithmetic, the same in every timezone', () => {
-    // 1 November 2026 is a Sunday everywhere; a local-offset parse makes it Saturday in Honolulu.
     expect(datesByMonth(['2026-11-01'])[0].days[0].label).toBe('Sun 1');
   });
 
@@ -107,11 +97,6 @@ describe('the chosen dates, grouped by month', () => {
   });
 });
 
-/**
- * The chosen dates, one row each, flowing top to bottom in columns no taller than the calendar
- * (E28/F01/S01). A line is a month heading or a day; a heading never ends a column, since a month's
- * name with none of its days under it reads as an empty month.
- */
 describe('the chosen dates, flowed into columns', () => {
   const lines = (columns: ReturnType<typeof dateColumns>) =>
     columns.map((column) => column.map((line) => line.label));

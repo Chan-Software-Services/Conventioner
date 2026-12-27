@@ -1,12 +1,6 @@
-/**
- * The autosave told to keep the working copy on a refusal (T257): a location's layout is not put
- * back as it was last saved when the server refuses a save, since "This layout changed elsewhere"
- * is answered by Reload, when the person chooses. The default, the plan's, takes the copy back.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAutosave } from '@/utils/useAutosave';
 
-/** A request the server answered with `status`, as axios rejects it. */
 function answered(status: number, error?: string) {
   return { isAxiosError: true, response: { status, data: error ? { error } : {} } };
 }
@@ -53,7 +47,6 @@ describe('an autosave that keeps a refused copy', () => {
     autosave.edited();
     await vi.advanceTimersByTimeAsync(600);
     autosave.edited();
-    // The line about the refused copy is not true of the new edit.
     expect(autosave.status.value).toBe('idle');
     await vi.advanceTimersByTimeAsync(600);
     expect(send).toHaveBeenCalledTimes(2);

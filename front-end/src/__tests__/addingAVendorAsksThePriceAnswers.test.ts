@@ -1,8 +1,3 @@
-/**
- * Adding a vendor asks the price answers (E43/F01/S03): beside the name and the address, every
- * question of the form's own that a price group reads, each required, so a vendor added by hand is
- * priced like any other. A market whose card has no group asks nothing more.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import AddVendorDialog from '@/components/AddVendorDialog.vue';
@@ -10,7 +5,6 @@ import type { ApplicationForm } from '@/assets/types/datatypes';
 import { tryEveryClose } from './support/dialogCloses';
 
 const sent: { url: string; body: unknown }[] = [];
-/** A write still out, when a test holds one; otherwise the server answers at once. */
 let held: Promise<unknown> | null = null;
 
 vi.mock('@/utils/api', async (importOriginal) => {
@@ -95,7 +89,6 @@ describe('adding a vendor on a market with price groups', () => {
       'add-vendor-field-affiliation',
       'add-vendor-field-clubs',
     ]);
-    // Required though the form leaves them optional: the price reads them.
     for (const field of asked) expect(field.find('.form-required').exists()).toBe(true);
     expect(wrapper.find(testid('add-vendor-field-business')).exists()).toBe(false);
     wrapper.unmount();
@@ -173,7 +166,6 @@ describe('adding a vendor, while the write is out', () => {
 
     refuse(new Error('Network Error'));
     await flushPromises();
-    // Each of the four closes works again, under the refusal.
     expect(wrapper.get('[data-testid="add-vendor-error"]').text()).toBe(
       'The vendor could not be added.',
     );

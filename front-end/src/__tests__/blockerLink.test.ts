@@ -1,8 +1,3 @@
-/**
- * Where a blocker's fix is done, for the person reading it: a link only to work the market's table
- * lets them take (T142), since a link to work that is not theirs sends them to a page that refuses
- * it. One rule for every list of blockers: the rail's panel, the import's refusal and the landing.
- */
 import { describe, expect, it } from 'vitest';
 import type { PreconditionResult } from '@/assets/types/datatypes';
 import { blockerLink } from '@/utils/blockerLink';

@@ -1,7 +1,3 @@
-/**
- * A chart per choice question (E45/F01/S02): the server's counts read as one ledger card per
- * question, narrowed to every applicant, the approved or the assigned.
- */
 import { describe, expect, it } from 'vitest';
 import { answerGroup, questionLedgers, type AnswerCounts } from '@/utils/answerCounts';
 

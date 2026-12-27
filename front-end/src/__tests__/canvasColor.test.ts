@@ -1,10 +1,3 @@
-/**
- * A colour a canvas can paint (found fixing bug 38).
- *
- * Konva draws on a <canvas>, which does not resolve CSS custom properties: handed `var(--mm-red)` it
- * kept painting in its previous colour, silently, so the calibration line, its markers, a wall's
- * handles and a table type given a token from the palette all drew in some other colour.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { canvasColor } from '@/utils/canvasColor';
 

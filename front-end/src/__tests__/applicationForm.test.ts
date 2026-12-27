@@ -82,7 +82,6 @@ describe('applicationFormError', () => {
     for (const [key, meaning] of Object.entries(meanings)) {
       const refusal = `Key "${key}" is reserved: the import reads that column as ${meaning}. Choose another key.`;
       expect(applicationFormError(form(field({ key, label: 'Applicant email' })))).toBe(refusal);
-      // The amendment's dialog asks the same check, so it never offers what the save refuses.
       expect(fieldKeyError(key)).toBe(refusal);
     }
     expect(fieldKeyError('shop_name')).toBeNull();

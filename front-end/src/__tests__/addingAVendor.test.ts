@@ -1,7 +1,3 @@
-/**
- * A vendor who never applied, added by hand (E36/F03/S01), says who added them where a verdict would
- * say who gave it.
- */
 import { describe, expect, it } from 'vitest';
 import { addedLine } from '@/utils/verdicts';
 

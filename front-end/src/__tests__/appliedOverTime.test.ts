@@ -1,14 +1,7 @@
-/**
- * Applications over time, as the Stats tab's column chart draws them (T201): a bucket per day in
- * the reader's calendar from the day applications opened, or the first response if that came
- * earlier, to today while they are open or to the day they closed, empty days kept as gaps, and a
- * bucket per week of Monday to Sunday once the span passes six weeks.
- */
 import { describe, expect, it } from 'vitest';
 import { MarketPhase } from '@/assets/types/datatypes';
 import { appliedOverTime, type IntakeTimes } from '@/utils/appliedOverTime';
 
-// Local times, so the day each falls on is the same wherever the suite runs.
 function times(more: Partial<IntakeTimes>): IntakeTimes {
   return { submittedAt: [], openedAt: null, closedAt: null, ...more };
 }
@@ -128,7 +121,6 @@ describe('applications over time', () => {
   });
 
   it('reads each time as a day in the reader’s calendar', () => {
-    // 23:30 local is the same local day, whatever its UTC day.
     const chart = appliedOverTime(
       times({ submittedAt: ['2026-10-01T23:30:00', '2026-10-02T00:30:00'] }),
       MarketPhase.Applications,
@@ -173,14 +165,13 @@ describe('applications over time', () => {
   });
 
   it('past 42 days counts by weeks of Monday to Sunday', () => {
-    // Tuesday Sep 1 to Tuesday Oct 13, 2026: 43 days, in the weeks of Mon Aug 31 to Mon Oct 12.
     const chart = appliedOverTime(
       times({
         openedAt: '2026-09-01T09:00:00',
         submittedAt: [
           '2026-09-01T10:00:00',
-          '2026-09-06T10:00:00', // Sunday: the first week still
-          '2026-09-07T10:00:00', // Monday: the second
+          '2026-09-06T10:00:00',
+          '2026-09-07T10:00:00',
           '2026-10-13T10:00:00',
         ],
       }),
@@ -229,7 +220,6 @@ describe('applications over time', () => {
       '2026-10-05',
     )!;
 
-    // Two days tie for the most: the first is named.
     expect(chart.summary).toBe('5 applications from Oct 1 to 5, 2026, most on Oct 3: 2');
   });
 

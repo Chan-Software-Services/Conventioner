@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A vendor checks out on their vendor page, behind the market's self check-in switch (T496).
- *
- * Today's card in each state with the switch on and off, what a scanned door code comes to in
- * each, and a refused check-out; the check-in itself is VendorPage.test.ts's.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -49,10 +43,6 @@ vi.mock('@/utils/publicApplicationForm', () => ({
   fetchPublicApplicationForm: vi.fn(),
 }));
 
-/**
- * The page's address: its slug, and a query a test may set, which `replace` changes. Reactive, as
- * the router's is, so a code scanned while the page is open reaches the page's watcher.
- */
 const routing = vi.hoisted(() => {
   const held = {
     at: { query: {} as Record<string, string> },
@@ -87,7 +77,6 @@ const DOOR_CODE = 'K7M4QP';
 const CAME = `${TODAY}T09:41:00+00:00`;
 const LEFT = `${TODAY}T16:05:00+00:00`;
 
-/** A Google Form market on its days: its vendors are imported, so the page asks no questions. */
 function onItsDays(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
   return {
     page: {
@@ -108,7 +97,6 @@ function onItsDays(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
   };
 }
 
-/** The read as a server from before the switch answered it: no `selfCheckIn` at all. */
 function withNoSwitch(): VendorPageRead {
   const read = onItsDays();
   delete read.page!.selfCheckIn;
@@ -160,14 +148,12 @@ function signIn() {
   );
 }
 
-/** The page open in this test, closed after it: the address is shared, and a page reads it. */
 let open: VueWrapper | null = null;
 afterEach(() => {
   open?.unmount();
   open = null;
 });
 
-/** The page as the market's read answers it, for whoever the tab holds. */
 async function mountPage(read: VendorPageRead) {
   fetchVendorPage.mockResolvedValue(read);
   setActivePinia(createPinia());
@@ -176,7 +162,6 @@ async function mountPage(read: VendorPageRead) {
   return open;
 }
 
-/** The page of a signed-in vendor, the market and their seats as given. */
 function pageOf(read: VendorPageRead, ...seats: ReturnType<typeof seat>[]) {
   fetchApplicantApplication.mockResolvedValue(seated(...seats));
   return mountPage(read);
@@ -186,7 +171,6 @@ type Wrapper = Awaited<ReturnType<typeof pageOf>>;
 const at = (testid: string) => `[data-testid="${testid}"]`;
 const has = (wrapper: Wrapper, testid: string) => wrapper.find(at(testid)).exists();
 
-/** Every control the card may offer, so a state says which it has and which it has not. */
 const CONTROLS = [
   'vendor-check-in-form',
   'vendor-check-in-undo-btn',
@@ -216,7 +200,6 @@ beforeEach(() => {
   ]) {
     mock.mockReset();
   }
-  // No remembered sign-in on this device.
   resumeSignIn.mockRejectedValue(refusal(401, 'Sign in with a code.'));
 });
 
@@ -244,7 +227,6 @@ describe("today's card, at a market that lets vendors check themselves in and ou
     expect(button.text()).toBe('Check out');
     expect(button.attributes('disabled')).toBeDefined();
 
-    // Disabled until the code is whole.
     await wrapper.get(at('vendor-check-out-code-input')).setValue('k7m');
     expect(button.attributes('disabled')).toBeDefined();
     await wrapper.get(at('vendor-check-out-code-input')).setValue('k7m 4qp');
@@ -264,7 +246,6 @@ describe("today's card, at a market that lets vendors check themselves in and ou
     const out = wrapper.get(at('vendor-check-out-done'));
     expect(out.text()).toBe(`Checked out at ${getTimestampTime(LEFT)}`);
     expect(out.classes()).toContain('chip--informational');
-    // No Undo of the check-in until the check-out is undone.
     expect(controlsOf(wrapper)).toEqual(['vendor-check-out-undo-btn']);
 
     undoOwnCheckOut.mockResolvedValue(undefined);
@@ -275,7 +256,6 @@ describe("today's card, at a market that lets vendors check themselves in and ou
     expect(undoOwnCheckIn).not.toHaveBeenCalled();
     expect(has(wrapper, 'vendor-check-out-done')).toBe(false);
     expect(controlsOf(wrapper)).toEqual(['vendor-check-in-undo-btn', 'vendor-check-out-form']);
-    // The field is empty again: the code that checked them out is not kept for another.
     expect((wrapper.get(at('vendor-check-out-code-input')).element as HTMLInputElement).value).toBe(
       '',
     );
@@ -310,7 +290,6 @@ describe("today's card, at a market that lets vendors check themselves in and ou
 describe('a refused check-out, or undo of one', () => {
   beforeEach(signIn);
 
-  // The switch turned off between the page's load and the tap.
   it("says the server's sentence in the card's error line, and keeps the code", async () => {
     checkOutWithDoorCode.mockRejectedValue(refusal(403, SELF_CHECK_IN_OFF));
     const wrapper = await pageOf(onItsDays(), seat(TODAY, CAME));
@@ -378,7 +357,6 @@ describe('a door code scanned by a vendor who is checked in', () => {
     routing.at.query = { door: DOOR_CODE };
   });
 
-  // A second scan by accident must never end their day.
   it('is put in the check-out field, and sends nothing', async () => {
     const wrapper = await pageOf(onItsDays(), seat(TODAY, CAME));
 
@@ -389,7 +367,6 @@ describe('a door code scanned by a vendor who is checked in', () => {
     expect(checkOutWithDoorCode).not.toHaveBeenCalled();
     expect(checkInWithDoorCode).not.toHaveBeenCalled();
     expect(has(wrapper, 'vendor-check-out-done')).toBe(false);
-    // Taken off the address and out of the tab, as any scanned code is.
     expect(routing.replace).toHaveBeenCalledWith({ query: {}, hash: '' });
     expect(sessionStorage.getItem(DOOR_KEY)).toBeNull();
 
@@ -410,7 +387,6 @@ describe('a door code scanned by a vendor who is checked in', () => {
     expect(has(wrapper, 'vendor-check-in-notice')).toBe(false);
     expect(controlsOf(wrapper)).toEqual(['vendor-check-out-undo-btn']);
 
-    // Nor does it wait for the check-out's undo, to fill the field then.
     undoOwnCheckOut.mockResolvedValue(undefined);
     await wrapper.get(at('vendor-check-out-undo-btn')).trigger('click');
     await flushPromises();
@@ -431,7 +407,6 @@ describe.each([
 
     expect(controlsOf(wrapper)).toEqual([]);
     expect(wrapper.get(at('vendor-check-in-at-door')).text()).toBe(CHECKED_IN_AT_THE_DOOR);
-    // The day and the table as ever, and the other days below.
     const today = wrapper.get(at('vendor-check-in-today'));
     expect(today.text()).toContain('Today');
     expect(today.text()).toContain('North Wing');
@@ -496,7 +471,6 @@ describe('a door code arriving at a market whose switch is off', () => {
     const wrapper = await pageOf(onItsDays({ selfCheckIn: false }), seat(TODAY));
     expect(has(wrapper, 'vendor-self-check-in-off')).toBe(false);
 
-    // The router keeps the page, so only the address changes.
     routing.at.query = { door: DOOR_CODE };
     await flushPromises();
 
@@ -506,7 +480,6 @@ describe('a door code arriving at a market whose switch is off', () => {
     expect(checkInWithDoorCode).not.toHaveBeenCalled();
   });
 
-  // The phase answers first, as on the server: the switch is set only in market days.
   it('is answered by the phase once the market has ended', async () => {
     signIn();
     const wrapper = await pageOf(

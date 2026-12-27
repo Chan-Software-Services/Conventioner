@@ -230,7 +230,6 @@ describe('the working copy', () => {
       { value: 'Zines', count: 9, rare: false, namesSomeone: false, keep: true },
       { value: 'ECVAS', count: 1, rare: true, namesSomeone: false, keep: false },
     ];
-    // The server's row list holds its reading's option checks beside its own (`proposal`).
     const base = column(index, { check: ['Could allow several answers', RARE], ...overrides });
     return {
       ...base,
@@ -246,7 +245,6 @@ describe('the working copy', () => {
     };
   }
 
-  /** A question the rules proposed as Text, whose choice readings each earn their own checks. */
   function textColumn(index: number): ProposedColumn {
     const one = [
       { value: 'Pottery', count: 15, rare: false, namesSomeone: false, keep: true },
@@ -288,10 +286,6 @@ describe('the working copy', () => {
     expect(rows[0].check).toEqual(['Could allow several answers', RARE]);
   });
 
-  /*
-   * The reason is the proposal's for what IT proposed. A column the organizer made the essential
-   * "Number of dates you want" kept saying "A question of your own" beneath its new choice.
-   */
   it("drops the proposal's reason once the organizer gives a column another fate", () => {
     const p = proposal([column(0)]);
     const draft = draftFrom(p);
@@ -371,7 +365,6 @@ describe('the working copy', () => {
       .field?.options.filter((o) => o.keep)
       .map((o) => o.value);
     expect(kept).toEqual(['Pottery']);
-    // And back: one choice keeps what it kept.
     correct(draft, 0, { type: 'select' });
     expect(
       draftRows(p, draft)[0]
@@ -397,21 +390,14 @@ describe('the working copy', () => {
         namesSomeone: false,
         keep: i !== 2,
       })),
-      // Prints only; Prints and plushies; plushies only; nothing at all.
       answers: [[0], [0, 2], [2], []],
       check: [],
     };
     expect(droppedBy(read, new Set(['Prints', 'Stickers']))).toBe(1);
     expect(droppedBy(read, new Set(['Prints', 'Stickers', 'Crochet plushies']))).toBe(0);
-    // Nothing kept becomes a question answered in words, which keeps every answer.
     expect(droppedBy(read, new Set())).toBe(0);
   });
 
-  /*
-   * A day's row in a tier grid is a day the applicant can come, and the import reads the dates
-   * from it - so the proposal listed "Available dates" as not asked beside the grid that answers it
-   * (bug 42). One tiers column does not answer the dates.
-   */
   it('counts a tier grid as answering the dates, and a single tiers column as not', () => {
     const grid = 'For each day, choose all table tiers';
     const p = proposal(

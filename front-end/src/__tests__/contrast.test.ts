@@ -1,20 +1,3 @@
-/**
- * The contrast contract.
- *
- * A token's NAME is its declaration. A token whose name says it carries text must reach WCAG AA
- * against the grounds it appears on; a token that only paints lines or fills is exempt. That is
- * the whole rule, and it lives here rather than in a sidecar map because a second artifact can
- * fall out of step with the CSS, and a name cannot fall out of step with itself.
- *
- * A lint rule was the alternative. It would have to infer which background each usage sits on,
- * which is the hard problem; naming makes that declarative instead.
- *
- * This parses the real `assets/base.css` rather than importing values from TypeScript, so the
- * file that ships is the file under test.
- *
- * Four text colours failed before this existed: `--mm-yellow` as text at 2.15, `--mm-grey` at
- * 1.67, `--mm-green` at 2.65, and a hardcoded `#2196F3` link at 3.12.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -44,7 +27,6 @@ function toRgb(value: string): Rgb | null {
   if (!rgba) return null;
   const [r, g, b] = [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
   if (rgba[4] === undefined) return [r, g, b];
-  // A translucent token is only meaningful over a ground, so callers composite it themselves.
   return [r, g, b];
 }
 
@@ -90,14 +72,12 @@ function resolve(name: string): Rgb {
   return rgb;
 }
 
-/** A token composited over the ground it is used on, so alpha is accounted for. */
 function inkOn(name: string, ground: Rgb): Rgb {
   return over(resolve(name), alphaOf(tokens[name]), ground);
 }
 
 const WHITE: Rgb = [255, 255, 255];
 
-/** Each colour a layout draws a table or a zone in (T257): its fill, and the edge round it. */
 const LAYOUT_PAIRS: Array<[string, string]> = [
   ...Array.from({ length: 8 }, (_, i): [string, string] => [
     `--layout-section-${i + 1}-fill`,
@@ -107,22 +87,14 @@ const LAYOUT_PAIRS: Array<[string, string]> = [
   ['--layout-zone-fill', '--layout-zone-edge'],
 ];
 
-/** Each section colour's out shade (T501): the fill of a vendor's seat once they checked out, a
- *  darker step of the section's tint, beside the tint it is told from. */
 const LAYOUT_OUTS: Array<[string, string]> = Array.from({ length: 8 }, (_, i) => [
   `--layout-section-${i + 1}-out`,
   `--layout-section-${i + 1}-fill`,
 ]);
 
-/**
- * Each button fill at rest, then the fills it steps to under the pointer and, where it has one,
- * pressed, and the inks set on it. The `.btn` intents have both steps; the fills only a component's
- * own button is drawn in step once, on hover.
- */
 const BUTTON_STATES: Array<[string, string[], string[]]> = [
   ['--mm-green', ['--mm-green-hover', '--mm-green-pressed'], ['white']],
   ['--mm-red', ['--mm-red-hover', '--mm-red-pressed'], ['white']],
-  // The secondary button, and the row's destructive action on it in red ink.
   ['white', ['--mm-white-hover', '--mm-white-pressed'], ['--mm-black', '--mm-red']],
   [
     '--mm-chip-positive',
@@ -133,11 +105,6 @@ const BUTTON_STATES: Array<[string, string[], string[]]> = [
   ['--mm-beige', ['--mm-beige-hover'], ['--mm-black']],
 ];
 
-/**
- * How far one state's fill must stand from the one before it, as a contrast ratio. The faintest
- * step the product ships is the on toggle's hover, 1.05:1 from its rest, and that still shows; a
- * token nudged nearer its neighbour than this would leave the step unseen.
- */
 const MIN_STEP = 1.04;
 
 describe('the palette carries a contrast contract', () => {
@@ -146,34 +113,20 @@ describe('the palette carries a contrast contract', () => {
     ['--mm-beige', resolve('--mm-beige')],
   ];
 
-  // Names that declare "I am text on a light ground".
   const INK_ON_LIGHT = [
     '--mm-black',
     '--mm-text-muted',
     '--mm-text-muted-on-beige',
     '--mm-text-yellow',
-    // The attention chip's ink. `--mm-text-yellow` is 4.52 on white and 3.62 on the chip's own
-    // ground (3.96 on its paler one), which is how two phase labels shipped below AA - so the chip
-    // has its own, and this asserts it on white while the rendered sweep measures the pairing.
     '--mm-text-yellow-on-tint',
-    // The destructive chip's ink, for the same reason: `--mm-red` is 4.41 on that chip's ground.
     '--mm-text-red-on-tint',
     '--mm-text-link',
-    // Ink on a green TINT, and on white it is darker still - so white is the harder of its two
-    // grounds to state here, and the tint pairing is measured by the rendered sweep.
     '--mm-text-green',
-    // --mm-green is here AND in FILLS below: it reaches 4.5 both as ink on white and as a fill
-    // under white text, so it is one colour doing both jobs. Asserting both directions is what
-    // keeps that true.
     '--mm-green',
   ];
 
   for (const token of INK_ON_LIGHT) {
     for (const [groundName, ground] of LIGHT_GROUNDS) {
-      // Beige is a card fill, not a page ground. Three tokens are set on it - `--mm-black`, the
-      // disabled ink, which exists BECAUSE `--mm-text-muted` is 4.63 on white and 4.23 on beige,
-      // and the link in an answer on the review card. Hold the rest to white only, and say so
-      // rather than silently skipping.
       if (
         groundName === '--mm-beige' &&
         !['--mm-black', '--mm-text-muted-on-beige', '--mm-text-link'].includes(token)
@@ -196,17 +149,10 @@ describe('the palette carries a contrast contract', () => {
     const ground = resolve('--mm-black');
     const hover = contrast(inkOn('--mm-text-hover-on-dark', ground), ground);
     expect(hover).toBeGreaterThanOrEqual(AA_NORMAL);
-    // A hover that read dimmer than the resting label, or brighter than the active one, would say
-    // the wrong thing about which tab is which.
     expect(hover).toBeGreaterThan(contrast(inkOn('--mm-text-muted-on-dark', ground), ground));
     expect(hover).toBeLessThan(contrast(WHITE, ground));
   });
 
-  /**
-   * The dot that marks the market's current tab is green on the dark bar (E28/F04/S02). It carries
-   * no text, so it is held to the non-text bar, 3:1 - and a bar retinted darker or a green made
-   * lighter for a light ground would take it under without anyone looking at the bar.
-   */
   it('--mm-green, the current-tab dot, is visible on --mm-black', () => {
     const ground = resolve('--mm-black');
     expect(contrast(inkOn('--mm-green', ground), ground)).toBeGreaterThanOrEqual(3);
@@ -217,7 +163,6 @@ describe('the palette carries a contrast contract', () => {
     expect(contrast(inkOn('--color-text', ground), ground)).toBeGreaterThanOrEqual(AA_NORMAL);
   });
 
-  /** The How full table's shades, emptiest first, after the card's white of an empty cell. */
   const FILL_STEPS = [
     '--mm-fill-third',
     '--mm-fill-two-thirds',
@@ -234,20 +179,13 @@ describe('the palette carries a contrast contract', () => {
     }
   });
 
-  // Fills carry text too, and the reciprocal check is what forces a darker green rather than a
-  // per-button judgement call. Each fill declares which ink it is legible under.
   const FILLS: Array<[string, 'white' | '--mm-black']> = [
     ['--mm-green', 'white'],
     ['--mm-yellow', '--mm-black'],
     ['--mm-beige', '--mm-black'],
-    // Added by E16/F01, and declared as fills here on purpose. Three of the nine reds they retired
-    // could not carry white text at all - #f44336, the Reject button, was 3.68 - and that went
-    // unnoticed because a hardcoded colour has no name to hold to a contract.
     ['--mm-red', 'white'],
     ['--mm-blue', 'white'],
-    // A layout's floor (T257), under the floorplan, the tables and their labels.
     ['--layout-floor', '--mm-black'],
-    // How full a cell of the Stats tab's How full table is (T201), its figures in black.
     ...FILL_STEPS.map((step): [string, '--mm-black'] => [step, '--mm-black']),
   ];
 
@@ -258,12 +196,6 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
-  /*
-   * A chip is its ink on its own ground, and the ground is opaque - its tint already laid over white
-   * (bug 43). A translucent tint took on whatever it sat on, so a chip measured on white fell below
-   * AA on the beige review card; and the destructive chip's red was 4.41 on its own tint even over
-   * white, which nothing measured because no walked screen showed one.
-   */
   const CHIPS: Array<[string, string]> = [
     ['--mm-chip-positive', '--mm-text-green'],
     ['--mm-chip-attention', '--mm-text-yellow-on-tint'],
@@ -474,12 +406,6 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
-  /*
-   * A button under the pointer and pressed (T229): a fill a step darker than its rest, then another,
-   * each opaque and each held to every ink the button sets on it. `opacity` 0.9 and 0.8 faded the
-   * ink with the fill, white on green to 3.81 and 3.21, and nothing measured it, since a state that
-   * is not a token has no name to hold to a contract.
-   */
   for (const [rest, steps, inks] of BUTTON_STATES) {
     const restRgb = rest === 'white' ? WHITE : resolve(rest);
     for (const state of steps) {
@@ -492,9 +418,6 @@ describe('the palette carries a contrast contract', () => {
       }
     }
     it(`${steps.join(' then ')} each step visibly further from ${rest}`, () => {
-      // Each state shows: a hover the same as rest, or a press no further than the hover, would
-      // leave a tap unseen on a touch screen, where the browser's highlight is off. Every fill
-      // darkens but the black, which can only lighten; either way all its steps go one way.
       const fills = [restRgb, ...steps.map(resolve)];
       const way = Math.sign(luminance(fills[1]) - luminance(fills[0]));
       for (let i = 1; i < fills.length; i++) {
@@ -504,12 +427,6 @@ describe('the palette carries a contrast contract', () => {
     });
   }
 
-  /*
-   * A chart's marks (T201): a bar's fill or a part of a split bar carries no text, so it is held to
-   * the 3:1 a graphic needs on the white card it is drawn on, laid over that white where it is
-   * translucent. Each is listed here, those it shares with the buttons and the text included, so a
-   * token retinted for one of those cannot fade a chart unseen.
-   */
   const CHART_MARKS = ['--mm-chart-yellow', '--mm-blue', '--mm-green', '--mm-red'];
 
   for (const mark of CHART_MARKS) {
@@ -519,8 +436,6 @@ describe('the palette carries a contrast contract', () => {
   }
 
   it('white is never put on --mm-yellow, which is a black-text fill', () => {
-    // Stated as a test so the reason survives: white on this yellow is 2.15, and someone will
-    // eventually reach for it because every other fill in the product takes white.
     expect(contrast(WHITE, resolve('--mm-yellow'))).toBeLessThan(AA_NORMAL);
   });
 
@@ -529,8 +444,6 @@ describe('the palette carries a contrast contract', () => {
   });
 
   it('exempts only tokens that never carry text', () => {
-    // If a token is added to base.css, it is either ink (and covered above) or paint (and listed
-    // here). A name that is neither should fail this, which is the point.
     const known = new Set([
       ...INK_ON_LIGHT,
       '--mm-text-muted-on-dark',
@@ -544,7 +457,6 @@ describe('the palette carries a contrast contract', () => {
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...Object.keys(SHARED_COLOURS),
       ...CHART_MARKS,
-      // Lines, hover states and a scroller's edge shades. These never sit under text.
       '--focus-border',
       '--focus-border-on-fill',
       '--mm-border',
@@ -555,7 +467,6 @@ describe('the palette carries a contrast contract', () => {
       '--hover-grey',
       '--edge-shade',
       '--edge-shade-on-dark',
-      // The section palette's fills and edges, held by their own contract below.
       ...LAYOUT_PAIRS.flat(),
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
@@ -565,13 +476,6 @@ describe('the palette carries a contrast contract', () => {
   });
 });
 
-/**
- * The section palette (T257): a layout draws each section's tables filled with its tint and edged
- * in its hue, a table in no section in grey and a no-table zone hatched. A table's number and a
- * zone's label are `--mm-black` on the fill, held to 7:1, since a number on a table drawn small is
- * small type; an edge is what tells one section's tables from the floor and its name pill from a
- * white page, held to the 3:1 a boundary wants on both.
- */
 describe('the section palette carries its own contract', () => {
   const INK_ON_A_TABLE = 7;
   const A_BOUNDARY = 3;
@@ -644,12 +548,6 @@ describe('the section palette carries its own contract', () => {
     });
   }
 
-  /**
-   * A checked-out vendor's seat (T501) is filled in its section's out shade: its number reads at
-   * 7:1 on it, and the shade stands at 1.5:1 from the tint of a vendor still checked in, a step
-   * in lightness as plain as the one from the tint to the white of a vendor not checked in yet, so
-   * the two are told apart by more than their hue.
-   */
   const A_LIGHTNESS_STEP = 1.5;
   for (const [out, tint] of LAYOUT_OUTS) {
     it(`--mm-black reads at 7:1 on ${out}, which stands at 1.5:1 from ${tint}`, () => {
@@ -672,13 +570,6 @@ describe('the section palette carries its own contract', () => {
     });
   }
 
-  /**
-   * A day's seats (T422, D40): a table filled in its section's tint, outlined white in its hue, or
-   * free on the floor in a dashed grey. Each tone's number reads at 7:1 on its fill, and each
-   * edge stands at 3:1 on its own fill's ground and on the floor round it. A section's hue as the
-   * number on white (3.83 for gold) or the muted ink on the floor (4.40) would not, so every tone
-   * numbers in `--mm-black`.
-   */
   const colourOf = (value: string): Rgb => (value === 'white' ? WHITE : resolve(value));
 
   for (let i = 1; i <= 8; i++) {
@@ -706,16 +597,7 @@ describe('the section palette carries its own contract', () => {
   });
 });
 
-/**
- * The focus halo's figures, as `docs/design-system.md` states them (E38/F01/S01).
- *
- * The halo is a `box-shadow`, not a colour token, so the palette contract above never reads it:
- * this takes the translucent colour out of each halo, lays it over the grounds it is drawn on, and
- * holds the stated ratios, so a change to an alpha breaks here rather than leaving the docs wrong.
- * The light grounds fall below 3:1 by Daniel's choice of look; the dark ground reaches it.
- */
 describe('the focus halo measures what the design system states', () => {
-  /** The translucent colour in a halo token, and its alpha. */
   function haloColour(name: string): { rgb: Rgb; alpha: number } {
     const value = BASE_CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(
       new RegExp(`${name}\\s*:\\s*([^;]+);`),
@@ -764,12 +646,6 @@ describe('the focus halo measures what the design system states', () => {
   });
 });
 
-/**
- * The selected row (the Vendors page's open vendor) is the on toggle's ground, `--mm-chip-positive`
- * inside a `--mm-green` border. Its text and its muted lines are held to the tint itself, and the
- * border to the 3:1 a boundary wants; a chip in the row is set on white, where the palette contract
- * above already holds its ink.
- */
 describe('the selected row is legible on its tint', () => {
   const tint = resolve('--mm-chip-positive');
 

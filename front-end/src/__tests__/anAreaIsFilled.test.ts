@@ -1,9 +1,3 @@
-/**
- * Fill an area (T257 ticket 09): a box, or a shape whose corners are clicked, is sent to the
- * placement with what stands in the layout, and its answer is added as one change. The shape
- * being drawn is never in the layout; one whose sides cross cannot be closed. With the request
- * the tool sends, the sentence it says of the answer, and `polygonIsSimple`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
@@ -38,7 +32,6 @@ function table(id: string, sectionId: string | null, number: number | null, x = 
   return { id, sectionId, number, tableTypeId: 'six-foot', xMm: x, yMm: y, rotation: 0 };
 }
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[], zones: FloorplanObject['zones'] = []): FloorplanObject {
   return {
     id: 'fp-1',
@@ -105,7 +98,6 @@ describe('polygonIsSimple', () => {
   });
 
   it('refuses a shape whose closing side crosses one drawn before it', () => {
-    // The last corner is beyond the first side, so the side back to the start crosses it.
     expect(polygonIsSimple([p(0, 0), p(10, 0), p(10, 10), p(5, -5)])).toBe(false);
   });
 
@@ -118,7 +110,6 @@ describe('polygonIsSimple', () => {
 
   it('refuses a side that runs back along the one before it, and a corner laid on a side', () => {
     expect(polygonIsSimple([p(0, 0), p(10, 0), p(4, 0), p(4, 8)])).toBe(false);
-    // The fourth corner touches the first side from inside.
     expect(polygonIsSimple([p(0, 0), p(10, 0), p(10, 10), p(5, 0), p(0, 10)])).toBe(false);
   });
 
@@ -186,7 +177,6 @@ describe('what the tool asks of the placement', () => {
     expect(corners).toHaveLength(4);
     const xs = corners.map(([x]) => x);
     const ys = corners.map(([, y]) => y);
-    // A quarter turn: 760 mm across the page and 1830 mm down it.
     expect(Math.min(...xs)).toBeCloseTo(10_000 - 380, 6);
     expect(Math.max(...xs)).toBeCloseTo(10_000 + 380, 6);
     expect(Math.min(...ys)).toBeCloseTo(10_000 - 915, 6);
@@ -269,7 +259,6 @@ describe('what the tool says of the answer', () => {
       'Placed 10 of 30. A layout holds at most 1,000 tables.',
     );
     expect(saidFilled(10, null, false, 10)).toBe('Placed 10. A layout holds at most 1,000 tables.');
-    // Fewer than the layout had room for: the area was what stopped it.
     expect(saidFilled(6, 30, false, 10)).toBe('Placed 6 of 30; the rest did not fit.');
   });
 
@@ -446,7 +435,6 @@ describe('the answer', () => {
     fill.dragTo([p(0, 10_000), p(10_000, 20_000)]);
     fill.closeBox();
 
-    // The second row first, as no placement answers but a careless one.
     const added = fill.add(
       answer([
         placed(915, 12_330),
@@ -530,15 +518,12 @@ describe('the answer', () => {
   });
 });
 
-// ── The editor's write of a fill (T411) ──────────────────────────────────────
-
 describe("Fill an area's write, in the editor", () => {
   let wrapper: VueWrapper | null = null;
 
   beforeEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = '';
-    // The map's stage has a size, so "Fill what is in view" has a view to fill.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0,
       y: 0,
@@ -559,7 +544,6 @@ describe("Fill an area's write, in the editor", () => {
 
   const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-  /** The editor on a layout of `tables`, its fill answered by `fill`; the dialog opened on the view. */
   async function fillTheView(fill: () => Promise<FillAnswer>, tables: FloorplanTable[] = []) {
     const { editor } = aTool(tables);
     wrapper = mount(LayoutEditor, {
@@ -573,7 +557,6 @@ describe("Fill an area's write, in the editor", () => {
     return wrapper;
   }
 
-  /** What the panel's "Fill what is in view" calls: the panel is the page's, not the editor's. */
   async function askToFillTheView() {
     (wrapper!.vm as unknown as { fillInView: () => void }).fillInView();
     await flushPromises();

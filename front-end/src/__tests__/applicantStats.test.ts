@@ -1,8 +1,3 @@
-/**
- * Who applied, as the Stats tab counts it (E45/F01/S01): the server's counts by served review state,
- * read as the Applications tab's All view filters, each a part of the review's split bar. When they
- * applied is drawn over time by `appliedOverTime.ts`, tested beside it.
- */
 import { describe, expect, it } from 'vitest';
 import { ApplicationStatus, type Application } from '@/assets/types/datatypes';
 import { applicantStats, type ApplicantCounts } from '@/utils/applicantStats';
@@ -31,7 +26,6 @@ function app(
   } as Application;
 }
 
-/** What the server sends for these applications (`back-end/market_stats.py#count_applicants`). */
 function counted(applications: Application[]): ApplicantCounts {
   const states = { open: 0, follow_up: 0, approved: 0, rejected: 0 };
   for (const a of applications) states[a.review.state] += 1;
@@ -46,7 +40,6 @@ function counted(applications: Application[]): ApplicantCounts {
   };
 }
 
-// Local times, so the day each falls on is the same wherever the suite runs.
 const APPS = [
   app(ApplicationStatus.Open, servedReview('open'), '2026-09-01T09:00:00'),
   app(ApplicationStatus.UnderReview, servedReview('open'), '2026-09-01T23:30:00'),
@@ -79,7 +72,6 @@ describe('who applied', () => {
       ['Approved', 3],
       ['Rejected', 1],
     ]);
-    // The same filter, so the two pages can never disagree.
     for (const filter of ALL_VIEW_FILTERS.filter((f) => f.id !== 'all')) {
       const counted = stats.byStatus.find((r) => r.value === filter.id)!;
       expect(counted.count).toBe(allViewApplications(APPS, filter.id, false, '').length);
@@ -87,7 +79,6 @@ describe('who applied', () => {
   });
 
   it('opens the All view on that filter from each status, on every reviewer’s share', () => {
-    // The count is everyone's, so a chosen reviewer is not landed on their own share (E38/F07/S04).
     expect(row('Needs follow-up').to).toEqual({
       path: '/markets/m1/applications',
       query: { view: 'all', status: 'needs_follow_up', reviewer: 'anyone' },
@@ -108,7 +99,6 @@ describe('who applied', () => {
   });
 
   it('counts a status the review no longer gives under the filter the server reads it as', () => {
-    // `cancelled` is served as rejected, `assignment_sent` as approved: no grey "other" part.
     const old = [
       app(ApplicationStatus.Cancelled, servedReview('rejected'), '2026-09-04T10:00:00'),
       app(ApplicationStatus.AssignmentSent, servedReview('approved'), '2026-09-04T11:00:00'),

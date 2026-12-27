@@ -1,8 +1,3 @@
-/**
- * The Check-in section's rows (T201): a row per market day, its vendors checked in of those
- * expected, and beside it how many are not checked in, in the door's words at every time of day,
- * linking to Attendance on that day; a day with nobody missing says so and links nowhere.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkInRows, type CheckInCounts } from '@/utils/checkInRows';
 
@@ -38,11 +33,8 @@ describe('checkInRows', () => {
 
     expect(card.scale).toBe(24);
     expect(card.rows.map((row) => [row.checkedIn, row.expected, row.mark])).toEqual([
-      // The largest day's whole is the track's end: no mark there.
       [18, 24, undefined],
-      // A smaller day's whole falls inside the track, so it is marked.
       [20, 20, 20],
-      // Nobody to check in: no bar.
       [null, 0, undefined],
     ]);
   });
@@ -69,8 +61,6 @@ describe('checkInRows', () => {
       to: { path: '/markets/m-1/attendance', query: { date: '2099-08-01' } },
     };
 
-    // Saturday to come, Saturday today and Saturday over: the card reads no clock, and no phase,
-    // so an archived market's reads the same.
     for (const now of ['2099-07-31T12:00:00', '2099-08-01T12:00:00', '2099-08-02T12:00:00']) {
       vi.setSystemTime(new Date(now));
       expect(checkInRows(CHECK_IN, 'm-1')!.rows[0]!.missing).toEqual(onSaturday);

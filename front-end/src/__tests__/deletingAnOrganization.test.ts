@@ -1,9 +1,3 @@
-/**
- * Delete organization's deletion belongs to its opening (T411): one delete however often it is
- * pressed, the dialog held by the shell until it answers, and an answer that lands after the dialog
- * was closed and opened again leaves the new opening alone. Its refusal is said where the preview's
- * own failure is said, and a refusal for markets under way names them.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 

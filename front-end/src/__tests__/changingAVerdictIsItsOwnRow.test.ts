@@ -1,12 +1,3 @@
-/**
- * Changing a verdict is its own row of the table (E38/F06/S01).
- *
- * Giving a verdict on an open application or a follow-up is the row "Give verdicts and follow-ups";
- * changing one already approved or rejected, an automatic rejection included, is "Change a verdict,
- * or overturn an automatic rejection". One by one offers "Approve instead" and "Reject instead",
- * and the verdicts on a card someone else decided first, only to someone the second row lets
- * change it, and says once why not to anyone else.
- */
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -20,8 +11,6 @@ const reviewApplication = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   const answered = () => Promise.resolve({ data: {} });
-  // A hand-out answers the first card still to decide, as the server would with nobody else here:
-  // a follow-up only when follow-ups are asked for.
   const post = async (url: string, body: { includeFollowUps?: boolean }) => {
     if (!url.endsWith('/review/next')) return { data: {} };
     const apps: Application[] = await fetchMarketApplications('m1');
@@ -85,7 +74,6 @@ afterEach(() => {
   opened = undefined;
 });
 
-/** The reviewed list opened: its dialog is teleported to `body`, as every modal is. */
 async function reviewedList(changes: boolean) {
   opened = mount(ApplicationMonitor, {
     props: { market: market(changes), visible: true },
@@ -123,7 +111,6 @@ describe('the reviewed list, one by one', () => {
     expect(wrapper.findAll('[data-testid="app-monitor-decided-approve-button"]')).toHaveLength(0);
     expect(wrapper.findAll('[data-testid="app-monitor-decided-reject-button"]')).toHaveLength(0);
     expect(wrapper.get('[data-testid="app-monitor-decided-reason"]').text()).toBe(CHANGE_REFUSED);
-    // A first verdict is still theirs.
     expect(wrapper.find('[data-testid="app-monitor-approve-button"]').exists()).toBe(true);
   });
 
@@ -163,7 +150,6 @@ describe('a card someone else decided first', () => {
 
   async function refusedCard(changes: boolean) {
     reviewApplication.mockClear();
-    // Unmounted after each test: the card's keys listen on the window.
     const wrapper = mount(ApplicationMonitor, {
       props: { market: market(changes), visible: true },
       attachTo: document.body,
@@ -189,7 +175,6 @@ describe('a card someone else decided first', () => {
 
     expect(reviewApplication).toHaveBeenCalledTimes(1);
     expect(document.body.querySelector('[data-testid="follow-up-window"]')).toBeNull();
-    // Still the refused card, saying who decided it.
     expect(wrapper.find('[data-testid="app-monitor-changed"]').exists()).toBe(true);
   });
 

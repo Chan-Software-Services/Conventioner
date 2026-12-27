@@ -1,12 +1,3 @@
-/**
- * Back closes the vendor drawer (E38/F13/S01).
- *
- * The drawer opened and closed by replacing the address, so Back with it open left the page: from
- * Vendors, it went to Markets. Opening it from a closed drawer is now a step of its own in the
- * browser's history, and closing it takes that step back, so Back and the drawer's own close leave
- * history alike. A drawer reached by a link has no step of its own to take back, and closing it
- * replaces the address as before, so it never leaves the site.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
@@ -30,7 +21,6 @@ let wrapper: VueWrapper | null = null;
 let router: Router;
 let drawer: Drawer;
 
-/** Waits for a navigation, Back's included, to land. */
 async function landed() {
   await new Promise<void>((resolve) => {
     const stop = router.afterEach(() => {
@@ -47,7 +37,6 @@ async function back() {
   await done;
 }
 
-/** Starts at `/markets`, then goes to `start` as a click on a link does. */
 async function begin(start: string) {
   window.history.replaceState(null, '', '/markets');
   router = createRouter({
@@ -88,7 +77,6 @@ describe('opening the drawer is a step; Back takes it back', () => {
     expect(path()).toBe('/vendors?q=gold');
     expect(drawer.email.value).toBeNull();
 
-    // A second Back goes to the page before.
     await back();
     expect(path()).toBe('/markets');
   });
@@ -133,7 +121,6 @@ describe('opening the drawer is a step; Back takes it back', () => {
     drawer.open(ANA);
     await flushPromises();
 
-    // A browser answers Back later, with a popstate; until then the entry is still the drawer's.
     const go = window.history.go.bind(window.history);
     const later = vi.spyOn(window.history, 'go').mockImplementation((delta) => {
       setTimeout(() => go(delta), 10);
@@ -142,13 +129,11 @@ describe('opening the drawer is a step; Back takes it back', () => {
     drawer.close();
     drawer.close();
     await closed;
-    // Anything still in flight lands too.
     await new Promise((resolve) => setTimeout(resolve, 50));
     await flushPromises();
     expect(path()).toBe('/vendors');
     later.mockRestore();
 
-    // Once it has landed, the drawer opens and closes by a step again.
     drawer.open(BEN);
     await flushPromises();
     const again = landed();
@@ -161,7 +146,6 @@ describe('opening the drawer is a step; Back takes it back', () => {
 
   it('the entry before is the same page however its address was spelled', async () => {
     await begin('/vendors?q=gold+wing');
-    // The browser holds the page as it was typed, with `%20` where the router writes `+`.
     router.options.history.replace('/vendors?q=gold%20wing');
     drawer.open(ANA);
     await flushPromises();
@@ -173,7 +157,6 @@ describe('opening the drawer is a step; Back takes it back', () => {
     expect(router.currentRoute.value.path).toBe('/vendors');
     expect(router.currentRoute.value.query).toEqual({ q: 'gold wing' });
 
-    // The step was taken back, so Back leaves the page rather than opening the drawer again.
     await back();
     expect(path()).toBe('/markets');
   });
@@ -190,7 +173,6 @@ describe('a drawer reached by a link', () => {
     expect(path()).toBe('/vendors');
     expect(drawer.email.value).toBeNull();
 
-    // The address was replaced, not taken back: Back goes where the link came from.
     await back();
     expect(path()).toBe('/markets');
   });
@@ -213,7 +195,6 @@ describe('a drawer reached by a link', () => {
     await begin('/vendors');
     drawer.open(ANA);
     await flushPromises();
-    // The entry before is no longer this page without the drawer.
     await router.replace({ query: { ...router.currentRoute.value.query, q: 'silver' } });
 
     drawer.close();

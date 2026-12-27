@@ -1,8 +1,3 @@
-/**
- * A layout's tables picked up by keyboard (T257 ticket 06), in the editing model: from the pick-up
- * to the drop is one step of undo and one save, each key's move or turn going on from the last,
- * and Escape puts the tables back where they were picked up.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import type { SavedLayout } from '@/components/layout/layoutSave';
@@ -12,7 +7,6 @@ function table(id: string, sectionId: string | null, number: number | null, x = 
   return { id, sectionId, number, tableTypeId: 'six-foot', xMm: x, yMm: y, rotation: 0 };
 }
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[]): FloorplanObject {
   return {
     id: 'fp-1',
@@ -49,7 +43,6 @@ function anEditor(tables: FloorplanTable[], sectionIds?: string[]) {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-/** Let the save's wait run out and its answer land. */
 async function settle() {
   await vi.advanceTimersByTimeAsync(600);
 }
@@ -76,7 +69,6 @@ describe('a table picked up', () => {
     editor.turnTables(['a'], 90);
     expect(editor.canUndo.value).toBe(false);
     await settle();
-    // Nothing is sent while the table is in hand.
     expect(sent).toHaveLength(0);
 
     expect(editor.drop()).toBe(true);
@@ -138,7 +130,6 @@ describe('a table picked up', () => {
     editor.pickUp(['a', 'b']);
     editor.moveTables(['a', 'b'], 0, 100);
     editor.turnTables(['a', 'b'], 90);
-    // Turned about the middle of the two, (6000, 5100).
     expect(at('a')).toEqual([6000, 4100, 90]);
     expect(at('b')).toEqual([6000, 6100, 90]);
     expect(at('c')).toEqual([20_000, 5000, 0]);
@@ -165,7 +156,6 @@ describe('a table picked up', () => {
     editor.pickUp(['a']);
     editor.moveTables(['a'], 100, 0);
     await settle();
-    // The earlier move is sent; the table in hand as it was picked up.
     expect(sent).toHaveLength(1);
     expect(sent[0].tables.map((one) => one.xMm)).toEqual([5000, 10_000]);
     editor.drop();
@@ -187,7 +177,6 @@ describe('a table picked up', () => {
     editor.pickUp(['a']);
     editor.moveTables(['a'], 100, 0);
     editor.sendOnUnload();
-    // The earlier move goes; the table in hand where it was picked up, as a save's wait sends it.
     expect(onUnload).toEqual([[5000, 10_000]]);
   });
 
@@ -231,7 +220,6 @@ describe('a table picked up', () => {
     expect(editor.drop()).toBe(false);
     expect(editor.layout.value!.tables).toBe(before);
 
-    // Moved, the drop stores the lost table in no section, as any change does.
     editor.pickUp(['a']);
     editor.moveTables(['a'], 100, 0);
     expect(editor.drop()).toBe(true);

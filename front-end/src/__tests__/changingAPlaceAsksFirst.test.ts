@@ -1,16 +1,3 @@
-/**
- * The owner makes an admin a member, or a member an admin, from their row, and it asks first (T283).
- *
- * An admin could be made a member again only by removing them and adding them back. Manage
- * organization now gives its owner "Make member" on each admin's row and "Make admin" on each
- * member's, each opening a confirmation that says what the person gains or loses on the
- * organization's markets. Confirmed, the place changes through `PUT /organizations/<id>/users/<id>`,
- * the organization is read again, and focus goes to the list the person now stands in.
- *
- * A 404 is someone removed meanwhile, read as done, as Remove reads it. Every other refusal stays in
- * the confirmation, and one that met another change to the same people (the 409
- * `organization_changed`) is read again behind it.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -51,7 +38,6 @@ function org(overrides: Partial<Organization> = {}): Organization {
   };
 }
 
-/** The organization once the first admin is a member. */
 const ADMIN_MADE_A_MEMBER: Partial<Organization> = {
   adminPeople: [{ userId: 'u-second', email: 'second@example.com' }],
   memberPeople: [
@@ -60,7 +46,6 @@ const ADMIN_MADE_A_MEMBER: Partial<Organization> = {
   ],
 };
 
-/** The organization once the member is an admin. */
 const MEMBER_MADE_AN_ADMIN: Partial<Organization> = {
   adminPeople: [
     { userId: 'u-admin', email: 'admin@example.com' },
@@ -125,7 +110,6 @@ describe('Manage organization changes a place from its row', () => {
     });
   }
 
-  /** Open the confirmation from the row's button, focused first as a browser's click focuses it. */
   async function ask(button: HTMLElement) {
     button.focus();
     button.click();
@@ -136,8 +120,6 @@ describe('Manage organization changes a place from its row', () => {
     const wrapper = mountDialog();
     await flushPromises();
 
-    // Each reads "Make member" or "Make admin" on the screen, and names its person to a screen
-    // reader in a visually hidden span, as the row's Remove does (the E2E spec reads the names).
     const named = (id: string) =>
       allByTestId(id).map((button) => [
         button.firstChild?.textContent?.trim(),
@@ -152,10 +134,8 @@ describe('Manage organization changes a place from its row', () => {
       ...allByTestId('manage-org-make-member-button'),
       ...allByTestId('manage-org-make-admin-button'),
     ]) {
-      // Before the row's Remove, and not drawn as a destructive action.
       expect(button.nextElementSibling?.textContent?.trim()).toMatch(/^Remove/);
       expect(button.classList.contains('btn--destructive')).toBe(false);
-      // Nor what Manage organization opens on: one stray Enter would ask to change a place.
       expect(button.hasAttribute('data-dialog-not-first')).toBe(true);
     }
     expect(document.activeElement?.getAttribute('data-testid')).toBe('manage-org-add-admin-button');
@@ -215,7 +195,6 @@ describe('Manage organization changes a place from its row', () => {
     expect(byTestId('manage-org-place-change-submit-button')!.textContent?.trim()).toBe(
       'Make member',
     );
-    // Not destructive: another change undoes it.
     expect(
       byTestId('manage-org-place-change-submit-button')!.classList.contains('btn--destructive'),
     ).toBe(false);
@@ -230,7 +209,6 @@ describe('Manage organization changes a place from its row', () => {
     await flushPromises();
     expect(byTestId('manage-org-place-change-window')).toBeNull();
     expect(document.activeElement).toBe(make);
-    // Escape closed the confirmation only, not Manage organization beneath it.
     expect(byTestId('manage-org-window')).not.toBeNull();
     expect(api.put).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -331,7 +309,6 @@ describe('Manage organization changes a place from its row', () => {
 
   it('keeps the confirmation open with the 409 sentence, the people read again behind it', async () => {
     api.put.mockImplementation(async () => {
-      // Someone else made the member an admin meanwhile.
       served = { ...served, ...MEMBER_MADE_AN_ADMIN };
       throw failure(409, { error: CHANGED, code: ORGANIZATION_CHANGED_CODE });
     });
@@ -351,7 +328,6 @@ describe('Manage organization changes a place from its row', () => {
       'second@example.com',
       'member@example.com',
     ]);
-    // Refused, it may be asked again.
     expect(byTestId('manage-org-place-change-submit-button')!.hasAttribute('disabled')).toBe(false);
     expect(wrapper.emitted('changed')).toHaveLength(1);
     wrapper.unmount();

@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Allocation } from '@/assets/types/datatypes';
 import { outOfDateLine } from '@/utils/assignmentOutOfDate';
 
-/**
- * What the result says when the market has changed since its assignment ran (E22/F03/S02).
- *
- * The server names the groups (`assignmentOutOfDate`); this words them, and speaks only when the
- * served allocation is `stale` (T316), the word Publish results is refused on.
- */
 describe('the out-of-date line', () => {
   it('names each group that changed, in plain words', () => {
     expect(outOfDateLine(['rules', 'applications'], 'stale')).toBe(
@@ -41,8 +35,6 @@ describe('the out-of-date line', () => {
     expect(outOfDateLine(undefined, 'stale')).toBeNull();
   });
 
-  // Every allocation but `stale`, the absent one included: whatever groups are served, the line
-  // never speaks where Publish results is not refused as out of date.
   const NOT_STALE: (Allocation | undefined | null)[] = [
     'none',
     'pinned',
