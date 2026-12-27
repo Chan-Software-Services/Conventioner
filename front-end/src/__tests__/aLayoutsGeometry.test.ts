@@ -1,8 +1,3 @@
-/**
- * A layout's geometry (T257 ticket 03): a turned table's box, the section palette's order, where a
- * section's name goes, the focus an arrow key moves, and the size a number is drawn at; and (T422)
- * the outline that hugs a table, a turned zone's corners, and the two halves of a shared table.
- */
 import { describe, expect, it } from 'vitest';
 import {
   MAX_NUMBER_PX,
@@ -60,7 +55,6 @@ describe('a turned table', () => {
   });
 
   it('turns clockwise about its centre', () => {
-    // The corner drawn top-left goes to the top-right after a quarter turn clockwise.
     const [first] = tableCorners({ xMm: 0, yMm: 0, rotation: 90 }, SIX_FOOT);
     expect(first.xMm).toBeCloseTo(380);
     expect(first.yMm).toBeCloseTo(-915);
@@ -113,7 +107,6 @@ describe('the section palette', () => {
 describe("a section's name beside its tables", () => {
   const HALL = { widthMm: 36_000, heightMm: 24_000 };
   const LABEL = { widthMm: 3000, heightMm: 700, gapMm: 200 };
-  /** A row of `n` six-foot tables, from its first table's centre. */
   const row = (x: number, y: number, n: number, rotation = 0): Bounds[] =>
     Array.from({ length: n }, (_, i) =>
       tableBounds(
@@ -152,17 +145,14 @@ describe("a section's name beside its tables", () => {
   });
 
   it('stands against its own tables, not out on the floor of an L-shaped section', () => {
-    // Nine down the west wall and four along the top: the box's right side is the top row's end.
     const own = [...row(1200, 4500, 9, 90), ...row(3500, 1200, 4)];
     const at = sectionLabelAt({ own, taken: own, hall: HALL, ...LABEL })!;
-    // Beside the column, at the box's middle height, a gap from the column's own edge.
     expect(at.xMm).toBeCloseTo(1200 + 380 + 200 + 1500);
     expect(at.yMm).toBeCloseTo((1200 - 380 + 4500 + 8 * 1830 + 915) / 2);
   });
 
   it('slides along the side, off a table of another section', () => {
     const own = row(10_000, 4000, 5);
-    // Another section's table stands right under the row's middle.
     const other = tableBounds({ xMm: 10_000 + 2 * 1830, yMm: 5000, rotation: 0 }, SIX_FOOT);
     const taken = [...own, other];
     const at = sectionLabelAt({ own, taken, hall: HALL, ...LABEL })!;
@@ -198,7 +188,6 @@ describe("a section's name beside its tables", () => {
   });
 
   it('never leaves the hall', () => {
-    // A row hard against the top and bottom of a hall barely taller than it.
     const hall = { widthMm: 12_000, heightMm: 1000 };
     const own = row(2000, 500, 5);
     const at = sectionLabelAt({ own, taken: own, hall, ...LABEL })!;
@@ -244,7 +233,6 @@ describe('the focus, moved by an arrow key', () => {
   });
 
   it('takes the one more in line of two as near', () => {
-    // Both 5 m away and inside the cone; the first listed stands further off the arrow's line.
     const others = [at('aside', 4000, 3000), at('ahead', 5000, 0)];
     expect(nearestInDirection(at('from', 0, 0), others, 'right')?.id).toBe('ahead');
     expect(nearestInDirection(at('from', 0, 0), [...others].reverse(), 'right')?.id).toBe('ahead');
@@ -258,7 +246,6 @@ describe("a table's number on the screen", () => {
   });
 
   it('shrinks to fit a table drawn small', () => {
-    // A 6 ft table at 1 px to 50 mm is 15.2 px deep.
     expect(numberSizePx(SIX_FOOT, 1, 0.02)).toBeCloseTo(15.2 * 0.7);
   });
 
@@ -291,7 +278,6 @@ describe("a table's number on the screen", () => {
 describe("the selection's outline", () => {
   it('is 1.5 px, its inner side on the outer side of the 1.5 px edge, no floor between', () => {
     expect(OUTLINE_WIDTH_PX).toBe(1.5);
-    // The edge's outer side is 0.75 px out; the outline's middle is half its width further.
     expect(OUTLINE_OUT_PX - OUTLINE_WIDTH_PX / 2).toBe(0.75);
   });
 });
@@ -312,7 +298,6 @@ describe('a turned no-table zone', () => {
   });
 
   it('turns its corners clockwise about its centre', () => {
-    // A quarter turn about (3000, 3000): 4 m across becomes 4 m down.
     const corners = zoneCorners({ ...STAGE, rotation: 90 });
     const expected = [
       { xMm: 4000, yMm: 1000 },
@@ -344,16 +329,12 @@ describe('the halves of a shared table', () => {
     expect(left.box).toEqual({ left: -915, top: -380, right: 0, bottom: 380 });
     expect(right.box).toEqual({ left: 0, top: -380, right: 915, bottom: 380 });
     expect(left.centre).toEqual({ xMm: -457.5, yMm: 0 });
-    // Its number is sized for the half's box.
     expect(left.size).toEqual({ widthMm: 915, depthMm: 760 });
   });
 
   it('keeps left on the reader’s left of a table turned past a quarter, whose number is turned back', () => {
-    // At 180° the number is drawn a half turn further, so the reader's left is the table's own
-    // right end.
     expect(halfTable(SIX_FOOT, 'left', 180).box.left).toBe(0);
     expect(halfTable(SIX_FOOT, 'right', 180).box.right).toBe(0);
-    // A quarter turn reads top to bottom: left is the end at the top, the table's own left.
     expect(halfTable(SIX_FOOT, 'left', 90).box.right).toBe(0);
   });
 
@@ -368,7 +349,6 @@ describe('the halves of a shared table', () => {
     expect(halfTable(deep, 'right', 0).size).toEqual({ widthMm: 760, depthMm: 915 });
   });
 
-  /** Where a half's centre stands on the page, about the table's centre, the table turned. */
   const onThePage = (
     size: { widthMm: number; depthMm: number },
     side: 'left' | 'right',
@@ -392,16 +372,13 @@ describe('the halves of a shared table', () => {
     (turn, axis, sign) => {
       expect(Math.sign(onThePage(SIX_FOOT, 'left', turn)[axis])).toBe(sign);
       expect(Math.sign(onThePage(SIX_FOOT, 'right', turn)[axis])).toBe(-sign);
-      // A press on the page lands on the half drawn there.
       const at = onThePage(SIX_FOOT, 'left', turn);
       expect(halfAt(at, { xMm: 0, yMm: 0, rotation: turn }, SIX_FOOT)).toBe('left');
     },
   );
 
   it.each([
-    // A quarter turn reads top to bottom: the number's top, and the left half, face the page's right.
     [90, 'xMm', 1],
-    // Past a quarter the number is turned back, so left is the table's own bottom, at the page's top.
     [180, 'yMm', -1],
   ] as const)(
     'keeps a deep table’s left at its top as its number reads, turned %i°',

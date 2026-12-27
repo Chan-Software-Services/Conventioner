@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The organizations list follows the newest read of it. Creating an organization reads the list
- * again; when the read the page opened with answered after that one, its older list - without the
- * new organization - replaced it, and the card the organizer had just made vanished.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -27,7 +22,6 @@ import OrganizationsView from '@/views/OrganizationsView.vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ManageOrgOverlay from '@/views/ManageOrgOverlay.vue';
 
-/** The page at an address, as the app routes it. */
 async function at(address: string) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -55,7 +49,6 @@ function deferred<T>() {
 const OLD = { id: 'org-1', name: 'Riverside Makers', userRole: 'owner', marketCount: 0 };
 const NEW = { id: 'org-2', name: 'Harbour Collective', userRole: 'owner', marketCount: 0 };
 
-/** Create an organization through the dialog, as the organizer does. */
 async function create(wrapper: ReturnType<typeof mount>, name: string) {
   await wrapper.get('[data-testid="organizations-create-button"]').trigger('click');
   await flushPromises();
@@ -104,8 +97,6 @@ describe('the organizations list', () => {
 
 describe("an organization's card", () => {
   it('counts the markets the read counted, as the Remove confirmation over it does', async () => {
-    // E38/F15/S01: the organization's own `markets` list is kept in step only at best effort, so
-    // the card and the confirmation both say the count the read takes from the markets themselves.
     fetchOrganizations.mockResolvedValueOnce([{ ...OLD, marketCount: 11 }]);
     const { wrapper } = await mountAt();
     await flushPromises();
@@ -145,7 +136,6 @@ describe('an organization’s card, by whether it is approved (T832)', () => {
   });
 });
 
-/** A read that failed says how, and offers to read again (E38/F11/S01). */
 describe('the organizations list, when its read fails', () => {
   it('says the organizer seems offline, and Try again reads the list again', async () => {
     fetchOrganizations.mockRejectedValueOnce({ isAxiosError: true, request: {} });
@@ -169,7 +159,6 @@ describe('Manage organization from its address', () => {
   const manage = (wrapper: ReturnType<typeof mount>) => wrapper.getComponent(ManageOrgOverlay);
 
   it('opens for the organization `?manage=` names once the list has loaded', async () => {
-    // Manage market's "Manage organization" points here (E38/F12/S01).
     fetchOrganizations.mockResolvedValueOnce([OLD, NEW]);
     const { wrapper } = await mountAt('/organizations?manage=org-2');
     await flushPromises();
@@ -251,7 +240,6 @@ describe('Manage organization from its address', () => {
   });
 });
 
-/** The page keeps one Manage organization, which it opens for whichever organization is asked. */
 describe('Manage organization, opened again from the list', () => {
   const managed = (org: typeof OLD) => ({
     ...org,
@@ -286,7 +274,6 @@ describe('Manage organization, opened again from the list', () => {
     };
     const field = (row: string) =>
       wrapper.get<HTMLInputElement>(`[data-testid="manage-org-add-${row}-input"]`);
-    /** Opens both invite rows and types an address in each, answering what each field came up with. */
     const openBothAndType = async () => {
       const cameUpWith: string[] = [];
       for (const row of ['admin', 'member']) {
@@ -314,10 +301,6 @@ describe('Manage organization, opened again from the list', () => {
   });
 });
 
-/**
- * New organization writes through its submission (T411): one organization however often Create is
- * pressed, the dialog held until it answers, and a refusal said in the opening it was sent from.
- */
 describe('New organization', () => {
   const refused = (sentence: string) =>
     Object.assign(new Error('refused'), {
@@ -338,7 +321,6 @@ describe('New organization', () => {
   const dialog = (wrapper: ReturnType<typeof mount>) =>
     wrapper.find('[data-testid="organizations-create-window"]');
 
-  /** Every way a person closes the dialog. */
   async function tryEveryClose(wrapper: ReturnType<typeof mount>) {
     for (const part of ['close-button', 'cancel-button', 'background']) {
       await wrapper.get(`[data-testid="organizations-create-${part}"]`).trigger('click');

@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A read belongs to its key (T277 ticket 11, T421).
- *
- * Each screen held its own data, loading flag and error, read on a watch of the market id and
- * checked each answer by hand, nine guards under eight names, or none: moved from market A to
- * market B, a screen could show A's answer, or A's refusal, under B's name. `readStep` is the one
- * table every keyed read moves by, one test per row here; `useServerRead` sends the reads it asks
- * for and steps their answers in, driven below through a tiny component the way a screen is.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -251,7 +242,6 @@ describe('readStep, row by row', () => {
     expect(released('missing')).toEqual({ ...at('missing'), phase: 'loading', asked: 6 });
     expect(released('loading')).toEqual({ ...at('loading'), asked: 6 });
     expect(released('refreshing')).toEqual({ ...at('refreshing'), asked: 6 });
-    // With nothing held, a release changes nothing.
     const free = at('ready');
     expect(step(free, { kind: 'release', key: 'a' })).toBe(free);
   });
@@ -299,9 +289,6 @@ describe('readStep, row by row', () => {
   );
 });
 
-/* ---------------------------------------------------------------------------------------------- */
-
-/** A promise the test settles when it chooses, to hold a request in flight. */
 function held<T>() {
   let settle!: (value: T) => void;
   let fail!: (error: unknown) => void;
@@ -317,10 +304,6 @@ interface Asked {
   answer: ReturnType<typeof held<Rows>>;
 }
 
-/**
- * A tiny screen on `useServerRead`: it draws the phase, the rows and the sentence, and records
- * every phase and row it drew with the key it drew them under.
- */
 function screen(
   options: Partial<ServerReadOptions<Rows, string>> = {},
   first: string | null = 'a',
@@ -369,7 +352,6 @@ describe('useServerRead', () => {
     expect(s.wrapper.text()).toBe('ready|ana|');
 
     s.marketId.value = 'b';
-    // Before any render, the state is already the new key's.
     expect(s.read().phase.value).toBe('loading');
     expect(s.read().data.value).toBeNull();
     await nextTick();
@@ -412,11 +394,9 @@ describe('useServerRead', () => {
       expect(key).toBe('a');
       return write.promise;
     });
-    // The read asked before the write answers with the roster from before it.
     s.asked[1]!.answer.settle(['stale']);
     await flushPromises();
     expect(s.wrapper.text()).toBe('refreshing|ana|');
-    // A clock asking meanwhile sends nothing: the release re-reads.
     void s.read().reread();
     expect(s.asked).toHaveLength(2);
 
@@ -459,7 +439,6 @@ describe('useServerRead', () => {
     const accepted = held<string>();
     const acceptedWrite = s.read().holdWhile(() => accepted.promise);
     s.marketId.value = 'b';
-    // Back on a: a new opening of the key, which the writes made on the first never release.
     s.asked[1]!.answer.settle(['ben']);
     s.marketId.value = 'a';
     const reopened = held<string>();
@@ -469,7 +448,6 @@ describe('useServerRead', () => {
     accepted.settle('done');
     expect(await refusedWrite).toEqual({ kind: 'left' });
     expect(await acceptedWrite).toEqual({ kind: 'left' });
-    // The write of the second opening still holds: the first opening's read lands nothing.
     s.asked[2]!.answer.settle(['stale']);
     await flushPromises();
     expect(s.wrapper.text()).toBe('loading||');

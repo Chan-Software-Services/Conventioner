@@ -1,14 +1,3 @@
-/**
- * A market's vendors keep their applications when its placements cannot be read (T123, from
- * T119's review).
- *
- * `useVendorDetails` reads the applications, the assignment's statistics and the tables together.
- * One refusal emptied all three: an approved application with incomplete answers made the server
- * refuse the two assignment reads, until T139, and the vendor drawer then said "This market asks no
- * questions of its own." of a market that asks some, the refusal shown nowhere in it. The
- * applications stand on their own read now, and the drawer says why the placements are missing,
- * whatever made the read fail.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
@@ -49,7 +38,6 @@ function refused(message: string) {
   });
 }
 
-/** The server: the applications read answers; the two assignment reads answer as `assignment` says. */
 function serve(
   assignment: 'answers' | 'refuses',
   applications: 'answers' | 'refuses' = 'answers',

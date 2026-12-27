@@ -1,13 +1,3 @@
-/**
- * No-table zones (T257 ticket 10): a zone marked over a box of the hall, named and removed, each
- * one step of undo that saves; and a table put down on a zone, by a drag, a click or a drop, pushed
- * off it to the nearest clear place, as a snap takes it, while one carried by keyboard crosses a
- * zone freely until it is dropped.
- *
- * A zone may be turned (T422, item 19): its real shape keeps a row, a fill, a duplicate and Add
- * table's free place off the floor it covers, a table put down on it is pushed off the box round
- * it (D15), and it is held inside the hall as it stands turned.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
@@ -31,7 +21,6 @@ import { mathCalls } from './support/mathCalls';
 
 const SIX_FOOT = { id: 'six-foot', name: 'Standard 6 ft', widthMm: 1830, depthMm: 760 };
 
-/** A stage, 10 m by 4 m, from 20 m across and 10 m down. */
 const STAGE: FloorplanZone = {
   id: 'zone-stage',
   label: 'Stage',
@@ -45,7 +34,6 @@ function table(id: string, xMm: number, yMm: number, rotation = 0): FloorplanTab
   return { id, sectionId: 'gold', number: 1, tableTypeId: 'six-foot', xMm, yMm, rotation };
 }
 
-/** A hall 60 m by 45 m. */
 function aLayout(tables: FloorplanTable[], zones: FloorplanZone[] = [STAGE]): FloorplanObject {
   return {
     id: 'fp-1',
@@ -92,8 +80,6 @@ async function settle() {
   await vi.advanceTimersByTimeAsync(600);
 }
 
-// ── The push ─────────────────────────────────────────────────────────────────
-
 describe('the way off the no-table zones', () => {
   const zones: Bounds[] = [zoneBounds(STAGE)];
   const shapeAt = (xMm: number, yMm: number, rotation = 0) =>
@@ -102,23 +88,19 @@ describe('the way off the no-table zones', () => {
 
   it('is no move for tables standing clear, or touching a zone', () => {
     expect(offZones([shapeAt(5000, 5000)], zones, hall)).toEqual({ dxMm: 0, dyMm: 0 });
-    // Its bottom edge on the stage's top edge.
     expect(offZones([shapeAt(25_000, 10_000 - 380)], zones, hall)).toEqual({ dxMm: 0, dyMm: 0 });
   });
 
   it('is past the nearest edge of the zone', () => {
-    // 0.5 m into the stage from its top: pushed up, just past the edge.
     const by = offZones([shapeAt(25_000, 10_500)], zones, hall);
     expect(by.dxMm).toBe(0);
     expect(by.dyMm).toBeCloseTo(-880, 0);
-    // Near its left edge: pushed left.
     const left = offZones([shapeAt(20_200, 12_000)], zones, hall);
     expect(left.dyMm).toBe(0);
     expect(left.dxMm).toBeCloseTo(-(200 + 915), 0);
   });
 
   it('reads a turned table by its own corners', () => {
-    // Turned a quarter, it is 76 cm wide and 183 cm deep: 0.5 m into the left edge needs 0.88 m.
     const by = offZones([shapeAt(20_000 + 500 - 380, 12_000, 90)], zones, hall);
     expect(by.dyMm).toBe(0);
     expect(by.dxMm).toBeCloseTo(-500, 0);
@@ -131,7 +113,6 @@ describe('the way off the no-table zones', () => {
   });
 
   it('goes on past a zone the first way lands on', () => {
-    // A pillar against the stage's top: up is through the pillar, so the nearest way is another.
     const pillar = { left: 24_000, top: 9_000, right: 26_000, bottom: 10_000 };
     const by = offZones([shapeAt(25_000, 10_300)], [zones[0], pillar], hall);
     const moved = shapeAt(25_000 + by.dxMm, 10_300 + by.dyMm);
@@ -140,7 +121,6 @@ describe('the way off the no-table zones', () => {
   });
 
   it('gives up quickly where a thousand tables cannot be cleared of a hundred zones', () => {
-    // A select-all drag over a hall of pillars: 1,000 tables 25 to a row, 100 pillars among them.
     const many = Array.from({ length: 1000 }, (_, n) =>
       shapeAt(2000 + (n % 25) * 2200, 2000 + Math.floor(n / 25) * 1500),
     );
@@ -152,10 +132,6 @@ describe('the way off the no-table zones', () => {
     const tall = { widthMm: 60_000, heightMm: 64_000 };
     const { calls, result: by } = mathCalls(() => offZones(many, pillars, tall));
     expect(by).toEqual({ dxMm: 0, dyMm: 0 });
-    // A drag asks it every frame. The 7,996 calls as written are the set-up's alone (each
-    // table's box and the box of them all): the push gives up at its first look, past its cap on
-    // pairs, and giving up calls nothing of `Math`. So the limit, twice that, fails when the push
-    // stops giving up at its pair cap, and sees nothing smaller.
     expect(calls).toBeLessThan(16_000);
   });
 
@@ -165,8 +141,6 @@ describe('the way off the no-table zones', () => {
     expect(by.dxMm).toBeCloseTo(3000 - 200 + 915, 0);
   });
 });
-
-// ── The model ────────────────────────────────────────────────────────────────
 
 describe('a no-table zone in the model', () => {
   it('is marked over a box, held inside the hall, as one step that saves', async () => {
@@ -279,11 +253,6 @@ describe('a table put down on a zone', () => {
   });
 });
 
-// ── A turned zone ────────────────────────────────────────────────────────────
-
-/** A ramp 10 m by 1 m about (40 m, 30 m), turned 45°: it runs down the page from left to right,
- *  and the box round it, (36.1 m, 26.1 m) to (43.9 m, 33.9 m), leaves its top-right and its
- *  bottom-left corners clear of it. */
 const RAMP: FloorplanZone = {
   id: 'zone-ramp',
   label: 'Ramp',
@@ -311,7 +280,6 @@ describe('a turned zone in the model', () => {
 
   it('is held inside the hall as it stands turned, not as its unturned box', () => {
     const { editor, zonesNow } = anEditor([], []);
-    // Its unturned box is inside, from 0.5 m; turned, it reaches past the hall's left edge.
     editor.addZone({ left: 500, top: 20_000, right: 4500, bottom: 24_000 }, '', 45);
     const [zone] = zonesNow();
     expect(zone.rotation).toBe(45);
@@ -323,8 +291,6 @@ describe('a turned zone in the model', () => {
 
   it('keeps a row off the floor it covers, and lays one where only its unturned box stood', () => {
     const shapes = standingShapes(aLayout([], [RAMP]), () => SIX_FOOT);
-    // Along the ramp's own middle line, from 2 m right of its centre: its unturned box would
-    // reach 3 m further, and the ramp itself is well behind.
     const laid = rowOnFrom({ xMm: 42_000, yMm: 30_000, rotation: 0 }, SIX_FOOT, 3, {
       gapMm: 300,
       obstacles: shapes,
@@ -354,8 +320,6 @@ describe('a turned zone in the model', () => {
     const [copy] = editor.duplicate(['a']);
     expect(copy).toBe('new-1');
     expect(copy).not.toBe('a');
-    // One table depth and 300 mm down, where the ramp's unturned box would stand, into the box
-    // round it, clear of the ramp itself.
     expect(byId(copy)).toMatchObject({ xMm: 43_500, yMm: 30_000 });
     expect(inTheRampsBox(byId(copy))).toBe(true);
     expect(onTheRamp(byId(copy))).toBe(false);
@@ -378,8 +342,6 @@ describe('a turned zone in the model', () => {
     expect(inTheRampsBox(byId(id))).toBe(false);
   });
 });
-
-// ── The card ─────────────────────────────────────────────────────────────────
 
 describe('the No-table zones card', () => {
   beforeEach(() => {

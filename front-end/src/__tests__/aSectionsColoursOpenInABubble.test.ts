@@ -1,9 +1,3 @@
-/**
- * A section's colours open in a bubble (T422, the QC walk's item 13, D6): it closes on a colour, on
- * Escape and on a press anywhere else, the focus back on the swatch unless the press put it
- * somewhere; near the window's foot it hangs above the swatch instead. That the card keeps its
- * height with it open is measured by a browser (`the-layout-page-holds-still.spec.ts`).
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import type { SectionObject } from '@/assets/types/datatypes';
@@ -45,7 +39,6 @@ const bubble = () => document.querySelector<HTMLElement>('[data-testid="layout-p
 const swatch = (w: VueWrapper, at = 0) =>
   w.findAll('[data-testid="layout-panel-section-colour"]')[at].element as HTMLButtonElement;
 
-/** A press as a pointer makes one: down, then up, on the element. */
 function press(on: Element) {
   on.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   on.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
@@ -58,7 +51,6 @@ describe("a section's colour bubble", () => {
     await w.findAll('[data-testid="layout-panel-section-colour"]')[0].trigger('click');
     await vi.waitFor(() => expect(bubble()!.contains(document.activeElement)).toBe(true));
 
-    // A press on the card's title, which takes no focus: the focus it leaves falls to the page.
     const title = w.get('h2').element;
     (document.activeElement as HTMLElement).blur();
     press(title);

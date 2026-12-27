@@ -1,8 +1,3 @@
-/**
- * The layout by keyboard (T257 ticket 06), its pure parts: where a table added by Enter goes, the
- * view following a table the keys are on, the table the focus falls to when its own is removed,
- * and the sentences the live region says of each change.
- */
 import { describe, expect, it } from 'vitest';
 import type { FloorplanTable, SectionObject } from '@/assets/types/datatypes';
 import {
@@ -60,7 +55,6 @@ describe('a table added by Enter', () => {
   });
 
   it('stands clear of a turned table whose box, but not whose shape, it would touch', () => {
-    // A table turned 45° beside the middle: its box reaches the new table's, its shape does not.
     const turned = shapeAt(10_800, 8200, 45);
     expect(clearPlace({ xMm: 9000, yMm: 7000 }, SIX_FOOT, [turned], HALL)).toEqual({
       xMm: 9000,
@@ -70,7 +64,6 @@ describe('a table added by Enter', () => {
 });
 
 describe('the view following the keys', () => {
-  // A stage of 1,000 by 600 px at 1 px to 20 mm shows 20 m by 12 m about (10 m, 6 m).
   const camera = { xMm: 10_000, yMm: 6000, pxPerMm: 0.05 };
   const box = (left: number, top: number) => ({
     left,
@@ -84,12 +77,10 @@ describe('the view following the keys', () => {
   });
 
   it('moves the least that shows a table past an edge, with room round it', () => {
-    // Past the right edge at 20 m: the view moves right until the table's right edge is 24 px in.
     const right = cameraShowing(camera, 1000, 600, box(21_000, 5000), 24);
     expect(right.xMm).toBeCloseTo(21_000 + 1830 + 24 / 0.05 - 10_000);
     expect(right.yMm).toBe(6000);
     expect(right.pxPerMm).toBe(0.05);
-    // Past the top edge at 0: up, the same way.
     const up = cameraShowing(camera, 1000, 600, box(5000, -2000), 24);
     expect(up.xMm).toBe(10_000);
     expect(up.yMm).toBeCloseTo(-2000 - 24 / 0.05 + 6000);
@@ -103,7 +94,6 @@ describe('the view following the keys', () => {
   });
 
   it('holds still from one key to the next over what is longer than the stage', () => {
-    // 20.5 m long in a view of 20 m: its left end is shown, and shown again, never its right.
     const long = { left: 1000, top: 5000, right: 21_500, bottom: 5760 };
     const first = cameraShowing(camera, 1000, 600, long, 24);
     expect(first.xMm).toBeCloseTo(1000 - 24 / 0.05 + 10_000);
@@ -182,7 +172,6 @@ describe('what the live region says', () => {
       '2 tables dropped, Gold row 5 at 12.4 m, 6.1 m',
     );
     expect(saidTurned([five, six], 90, sections)).toBe('2 tables turned by 90°');
-    // A knob turns either way: past a half turn is the short way round, said so.
     expect(saidTurned([five, six], 345, sections)).toBe('2 tables turned by 15° anticlockwise');
     expect(saidAdded([five, six], sections)).toBe('Added 2 tables');
     expect(saidRemoved([five, six, loose], sections)).toBe('Removed 3 tables');

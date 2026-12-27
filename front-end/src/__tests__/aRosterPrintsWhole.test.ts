@@ -1,11 +1,3 @@
-/**
- * A printed roster is whole (T318).
- *
- * Paper is the door's only fallback when the venue's network or the back end fails, so the sheet
- * Print roster prints lists every vendor of the chosen date, by table, whatever the Show toggle and
- * the search on screen leave out: a sheet printed with "Not checked in" chosen, or a name typed in the
- * search, would leave the door without the vendors it hid.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { reactive, ref } from 'vue';
@@ -70,8 +62,6 @@ function row(email: string, name: string, tableCode: string | null, more: object
   };
 }
 
-/** Today's roster as the server serves it, by table: Ana scanned in, Ben and Cy not checked in, Ed
- *  checked in with no table today, and Dee seated on another day. */
 const ROSTER = {
   dates: [TODAY, '2099-12-31'],
   roster: [
@@ -161,7 +151,6 @@ describe('the printed roster', () => {
     const wrapper = await open();
 
     expect(printed(wrapper)).toEqual([ANA, BEN, CY, ED]);
-    // The column says what its time or its box is: the check-in, as the page says it (T501).
     for (const table of sheet(wrapper).findAll('table')) {
       expect(table.findAll('th').map((th) => th.text())).toEqual(['Table', 'Vendor', 'Checked in']);
     }
@@ -175,7 +164,6 @@ describe('the printed roster', () => {
     expect(here(wrapper, ANA).find('[data-testid="attendance-print-box"]').exists()).toBe(false);
     expect(here(wrapper, BEN).text()).toBe('');
     expect(here(wrapper, BEN).find('[data-testid="attendance-print-box"]').exists()).toBe(true);
-    // A vendor with no name on file is their address alone.
     const cy = sheet(wrapper).get(`[data-testid="attendance-print-row"][data-vendor="${CY}"]`);
     expect(cy.get('[data-testid="attendance-print-name"]').text()).toBe(CY);
     expect(cy.find('[data-testid="attendance-print-email"]').exists()).toBe(false);
@@ -196,7 +184,6 @@ describe('the printed roster', () => {
       },
     });
     const wrapper = await open();
-    // The page's chip says "Checked in <time>"; the paper's header says it once for the column.
     expect(
       wrapper
         .get(
@@ -231,7 +218,6 @@ describe('the printed roster', () => {
     const ed = sheet(wrapper).get(`[data-testid="attendance-print-row"][data-vendor="${ED}"]`);
     expect(ed.get('[data-testid="attendance-print-table"]').text()).toBe('No table');
     expect(here(wrapper, ED).text()).toMatch(/^Scanned in at .+$/);
-    // The heading stands between the seats and them.
     const html = sheet(wrapper).html();
     expect(html.indexOf(`data-vendor="${CY}"`)).toBeLessThan(html.indexOf('unseated-heading'));
     expect(html.indexOf('unseated-heading')).toBeLessThan(html.indexOf(`data-vendor="${ED}"`));

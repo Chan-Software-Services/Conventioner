@@ -1,13 +1,4 @@
 // @vitest-environment node
-/**
- * A local Playwright run keeps a test's output directory only when the test fails, and CI keeps
- * every test's.
- *
- * Specs write screenshots of their own into `testInfo.outputPath()` on every pass, and a worker's
- * repeat runs each get an `--output` directory of their own, so a run that kept every passing
- * test's directory left gigabytes behind on the machine. CI uploads `test-results/` whole when a
- * shard fails, so it keeps everything.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {

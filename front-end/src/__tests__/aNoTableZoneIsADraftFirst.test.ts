@@ -1,11 +1,3 @@
-/**
- * A no-table zone is a draft first (T422, the QC walk of 2026-11-16, item 19): a box dragged with
- * the No-table zone tool is drawn as a draft, with four corner handles, four edge handles and a
- * turn knob, and nothing is added to the layout; a drag inside moves it, a corner sizes it with
- * the opposite corner held, an edge sizes one side, both in the zone's own axes, and the knob turns
- * it in 15° steps, by the degree with Shift. Enter adds it turned, as one step of undo; Escape, a
- * right-click and a change of tool drop it. The zones card says so.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -41,20 +33,16 @@ const UPPER = { id: 'loc-upper', name: 'Upper Hall' };
 const SECTIONS: SectionObject[] = [
   { id: 'gold', name: 'Gold row', location: UPPER, tier: null, count: 40 },
 ];
-/** The stage is 800 by 600 px and shows the 30 m by 22.5 m hall whole: 37.5 mm to the pixel. */
-const MM_PER_PX = 37.5;
+const MM_PER_PX_SHOWING_THE_HALL_WHOLE = 37.5;
 const HALL = { widthMm: 30_000, heightMm: 22_500 };
 const p = (xMm: number, yMm: number): PointMm => ({ xMm, yMm });
 
-/** A draft 4 m by 2 m about (10 m, 8 m), square to the page. */
 const DRAFT: ZoneDraft = { cxMm: 10_000, cyMm: 8000, widthMm: 4000, depthMm: 2000, rotation: 0 };
 
 const near = (a: PointMm, b: PointMm) => {
   expect(a.xMm).toBeCloseTo(b.xMm, 6);
   expect(a.yMm).toBeCloseTo(b.yMm, 6);
 };
-
-// ── The draft's geometry ─────────────────────────────────────────────────────
 
 describe("a zone draft's geometry", () => {
   it('starts as the box dragged, square to the page', () => {
@@ -79,14 +67,12 @@ describe("a zone draft's geometry", () => {
   it('sizes by a corner with the opposite corner held', () => {
     const sized = sizedDraft(DRAFT, [1, 1], p(14_000, 10_000));
     expect(sized).toEqual({ ...DRAFT, cxMm: 11_000, cyMm: 8500, widthMm: 6000, depthMm: 3000 });
-    // The top-left corner stands where it stood.
     near(zoneCorners(shapeOfDraft(sized))[0], p(8000, 7000));
   });
 
   it('sizes a turned draft along its own sides, its opposite corner held', () => {
     const turned = { ...DRAFT, rotation: 90 };
     const before = zoneCorners(shapeOfDraft(turned));
-    // Turned a quarter, its own bottom-right corner stands at (9 m, 10 m), down and to the left.
     near(before[2], p(9000, 10_000));
     const sized = sizedDraft(turned, [1, 1], p(8000, 12_000));
     expect(sized.widthMm).toBeCloseTo(6000, 6);
@@ -106,7 +92,6 @@ describe("a zone draft's geometry", () => {
     expect(deeper.widthMm).toBe(4000);
     const top = zoneCorners(shapeOfDraft(turned));
     const now = zoneCorners(shapeOfDraft(deeper));
-    // Its own top edge stands still: both of its corners.
     near(now[0], top[0]);
     near(now[1], top[1]);
     expect(deeper.depthMm).toBeGreaterThan(2000);
@@ -121,16 +106,13 @@ describe("a zone draft's geometry", () => {
 
   it('turns about its centre in 15° steps from the page, or by the degree', () => {
     const above = p(10_000, 5000);
-    // 40° clockwise from straight up, seen from its centre.
     const turn = (40 * Math.PI) / 180;
     const at = p(10_000 + 3000 * Math.sin(turn), 8000 - 3000 * Math.cos(turn));
     expect(turnedDraft(DRAFT, above, at, false)).toEqual({ ...DRAFT, rotation: 45 });
     expect(turnedDraft(DRAFT, above, at, true)).toEqual({ ...DRAFT, rotation: 40 });
-    // The steps are the page's: a draft turned 7° turned 10° more stands at 15°.
     const ten = (10 * Math.PI) / 180;
     const by10 = p(10_000 + 3000 * Math.sin(ten), 8000 - 3000 * Math.cos(ten));
     expect(turnedDraft({ ...DRAFT, rotation: 7 }, above, by10, false).rotation).toBe(15);
-    // Back past the page's axis it reads 0 to 360.
     expect(turnedDraft(DRAFT, above, p(7000, 5000), false).rotation).toBe(315);
   });
 
@@ -191,13 +173,10 @@ describe('a turned zone held inside the hall', () => {
 });
 
 describe('a zone draft on the floorplan', () => {
-  /** DRAFT turned 45°, its centre at `cxMm`: its turned shape reaches 2121.3 mm either side. */
   const turnedAt = (cxMm: number): ZoneDraft => ({ ...DRAFT, cxMm, rotation: 45 });
-  /** How far its turned shape's rightmost corner reaches past `cxMm`. */
   const REACH = 3000 * Math.SQRT1_2;
 
   it('is on while a zone’s least of it stands on, along each of its sides, unturned', () => {
-    // 10 cm left on: both sides a zone's least.
     expect(draftOnTheFloorplan({ ...DRAFT, cxMm: -1900 }, HALL)).toBe(true);
     expect(draftOnTheFloorplan({ ...DRAFT, cxMm: -1950 }, HALL)).toBe(false);
     expect(draftOnTheFloorplan(DRAFT, null)).toBe(true);
@@ -208,9 +187,7 @@ describe('a zone draft on the floorplan', () => {
   });
 
   it('is off, turned, when the corner left on is less than a zone’s least along its sides', () => {
-    // 50 mm of its corner on: 70.7 mm along each side from that corner.
     expect(draftOnTheFloorplan(turnedAt(50 - REACH), HALL)).toBe(false);
-    // 80 mm of it on: 113 mm along each side, a zone's least.
     expect(draftOnTheFloorplan(turnedAt(80 - REACH), HALL)).toBe(true);
   });
 
@@ -225,8 +202,6 @@ describe('a zone draft on the floorplan', () => {
     );
   });
 });
-
-// ── The draft on the map ─────────────────────────────────────────────────────
 
 let wrapper: VueWrapper | null = null;
 
@@ -280,8 +255,6 @@ async function anEditor(zones: FloorplanZone[] = [], tables: FloorplanTable[] = 
   await nextTick();
   const toolOn = () =>
     w.get('[aria-pressed="true"][data-testid^="layout-tool-"]').attributes('data-testid');
-  /** The draft as it is drawn: its centre and turn from its frame, its sides from its body, to a
-   *  thousandth of a millimetre. */
   const draft = (): ZoneDraft | null => {
     const frame = w.find('[data-testid="layout-zone-draft"]');
     if (!frame.exists()) return null;
@@ -308,8 +281,6 @@ async function pointer(
   on: Element,
   init: PointerEventInit = {},
 ) {
-  // Vue hears no event stamped before its listener was attached, and the clock stands still under
-  // fake timers: a few milliseconds pass before each.
   vi.advanceTimersByTime(4);
   on.dispatchEvent(
     new PointerEvent(type, {
@@ -317,8 +288,8 @@ async function pointer(
       pointerType: 'mouse',
       button: 0,
       buttons: type === 'pointerup' ? 0 : 1,
-      clientX: at.xMm / MM_PER_PX,
-      clientY: at.yMm / MM_PER_PX,
+      clientX: at.xMm / MM_PER_PX_SHOWING_THE_HALL_WHOLE,
+      clientY: at.yMm / MM_PER_PX_SHOWING_THE_HALL_WHOLE,
       bubbles: true,
       cancelable: true,
       ...init,
@@ -327,8 +298,6 @@ async function pointer(
   await nextTick();
 }
 
-/** A drag pressed on an element (the stage, or a handle of the draft) and carried on the stage,
- *  which the press captures. */
 async function drag(on: Element, stage: Element, from: PointMm, to: PointMm, init = {}) {
   await pointer('pointerdown', from, on, init);
   await pointer('pointermove', p((from.xMm + to.xMm) / 2, (from.yMm + to.yMm) / 2), stage, init);
@@ -344,7 +313,6 @@ async function key(name: string, init: KeyboardEventInit = {}) {
   await nextTick();
 }
 
-/** The box (8 m, 7 m) to (12 m, 9 m) dragged on the floor. */
 async function drawADraft(stage: Element) {
   await drag(stage, stage, p(8000, 7000), p(12_000, 9000));
 }
@@ -400,7 +368,6 @@ describe('a box dragged with No-table zone on', () => {
     const right = w
       .findAll('[data-testid="layout-zone-edge"]')
       .find((one) => one.attributes('data-handle') === '1,0')!.element;
-    // Pressed off its middle, near its top.
     await drag(right, stage, p(12_000, 7200), p(15_000, 4000));
     expect(draft()).toEqual({ ...DRAFT, cxMm: 11_500, widthMm: 7000 });
 
@@ -421,7 +388,6 @@ describe('a box dragged with No-table zone on', () => {
     expect(draft()!.rotation).toBe(45);
 
     await drag(knob(), stage, p(10_000, 5000), at40, { shiftKey: true });
-    // From 45°, 40° more by the degree.
     expect(draft()!.rotation).toBe(85);
     expect(draft()!.cxMm).toBe(10_000);
   });
@@ -520,7 +486,6 @@ describe('Enter, with a zone drawn', () => {
     const knob = () => w.get('[data-testid="layout-zone-turn"]').element;
     await drag(knob(), stage, p(10_000, 5000), p(13_000, 5000));
     const body = w.get('[data-testid="layout-zone-draft-body"]').element;
-    // Carried over the hall's left edge.
     await drag(body, stage, p(10_000, 8000), p(500, 8000));
     await key('Enter');
     const [zone] = zones();
@@ -534,14 +499,12 @@ describe('Enter, with a zone drawn', () => {
     const { w, stage, draft, zones } = await anEditor();
     await drawADraft(stage);
     const body = w.get('[data-testid="layout-zone-draft-body"]').element;
-    // Carried over the hall's left edge until 5 cm of it is left on the floorplan.
     await drag(body, stage, p(10_000, 8000), p(-1950, 8000));
     await key('Enter');
     expect(zones()).toEqual([]);
     expect(draft()).toEqual({ ...DRAFT, cxMm: -1950 });
     expect(w.emitted('status')!.at(-1)).toEqual([ZONE_OFF_THE_FLOORPLAN]);
 
-    // Carried back on, it is added.
     await drag(
       w.get('[data-testid="layout-zone-draft-body"]').element,
       stage,
@@ -648,8 +611,6 @@ describe('a zone drawn and dropped', () => {
 
 describe('a turned zone, to Add table', () => {
   it("places a table at the view's middle where the box round the zone covers it, but not the zone", async () => {
-    // A ramp 10 m by 1 m about (18 m, 8 m), turned 45°: the box round it covers the view's middle
-    // at (15 m, 11.25 m), and the ramp itself passes well above and to the right of it.
     const ramp: FloorplanZone = {
       id: 'zone-ramp',
       label: 'Ramp',

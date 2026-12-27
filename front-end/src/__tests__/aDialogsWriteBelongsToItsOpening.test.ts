@@ -1,16 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A dialog's write belongs to its opening (T277 ticket 08, report 4.8, T411).
- *
- * `useDialogSubmit` is `useSubmit`'s table keyed by what the dialog is open on, so an answer for an
- * earlier opening never touches the one the person is typing in; `AppDialog` takes the handle and
- * holds every close while it sends. Record payment is the first dialog on it: closed while its
- * write is out and opened again, the second opening is its own, and the first one's answer is
- * handed on to the account behind it.
- *
- * Each test holds the answer open with a promise it settles when it says, and reads what the
- * screen shows and what was sent.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -39,7 +27,6 @@ function held<T>() {
 
 const config = { headers: {} } as InternalAxiosRequestConfig;
 
-/** The server's refusal, as axios rejects it, with the body given. */
 function refusal(status: number, data: Record<string, unknown>) {
   return new AxiosError(`${status}`, 'ERR_BAD_REQUEST', config, null, {
     status,
@@ -67,16 +54,11 @@ afterEach(() => {
   wrapper = null;
 });
 
-/** What the tiny dialog's handlers were told, in order. */
 const told: string[] = [];
 afterEach(() => {
   told.length = 0;
 });
 
-/**
- * A page with a dialog it opens on one of two things, `a` or `b`: the dialog names it, sends on its
- * confirm, closes itself on `done`, and is closed by the page on `close`.
- */
 function tinyDialog(send: () => Promise<string>, refusedSays?: string) {
   return defineComponent({
     setup(_props, { expose }) {
@@ -166,7 +148,6 @@ describe('useDialogSubmit', () => {
     await openOn('a');
     await confirm();
 
-    // The page moves the dialog to another thing while the write is out: a new opening.
     (wrapper.vm as unknown as { on: string }).on = 'b';
     await flushPromises();
     expect(q<HTMLButtonElement>('tiny-submit-button')!.disabled).toBe(false);

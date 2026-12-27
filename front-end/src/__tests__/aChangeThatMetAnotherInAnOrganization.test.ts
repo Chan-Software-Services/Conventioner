@@ -1,14 +1,3 @@
-/**
- * A change to an organization's people that met someone else's change (T283).
- *
- * The server writes a person's place only while the places it judged still stand, and answers a
- * change that met another with one 409, `{"error": <the sentence>, "code": "organization_changed"}`,
- * having stored nothing. Manage organization shows that sentence where the control's refusal
- * shows today (in the Remove or the place change's confirmation, which stays open) and reads the
- * organization again behind it, so the rows it shows are the ones the sentence asks the person to
- * check. Any other refusal is shown as before, with no re-read. An invitation writes none of the
- * organization's people, so it never meets that 409; its refusals are said under its row.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -50,7 +39,6 @@ function org(overrides: Partial<Organization> = {}): Organization {
   };
 }
 
-/** The organization as someone else's change left it: the member is now an admin. */
 const AFTER_THE_OTHER_CHANGE = {
   adminPeople: [
     { userId: 'u-admin', email: 'admin@example.com' },
@@ -103,7 +91,6 @@ describe('Manage organization, when a change met another', () => {
     });
   }
 
-  /** Someone else's change lands on the server as this request is refused. */
   function refusedAsChanged(call: typeof api.post) {
     call.mockImplementation(async () => {
       served = { ...served, ...AFTER_THE_OTHER_CHANGE };
@@ -141,7 +128,6 @@ describe('Manage organization, when a change met another', () => {
       'admin@example.com',
       'member@example.com',
     ]);
-    // Refused, it may be asked again.
     expect(byTestId('manage-org-remove-submit-button')!.hasAttribute('disabled')).toBe(false);
     expect(wrapper.emitted('changed')).toHaveLength(1);
     wrapper.unmount();

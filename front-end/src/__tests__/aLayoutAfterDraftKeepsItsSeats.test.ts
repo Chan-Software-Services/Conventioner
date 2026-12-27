@@ -1,8 +1,3 @@
-/**
- * A layout after Draft (T257 ticket 11): past Draft a table still moves and turns, and the
- * zones and the sections' colours still change, but no seat does: the model adds, removes,
- * duplicates, renumbers and re-sections or re-types nothing, whatever control or key asks it.
- */
 import { describe, expect, it } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import type { SavedLayout } from '@/components/layout/layoutSave';

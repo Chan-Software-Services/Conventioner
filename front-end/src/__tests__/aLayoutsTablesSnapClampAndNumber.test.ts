@@ -1,7 +1,3 @@
-/**
- * The editor's geometry (T257 ticket 04): hit tests, every snap axis, the clamp that keeps a
- * table's centre inside the floorplan, turning, numbering and the view's pan and zoom.
- */
 import { describe, expect, it } from 'vitest';
 import {
   MAX_ZOOM_PX_PER_MM,
@@ -42,7 +38,6 @@ describe('a press on a table', () => {
 
   it('follows the table as it is turned', () => {
     const table = { xMm: 5000, yMm: 3000, rotation: 90 };
-    // Turned a quarter, the table is long down the page.
     expect(tableHit({ xMm: 5000, yMm: 3800 }, table, SIX_FOOT)).toBe(true);
     expect(tableHit({ xMm: 5800, yMm: 3000 }, table, SIX_FOOT)).toBe(false);
   });
@@ -50,7 +45,6 @@ describe('a press on a table', () => {
   it('reads a table turned 30° by its own sides, not by its box', () => {
     const table = { xMm: 5000, yMm: 3000, rotation: 30 };
     const bounds = tableBounds(table, SIX_FOOT);
-    // The box's corner is floor, not table.
     expect(tableHit({ xMm: bounds.left + 20, yMm: bounds.top + 20 }, table, SIX_FOOT)).toBe(false);
     expect(tableHit({ xMm: 5000, yMm: 3000 }, table, SIX_FOOT)).toBe(true);
   });
@@ -73,7 +67,6 @@ describe('a table dragged near another snaps', () => {
   });
 
   it('across the page, its centre to the other centre', () => {
-    // A narrower box, so only the centres can meet within reach.
     const moving = box(10_500, 12_000, 800, 760);
     const snap = snapMove([moving], still, 30);
     expect(moving.left + snap.dxMm + 400).toBeCloseTo(10_915);
@@ -121,10 +114,8 @@ describe('a table dragged near another snaps', () => {
   it('snaps only to tables within reach on the other axis, not to one across the hall', () => {
     const far = [box(10_000, 25_000)];
     const moving = box(10_040, 12_000);
-    // Lined up within 40 mm of a table 12 m down the hall: with a reach of 5 m it is left alone.
     expect(snapMove([moving], far, 100, 5000)).toEqual({ dxMm: 0, dyMm: 0, guides: [] });
     expect(snapMove([moving], far, 100).dxMm).toBeCloseTo(-40);
-    // A table across a 3 m aisle is within reach.
     expect(snapMove([moving], [box(10_000, 15_760)], 100, 5000).dxMm).toBeCloseTo(-40);
   });
 

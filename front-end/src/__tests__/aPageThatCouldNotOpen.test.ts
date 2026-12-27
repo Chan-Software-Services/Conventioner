@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A page whose code could not be fetched says so, and Try again opens it (E38/F11/S01): a screen's
- * code is loaded when it is first opened, so with no connection, or after a deploy replaced it,
- * the navigation fails. The shell shows what happened, offline in the words every other offline
- * failure uses, and Try again loads the page afresh.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -90,8 +84,6 @@ describe('Try again', () => {
     expect(location.assign).toHaveBeenCalledWith('/organizations?tab=people');
   });
 
-  // Where the window is sent is checked the one way every such address is: a navigation that
-  // named another host reloads the page the organizer is on instead.
   it.each(['//evil.example/x', '/\\evil.example/x'])(
     'never leaves this app for %s',
     async (address) => {

@@ -1,10 +1,3 @@
-/**
- * A row of tables along a drawn path (T257): the smooth path through clicked points, a table's
- * pose beside it, and the march that places a row with no table over another. The numbers are a
- * 6 ft table's, 1830 by 760 mm, positions to 0.5 mm, angles to 0.01° and separations to 0.05 mm.
- * "The arc" is centred on (0, 0) with a radius of 5000, drawn from (5000, 0) through growing
- * angles, clockwise on the screen, so its right is its inside.
- */
 import { describe, expect, it } from 'vitest';
 import {
   chordEnd,
@@ -36,8 +29,6 @@ const lengthOf = (runs: Run[]) => runs.reduce((sum, run) => sum + measureRun(run
 const cornersAt = (pose: { xMm: number; yMm: number; rotation: number }) =>
   tableCorners(pose, TABLE);
 
-/** An arc of a radius from (r, 0), clockwise on the screen, as one run with a point every 40 mm
- *  or so: the wall itself, where a test is not about the flattening. */
 function arcOf(radius: number, sweep: number): Run {
   const count = Math.max(8, Math.ceil((sweep * radius) / 57.3 / 40));
   return Array.from({ length: count }, (_, i) => onArc((sweep * i) / (count - 1), radius));
@@ -47,7 +38,6 @@ const halfCircle = (radius: number) => arcOf(radius, 180);
 const row = (runs: Run[], side: RowSide, gapMm = 0, more = {}) =>
   placeAlongRuns(runs, { ...TABLE, gapMm, side, ...more });
 
-/** The least separation between any two tables of a row, and between each and the next. */
 function separations(poses: PathPose[]) {
   const shapes = poses.map(cornersAt);
   let least = Infinity;
@@ -140,16 +130,13 @@ describe('the smooth path through clicked points', () => {
     const runs = smoothRuns([p(0, 0), p(5000, 0), p(10000, 0), p(13000, 3000)]);
     expect(runs).toHaveLength(1);
     const run = runs[0];
-    // The first stretch, between two points in a line with the third, is the wall itself.
     expect(run[1]).toEqual(p(5000, 0));
-    // The next leaves (5000, 0) along the wall, with no kink there, and bends toward the turn.
     const leaving = run[2];
     const turn = (Math.atan2(leaving.yMm, leaving.xMm - 5000) * 180) / Math.PI;
     expect(Math.abs(turn)).toBeLessThan(2);
     const bow = Math.max(
       ...run.filter((point) => point.xMm <= 10000).map((point) => Math.abs(point.yMm)),
     );
-    // It bows 320 mm off the wall before the turn, where the circle alone bowed 541.
     expect(bow).toBeLessThan(350);
   });
 
@@ -247,7 +234,6 @@ describe("a table's pose on a path", () => {
     expect(Math.abs(outside.yMm - 984.54)).toBeLessThan(0.5);
     expect(Math.abs(outside.rotation - -79.455)).toBeLessThan(0.01);
     const corners = cornersAt(outside);
-    // The nearest any point of the table comes to the centre: along its edges, not only corners.
     let nearest = Infinity;
     for (let i = 0; i < 4; i += 1) {
       for (let t = 0; t <= 1; t += 0.01) {
@@ -391,14 +377,11 @@ describe('a row placed along a path', () => {
 
   it('places a 60 m path of 35 tables well inside a frame, among 400 that stand', () => {
     const wall = smoothRuns([p(0, 0), p(20000, 3000), p(40000, 0), p(60000, 3000)]);
-    // Rows of tables under the wall, the nearest a table's depth from it: all within its reach.
     const obstacles = Array.from({ length: 400 }, (_, i) =>
       cornersAt({ xMm: (i % 20) * 3000, yMm: 4600 + Math.floor(i / 20) * 400, rotation: 0 }),
     );
     const { calls, result: poses } = mathCalls(() => row(wall, 'right', 0, { obstacles }));
     expect(poses.length).toBeGreaterThanOrEqual(30);
-    // 49,852 calls as written, under a millisecond alone where a frame is 16: the work is
-    // counted, since a clock reads the machine's other work too, and held to twice that.
     expect(calls).toBeLessThan(100_000);
   });
 });
@@ -429,7 +412,6 @@ describe('a point of a path snaps to the tables near it', () => {
   });
 
   it('or the line of an edge, as far past its end as it is told to reach', () => {
-    // 2 m past the table's right end, 20 mm under the line of its lower edge.
     expect(snapPoint(p(7915, 5400), [table], 50)).toEqual(p(7915, 5400));
     expect(snapPoint(p(7915, 5400), [table], 50, 5000)).toEqual(p(7915, 5380));
     expect(snapPoint(p(12_000, 5400), [table], 50, 5000)).toEqual(p(12_000, 5400));

@@ -1,6 +1,3 @@
-/**
- * A layout's scale is set by a line of known length (T257 ticket 02).
- */
 import { describe, expect, it } from 'vitest';
 import { clampToImage, lengthMm, metresAcross, pxPerMm } from '@/components/layout/calibration';
 

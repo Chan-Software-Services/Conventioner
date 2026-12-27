@@ -11,11 +11,6 @@ import { answersRefusing, VIEWER_ANSWERS } from './support/servedAnswers';
 
 const Blank = defineComponent({ render: () => h('div') });
 
-/**
- * A real router rather than a `RouterLinkStub`, because what the panel decides is route-dependent:
- * whether a resolution link goes anywhere depends on where the panel is being read from, and a stub
- * cannot answer that.
- */
 async function mountPanelAt(
   path: string,
   blockers: PreconditionResult[],
@@ -42,8 +37,6 @@ const reviewBlocker: PreconditionResult = {
   id: 'all_applications_reviewed',
   passed: false,
   message: '2 applications are still open.',
-  // Relative to the market's own pages: the server names the page, the panel names the market it
-  // is showing (E21/F02/S02). Every page has its own address since E22/F04/S02.
   resolutionLink: 'applications',
   resolutionLabel: 'Finish deciding',
   resolutionAction: MarketAction.GiveVerdicts,
@@ -85,8 +78,6 @@ describe('BlockerPanel', () => {
   it('routes the resolution link in-SPA rather than reloading the page', async () => {
     const wrapper = await mountPanelAt('/markets/m1/setup', [reviewBlocker]);
 
-    // A `RouterLink`, not a plain anchor: a real router renders a real `href`, so the href alone
-    // no longer tells the two apart the way it did under a stub.
     const link = wrapper.findComponent(RouterLink);
     expect(link.exists()).toBe(true);
     expect(link.props('to')).toBe('/markets/m1/applications');
@@ -116,11 +107,6 @@ describe('BlockerPanel', () => {
     expect(wrapper.text()).toContain('Something else is wrong.');
   });
 
-  /**
-   * The rail carries this panel onto four organizer screens, so the same blocker is read from four
-   * places and its link is only useful from three. "Fix this" on the page holding the fix looks
-   * like a control and does nothing (E14/F01/S03).
-   */
   describe('a link to the page you are already on', () => {
     it('is not offered', async () => {
       const wrapper = await mountPanelAt('/markets/m1/applications', [reviewBlocker]);
@@ -129,10 +115,6 @@ describe('BlockerPanel', () => {
       expect(wrapper.find('[data-testid="blocker-resolution-link"]').exists()).toBe(false);
     });
 
-    /**
-     * One by one is the Applications page in a view of its own (`?view=one`): a link to
-     * `applications` lands on the same page, as the rail reads it (T206).
-     */
     it('is not offered from a view of that page', async () => {
       const wrapper = await mountPanelAt('/markets/m1/applications?view=one', [reviewBlocker]);
 
@@ -166,10 +148,6 @@ describe('BlockerPanel', () => {
       expect(wrapper.find('[data-testid="blocker-resolution-link"]').exists()).toBe(true);
     });
 
-    /**
-     * A guard whose remedy spans two places sends no link at all, and the server spells that as
-     * an explicit null rather than by omitting the key.
-     */
     it('is not conjured from a null link', async () => {
       const wrapper = await mountPanelAt('/markets/m1/vendors', [
         { ...reviewBlocker, resolutionLink: null },
@@ -180,10 +158,6 @@ describe('BlockerPanel', () => {
     });
   });
 
-  /**
-   * A refused move's panel offers a remedy only to someone the table lets take it (T142), as the
-   * rail does: a link to work that is not theirs sends them to a page that refuses it.
-   */
   describe('a link to work that is not yours to do', () => {
     it('is not offered, and the blocker is still said', async () => {
       const wrapper = await mountPanelAt('/markets/m1/setup', [reviewBlocker], VIEWER_ANSWERS);

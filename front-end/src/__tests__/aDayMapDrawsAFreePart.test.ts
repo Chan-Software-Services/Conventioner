@@ -1,10 +1,3 @@
-/**
- * Whether a day map draws a free part (T466 ticket 02): a table or a half nobody sits at, drawn in
- * the grey dashed outline the legend's "No vendor" names. Only the tables the map paints by a
- * seat count, those numbered in one of the location's sections, exactly as `LayoutMap` paints a
- * part `free`: a table with no whole seat and no seat on a half, or the half of a shared table
- * that has none.
- */
 import { describe, expect, it } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import { drawsAFreePart } from '@/components/daymap/freeParts';
@@ -12,7 +5,6 @@ import type { MapSeat, SeatHalf } from '@/components/layout/layoutDrawing';
 
 const NORTH = { id: 'loc-north', name: 'North Wing' };
 const AISLE = { id: 'sec-aisle', name: 'Aisle A', location: NORTH, tier: null, count: 3 };
-/** Another location's section, whose tables this map draws in no section. */
 const ELSEWHERE = {
   id: 'sec-b',
   name: 'Aisle B',
@@ -45,7 +37,6 @@ function seat(tableId: string, half: SeatHalf = 'whole'): MapSeat {
   return { key: `${tableId}:${half}`, tableId, half, tone: 'outlined', name: 'A vendor' };
 }
 
-/** Every numbered table held whole. */
 const FULL = [seat('t1'), seat('t2'), seat('t3')];
 
 describe('drawsAFreePart', () => {

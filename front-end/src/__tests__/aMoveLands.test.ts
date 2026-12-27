@@ -1,11 +1,3 @@
-/**
- * A move on the rail lands where the next step's work is (E32/F01/S01).
- *
- * The rail changed the phase and left the organizer on the page they started from, so Begin review
- * left the import's result on screen and Publish never reached the door. Where it lands is the
- * guide's page for the phase entered - the page the market's own address and the tab's dot already
- * name - for a move in any direction.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -57,7 +49,6 @@ async function move(market: Partial<Market>, toPhase: string) {
   }
   await wrapper.get(`[data-testid="phase-transition-${toPhase}"]`).trigger('click');
   if (toPhase === MarketPhase.MarketDays) {
-    // The dialog is a native form: its confirm is the form's submit (AppDialog).
     await wrapper.get('[data-testid="sweep-confirm-window"] form').trigger('submit');
   }
   await vi.waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -78,8 +69,6 @@ describe('a move lands on the page for the phase it enters', () => {
     expect(router.push).toHaveBeenCalledWith('/markets/market-1/settings');
   });
 
-  // Where the table allocation stands decides it, as the market read serves it (T316): tables
-  // assigned by hand alone are no allocation, so the run on Settings is still the step.
   it('Begin assignment on hand assignments alone lands on the settings', async () => {
     await move(
       { phase: MarketPhase.Applications, assignmentObject: ASSIGNED, allocation: 'pinned' },
@@ -90,7 +79,6 @@ describe('a move lands on the page for the phase it enters', () => {
   });
 
   it('Begin assignment again after a run lands on the assignments', async () => {
-    // The re-read after the move serves the market in Assignment, its run out of date.
     api.get.mockResolvedValue({
       data: {
         market: {

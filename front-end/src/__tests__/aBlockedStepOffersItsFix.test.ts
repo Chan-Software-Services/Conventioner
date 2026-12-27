@@ -1,12 +1,3 @@
-/**
- * A blocked step offers its fix as the main button (E32/F01/S02).
- *
- * A refused move was drawn disabled, with its first blocker as a sentence and a small "Fix it"
- * link, so the one obvious button on the rail was one that could not be pressed. While the move is
- * refused for a reason a page of the market resolves, the main button is that work, named by the
- * guard ("Add a location"), and the move waits disabled beside it. Whether a move is refused is
- * still the server's to say.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { mount, RouterLinkStub } from '@vue/test-utils';
 
@@ -114,11 +105,6 @@ describe('a refused move offers its fix', () => {
   });
 });
 
-/*
- * A fix may name a step of a page in its query (T206): Review setup is `form?step=review`, and the
- * Application Form tab is one page whatever step it shows. The link is here only on that step.
- */
-/** A form with a question of the organizer's own, so Review setup, not the form, is next (T260). */
 const A_QUESTION = {
   applicationForm: { fields: [{ key: 'shop', label: 'Shop', type: 'text' }] },
 } as unknown as Partial<Market>;
@@ -170,10 +156,6 @@ describe('a fix that names a step of a page', () => {
   });
 });
 
-/*
- * The form comes before Review setup (T260): while a draft's form has none of the organizer's own
- * questions, the main button is the form, and the move waits on Review setup as the server says.
- */
 describe('the form before Review setup', () => {
   const UNDECIDED: PreconditionResult = {
     id: 'review_highlights_decided',
@@ -270,12 +252,6 @@ describe('no fix is offered', () => {
   });
 });
 
-/*
- * The rail offers a remedy or a step only to someone who may take the action it leads to (T142):
- * the rail told a Viewer "Pick market dates", a link to a page where every control was disabled.
- * The blocker's sentence is an instruction too ("Pick them on Market Setup."), so someone who may
- * not take its remedy reads what they may do there instead, and is led to read it (E38/F15/S04).
- */
 describe('a remedy or a step is offered only to someone who may take it', () => {
   const NO_DATES: PreconditionResult = {
     id: 'setup_has_dates',
@@ -344,8 +320,6 @@ describe('a remedy or a step is offered only to someone who may take it', () => 
         '/markets/market-1/tools',
       );
 
-    // A Viewer was told to check vendors in, and offered no "Go there" to a page where they could
-    // not. They are told what they may do there, follow who has come, and led to it (E38/F15/S04).
     it('a Viewer, who may not check vendors in, is told to follow who has come, and led there', () => {
       const rail = door(VIEWER_ANSWERS);
 
@@ -372,12 +346,6 @@ describe('a remedy or a step is offered only to someone who may take it', () => 
   });
 });
 
-/*
- * A remedy the server refuses is never offered (T316): a market left in Offers was offered
- * "Allocate tables", whose Settings button the server's `assignRefusalReason` keeps disabled
- * there, and "Publish results", which `publishWaitsReason` refuses outside Assignment. The rail
- * reads the server's answer for the action a remedy takes, as it reads the role's.
- */
 describe('a remedy the server refuses is never offered', () => {
   const NOT_RUN: PreconditionResult = {
     id: 'assignment_computed',
@@ -446,7 +414,6 @@ describe('a remedy the server refuses is never offered', () => {
       );
 
     expect(inAssignment(UNTOLD, { allocation: 'current' }).get(fix).text()).toBe('Publish results');
-    // A stale run's remedy is a run again, which the server takes in Assignment.
     expect(
       inAssignment({ ...NOT_RUN, id: 'assignment_after_review' }, { allocation: 'stale' })
         .get(fix)
@@ -454,8 +421,6 @@ describe('a remedy the server refuses is never offered', () => {
     ).toBe('Allocate tables');
   });
 
-  // A run made stale by a rule change: Publish results is refused as out of date, and its fix is a
-  // new run, said in the server's own refusal.
   const OUT_OF_DATE =
     'The table allocation is out of date. Allocate tables again before publishing, so applicants are told what the market will hold.';
   const staleInAssignment = (overrides: Partial<Market> = {}) =>

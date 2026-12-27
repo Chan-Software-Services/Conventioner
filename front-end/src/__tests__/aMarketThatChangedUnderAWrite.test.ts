@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A write over a market that changed since the screen read it is refused, and stores nothing
- * (ADR 0024): the server answers one 409, `{"error": <the sentence>, "code": "market_changed"}`.
- * Every such answer re-reads the open market, so each screen reading the market store shows the
- * market as it now stands, and the screen that wrote says the server's sentence.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -43,7 +37,6 @@ describe('isMarketChanged', () => {
   });
 });
 
-/** The server: each request's answer by method and path, any other a 404. */
 type Answer = { status: number; data?: unknown };
 let answers: Record<string, Answer | (() => Promise<Answer>)>;
 const asked: string[] = [];
@@ -191,7 +184,6 @@ describe('a write that met a market that changed', () => {
         ];
       });
       const wrapper = mount(Screen);
-      // Another organizer's rule landed after this screen read the market; this one's is refused.
       let reread: (answer: Answer) => void = () => {};
       answers['GET /markets/m-1'] = later
         ? () => new Promise<Answer>((resolve) => (reread = resolve))
@@ -202,7 +194,6 @@ describe('a write that met a market that changed', () => {
       await wrapper.get('[data-testid="rejection-rule-add"]').trigger('click');
       await flushPromises();
       if (later) {
-        // The refusal is on screen, and the re-read is still on its way.
         expect(wrapper.get('[data-testid="rules-error"]').text()).toBe(SENTENCE);
         reread(stored({ rejectionRules: theirs }));
         await flushPromises();

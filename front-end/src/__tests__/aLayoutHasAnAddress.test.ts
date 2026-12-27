@@ -1,6 +1,3 @@
-/**
- * A market's layout has an address, and the beta's old one lands on it (T257 ticket 02).
- */
 import { describe, expect, it } from 'vitest';
 import router from '@/router';
 import { layoutPath } from '@/utils/market';

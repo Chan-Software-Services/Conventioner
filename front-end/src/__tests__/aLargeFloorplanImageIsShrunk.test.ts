@@ -1,8 +1,3 @@
-/**
- * A floorplan photo or PNG over the upload's 4 MB is shrunk in the browser before it is sent
- * (T257 ticket 02): its longest side to at most 8,000 px, re-encoded as WebP at quality 0.9, then
- * 0.8, then at smaller sides, until it is under the limit.
- */
 import { describe, expect, it } from 'vitest';
 import {
   MAX_UPLOAD_BYTES,
@@ -11,14 +6,12 @@ import {
   type ImageCodec,
 } from '@/components/layout/shrinkImage';
 
-/** A blob that says it weighs `size` bytes, so a test need not allocate megabytes. */
 function sized(size: number, type: string): Blob {
   return Object.defineProperty(new Blob(['x'], { type }), 'size', { value: size });
 }
 
 type Encoded = { width: number; height: number; quality: number };
 
-/** A codec whose output weighs `bytesPerPixel` times the pixels, scaled by the quality. */
 function codec(width: number, height: number, bytesPerPixel: number) {
   const tried: Encoded[] = [];
   let closed = false;

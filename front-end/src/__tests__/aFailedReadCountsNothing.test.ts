@@ -1,8 +1,3 @@
-/**
- * A list that could not be read is not a list of none (E38/F11/S01): the All view's failed read
- * says what happened and offers Try again, and counts nothing, since "0 of 0" would claim the
- * market has no applications.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';

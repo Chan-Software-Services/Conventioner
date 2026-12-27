@@ -1,9 +1,3 @@
-/**
- * A layout's save, in the market's history (T257 ticket 02): the `floorplan` entry names its
- * location and says what the save did, from `layout.describe_change`'s detail; ticket 04 adds the
- * tables added, removed, moved and turned, and ticket 05 a section renumbered, its colour, its
- * label, and the `floorplan_removed` entry of a layout taken with its location.
- */
 import { describe, expect, it } from 'vitest';
 import {
   entryChanges,

@@ -1,12 +1,3 @@
-/**
- * A dialog gives focus back to what opened it when it closes (T45).
- *
- * Closing unmounts the window, which dropped focus to `<body>`: a keyboard user who opened a dialog
- * from deep in a page started again from its top after every close. `AppDialog` now takes the
- * opener as it opens and focuses it again once the page behind is no longer inert, whichever way
- * the dialog closed. These drive the shell through a host the way a parent does: it opens the
- * dialog from a button and closes it on `close` or after `submit`.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
@@ -14,7 +5,6 @@ import AppDialog from '@/components/AppDialog.vue';
 
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-/** A page with a button that opens a dialog, which closes on `close` and on `submit`. */
 const Host = defineComponent({
   props: { mounted: { type: Boolean, default: true } },
   setup(props, { expose }) {
@@ -56,7 +46,6 @@ afterEach(() => {
   wrapper = null;
 });
 
-/** Opens the dialog as a user does: focus on the opener, then a click on it. */
 async function openFromTheButton() {
   wrapper = mount(Host, { attachTo: document.body });
   const opener = byTestId('opener')!;
@@ -113,7 +102,6 @@ describe('a dialog gives focus back to what opened it', () => {
     await openFromTheButton();
     const elsewhere = byTestId('elsewhere')!;
 
-    // As a parent does that focuses what the dialog made: in the same tick as the close.
     (wrapper!.vm as unknown as { open: boolean }).open = false;
     void nextTick(() => elsewhere.focus());
     await flushPromises();

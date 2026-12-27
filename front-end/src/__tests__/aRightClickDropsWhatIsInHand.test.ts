@@ -1,9 +1,3 @@
-/**
- * A right-click on the layout's map (T422, the QC walk of 2026-11-16, items 6 and 19): the
- * browser's menu never opens over the drawing; a right-click drops what is in hand and keeps the
- * tool (a drag under way, a row's path, a line drawn and waiting, an area's corners), and with
- * nothing in hand it puts Select back on. The tool card and the shortcuts say so.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -21,8 +15,7 @@ const UPPER = { id: 'loc-upper', name: 'Upper Hall' };
 const SECTIONS: SectionObject[] = [
   { id: 'gold', name: 'Gold row', location: UPPER, tier: null, count: 40 },
 ];
-/** The stage is 800 by 600 px and shows the 30 m by 22.5 m hall whole: 37.5 mm to the pixel. */
-const MM_PER_PX = 37.5;
+const MM_PER_PX_WITH_THE_WHOLE_HALL_SHOWN = 37.5;
 const p = (xMm: number, yMm: number) => ({ xMm, yMm });
 type Tool = 'select' | 'add' | 'row' | 'fill' | 'zone';
 
@@ -67,7 +60,6 @@ async function anEditor(tool: Tool, tables: FloorplanTable[] = []) {
   stage.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
   await nextTick();
   const w = wrapper;
-  /** The tool on, as its toolbar button says. */
   const toolOn = () =>
     w.get('[aria-pressed="true"][data-testid^="layout-tool-"]').attributes('data-testid');
   return { w, editor, stage, toolOn, tables: () => editor.layout.value!.tables };
@@ -93,8 +85,8 @@ async function pointer(
       pointerType: 'mouse',
       button: 0,
       buttons: type === 'pointerup' ? 0 : 1,
-      clientX: at.xMm / MM_PER_PX,
-      clientY: at.yMm / MM_PER_PX,
+      clientX: at.xMm / MM_PER_PX_WITH_THE_WHOLE_HALL_SHOWN,
+      clientY: at.yMm / MM_PER_PX_WITH_THE_WHOLE_HALL_SHOWN,
       bubbles: true,
       cancelable: true,
       ...init,
@@ -108,12 +100,11 @@ async function click(at: { xMm: number; yMm: number }, on: Element) {
   await pointer('pointerup', at, on);
 }
 
-/** A right-click on the map: the browser's menu asked for; whether it was refused. */
 async function rightClick(on: Element, at = p(15_000, 11_000)): Promise<boolean> {
   const menu = new MouseEvent('contextmenu', {
     button: 2,
-    clientX: at.xMm / MM_PER_PX,
-    clientY: at.yMm / MM_PER_PX,
+    clientX: at.xMm / MM_PER_PX_WITH_THE_WHOLE_HALL_SHOWN,
+    clientY: at.yMm / MM_PER_PX_WITH_THE_WHOLE_HALL_SHOWN,
     bubbles: true,
     cancelable: true,
   });
@@ -191,7 +182,6 @@ describe('with a row in hand', () => {
 
     await rightClick(stage);
     expect(toolOn()).toBe('layout-tool-row');
-    // The drag is over: the pointer's release lays nothing and moves nothing further.
     await pointer('pointerup', p(9000, 12_000), stage);
     expect(w.findAll('[data-testid="layout-row-point"]')).toHaveLength(2);
   });

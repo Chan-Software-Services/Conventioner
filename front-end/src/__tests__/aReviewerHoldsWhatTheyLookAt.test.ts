@@ -1,7 +1,3 @@
-/**
- * A reviewer holds the card they look at (E34/F03/S02): the next card is the server's to hand
- * out, claimed for them; the claim is renewed while it stays open and let go on leaving.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { CLAIM_RENEWAL_MS, IDLE_AFTER_MS, useReviewClaims } from '@/utils/reviewClaims';
@@ -60,7 +56,6 @@ describe('the card a reviewer holds', () => {
 });
 
 describe('a hand-out overtaken before it answered (the Next race)', () => {
-  /** A review/next answer held back until the test lets it go. */
   function heldBack() {
     let answer: (id: string) => void = () => undefined;
     const pending = new Promise((resolve) => {
@@ -112,7 +107,6 @@ describe('a hand-out overtaken before it answered (the Next race)', () => {
     const later = claims.next('app-1', true);
     first.answer('app-2');
     await overtaken;
-    // The later Next may hand the same card over again: nothing is let go while it is out.
     expect(api.delete).not.toHaveBeenCalled();
     second.answer('app-2');
 
@@ -145,7 +139,6 @@ describe('an idle reviewer', () => {
 
     await vi.advanceTimersByTimeAsync(IDLE_AFTER_MS + CLAIM_RENEWAL_MS);
 
-    // Renewed only while within five minutes of the last thing they did.
     expect(api.put.mock.calls.length).toBeLessThan(IDLE_AFTER_MS / CLAIM_RENEWAL_MS);
     const before = api.put.mock.calls.length;
     await vi.advanceTimersByTimeAsync(CLAIM_RENEWAL_MS * 3);

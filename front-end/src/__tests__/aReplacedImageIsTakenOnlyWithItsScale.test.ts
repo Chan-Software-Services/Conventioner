@@ -1,9 +1,3 @@
-/**
- * Replacing a layout's floorplan image (T257 ticket 10): the layout takes the new image only with
- * its scale, in one write, and a write that fails or is refused leaves the layout as it was, so
- * giving the replacement up after it, which deletes the new image, never leaves the editor naming a
- * deleted image or holding a change that cannot be saved (the review of ticket 10).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject } from '@/assets/types/datatypes';
 import type { SavedLayout } from '@/components/layout/layoutSave';

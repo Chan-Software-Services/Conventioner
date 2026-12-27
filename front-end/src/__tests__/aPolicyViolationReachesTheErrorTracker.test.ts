@@ -1,15 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The first Content-Security-Policy violation of each directive and blocked origin in a page load
- * reaches Sentry as one warning, with only what ADR 0049 allows of it (T584).
- *
- * The browser fires `securitypolicyviolation` on the document for every load the policy refuses or,
- * under a report-only policy, would refuse. Each case installs the tracker on a real app and router
- * with `VITE_SENTRY_DSN` stubbed and a transport that records every envelope, then dispatches the
- * event the browser would. happy-dom has no `SecurityPolicyViolationEvent`, so the case builds one
- * with the fields a browser gives it; the walk of the production build in a real browser is in the
- * task's build note.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -21,7 +10,6 @@ import {
 import { events, expectNowhere, recording, sent } from './support/recordedEnvelopes';
 
 const KEY = 'fixturepublickey';
-// Built from its parts, so no line reads as an email address.
 const DSN = `https://${KEY}@o1.ingest.us.sentry.io/7`;
 const ADDRESS = 'Vendor.Fixture+market@Mail.Example.COM';
 const TOKEN = 'fixture-reset-token-4f1c9a';
@@ -44,12 +32,10 @@ type Violation = Pick<
   | 'statusCode'
 >;
 
-/** The page's own address, query and all, as a browser would name it in a violation. */
 function pageAddress(): string {
   return window.location.href;
 }
 
-/** A violation as Chromium reports a script from an origin the policy does not allow. */
 function violation(overrides: Partial<Violation> = {}): Violation {
   return {
     effectiveDirective: 'script-src-elem',
@@ -80,7 +66,6 @@ let app: App;
 let installed: InstalledErrorTracking | null;
 
 async function install(at: string) {
-  // The browser names the page's own address in a violation, so the page is there too.
   window.history.replaceState(null, '', at);
   app = createApp(Page);
   const router = createRouter({
@@ -243,7 +228,6 @@ describe('a policy violation', () => {
 
   it('with no script named sends no place', async () => {
     await install('/');
-    // As Chromium names a script a debugger added, which has no file of its own.
     dispatchViolation({ sourceFile: '', lineNumber: 5, columnNumber: 19 });
     await installed!.flush();
 

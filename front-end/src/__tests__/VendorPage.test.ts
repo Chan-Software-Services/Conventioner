@@ -58,12 +58,10 @@ vi.mock('@/utils/publicApplicationForm', () => ({
   fetchPublicApplicationForm: (slug: string) => fetchPublicApplicationForm(slug),
 }));
 
-/** The page's address: its slug, and a query a test may set, which `replace` changes. */
 const routing = vi.hoisted(() => {
   const at = { query: {} as Record<string, string> };
   return {
     at,
-    /** The route the page reads, reactive as the router's is; set by the mock below. */
     route: null as unknown as { params: Record<string, string> },
     replace: vi.fn((to: { query: Record<string, string> }) => {
       at.query = to.query;
@@ -106,7 +104,6 @@ function pageOf(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
   };
 }
 
-/** The organizer's own question, beside the full name every vendor is asked. */
 const BUSINESS_NAME = {
   key: 'business_name',
   label: 'Business name',
@@ -118,7 +115,6 @@ const BUSINESS_NAME = {
 
 const NOT_FOUND: VendorPageRead = { page: null, notFound: true, failed: false };
 
-/** The server's answer to a remembered sign-in that cannot pass, or to no cookie at all. */
 function unauthorized(): AxiosError {
   const config = { headers: {} } as InternalAxiosRequestConfig;
   const response = {
@@ -183,7 +179,6 @@ beforeEach(() => {
   fetchVendorPage.mockReset();
   fetchApplicantApplication.mockReset();
   saveApplicantApplication.mockReset();
-  // No remembered sign-in on this device unless a test says so; Sign out reaches the server.
   resumeSignIn.mockReset();
   resumeSignIn.mockRejectedValue(unauthorized());
   endRememberedSignIn.mockReset();
@@ -192,7 +187,6 @@ beforeEach(() => {
   fetchPublicApplicationForm.mockResolvedValue(formRead('version-1'));
 });
 
-/** The form read as the server answers it: the one question, and the version it was drawn at. */
 function formRead(formVersion: string | null) {
   return {
     marketName: 'Spring Market',
@@ -322,10 +316,6 @@ describe('the page, signed out', () => {
   });
 });
 
-/**
- * The page tells the app bar when its slug answered "Page not found" (T260), and takes that back
- * when it goes: by the slug it answered for, since by its unmount the route is already the next.
- */
 describe('what the page tells the app bar', () => {
   const vendorPage = (marketSlug: string) =>
     standsApart({
@@ -345,7 +335,6 @@ describe('what the page tells the app bar', () => {
     fetchVendorPage.mockResolvedValue(NOT_FOUND);
     const wrapper = await mountPage();
 
-    // Its own Markets button: the route is /markets before the page unmounts.
     routing.route.params = {};
     wrapper.unmount();
 
@@ -353,10 +342,6 @@ describe('what the page tells the app bar', () => {
   });
 });
 
-/**
- * The market's dates under its name, and while the map is open a way to it at the market's own
- * address (T469, K1), so the vendor's side is never only a form.
- */
 describe("the market's dates and the way to its map (T469)", () => {
   const dates = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
     wrapper.get('[data-testid="vendor-page-dates"]');
@@ -438,7 +423,6 @@ describe('signing in', () => {
   });
 });
 
-/** A refused code as the server answers it: a 401 carrying its sentence and the code's state. */
 function codeRefused(codeState: 'retry' | 'spent', message: string) {
   const config = { headers: {} } as InternalAxiosRequestConfig;
   return new AxiosError('Request failed with status code 401', 'ERR_BAD_REQUEST', config, null, {
@@ -653,7 +637,6 @@ describe('the page, signed in', () => {
   });
 });
 
-/** A refusal as the server sends one: a status and its sentence. */
 function refusal(status: number, error: string, code?: string): AxiosError {
   const config = { headers: {} } as InternalAxiosRequestConfig;
   const data = code === undefined ? { error } : { error, code };
@@ -692,9 +675,7 @@ describe("a Google Form market's page (ADR 0022)", () => {
     expect(has(wrapper, 'vendor-page-answers')).toBe(false);
     expect(has(wrapper, 'vendor-page-apply-btn')).toBe(false);
     expect(has(wrapper, 'vendor-page-info')).toBe(false);
-    // They submitted nothing here: the date is when the organizer's import stored their row.
     expect(wrapper.get('[data-testid="vendor-page-status"]').text()).not.toContain('Submitted');
-    // Nobody fills its form in, so the page never asks for one.
     expect(fetchPublicApplicationForm).not.toHaveBeenCalled();
   });
 
@@ -734,10 +715,8 @@ describe("a Google Form market's page (ADR 0022)", () => {
   });
 });
 
-/** "Your session has expired" as a save that met it says, the answers kept to be sent. */
 const AFTER_SIGN_IN = 'Your session has expired. Sign in again, and your answers will be saved.';
 
-/** Sign in on the page that is open, through its steps, with a code the mocks pass. */
 async function signInWithACode(
   wrapper: Awaited<ReturnType<typeof mountPage>>,
   email = 'vendor@example.com',
@@ -994,7 +973,6 @@ describe('applying and editing on the page', () => {
 
     await signInWithACode(wrapper);
 
-    // The answers come back and are sent once, with the new sign-in and no second press.
     expect(saveApplicantApplication).toHaveBeenCalledTimes(2);
     expect(saveApplicantApplication).toHaveBeenLastCalledWith(
       'spring-market',
@@ -1036,7 +1014,6 @@ describe('applying and editing on the page', () => {
 const DRAFT_KEY = 'conventioner.applicationDraft';
 const RESTORED = 'Your unsaved answers are back. They reach the market when you save.';
 
-/** The answers kept in this tab, as the page would find them after a reload. */
 function keptDraft(): Record<string, unknown> | null {
   return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Record<string, unknown> | null;
 }
@@ -1450,7 +1427,6 @@ describe('a save that met an ended sign-in is sent after the next sign-in (T271)
   it('shows a refusal in the form, every answer kept, and never sends it again', async () => {
     fetchVendorPage.mockResolvedValue(pageOf());
     fetchApplicantApplication.mockResolvedValue(null);
-    // The flag is cleared before the save is out, so a reload while it waits never sends twice.
     let keptAtRequest: Record<string, unknown> | null = null;
     saveApplicantApplication.mockImplementation(async () => {
       keptAtRequest = keptDraft();
@@ -1468,7 +1444,6 @@ describe('a save that met an ended sign-in is sent after the next sign-in (T271)
     expect(valueOf(wrapper, 'apply-input-business_name')).toBe('Newcomer Prints');
     expect(keptDraft()).toMatchObject({ formData: ANSWERS, saveAfterSignIn: false });
 
-    // A reload opens the form on them again, and sends nothing until they press Save.
     wrapper.unmount();
     const again = await mountPage();
     expect(has(again, 'apply-form')).toBe(true);
@@ -1557,7 +1532,6 @@ describe('a save from a form that changed since the page read it (T507)', () => 
       const button = box.get<HTMLButtonElement>('[data-testid="apply-reload-button"]');
       expect(button.text()).toBe('Reload');
       expect(button.attributes('type')).toBe('button');
-      // Every answer typed stays kept for the reload to open the form on.
       expect(keptDraft()).toMatchObject({ formData: ANSWERS });
       expect(valueOf(wrapper, 'apply-input-business_name')).toBe('Newcomer Prints');
 
@@ -1596,7 +1570,6 @@ describe('a save from a form that changed since the page read it (T507)', () => 
     const wrapper = await saveRefused(refusal(409, FORM_CHANGED, 'form_changed'));
     expect(has(wrapper, 'apply-reload-button')).toBe(true);
 
-    // A read of the vendor's application that fails says so in the same box, without Reload.
     fetchApplicantApplication.mockRejectedValue(new Error('Network Error'));
     await useApplicationStore().fetchApplication();
     await flushPromises();
@@ -1622,7 +1595,6 @@ describe('a save from a form that changed since the page read it (T507)', () => 
 
     await wrapper.get('[data-testid="apply-form"]').trigger('submit');
     await flushPromises();
-    // The form changed while the vendor signed in again: the page reads the new one.
     fetchPublicApplicationForm.mockResolvedValue(formRead('version-2'));
     await signInWithACode(wrapper);
 
@@ -1913,8 +1885,6 @@ describe('Remember me on this device (ADR 0022)', () => {
   });
 });
 
-// ── Check-in on the vendor page (ADR 0022) ───────────────────────────────────
-
 const TODAY = calendarToday();
 const ANOTHER_DAY = '2099-08-02';
 const DOOR_CODE = 'K7M4QP';
@@ -1937,7 +1907,6 @@ const onItsDays = (overrides: Partial<VendorPageInfo> = {}) =>
     takesApplications: false,
     resultsPublished: true,
     marketDates: [TODAY, ANOTHER_DAY].sort(),
-    // The market lets its vendors check themselves in (T496); off is aVendorChecksOut.test.ts's.
     selfCheckIn: true,
     ...overrides,
   });
@@ -2006,7 +1975,6 @@ describe("checking in on the market's days", () => {
     expect(wrapper.get('[data-testid="vendor-check-in-other-days"]').text()).toContain(
       'August 2, 2099',
     );
-    // Said once, in the section, not again under the outcome.
     expect(has(wrapper, 'vendor-page-seats')).toBe(false);
     expect(wrapper.get('[data-testid="vendor-page-status"]').text()).toContain('You have a table');
   });
@@ -2105,7 +2073,6 @@ describe('the door code scanned at the entrance', () => {
     expect(checkInWithDoorCode).toHaveBeenCalledTimes(1);
     expect(checkInWithDoorCode).toHaveBeenCalledWith('spring-market', 'a-token', TODAY, DOOR_CODE);
     expect(has(wrapper, 'vendor-check-in-done')).toBe(true);
-    // Used once: a reload checks nobody in again.
     expect(sessionStorage.getItem(DOOR_KEY)).toBeNull();
   });
 
@@ -2183,7 +2150,6 @@ describe('the door code scanned at the entrance', () => {
     expect(sessionStorage.getItem(DOOR_KEY)).toBeNull();
   });
 
-  // On a device at the door that vendors share, the code waited for whoever signed in next.
   it('held through a sign-in that ran out, checks in no other vendor who signs in', async () => {
     signIn();
     routing.at.query = { door: DOOR_CODE };
@@ -2201,7 +2167,6 @@ describe('the door code scanned at the entrance', () => {
     );
     expect(has(wrapper, 'vendor-check-in-code-input')).toBe(true);
     expect(checkInWithDoorCode).toHaveBeenCalledTimes(1);
-    // Dropped, not kept for later: the vendor it was for has left the device.
     expect(sessionStorage.getItem(DOOR_KEY)).toBeNull();
   });
 
@@ -2218,7 +2183,6 @@ describe('the door code scanned at the entrance', () => {
     await flushPromises();
     await wrapper.get('[data-testid="vendor-sign-in-back-btn"]').trigger('click');
     await flushPromises();
-    // Said as before: the page cannot tell who stands at it.
     expect(has(wrapper, 'vendor-page-door-held')).toBe(true);
     await signInWithACode(wrapper, 'next@example.com');
 
@@ -2250,7 +2214,6 @@ describe('the door code scanned at the entrance', () => {
   });
 });
 
-/** Each right code signs in the address it was asked for. */
 function signsInAs() {
   verifyLoginCode.mockImplementation((_slug: string, email: string) =>
     Promise.resolve({
@@ -2338,7 +2301,6 @@ describe('a remembered device whose sign-in in this tab has ended (ADR 0022)', (
 
     expect(resumeSignIn).toHaveBeenCalledTimes(1);
     expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(true);
-    // Not a save: nothing was kept to send, so the sentence promises nothing.
     expect(wrapper.get('[data-testid="vendor-sign-in-error"]').text()).toBe(
       'Your session has expired. Please sign in again.',
     );

@@ -1,11 +1,3 @@
-/**
- * A chosen reviewer, a Viewer included, decides (E38/F07/S03).
- *
- * Being chosen lets a Viewer give verdicts and mark follow-ups, but not write the vendor's notes:
- * that is its own row. Marking a follow-up offers "Their notes" only to someone that row lets
- * write them, so a chosen Viewer marks it without the box, rather than being refused on the note
- * after confirming.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
