@@ -32,6 +32,7 @@ CAP_MINUTES = 30.0
 UNTIMED_SECONDS = 60.0
 MAP_MAX_AGE_DAYS = 7
 SPEC_NAME = re.compile(r"[A-Za-z0-9._+/-]+\.spec\.ts")
+PICTURE = re.compile(rf"^{re.escape(E2E)}(.+?\.spec\.ts)-snapshots/")
 
 RUN_EVERY_SPEC = re.compile(
     r"^(?:front-end/(?:e2e/fixtures\.ts|e2e/global-setup\.ts|playwright\.config\.ts"
@@ -492,6 +493,13 @@ def select(
                 selection.add(spec, 1, f"imports {short(imported)}")
         for imported in sorted((imported_at_base.get(spec, set()) & gone) - closure):
             selection.add(spec, 1, f"imported {short(imported)}, which the change deletes")
+    pictures: Set[str] = set()
+    for path in sorted(changes):
+        kept = PICTURE.match(path)
+        if kept:
+            pictures.add(path)
+            if kept[1] in at_head:
+                selection.add(kept[1], 1, f"keeps the picture {short(path)}")
     if test_map is None:
         return selection, at_head
 
@@ -506,7 +514,7 @@ def select(
             by_endpoint[endpoint].add(spec)
     endpoints: Dict[str, Dict[str, List[str]]] = test_map["endpoints"]
     in_endpoints = {path for files in endpoints.values() for path in files}
-    placed = set(imported_at_head) | set(by_module) | in_endpoints
+    placed = set(imported_at_head) | set(by_module) | in_endpoints | pictures
     for spec, closure in imported_at_base.items():
         placed.add(E2E + spec)
         placed |= closure
@@ -705,8 +713,8 @@ def describe_source(source: Optional[dict]) -> str:
     if source is None:
         return (
             "affected-specs: no test map (no `gh`, offline, or no run on dev has made one yet): "
-            "choosing only the changed specs and those importing a changed file, as Playwright's "
-            "--only-changed would"
+            "choosing only the changed specs, those importing a changed file and those keeping "
+            "a changed picture"
         )
     commit = (source.get("commit") or "")[:8]
     if "file" in source:
