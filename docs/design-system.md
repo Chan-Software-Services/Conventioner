@@ -656,14 +656,22 @@ One green did three jobs, so a rule now names the job, and each role is a token 
 - **Brand**: a fill that acts, or a sign of where you are.
   `--brand-fill` with its hover, pressed, ink, edge and focus line draws the primary button, `--brand-line`, `--brand-words` and `--brand-sign` are its line, words and small signs, and the `--bar-*` and `--look-*` tokens are the dark bar's and the page ground's.
   Only these may ever be replaced by an organization's own colour.
-- **Mark**: what is ticked, chosen, on or focused.
-  `--mark` is `--mm-grey` (`#777474`) for every organization: the ticks and radio dots (`accent-color`), the chosen card's edge, the on toggle's edge and the focus ring.
+- **Mark**: what is ticked, chosen, on, hovered or focused.
   The on toggle's ground is `--on-fill`, beige, a step darker under the pointer (`--on-fill-hover`) and held down (`--on-fill-pressed`).
+  `--mark` is `--mm-grey` (`#777474`) for every organization, and draws, in alphabetical order:
+  - the edge of a chosen card
+  - the edge of a row, card or drop zone under the pointer
+  - the edge of a toggle that is on
+  - the focus ring
+  - the numbers of a ranked answer
+  - the tick in a menu
+  - the ticks and radio dots (`accent-color`)
 - **Good**: a status, a success, a chart or a figure.
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
 A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red is for a refusal, a chip and a chart.
-Three removals are still written in red, each by its own component's rule: a row menu's destructive item (`RowMenu.vue`), the phase rail's ending item (`PhaseRail.vue`) and the form builder's Remove (`FormBuilder.vue`).
+A menu's destructive item is written in the menu's own black, and a removal that stands alone is a plain compact button.
+`theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
 
 ### Two grounds, not one
 
@@ -1019,7 +1027,7 @@ It is a block in the component's own styles, as the public map's bubble has one 
 Its reduced-motion test opens and closes both with reduced motion on and then off, recording each transition of `transform`, `opacity` or `visibility` the browser starts on a panel, its scrim or an element that holds them: none with it on, and the slide of each with it off.
 
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
-It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
+It turns beige inside a grey edge under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the beige off.
 Busy, while its caller reads or uploads a file, it takes no file and mutes its main line, never dimming it with opacity; a chosen file clears the input, so the same file chosen again is read again.
 `FileDropZone.test.ts` gives the input a `value` of its own, as a real input holds the chosen file's name until it is cleared, so the test can see the zone clear it.
 It judges no file: it hands the one chosen or dropped to its caller, which checks it and says any error.
@@ -1062,7 +1070,7 @@ A desk keeps its denser 36px and 28px.
 
 **One disabled state**, and it does not rely on text contrast: the control keeps a readable foreground and loses its affordance, so it reads as unavailable rather than as unreadable. The product had four, one of which put white on `--mm-border` at 1.74:1.
 A control drawn by a component of its own rather than a `.btn` takes the same values, `--mm-text-muted-on-beige` on `--mm-beige` inside a `--mm-border` line, and never opacity, which dims the words with the affordance: the floorplan wizard's Next, Save and Auto-Place and the application form's order arrows sat at 1.87 to 2.72:1 (T162).
-A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's mint; the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
+A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's grey one (`--mark`); the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
 Such a control drawn with no line of its own carries a transparent 1px one at rest, as `.btn` does, so the line appears when it is disabled and nothing moves: Publish results drawn with `border: none` was a beige patch beside the bar's Publish market, which had a line.
 Its vertical padding is `--space-2` less that line's 1px (`.publish-button`), so the button stands as tall as it did with no line.
 The contrast sweep fails a shown disabled control drawn as a box, with a fill, that draws no line; a control drawn as words with no fill ("Resend code in 30s" on the vendor's sign-in) has no box to line, and a control in a disabled `<fieldset>` is out of it, since a settled plan is read as it stands, its calendar and fields as written.
@@ -1078,7 +1086,7 @@ A browser treats a focused text field as `:focus-visible` whether it was clicked
 It is an outline on the inside of the edge rather than a `border`, so it takes no room whatever the button's own border is, a text button's none included: focus moves nothing, it lies over the button's own border and leaves a resting shadow alone, no box that clips can cut it off, and it stays in forced colours, which drop a shadow.
 A button the grey would not show on sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green, 3.62:1 on `--mm-green`, 3.58 on `--mm-grey` and 13.32 on the on toggle's beige:
 
-- the primary button, through `--brand-focus`, and each screen's own green button, on whose fill the grey is under 3:1;
+- the primary button, through `--brand-focus`, and each button a component draws on the brand's fill, on which the grey is under 3:1;
 - the destructive button, whose fill is the grey itself;
 - a toggle that is on, whose own edge is the grey, so that focus is told from on;
 - the Vendors page's open row, whose own edge is the grey, so that focus is told from open.
@@ -1108,11 +1116,12 @@ Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below 
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is beige inside a grey border, with black bold words: `--on-fill` inside `--mark`.
 A toggle carries its own words again in `data-words`, which `.btn` holds open unseen at both weights, so switching it never changes its width: most words are wider bold, some are wider plain.
 A cross after the words of a filter that is on stands in the room held for it, so `data-words` ends in `×` there.
-`primitives.test.ts` fails a `.btn` with `aria-pressed` that lacks the attribute; the layout editor's tools are its one exception, and have yet to take it.
+`primitives.test.ts` fails a `.btn` with `aria-pressed` and words of its own that lacks the attribute.
 A disabled toggle that is on keeps its grey edge and bold words, in the disabled ink, so it is told from a disabled one that is off.
-**A tool that is on is filled instead** (T422, the QC walk of 2026-11-16): the layout editor's toolbar draws its tool on in `--mm-green` with white ink, its key white too, deepening to `--mm-green-hover` and `--mm-green-pressed` under the pointer and held down (white 4.59, 5.23 and 5.91:1), since the tool is a mode every press on the map obeys, where a filter's toggle only narrows a list; each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, the disabled ink on a tool that cannot be used.
-The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
-A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mm-green` square with a white check.
+**A tool that is on is the on toggle too**: the layout editor's toolbar draws it by the same rule, with none of its own.
+Each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, and `data-words` ends in it, with the gap before it held as the cross's is.
+The key of a tool that is on, or that cannot be used, takes the button's own ink, because `--mm-text-muted` reads 4.23 on that beige, and under it on the darker ones.
+A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mark` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
 The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer (`--on-fill-hover`), and held down it keeps that ground and moves 1px, as every vendor's row does, since its muted lines read 4.36:1 on `--on-fill-pressed`; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
 The Payments page's row whose drawer is open takes the `--mm-chip-positive` tint instead (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), and a row under the pointer there takes `--mm-beige`, as a held seat does on the Assignments page.

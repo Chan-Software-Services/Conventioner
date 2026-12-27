@@ -1457,8 +1457,8 @@ function submittedOn(app: Application): string {
 }
 
 .decided-row.named {
-  border-color: var(--mm-green);
-  outline: 1px solid var(--mm-green);
+  border-color: var(--mark);
+  outline: 1px solid var(--mark);
 }
 
 .decided-row .chip {

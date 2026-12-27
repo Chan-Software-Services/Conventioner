@@ -100,7 +100,7 @@ function toggle(key: string, on: boolean) {
 }
 
 .highlight-choice.marked {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .highlight-choice.disabled {

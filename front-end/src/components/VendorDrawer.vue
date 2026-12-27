@@ -557,7 +557,7 @@ watch(
 }
 
 .detail-tab--current {
-  border-bottom-color: var(--mm-green);
+  border-bottom-color: var(--brand-sign);
   color: var(--mm-black);
   font-weight: 600;
 }

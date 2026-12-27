@@ -39,7 +39,6 @@ test.describe('I already have a Google Form, at creation', () => {
     await expect(dialog.submitButton).toBeDisabled();
 
     await dialog.choosePath('form');
-    // The radio is the grey of every mark, like the card edge around it - not the browser's blue.
     const accent = await ownPage.evaluate((input) => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--mark)';

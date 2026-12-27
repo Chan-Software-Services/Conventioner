@@ -296,7 +296,7 @@ function toggle(condition: AnswerCondition, answer: string, meets: boolean) {
 }
 
 .condition-answer.meets {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .conditions--reject .condition-answer.meets {

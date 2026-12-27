@@ -106,6 +106,6 @@ function linkTo(marketId: string, page: MarketPage) {
   margin-left: var(--space-2);
   vertical-align: calc(0.5cap - 2.5px);
   border-radius: var(--radius-pill);
-  background: var(--mm-green);
+  background: var(--brand-sign);
 }
 </style>

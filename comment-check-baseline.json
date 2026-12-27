@@ -386,7 +386,7 @@
     "front-end/e2e/vendors-see-their-application-after-close.spec.ts": 16,
     "front-end/e2e/vendors.spec.ts": 52,
     "front-end/e2e/what-to-show-and-when.spec.ts": 22,
-    "front-end/e2e/where-a-form-starts.spec.ts": 19,
+    "front-end/e2e/where-a-form-starts.spec.ts": 18,
     "front-end/e2e/who-is-in-the-discord-server.spec.ts": 12,
     "front-end/env.d.ts": 1,
     "front-end/eslint.config.ts": 14,

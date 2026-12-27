@@ -677,6 +677,7 @@ describe('the real files', () => {
     const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value);
     if (ref) return hexOf(all.get(ref[1]!)!, all);
     if (value === 'white') return '#ffffff';
+    if (value === 'transparent') return '#00000000';
     const rgba = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value);
     if (rgba) {
       const [, r, g, b, a] = rgba;
@@ -1113,7 +1114,10 @@ describe('the check', () => {
 
     it('fails a file that lints unclean, saying each finding', () => {
       const unclean = generated
-        .replace('    backgroundColor: "{colors.mm-green}"', '    backgroundColor: "{colors.gone}"')
+        .replace(
+          '    backgroundColor: "{colors.brand-fill}"',
+          '    backgroundColor: "{colors.gone}"',
+        )
         .replace(/^ {2}primary: .*\n/m, '');
       const { ok, lines } = checkDesignMd(process.cwd(), target(unclean));
       expect(ok).toBe(false);

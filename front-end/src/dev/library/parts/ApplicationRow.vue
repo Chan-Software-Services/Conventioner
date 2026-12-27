@@ -79,7 +79,7 @@ defineEmits<{ open: []; tick: [on: boolean] }>();
 }
 
 .application-row__open:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .application-row__who {
