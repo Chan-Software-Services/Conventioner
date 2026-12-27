@@ -286,6 +286,21 @@ The spec calls `page.clock.install()` before the page loads and `runFor` the tim
 To prove that nothing happens in a quiet, it stops the clock with `pauseAt` once the action's answers have landed, runs the quiet with `runFor`, and reads a state the page would still hold had it acted: [`plan-saves-once.spec.ts`](../../../front-end/e2e/plan-saves-once.spec.ts) reads the save line, which a save made in the quiet leaves lit ("Saving…" or "Plan saved"), since the timer that clears "Plan saved" never fires on the stopped clock.
 A request's own timeout, an axios `timeout`, is the XHR's and runs on no clock a test moves, so a spec meets a failed read through a route instead, and the bound itself is a unit test's ([`applicantReads.test.ts`](../../../front-end/src/__tests__/applicantReads.test.ts)).
 
+**A spec of an emailed link leaves `/check-session` to the real back end.**
+[`account-links.spec.ts`](../../../front-end/e2e/account-links.spec.ts) and the password-reset test of [`auth.spec.ts`](../../../front-end/e2e/auth.spec.ts) open the link's page as a reader with no session does, so the answer that reader gets, not a stub of it, decides whether the page keeps them.
+
+**A press on an `aria-disabled` option is forced, after the option is centred.**
+Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`.
+A forced click still lands on whatever lies over the point, and a press on the sticky chrome is a press outside an open list, which closes it, so [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls the row to the middle of the window first and checks that the point is the row's own.
+
+**A list that a press must leave open is read after the timer the press sets.**
+[`SearchPicker`](../../../front-end/src/components/SearchPicker.vue) closes on a timer it sets at the press's `mouseup`, so a list that is closing still reads as open until that timer has run.
+The spec sets a timer of its own after the press and awaits it before it asserts the list is visible.
+
+**What a sweep reads depends on where the page and the pointer stand.**
+[`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads a form with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
+It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
+
 ## Chasing a flake
 
 A flake is chased the same way every time, so its report says what was tried; [when a test fails](../../TESTING.md#when-a-test-fails) is where each attempt's trace lands.
