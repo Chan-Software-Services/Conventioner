@@ -281,7 +281,7 @@ The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blank
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
-A unit test that reads a file of the repository resolves it from `process.cwd()`, which is `front-end/`, since Vite rewrites `new URL('./x', import.meta.url)` into an asset URL, which is no `file:` URL.
+A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
 
 Configuration: `front-end/vitest.config.ts` with `happy-dom` environment.
 
