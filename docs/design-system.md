@@ -204,7 +204,7 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 ### Weight
 
 `400` and `600` only, both as real loaded faces. `500` reads as 400 at these sizes and just doubles the number of things to keep in step; `700` is heavier than this type wants.
-[`everyWeightIsALoadedFace.test.ts`](../front-end/src/__tests__/everyWeightIsALoadedFace.test.ts) fails on a `font-weight` in a `.css` or `.vue` file under `src` that no face `main.css` declares for its family covers, and on one other than 400 or 600.
+[`everyWeightIsALoadedFace.test.ts`](../front-end/src/__tests__/everyWeightIsALoadedFace.test.ts) fails on a `font-weight` written as a number, `normal` or `bold` in a `.css` or `.vue` file under `src` that no face `main.css` declares for its family covers, and on one other than 400 or 600.
 Both checks are needed, since Outfit's variable face covers every weight, so another one would creep in with nothing looking broken.
 It is read per family, since Merge One ships one weight and a bold Merge One heading is synthesised however many weights Outfit covers.
 A rule that sets a weight and names no family, or `inherit`, is measured against the body face.
