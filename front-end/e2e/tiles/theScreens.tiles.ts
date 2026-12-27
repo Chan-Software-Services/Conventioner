@@ -186,7 +186,7 @@ test('the screens', async ({ browser, baseURL, request }) => {
     TEST_USER.password,
   ).catch((cause: unknown) => {
     throw new Error(
-      `the seed failed, so nothing was captured: is the stack seeded (team-stack seed)? ${cause}`,
+      `the seed failed, so nothing was captured: is the stack seeded (a team worker: ~/agent-team/bin/team-stack seed; a person: ./scripts/seed_fixture.sh, from the repository root)? ${cause}`,
     );
   });
 

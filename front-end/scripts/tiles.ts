@@ -37,7 +37,7 @@ async function stackRefusal(): Promise<string | null> {
   );
   return answered
     ? null
-    : `The stack at ${url} is not answering, so nothing was captured: start it and seed it (team-stack up).`;
+    : `The stack at ${url} is not answering, so nothing was captured: start it and seed it from the repository root (a team worker: ~/agent-team/bin/team-stack up; a person: scripts/th-compose.sh up -d, then ./scripts/seed_fixture.sh).`;
 }
 
 async function capture(args: string[]): Promise<number> {
