@@ -19,6 +19,7 @@ One line per node, sorted by file name.
 - [Impeccable's detector, report and judge](impeccable-detect.md) - `scripts/impeccable-detect.sh`: the pinned `detect` CLI over the source and against the dev server, what it downloads, running it, reading a finding, the rules that fail and how an exception is made
 - [The real-MongoDB suite](real-mongo-suite.md) - `back-end/tests/real_mongo/`, pytest on a real MongoDB server: the server it takes and refuses, each test's own database, the bound handles, the fixtures
 - [Test data](test-data.md) - where each kind of test data lives, the fictional "Example" vocabulary, the rule for adding more, and what the real-data check enforces
+- [The key screens' pictures](the-key-screens-pictures.md) - the key screens compared pixel for pixel with pictures kept in git: the command, what a failure says and how a wanted change is accepted
 - [The market journey spec](the-market-journey-spec.md) - the one spec that walks the whole journey; the slices; where a new test belongs
 - [The test map](the-test-map.md) - which modules and endpoints each E2E spec reaches, and the back-end functions each endpoint runs; recorded by a nightly CI run on `dev`'s tip, its build, how old it can be, and the script that chooses a builder's specs from it
 - [The visual pass](the-visual-pass.md) - the look at every screen as a picture against `DESIGN.md`; the commands that take, batch and check the pictures, the manifest, the sizes, and adding a state

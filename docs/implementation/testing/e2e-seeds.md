@@ -21,6 +21,7 @@ describes:
   - front-end/e2e/helpers/seedMarketDayMap.ts
   - front-end/e2e/helpers/seedPeopleAtScale.ts
   - front-end/e2e/helpers/seedPhaseMarket.ts
+  - front-end/e2e/helpers/seedTheKeyScreens.ts
   - front-end/e2e/helpers/seedTheScreens.ts
   - front-end/e2e/helpers/seeds.ts#allocateThenFreeEverySeat
   - front-end/e2e/helpers/seeds.ts#ensureTestOrg
@@ -261,6 +262,19 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Notes:
   - for the [sweeps](../../design-system.md#what-keeps-this-true)
   - its applications go in with one `insertApplications()` per market
+
+**`seedTheKeyScreens()`** ([file](../../../front-end/e2e/helpers/seedTheKeyScreens.ts))
+
+- Leaves: what [the key screens' pictures](the-key-screens-pictures.md) draw, the same words on every run:
+  - the organization `Harbour Makers Collective`, of an organizer of its own
+  - `Harbour Spring Market`, taking applications, with five applications, one in each of five statuses
+  - `Harbour Autumn Market`, in Market Days, assigned and published, with:
+    - three approved vendors, one of them asking for half a table
+    - two payments, one in full and one of 5000 cents
+- Notes:
+  - it deletes the two markets the last run left and makes them again
+  - every date it writes is fixed, so nothing drawn moves with the day
+  - it takes no stack lock: nothing else signs in as its organizer
 
 **`seedLayout()`** ([file](../../../front-end/e2e/helpers/seeds.ts))
 
