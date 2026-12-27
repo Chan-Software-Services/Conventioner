@@ -277,6 +277,8 @@ Wait for the page to have finished loading, either way, then assert what it show
 So a `page.route` set just before a `goto`, or a `waitForResponse` set just after a click, can catch a request the page before, or the action before, had made and not yet sent.
 A route that must fail the screen's own read fails every matching request until the test unroutes it, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s `failUntilCleared` does, and a response wait matches what the request carries, as [`automatic-rejections.spec.ts`](../../../front-end/e2e/automatic-rejections.spec.ts)'s `addRule` matches the PUT that ticks the answer.
 
+**A spec takes the browser offline only once the page it stands on has loaded**, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s "says the connection, and Try again opens it" does: a lazy import that page still has out fails too, and Try again may then open that page instead of the one the spec's press names.
+
 **A spec that waits on a file chooser listens for it from before the page loads.**
 `page.waitForEvent('filechooser')` turns on Playwright's catching of choosers as it is called, without waiting for the browser to agree, so a chooser opened by the very next key press can slip past it and the wait times out with focus still on the input: [`the-upload-steps-are-one.spec.ts`](../../../front-end/e2e/the-upload-steps-are-one.spec.ts) missed its first Enter in 4 runs of 20 this way.
 It adds `page.on('filechooser', () => {})` before it opens the page, then waits for each chooser as before.
