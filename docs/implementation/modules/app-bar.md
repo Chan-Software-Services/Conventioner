@@ -152,7 +152,9 @@ Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../.
 Its height is capped at `100dvh` less the bar's, since a phone's browser bar would otherwise cover its last row.
 
 **It behaves as a modal, without being a dialog.**
-It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo or the arrow and the market's name with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open; focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
+It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo or the arrow and the market's name with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open.
+The bar redraws what stands at its left when a market lands or goes, so it names its market to `useInertBehind`, and a name or a logo that lands behind an open sheet is held out as well.
+Focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
 Opening it focuses the menu button first, since a tap does not focus a button in every browser, and `useFocusGoesBack` gives focus back to what held it on opening.
 Choosing a row closes it, as does any route change, and a window that widens past the break, since the button is gone there and nothing would be left to close it with.
 [`modalsHoldThePageInert.test.ts`](../../../front-end/src/__tests__/modalsHoldThePageInert.test.ts) reads a full-window cover by its CSS and this scrim starts under the bar, so [`modal-inert.spec.ts`](../../../front-end/e2e/modal-inert.spec.ts) holds its wiring.

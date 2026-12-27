@@ -226,7 +226,7 @@ describe("the first import's refusal", () => {
       }),
     );
 
-    expect(wrapper.get('h1').text()).toBe('Import responses');
+    expect(wrapper.get('[data-testid="import-heading"]').text()).toBe('Import responses');
   });
 
   it.each([MarketPhase.Assignment, MarketPhase.Offers, MarketPhase.MarketDays])(
@@ -237,7 +237,7 @@ describe("the first import's refusal", () => {
       const wrapper = await openImport(market([], { phase }));
 
       expect(wrapper.find('[data-testid="import-wrong-phase"]').exists()).toBe(true);
-      expect(wrapper.get('h1').text()).toBe('Import responses');
+      expect(wrapper.get('[data-testid="import-heading"]').text()).toBe('Import responses');
     },
   );
 
@@ -245,7 +245,7 @@ describe("the first import's refusal", () => {
     const wrapper = await openImport(market([], { phase: MarketPhase.Applications }));
 
     expect(wrapper.find('[data-testid="import-wrong-phase"]').exists()).toBe(false);
-    expect(wrapper.get('h1').text()).toBe('Redo import');
+    expect(wrapper.get('[data-testid="import-heading"]').text()).toBe('Redo import');
   });
 
   it('stays the one sentence past Review', async () => {

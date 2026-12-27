@@ -102,7 +102,11 @@ function toggleSheet() {
   void nextTick(() => sheet.value?.querySelector('a')?.focus());
 }
 
-useInertBehind(sheetOpen, () => [scrim.value, sheet.value, menuButton.value]);
+useInertBehind(
+  sheetOpen,
+  () => [scrim.value, sheet.value, menuButton.value],
+  () => market.value,
+);
 useEscapeToClose(sheetOpen, closeSheet);
 useFocusGoesBack(() => sheetOpen.value);
 watch(() => route.fullPath, closeSheet);
@@ -333,7 +337,9 @@ onUnmounted(stopWatchingTheWindow);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--mm-black);
+  font-family: var(--font-display);
   font-size: var(--text-lg);
+  font-weight: 400;
 }
 
 .app-bar-market-loading {

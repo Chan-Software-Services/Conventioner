@@ -30,12 +30,13 @@ let answers: Record<string, Answer> = {};
 let pinia: Pinia;
 let wrapper: VueWrapper | null = null;
 const frames = ref<string[]>([]);
+const framesStayAnywhere = ref(false);
 
 const Workspace = defineComponent({
   setup() {
     const store = useMarketStore();
     const route = useRoute();
-    const onAMarket = computed(() => Boolean(route.params.marketId));
+    const onAMarket = computed(() => framesStayAnywhere.value || Boolean(route.params.marketId));
     return () => [
       h(AppBar),
       ...(onAMarket.value ? frames.value : []).map((key) =>
@@ -91,6 +92,7 @@ beforeEach(() => {
   setActivePinia(pinia);
   answers = { m1: HARBOUR, m2: LANTERN };
   frames.value = ['first'];
+  framesStayAnywhere.value = false;
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     const id = /^\/markets\/([^/]+)$/.exec(url)?.[1];
     if (!id) return { data: [] };
@@ -212,7 +214,47 @@ describe('from one screen to the next', () => {
   });
 });
 
+describe('behind the sheet of links', () => {
+  it.each([
+    ['the name', () => HARBOUR, 'market-bar-title'],
+    ['the logo', () => answered(500), 'app-bar-logo'],
+  ])('holds %s out of reach when it lands with the sheet open', async (_part, answer, testid) => {
+    let land: () => void = () => {};
+    answers.m1 = new Promise((done, fail) => {
+      land = () => {
+        const landed = answer();
+        if (landed instanceof AxiosError) fail(landed);
+        else done(landed);
+      };
+    });
+    await open('/markets/m1/setup');
+    await read('m1');
+    await part('app-bar-menu-button').trigger('click');
+    await flushPromises();
+    expect(part('market-bar-loading').element.closest('[inert]')).not.toBeNull();
+
+    land();
+    await flushPromises();
+
+    expect(part(testid).element.closest('[inert]')).not.toBeNull();
+    expect(part('app-bar-menu-button').element.closest('[inert]')).toBeNull();
+  });
+});
+
 describe('everywhere else', () => {
+  it('has the logo once the address has left the market whose frame still stands', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+    expectTheName('Harbour Makers');
+
+    framesStayAnywhere.value = true;
+    await router.push('/organizations');
+    await flushPromises();
+
+    expect(wrapper!.findComponent(MarketFrame).exists()).toBe(true);
+    expectTheLogo();
+  });
+
   it.each(['/markets', '/organizations'])('has the logo on %s', async (path) => {
     await open(path);
     await read('m1');
@@ -228,8 +270,10 @@ describe('everywhere else', () => {
 });
 
 describe('where the bar hears of the market', () => {
-  it('is never the market store', () => {
-    const bar = readFileSync(resolve(__dirname, '../components/AppBar.vue'), 'utf8');
-    expect(bar).not.toContain('stores/market');
-  });
+  it.each(['components/AppBar.vue', 'utils/currentPlace.ts'])(
+    'is never the market store, which %s does not read',
+    (file) => {
+      expect(readFileSync(resolve(__dirname, '..', file), 'utf8')).not.toContain('stores/market');
+    },
+  );
 });

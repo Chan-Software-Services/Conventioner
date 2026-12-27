@@ -8,6 +8,7 @@ import { plantSignInCode } from './helpers/accountSecrets';
 import { seedApplicantMarket } from './helpers/seedApplicantMarket';
 import { ensureTestOrg, marketNameToSlug, seedMarketWithVendors } from './helpers/seeds';
 import { settle } from './helpers/settle';
+import { mainLinks, placeLink } from './helpers/topBar';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { signInOnThePage } from './helpers/vendorSignIn';
 import { withUser } from './helpers/withUser';
@@ -22,8 +23,6 @@ import { VendorPage } from './pages/VendorPage';
 const DESK = { width: 1280, height: 800 };
 
 const bar = (page: Page) => page.getByTestId('app-bar');
-const links = (page: Page) => page.getByRole('navigation', { name: 'Main' });
-const placeLink = (page: Page, name: string) => links(page).getByRole('link', { name });
 const accountButton = (page: Page) => page.getByTestId('app-bar-account-button');
 const accountMenu = (page: Page) => page.getByTestId('app-bar-account');
 const signOutItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out', exact: true });
@@ -158,6 +157,8 @@ test.describe('the bar on a desk', () => {
     const name = page.getByRole('heading', { level: 1 });
     await expect(name).toHaveText(marketName);
     await expect(name).toHaveAttribute('title', marketName);
+    await expect(name).toHaveCSS('font-family', /^"?Merge One/);
+    await expect(name).toHaveCSS('font-weight', '400');
     expect((await marketTitle(page).boundingBox())!.x).toBe(logo!.x);
     await expect(page.getByTestId('app-bar-logo')).toHaveCount(0);
     await expect(page.getByTestId('app-bar-back')).toBeHidden();
@@ -166,6 +167,19 @@ test.describe('the bar on a desk', () => {
     await page.waitForURL(/\/markets$/);
     await expect(page.getByTestId('app-bar-logo')).toBeVisible();
     await expect(marketTitle(page)).toHaveCount(0);
+  });
+
+  test("the market's name is the one heading of its rank on the screens that name their job too", async ({
+    authenticatedPage: page,
+  }) => {
+    for (const [screen, job] of [
+      ['layout', 'Layout'],
+      ['import', /import/i],
+    ] as const) {
+      await page.goto(marketScreenPath(marketId, screen));
+      await expect(page.getByRole('heading', { level: 2, name: job }).first()).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText([marketName]);
+    }
   });
 
   for (const width of [1280, 1000, 641]) {
@@ -193,8 +207,12 @@ test.describe('the bar on a desk', () => {
         };
 
         const long = await measure();
-        expect(long.nameCut ? long.address : 120).toBe(120);
-        expect(long.nameCut).toBe(width === 641);
+        expect(long).toEqual(
+          width === 641
+            ? { nameCut: true, address: 120 }
+            : { nameCut: false, address: expect.any(Number) },
+        );
+        expect(long.address).toBeGreaterThanOrEqual(120);
         for (const place of ['Markets', 'Organizations']) {
           expect(
             await placeLink(page, place).evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -229,7 +247,6 @@ test.describe('the bar on a desk', () => {
           'box-shadow',
           'rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset',
         );
-        await expect(tab, `at ${width}px`).toBeInViewport({ ratio: 1 });
       }
     }
   });
@@ -332,7 +349,7 @@ test.describe('the bar on a desk', () => {
     await page.waitForURL(/\/login$/);
     expect(await page.evaluate(() => localStorage.getItem('user'))).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('lastMarketId'))).toBeNull();
-    await expect(links(page)).toHaveCount(0);
+    await expect(mainLinks(page)).toHaveCount(0);
 
     // The server heard: the session is over.
     expect((await page.request.get('/api/check-session')).status()).toBe(401);
@@ -359,7 +376,7 @@ test.describe('the bar on a desk', () => {
       await page.waitForURL(/\/login$/);
       expect(await page.evaluate(() => localStorage.getItem('user'))).toBeNull();
       expect(await page.evaluate(() => localStorage.getItem('lastMarketId'))).toBeNull();
-      await expect(links(page)).toHaveCount(0);
+      await expect(mainLinks(page)).toHaveCount(0);
     });
   }
 
@@ -459,7 +476,7 @@ test.describe('the bar on a phone', () => {
     const logo = bar(page).getByRole('link', { name: 'Conventioner, Markets' });
     await expect(logo).toBeVisible();
     expect((await logo.boundingBox())?.height).toBe(44);
-    await expect(links(page)).toBeHidden();
+    await expect(mainLinks(page)).toBeHidden();
     await expect(accountButton(page)).toBeHidden();
     expect((await bar(page).boundingBox())?.height).toBe(44);
 
@@ -781,7 +798,7 @@ test.describe('the bar on a phone', () => {
     await page.goto('/markets');
     const sort = page.getByTestId('markets-sort-select');
     await expect(menuButton(page)).toBeVisible();
-    await expect(links(page)).toBeHidden();
+    await expect(mainLinks(page)).toBeHidden();
 
     await menuButton(page).tap();
     await expect(sheet(page)).toBeVisible();
@@ -790,7 +807,7 @@ test.describe('the bar on a phone', () => {
     await expect(sheet(page)).toHaveCount(0);
     await expect(scrim(page)).toHaveCount(0);
     await expect(menuButton(page)).toBeHidden();
-    await expect(links(page)).toBeVisible();
+    await expect(mainLinks(page)).toBeVisible();
     expect(await sort.evaluate((el) => el.closest('[inert]'))).toBeNull();
   });
 

@@ -702,7 +702,7 @@ watch(marketId, () => {
     <div class="import-view" data-testid="import-view">
       <header class="import-header">
         <div>
-          <h1>{{ heading }}</h1>
+          <h2 data-testid="import-heading">{{ heading }}</h2>
           <p v-if="fileName" class="import-subtitle" data-testid="import-filename">
             {{ fileName }}
           </p>
@@ -1328,7 +1328,7 @@ watch(marketId, () => {
   padding-bottom: var(--space-4);
 }
 
-.import-header h1 {
+.import-header h2 {
   margin: 0;
   font-size: var(--text-xl);
 }

@@ -12,6 +12,7 @@ const NOT_RENDERED = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE', 'NO
 export function useInertBehind(
   isOpen: Ref<boolean> | (() => boolean),
   partsOf: () => (HTMLElement | null)[],
+  redrawnBehind: () => unknown = () => null,
 ): void {
   let marked: HTMLElement[] = [];
   let suppressed: HTMLElement[] = [];
@@ -101,7 +102,7 @@ export function useInertBehind(
 
   const openNow = typeof isOpen === 'function' ? isOpen : () => isOpen.value;
   watch(
-    () => [openNow(), ...partsOf()] as const,
+    () => [openNow(), redrawnBehind(), ...partsOf()] as const,
     ([open]) => (open ? apply() : letGo()),
     { immediate: true, flush: 'post' },
   );
