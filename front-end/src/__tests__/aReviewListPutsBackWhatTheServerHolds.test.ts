@@ -1,10 +1,3 @@
-/**
- * A list saved on the market a click at a time (E19/F03, E33/F03) writes one click at a time
- * (T420): a click made while a write is out waits for its answer and is then sent with the list as
- * it stands, and a write that does not land puts back what the server holds, with the reason. Two
- * quick clicks used to put two writes out at once, and when both failed the first click stayed on
- * screen beside the error, though the server never took it (T277's probe 12).
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
@@ -65,7 +58,6 @@ describe('a review list writes one click at a time', () => {
     first.reject(new Error('offline'));
     await Promise.all([a, b]);
 
-    // The click behind the failed write is dropped with it: the screen has no Retry.
     expect(write).toHaveBeenCalledTimes(1);
     expect(error.value).toBe('failed');
     expect(value.value).toEqual(['stored']);
@@ -86,7 +78,6 @@ describe('a review list writes one click at a time', () => {
 
     first.resolve({ list: ['a'], none: false });
     await vi.waitFor(() => expect(write).toHaveBeenCalledTimes(2));
-    // The answer of the first write does not take back the clicks after it.
     expect(value.value).toEqual(['a', 'b', 'c']);
     expect(write.mock.calls[1][1]).toEqual(['a', 'b', 'c']);
 
@@ -139,7 +130,6 @@ describe('a review list writes one click at a time', () => {
 
     const a = save(['a']);
     const b = save(['a', 'b']);
-    // A re-read from before the clicks.
     market.value = { ...market.value, list: [] } as unknown as Market & Held;
     await nextTick();
     expect(value.value).toEqual(['a', 'b']);
@@ -213,7 +203,6 @@ describe('a review list writes one click at a time', () => {
 
     const a = save(['stored', 'first']);
     const b = save(['stored', 'first', 'second']);
-    // The store re-reads the market on that refusal (ADR 0024); here the re-read lands first.
     market.value = {
       ...market.value,
       list: ['stored', 'from another tab'],

@@ -1,14 +1,3 @@
-/**
- * The Tables page, meeting "market changed" from a placement, reads the grid again (ADR 0024).
- *
- * A placement, a move, a swap and a free each hold the assignment's revision and the phase they
- * read; when another change landed first (another organizer's placement, an archive), the server
- * stores nothing and answers its one 409, `{"error": <the sentence>, "code": "market_changed"}`.
- * The page reads the tables and any open vendor's details again, as after a success, so the seat's
- * dialog shows who sits where now, and the sentence stands in the dialog's error line. The store's
- * market is read again by the market-changed interceptor, as for every write
- * (`aMarketThatChangedUnderAWrite.test.ts`).
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -70,7 +59,6 @@ function table(occupant: string | null): MarketTableRow {
   };
 }
 
-/** The tables the server holds; a change landed meanwhile sets it. */
 let served: MarketTableRow[] = [];
 
 function tablesReads(): number {
@@ -136,7 +124,6 @@ describe('a placement refused because the market changed', () => {
     expect(dialog.exists()).toBe(true);
     expect(dialog.props('submission').sentence.value).toBe(SENTENCE);
     expect(dialog.props('submission').sending.value).toBe(false);
-    // The dialog's lists come from the tables read again: Ben, seated meanwhile, is in them.
     expect(dialog.props('seated')).toEqual([expect.objectContaining({ email: BEN })]);
   });
 
@@ -202,7 +189,6 @@ describe('a placement that lands', () => {
 });
 
 describe("a placement's answer belongs to the seat it was opened on (T411)", () => {
-  /** Two empty tables, and the page open on the first one's dialog. */
   async function twoSeats() {
     served = [table(null), { ...table(null), tableCode: 'Main Hall 2' }];
     const wrapper = mount(ResultView, {
@@ -226,7 +212,6 @@ describe("a placement's answer belongs to the seat it was opened on (T411)", () 
     return { wrapper, open };
   }
 
-  /** The placement's request, held until the test answers it. */
   function heldPut() {
     let answer!: { land: () => void; refuse: (status: number, error: string) => void };
     api.put.mockImplementation(

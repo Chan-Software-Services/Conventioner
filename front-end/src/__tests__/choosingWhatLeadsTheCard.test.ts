@@ -1,10 +1,3 @@
-/**
- * "Choose what leads the card" opens a dialog of the ticks over the card (T217, E19/F03/S02).
- *
- * It used to unfold between the card's answers and its verdict buttons. Each tick still saves as it
- * is made, so the dialog has a Done and no Cancel; the same application is up when it closes; and a
- * verdict key never reaches the card behind it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -111,7 +104,6 @@ describe('Choose what leads the card', () => {
     return wrapper;
   }
 
-  /** The dialog is teleported out of the wrapper to `body`, as every modal is. */
   const page = () => new DOMWrapper(document.body);
   const byId = (id: string) => page().find(`[data-testid="${id}"]`);
   const button = () => byId('app-monitor-choose-highlights');
@@ -302,7 +294,6 @@ describe('Choose what leads the card', () => {
     describe('that fails after the dialog closed, a second time', () => {
       const FAILED = 'Could not save what a reviewer reads first.';
 
-      /** A tick, Done, then the write refused, with the dialog gone by the time it fails. */
       async function tickThatFailsAfterDone() {
         let refuse = () => {};
         putHighlights.mockImplementationOnce(
@@ -413,7 +404,6 @@ describe('Choose what leads the card', () => {
   });
 
   describe('a key held as the next card arrives, with the dialog opened meanwhile', () => {
-    /** Hold the hand-outs from here on, until the function returned answers them. */
     function holdHandOuts() {
       let release = () => {};
       const held = new Promise<void>((resolve) => {
@@ -433,8 +423,8 @@ describe('Choose what leads the card', () => {
     it('gives no verdict on the card behind it, and says the key did not count', async () => {
       await monitor();
       const release = holdHandOuts();
-      await press('a'); // jane's verdict; kim's card comes up while the hand-out is out.
-      await press('r'); // held for kim.
+      await press('a');
+      await press('r');
       await open();
 
       await release();
@@ -536,7 +526,7 @@ describe('Choose what leads the card', () => {
         await held;
         return null;
       });
-      await press('a'); // jane's verdict; kim's card is up while the hand-out is out.
+      await press('a');
       await open();
 
       release();

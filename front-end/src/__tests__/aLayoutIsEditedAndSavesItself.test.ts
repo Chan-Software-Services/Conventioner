@@ -1,8 +1,3 @@
-/**
- * A layout's editing model (T257 ticket 04): each command, undo and redo over 200 steps and across
- * a save, and the save queue: one write out at a time, a change made meanwhile saved after, a
- * failure and a stale refusal each keeping the working copy.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import {
@@ -18,7 +13,6 @@ function table(id: string, sectionId: string | null, number: number | null, x = 
   return { id, sectionId, number, tableTypeId: 'six-foot', xMm: x, yMm: y, rotation: 0 };
 }
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[] = [], revision = 3): FloorplanObject {
   return {
     id: 'fp-1',
@@ -42,7 +36,6 @@ function refused(status: number | null, error?: string) {
   });
 }
 
-/** A server that stores what it is sent, one revision on, answering when the test says. */
 function aServer(revision = 3) {
   const server = {
     revision,
@@ -118,7 +111,6 @@ function anEditor(tables: FloorplanTable[] = []) {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-/** Let the save's wait run out and its answer land. */
 async function settle() {
   await vi.advanceTimersByTimeAsync(600);
 }
@@ -201,8 +193,6 @@ describe('turning tables', () => {
 
 describe('turning several tables at the edge of the floorplan', () => {
   it('keeps them beside each other, moved together back inside', () => {
-    // A row of three, 4 m long, standing 1 m from the west wall, turned a quarter about its middle:
-    // unturned back, each stands where it stood.
     const { editor, tablesNow } = anEditor([
       table('a', 'gold', 1, 1000, 1000),
       table('b', 'gold', 2, 1000, 3000),
@@ -210,7 +200,6 @@ describe('turning several tables at the edge of the floorplan', () => {
     ]);
     editor.turnTables(['a', 'b', 'c'], 90);
     const xs = tablesNow().map((t) => t.xMm);
-    // Two metres apart still, none past the wall, none stacked on another.
     expect(xs).toEqual([4000, 2000, 0]);
     expect(tablesNow().map((t) => t.yMm)).toEqual([3000, 3000, 3000]);
   });
@@ -235,7 +224,6 @@ describe('a gesture', () => {
     editor.moveTables(['a'], 100, 0);
     editor.moveTables(['a'], 300, 0);
     editor.moveTables(['a'], 700, 50);
-    // Each frame is the move from where the gesture began, not from the last frame.
     expect(tablesNow()[0]).toMatchObject({ xMm: 5700, yMm: 5050 });
     expect(editor.canUndo.value).toBe(false);
     editor.end();
@@ -255,7 +243,6 @@ describe('a gesture', () => {
     editor.moveTables(['a'], 0, 0);
     expect(tablesNow()[0].xMm).toBe(5000);
     editor.end();
-    // It ended where it began: no step, nothing to save.
     expect(editor.canUndo.value).toBe(false);
     expect(editor.pending()).toBe(false);
   });
@@ -337,7 +324,6 @@ describe('undo and redo', () => {
       steps += 1;
     }
     expect(steps).toBe(200);
-    // The five oldest moves are past taking back.
     expect(tablesNow()[0].xMm).toBe(1050);
     while (editor.canRedo.value) editor.redo();
     expect(tablesNow()[0].xMm).toBe(3050);
@@ -401,7 +387,6 @@ describe('the save queue', () => {
     editor.moveTables(['a'], 100, 0);
     await settle();
     await settle();
-    // The second change waits for the first write's answer.
     expect(server.sent).toHaveLength(1);
 
     server.waiting[0].resolve();
@@ -409,7 +394,6 @@ describe('the save queue', () => {
     expect(server.sent).toHaveLength(2);
     expect(server.sent[1].revision).toBe(4);
     expect(server.sent[1].layout.tables[0].xMm).toBe(5200);
-    // The first answer did not put the older tables back over the newer.
     expect(editor.layout.value!.tables[0].xMm).toBe(5200);
 
     server.waiting[1].resolve();
@@ -425,7 +409,6 @@ describe('the save queue', () => {
     editor.moveTables(['a'], 100, 0);
     await settle();
     expect(editor.saveState.value).toBe('failed');
-    // The app's one sentence for a request that reached no server.
     expect(editor.saveMessage.value).toBe(OFFLINE_MESSAGE);
     expect(editor.layout.value!.tables[0].xMm).toBe(5100);
     expect(editor.canUndo.value).toBe(true);
@@ -460,7 +443,7 @@ describe('the save queue', () => {
 
   it('surfaces a stale refusal, keeps the working copy, and a change sends nothing more', async () => {
     const { editor, server } = anEditor([table('a', 'gold', 1)]);
-    server.revision = 9; // another tab saved
+    server.revision = 9;
     editor.moveTables(['a'], 100, 0);
     await settle();
     expect(editor.saveState.value).toBe('stale');
@@ -717,7 +700,7 @@ describe("a write of the layout's own fields", () => {
 
   it('puts the layout back as it was read when the write is refused as stale', async () => {
     const { editor, server } = anEditor([table('a', 'gold', 1)]);
-    server.revision = 9; // another tab saved
+    server.revision = 9;
     const before = editor.layout.value!.scalePxPerUnit;
     const written = editor.write({ ...editor.layout.value!, scalePxPerUnit: 0.5 });
     await vi.advanceTimersByTimeAsync(0);

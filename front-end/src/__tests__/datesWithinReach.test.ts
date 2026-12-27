@@ -3,11 +3,6 @@ import { datesTheyNeed, datesWithinReach } from '@/utils/datesWithinReach';
 
 const DATES = ['2026-11-18', '2026-11-19', '2026-11-20'];
 
-/**
- * How many dates a vendor could have had: what the Vendors list counts their placements against.
- * It counted against the market's dates, so a vendor who asked for one and got it read "1 / 3"
- * (2026-10-18 dry run).
- */
 describe('datesWithinReach', () => {
   it('is the dates they can attend when they set no limit', () => {
     const answers = { essential_available_dates: ['2026-11-18', '2026-11-20'] };
@@ -39,10 +34,6 @@ describe('datesWithinReach', () => {
   });
 });
 
-/**
- * A vendor added by hand answered nothing, and needs a table on every market day (E38/F08/S02):
- * their count reads "0 of 3 dates" until seated, never "0 of 0".
- */
 describe('datesTheyNeed', () => {
   it('is every market day for a vendor added by hand, whatever the ceiling', () => {
     expect(datesTheyNeed({ answers: {}, added: true }, DATES, 1)).toBe(3);

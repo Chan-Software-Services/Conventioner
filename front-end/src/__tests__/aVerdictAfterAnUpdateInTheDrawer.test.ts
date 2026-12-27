@@ -1,8 +1,3 @@
-/**
- * An organizer's update of an answer moves the answers' version (T270), and a verdict is written only
- * on the version its giver saw (E34/F03/S01). The All view's drawer gives a verdict on the update
- * just saved, before the list is read again: the row takes the application as saved at once.
- */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -83,7 +78,6 @@ it('a verdict given before the list is read again carries the version the update
     },
   });
   await flushPromises();
-  // The list's read after the update has not answered yet.
   fetchMarketApplications.mockReturnValue(new Promise(() => {}));
 
   const saved = { ...JO, formData: { business_name: 'Ember Ceramics' }, updatedAt: UPDATED };

@@ -1,9 +1,3 @@
-/**
- * Reading a layout (T257 ticket 12): at a phone's width the layout page only reads, its map's
- * table tapped read in the card under it, with the sections and the hint saying how; at a desk a
- * read-only page reads the table pressed or focused the same way. And the card itself: a table's
- * code, its section's tier and its type, or how to read one.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { enableAutoUnmount, mount, shallowMount, type VueWrapper } from '@vue/test-utils';
@@ -79,7 +73,6 @@ function served(overrides: Record<string, unknown> = {}, floorplans: unknown[] =
 }
 
 let market: Record<string, unknown> = served();
-/** Whether the window is a phone's, 640px and below. */
 let phone = false;
 
 async function mountPage(): Promise<VueWrapper> {
@@ -159,7 +152,6 @@ describe('on a phone', () => {
     }
     expect(wrapper.findComponent({ name: 'LayoutPanelSections' }).props('editable')).toBe(false);
     expect(wrapper.find('[data-testid="layout-panel-floorplan"]').exists()).toBe(false);
-    // Nothing of the layout is set up on a phone: no Layout settings in its head.
     expect(wrapper.find('[data-testid="layout-settings-open"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="layout-save-state"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="layout-announcement"]').exists()).toBe(false);
@@ -173,13 +165,11 @@ describe('on a phone', () => {
     map(wrapper).vm.$emit('activate', 's-5');
     await vi.advanceTimersByTimeAsync(0);
     expect(card(wrapper).props('table')).toMatchObject({ id: 's-5' });
-    // The map outlines the table read.
     expect(map(wrapper).props('selection')).toEqual(['s-5']);
 
     expect(wrapper.get('[data-testid="layout-phone-hint"]').text()).toBe(
       'Pinch to zoom, drag to look around, tap a table to read it. The layout is edited at a desk.',
     );
-    // The card first in the panel, the sections after it, the hint last.
     const panel = wrapper.get('aside').element.children;
     expect(panel[0].tagName.toLowerCase()).toBe('layout-panel-table-stub');
     expect(panel[1].tagName.toLowerCase()).toBe('layout-panel-sections-stub');
@@ -218,8 +208,6 @@ describe('at a desk, read only', () => {
     map(wrapper).vm.$emit('activate', 's-5');
     await vi.advanceTimersByTimeAsync(0);
     expect(card(wrapper).props('table')).toMatchObject({ id: 's-5' });
-    // The Floorplan card stays at a desk, with nothing that edits: a reader has no Floorplan menu
-    // on a zoom bar, so its three ticks stay here, all ticked on a first visit (T422).
     const floorplan = wrapper.get('[data-testid="layout-panel-floorplan"]');
     for (const id of ['layout-show-image', 'layout-image-grey', 'layout-image-faded']) {
       expect((floorplan.get(`[data-testid="${id}"]`).element as HTMLInputElement).checked, id).toBe(

@@ -1,12 +1,3 @@
-/**
- * Changing a market role asks first, and says what it changes on this market (T211).
- *
- * A slip of a role select in Manage market changed someone's access at once, while Remove and a
- * permission row's change both ask first. Choosing a role now opens a confirmation naming the
- * person, the role they hold and the role chosen, with what they gain or lose read from this
- * market's own table. Cancel, Escape and the backdrop put the select back; a refusal closes the
- * confirmation, re-reads the list and is said beneath the row, where it has always been said.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -116,9 +107,7 @@ describe('what changing a market role says', () => {
   it("reads this market's own table, whose owner moved a row, not the defaults", () => {
     const moved = [
       row('Read the market', MarketRole.Viewer),
-      // The default reads Editor; this market's owner raised it to Admin.
       { ...row('Check vendors in', MarketRole.Admin), default: MarketRole.Editor },
-      // The default reads Admin; this market's owner lowered it to Editor.
       { ...row('Publish results', MarketRole.Editor), default: MarketRole.Admin },
     ];
     expect(change(MarketRole.Viewer, MarketRole.Editor, moved).rows).toEqual(['Publish results']);
@@ -195,7 +184,6 @@ describe('Manage market asks before it changes a role', () => {
 
   const select = () => byTestId('manage-market-role-select') as HTMLSelectElement;
 
-  /** Choosing a role as a person does: the select holds focus, and the browser fires a change. */
   async function choose(role: MarketRole) {
     const element = select();
     element.focus();
@@ -225,9 +213,7 @@ describe('Manage market asks before it changes a role', () => {
     expect(byTestId('manage-market-role-change-submit-button')!.textContent?.trim()).toBe(
       'Change role',
     );
-    // Behind the dialog the select shows what was chosen.
     expect(element.value).toBe(MarketRole.Editor);
-    // A role change is undone by another, so it is no destructive dialog.
     expect(byTestId('manage-market-role-change-submit-button')!.className).not.toContain(
       'btn--destructive',
     );
@@ -318,7 +304,6 @@ describe('Manage market asks before it changes a role', () => {
     await flushPromises();
     expect(confirm.disabled).toBe(true);
 
-    // The form's own submit, which Enter would fire, and each way out, all inert while it writes.
     confirm.closest('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     byTestId('manage-market-role-change-cancel-button')!.click();
     escape();
@@ -326,7 +311,6 @@ describe('Manage market asks before it changes a role', () => {
     await flushPromises();
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(byTestId('manage-market-role-change-window')).not.toBeNull();
-    // The shell holds it, by the write's submission: Cancel and the close are drawn disabled.
     expect(byTestId('manage-market-role-change-cancel-button')!.hasAttribute('disabled')).toBe(
       true,
     );
@@ -376,7 +360,6 @@ describe('Manage market asks before it changes a role', () => {
       }),
     ]);
     api.put.mockImplementation(async () => {
-      // A Viewer now: the table no longer lets them change a role, so the select becomes a word.
       served = market(
         [
           person({
@@ -450,7 +433,6 @@ describe('Manage market asks before it changes a role', () => {
 
   it('on a refusal, re-reads the list, so the row states the role the server holds', async () => {
     api.put.mockImplementation(async () => {
-      // Someone else made them an Admin first, which this reader may not take.
       served = market([person({ role: MarketRole.Admin, marketRole: MarketRole.Admin })]);
       throw refusing(403, 'You cannot make that change.');
     });
@@ -471,7 +453,6 @@ describe('Manage market asks before it changes a role', () => {
 
   it('keeps the words in reach, naming them, when the refused row has gone from the list', async () => {
     api.put.mockImplementation(async () => {
-      // Someone else removed them first.
       served = market([]);
       throw refusing(400, 'User does not have a role in this market');
     });
@@ -495,7 +476,6 @@ describe('Manage market asks before it changes a role', () => {
 
   it('takes the words away once the refused person is invited again, their row back only once they accept', async () => {
     api.put.mockImplementation(async () => {
-      // Someone else removed them first.
       served = market([]);
       throw refusing(400, 'User does not have a role in this market');
     });
@@ -557,7 +537,6 @@ describe('Manage market asks before it changes a role', () => {
   it('gives focus back to the select in a browser that does not focus it on a click', async () => {
     const wrapper = await open();
     const element = select();
-    // Safari's way: the value changes and the change fires, with focus left where it was.
     element.value = MarketRole.Editor;
     element.dispatchEvent(new Event('change', { bubbles: true }));
     await flushPromises();

@@ -1,13 +1,3 @@
-/**
- * A locked essential answer looks locked in Update info (T181, T136 review note 2).
- *
- * Update info shows the answers the assignment reads read-only to whoever may not update them
- * (E41/F01/S02). The market's own questions there are drawn in the `.field` primitive's one
- * disabled state since T136, but the essential choice rows (Tier preference, Table choice) kept the
- * applicant's white box and mint chosen row, so a locked answer looked like one to change. The Form
- * preview renders the same component `disabled`, and keeps the applicant's look: it shows what a
- * vendor sees.
- */
 import { describe, expect, it } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import EssentialApplicationFields from '@/components/application/EssentialApplicationFields.vue';
@@ -42,7 +32,6 @@ function render(props: { locked?: string[]; disabled?: boolean; compact?: boolea
   });
 }
 
-/** Every choice row of a question: the label around each tick or radio. */
 function choiceRows(wrapper: VueWrapper, question: string) {
   return wrapper.find(`[data-testid="update-info-essential-${question}"]`).findAll('label');
 }
@@ -137,7 +126,6 @@ describe('the Form preview, disabled and locking nothing', () => {
     }
     expect(wrapper.find('.essential-choice-list.locked').exists()).toBe(false);
     for (const row of rankedRows(wrapper)) expect(lockedLook(row), row.text()).toBe(false);
-    // What a vendor reads above the ranking, though the preview takes its arrows away.
     expect(wrapper.get('[data-testid="update-info-essential-section-ranking"]').text()).toContain(
       'Use the arrows to order the sections',
     );

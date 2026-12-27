@@ -1,16 +1,3 @@
-/**
- * The door's roster stays fresh (T318): Attendance reads itself again while it is in view.
- *
- * It was read on load and after the organizer's own tap, so a vendor who scanned themselves in, or
- * a second organizer's check-in, showed only after the next tap or a reload, and "who is missing"
- * was stale at exactly the moment it was asked. Two taps close together ran two unguarded re-reads,
- * the older could land last and show a vendor just checked in as not here, and one row at a time
- * was held busy.
- *
- * Now it reads every `REREAD_MS` while the tab is in view, at once when the tab comes back or the
- * browser comes back online, only the newest read lands, a write's answer shows on its row at once,
- * and each row is held busy on its own.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -63,7 +50,6 @@ const MARKET = {
   phase: MarketPhase.MarketDays,
   actionRefusals: answersRefusing(),
 } as unknown as Market;
-/** The market the page opens, `MARKET` unless a test says. */
 let marketNow: Market = MARKET;
 
 interface Row {
@@ -99,7 +85,6 @@ function row(email: string, tableCode: string, arrived: Partial<Row> = {}): Row 
   };
 }
 
-/** A vendor checked in on `TODAY` at `madeAt`, who holds no table that day (T318). */
 function seatless(email: string, madeAt: string): Row {
   return row(email, '', {
     tableCode: null,
@@ -113,7 +98,6 @@ function seatless(email: string, madeAt: string): Row {
   });
 }
 
-/** The roster as the server serves it, nobody in yet unless a test says. */
 function roster(...arrived: { email: string; via?: string }[]) {
   const here = new Map(arrived.map((one) => [one.email, one.via ?? null]));
   const answer = (email: string, table: string) =>
@@ -123,7 +107,6 @@ function roster(...arrived: { email: string; via?: string }[]) {
   return { data: { dates: [TODAY], roster: [answer(ANA, 'A1'), answer(BEN, 'A2')] } };
 }
 
-/** The calendar day `days` from `TODAY`, as the roster dates them. */
 function dayFromToday(days: number): string {
   const [year, month, day] = TODAY.split('-').map(Number) as [number, number, number];
   return calendarToday(new Date(year, month - 1, day + days));
@@ -135,7 +118,6 @@ function rosterReads(): number {
   return api.get.mock.calls.filter(([url]) => url === ROSTER_URL).length;
 }
 
-/** A promise the test settles when it chooses, to hold a request in flight. */
 function held<T>() {
   let settle!: (value: T) => void;
   let fail!: (error: unknown) => void;
@@ -146,7 +128,6 @@ function held<T>() {
   return { promise, settle, fail };
 }
 
-/** Every roster read from here on answers with the next of `answers`, then the last forever. */
 function serveRoster(...answers: ((config?: { timeout?: number }) => Promise<unknown>)[]) {
   let next = 0;
   api.get.mockImplementation((url: string, config?: { timeout?: number }) => {
@@ -159,7 +140,6 @@ function serveRoster(...answers: ((config?: { timeout?: number }) => Promise<unk
 
 const offline = () => Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK'));
 
-/** A read that never answers: as axios does, it fails only once the config's timeout runs out. */
 const stalled = (config?: { timeout?: number }) =>
   new Promise((_resolve, reject) => {
     if (config?.timeout) {
@@ -192,7 +172,6 @@ async function open(): Promise<VueWrapper> {
   return wrapper;
 }
 
-/** The view's own styles, as they ship. */
 function viewStyles(): string {
   const { descriptor } = parseSfc(
     readFileSync(resolvePath(process.cwd(), 'src/views/AttendanceStatusView.vue'), 'utf8'),
@@ -200,7 +179,6 @@ function viewStyles(): string {
   return descriptor.styles.map((style) => style.content).join('\n');
 }
 
-/** A row's status chip and, after it, who made it, as one reads them: "Checked in 5:41 PM by you". */
 function status(wrapper: VueWrapper, email: string): string {
   const row = wrapper.get(`[data-testid="attendance-row"][data-vendor="${email}"]`);
   const chip = row.get('[data-testid="attendance-row-status"]').text();
@@ -234,7 +212,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // One test's fake timers are not the next test's.
   vi.useRealTimers();
   localStorage.clear();
 });
@@ -250,13 +227,11 @@ describe('the roster reads itself again', () => {
     expect(rosterReads()).toBe(1);
     expect(status(wrapper, ANA)).toBe('Not checked in');
 
-    // The vendor scans themselves in; the open page shows it with no tap.
     serveRoster(() => Promise.resolve(roster({ email: ANA, via: 'door_code' })));
     await vi.advanceTimersByTimeAsync(REREAD_MS);
     expect(rosterReads()).toBe(2);
     expect(status(wrapper, ANA)).toMatch(/^Scanned in at /);
 
-    // A phone in a pocket spends nothing.
     setVisibility('hidden');
     await vi.advanceTimersByTimeAsync(4 * REREAD_MS);
     expect(rosterReads()).toBe(2);
@@ -367,11 +342,9 @@ describe('only the newest answer lands', () => {
     await flushPromises();
     expect(status(wrapper, ANA)).toMatch(/^Checked in .+ by you$/);
 
-    // The read asked before the write answers last, with the roster from before it.
     older.settle(roster());
     await flushPromises();
     expect(status(wrapper, ANA)).toMatch(/^Checked in .+ by you$/);
-    // ...and the read the write asked for still lands.
     after.settle(roster({ email: BEN, via: 'door_code' }));
     await flushPromises();
     expect(status(wrapper, BEN)).toMatch(/^Scanned in at /);
@@ -390,7 +363,6 @@ describe('a check-in', () => {
     expect(wrapper.get('[data-testid="attendance-summary"]').text()).toBe('1 of 2 checked in');
     expect(rosterReads()).toBe(2);
 
-    // Undo patches it back, as its answer says.
     api.delete.mockResolvedValue({ data: { message: 'Check-in undone' } });
     await wrapper
       .get(`[data-testid="attendance-row"][data-vendor="${ANA}"] [data-testid="attendance-undo"]`)
@@ -504,7 +476,6 @@ describe('when it was read (T466)', () => {
     const updated = wrapper.get('[data-testid="attendance-updated"]');
     expect(updated.text()).toBe('Updated just now');
     expect(updated.element.tagName).toBe('P');
-    // Over the list, under the pinned tools, and never in the toolbar.
     const tools = wrapper.get('[data-testid="attendance-tools"]');
     expect(tools.find('[data-testid="attendance-updated"]').exists()).toBe(false);
     expect(tools.text()).not.toMatch(/Updated/);
@@ -513,7 +484,6 @@ describe('when it was read (T466)', () => {
       updated.element.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    // Hidden, it reads nothing, and the time it says ages.
     setVisibility('hidden');
     await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
     expect(wrapper.get('[data-testid="attendance-updated"]').text()).toBe('Updated 2 minutes ago');
@@ -545,11 +515,6 @@ describe('when it was read (T466)', () => {
   });
 });
 
-/*
- * Attendance's toolbar (T466, release walk F5): the date as one select, List and Map, the paper
- * tools and Refresh last, a second row of the count, the list's filters and the search, both pinned
- * under the market's frame at a desk.
- */
 describe('the toolbar (T466)', () => {
   const YESTERDAY = dayFromToday(-1);
   const TOMORROW = dayFromToday(1);
@@ -582,10 +547,8 @@ describe('the toolbar (T466)', () => {
       [YESTERDAY, TODAY, TOMORROW].map(getShortDate),
     );
     expect((select.element as HTMLSelectElement).value).toBe(TODAY);
-    // Named by a label a screen reader hears, though its words are not on screen.
     const label = select.element.closest('label');
     expect(label?.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Market date');
-    // No button per date, and no tally of each.
     expect(wrapper.find(`[data-testid="attendance-date-${TODAY}"]`).exists()).toBe(false);
     expect(wrapper.get('[data-testid="attendance-toolbar"]').text()).not.toMatch(/\d+\/\d+/);
   });
@@ -619,7 +582,6 @@ describe('the toolbar (T466)', () => {
       'attendance-door-code',
       'attendance-refresh',
     ]);
-    // Then the count row's: the list's filters and the search.
     expect(focusable('attendance-bar')).toEqual([
       'attendance-show-all',
       'attendance-show-not-checked-in',
@@ -631,7 +593,6 @@ describe('the toolbar (T466)', () => {
       ...focusable('attendance-toolbar'),
       ...focusable('attendance-bar'),
     ]);
-    // The markup is the order: nothing in the page's styles moves a control.
     expect(viewStyles()).not.toMatch(/(^|[\s;{])order\s*:/);
   });
 
@@ -696,7 +657,6 @@ describe('where each vendor stands (T318)', () => {
       .get('[data-testid="attendance-row-status"]');
   }
 
-  /** The plain line after the status chip: who made it, then where they checked in (T501). */
   function chipLine(wrapper: VueWrapper, email: string) {
     return wrapper
       .get(`[data-testid="attendance-row"][data-vendor="${email}"]`)
@@ -729,8 +689,6 @@ describe('where each vendor stands (T318)', () => {
     );
     const wrapper = await open();
 
-    // The chip is the state and the time alone, and the line after it says where, with no "by" for
-    // the vendor's own scan: a chip holding the table left a narrow phone's row (T501).
     expect(chip(wrapper, ANA).text()).toMatch(/^Scanned in at \d{1,2}:\d{2}\s[AP]M$/);
     expect(chipLine(wrapper, ANA).text()).toBe('at\u00a0table\u00a0A7');
     expect(chip(wrapper, ANA).classes()).toContain('chip--attention');
@@ -757,8 +715,6 @@ describe('where each vendor stands (T318)', () => {
     );
     const wrapper = await open();
 
-    // "at table Hall B 12" is one unbreakable run: a no-break space between each of its words, after
-    // who made the check-in on the line after the chip. The sheet is teleported to the page's body.
     expect(chip(wrapper, ANA).text()).toMatch(/^Checked in \d{1,2}:\d{2}\s[AP]M$/);
     expect(chipLine(wrapper, ANA).text()).toBe(
       'by pat@example.com, at\u00a0table\u00a0Hall\u00a0B\u00a012',
@@ -790,7 +746,6 @@ describe('where each vendor stands (T318)', () => {
         .find(`[data-testid="attendance-row"][data-vendor="${CY}"] [data-testid="attendance-undo"]`)
         .exists(),
     ).toBe(true);
-    // The tally and the toggles count the day's seats only.
     expect(wrapper.get('[data-testid="attendance-summary"]').text()).toBe('0 of 2 checked in');
     expect(wrapper.get('[data-testid="attendance-show-all"]').text()).toBe('All 2');
     expect(wrapper.get('[data-testid="attendance-show-not-checked-in"]').text()).toBe(
@@ -912,10 +867,6 @@ describe('where each vendor stands (T318)', () => {
   });
 });
 
-/*
- * A paper roster is the door's only fallback when the venue's network or the back end fails, and
- * nothing prompted the organizer to keep one (T318).
- */
 describe('printing the roster (T318)', () => {
   function onDay(days: number) {
     const day = dayFromToday(days);
@@ -931,7 +882,6 @@ describe('printing the roster (T318)', () => {
   }
 
   it('Print roster stands in the toolbar, before Door code, and prints', async () => {
-    // happy-dom has no `window.print`.
     const print = vi.fn();
     Object.defineProperty(window, 'print', { configurable: true, value: print });
     const wrapper = await open();
@@ -964,7 +914,6 @@ describe('printing the roster (T318)', () => {
     expect(wrapper.find('[data-testid="attendance-print"]').exists()).toBe(false);
   });
 
-  // The page says only what it must (T466): the phase guide asks for paper already.
   it.each([
     ['today', 0],
     ['a day to come', 1],

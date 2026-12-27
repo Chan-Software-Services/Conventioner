@@ -1,12 +1,3 @@
-/**
- * `AppDialog` grown (T200, T217): three widths, a body that scrolls with the title and actions
- * pinned, edge shades and a pinned tray, all opt-in; a dialog that asks for none of them scrolls
- * whole, inside a `ScrollBox`.
- *
- * These drive the shell through a host the way a parent does: a page with a button that opens the
- * dialog, which closes on `close` and on `submit`. What the browser lays out (the widths, the
- * corners, a phone's height) is the library's E2E, `the-component-library-dialog.spec.ts`.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
@@ -20,7 +11,6 @@ const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-test
 
 type DialogProps = Record<string, unknown>;
 
-/** A page with a button that opens the dialog; it closes on `close` and on `submit`. */
 const Host = defineComponent({
   props: {
     dialog: { type: Object as PropType<DialogProps>, default: () => ({}) },
@@ -86,7 +76,6 @@ interface HostState {
   submits: number;
 }
 
-/** Opens the dialog as a user does: focus on the opener, then a click on it. */
 async function openFromTheButton(dialog: DialogProps = {}, tray = false, actions = false) {
   wrapper = mount(Host, { attachTo: document.body, props: { dialog, tray, actions } });
   const opener = byTestId('opener')!;
@@ -96,7 +85,6 @@ async function openFromTheButton(dialog: DialogProps = {}, tray = false, actions
   return { opener, state: wrapper.vm as unknown as HostState };
 }
 
-/** The window's own markup, without Vue's comment anchors and its scoped-style attributes. */
 function windowMarkup(): string {
   const root = byTestId('people-window')!.cloneNode(true) as HTMLElement;
   const comments: Node[] = [];
@@ -111,12 +99,6 @@ function windowMarkup(): string {
   return root.outerHTML;
 }
 
-/*
- * These pin the markup of a dialog that asks for no `scroll`. It changed once, on purpose, in T217:
- * the window became a rounded frame that no longer scrolls, with a `ScrollBox` inside it over the
- * title and the body, so a bar can never square its corners and its close stays put. Everything
- * inside that box is as it was, but for the error line's `role="alert"` (T263), so it is announced.
- */
 describe('a dialog that asks for none of the new props scrolls whole, in a ScrollBox', () => {
   it('a single form', async () => {
     await openFromTheButton({ error: 'That did not save.' });
@@ -182,11 +164,6 @@ describe('with `closeDisabled`', () => {
     expect(state.closes).toBe(1);
   });
 
-  /*
-   * A save in flight disables the control that held the focus, so the browser drops it to
-   * `<body>`, outside the dialog and behind nothing a Tab can reach; a refusal ends the hold with
-   * the dialog still open.
-   */
   it('a hold released with the focus on the body puts the focus inside the window', async () => {
     await openFromTheButton({ closeDisabled: true });
     (document.activeElement as HTMLElement).blur();
@@ -233,11 +210,6 @@ describe('with `closeDisabled`', () => {
   });
 });
 
-/*
- * A dialog that disables its confirm while it saves, without holding its closes (Record payment,
- * T315): pressing the confirm drops the focus to `<body>`, and a refusal enables it again with the
- * dialog open and its error shown, so the shell answers that as it answers a hold's end.
- */
 describe('with `confirmDisabled` ending', () => {
   it('the confirm enabled again with the focus on the body puts the focus inside the window', async () => {
     await openFromTheButton({ confirmDisabled: true });
@@ -250,10 +222,6 @@ describe('with `confirmDisabled` ending', () => {
     expect(document.activeElement).toBe(byTestId('people-find'));
   });
 
-  /*
-   * The field is also the first safe control, so Cancel is the case that tells a focus left alone
-   * from one moved there.
-   */
   it.each(['people-find', 'people-cancel-button'])(
     'a confirm that toggles as a field is typed leaves the focus on %s',
     async (testid) => {
@@ -287,11 +255,6 @@ describe('with `confirmDisabled` ending', () => {
   });
 });
 
-/*
- * A dialog that writes hands the shell its submission (T411), and the shell derives the hold from
- * it, with no opt-in: every close refused and the confirm disabled while any one sends, its
- * refusal said in the error line and gone when a field changes.
- */
 describe('with a `submission`', () => {
   interface Writing {
     open: boolean;
@@ -310,7 +273,6 @@ describe('with a `submission`', () => {
     return { promise, resolve, reject };
   }
 
-  /** A page whose dialog writes through `count` submissions; its confirm sends the first. */
   const WritingHost = defineComponent({
     props: {
       count: { type: Number, default: 1 },
@@ -464,7 +426,6 @@ describe('with a `submission`', () => {
   it('puts the focus back inside the window when its hold ends with a refusal', async () => {
     const state = await openWriting();
     await confirm();
-    // A browser drops the focus of the confirm it disables to `<body>`; happy-dom keeps it.
     (document.activeElement as HTMLElement).blur();
     expect(document.activeElement).toBe(document.body);
 
@@ -618,7 +579,6 @@ describe('with `scroll="body"`', () => {
   });
 });
 
-/** Gives the body a size, as a browser lays it out, and scrolls it to `top`. */
 function scrollBodyTo(
   top: number,
   { scrollHeight = 1000, clientHeight = 300 } = {},
@@ -784,7 +744,6 @@ describe('a dialog with nothing to focus', () => {
       slots: { default: () => h('p', 'A row to read') },
     });
 
-  /** Every scroller in the dialog has more to show than it can hold. */
   function overflowing() {
     for (const [name, value] of Object.entries(TALLER_THAN_IT_SHOWS)) {
       Object.defineProperty(HTMLElement.prototype, name, { configurable: true, value });
@@ -849,7 +808,6 @@ describe('a dialog with nothing to focus', () => {
     await openFromTheButton({ scroll: 'body' });
 
     expect(document.activeElement).toBe(byTestId('people-find'));
-    // A field keeps the arrow keys, so the body keeps its stop for them, one Shift+Tab away (T223).
     expect(byTestId('people-body')!.getAttribute('tabindex')).toBe('0');
   });
 
@@ -927,17 +885,10 @@ describe('a dialog that opens on a picker of several choices (T200)', () => {
   });
 });
 
-/**
- * The close stands on the title's first line (T422, D18), by an offset made of tokens: the window's
- * inset and half the title's line, `--text-lg` times `--leading`, so a change of either moves the
- * close with the line. The QC walk's 16px was half that line written by hand. Where the browser
- * lays it out, within half a pixel, is `dialog-idiom.spec.ts`'s.
- */
 describe("the close's place is the title's line, in tokens (T422)", () => {
   const SRC = resolvePath(process.cwd(), 'src');
   const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
-  /** The declarations of the first rule whose selector is exactly `selector`, read as plain text. */
   function rule(css: string, selector: string): Record<string, string> {
     const literal = selector.replace(/[\\^$.*+?()[\]{}|#]/g, '\\$&');
     const at = css.search(new RegExp(`(^|\\n)${literal} \\{`));

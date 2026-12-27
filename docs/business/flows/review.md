@@ -85,6 +85,7 @@ A refresh is a re-read, not a reset: the All view keeps the ticks of rows still 
 One by one's refresh keeps the card that stood as the list was replaced, read once the fetch has answered, since a hand-out answering during the read may have moved the reviewer on; it leaves a refused card and its words as they are, and clears any other error once its read lands.
 The page fits a phone, in every phase it is shown in, as the plan, the form and Settings do not ([the design language](../../design-system.md#layout), T180): on a phone the All view's row reads down, the name and address, the leading answers, then the status lines, each row's tick a 44px square, and the vendor drawer and Update info open inside the window; One by one's card is the window less its gutters, its verdict buttons wrapping inside it, "Include the N follow-ups", "Show N reviewed" and "Choose what leads the card" are 44px targets, and the reviewed applications, what leads the card, the follow-up, reviewers, Open applications and Publish results dialogs open inside the window (`the-market-on-a-phone.spec.ts`).
 A first read that fails says what went wrong (the connection, the server, or the server's own reason), with "Try again" to read it once more ([`ReadFailed.vue`](../../../front-end/src/components/ReadFailed.vue)).
+The All view counts nothing under a failed read, since "0 of 0" would claim the market has no applications.
 One by one says "No applications received yet." only of a list that was read, never under a failed read, which leaves nothing to say it of.
 Both views give verdicts and mark follow-ups through one composable ([`front-end/src/utils/verdictActions.ts`](../../../front-end/src/utils/verdictActions.ts)), so they cannot treat one differently.
 A verdict is written only on what the reviewer saw, and a written one, and one refused because the application changed since it was seen, are each followed by a re-read of the market, so the rail's count moves.
@@ -92,6 +93,7 @@ The answer goes into the view's own list, or to an adopter called with the marke
 It is merged over the application's row rather than put in its place, since a single application's answer carries none of what only the list derives, such as the table-share notice, which is read against every other application (E27/F01/S03); `mergeApplication` returns a new list and leaves the one given as it was.
 Every verdict records who gave it and when, and the review shows it: "Approved by <email>, <date and time>", or "Rejected automatically: <reason>" for one an [automatic rejection](form-tab.md#f3-what-a-reviewer-reads-first) gave as the application arrived, the reason in the server's words, for a reviewer to weigh before overturning it.
 An application decided before verdicts recorded their giver shows no such line (`verdictGiverLine` in [`verdicts.ts`](../../../front-end/src/utils/verdicts.ts)).
+The date and time read in the reader's own time zone.
 
 **Task:** "Go through the applications and decide who gets in."
 
@@ -115,6 +117,7 @@ The queue is triage: one application at a time, carrying every answer it holds, 
    An answer an organizer updated reads as updated, with "Updated by <address>, <when>; they wrote <their answer>" under it ([an update is kept beside the vendor's answer](../rules/an-update-is-kept-beside-the-vendors-answer.md)).
 3. "Reject" (R), "Needs follow-up" (S), "Next" (N), "Approve" (A); the keyboard letters work.
    A, R and S are a verdict giver's, N moves anyone walking the queue on, and Z undoes the verdict on offer with a card up or with none left (`onKey` in `ApplicationMonitor.vue`).
+   `ApplicationMonitor.vue` listens for those keys on the window while it is mounted, so a test that presses keys unmounts the monitor it mounted.
    The next card shows as a verdict is answered, a moment before the server hands it over, and the buttons wait for that.
    A verdict key or Z pressed in that moment waits too: a verdict lands on the card it was pressed on once the newest hand-out hands that card over, and Z undoes once the hand-out answers.
    A verdict key pressed while a newer hand-out is still out, after the verdict has answered, waits the same way.
@@ -288,8 +291,10 @@ The list is read again every 30 seconds while the tab is in view, which moves it
 The half-minute re-read is there so that who holds what and what others decided show without a reload: a selection's verdict skips a row someone else has open, but the row should not offer the tick in the first place (E34/F03/S02).
 A re-read that fails, the half minute's as well as Refresh's, keeps the list and says "Could not refresh. The list is as it was last read." beside Refresh until a read lands.
 The list is one keyed read ([`useServerRead`](../../../front-end/src/utils/useServerRead.ts)): moved to another market, it says "Loading applications…" at once, never the last market's rows, and an answer or a refusal for the market left never lands on this one.
-Each verdict, follow-up, selection's verdict and undo holds the list while it is written, so a re-read asked before it never shows the application as it was, and each ends in one re-read of the list; one answering after a move to another market says and offers nothing there, and a move withdraws the Undo and the selection's done line the last market's verdict offered (`aVerdictIsNeverUndoneByAnOlderRead.test.ts`, T421).
+Each verdict, follow-up, selection's verdict and undo holds the list while it is written, so a re-read asked before or during it never shows the application as it was, and each ends in one re-read of the list; one answering after a move to another market says and offers nothing there, and a move withdraws the Undo and the selection's done line the last market's verdict offered (`aVerdictIsNeverUndoneByAnOlderRead.test.ts`, T421).
 The Undo is withdrawn because one pressed after the move would be sent to the market now open; the move closes the confirmation and clears those lines on the change of the list's key, and asks no read of its own.
+A verdict written from the drawer also reads the vendor's details again (`useVendorDetails`), which asks for the applications too, so that test counts two reads of the applications for one such verdict.
+The test answers each read with what the server held when the read was asked, so a held read answers stale, as one the server served before a write does.
 
 ## Dividing the review
 

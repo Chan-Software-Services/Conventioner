@@ -123,6 +123,7 @@ With `whileHere: true` the change goes ahead as before, and the check-in is left
 Seating a vendor who holds no table that day asks nothing, one freed while here included: it moves nobody, and gives them the table the roster says they lack.
 The server asks, not only the screen, so a second organizer whose roster had not caught up with the door is asked too.
 The seat's dialog ([`PlacementDialog.vue`](../../../front-end/src/components/PlacementDialog.vue)) is told this 409 apart by its `code` (`isVendorHere` in [`front-end/src/utils/api.ts`](../../../front-end/src/utils/api.ts)) and asks with the server's sentence, its address drawn by `EmailAddress` as the dialog's other names and notes are ([placing by hand](../../business/flows/placing-by-hand.md)); confirming sends the same request again with `whileHere: true`, a free's `deductOwed` with it.
+`EmailAddress` draws the text around an address as it is given, so the sentence's no-break runs stay.
 The page sends a placement and a move as the one request, and the server asks first only of a move, so that request's question is always worded as a move's, "Move anyway".
 [`test_a_vendor_who_is_here_is_asked_for.py`](../../../back-end/tests/test_a_vendor_who_is_here_is_asked_for.py) holds each door's question through the routes: its sentence, that nothing is written, the free's deduction, the history's `while_here`, and the vendor not here, the check-in on another day and the seatless vendor seated again, none of them asked.
 

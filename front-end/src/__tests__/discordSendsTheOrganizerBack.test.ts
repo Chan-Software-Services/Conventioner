@@ -1,10 +1,3 @@
-/**
- * Discord's approval screen sends the organizer back to `/discord/connected` (E46/F01/S02), in the
- * tab Connect Discord opened, with a code and the state it began. The page finishes connecting the
- * market the state names, tells the market's own tab, and says the outcome and that this tab can
- * be closed; or says what went wrong, with a link to the market's Tools, and tells the market's tab
- * that connecting ended without a connection.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 
@@ -24,7 +17,6 @@ vi.mock('@/utils/api', async (importOriginal) => {
 const page = () =>
   mount(DiscordConnectedView, { global: { stubs: { RouterLink: RouterLinkStub } } });
 
-/** What the market's other tabs hear. */
 let heard: unknown[] = [];
 let listener: BroadcastChannel | null = null;
 
@@ -72,7 +64,6 @@ describe('Discord sends the organizer back', () => {
     );
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/markets/market-123/tools');
     expect(wrapper.text()).toContain('You can close this tab.');
-    // The market's tab stops saying Discord is open.
     await vi.waitFor(() => expect(heard).toEqual([{ notConnected: 'market-123' }]));
   });
 

@@ -1,12 +1,3 @@
-/**
- * Every read an applicant page waits on is bounded, and a read that gets no answer is never
- * reported as "no application".
- *
- * Loading the saved answers (bug 21) gave the apply page a second request beside the form's, with
- * no time limit: a stalled stack left the page loading for ever, the state E06/F01/S01 had
- * removed. And a failed read came back as `null`, which Your Application read as "You have not
- * applied to this market yet."
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 

@@ -1,13 +1,3 @@
-/**
- * The form tab keeps the revision of the form it read, and meeting "market changed" reads the form
- * again (ADR 0024).
- *
- * Every save of the form sends the `formRevision` its copy came from, and the server refuses a copy
- * older than the stored form with its one 409, `{"error": <the sentence>, "code": "market_changed"}`,
- * storing nothing. The tab then shows the sentence where a save's error shows, and puts back the
- * form as it now stands, with its revision for the next save. The store's market is read again by
- * the market-changed interceptor, as for every write (`aMarketThatChangedUnderAWrite.test.ts`).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -22,13 +12,11 @@ import { MARKET_CHANGED_CODE } from '@/utils/api';
 import { MARKET_ID, marketRoute, marketRouter, serveMarket } from './support/marketScreen';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-/** What the application-form endpoint answers; the market is served by `GET /markets/:id`. */
 const formApi = vi.hoisted(() => vi.fn());
 
 vi.mock('vue-router', () => ({
   useRouter: () => marketRouter(),
   useRoute: () => marketRoute('form'),
-  // The tab asks before an in-app move drops questions not yet saved (T271).
   onBeforeRouteLeave: vi.fn(),
   onBeforeRouteUpdate: vi.fn(),
 }));
@@ -53,7 +41,6 @@ function form(...fields: FormField[]): ApplicationForm {
   return { fields, unaskedEssentials: [] };
 }
 
-/** The form read's answer, at `formRevision`. */
 function formRead(applicationForm: ApplicationForm, formRevision: number) {
   return { data: { application_form: applicationForm, essential_options: null, formRevision } };
 }
@@ -180,7 +167,6 @@ describe('the form tab and the revision of its form', () => {
 
   it('a refused Save reads the form again, shows the sentence and the form as it now stands', async () => {
     serve(form(SHOP));
-    // Page A saved the website question since this tab read the form.
     formApi
       .mockResolvedValueOnce(formRead(form(SHOP), 0))
       .mockResolvedValue(formRead(form(SHOP, WEBSITE), 1));
@@ -200,7 +186,6 @@ describe('the form tab and the revision of its form', () => {
         ?.fields.map((f: FormField) => f.key),
     ).toEqual(['shop_name', 'website']);
 
-    // The next save stands on the form it read again.
     api.put.mockResolvedValueOnce({
       data: { application_form: form(SHOP, WEBSITE), formRevision: 2 },
     });

@@ -1,12 +1,3 @@
-/**
- * A layout started after Draft follows the plan (T422 ticket 03, D21, D22): the model's seat
- * commands work in three ways. Open, on a layout started in Draft while the market is in Draft:
- * the layout decides, as before, a removal closing its section's gaps. Following, on a layout that
- * follows the plan, in any phase: a table's number is its seat's and stays put, a new table takes
- * its section's lowest free number, and no section holds more tables than its count in the plan.
- * Settled, past Draft on a layout started in Draft: no seat changes
- * (`aLayoutAfterDraftKeepsItsSeats.test.ts`).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { enableAutoUnmount, shallowMount } from '@vue/test-utils';
@@ -72,7 +63,6 @@ const GOLD_1_3_5 = () => [
   table('g5', 'gold', 5, 14_000),
 ];
 
-/** An editor over a layout: Gold row's count in the plan is 6, Silver aisle's 2. */
 function anEditor({
   followsPlan = true,
   draft = false,
@@ -228,8 +218,6 @@ describe('following: a number is its seat, past Draft and in it', () => {
       ],
     });
     editor.renumber('gold');
-    // The section's own numbers, dealt in reading order: no seat leaves the map and none is
-    // drawn where it was not, as a removal closes no gap (D22).
     expect(seats()).toEqual(['g1:gold:5', 'g3:gold:1', 'g5:gold:3']);
   });
 
@@ -363,7 +351,6 @@ describe('the layout page past Draft', () => {
         stubs: {
           RouterLink: { template: '<a><slot /></a>' },
           MarketFrame: { name: 'MarketFrame', props: ['market'], template: '<div><slot /></div>' },
-          // Layout settings shows its body while open, as the dialog does.
           AppDialog: { props: ['open'], template: '<div v-if="open"><slot /></div>' },
         },
       },
@@ -406,8 +393,6 @@ describe('the layout page past Draft', () => {
     expect(wrapper.get('[data-testid="layout-panel-start"]').text()).toBe(
       "Upload the venue's floorplan for Upper Hall to start.",
     );
-    // The layout it starts will follow the plan, which the page says in place of the setup's
-    // settled sentence over an upload it offers.
     expect(wrapper.find('[data-testid="layout-follows-plan"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="layout-setup-settled"]').exists()).toBe(false);
   });

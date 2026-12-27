@@ -1,11 +1,3 @@
-/**
- * The E2E suite runs its Mongo scripts in one long-lived mongosh session, each loaded as a file,
- * where `mongosh --eval` once started a fresh mongosh for every one. A spec reads what the script
- * printed and the value of its last expression, as `--eval` printed it, so the file must keep that
- * value, keep each script's `const`s and `let`s to itself, and the session's answers must be told
- * apart. An idle session must wait for its next script without polling, in the very container whose
- * CPU a loaded runner starves.
- */
 import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, constants, mkdtempSync, openSync, rmSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -89,11 +81,6 @@ describe('readAnswer', () => {
   });
 });
 
-/**
- * The session's loop run by plain Node, with mongosh's `print`, `load` and `sleep` stood in for, and
- * its stdin a pipe left non-blocking, as mongosh leaves it. It is sent one script only after a pause
- * from its `ready`.
- */
 function runTheLoop(nonce: string, pauseMs: number) {
   const standIns = `
     // A slow start, as on a loaded runner: the test must not close its write end before the loop
@@ -112,11 +99,6 @@ function runTheLoop(nonce: string, pauseMs: number) {
     globalThis.load = (file) => nodeVm.runInThisContext(nodeFs.readFileSync(file, 'utf8'));
     process.on('exit', () => nodeFs.writeSync(2, JSON.stringify({ stdinFlags, sleeps })));
   `;
-  // A FIFO, so the loop's stdin is a pipe, as `docker exec -i` gives mongosh, where Node would give
-  // a child a socket. Its read end is opened first, without waiting, so the open for writing finds
-  // a reader; the child holds the read end, and sees the end of its stdin when the write end closes.
-  // The loop opens its stdin again before it says `ready`, and that open waits for a writer, so the
-  // write end closes only after `ready`.
   const folder = mkdtempSync(join(tmpdir(), 'session-loop-'));
   const fifo = join(folder, 'stdin');
   execFileSync('mkfifo', [fifo]);
@@ -155,10 +137,7 @@ describe('sessionLoop', () => {
       const { code, printed, said } = await runTheLoop(nonce, 300);
       expect(code, said).toBe(0);
       const { stdinFlags, sleeps } = JSON.parse(said) as { stdinFlags: string; sleeps: number };
-      // O_NONBLOCK, octal 04000: the loop was given the stdin mongosh leaves it.
       expect(parseInt(stdinFlags, 8) & 0o4000).toBe(0o4000);
-      // Today's loop calls no `sleep`; this holds it there. The loop that read fd 0 and slept 5 ms
-      // on each `EAGAIN` fails here, with a sleep for about every 5 ms of the 300 ms pause.
       expect(sleeps).toBe(0);
       const ready = readAnswer(printed, nonce);
       expect(ready?.answer).toEqual({ ok: true, output: '' });

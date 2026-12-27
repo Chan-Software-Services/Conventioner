@@ -1,9 +1,3 @@
-/**
- * The applicant's form on a question of many options (T223): past 12 it is a field to type in, one
- * choice or several as chips, reading and failing like any other question, and at 12 or fewer the
- * select or the checkboxes it always was. The organizer's preview makes the same comparison, and
- * the two organizer's dialogs that ask the same questions work on it unchanged.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
@@ -113,7 +107,6 @@ describe('the question against the threshold', () => {
     wrapper.unmount();
   });
 
-  /** A group of checkboxes is no control a label can point to, so its words are no label. */
   it("names the checkboxes' group by its words, with no label tied to nothing", () => {
     const { wrapper } = form(question('multi_select', 12), []);
 
@@ -122,7 +115,6 @@ describe('the question against the threshold', () => {
     expect(words.text()).toBe('What do you sell? *');
     expect(words.attributes('aria-hidden')).toBeUndefined();
     expect(wrapper.findAll('label.form-label')).toHaveLength(0);
-    // Each checkbox's own label wraps it; no other label stands without a `for`.
     const loose = wrapper
       .findAll('label')
       .filter((label) => !label.attributes('for') && !label.find('input').exists());
@@ -179,9 +171,7 @@ describe('one label, heard once', () => {
 
       const field = fieldIn(wrapper).element;
       expect(field.id).toBe('apply-selling');
-      // Only one label reaches the field, so its name is the question's words once.
       expect([...field.labels!].map((label) => label.textContent)).toEqual(['What do you sell? *']);
-      // The question's own words stand for the eye, and a reader skips them for the field's.
       const seen = wrapper.get('span.form-label');
       expect(seen.text()).toBe('What do you sell? *');
       expect(seen.attributes('for')).toBeUndefined();
@@ -282,7 +272,6 @@ describe('words not chosen', () => {
     await field.setValue('Answer 00');
     expect(answers.value.selling).toBe('');
     await field.setValue('nothing it offers');
-    // Enter with the words finding nothing only closes the list.
     await field.trigger('keydown', { key: 'Enter' });
     await field.trigger('keydown', { key: 'Enter' });
 
@@ -358,7 +347,6 @@ describe('Enter', () => {
     fieldIn(wrapper).element.dispatchEvent(pressed);
     await nextTick();
 
-    // Nothing stops the key, so the browser's own implicit submission goes on as it did.
     expect(pressed.defaultPrevented).toBe(false);
     wrapper.unmount();
   });
@@ -397,7 +385,6 @@ describe("the organizer's preview", () => {
       const field = wrapper.get<HTMLInputElement>(testid('form-preview-input-selling-input'));
       expect(field.attributes('disabled')).toBeDefined();
       expect(field.attributes('role')).toBe('combobox');
-      // What an applicant will read there, though nothing may be typed here.
       expect(field.attributes('placeholder')).toBe('Find an answer');
       expect(field.attributes('id')).toBe('preview-selling');
       expect(wrapper.find('select').exists()).toBe(false);

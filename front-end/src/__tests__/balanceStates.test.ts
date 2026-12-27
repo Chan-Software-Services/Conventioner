@@ -1,9 +1,3 @@
-/**
- * A vendor's balance state is the server's to read (T335): the screens word and tone the state they
- * are served, over the one table of cases the back end's `compares` and `balance_state` are run
- * over (`back-end/tests/fixtures/balance_states.json`), so a case added there is checked on both
- * sides.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -20,7 +14,6 @@ type BalanceCase = {
   chip: string;
 };
 
-// Resolved from the project root rather than `import.meta.url`, as `moneyTexts.test.ts` reads its.
 const BALANCE_STATES: BalanceCase[] = JSON.parse(
   readFileSync(
     resolvePath(process.cwd(), '../back-end/tests/fixtures/balance_states.json'),

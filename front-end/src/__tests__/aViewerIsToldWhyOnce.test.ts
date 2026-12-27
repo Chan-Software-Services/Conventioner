@@ -8,11 +8,6 @@ import MarketPlanTab from '@/components/market/MarketPlanTab.vue';
 import ElementAssignmentPriority from '@/components/elements/ElementAssignmentPriority.vue';
 import { IntakeMode, MarketPhase, type Market, type SetupObject } from '@/assets/types/datatypes';
 
-/**
- * A person who may change nothing on a market is told why once, by the frame, on every page of it
- * (T15). Each screen drops its controls on `readOnlyReason`, and only Market Setup said why: a
- * Viewer met a Result page (now Assignments) whose seats were plain text and took it for broken.
- */
 const route = vi.hoisted(() => ({
   current: {
     name: 'market-assignments',
@@ -60,7 +55,6 @@ describe('the frame says why a person may change nothing', () => {
     expect(wrapper.findAll('[data-testid="market-read-only"]')).toHaveLength(1);
     expect(note(wrapper).text()).toBe(VIEWER);
     expect(wrapper.find('[data-testid="the-page"]').exists()).toBe(true);
-    // Under the rail and the pinned block, above the page it explains.
     const html = wrapper.html();
     expect(html.indexOf('market-read-only')).toBeGreaterThan(html.indexOf('market-frame'));
     expect(html.indexOf('market-read-only')).toBeLessThan(html.indexOf('the-page'));
@@ -93,10 +87,6 @@ describe('the frame says why a person may change nothing', () => {
   });
 });
 
-/*
- * So a page says only its own lock: the plan's settled setup, the form's, the rules'. Each used to
- * say the person's reason too, so a Viewer on Market Setup read the frame's sentence twice.
- */
 describe('each page says only its own lock, and still offers a Viewer nothing', () => {
   const SETTLED = 'The setup is settled: it cannot change once applications have opened.';
   const SETUP = {

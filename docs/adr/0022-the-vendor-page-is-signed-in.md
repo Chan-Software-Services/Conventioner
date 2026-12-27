@@ -30,6 +30,7 @@ Signed in, it shows what fits the market's state: the application while applicat
 It replaces the bare market home, the separate sign-in page, "Your application", the application form page and the public check-in page; their addresses (`/apply`, `/applicant-login`, `/applicant/dashboard`, `/check-in` under the slug) are deleted, not redirected, since nobody uses them (Daniel).
 The code email links to it and calls it "your page for <market>".
 Under the market's name it shows the market's dates, signed in or out, and while the public map is open a link to it, "See the market map".
+They keep the vendor's side from being only a form.
 
 **One lookup decides whether a market has a vendor page**: `vendor_page_market_by_slug` in [`back-end/market_documents.py`](../../back-end/market_documents.py), a market at the slug, not a draft, and either its intake mode is `form`, or it is `csv` and its results are published or it has reached `market_days`.
 Everything else answers as a slug that names nothing, as [a gated market answers as absent](../business/rules/a-gated-market-answers-as-absent.md) requires.

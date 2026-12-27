@@ -1,9 +1,3 @@
-/**
- * Reading a layout by hand (T257 ticket 12): the arithmetic of a read map's view, which a phone
- * pinches and drags, kept to the hall; how near a tap may fall to a table and still read it; and
- * the read map itself, pinched, dragged and tapped; and (T422) at a desk, zoomed by Ctrl and the
- * wheel or by a caller's buttons, and dragged by the mouse once zoomed.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -47,7 +41,6 @@ describe('seenView', () => {
 
 describe('pannedView', () => {
   it('moves the view against the finger, at the view’s scale', () => {
-    // 400 px across 30 m: 75 mm a pixel.
     const panned = pannedView(HALL, 40, -20, 400);
     expect(panned).toEqual({ xMm: -3000, yMm: 1500, widthMm: 30_000, heightMm: 22_500 });
   });
@@ -56,7 +49,6 @@ describe('pannedView', () => {
 describe('pinchedView', () => {
   it('zooms by the fingers’ spread, the point between them staying under them', () => {
     const start = HALL;
-    // Fingers 100 px apart about (200, 150), spread to 200 px apart about the same place.
     const pinched = pinchedView(
       start,
       [
@@ -71,7 +63,6 @@ describe('pinchedView', () => {
     );
     expect(pinched.widthMm).toBeCloseTo(15_000);
     expect(pinched.heightMm).toBeCloseTo(11_250);
-    // The hall's middle was under (200, 150) and still is.
     expect(pinched.xMm + (200 / 400) * pinched.widthMm).toBeCloseTo(15_000);
     expect(pinched.yMm + (150 / 300) * pinched.heightMm).toBeCloseTo(11_250);
   });
@@ -102,7 +93,6 @@ describe('pinchedView', () => {
 
 describe('zoomedView', () => {
   it('zooms by a factor about a point of the box, the hall there staying under it', () => {
-    // 400 px across 30 m: the point 100 px in is 7.5 m in.
     const zoomed = zoomedView(HALL, 2, { x: 100, y: 75 }, 400);
     expect(zoomed.widthMm).toBeCloseTo(15_000);
     expect(zoomed.heightMm).toBeCloseTo(11_250);
@@ -169,16 +159,12 @@ describe('distanceToTable', () => {
   });
 
   it('reads a turned table along its own sides', () => {
-    // Turned a quarter: 760 across, 1830 down.
     const table = { xMm: 0, yMm: 0, rotation: 90 };
     expect(distanceToTable({ xMm: 0, yMm: 900 }, table, size)).toBe(0);
     expect(distanceToTable({ xMm: 480, yMm: 0 }, table, size)).toBeCloseTo(100);
   });
 });
 
-// ── The read map, by hand ────────────────────────────────────────────────────
-
-/** A hall 30 m by 22.5 m drawn in a box 400 by 300 px: 75 mm a pixel. */
 function readMap(props: Record<string, unknown> = {}): VueWrapper {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.getAttribute('data-testid') !== 'layout-map') return new DOMRect(0, 0, 0, 0);
@@ -239,7 +225,6 @@ function readMap(props: Record<string, unknown> = {}): VueWrapper {
 
 const viewBox = (map: VueWrapper) => map.attributes('viewBox')!.split(' ').map(Number);
 
-/** The view is the whole hall, to a float's last place (the hall is the image over its scale). */
 function expectWhole(map: VueWrapper) {
   viewBox(map).forEach((side, i) => expect(side).toBeCloseTo([0, 0, 30_000, 22_500][i]));
 }
@@ -264,7 +249,6 @@ async function pointer(
   await nextTick();
 }
 
-/** Two fingers spread from 100 px apart to 200 px apart about the hall's middle. */
 async function pinchOut(map: VueWrapper) {
   await pointer(map, 'pointerdown', 1, 150, 150);
   await pointer(map, 'pointerdown', 2, 250, 150);
@@ -299,7 +283,6 @@ describe('a read map, by hand', () => {
     expect(x + width / 2).toBeCloseTo(15_000);
     expect(y + height / 2).toBeCloseTo(11_250);
     expect((map.element as SVGElement).style.touchAction).toBe('none');
-    // The pinch's own click reads nothing.
     expect(map.emitted('activate')).toBeUndefined();
   });
 
@@ -313,7 +296,6 @@ describe('a read map, by hand', () => {
     await pointer(map, 'pointerup', 3, 160, 150, table);
     table.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 160, clientY: 150 }));
     await nextTick();
-    // 40 px at 37.5 mm a pixel.
     expect(viewBox(map)[0]).toBeCloseTo(before + 1500);
     expect(map.emitted('activate')).toBeUndefined();
   });
@@ -355,9 +337,7 @@ describe('a read map, by hand', () => {
   it('reads the table a tap falls just beside, and nothing further off', async () => {
     const map = readMap();
     const floor = map.get('.layout-map__floor').element;
-    // g2's top edge is at 2620 mm, 34.9 px down: a tap 10 px above it reads it.
     floor.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 40, clientY: 25 }));
-    // 20 px above it reads nothing.
     floor.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 40, clientY: 15 }));
     expect(map.emitted('activate')).toEqual([['g2']]);
   });
@@ -378,7 +358,6 @@ describe('a read map, by hand', () => {
   });
 });
 
-/** A wheel turned over the map at a point of its box, Ctrl held or not; whether it was taken. */
 async function wheel(map: VueWrapper, deltaY: number, x: number, y: number, ctrlKey = false) {
   const event = new WheelEvent('wheel', {
     deltaY,
@@ -388,7 +367,6 @@ async function wheel(map: VueWrapper, deltaY: number, x: number, y: number, ctrl
     bubbles: true,
     cancelable: true,
   });
-  // happy-dom's WheelEvent keeps neither the modifier keys nor the pointer's place from its init.
   for (const [key, value] of Object.entries({ ctrlKey, clientX: x, clientY: y, deltaY })) {
     Object.defineProperty(event, key, { value });
   }
@@ -429,7 +407,6 @@ describe('a read map, at a desk', () => {
     expect(await wheel(map, -100, 100, 75, true)).toBe(true);
     const [x, y, width] = viewBox(map);
     expect(width).toBeLessThan(30_000);
-    // The hall's point under the pointer, 7.5 m by 5.625 m in, is under it still.
     expect(x + (100 / 400) * width).toBeCloseTo(7500);
     expect(y + (75 / 300) * viewBox(map)[3]).toBeCloseTo(5625);
   });

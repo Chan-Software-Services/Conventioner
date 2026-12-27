@@ -1,7 +1,3 @@
-/**
- * "Maps to" on a market of many questions (T223): the ways out of a column come first, so the cap on
- * what the list draws never hides them, and an unmapped row's list opens at its head.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
@@ -31,7 +27,6 @@ const IGNORE = '';
 const NOWHERE_TO_GO = '__needs_a_field__';
 const FIELD = 'import-target-select-1';
 
-/** A file of an address and one unmapped column, on a market of `count` targets. */
 function serveTargets(count: number) {
   api.post.mockImplementation(async (url: string) => {
     if (!url.endsWith('/import/inspect')) return { data: {} };
@@ -140,7 +135,6 @@ describe('words typed in the list', () => {
     await openList(wrapper);
     await type(wrapper, 'nothing holds this');
     expect(rows(wrapper)).toHaveLength(0);
-    // Under the listbox, which holds options and groups only, and once in the whole list.
     expect(list(wrapper).text()).toBe('');
     expect(wrapper.get('.search-picker-list').text()).toBe('Nothing matches "nothing holds this".');
     wrapper.unmount();

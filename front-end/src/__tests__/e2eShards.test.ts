@@ -1,10 +1,3 @@
-/**
- * The e2e shards (T234) are dealt by measured minutes, not cut from the alphabetical list by test
- * count: Playwright's own `--shard` put the three people-at-scale files, whose names sort together,
- * on one shard, which ran 24 minutes of tests while another ran 6. Each shard deals the list itself,
- * every spec file or the ones the run names, and runs its own hand, so the dealing must be the same
- * on every runner and must hand every file it deals to exactly one shard.
- */
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -58,10 +51,8 @@ const NODE_PROCESS_TEST_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: NODE_PROCESS_TEST_TIMEOUT_MS });
 
 const FILES = Array.from({ length: 40 }, (_, n) => `spec-${String(n).padStart(2, '0')}.spec.ts`);
-/** Uneven, as the suite is: a few heavy files and many light ones. */
 const SECONDS = Object.fromEntries(FILES.map((file, n) => [file, n % 7 === 0 ? 300 + n : 10 + n]));
 
-/** A Playwright JSON report: one top-level suite per spec file, with nested suites and retries. */
 function report(files: Record<string, number[][]>) {
   return {
     config: { rootDir: '/repo/front-end/e2e' },
@@ -112,7 +103,6 @@ describe('dealShards', () => {
     const hands = dealShards(FILES, SECONDS, 6);
     const load = hands.map((hand) => hand.reduce((sum, file) => sum + SECONDS[file]!, 0));
     const heaviest = Math.max(...Object.values(SECONDS));
-    // A greedy deal by time is within one file of the lightest shard.
     expect(Math.max(...load) - Math.min(...load)).toBeLessThanOrEqual(heaviest);
   });
 
@@ -159,18 +149,12 @@ describe('dealShards', () => {
   });
 });
 
-/**
- * A shard runs its serial files at one worker and the rest at the parallel pass's workers, so a
- * file costs its shard's wall time its seconds when serial and its seconds over the workers when
- * parallel: the deal weighs each file by that share.
- */
 describe('dealShards by wall time', () => {
   it('weighs a parallel file at half its seconds at two workers, and a serial one at its seconds', () => {
     const seconds = { 'a.spec.ts': 100, 'b.spec.ts': 120, 'c.spec.ts': 90 };
     const files = Object.keys(seconds);
     const weight = fileWeight(files, seconds, { serial: ['a.spec.ts'], workers: 2 });
     expect(files.map(weight)).toEqual([100, 60, 45]);
-    // By seconds alone b leads and a waits on c; by wall time the serial a weighs most.
     expect(dealShards(files, seconds, 2)).toEqual([['b.spec.ts'], ['a.spec.ts', 'c.spec.ts']]);
     expect(dealShards(files, seconds, 2, { serial: ['a.spec.ts'], workers: 2 })).toEqual([
       ['a.spec.ts'],
@@ -183,7 +167,6 @@ describe('dealShards by wall time', () => {
       expect(dealShards(FILES, SECONDS, total, { serial: [], workers: 1 })).toEqual(
         dealShards(FILES, SECONDS, total),
       );
-      // At one worker a serial file and a parallel one cost the same, so the list changes nothing.
       expect(dealShards(FILES, SECONDS, total, { serial: FILES.slice(0, 5), workers: 1 })).toEqual(
         dealShards(FILES, SECONDS, total),
       );
@@ -224,7 +207,6 @@ describe('dealShards by wall time', () => {
     expect(Math.max(...wall) - Math.min(...wall)).toBeLessThanOrEqual(
       Math.max(...files.map(weight)),
     );
-    // Dealt by seconds alone, the same files run 220 and 330 seconds of wall time.
     const bySeconds = dealShards(files, seconds, 2).map((hand) =>
       hand.reduce((sum, file) => sum + weight(file), 0),
     );
@@ -252,7 +234,6 @@ describe('filesToDeal', () => {
   });
 
   it('names every named file Playwright does not list, in order, and none when all are listed', () => {
-    // The shard fails on any of them, so each is named, not the first alone.
     expect(
       filesToDeal(listed, ['y.spec.ts', 'b.spec.ts', 'x.spec.ts', 'y.spec.ts']).unlisted,
     ).toEqual(['x.spec.ts', 'y.spec.ts']);
@@ -270,12 +251,6 @@ describe('filesToDeal', () => {
   });
 });
 
-/**
- * A shard run from the command line, as CI's `e2e-shard` job runs it, and a refresh, as a hand runs
- * it: a copy of the script in a folder of its own, since it writes the timings beside itself and
- * its deal record in `../test-results/`, with a stand-in for `npx` that lists the suite, or the
- * files the filters name, and notes what Playwright was asked to run.
- */
 describe('a shard or a refresh from the command line', () => {
   const ROOT = '/repo/front-end/e2e';
   const SUITE = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts'];
@@ -296,9 +271,6 @@ if (args.includes('--list')) {
 }
 `;
 
-  /** Runs the script with the arguments `args` makes of the paths of its two files: the timings,
-   * and the `--specs` file, which holds `specs` when that is given and is missing otherwise.
-   * Playwright lists `suite`. */
   function run(
     args: (files: { timings: string; specs: string }) => string[],
     specs?: string,
@@ -369,7 +341,6 @@ if (args.includes('--list')) {
       serial: [],
       workers: 1,
     });
-    // The hand has no serial file, so it runs in the parallel pass alone.
     expect(shard.ran).toEqual([
       [
         'playwright',
@@ -434,7 +405,6 @@ if (args.includes('--list')) {
       );
     }
     expect(shard.ran).toEqual([]);
-    // Written all the same, so the shard's artifact says what it was asked to deal.
     expect(shard.record).toMatchObject({
       scope: 'named',
       listed: 4,
@@ -496,7 +466,6 @@ describe('parseShard', () => {
 });
 
 describe('fileFilter', () => {
-  /** As Playwright reads a command-line filter: `/source/flags` is a regular expression. */
   function asPlaywrightReadsIt(filter: string): RegExp {
     const match = filter.match(/^\/(.*)\/([gi]*)$/);
     expect(match, 'the filter is in /source/flags form').not.toBeNull();
@@ -565,8 +534,6 @@ describe('timingsFromReports', () => {
   });
 
   it("refuses when a shard's report is missing, naming each spec file it would drop", () => {
-    // A shard that stopped before Playwright wrote its report uploads nothing, and its files would
-    // fall back to the median, a heavy one dealt as a light one.
     const shard1 = report({ 'a.spec.ts': [[1000]] });
     expect(() => timingsFromReports(listed, [shard1])).toThrow(
       /2 listed spec files are in no report: b\.spec\.ts, c\.spec\.ts/,
@@ -668,7 +635,6 @@ describe('blendTimings', () => {
 
 describe('chooseTimingsArtifacts', () => {
   const REPO = 7;
-  // The run's creation as data, 2026-11-20T12:00:00Z, so each artifact's time is written from it.
   const CREATED_MS = Date.UTC(2026, 10, 20, 12);
   const created = new Date(CREATED_MS);
   const before = (minutes: number) =>
@@ -746,8 +712,6 @@ describe('trustedRun', () => {
 
   it('trusts no pull request, nightly or hand-started run, other branch, other workflow or other repository', () => {
     expect(trustedRun({ ...run, event: 'pull_request' }, 7)).toBe(false);
-    // The nightly run's shards record the test map, which slows them, and its `e2e` job, which
-    // publishes, is skipped.
     expect(trustedRun({ ...run, event: 'schedule' }, 7)).toBe(false);
     expect(trustedRun({ ...run, event: 'workflow_dispatch' }, 7)).toBe(false);
     expect(trustedRun({ ...run, head_branch: 'main' }, 7)).toBe(false);
@@ -768,8 +732,6 @@ describe('checkShards', () => {
     'd.spec.ts': 1,
   };
   const SOURCE = "run 5's e2e-shard-timings";
-  /** The shards of a run that dealt the whole suite, or with `named` those files alone, as a
-   * shard given `--specs` does; `deal` the serial files and workers it dealt by. */
   function shards(
     total = 2,
     source = SOURCE,
@@ -804,8 +766,6 @@ describe('checkShards', () => {
   });
 
   it("refuses a shard that dealt the test map's selection when the run must run every spec", () => {
-    // The merge queue's, a push's and a whole pull request's check: a named deal that ran each of
-    // its own files once would otherwise pass for the suite.
     expect(checkShards(namedShards()).problems).toEqual([
       "shard 1/2 dealt the test map's selection, but this run must run every spec",
       "shard 2/2 dealt the test map's selection, but this run must run every spec",
@@ -819,7 +779,6 @@ describe('checkShards', () => {
   });
 
   it('refuses a shard that dealt the whole suite when the run ran the selection', () => {
-    // Naming every file all the same, so only the scope is wrong.
     expect(checkShards(shards(), files).problems).toEqual([
       "shard 1/2 dealt the whole suite, but this run ran the test map's selection",
       "shard 2/2 dealt the whole suite, but this run ran the test map's selection",
@@ -828,7 +787,6 @@ describe('checkShards', () => {
 
   it('names a shard that dealt other files than the selection named', () => {
     const [one] = namedShards();
-    // As many files as the selection, one of them another, so the names are what is compared.
     const [, two] = namedShards(['a.spec.ts', 'b.spec.ts', 'c.spec.ts']);
     expect(checkShards([one!, two!], NAMED).problems).toContain(
       'shard 2/2 dealt a.spec.ts, b.spec.ts, c.spec.ts, not the 3 spec files the selection named',
@@ -876,8 +834,6 @@ describe('checkShards', () => {
   });
 
   it('passes shards that fell back to the committed file for different reasons', () => {
-    // One shard's lookup failed while the others found no artifact: the same timings, so the same
-    // hands, though the words of their source differ.
     const [one] = shards(
       2,
       `${COMMITTED_FILE} (no trusted e2e-shard-timings artifact made before 2026-11-20T11:50:00Z)`,
@@ -934,19 +890,11 @@ describe('checkShards', () => {
   });
 });
 
-/**
- * The `e2e` job's check run from the command line, over the shards' artifacts laid out as
- * `actions/download-artifact` lays them, with the job summary and the published timings in files of
- * its own.
- */
 describe('the check from the command line', () => {
   const SUITE = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts'];
   const SELECTION = ['a.spec.ts', 'c.spec.ts'];
   const SOURCE = 'the test timings';
 
-  /** Checks a run of one shard that dealt and ran `dealt`, or of no shard at all without it, with
-   * the arguments `args` makes of the paths: the folder, the `--named` file, which holds `list`
-   * when that is given and is missing otherwise, and the `--publish` file. */
   function check(
     dealt: { scope: DealRecord['scope']; files: string[] } | undefined,
     args: (paths: { dir: string; named: string; publish: string }) => string[],
@@ -1066,7 +1014,6 @@ describe('the check from the command line', () => {
       expect(run.said, String(bad)).toContain(`::error::${run.namedFile}`);
       expect(run.summary, String(bad)).toBe('');
     }
-    // An empty value is a file that cannot be read, never a check without --named.
     const empty = check(whole, ({ dir }) => [dir, '--named=']);
     expect(empty.code, empty.said).toBe(1);
   });
@@ -1220,8 +1167,6 @@ describe('shardSummary', () => {
 });
 
 describe('chooseTimings', () => {
-  // GitHub's answers, written by hand in the shapes its REST API gives: this run, made at noon, the
-  // list of `e2e-shard-timings` artifacts, each artifact's run, and the artifacts' contents.
   const REPOSITORY = 'owner/repo';
   const RUN = {
     id: 100,
@@ -1256,7 +1201,6 @@ describe('chooseTimings', () => {
         if (answers.failing && path.includes(answers.failing))
           throw new Error('GitHub answered 503');
         if (path.startsWith(`/repos/${REPOSITORY}/actions/artifacts?name=${TIMINGS_ARTIFACT}`)) {
-          // GitHub's pages of 100, newest first.
           const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
           const all = answers.artifacts ?? [];
           return { total_count: all.length, artifacts: all.slice((page - 1) * 100, page * 100) };
@@ -1308,8 +1252,6 @@ describe('chooseTimings', () => {
     expect(gh.asked.filter((path) => path.includes('artifacts?name'))).toHaveLength(2);
   });
 
-  // GitHub lists artifacts by id, newest first, and ids are not quite in the order the artifacts
-  // were made: one made 15 minutes later may list below the other.
   const madeAfterTheRun = (count: number, firstId: number) =>
     Array.from({ length: count }, (_, n) => artifact(firstId - n, 52, '2026-11-20T12:05:00Z'));
 

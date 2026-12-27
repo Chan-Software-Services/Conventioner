@@ -1,8 +1,3 @@
-/**
- * Assignment history is the market's History narrowed to assignments (T224): every read asks that
- * kind of change, whose filter is not drawn or counted, in a dialog that reads afresh each time it
- * opens, offered only to whoever may read the history.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -52,7 +47,6 @@ function placed(id: string, minutes: number): MarketHistoryEntry {
   };
 }
 
-/** Answers each read of the history with `pages`, in order, and records what it was asked. */
 function serve(...pages: Array<{ entries: MarketHistoryEntry[]; next: string | null }>) {
   const asked: string[] = [];
   api.get.mockImplementation(async (url: string) => {
@@ -521,11 +515,6 @@ describe('the Assignment history button', () => {
     });
   });
 
-  /*
-   * A hand placement's re-read can land while the history is open, flipping the result from nothing
-   * assigned to assigned (or back, when an assignment is cleared). The button is one element in
-   * both, so the focus comes back to it on the close; two copies left it on `<body>` (T284).
-   */
   it.each([
     ['nothing assigned to assigned', {}, ran],
     ['assigned to nothing assigned', ran, {}],

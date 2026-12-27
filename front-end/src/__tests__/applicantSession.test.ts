@@ -1,10 +1,3 @@
-/**
- * A vendor's sign-in lasts as long as the tab (bug 36, E26/F07/S03).
- *
- * It lived only in memory, so reloading a half-filled application form signed the vendor out and
- * cost them a new code. It is kept in sessionStorage now: a reload keeps it, closing the tab ends
- * it, and storage that is unavailable leaves it lasting as long as the page, as it always did.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 

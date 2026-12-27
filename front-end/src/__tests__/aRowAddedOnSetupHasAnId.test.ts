@@ -6,14 +6,8 @@ import ElementSectionSetup from '@/components/elements/ElementSectionSetup.vue';
 import ElementLocationSetup from '@/components/elements/ElementLocationSetup.vue';
 import type { SetupObject } from '@/assets/types/datatypes';
 
-/**
- * A row added on Section setup or Location setup carries its own id from the moment it is added
- * (T257): a layout's table names its section, and a layout its location, by id, since names change.
- */
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-// Reactive, as the plan the market screen hands these components is: they add a row to it in place.
 function plan(): SetupObject {
   return reactive({
     priority: [],

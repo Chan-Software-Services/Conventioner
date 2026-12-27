@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Starting a draft from a Google Form's responses writes the plan, the form and the mapping in
- * one write, holding the market as the page read it (ADR 0024). A market that changed meanwhile,
- * another start or a question added in another tab, refuses it with the one sentence every
- * refused write says, and the page shows it on the review step, where the organizer can reload.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';

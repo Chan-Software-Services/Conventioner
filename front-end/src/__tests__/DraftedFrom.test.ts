@@ -40,7 +40,6 @@ const noQuestions: PreconditionResult = {
   message: 'The application form asks nothing.',
 };
 
-/** What the import fills in itself: never "still needed" before it. */
 const nothingImported: PreconditionResult = {
   id: 'responses_imported',
   passed: false,

@@ -41,31 +41,22 @@ vi.mock('@/utils/openMarket', () => ({
   }),
 }));
 
-/**
- * A responses file too large for one request is refused before it is sent (T315 08): the host
- * refuses a body over 4.5 MB before the back end sees it, and an organizer was told the import
- * could not be completed, or that they seemed to be offline, and tried again.
- */
 const SENTENCE = 'This file is too large.';
 const HEADER = 'Email Address\n';
-/** A file's start that JSON carries as it is: one row, and no line break to escape. */
 const PLAIN_START = 'Email Address,';
 
 function fileOf(content: BlobPart): File {
   return new File([content], 'responses.csv', { type: 'text/csv' });
 }
 
-/** A file of `bytes` bytes that JSON carries as they are: one row of plain letters. */
 function plainFileOf(bytes: number): File {
   return fileOf(PLAIN_START + 'a'.repeat(bytes - PLAIN_START.length));
 }
 
-/** The bytes JSON gives the text, without the string's quotes: what the request carries of it. */
 function escapedBytes(text: string): number {
   return new TextEncoder().encode(JSON.stringify(text)).length - 2;
 }
 
-/** A file under the bound by its bytes that passes it once JSON escapes each line break and quote. */
 function fileOverOnlyOnceEscaped(): File {
   const row = 'a,"b"\n';
   const rows = Math.ceil((MAX_RESPONSES_FILE_BYTES * 2) / 3 / row.length);
@@ -95,8 +86,6 @@ describe('reading a responses file against the bound', () => {
   });
 
   it('takes a file at the bound once escaped', async () => {
-    // A line break is two bytes in the request, so a row of one letter is two bytes in the file
-    // and three in the request: 1,333,333 of them and one letter more is the bound exactly.
     const file = fileOf('a\n'.repeat(Math.floor(MAX_RESPONSES_FILE_BYTES / 3)) + 'a');
     expect(file.size).toBeLessThan(MAX_RESPONSES_FILE_BYTES);
     const text = await file.text();
@@ -114,7 +103,6 @@ describe('reading a responses file against the bound', () => {
   });
 
   it('counts an accented answer by its UTF-8 bytes, as the request does', async () => {
-    // "é" is two bytes in the file and in the request: at the bound it is taken, past it refused.
     const at = fileOf(
       PLAIN_START + 'é'.repeat((MAX_RESPONSES_FILE_BYTES - PLAIN_START.length) / 2),
     );

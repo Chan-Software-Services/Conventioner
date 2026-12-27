@@ -50,7 +50,6 @@ describe('AmendFormDialog', () => {
     expect(wrapper.get('[data-testid="amend-form-key-error"]').text()).toBe(
       'Key "submitted_at" is reserved: the import reads that column as when they applied. Choose another key.',
     );
-    // The error grows the dialog as a key is typed, so its top is held rather than its centre.
     expect(wrapper.get('.dialog-container').classes()).toContain('dialog-container--anchored');
   });
 
@@ -73,7 +72,6 @@ describe('AmendFormDialog', () => {
   });
 
   describe('a form that would ask nothing', () => {
-    /** A plan that offers two sections and no dates, and a form with no question of its own. */
     const TWO_SECTIONS = { ...EMPTY_ESSENTIAL_OPTIONS, sections: ['Hall A', 'Hall B'] };
 
     function mountOnTwoSections() {
@@ -94,8 +92,6 @@ describe('AmendFormDialog', () => {
       await wrapper.vm.$nextTick();
       expect(wrapper.find('[data-testid="amend-form-asks-nothing"]').exists()).toBe(false);
 
-      // Only the name and the business name are left, which every form asks: they ask nothing
-      // the plan offers, so they are not a form that asks something.
       await wrapper
         .get('[data-testid="amend-form-unask-essential_section_ranking"] input')
         .setValue(true);
@@ -105,7 +101,6 @@ describe('AmendFormDialog', () => {
         'That would leave the form asking nothing about what this market offers, so it could not ' +
           'enter Review. Keep asking Section preference, or add a question.',
       );
-      // A refusal of the save, so it reads red.
       expect(wrapper.get('[data-testid="amend-form-asks-nothing"]').classes()).toEqual([
         'amend-error',
       ]);
@@ -118,7 +113,6 @@ describe('AmendFormDialog', () => {
       const wrapper = mountOnTwoSections();
       await wrapper.vm.$nextTick();
 
-      // The request is still asked, but it applies for nothing the plan offers.
       await wrapper
         .get('[data-testid="amend-form-unask-essential_section_ranking"] input')
         .setValue(true);
@@ -129,7 +123,6 @@ describe('AmendFormDialog', () => {
         ).checked,
       ).toBe(false);
 
-      // So the remedy is the question the plan offers, never "keep one" while one is kept.
       expect(wrapper.get('[data-testid="amend-form-asks-nothing"]').text()).toBe(
         'That would leave the form asking nothing about what this market offers, so it could not ' +
           'enter Review. Keep asking Section preference, or add a question.',
@@ -199,7 +192,6 @@ describe('AmendFormDialog', () => {
   });
 
   describe('a form that already asks nothing', () => {
-    /** A plan that offers nothing to ask about: no dates, no tiers, one section. */
     const NOTHING_OFFERED = { ...EMPTY_ESSENTIAL_OPTIONS, sections: ['Hall A'] };
 
     function mountOnNothingOffered() {
@@ -232,8 +224,6 @@ describe('AmendFormDialog', () => {
 
       await wrapper.get('[data-testid="amend-form-unask-essential_request"] input').setValue(true);
 
-      // Still a warning: the move to Review refuses the form, the save does not. So it reads in
-      // the warning's yellow, never the refusal's red.
       expect(wrapper.get('[data-testid="amend-form-asks-nothing"]').classes()).toEqual([
         'amend-warning',
       ]);
@@ -267,7 +257,6 @@ describe('AmendFormDialog', () => {
     });
   });
 
-  /** Mounted to add a question for a column with nowhere to go, then saved. */
   async function saveANewQuestion() {
     const wrapper = mountTheDialog();
     await wrapper.vm.$nextTick();
@@ -322,7 +311,6 @@ describe('AmendFormDialog', () => {
     await wrapper.vm.$nextTick();
     await wrapper.get('form').trigger('submit');
 
-    // The import closes it on another market, and opens it there.
     await wrapper.setProps({ open: false, marketId: 'market-2' });
     await wrapper.setProps({ open: true });
     saved.reject(
@@ -391,7 +379,6 @@ describe('AmendFormDialog', () => {
     await wrapper.get('[data-testid="amend-form-submit-button"]').trigger('submit');
     await flushPromises();
 
-    // The import reads the form again: a colleague stopped asking the request meanwhile.
     await wrapper.setProps({
       applicationForm: { fields: [SHOP], unaskedEssentials: ['essential_request'] },
       formRevision: 2,

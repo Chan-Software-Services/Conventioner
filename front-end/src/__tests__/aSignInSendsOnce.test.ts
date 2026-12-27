@@ -1,14 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A sign-in sends once, and its answer belongs to its form (T277 ticket 08, report 4.8).
- *
- * Send code pressed twice sent two requests, and the server's one-code wait answered the second
- * with a refusal that replaced "code sent" while a good code sat in the inbox; an answer that
- * landed after the person moved to another way in showed on the screen they moved to. On a
- * market's vendor page the sign-in moved to the code step by reading the store's shared error,
- * which another reader may have written meanwhile, and "Use a different email" went while a code
- * was being checked.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -76,7 +66,6 @@ async function atTheCodeForm() {
   return at;
 }
 
-/** A sign-in form's line is always in the page, hidden while it has nothing to say. */
 function shown(w: VueWrapper, testid: string): boolean {
   const found = w.find(`[data-testid="${testid}"]`);
   return found.exists() && (found.element as HTMLElement).style.display !== 'none';
@@ -237,7 +226,6 @@ describe('the vendor sign-in reads its own answer', () => {
     const sent = held<void>();
     vi.spyOn(store, 'requestCode').mockImplementation(async (): Promise<CodeAnswer> => {
       await sent.promise;
-      // Another reader of the shared error writes it while this request is out.
       store.error = 'Your answers could not be saved.';
       return { ok: true };
     });
@@ -351,7 +339,6 @@ describe('sign-up asks the human check (T539)', () => {
 
       expect(turnstile.render).toHaveBeenCalledTimes(1);
       expect(turnstile.render.mock.calls[0]![1]).toMatchObject({ action: 'sign-up' });
-      // The check sits directly above the form's button.
       const check = wrapper.get('[data-testid="human-check"]').element;
       expect(check.nextElementSibling?.getAttribute('data-testid')).toBe(
         'login-register-submit-button',
@@ -457,7 +444,6 @@ describe('the vendor sign-in asks the human check (T539)', () => {
     humanCheckRequired: true,
   };
 
-  /** The sign-in built with a site key, over a stand-in for Cloudflare's `window.turnstile`. */
   async function withASiteKey(turnstile: unknown) {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'a-site-key');
     vi.resetModules();
@@ -522,7 +508,6 @@ describe('the vendor sign-in asks the human check (T539)', () => {
 
     expect(requestCode).toHaveBeenCalledWith('spring', 'ana@example.com', 'the-first-token');
     expect(turnstile.reset).toHaveBeenCalledTimes(1);
-    // The same check, kept from one step to the next, above the code step's button.
     expect(turnstile.render).toHaveBeenCalledTimes(1);
     expect(nextTo(w)).toBe('vendor-sign-in-verify-btn');
 
@@ -644,8 +629,6 @@ describe("the organizer's sign-ins ask the human check only when the server does
     return at;
   }
 
-  /** A login page built with a site key; a test installs the fake `window.turnstile` it returns,
-   * whose widget makes `a-widget-token` as it renders. */
   async function atLoginWithASiteKey() {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'a-site-key');
     vi.resetModules();
@@ -794,7 +777,6 @@ describe("the organizer's sign-ins ask the human check only when the server does
     expect(w.get('[data-testid="login-error-message"]').text()).toBe(
       "We couldn't confirm you're a person. Try again.",
     );
-    // Not an address to verify: no link is offered.
     expect(w.find('[data-testid="login-resend-verification-button"]').exists()).toBe(false);
   });
 
@@ -851,7 +833,6 @@ describe("the organizer's sign-ins ask the human check only when the server does
   });
 });
 
-/** Have the fake widget make its next token: the one `callback` the check rendered with. */
 function widgetToken(turnstile: { render: ReturnType<typeof vi.fn> }, token: string) {
   const options = turnstile.render.mock.calls[0]![1] as { callback: (token: string) => void };
   options.callback(token);

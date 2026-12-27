@@ -141,13 +141,26 @@ The Applications page opens on the review's All view, so a spec that walks the o
 Specs no longer plant a market in `localStorage`; nothing about a market is stored in the browser.
 
 **A spec shells into Mongo through `mongoEval`** ([`helpers/mongo.ts`](../../../front-end/e2e/helpers/mongo.ts)), never its own `docker exec`: the container, the address and the flags were once copied into fifteen files.
-Each process of the suite runs its scripts in one mongosh in the stack's Mongo container, held by a worker thread ([`helpers/mongoSession.ts`](../../../front-end/e2e/helpers/mongoSession.ts)) and started again only when a script runs out its time or mongosh ends, and `mongoEval` blocks until its script has run.
+Each process of the suite runs its scripts in one mongosh in the stack's Mongo container, held by a worker thread ([`helpers/mongoSession.ts`](../../../front-end/e2e/helpers/mongoSession.ts)) and kept from one script to the next, and `mongoEval` blocks until its script has run.
 Each script once had a `docker exec` and a fresh mongosh of its own, and on a loaded CI runner one such start took longer than the script's 10 seconds, failing a spec whose retry then passed.
 A script is in mongosh's own dialect, loaded as a file ([`helpers/mongoScript.ts`](../../../front-end/e2e/helpers/mongoScript.ts)), and answers what `mongosh --eval` printed: what it printed, and the value of its last statement when that is an expression.
-Its `const`s are its own, so two scripts may each declare a `market`.
+Its `const`s and `let`s are its own, so two scripts may each declare a `market`.
+Each answer ends with a line naming the session's nonce and how the script ended, which is how `readAnswer` tells one from the next.
+An idle session waits for its next script without polling, since it runs in the Mongo container, whose CPU a loaded CI runner starves: mongosh leaves its stdin non-blocking, where a read with nothing to read fails at once, so `sessionLoop` opens `/dev/stdin` again and its read blocks.
 The `mongoSession` worker fixture in `fixtures.ts` starts the session before a worker process's first test, so that first start, given 60 seconds to connect, is not counted against a test.
 It is for what no endpoint does: a document shaped as an older build wrote it, a token only an email carries, a state a rule now forbids reaching.
 The container name comes from `helpers/containerNames.ts` (`E2E_MONGO_CONTAINER` overrides it), resolved from [the stack's identity](ci-and-the-gate.md#stack-identity).
+
+**The session outlives its mongosh, and says why it cannot run.**
+A script that runs out its time has its session's `docker exec` killed, since whether the script still runs is unknown, and the next gets a fresh mongosh.
+A mongosh seen to have exited between two scripts, as when the Mongo container restarts, is replaced before the next is written, while a script written to one that is gone before its exit is seen is answered with an error, and the script after it gets a fresh one.
+A session thread that dies while the main thread is free to hear it is dropped on its `error` or `exit`, so the next `mongoEval` starts another, and the `error` listener keeps the death from ending the test process; one that dies under a blocked `mongoEval` leaves that call to wait out its whole wait.
+A thread that cannot load `mongoScript.ts`, which `mongoSession.ts` takes by `import()`, still answers each request at once with why; unanswered, the run's first script, in its global setup, would wait out its whole wait and fail saying only that the thread did not answer.
+
+**The session's unit tests need no stack.**
+`aMongoSessionOutlivesItsMongosh.test.ts` drives the session thread with a stand-in `docker` on the `PATH`: one that closes its stdin before it says `ready`, so that the first script's write fails while the process lingers and no exit has been seen, and one whose `error` line is not JSON, which throws in the thread and ends it.
+`aMongoScriptKeepsItsLastValue.test.ts` runs `sessionLoop` by plain Node, with `print`, `load` and `sleep` stood in for, and checks that the stdin the loop was given is non-blocking and that it called no `sleep` in the pause before its script.
+That stdin is a FIFO, a pipe as `docker exec -i` gives mongosh, where Node would give a child a socket; the test opens its read end first, without waiting, so that the open for writing finds a reader, and closes the write end only after `ready`, since the loop's own open of `/dev/stdin` waits for a writer.
 
 **Discord stands outside the stack**, so a spec that needs it runs the back end's own check against a fake Discord server it writes with [`helpers/fakeDiscord.ts`](../../../front-end/e2e/helpers/fakeDiscord.ts) ([a fake Discord](../../TESTING.md#a-fake-discord), [the Discord connection](../modules/discord.md#who-is-in-the-server)).
 

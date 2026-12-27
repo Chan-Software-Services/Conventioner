@@ -73,8 +73,10 @@ Covered by:
    Once that span passes 42 days a column is a week, Monday to Sunday, so the columns stay readable on a phone.
    A line at the top marks the largest count, and the first and last column are named under the axis: enough to read the chart's shape and its span, the exact figures one press away in its numbers.
    The chart is one image named by a sentence, "6 applications from Aug 31 to Sep 5, 2026, most on Sep 3: 3", and "Numbers by day" (or by week) opens a table of every day, the empty ones included.
+   Where two days, or two weeks, tie for the largest count, the sentence names the earlier.
    A vendor added by hand never applied, so is counted apart and is on no day; with nobody applied with a time there is no chart.
 3. The days are the reader's own calendar: the server keeps no time zone for a market, so it sends only the time each applied, never who, and the page makes the days, carried as `YYYY-MM-DD` with UTC arithmetic so no instant shifts them again.
+   The unit tests of the chart and its counts write their times with no zone, so each falls on the same day wherever the suite runs.
    When applications opened and closed come from the market's [phase record](../../implementation/modules/phase-record.md): the first entry into applications, and the first entry into assignment after it, so a market reopened or sent back to review keeps its first opening; while a market sent back takes applications again, the chart runs to today, so the quiet days since show.
    A market out of applications whose record holds no close, one that predates the record, ends at its last response; a response after the close is still drawn.
 4. "Where the review stands" is one bar of every application split by its review state, in the Applications tab's All view's order: Open, Needs follow-up, Approved and Rejected, each its own fill, set apart by a white gap.
@@ -192,6 +194,7 @@ Covered by:
 
 **`stats_for_market` counts the stored assignment after the applicants, the answers, the room and the check-in**, because `counted_assignment` clears the market's `assignment_statistics` and describes the assignment on the market in hand, so a count made after it would meet a market it had changed.
 The stored assignment is counted once (`_counted`) for the placements and How full, and is `null` until an assignment is stored or where it could not be counted.
+The unit test of the Applications counts ([`applicantStats.test.ts`](../../../front-end/src/__tests__/applicantStats.test.ts)) builds its input as `count_applicants` in [`market_stats.py`](../../../back-end/market_stats.py) counts it, so the two change together.
 
 - **How full** leaves out a section of no tables, as it has nothing to fill, and says `null` for the tier of a section with none.
   A row outside the plan, a seat at a table since taken off, still counts, after the plan's dates and sections, which stand in the plan's order.

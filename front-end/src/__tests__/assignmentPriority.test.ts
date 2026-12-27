@@ -11,11 +11,6 @@ import {
   type SetupObject,
 } from '@/assets/types/datatypes';
 
-/**
- * The rebuilt priority screen: a rule names one of the organizer's own form questions and
- * arranges its answers. There is no data-type dropdown any more, which is the point - the one
- * that used to sit here let an organizer pick a type the solver read nothing from.
- */
 function field(partial: Partial<FormField> & { key: string }): FormField {
   return {
     label: partial.key,
@@ -40,7 +35,6 @@ const CATEGORY = field({
 });
 const NOTES = field({ key: 'notes', label: 'Anything else?', type: 'text' });
 
-// Reactive, as the plan the market screen hands the component is: it edits the rules in place.
 function setup(): SetupObject {
   return reactive({
     priority: [],
@@ -301,10 +295,6 @@ describe('ElementAssignmentPriority', () => {
   });
 });
 
-/**
- * Settled rules read as they were run (E22/F02/S02). Once the market can no longer run its
- * assignment, a changed rule would change nothing, so nothing here offers to change one.
- */
 describe('ElementAssignmentPriority, read-only', () => {
   const rules = (): SetupObject =>
     ({
@@ -399,7 +389,6 @@ describe('ElementAssignmentPriority, a question of many answers (T223)', () => {
     await flushPromises();
 
     expect(ordering(wrapper)).toEqual(['Answer 2']);
-    // 12 left is under the threshold, and the control must not turn into a select under the caret.
     expect(wrapper.find('select[data-testid="priority-ordering-add"]').exists()).toBe(false);
     const after = wrapper.get('[data-testid="priority-ordering-add-input"]');
     expect(after.element).toBe(input.element);
@@ -485,7 +474,6 @@ describe('ElementAssignmentPriority, a question of many answers (T223)', () => {
       expect(wrapper.props('setupObject').priority[0]!.ordering).toEqual(['Answer 1']);
       expect((input.element as HTMLInputElement).value).toBe('What do you sell?');
 
-      // Its own question, chosen again, throws no answer away.
       await input.setValue('What do');
       await input.trigger('keydown', { key: 'Enter' });
       expect(wrapper.props('setupObject').priority[0]!.ordering).toEqual(['Answer 1']);

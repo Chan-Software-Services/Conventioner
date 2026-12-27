@@ -1,11 +1,3 @@
-/**
- * Closed shapes and parallel rows (T257): a path closed on its first point is smooth all the way
- * round, its tables go round it spread evenly, the seam's gap like every other; and several rows
- * stand beside a path, each an aisle from the last, table to table. The numbers are a 6 ft
- * table's, 1830 by 760 mm, positions to 0.5 mm and separations to 0.05 mm unless a case says its
- * own. A circle is centred on (0, 0) and drawn from (r, 0) through growing angles, clockwise on
- * the screen, so its right is its inside.
- */
 import { describe, expect, it } from 'vitest';
 import {
   measureRun,
@@ -33,17 +25,14 @@ const radiusOf = (point: PointMm) => Math.hypot(point.xMm, point.yMm);
 const cornersAt = (pose: { xMm: number; yMm: number; rotation: number }) =>
   tableCorners(pose, TABLE);
 
-/** Points clicked evenly round a whole circle. */
 const clicksRound = (radius: number, count: number) =>
   Array.from({ length: count }, (_, i) => onArc((360 * i) / count, radius));
 
-/** An arc of a radius from (r, 0), as one run with a point every 40 mm or so. */
 function arcOf(radius: number, sweep: number): Run {
   const count = Math.max(8, Math.ceil((sweep * radius) / 57.3 / 40));
   return Array.from({ length: count }, (_, i) => onArc((sweep * i) / (count - 1), radius));
 }
 
-/** The separation of each table from the next, the last from the first when `round`. */
 function neighbourGaps(poses: PathPose[], round = false): number[] {
   const shapes = poses.map(cornersAt);
   const gaps: number[] = [];
@@ -63,7 +52,6 @@ function leastSeparation(poses: PathPose[]): number {
   return least;
 }
 
-/** The least separation between any table of one row and any of another. */
 function between(rowA: PathPose[], rowB: PathPose[]): number {
   let least = Infinity;
   for (const a of rowA) {
@@ -119,13 +107,10 @@ describe('a path closed on its first point', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0].at(-1)).toEqual(runs[0][0]);
     expect(runs[0].length).toBeGreaterThan(40);
-    // Six evenly round a circle turn 60° each: still a curve.
     expect(smoothRuns(clicksRound(3000, 6), { closed: true })).toHaveLength(1);
   });
 
   it('makes corners of four clicks, wherever they are: each turns too far for a curve', () => {
-    // Four points turn 360° between them, so some turn past the 70° a curve may: at the middles
-    // of a room's walls as at its corners, four clicks are four straight sides.
     expect(smoothRuns(clicksRound(3000, 4), { closed: true })).toHaveLength(4);
     const middles = [p(4000, 0), p(8000, 3000), p(4000, 6000), p(0, 3000)];
     const runs = smoothRuns(middles, { closed: true });
@@ -145,14 +130,12 @@ describe('a path closed on its first point', () => {
   });
 
   it('begins with the run its first point is on, where that point is no corner', () => {
-    // A D: a straight back from (0, 4000) up to (0, 0), and a bow round through the first point.
     const runs = smoothRuns([p(2000, 4000), p(0, 4000), p(0, 0), p(2000, 0), p(4000, 2000)], {
       closed: true,
     });
     expect(runs.length).toBeGreaterThan(1);
     const first = runs[0];
     expect(first.some((point) => point.xMm === 2000 && point.yMm === 4000)).toBe(true);
-    // Run after run round the shape, the last ending where the first began.
     for (let i = 0; i < runs.length; i += 1) {
       expect(runs[(i + 1) % runs.length][0]).toEqual(runs[i].at(-1));
     }
@@ -175,8 +158,6 @@ describe('a row round a closed run', () => {
     smoothRuns(clicksRound(radius, count), { closed: true });
 
   it('goes on across the seam, and stops clear of its own first table', () => {
-    // Open, a whole circle of 3 m holds 10 outside with room left at its end; closed, the last
-    // table may stand across the seam.
     for (const side of ['right', 'left'] as const) {
       const poses = placeAlongRuns(ring(3000), { ...TABLE, gapMm: 0, side });
       expect(leastSeparation(poses)).toBeGreaterThanOrEqual(-0.05);
@@ -199,7 +180,6 @@ describe('a row round a closed run', () => {
         const corners = cornersAt(pose);
         const radii = corners.map(radiusOf);
         if (side === 'left') {
-          // Outside: the nearest of the table to the middle is its back edge, on the circle.
           const back = Math.min(
             ...corners.map((corner, i) => {
               const next = corners[(i + 1) % corners.length];
@@ -214,7 +194,6 @@ describe('a row round a closed run', () => {
           );
           expect(Math.abs(back - 3000)).toBeLessThan(1);
         } else {
-          // Inside: its two back corners are on the circle, the rest within it.
           const onCircle = radii.filter((radius) => Math.abs(radius - 3000) < 1);
           expect(onCircle).toHaveLength(2);
           expect(Math.max(...radii)).toBeLessThan(3001);
@@ -248,7 +227,6 @@ describe('a row round a closed run', () => {
     const runs = smoothRuns([p(0, 0), p(20_000, 0), p(20_000, 12_000), p(0, 12_000)], {
       closed: true,
     });
-    // Outside, where no side's tables stand in the next side's way.
     const poses = spreadEvenly(runs, { ...TABLE, gapMm: 0, side: 'left' });
     const top = poses.filter((pose) => pose.yMm < 0);
     expect(top).toHaveLength(10);
@@ -264,8 +242,6 @@ describe('a ring of two tables', () => {
     const poses = spreadEvenly(runs, { ...TABLE, gapMm: 0, side: 'right' });
     expect(poses).toHaveLength(2);
     const [first, second] = poses;
-    // Unspread they touch; spread they stand the widest gap apart the ring gives two tables,
-    // as far from each other the one way round as the other: a wider gap holds one alone.
     const apart = separation(cornersAt(first), cornersAt(second));
     expect(apart).toBeGreaterThan(800);
     expect(placeAlongRuns(runs, { ...TABLE, gapMm: apart - 0.5, side: 'right' })).toHaveLength(2);
@@ -320,8 +296,6 @@ describe('a row spread evenly to the ends of an open path', () => {
   });
 
   it('leaves a run as it is whose last table is held by what stands in the way, and comes back at once', () => {
-    // The last table stands at the first clear place past a table in the way: no gap moves
-    // it, and the spread once sought one without end (the review's first finding).
     const runs = smoothRuns([
       p(-4101.98409948498, 10228.623165283352),
       p(-5979.716180823743, 1234.1053616255524),
@@ -335,9 +309,6 @@ describe('a row spread evenly to the ends of an open path', () => {
     ];
     const options = { ...TABLE, gapMm: 0, side: 'right' as const, obstacles: [inTheWay] };
     const { calls, result: poses } = mathCalls(() => spreadEvenly(runs, options));
-    // 28,805 calls as written, held to twice that. On this input the count does not move when
-    // the row's own early way out is taken away, since the search's other bounds end it first: a
-    // search with no end fails by the test's timeout, and this limit by a row that does more.
     expect(calls).toBeLessThan(60_000);
     expect(poses.length).toBeGreaterThan(0);
     expect(leastSeparation(poses)).toBeGreaterThanOrEqual(-0.05);
@@ -359,7 +330,6 @@ describe('a row spread evenly to the ends of an open path', () => {
       const { calls, result: poses } = mathCalls(() =>
         spreadEvenly(smoothRuns(points), { ...TABLE, gapMm: 0, side, obstacles: across }),
       );
-      // 252,849 calls on the left and 269,161 on the right as written, about 5 ms alone.
       expect(calls).toBeLessThan(500_000);
       for (const pose of poses) {
         for (const shape of across) {
@@ -393,7 +363,6 @@ describe('a run offset to one side', () => {
     for (const point of inside) expect(Math.abs(radiusOf(point) - 4000)).toBeLessThan(0.05);
     const [outside] = offsetRuns([quarter], -1000);
     for (const point of outside) expect(Math.abs(radiusOf(point) - 6000)).toBeLessThan(0.05);
-    // Each end stands square off the wall's last stretch, 4 mm past the quarter.
     expect(Math.abs(measureRun(inside).length - (Math.PI / 2) * 4000)).toBeLessThan(10);
   });
 
@@ -409,7 +378,6 @@ describe('a run offset to one side', () => {
 
   it('stops short of the other wall inside a corner, and reaches its own end outside one', () => {
     const walls = smoothRuns([p(0, 0), p(8000, 0), p(8000, 8000)]);
-    // Inside the L: each offset wall ends where it comes within the distance of the other.
     const inside = offsetRuns(walls, 2000);
     expect(inside).toHaveLength(2);
     expect(inside[0][0]).toEqual(p(0, 2000));
@@ -418,7 +386,6 @@ describe('a run offset to one side', () => {
     expect(inside[1][0].xMm).toBeCloseTo(6000, 6);
     expect(inside[1][0].yMm).toBeCloseTo(2000, 0);
     expect(inside[1].at(-1)).toEqual(p(6000, 8000));
-    // Outside it: each as long as its wall.
     const outside = offsetRuns(walls, -2000);
     expect(outside).toEqual([
       [p(0, -2000), p(8000, -2000)],
@@ -427,8 +394,6 @@ describe('a run offset to one side', () => {
   });
 
   it('drops the stretch a tight bend swallows, as two runs', () => {
-    // A wall along the top, a bend of 500 mm radius, and a wall down: offset 1 m to the inside,
-    // nothing of the bend is left, and each wall's offset stops where it meets the other's.
     const bend: Run = [
       p(0, 0),
       p(8000, 0),
@@ -445,7 +410,6 @@ describe('a run offset to one side', () => {
     expect(inside[0].at(-1)!.xMm).toBeCloseTo(7500, 0);
     expect(inside[1][0].yMm).toBeCloseTo(1000, 0);
     expect(inside[1].at(-1)).toEqual(p(7500, 8500));
-    // A hairpin 1 m wide, offset 2 m to its inside: each straight's offset lies past the other.
     const hairpin: Run = [
       p(0, 0),
       p(8000, 0),
@@ -463,7 +427,6 @@ describe('a run offset to one side', () => {
     const [ring] = smoothRuns(clicksRound(5000, 8), { closed: true });
     const [inner] = offsetRuns([ring], 1960);
     expect(inner.at(-1)).toEqual(inner[0]);
-    // The offset of the flattened circle, which stands up to 2 mm inside the true one.
     for (const point of inner) expect(Math.abs(radiusOf(point) - 3040)).toBeLessThan(1);
   });
 });
@@ -556,8 +519,6 @@ describe('rows beside a path, an aisle apart', () => {
   });
 
   it('never leaves an aisle narrower than asked, round a sharp corner as anywhere', () => {
-    // A closed triangle whose rows close on each other at its sharp corners (the review's
-    // fifth finding: 861 mm of an aisle of 1000).
     const triangle = smoothRuns([p(8145, -3108), p(639, 882), p(10_668, 5316)], { closed: true });
     for (const side of ['left', 'right'] as const) {
       const placed = rows(triangle, side, 3, 1000, { gapMm: 600 });
@@ -578,7 +539,6 @@ describe('rows beside a path, an aisle apart', () => {
   });
 
   it('places four rows along 60 m among 400 standing tables in no more than twice the work it takes as written', () => {
-    // An S through a hall 70 m across, as the preview reckons it on every move of the pointer.
     const points = [p(5000, 20_000), p(22_000, 12_000), p(40_000, 22_000), p(62_000, 14_000)];
     const obstacles = Array.from({ length: 400 }, (_, i) =>
       cornersAt({
@@ -590,9 +550,6 @@ describe('rows beside a path, an aisle apart', () => {
     const runs = smoothRuns(points);
     const { calls, result: placed } = mathCalls(() => rows(runs, 'right', 4, 1200, { obstacles }));
     expect(counts(placed).every((count) => count > 25)).toBe(true);
-    // 1,018,708 calls as written, about 16 ms alone, a frame, as the preview has for each move
-    // of the pointer: the work is counted, since a clock reads the machine's other work too, and
-    // the limit is twice the work as written, not a frame's.
     expect(calls).toBeLessThan(2_000_000);
   });
 });

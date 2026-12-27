@@ -37,18 +37,12 @@ vi.mock('@/utils/openMarket', () => ({
   }),
 }));
 
-/**
- * A file that is not a CSV export says so at the import (E38/F15/S02): a binary named
- * `responses.csv` went on to the mapping step as one column headed by garbled characters.
- */
 function fileOf(content: BlobPart, name = 'responses.csv'): File {
   return new File([content], name, { type: 'text/csv' });
 }
 
-/** Read `file` as the import does; a file too large is `aResponsesFileTooLargeToSend.test.ts`'s. */
 const readCsvFile = (file: File) => readWith(file, IMPORT_FILE_TOO_LARGE);
 
-/** An invented binary: a few format magic bytes, then every byte value once. */
 function generatedBinary(): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(4 + 256);
   bytes.set([0x89, 0x50, 0x4e, 0x47]);
@@ -104,10 +98,7 @@ describe('reading a CSV file', () => {
     expect(await readCsvFile(fileOf(text))).toEqual({ text });
   });
 
-  // The edges of the unprintable set, on both sides of each bound. The same table runs through
-  // `parse_csv` in back-end/tests/test_csv_import.py (TestAFileThatIsNotCsv); keep the two alike.
   describe('the edges of the unprintable set', () => {
-    /** Each character with its code point, for a test's title. */
     const named = (chars: string[]) =>
       chars.map((ch) => [
         `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`,
@@ -138,7 +129,6 @@ describe('reading a CSV file', () => {
   });
 });
 
-/** The server's inspect for a file of `headers`, one row of answers. */
 function serveInspect(headers: string[]) {
   api.post.mockResolvedValue({
     data: {
@@ -176,7 +166,6 @@ describe('the import', () => {
     await choose(wrapper, 'import-file-input', fileOf(generatedBinary()));
 
     expect(wrapper.get('[data-testid="import-error"]').text()).toBe(NOT_A_CSV_EXPORT);
-    // Announced as it appears, as the start's and the reviewers' lines are.
     expect(wrapper.get('[data-testid="import-error"]').attributes('role')).toBe('alert');
     expect(wrapper.find('[data-testid="import-upload"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="import-map"]').exists()).toBe(false);
@@ -218,7 +207,6 @@ describe('the start from a CSV', () => {
   });
 });
 
-/** The proposal for a file of `columns` columns and `responses` responses, every column left out. */
 function proposalOf(columns: number, responses: number): Proposal {
   return {
     rowCount: responses,

@@ -1,16 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A vendor's sign-in is one thing, and a sign-out ends it whole (T421, T277 ticket 11).
- *
- * On a shared door device, a vendor signs out while a read, a save or a check-in of theirs is
- * still out. That answer, landing after, put their application back on the page the next person
- * opens, kept their answers to be sent after the next sign-in, or, as a 401, signed the next
- * vendor out. The store notes the sign-in each request was made in, and a request that answers
- * after it ended writes nothing and has nothing to show or say.
- *
- * Each request's status is its own answer and its caller's: the store's one shared `loading`,
- * which turned false when any request answered, is gone, and the form's "Saving…" is its own.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -75,7 +63,6 @@ function application(email: string, overrides: Partial<Application> = {}): Appli
   } as Application;
 }
 
-/** An answer the test settles when it chooses. */
 function held<T>() {
   let settle!: (value: T) => void;
   let refuse!: (error: unknown) => void;
@@ -104,7 +91,6 @@ function anaSignedIn() {
   return useApplicationStore();
 }
 
-/** Ana signs out, and the server takes it: her remembered sign-in is ended too. */
 async function anaSignsOut(store: ReturnType<typeof useApplicationStore>) {
   expect(await store.signOut('spring-market')).toBe(true);
   expect(store.token).toBeNull();
@@ -128,7 +114,6 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.resetAllMocks();
   applicantApi.endRememberedSignIn.mockResolvedValue(undefined);
-  // No remembered sign-in once signed out.
   applicantApi.resumeSignIn.mockRejectedValue(unauthorized());
   fetchPublicApplicationForm.mockResolvedValue({
     fields: [],
@@ -297,8 +282,6 @@ describe('a request answering after the vendor signed out', () => {
     await anaSignsOut(store);
     checking.settle({ checkedInAt: '2099-08-01T09:00:00Z' });
 
-    // Not "your sign-in ended": that answer has the section keep a scanned code for the vendor's
-    // next sign-in, and Ana signed out.
     expect(await checkIn).toEqual({ ok: false, message: '', signedOut: false });
     expectNobodySignedIn(store);
   });
@@ -368,7 +351,6 @@ describe('a request answering after the vendor signed out', () => {
       true,
       'a-human-check-token',
     );
-    // The device remembers Ben now; Ana's ended save is not renewed at all.
     applicantApi.resumeSignIn.mockResolvedValue({ ...BEN, token: 'ben-renewed' });
     anasSave.refuse(unauthorized());
 
@@ -420,8 +402,6 @@ describe('a sign-in renewed from a remembered device', () => {
     expect(applicantApi.fetchApplicantApplication).toHaveBeenCalledTimes(1);
   });
 
-  // The device's remembered sign-in is the market's, not this tab's, and another tab signed Ben in
-  // with "Remember me": a renewal of Ana's that brings back Ben is refused.
   it("never sends a save again with another vendor's remembered sign-in", async () => {
     const store = anaSignedIn();
     applicantApi.saveApplicantApplication.mockImplementation((_slug: string, token: string) =>
@@ -434,13 +414,11 @@ describe('a sign-in renewed from a remembered device', () => {
     expect(await store.saveApplication({ business_name: "Ana's answers" })).toBeNull();
 
     expect(applicantApi.saveApplicantApplication).toHaveBeenCalledTimes(1);
-    // Read by the token alone, so the assertion holds whatever else the save carries.
     const tokensSent = applicantApi.saveApplicantApplication.mock.calls.map((call) => call[1]);
     expect(tokensSent).not.toContain('ben-remembered');
     expect(store.token).toBeNull();
     expect(store.applicantEmail).toBeNull();
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
-    // Ana's answers wait for Ana's next sign-in, as after any sign-in that could not be renewed.
     expect(store.draftFor('spring-market', ANA.applicantEmail)?.saveAfterSignIn).toBe(true);
     expect(store.draftFor('spring-market', BEN.applicantEmail)).toBeNull();
     expect(store.error).toBe(
@@ -450,7 +428,6 @@ describe('a sign-in renewed from a remembered device', () => {
 
   it("never shows another vendor's application on a read renewed into their sign-in", async () => {
     const store = anaSignedIn();
-    // The server answers Ben's application to Ben's sign-in alone.
     applicantApi.fetchApplicantApplication.mockImplementation((_slug: string, token: string) =>
       token === 'ben-remembered'
         ? Promise.resolve(application(BEN.applicantEmail))
@@ -605,7 +582,6 @@ describe('a sign-in that replaces another vendor in this tab', () => {
     applicantApi.saveApplicantApplication.mockReturnValueOnce(anasSave.promise);
 
     const saving = store.saveApplication({ business_name: "Ana's answers" });
-    // Ben signs in on another market's page in this tab, with no sign-out between.
     applicantApi.verifyLoginCode.mockResolvedValue({
       ...BEN,
       marketId: 'market-2',

@@ -1,16 +1,3 @@
-/**
- * A map's floorplan loads in step with its tables (T501): one loader of a page's floorplan images,
- * `useFloorplanImages`, fetches the open location's image first, then each other one in the
- * background one at a time, and never twice; it gives the open key's object URL only once that
- * image is decoded, never another key's, holds the map's tables back (`pending`) for at most two
- * seconds and then lets them stand on the floor (`slow`) until the image lands. A failed image is
- * forgotten and fetched again when its key opens; every object URL is revoked when its key leaves
- * the sources and when the page goes, and an answer landing after that is dropped.
- *
- * `LayoutMap` given `imagePending` draws the hall's floor alone, at its own size; Attendance's map
- * holds its tables back while the open image loads, says "Loading the floorplan…" once the wait
- * ran out and says when the image could not be loaded.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { effectScope, nextTick, reactive, ref, type EffectScope, type Ref } from 'vue';
@@ -31,20 +18,15 @@ vi.mock('@/utils/api', async (importOriginal) => {
   return { ...actual, api };
 });
 
-// ── A fake network and a fake decoder ────────────────────────────────────────
-
 interface Held {
   resolve: (blob: Blob) => void;
   reject: (error: Error) => void;
 }
 
-/** Every fetch asked for, by key, each held until a test lands or fails it. */
 let asked: Map<string, Held[]>;
-/** The blob each object URL was made of, by the key whose image it is. */
 let blobKeys: Map<Blob, string>;
 let made: string[];
 let revoked: string[];
-/** Decodes held by object URL; a URL not held decodes at once, unless it is to fail. */
 let heldDecodes: Map<string, Held[]>;
 let failingDecodes: Set<string>;
 let decoded: string[];
@@ -63,7 +45,6 @@ function fetchesOf(key: string): number {
   return asked.get(key)?.length ?? 0;
 }
 
-/** The key's last fetch answers with its image. */
 async function land(key: string) {
   const blob = new Blob([`image of ${key}`]);
   blobKeys.set(blob, key);
@@ -76,7 +57,6 @@ async function fail(key: string) {
   await settle();
 }
 
-/** Lets every answer and decode due run, under real timers or fake ones. */
 async function settle() {
   if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0);
   else await flushPromises();
@@ -133,8 +113,6 @@ afterEach(() => {
   scope?.stop();
   scope = null;
 });
-
-// ── The loader ───────────────────────────────────────────────────────────────
 
 describe('useFloorplanImages', () => {
   it('fetches the open key first, then each other one in order, one at a time', async () => {
@@ -217,7 +195,6 @@ describe('useFloorplanImages', () => {
     await land('south');
     expect(keyOf(open.value.url)).toBe('south');
 
-    // North's bytes were kept: it opens with no fetch, once decoded.
     openKey.value = 'north';
     await nextTick();
     expect(open.value.url).toBe('');
@@ -287,7 +264,6 @@ describe('useFloorplanImages', () => {
     await flushPromises();
     expect(open.value).toEqual({ url: '', pending: false, slow: false, failed: false });
     expect(fetchesOf('south')).toBe(0);
-    // The others are fetched once the open key is settled, and it has nothing to wait for.
     expect(fetchesOf('north')).toBe(1);
 
     openKey.value = null;
@@ -316,7 +292,6 @@ describe('useFloorplanImages', () => {
     expect(open.value.slow).toBe(false);
     expect(keyOf(open.value.url)).toBe('north');
 
-    // A new opening waits its own two seconds.
     openKey.value = 'south';
     await nextTick();
     expect(open.value).toEqual({ url: '', pending: true, slow: false, failed: false });
@@ -338,7 +313,6 @@ describe('useFloorplanImages', () => {
     await land('north');
     expect(fetchesOf('south')).toBe(1);
 
-    // North replaced by a new image, and south gone while its fetch is in flight.
     sources.value = [source('north-2'), source('east')];
     openKey.value = 'north-2';
     await nextTick();
@@ -375,8 +349,6 @@ describe('useFloorplanImages', () => {
     expect(urlOf('east')).toBe('');
   });
 });
-
-// ── LayoutMap's imagePending ─────────────────────────────────────────────────
 
 describe('LayoutMap with imagePending', () => {
   const LAYOUT = {
@@ -462,8 +434,6 @@ describe('LayoutMap with imagePending', () => {
   });
 });
 
-// ── Attendance's map ─────────────────────────────────────────────────────────
-
 describe("Attendance's map draws its floorplan in step", () => {
   const NORTH = { id: 'loc-north', name: 'North Wing' };
   const SOUTH = { id: 'loc-south', name: 'South Wing' };
@@ -515,7 +485,6 @@ describe("Attendance's map draws its floorplan in step", () => {
     } as unknown as Market;
   }
 
-  /** Each image read answers through the fake network, by its gridfs id. */
   beforeEach(() => {
     route.query = {};
     api.get.mockReset();

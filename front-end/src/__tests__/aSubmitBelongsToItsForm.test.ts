@@ -1,12 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A form's submit is one transition table (T277 ticket 08, report 4.8): a second press while one
- * is out sends nothing, and an answer that lands after the form moved on (another mode, another
- * step, another opening) belongs to what the person left, so it never touches what they moved to.
- *
- * `submitStep` is the table, one test per row; `useSubmit` is the table held by a component,
- * driven here by a tiny form whose answers the test holds open and settles when it says.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -104,13 +96,8 @@ function held<T>() {
   return { promise, resolve, reject };
 }
 
-/** What the tiny form was told, in order. */
 const told: string[] = [];
 
-/**
- * A form with a field, a Send button and a step the test moves: the scope. It shows the phase, the
- * sentence and what `done` handed it; `refusedSays` is what its `refused` handler returns.
- */
 function tinyForm(send: (isCurrent: () => boolean) => Promise<string>, refusedSays?: string) {
   return defineComponent({
     setup() {
@@ -347,8 +334,6 @@ describe('useSubmit', () => {
   });
 
   it('leaves the screen that took the form away alone, with nothing read on its behalf', async () => {
-    // A form taken away by its parent's render, as the phase rail drops a dialog: the form going
-    // must not make that render read its state, and draw again for the write it makes.
     const shown = ref(true);
     let draws = 0;
     const Form = defineComponent({

@@ -1,13 +1,3 @@
-/**
- * A payment is recorded once per press of Record, however often it is pressed (T270).
- *
- * The dialog makes a request key as it opens to record, and sends that one key on every press of
- * the opening, so pressing Record again after an answer that never came records nothing new; a new
- * opening makes a new key, and an edit sends none. When the server refuses a press that differs
- * from the entry first recorded with the key, the refusal carries the account as it stands: the
- * dialog keeps its error shown, and the Payment tab behind it shows that entry. An edit of an entry
- * changed or removed before it was saved is refused the same way (T335).
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import RecordPaymentDialog from '@/components/RecordPaymentDialog.vue';
@@ -54,12 +44,10 @@ const RECORDED: VendorAccount = {
 const ALREADY =
   'This payment was already recorded, as it was first sent. Close this and edit it if it should read differently.';
 
-/** A request that never got its answer, as axios rejects it. */
 function lost() {
   return Object.assign(new Error('Network Error'), { isAxiosError: true, request: {} });
 }
 
-/** The server's refusal of a press that differs from the entry its key recorded. */
 function alreadyRecorded(account: VendorAccount) {
   return Object.assign(new Error('Request failed with status code 409'), {
     isAxiosError: true,

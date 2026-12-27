@@ -1,7 +1,3 @@
-/**
- * A vendor as a choice in a `SearchPicker` (T223): the one row history's vendor field and the
- * placement dialog's pickers draw.
- */
 import { describe, expect, it } from 'vitest';
 
 import { vendorLabel, vendorOption } from '@/utils/personChoice';

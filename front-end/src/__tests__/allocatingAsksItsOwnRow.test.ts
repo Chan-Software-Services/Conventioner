@@ -1,12 +1,3 @@
-/**
- * Allocating tables asks the Assignment row alone (E39/F01/S03).
- *
- * A market's owner may set the Assignment row apart from Change Market Setup, so a person may be
- * offered Allocate tables with the rules read only. The press saved the plan before running, and
- * the plan's write asks Change Market Setup: that person was refused, and nothing ran. The plan is
- * sent only by someone who may change it; the rules are read only to anyone else, so there is
- * nothing of theirs to save.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -63,7 +54,6 @@ async function pressAllocate(options: { editFirst?: boolean } = {}) {
   });
   await flushPromises();
   if (options.editFirst) {
-    // A rule changed a moment ago, still inside the autosave's pause.
     wrapper.findComponent(MarketAssignmentTab).vm.$emit('update:setupObject', {
       ...PLAN,
       assignmentOptions: { maxHalfTableProportionPerSection: 40 },

@@ -1,9 +1,3 @@
-/**
- * The bundle budget (T76) measures what a first visit downloads before any page paints: the module
- * script `dist/index.html` loads and every chunk it preloads, gzipped. A route's lazy chunk is not
- * in that set, which is the point - Konva once rode in it because `main.ts` installed vue-konva for
- * every page.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

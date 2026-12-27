@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A session that ends mid-work takes the organizer to sign in again, and back (E38/F11/S01): a 401
- * from any of the organizer's requests clears the stored user and goes to
- * `/login?next=<the page>&ended=1`. The applicant's pages have their own sign-in, so their 401s,
- * and any on a public page, are left to the page.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -19,7 +13,6 @@ const PLACE = '/markets/m-1/applications?view=all&status=undecided';
 let router: Router;
 let uninstall: () => void;
 
-/** The server answers every request with this status. */
 function answer(status: number) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const response = { data: '<!doctype html>', status, statusText: '', headers: {}, config };
@@ -71,9 +64,6 @@ describe('a session that ended', () => {
     expect(localStorage.getItem('user')).not.toBeNull();
   });
 
-  // No screen sends these through `api` today (signing in and the shell's probe use their own
-  // calls); the exemption is for the day one does, when a wrong password must not read as an
-  // ended session.
   it.each([
     ['a wrong password', 'post', '/login'],
     ['a wrong code', 'post', '/login-otp'],
@@ -113,7 +103,6 @@ describe('a session that ended', () => {
 });
 
 describe("the shell's session probe failing", () => {
-  /** The probe's failure: no answer at all when `status` is null. */
   const failure = (status: number | null) => {
     const config = { headers: {} } as InternalAxiosRequestConfig;
     const response =

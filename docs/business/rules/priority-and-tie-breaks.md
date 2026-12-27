@@ -75,6 +75,7 @@ Most constrained first places the vendors with the fewest chances while they sti
 
 - The order of turns is `MarketAssignment.sort_vendors` in [`back-end/assignment/assignment.py`](../../../back-end/assignment/assignment.py), and a rule's score is `_rule_score`, `_arranged_score` and `_magnitude_score`; the module is [the assignment solver](../../implementation/modules/assignment-solver.md).
 - The rule editor is [`ElementAssignmentPriority.vue`](../../../front-end/src/components/elements/ElementAssignmentPriority.vue): it offers the market's select, multi-select, number, date and checkbox fields, and the built-in attributes; a free-text question has nothing to arrange and is not offered.
+  It edits the rules of the `setupObject` it is handed in place (`priorityObjects` is `toRef` of its `priority`) and emits that same object, so the screen hands it a reactive plan.
   Its question column is a little wider than its answers column, so "When the application arrived", the longest built-in target, reads whole beside the chevron at 1280.
   Its list of placed answers is hidden with `v-show`, not `v-if`: the cell's children are diffed by key, and a list coming in where a placeholder stood moves the add field, which loses the focus just after the first answer is added.
   Once the rules lock, it shows them as they were run and offers no change, mirroring the plan write's refusal, which is the rule.

@@ -471,6 +471,7 @@ The product has one theme, light: nothing in `front-end/src` answers `prefers-co
 **A refusal reads in red (`--mm-red`), whatever the card.**
 A line saying why something was not done, a save the server refused or a check that failed, takes the red the Vendors row's refusal reads in; yellow is a warning, as the Discord card's role above the bot's is, and never a refusal (T263).
 `aRefusalReadsRed.test.ts` holds the Discord card's refusals and Market Setup's failed plan save to the Vendors row's red.
+It reads each ink from the styles as written, since a component mounted under happy-dom wears none of them.
 A warning that stands all through a draft, as Tier setup's "No tables" does (`.tier-no-tables` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)), is a small yellow chip at `--text-xs`, the size of a note, and never an error's red.
 
 ### The contrast contract
@@ -523,6 +524,8 @@ That check is what made the brand green darker rather than leaving each button t
 The pairs are `--mm-green-hover` and `--mm-green-pressed` (white on them 5.23 and 5.91:1), `--mm-red-hover` and `--mm-red-pressed` (6.19 and 6.98), `--mm-white-hover` and `--mm-white-pressed` for the secondary button (`--mm-black` 14.38 and 13.30, the row's destructive red 5.03 and 4.65), and `--mm-chip-positive-hover` and `--mm-chip-positive-pressed` for a toggle that is on (`--mm-text-green` 5.06 and 4.79).
 They were `opacity` 0.9 and 0.8, which faded the words with the fill: white on green read 3.81 and 3.21:1, white on red pressed 3.86, and the on toggle's green 3.53 pressed.
 `contrast.test.ts` holds each to every ink its button sets on it, opaque, and each a step further from rest than the one before, at least 1.04:1 from it, so a hover never matches rest and a press never matches the hover; [`the-component-library-primitives.spec.ts`](../front-end/e2e/the-component-library-primitives.spec.ts) hovers and holds down every live button of the primitives entry and runs the contrast sweep in each state.
+The floor is 1.04:1 because the faintest step the buttons ship, the on toggle's hover from its rest at 1.05:1, still shows, and a token nudged nearer its neighbour than the floor would leave the step unseen.
+On a touch screen, where the browser's tap highlight is off ([the primitive layer](#the-primitive-layer)), a hover that matched rest, or a press that matched the hover, would leave a tap unseen.
 A button drawn by a component of its own takes the same fills where it shares the colour, the Markets and Organizations pages' New buttons among them, and none of them dims.
 The other fills such a control is drawn in step once, on hover: `--mm-yellow-hover` for the partial pill of [the Assignments page's counts](business/flows/assignment-and-result.md#j4-read-the-result) (`--mm-black` 6.16), and `--mm-beige-hover` for the empty pill and a layout's location links (10.49); `--mm-black-hover` went with the floorplan beta's black Load (T257).
 The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`, 2.80 on `--mm-green-pressed`, 2.68 on `--mm-red-hover` and 2.37 on `--mm-red-pressed`, against 3.26, 2.74, 2.68 and 2.28 under the opacity it replaced.
@@ -530,6 +533,7 @@ The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`,
 **A mark that carries no text is held to the non-text bar, 3:1**: the bar's current-tab dot, `--mm-green` on `--mm-black`, measures 3.39:1, and the test pins it, so a bar retinted darker or a green lightened for a light ground cannot take it under unnoticed.
 A chart's marks are held to the same 3:1 on the white card they are drawn on (T201): the review's split bar, whose parts each name their fill ([`splitBar.ts`](../front-end/src/utils/splitBar.ts)), fills Open, Needs follow-up, Approved and Rejected with `--mm-blue`, `--mm-chart-yellow`, `--mm-green` and `--mm-red`, every application in one of the four, each part set apart by a 2px white gap so neighbouring fills need no contrast with each other.
 `--mm-yellow` is 2.15:1 on white, too faint for a mark, so a chart's yellow is its own token, `--mm-chart-yellow` (`#bd8619`, 3.19:1), darker and never under text; `contrast.test.ts` lists the chart marks and holds each to 3:1 on white.
+The list names the marks that are also button fills or ink, `--mm-blue`, `--mm-green` and `--mm-red`, so a token retinted for one of those uses cannot fade a chart unseen.
 A meter bar (`MeterBar`, the Stats tab's room, money and check-in) fills its value in `--mm-green` up to its mark and in `--mm-chart-yellow`, the charts' attention fill, past it, on a `--mm-beige` track; the mark is a 2px `--mm-black` line standing a hairline over and under the track, so it reads on a full bar too, centred on its point over a ground inset by half its width at each end, so it stays inside the track at 0 and at the whole, and a row's bars in one card share one scale, the card's largest value or mark.
 Room marks the tables on every row; Money marks owed only when more was paid, and Check-in a day's expected only when that day is short of the card's largest, since a mark at the track's end says nothing the end does not.
 What its caller puts beside a row's figures, Check-in's "6 not checked in" link, stays with them at the row's end, wrapping under them there on a narrow card, and a reader hears it after a comma.
@@ -537,6 +541,7 @@ The How full table (`FillGrid`, the Stats tab's sections against days) shades ea
 `contrast.test.ts` lists them as fills under `--mm-black` and holds each a step darker than the one before, from white.
 
 [`src/__tests__/contrast.test.ts`](../front-end/src/__tests__/contrast.test.ts) parses the real `base.css`, so the file that ships is the file under test, and lists every colour token, a `var()` alias as much as a literal, as ink, fill, chip ground or line; a colour token in none of those lists fails it, so a new colour must declare itself.
+Beige is a card fill rather than a page ground, so of the text tokens in its light-ground loop `contrast.test.ts` holds only `--mm-black`, `--mm-text-muted-on-beige` and `--mm-text-link` to beige, and the rest to white alone.
 
 **A colour is one literal, and every other name for it is a `var()` alias.**
 The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
@@ -559,6 +564,7 @@ Both are desaturated, which is what lets them sit beside `--mm-green`. Every sat
 `--mm-red` and `--mm-text-red` were both **referenced but never defined** - see `E16/F01`. `var(--mm-red, #cc0000)` carried 24 usages on its fallback, which is how `#cc0000` became the most-used red in the product without anyone choosing it.
 
 Three of the reds being retired cannot carry white text at all: `#e74c3c` (3.82), `#f44336` (3.68, the Reject button) and `#e53935` (4.23).
+A hardcoded colour has no name to hold to the contrast contract, which is how that went unnoticed, so `--mm-red` and `--mm-blue` are tokens that `contrast.test.ts` lists as fills.
 
 ### The section palette
 
@@ -647,6 +653,7 @@ A token is only AA on the grounds it was measured against, so the phase rail's g
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.
 Translucent tints took on the beige review card beneath them and fell below AA there (E26/F10/S01).
 Nor does an ink carry over from white to a tone's own tint: `--mm-green` reads 3.75:1 on `--mm-chip-positive` and `--mm-red` 4.40:1 on `--mm-chip-destructive`, which no walked screen showed until the reviewed list put a "Rejected" chip on it (bug 43), so those chips take inks of their own, `--mm-text-green` and `--mm-text-red-on-tint`.
+The attention chip takes `--mm-text-yellow-on-tint` for the same reason: `--mm-text-yellow` is 4.52:1 on white and 3.62:1 on `--mm-chip-attention`.
 The panel of a refused move's blockers (`BlockerPanel.vue`) is drawn on the destructive chip's ground, `--mm-chip-destructive`, with `--mm-text-red-on-tint` as the ink of its heading, blockers and links for the same reason, and its border and the lines between its blockers are `--mm-red` at 14% over that ground.
 The import's value fixes still waiting stand on that ground too ([`ValueFixes.vue`](../front-end/src/components/ValueFixes.vue)), opaque so that a tinted ledger row under them does not darken it, with `--mm-text-red-on-tint` as their title's ink.
 
@@ -994,6 +1001,7 @@ Its reduced-motion test opens and closes both with reduced motion on and then of
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
 It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
 Busy, while its caller reads or uploads a file, it takes no file and mutes its main line, never dimming it with opacity; a chosen file clears the input, so the same file chosen again is read again.
+`FileDropZone.test.ts` gives the input a `value` of its own, as a real input holds the chosen file's name until it is cleared, so the test can see the zone clear it.
 It judges no file: it hands the one chosen or dropped to its caller, which checks it and says any error.
 The import and the start from a Google Form take their CSV on it, and a location's layout its floorplan image or PDF.
 
@@ -1068,6 +1076,7 @@ A box that clips what lies past its edge cuts a halo off, so a control that fill
 Every control carries a `scroll-margin` of `--space-2`, so focus that scrolls it into view leaves its halo room inside the scroller, as a `ScrollBox` would otherwise cut off its last control's.
 A link on a dark ground (the market bar's tabs) takes `--focus-halo-on-dark`, white at 35%, drawn inside the tab where the bar is narrower than the tabs and they scroll sideways on its lower edge (`--focus-halo-on-dark-inset`), since the scroller would clip it; and a component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
 Measured, the green glow is 1.58:1 against white and 1.50:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes about 77% green on white and 87% on beige, no longer a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
+`contrast.test.ts` holds the 1.58, 1.50 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is the one selected state the language had: a `--mm-chip-positive` ground inside a `--mm-green` border.
@@ -1157,11 +1166,21 @@ Prettier leaves the file alone (`front-end/.prettierignore`), so the formatter a
 **The lint fails on every error and every warning but `orphaned-tokens`, and prints how many of those it allowed.**
 That rule takes every colour to be a component's fill or ink, while most of Conventioner's colours draw a layout, a chart, a line or a shade, which no primitive uses; the contract keeps every token rather than dropping those to quiet it.
 [`front-end/src/__tests__/designMd.test.ts`](../front-end/src/__tests__/designMd.test.ts) holds the allowance to exactly the colours no component uses, so it cannot hide another finding, and a bump of the pinned linter that finds a new error or warning fails its own pull request ([ADR 0048](adr/0048-the-design-contract-is-generated-from-the-css.md)).
+A colour counts as used when a component references it, or when it is an alias of a used colour or a used colour is its alias, since the linter resolves an alias to the colour it names.
 
 **The generator refuses, and writes nothing, rather than write a contract that is wrong.**
 It refuses a token declared twice, a token whose value holds a backslash, which a table cell cannot show as written, a family `main.css` does not load, a component's font size that is not a `--text-*` token, a component selector no rule of `primitives.css` has, a component whose group `design-md-content.ts` does not list, a rule of `primitives.css` that nests a rule or an at-rule, whose declarations no line would write, and words that name a token or class the CSS no longer has; each refusal says what is wrong.
 The same test proves each refusal, and that every token of `base.css`, and every class, declaration and selector of `primitives.css`, reaches the file.
+For that it looks for each declaration on its own rule's line, not anywhere in the file: on the line, or in a sub-token, as written or as a reference, of every entry that ends on the rule, else on the rule's line under "Rules no entry ends on".
+It also has the linter's own parser read every colour and holds it to the hex the CSS value means.
+Its smallest fixture (`FIXTURE`) declares only a few tokens and one primitive, so the words it gives the generator for it (`PLAIN`) name no token and no class, and their one component entry names that primitive, or the generator would refuse them.
 An entry merges its selectors' rules as a state merges with its base, except that a selector inside an earlier one (`.note a` after `.note`) takes from it only what CSS inherits, its ink and type, never its box or fill.
+An element inside takes no weight either, since `base.css`'s reset gives every element its own `font-weight: 400`.
+The generator compares each selector with the one before it in the entry's list (`isInside`), so only the selectors before the last step inside are limited to what is inherited: a later selector on the same element, such as `.data-table tbody :is(th, td)` after `.data-table :is(th, td)`, is not inside it, so the cell's `padding` stays on the entry.
+An entry's line shows only its last selector's own declarations, so a rule that an entry names earlier is listed whole unless some entry ends on it, and changing it is drift.
+An entry with a font size whose rules ask for Merge One takes a `heading-*` level, which carries the family, so `font-family` is not on its line.
+Only a 600 weight is carried by a level (`text-*-strong`), so any other `font-weight`, and a 600 on a Merge One entry, stays on the entry's line, where removing it is drift.
+`--leading` is every level's `lineHeight` rather than a key or a row, and the Typography words name it.
 
 ## What keeps this true
 

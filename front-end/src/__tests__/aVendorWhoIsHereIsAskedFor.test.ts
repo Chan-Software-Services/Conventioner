@@ -1,13 +1,3 @@
-/**
- * Freeing, moving or swapping a vendor who has checked in that day asks first (T318).
- *
- * The server refuses such a change with a 409 coded `vendor_is_here`, whose sentence names who
- * checked in, at which table and for which day, and stores nothing. The Assignments page tells it
- * apart by `isVendorHere`, reads nothing again (nothing changed), and the seat's dialog asks with
- * the server's sentence: "Free anyway", "Move anyway" or "Swap anyway" beside Cancel. Confirming
- * sends the same request again with `whileHere: true`, the free's deduction included. The market's
- * history then says the change was made "while they were checked in".
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -80,7 +70,6 @@ function tablesReads(): number {
   return api.get.mock.calls.filter(([url]) => String(url).endsWith('/tables')).length;
 }
 
-/** The Assignments page with Ana at A3, Ben at A4 and A5 empty, on its first read. */
 async function thePage() {
   const wrapper = mount(ResultView, {
     global: {
@@ -100,7 +89,6 @@ async function thePage() {
 
 type Page = Awaited<ReturnType<typeof thePage>>;
 
-/** Open the seat whose holder is `email`, or the empty seat with null. */
 async function openSeat(wrapper: Page, email: string | null) {
   const seat = wrapper
     .findAllComponents(ResultSeat)
@@ -331,7 +319,6 @@ describe('the seat’s dialog, asking', () => {
   });
 
   it('keeps the server’s “table <code>” run unbroken, beside an address too', () => {
-    // The server joins "table A 3" with no-break spaces; drawn through `EmailAddress`, they stay.
     const sentence =
       'door-here-1794628088744@example.test checked in at table A 3 for May 1, 2099. ' +
       'Their check-in stays recorded there.';
@@ -354,7 +341,6 @@ describe('the seat’s dialog, asking', () => {
     expect(buttons.map((button) => button.text())).toEqual(['Cancel', label]);
     const anyway = wrapper.get('[data-testid="placement-dialog-anyway"]');
     expect(anyway.classes()).toContain(look);
-    // The choices that led here are not offered again beside the question.
     expect(wrapper.find('[data-testid="placement-dialog-free"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="placement-dialog-action-move"]').exists()).toBe(false);
   });

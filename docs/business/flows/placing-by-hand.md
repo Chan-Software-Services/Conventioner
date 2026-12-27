@@ -193,6 +193,7 @@ Covered by:
 It is read each time it opens, so a placement just made is there with no reload: the dialog mounts the list only while it is open.
 It only reads, so it has a close control and nothing to confirm.
 The button is on the results' action row before a run and after one, for whoever may read the market's history and nobody else ([what each role may do](../rules/what-each-role-may-do.md)).
+`ResultSummary.vue` draws it as one element whether anything is assigned or not, so focus comes back to it when a re-read flips the result from one to the other while the dialog is open (T284).
 Being that list, it reads what Manage market's History reads when narrowed to Assignment, in the same order: a table taken back and a change to the assignment rules as well as the placements, with "Before and after", the next 25 arriving as the body's end comes into view, and "Market day", "Who", "Vendor", "Changed from" and "Changed to" above the entries, scrolling away with the body.
 It opens on the date the Assignments page is showing, focus on "Market day", which offers "Every market day" and each of the plan's days and can be changed or let go with "Clear filters"; with no date on the page, or one the plan does not hold, it opens on every market day.
 A day holds its own changes and those about no one day, allocating tables and the assignment rules, and a day with nothing says "No change matches these filters."

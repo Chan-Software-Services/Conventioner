@@ -1,21 +1,9 @@
-/**
- * A refusal reads in red, whatever the card (T210, Daniel's answer 11): the Discord card's refusals
- * and Market Setup's failed plan save read in yellow, beside the Vendors row's red. Yellow is a
- * warning's.
- *
- * A line saying something was not done that is no refusal, the invitation made whose email could
- * not be sent, reads in the warning's yellow, never in the sent line's green (T597).
- *
- * Read from the stylesheets that ship, as `primitives.test.ts` reads its own: happy-dom applies
- * none, so a mounted component would assert nothing.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { parse as parseSfc } from 'vue/compiler-sfc';
 
-/** The last `color` the file's styles give `selector` in a rule of its own, outside any query. */
 function colourOf(file: string, selector: string): string | null {
   const { descriptor } = parseSfc(readFileSync(resolvePath(process.cwd(), 'src', file), 'utf8'));
   let colour: string | null = null;
@@ -39,7 +27,6 @@ describe('a refusal', () => {
 
   it.each([
     ['the Discord card', 'components/market/MarketDiscordCard.vue', '.discord-error'],
-    // The plan's status line (T271) draws a save that failed on the way and one the server refused.
     [
       "Market Setup's failed plan save",
       'components/market/PlanSaveStatus.vue',

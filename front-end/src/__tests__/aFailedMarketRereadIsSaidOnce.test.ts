@@ -3,11 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h } from 'vue';
 
-/**
- * A failed re-read of the open market is said once, by the frame, for every market screen (T421):
- * nothing on screen said it before, so a dropped connection left the organizer reading an old
- * market as the server's. What is shown stays; the line goes as soon as a re-read lands.
- */
 type Pending = {
   url: string;
   resolve: (value: unknown) => void;
@@ -48,7 +43,6 @@ const apiMarket = (id: string) => ({
 const httpError = (status: number) => ({ isAxiosError: true, response: { status } });
 const offline = { isAxiosError: true, message: 'Network Error' };
 
-/** A market screen: the frame around the store's market, as every screen holds it. */
 function mountScreen() {
   const retried = vi.fn();
   const Screen = defineComponent({
@@ -71,7 +65,6 @@ function mountScreen() {
 const line = (wrapper: ReturnType<typeof mountScreen>['wrapper']) =>
   wrapper.find('[data-testid="market-reread-failed"]');
 
-/** Open m1, answered, then fail its re-read in transit. */
 async function aFailedReread() {
   const store = useMarketStore();
   const opened = store.open('m1');
@@ -111,7 +104,6 @@ describe('a failed re-read of the market is said once', () => {
     expect(line(wrapper).find('p').text()).toBe(SAID);
     expect(line(wrapper).find('[data-testid="market-reread-retry"]').text()).toBe('Try again');
     expect(wrapper.find('[data-testid="the-page"]').exists()).toBe(true);
-    // Under the pinned block, above the page.
     const html = wrapper.html();
     expect(html.indexOf('market-reread-failed')).toBeGreaterThan(html.indexOf('market-frame'));
     expect(html.indexOf('market-reread-failed')).toBeLessThan(html.indexOf('the-page'));

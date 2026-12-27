@@ -4,11 +4,6 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 
 import FileDropZone from '@/components/FileDropZone.vue';
 
-/**
- * The one way a screen takes a file (T205/F11): the import, the start from a Google Form and the
- * floorplan all drop onto this zone, so what it does is said once, here.
- */
-
 const LABEL = 'Drop your CSV here, or choose a file';
 const HINT = 'Any form tool or spreadsheet that exports CSV will do.';
 
@@ -34,7 +29,6 @@ async function choose(wrapper: VueWrapper, file: File): Promise<HTMLInputElement
   const input = wrapper.get('[data-testid="zone-input"]');
   const element = input.element as HTMLInputElement;
   Object.defineProperty(element, 'files', { value: [file], configurable: true });
-  // A real input holds the file's name as its value until it is cleared.
   Object.defineProperty(element, 'value', {
     value: 'C:\\fakepath\\responses.csv',
     writable: true,

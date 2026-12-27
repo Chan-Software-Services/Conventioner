@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The sign-in code's one field, which both sign-ins use (T191 F21).
- *
- * How its digits sit on the box is measured in a real browser (`e2e/the-code-field.spec.ts`);
- * this holds what a caller relies on: what it passes through, and what the field asks of a phone.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';

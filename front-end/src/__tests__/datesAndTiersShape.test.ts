@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reconciledDatesAndTiers } from '@/utils/essentialFields';
 
-/**
- * The front-end half of one rule (E19/F01/S01). `reconciled_dates_and_tiers` in
- * `back-end/essential_fields.py` is the authority; these assert the mirror agrees with it, because
- * the drift would surface as the solver rejecting answers the form had just accepted.
- */
 describe('a dates-and-tiers answer reaches one stored shape', () => {
   it('spreads a flat tier answer over every available date', () => {
     expect(reconciledDatesAndTiers(['Gold', 'Silver'], ['2026-11-17', '2026-11-21'])).toEqual({
@@ -22,7 +17,6 @@ describe('a dates-and-tiers answer reaches one stored shape', () => {
   });
 
   it('reads availability off a grid when nothing else answers it', () => {
-    // The dates you named tiers for are the dates you are available.
     expect(
       reconciledDatesAndTiers(
         { '2026-11-17': ['Gold'], '2026-11-21': [], '2026-11-22': ['Silver'] },

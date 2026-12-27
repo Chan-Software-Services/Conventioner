@@ -260,20 +260,28 @@ Five tests keep a walk of their own, three that read the app without its tests (
 A speed limit in the unit suite counts the work and never reads the clock, since elapsed time measures the machine's other work too and fails a run made beside other work.
 [`mathCalls`](../front-end/src/__tests__/support/mathCalls.ts) counts the calls a piece of geometry makes to `Math`'s functions, the same on any machine, and each limit is twice the count measured when it was written.
 It sees only work that goes through `Math`.
+`aRowFollowsADrawnPath.test.ts` calls its row well inside a frame since the 49,852 calls counted when it was written took under a millisecond alone, where a frame is 16.
 `aSpeedLimitCountsWork.test.ts` fails when a file the unit suite runs, or a helper under `src/__tests__/support/` or `src/__tests__/helpers/`, names `performance.now`, `performance.mark`, `performance.measure`, `hrtime`, `Date.now(`, `.getTime(` or `console.time`, and lists each such line.
+The scan leaves `aSpeedLimitCountsWork.test.ts` itself out, since `import.meta.glob` never matches the file that calls it, so its pattern does not find itself.
 A date used as data trips it too: write the date out, so it reads the same on every run.
 
 A test's timeout is for a test that hangs, not one that is slow: a test whose work takes a second on an idle core sets its own, forty times that work, since Vitest's default 5 s fails it on a busy machine (ten workers on two cores).
 A test that mounts a screen with a timer unmounts it once the test ends, or the timer fires into a later test of its file on a run slow enough to reach it.
 
+`pointer()` and `key()` in `aNoTableZoneIsADraftFirst.test.ts` advance the fake clock before they dispatch: Vue runs a later listener of an event only when that listener was attached before the millisecond the first one stamped on the event, and fake timers hold the clock still.
+
 A happy-dom unit test makes no network call.
 happy-dom would send an unstubbed request for real, to its page's address, `http://localhost:3000`, or to the app's `VITE_FLASK_HOST`, and log an `ECONNREFUSED` that names no test.
 Instead the setup ([`noNetwork.ts`](../front-end/src/__tests__/support/noNetwork.ts)) refuses every request sent through XHR, which the app's axios uses, or `fetch`, and fails the test that sent it, naming the request, or the file, for a request sent after its last test.
 Stub the module that sends it (`vi.mock('@/utils/api', ...)`), or `fetch` with `vi.stubGlobal` or `vi.spyOn`, over the refusal.
+CI sets no `VITE_FLASK_HOST`, and a machine's `front-end/.env` may, so a test that names the address of a request the app's axios sent builds it from the variable (`aUnitTestSendsNoRequest.test.ts`).
 A navigation (`location.assign`, a link followed, a form submitted) is not refused, since happy-dom sends it through its own fetch: a test that navigates stubs it, as `aPageThatCouldNotOpen.test.ts` passes a stub `location`.
 
 The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blanks `VITE_SENTRY_DSN` before any test runs, as the back end's conftest clears `SENTRY_DSN`, so a DSN exported in the shell or set in a `.env` changes no result: a test that needs one stubs it (`vi.stubEnv`), and a build test that loads `vite.config.ts` builds with none.
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
+
+happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
+A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
 
 Configuration: `front-end/vitest.config.ts` with `happy-dom` environment.
 
@@ -389,7 +397,8 @@ plus the organization-less user `e2e-noorg@example.com` (change via `NO_ORG_EMAI
 ### When a test fails
 
 Every attempt that fails keeps its Playwright trace, and on CI so does every retry, passing or not (`trace: 'retain-on-failure-and-retries'`), so a local run with no retries keeps one too.
-A local run keeps an attempt's output directory only when the attempt fails (`preserveOutput: 'failures-only'` off CI), so a passing attempt there leaves nothing behind: neither a passing retry's trace nor the screenshots a spec takes itself with `testInfo.outputPath()`; CI keeps every attempt's (`'always'`).
+A local run keeps an attempt's output directory only when the attempt fails (`preserveOutput: 'failures-only'` off CI), so a passing attempt there leaves nothing behind: neither a passing retry's trace nor the screenshots a spec takes itself with `testInfo.outputPath()`; CI keeps every attempt's (`'always'`), since a failed shard uploads `test-results/` whole.
+A spec takes its screenshots on every pass, so local repeat runs given an `--output` directory each would pile up gigabytes if passing attempts kept theirs.
 To keep every attempt's output on a local run, set `CI=1`, which also turns on CI's retries, `forbidOnly`, `failOnFlakyTests` and its reporters.
 Warning: `CI=1` also turns off the suite's refusal to guess a stack (`e2e/helpers/stack.ts`), so with no treehouse slot and no exported stack the run dials the primary stack's ports: set it only where a slot or the `th-compose.sh` exports name the stack, or in the primary checkout for its own stack.
 A failed attempt's trace is `front-end/test-results/<test>/trace.zip`, and a retry's is in the same name's directory with `-retry1` or `-retry2` after it; a page of a second user's context (`withUser()`) is in the same trace as the test's own page.

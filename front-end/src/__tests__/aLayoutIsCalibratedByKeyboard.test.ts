@@ -4,11 +4,6 @@ import { mount } from '@vue/test-utils';
 
 import LayoutCalibration from '@/components/layout/LayoutCalibration.vue';
 
-/**
- * A layout's scale can be set with no pointer (T257 ticket 02): the image is one Tab stop, the
- * arrow keys move a crosshair from its centre, Enter sets each end of the line, and the length is
- * typed with its unit.
- */
 function mountIt(props: Record<string, unknown> = {}) {
   return mount(LayoutCalibration, {
     props: {
@@ -44,10 +39,10 @@ describe('calibrating by keyboard', () => {
     const wrapper = mountIt();
     await wrapper.get('[data-testid="layout-calibration-map"]').trigger('focus');
 
-    await press(wrapper, 'ArrowLeft', 6, true); // 80 px a press: the left edge, held there
+    await press(wrapper, 'ArrowLeft', 6, true);
     await press(wrapper, 'Enter');
     expect(wrapper.text()).toContain('First end set. Move to the other end and press Enter.');
-    await press(wrapper, 'ArrowRight', 10, true); // the right edge
+    await press(wrapper, 'ArrowRight', 10, true);
     await press(wrapper, 'Enter');
     expect(wrapper.text()).toContain('Line drawn. Type its length.');
     await wrapper.get('[data-testid="layout-calibration-length"]').setValue('30');

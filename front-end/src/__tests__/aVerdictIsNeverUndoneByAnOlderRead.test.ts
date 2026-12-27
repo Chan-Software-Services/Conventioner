@@ -1,13 +1,3 @@
-/**
- * The All view reads its own market, and a verdict is never undone by an older read (T277 ticket 11,
- * T421 ticket 06).
- *
- * A re-read asked before a verdict, served before the server wrote it and answering after it, put
- * the application back as undecided on screen (T244); a list read of market A answering after a
- * move to market B put A's applications under B's name. The list is one keyed read now: a verdict
- * holds it, so a read asked before or during the verdict never lands, and the verdict ends in one
- * re-read; an answer for a market no longer open is dropped.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -75,17 +65,14 @@ function market(id: string): Market {
   } as unknown as Market;
 }
 
-/** What the server holds, by market, as each write leaves it. */
 let stored: Record<string, Application[]> = {};
 
-/** A read answered when the test says, with what the server held when it served the read. */
 interface Held {
   marketId: string;
   answer: () => void;
   refuse: (reason: unknown) => void;
 }
 let held: Held[] = [];
-/** Hold every read from now on, rather than answer it at once. */
 let holding = false;
 
 beforeEach(() => {
@@ -98,7 +85,6 @@ beforeEach(() => {
     m2: [application('bo', 'm2')],
   };
   fetchMarketApplications.mockReset().mockImplementation((id: string) => {
-    // Served now: the answer is what the server holds at this moment, whenever it arrives.
     const served = (stored[id] ?? []).map((app) => ({ ...app }));
     if (!holding) return Promise.resolve(served);
     return new Promise((resolve, reject) =>
@@ -154,7 +140,6 @@ describe('a verdict', () => {
     const wrapper = await allView();
     expect(rowOf(wrapper, 'jo')!.text()).toContain(statusLabel(ApplicationStatus.Open));
 
-    // Refresh is out, served before the verdict: it holds jo as open.
     holding = true;
     await pressRefresh(wrapper);
     expect(held).toHaveLength(1);
@@ -175,7 +160,6 @@ describe('a verdict', () => {
     route.query = { vendor: 'jo@vendor.test' };
     const wrapper = await allView();
     fetchMarketApplications.mockClear();
-    // Another reviewer approved al meanwhile: only a re-read of the list shows it.
     stored.m1 = stored.m1!.map((app) =>
       app.id === 'al'
         ? { ...app, status: ApplicationStatus.ReviewerApproved, ...servedReview('approved') }
@@ -185,7 +169,6 @@ describe('a verdict', () => {
     await wrapper.get('[data-testid="applications-all-reject"]').trigger('click');
     await flushPromises();
 
-    // The list's one re-read, and the drawer's read of the vendor's details.
     expect(fetchMarketApplications.mock.calls).toEqual([['m1'], ['m1']]);
     expect(rowOf(wrapper, 'jo')!.text()).toContain(statusLabel(ApplicationStatus.ReviewerRejected));
     expect(rowOf(wrapper, 'al')!.text()).toContain(statusLabel(ApplicationStatus.ReviewerApproved));
@@ -239,7 +222,6 @@ describe('the half-minute re-read', () => {
 
     answerVerdict();
     await flushPromises();
-    // The list's re-read that ends the verdict, and the drawer's read of the vendor's details.
     expect(fetchMarketApplications).toHaveBeenCalledTimes(2);
 
     vi.advanceTimersByTime(30_000);
@@ -336,7 +318,6 @@ describe('the list', () => {
     held[1]!.answer();
     await flushPromises();
 
-    // A's read refused late: B's list stands, and no failure is said.
     held[0]!.refuse({
       isAxiosError: true,
       response: { status: 500, data: { error: 'Market A could not be read.' } },
@@ -390,7 +371,6 @@ describe('what a verdict on A offers', () => {
     const wrapper = await allView();
     await wrapper.get('[data-testid="applications-all-reject"]').trigger('click');
     await flushPromises();
-    // The drawer closed: the undo is offered over the list.
     route.query = {};
     await flushPromises();
     expect(wrapper.find('[data-testid="applications-all-undo"]').exists()).toBe(true);

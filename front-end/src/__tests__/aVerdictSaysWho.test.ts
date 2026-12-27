@@ -1,7 +1,3 @@
-/**
- * Every verdict says who gave it (E34/F01/S01): "Approved by alex@market.test", with when. An
- * application decided before verdicts recorded their giver says nothing about one.
- */
 import { describe, expect, it } from 'vitest';
 import { ApplicationStatus } from '@/assets/types/datatypes';
 import { statusChip, statusLabel, verdictGiverLine } from '@/utils/verdicts';
@@ -18,7 +14,6 @@ describe('who gave a verdict', () => {
       verdictAt: '2026-10-19T17:04:00Z',
     });
 
-    // In the viewer's own time zone, so the day itself is theirs.
     expect(line).toMatch(/^Approved by alex@market\.test, Oct \d+, 2026 at \d/);
   });
 
@@ -46,7 +41,6 @@ describe('who gave a verdict', () => {
   });
 
   it('says nothing of a giver while the server reads it as undecided, though one is kept', () => {
-    // Who marked a follow-up is kept as its giver, and an old spelling of open reads as open.
     expect(
       verdictGiverLine({
         status: ApplicationStatus.NeedsFollowUp,
