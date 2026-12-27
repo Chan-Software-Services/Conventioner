@@ -80,7 +80,7 @@ export function outRefusal(out: string): string | null {
   const { existing, missing } = deepestExisting(out);
   const isFolder = statSync(existing).isDirectory();
   if (!isFolder || (!missing.length && readdirSync(existing).length)) {
-    return `--out ${out} is not empty: a capture writes only into an empty folder, so two runs never mix`;
+    return `--out ${out} is not an empty folder: a capture writes only into an empty folder, so two runs never mix`;
   }
   const folder = realpathSync(existing);
   if (gitWouldPickUp(folder, `${join(folder, ...missing)}/`)) {

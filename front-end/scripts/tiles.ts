@@ -55,7 +55,7 @@ async function capture(args: string[]): Promise<number> {
   const manifest = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Manifest) : null;
   console.log(
     manifest
-      ? `${manifest.tiles.length} pictures and ${manifest.missed.length} states missed: ${file}`
+      ? `${manifest.tiles.length} pictures, and ${manifest.missed.length} missed, counting a state once for each size: ${file}`
       : `The capture could not run, so it wrote no ${MANIFEST_FILE}: the error is above.`,
   );
   return captureExit(manifest);

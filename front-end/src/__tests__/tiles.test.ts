@@ -86,8 +86,8 @@ describe('where a capture may write', () => {
     },
   );
 
-  it.each(['half-filled', 'a-file'])('refuses %s, which holds something', (out) => {
-    expect(outRefusal(join(root, out))).toContain('not empty');
+  it.each(['half-filled', 'a-file'])('refuses %s, which is no empty folder', (out) => {
+    expect(outRefusal(join(root, out))).toContain('is not an empty folder');
   });
 
   it.each(['repo/pictures', 'repo/front-end/pictures', 'link-to-repo/pictures'])(
