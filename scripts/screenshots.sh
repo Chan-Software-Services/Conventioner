@@ -103,7 +103,7 @@ if [ "$UPDATE" = true ]; then
     PLAYWRIGHT_MOVED=true
     if [ "${#CHOSEN[@]}" -gt 0 ]; then
       usage "@playwright/test is $INSTALLED and the pictures were made with $PINNED:" \
-        "every picture must be made again, so run it without --screen"
+        "every picture must be drawn again, so run it without --screen"
     fi
   fi
 fi

@@ -37,18 +37,18 @@ The [test map](the-test-map.md) selects it, a changed picture file selects it to
 
 Each is drawn at 1920 by 1080 and at 390 by 844, the whole page, save setup, which has no phone layout: 19 pictures, about 2 MB.
 
-| Screen             | Why it is on the list                                                                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `primitives`       | every shared button, field, chip, note and choice card, and so `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
-| `sign-in`          | the account card every account page uses, signed out                                                                                                 |
-| `markets`          | the list column, the finder and the cards                                                                                                            |
-| `setup`            | the dark card headings, the calendar and the pricing grid                                                                                            |
-| `applications`     | the market frame: its bar, phase line, next step, filters and rows in five statuses                                                                  |
-| `assignments`      | the second row of tabs, the result strip, the day headings and the table cards                                                                       |
-| `payments`         | a sortable table that restacks on a phone, with owed and paid amounts                                                                                |
-| `attendance`       | the door's toolbar, the count and the check-in cards                                                                                                 |
-| `market-page`      | what a vendor sees first, signed out                                                                                                                 |
-| `application-form` | the form's own questions in the narrow vendor column                                                                                                 |
+| Screen             | Why it is on the list                                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `primitives`       | the shared buttons, standard-height fields, standard chips, note and choice cards, and so much of `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
+| `sign-in`          | the account card every account page uses, signed out                                                                                                                                    |
+| `markets`          | the list column, the finder and the cards                                                                                                                                               |
+| `setup`            | the dark card headings, the calendar and the pricing grid                                                                                                                               |
+| `applications`     | the market frame: its bar, phase line, next step, filters and rows in five statuses                                                                                                     |
+| `assignments`      | the second row of tabs, the result strip, the day headings and the table cards                                                                                                          |
+| `payments`         | a sortable table that restacks on a phone, with owed and paid amounts                                                                                                                   |
+| `attendance`       | the door's toolbar, the count and the check-in cards                                                                                                                                    |
+| `market-page`      | what a vendor sees first, signed out                                                                                                                                                    |
+| `application-form` | the form's own questions in the narrow vendor column                                                                                                                                    |
 
 Vendors is left out: it repeats what Applications and Assignments draw.
 Stats is left out: its chart runs to the server's current week, which the browser's fixed clock does not hold, so its picture would fail within a week.
@@ -57,7 +57,7 @@ Stats is left out: its chart runs to the server's current week, which the browse
 
 The same page comes out different on an Arch machine and on CI's Ubuntu, by their fonts and font settings, and byte for byte the same in one container on both.
 So the browser is the one in Playwright's own image, `mcr.microsoft.com/playwright:v<version>-noble@<digest>`, at the installed `@playwright/test`'s version.
-The image is pulled only when the machine lacks it.
+The spec pulls the image only when the machine lacks it.
 The container starts for this spec alone, reaches the stack through the test's own network, is removed after, and ends itself after 30 minutes if nothing removed it.
 If it cannot be started, no picture is compared: the first test tries, and each later one fails at once with its message.
 
@@ -88,7 +88,7 @@ A person starts the stack with `scripts/th-compose.sh up -d` in a treehouse slot
 The command starts no stack and seeds what it draws itself.
 It also needs the installed Playwright's own Chromium on the machine (`npx playwright install chromium`).
 
-- `scripts/screenshots.sh` compares, and writes nothing.
+- `scripts/screenshots.sh` compares, and writes no picture.
 - `scripts/screenshots.sh --screen <name>` compares that screen, and may be given more than once.
 - `scripts/screenshots.sh --update-snapshots` makes each differing picture again, draws it 20 times over to see that it holds, and lists the files to look at.
 
@@ -124,4 +124,4 @@ A picture that shows a change no line describes, or one in doubt, goes to Daniel
 ## Upgrading Playwright
 
 A change of the installed `@playwright/test` fails the spec, naming both versions.
-The same pull request runs `npx playwright install chromium` and then `scripts/screenshots.sh --update-snapshots` with no `--screen`: it pins the new image's digest and makes every picture again.
+The same pull request runs `npx playwright install chromium` and then `scripts/screenshots.sh --update-snapshots` with no `--screen`: it pins the new image's digest, draws every picture again and keeps each new one that differs.

@@ -28,7 +28,7 @@ The spec connects to the browser of Playwright's own container image, pinned by 
 ## Consequences
 
 - A change of look on a key screen fails until its pictures are made again in the same pull request, where old and new stand side by side.
-- An upgrade of Playwright makes every picture again, in the same pull request.
+- An upgrade of Playwright draws every picture again and replaces each that differs, in the same pull request.
 - Each picture made again stays in the repository's history: 19 pictures are about 2 MB.
 - The pictures are made on Linux x64 alone.
 

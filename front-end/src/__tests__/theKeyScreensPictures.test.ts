@@ -41,7 +41,7 @@ describe('the pinned browser', () => {
     expect(pinMismatch('1.67.0', PIN)).toBe(
       '@playwright/test is 1.67.0 and the pictures were made with 1.66.1: run ' +
         'scripts/screenshots.sh --update-snapshots, which pins the new browser and makes ' +
-        'every picture again.',
+        'each picture that differs again.',
     );
   });
 });

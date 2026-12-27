@@ -36,8 +36,8 @@ export function pinMismatch(installed: string, { playwright }: Pin): string | nu
   if (installed === playwright) return null;
   return (
     `@playwright/test is ${installed} and the pictures were made with ${playwright}: run ` +
-    'scripts/screenshots.sh --update-snapshots, which pins the new browser and makes every ' +
-    'picture again.'
+    'scripts/screenshots.sh --update-snapshots, which pins the new browser and makes each ' +
+    'picture that differs again.'
   );
 }
 
