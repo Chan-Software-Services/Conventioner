@@ -37,7 +37,7 @@ A replacing `aria-label` and a control inside a control are caught by the access
 
 **A field draws no focus ring, and neither does its container**: a text field's caret is its focus indicator, by Daniel's decision (E38/F01/S01, [the design language](../../design-system.md#the-primitive-layer)), so the plan cards' name fields lost the `:focus-within` ring bug 44 gave them.
 
-**Native checks and radios take `accent-color` from `body`**, which sets it once to the product's green in [`front-end/src/assets/base.css`](../../../front-end/src/assets/base.css); a component never sets it for its own inputs.
+**Native checks and radios take `accent-color` from `body`**, which sets it once to `--mark`, the grey of everything ticked or chosen, in [`front-end/src/assets/base.css`](../../../front-end/src/assets/base.css); a component never sets it for its own inputs.
 **No link pads itself**: the global `a` rule carries no padding, so a link sits on the text beside it (bug 52).
 
 **An application's answers, on the review card, the import's rows, the vendor drawer, its Discord offer included, and the vendor's own application, are rendered through [`AnswerValue.vue`](../../../front-end/src/components/AnswerValue.vue)**, which makes each `http:` or `https:` address in it a link and nothing else ([`answerLinks.ts`](../../../front-end/src/utils/answerLinks.ts)).

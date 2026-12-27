@@ -358,7 +358,8 @@ watch(formLocked, (locked, wasLocked) => {
           >
             <span>{{ formLoadError }}</span>
             <button
-              class="retry-button"
+              type="button"
+              class="btn btn--secondary btn--compact form-load-error-retry"
               @click="loadApplicationForm()"
               data-testid="form-builder-retry-button"
             >
@@ -633,15 +634,8 @@ watch(formLocked, (locked, wasLocked) => {
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
 }
-.retry-button {
+.form-load-error-retry {
   flex-shrink: 0;
-  background: none;
-  border: 1px solid var(--mm-red);
-  color: var(--mm-red);
-  border-radius: var(--radius-control);
-  padding: var(--space-1) var(--space-3);
-  cursor: pointer;
-  font-size: var(--text-xs);
 }
 .form-loading-banner {
   font-size: var(--text-xs);

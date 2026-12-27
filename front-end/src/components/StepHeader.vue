@@ -96,8 +96,8 @@ const currentIndex = computed(() => props.steps.findIndex((step) => step.id === 
 }
 
 .step-button--current .step-number {
-  border-color: var(--mm-green);
-  background: var(--mm-green);
-  color: var(--mm-white);
+  border-color: var(--brand-line);
+  background: var(--brand-fill);
+  color: var(--brand-ink);
 }
 </style>

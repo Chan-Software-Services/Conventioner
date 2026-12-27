@@ -227,9 +227,12 @@ describe('the primitives exist and own what tokens cannot', () => {
   });
 
   it('gives every button that switches the words that hold its width', () => {
-    const STILL_TO_HOLD_ITS_WIDTH = ['components/layout/LayoutEditor.vue'];
     const named = (node: TemplateNode, attribute: string) =>
       (node.props ?? []).find((prop) => (prop.arg?.content ?? prop.name) === attribute);
+    const hasWords = (node: TemplateNode): boolean =>
+      (node.children ?? []).some((child) =>
+        child.tag ? hasWords(child) : child.loc.source.trim() !== '',
+      );
     const switches = vueFiles(SRC).flatMap((file) =>
       elementsOf(readFileSync(file, 'utf8'))
         .filter((node) =>
@@ -238,13 +241,11 @@ describe('the primitives exist and own what tokens cannot', () => {
               prop.name === 'class' && prop.value?.content.split(/\s+/).includes('btn') === true,
           ),
         )
-        .filter((node) => named(node, 'aria-pressed'))
+        .filter((node) => named(node, 'aria-pressed') && hasWords(node))
         .map((node) => ({ file: relative(SRC, file), holds: Boolean(named(node, 'data-words')) })),
     );
     expect(switches.filter(({ holds }) => holds).length).toBeGreaterThan(0);
-    expect([...new Set(switches.filter(({ holds }) => !holds).map(({ file }) => file))]).toEqual(
-      STILL_TO_HOLD_ITS_WIDTH,
-    );
+    expect(switches.filter(({ holds }) => !holds)).toEqual([]);
   });
 
   it('darkens the fill under the pointer and pressed, and never dims the button (T229)', () => {

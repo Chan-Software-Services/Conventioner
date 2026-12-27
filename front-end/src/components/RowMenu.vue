@@ -249,10 +249,6 @@ const menuId = `${props.testid}-${useId()}-menu`;
   background: var(--mm-beige);
 }
 
-.row-menu-item--destructive {
-  color: var(--mm-red);
-}
-
 .row-menu-list--above {
   top: auto;
   bottom: calc(100% + var(--space-1));
@@ -299,8 +295,8 @@ const menuId = `${props.testid}-${useId()}-menu`;
 }
 
 .row-menu-tick--on {
-  border-color: var(--mm-green);
-  background: var(--mm-green);
+  border-color: var(--mark);
+  background: var(--mark);
 }
 
 .row-menu-item[aria-disabled='true'] .row-menu-tick {
