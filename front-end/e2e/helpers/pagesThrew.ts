@@ -7,6 +7,7 @@ import type {
   TestInfo,
   WebError,
 } from '@playwright/test';
+import { saidTheNetworkChanged } from './browserSaid';
 
 export interface Thrown {
   kind: 'uncaught' | 'logged' | 'caught' | 'crash';
@@ -27,7 +28,6 @@ const MOST_THROWN = 20;
 const MOST_BESIDE = 10;
 const MOST_FRAMES = 5;
 const TEXT_LIMIT = 300;
-const HOSTS_NETWORK_CHANGED = 'ERR_NETWORK_CHANGED';
 const VUE_NOTICE = /^\[Vue warn\]: Unhandled error/;
 const AN_ERROR_WITH_OR_WITHOUT_ITS_STACK =
   /(?:^|\s)(?:((?:[A-Z]\w*)?(?:Error|Exception)(?:: [\s\S]*?)?)\n((?:\s+at .*(?:\n|$))+)|((?:[A-Z]\w*)?(?:Error|Exception): [\s\S]+)$)/;
@@ -108,7 +108,7 @@ export function watchTheBrowsersPages(browser: Browser) {
       const asked = `${request.method()} ${pathOf(request.url())}`;
       if (why.includes('ERR_ABORTED')) {
         keepBeside(aborted, asked);
-      } else if (why.includes(HOSTS_NETWORK_CHANGED) && !heardTheHostsNetworkChange) {
+      } else if (saidTheNetworkChanged([why]) && !heardTheHostsNetworkChange) {
         heardTheHostsNetworkChange = true;
         network.add(`${asked} ${why}`);
       } else {

@@ -250,6 +250,31 @@ describe('what a page threw', () => {
     ]);
   });
 
+  it('keeps the first five stack lines', () => {
+    const { context, page, pages } = watched();
+    const lines = [1, 2, 3, 4, 5, 6, 7].map((n) => `    at step${n} (a.ts:${n}:1)`).join('\n');
+    const firstFive = [1, 2, 3, 4, 5].map((n) => `at step${n} (a.ts:${n}:1)`);
+
+    context.throws(page, 'Error', 'fixture: deep', `Error: fixture: deep\n${lines}`);
+    context.prints(page, `Error: fixture: deep\n${lines}`);
+
+    expect(pages.heard().threw.map((thrown) => thrown.frames)).toEqual([firstFive, firstFive]);
+  });
+
+  it('keeps throws apart that differ in kind, message, first frame or page', () => {
+    const { context, page, pages } = watched();
+    const otherPage = context.newPage('http://127.0.0.1:5173/markets');
+
+    context.throws(page, 'Error', 'fixture: same', STACK);
+    context.prints(page, `Error: fixture: same\n${STACK}`);
+    context.throws(page, 'Error', 'fixture: other', STACK);
+    context.throws(page, 'Error', 'fixture: same', '    at load (a.ts:1:1)');
+    context.throws(otherPage, 'Error', 'fixture: same', STACK);
+    context.throws(page, 'Error', 'fixture: same', STACK);
+
+    expect(pages.heard().threw.map((thrown) => thrown.times)).toEqual([2, 1, 1, 1, 1]);
+  });
+
   it('keeps 20 distinct errors of 25', () => {
     const { context, page, pages } = watched();
 
