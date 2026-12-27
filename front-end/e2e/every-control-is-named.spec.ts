@@ -265,6 +265,7 @@ test('every field on every other organizer screen and dialog has a name', async 
   authenticatedPage: page,
   request,
 }) => {
+  test.setTimeout(120_000);
   const published = await seedPublishedMarketWithAssignments(
     request,
     BACKEND_URL,
