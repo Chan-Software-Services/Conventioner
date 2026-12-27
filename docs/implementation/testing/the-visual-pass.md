@@ -125,6 +125,6 @@ They show only the seeded test data of a local stack, never production.
 
 ## What a full run costs
 
-A full run on 2026-12-26, on one machine, took 38 minutes and wrote 429 pictures, 229 desktop and 200 phone, 9 of them identical to an earlier one.
-It missed no state and listed 176 states with more than their pictures show.
-Four states added since bring a run to 437 pictures.
+Two full runs on one machine took 38 minutes (2026-12-26) and 19 minutes (2026-12-27).
+The later one wrote 437 pictures, 233 desktop and 204 phone, 9 of them identical to an earlier one, so there were 428 to judge, in 11 batches.
+It missed no state, and listed 172 entries in `below`.
