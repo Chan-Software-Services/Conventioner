@@ -18,7 +18,7 @@ The pass is not part of CI: the suite's Playwright config matches `*.spec.ts`, a
 
 ## The commands
 
-The pass starts no stack and seeds none.
+The pass starts no stack and does not run its fixture seed; `capture` adds the sweeps' stress seed to it.
 It reads the one the E2E suite would, so bring that stack up and seed it first, as [for the suite](../../TESTING.md#quick-start-seed-fixture).
 Run these from `front-end/`, in this order:
 
@@ -45,7 +45,7 @@ It seeds the stress seed the sweeps use, once, and opens every state of `SCREENS
 
 It exits 0 when every state was pictured, 3 when one was missed, and 1 when it could not run: no stack, no seed or a bad argument.
 A state that fails is tried once more in a fresh context, then listed in `missed`, and the run goes on.
-A capture that is killed leaves no manifest, so `batches` and `check` refuse the folder and `capture` will not write into it again: delete it and capture again.
+A capture that is killed leaves no manifest, so `batches` and `check` refuse the folder, and once it holds a picture `capture` will not write into it again: delete it and capture again.
 
 ### `batches`
 
@@ -70,7 +70,7 @@ Judged: <id>, <id>
 
 It refuses a reply with a block that lacks a field, an unknown severity or sureness, a box outside its picture or an id from another batch, naming the batch and the line.
 It names each batch with no reply and each picture that no `Judged:` line holds; a picture identical to an earlier one counts as judged with that one.
-It writes the findings of the replies it accepted to `<dir>/findings.json`, worst first, each with its state, size and route, and exits 0 only when every picture was judged and every reply accepted, else 3.
+It writes the findings of the replies it accepted to `<dir>/findings.json`, worst first, each with its state, size and route, and exits 0 only when every picture was judged and every reply accepted, 3 when not, and 1 when it could not run, as with a folder that has no manifest or no `batches.json`.
 Before any reply is written it therefore exits 3.
 
 ### `mark`
@@ -89,10 +89,10 @@ A picture is one window of one state at one size, named `<nnn>-<desktop|phone>-<
 | Phone   | 390x844   | 1        | 390x844  | 434          |
 
 Desktop is drawn smaller because a picture at full scale costs 2,691 tokens.
-1440x900, which some states have, is left out: the layout sweep already measures every screen there, and the pass says that it did not look.
+1440x900, which some states have, is left out: the layout sweep already measures those states there.
 
 The first window of each state is always taken.
-Lower windows are taken only when no dialog is shown and `main` is not inert, and only for the first state with that address, person, size and text in `main`, so that one page is not pictured twice.
+Lower windows are taken only when no dialog is shown and `main` is not inert, and not when an earlier state with that address, person, size and text in `main` opened at the top and took them, so that one page is not pictured twice.
 Each is scrolled by the window's height less what stays pinned at its top, so nothing between two windows is hidden under the bar.
 
 ## The manifest
@@ -104,7 +104,7 @@ Each is scrolled by the window's height less what stays pinned at its top, so no
 - `missed`: each state that was not pictured, with its `size` and `error`.
 - `below`: each state with more than its pictures show, and why: `long` (more under the last window), `dialog` (a page under an open dialog), `same as <id>` (its lower windows are that picture's page) or `scrolls inside` (a dialog or panel whose own content goes on past its edge).
 - `unreachedRoutes`: each route of the app's router that no state matched, less those that only redirect and the development library's.
-- `undrawnFiles`: each `.vue` file of the app that no state drew.
+- `undrawnFiles`: each `.vue` file of the app that no state drew, less the development library's.
 
 The routes and the drawn files are read from the running app, so neither is a list to keep.
 A production build keeps no file names on its components, so `capture` refuses one.
@@ -115,7 +115,7 @@ A file in `undrawnFiles` may be a part shown only at some moment, such as a fail
 
 ## Adding a state
 
-A state is one line of `SCREENS` in [`e2e/helpers/screens.ts`](../../../front-end/e2e/helpers/screens.ts), beside the state it is most like.
+A state is one entry in a group of `SCREEN_GROUPS` in [`e2e/helpers/screens.ts`](../../../front-end/e2e/helpers/screens.ts), beside the state it is most like.
 The sweeps walk the same list, so a new state is also theirs ([what keeps the design true](../../design-system.md#what-keeps-this-true)).
 
 ## The pictures never go in git
