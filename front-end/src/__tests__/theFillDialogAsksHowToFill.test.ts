@@ -1,9 +1,3 @@
-/**
- * Fill an area's dialog (T257 ticket 09): the section, the type, how many, the rows' direction
- * and the aisle, with "Fill what is in view"; Fill hands the choice on, and while the placement
- * runs the dialog holds by the editor's submission (T411), saying "Placing…". With the sentences
- * the keys' corners are said in.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { SectionObject } from '@/assets/types/datatypes';
@@ -23,7 +17,6 @@ const TYPES = [
 const BOX: FillArea = { kind: 'box', box: { left: 0, top: 0, right: 12_000, bottom: 8000 } };
 
 let wrapper: VueWrapper;
-/** The editor's write of the fill, which the dialog is handed. */
 let submission: DialogSubmission;
 
 function open(props: Record<string, unknown> = {}) {
@@ -136,7 +129,6 @@ describe("Fill an area's dialog", () => {
     }
     expect(wrapper.emitted('fill')).toBeUndefined();
 
-    // As many as fit needs no number: what was typed is not in its way.
     await at('layout-fill-fit-choice').setValue(true);
     expect(wrapper.find('[data-testid="layout-fill-count-error"]').exists()).toBe(false);
     expect((at('layout-fill-submit-button').element as HTMLButtonElement).disabled).toBe(false);

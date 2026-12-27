@@ -1,8 +1,3 @@
-/**
- * "Clear all" lets go of the filters the bar offers chips for. The Assignments page's search is one
- * of them; the Vendors page's stands in the page's own field, under the same address key, and is no
- * chip of the bar's, so it stays (T223).
- */
 import { describe, expect, it } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -26,7 +21,6 @@ async function clearAll(page: 'tables' | 'vendors', at: string): Promise<Record<
   });
   await wrapper.get(`[data-testid="${page}-filter-chip-clear-all"]`).trigger('click');
   await flushPromises();
-  // Before the unmount, which takes the router back to where it started.
   const { query } = router.currentRoute.value;
   wrapper.unmount();
   return query;

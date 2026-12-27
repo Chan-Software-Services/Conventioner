@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The layout page's selection card (T257 tickets 04 and 05): nothing selected, one table read
- * whole, or several counted by section (T422), with the fields that change the selection's section and
- * type and the buttons that turn, duplicate, line up and remove it; and the map in its `edit` mode
- * saying each table pressed or not, with room for what the editor draws over it.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import type { FloorplanObject, FloorplanTable, SectionObject } from '@/assets/types/datatypes';
@@ -50,7 +44,6 @@ function card(tables: FloorplanTable[]) {
 }
 const text = (wrapper: ReturnType<typeof card>, id: string) =>
   wrapper.find(`[data-testid="${id}"]`).text();
-/** What a field of the card reads: the words of its chosen option. */
 function reads(wrapper: ReturnType<typeof card>, id: string) {
   const field = wrapper.get(`[data-testid="${id}"]`).element as HTMLSelectElement;
   return field.selectedOptions[0]?.text.trim();
@@ -70,7 +63,6 @@ describe("the layout's selection card", () => {
     expect(reads(wrapper, 'layout-selection-section')).toBe('Gold row');
     expect(reads(wrapper, 'layout-selection-type')).toBe('Standard 6 ft');
     expect(text(wrapper, 'layout-selection-position')).toBe('12.4 m, 6.1 m');
-    // One table has nothing to be lined up with.
     expect(wrapper.find('[data-testid="layout-selection-align-button"]').exists()).toBe(false);
   });
 
@@ -233,7 +225,6 @@ describe("the selection card's Number field, on a layout that follows the plan (
     const wrapper = following([TABLES[1]]);
     expect((number(wrapper).element as HTMLInputElement).value).toBe('2');
 
-    // Typed and let go of: `setValue` sends the field's input and change.
     await number(wrapper).setValue('5');
 
     expect(wrapper.emitted('number')).toEqual([[5]]);

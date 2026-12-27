@@ -1,9 +1,3 @@
-/**
- * The day map (T422 ticket 02): the one drawing of a layout on one market date, for the public
- * page and for Attendance. The helper turns the public answer's seats, and Attendance's roster
- * rows, into the drawing's seats; the component draws the location switch, the map with its zoom
- * and the legend, says what was picked, and reads no store and no API.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -26,8 +20,6 @@ const TYPES: TableTypeObject[] = [
   { id: 'type-6ft', name: 'Standard 6 ft', widthMm: 1830, depthMm: 760 },
 ];
 
-/** A public answer as the server shapes it: two locations, a shared table, a vendor with no
- *  public name, and a seat on another day. */
 const ANSWER: PublicMapAnswer = {
   marketName: 'Harbour Night Market',
   dates: ['2099-06-05', '2099-06-06'],
@@ -283,8 +275,6 @@ describe("Attendance's roster rows as seats", () => {
   });
 });
 
-// ── The component ────────────────────────────────────────────────────────────
-
 let wrapper: VueWrapper | null = null;
 afterEach(() => {
   wrapper?.unmount();
@@ -300,7 +290,6 @@ const LEGEND = [
 ];
 
 function dayMap(props: Record<string, unknown> = {}, locations: DayMapLocation[] = []) {
-  // The map's box, 1,200 by 900 px.
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.getAttribute('data-testid') !== 'layout-map') return new DOMRect(0, 0, 0, 0);
     return new DOMRect(0, 0, 1200, 900);
@@ -329,7 +318,6 @@ describe('the day map', () => {
     const switches = group.findAll('button');
     expect(switches.map((s) => s.text())).toEqual(['Upper Hall', 'Lower Hall']);
     expect(switches.map((s) => s.attributes('aria-pressed'))).toEqual(['true', 'false']);
-    // The open one pressed again stays open.
     await switches[0].trigger('click');
     await switches[1].trigger('click');
     expect(map.emitted('update:locationId')).toEqual([['loc-lower']]);
@@ -444,7 +432,6 @@ describe('the day map', () => {
   it('draws no switch with locationSwitch off, for a page that draws its own', () => {
     const map = dayMap({ locationSwitch: false });
     expect(map.find('[data-testid="day-map-locations"]').exists()).toBe(false);
-    // The grid opens on the map: nothing over it, not even an empty row.
     expect(map.get('.day-map__grid').element.firstElementChild?.classList).toContain(
       'day-map__frame',
     );
@@ -458,27 +445,22 @@ describe('the day map', () => {
     const PHONE = '(width < 30rem)';
     const areas = (selector: string, query = '') =>
       valueOf(styles, selector, 'grid-template-areas', query)?.replace(/\s+/g, ' ');
-    // With no note the legend keeps the whole row, and a phone's box adds no row for it.
     expect(areas('.day-map__grid')).toBe("'map map' 'legend legend'");
     expect(areas('.day-map__grid:has(> .day-map__note)')).toBe("'map map' 'legend note'");
     expect(areas('.day-map__grid', PHONE)).toBe("'map map' 'legend zoom'");
     expect(areas('.day-map__grid:has(> .day-map__note)', PHONE)).toBe(
       "'map map' 'legend zoom' 'note note'",
     );
-    // The switch stands over the grid, its gap's 12px its own, so a map with no switch keeps no
-    // empty row and no gap over the map (T466).
     const everyArea: string[] = [];
     styles.walkDecls('grid-template-areas', (decl) => {
       everyArea.push(decl.value);
     });
-    // The four above and the two of a map that fills its box (T465).
     expect(everyArea).toHaveLength(6);
     for (const value of everyArea) expect(value).not.toContain("'switch");
     expect(valueOf(styles, '.day-map__locations', 'margin-block-end')).toBe('var(--space-3)');
     const note = (property: string) => valueOf(styles, '.day-map__note', property);
     expect(note('grid-area')).toBe('note');
     expect(note('align-self')).toBe('start');
-    // The grid's 12px gap less 8px leaves the note 4px under the map.
     expect(note('margin')).toBe('calc(-1 * var(--space-2)) 0 0');
     expect(note('text-align')).toBe('end');
     expect(note('font-size')).toBe('var(--text-xs)');
@@ -496,11 +478,8 @@ describe('the day map', () => {
   });
 });
 
-// ── Filling its box, as the public map draws it (T465) ───────────────────────
-
 describe('the day map without fills, as Attendance draws it', () => {
   it('renders exactly as before fills existed', () => {
-    // LayoutMap stubbed, so the snapshot is the day map's own markup alone.
     wrapper = mount(DayMap, {
       props: {
         locations: publicDayLocations(ANSWER, imageUrl),
@@ -551,7 +530,6 @@ describe('the day map filling its box, as the public map draws it', () => {
     filled = null;
   });
 
-  /** The day map filling its box, its legend slot holding the caller's two items. */
   function filling(props: Record<string, unknown> = {}) {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
@@ -667,7 +645,6 @@ describe('the day map, for what a caller stands over its tables (T465)', () => {
   it('tells where what floats over its map stands: the zoom, and the legend slot when filling', async () => {
     const zoom = new DOMRect(880, 548, 108, 40);
     const legend = new DOMRect(12, 548, 300, 40);
-    // Measured after the mount, whose own measure of the map's box it replaces.
     const floatingOf = (map: VueWrapper) => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,

@@ -1,16 +1,4 @@
 // @vitest-environment node
-/**
- * A production build needs the back end's address and a real human check site key, and Vercel
- * never builds under the hatch (T273, T539).
- *
- * `VITE_FLASK_HOST` is baked into the bundle at build time, and with none every API request goes to
- * the front end's own origin, which answers every path with `index.html` and 200: a bundle that
- * looks deployed and does nothing. `VITE_ALLOW_INSECURE_LOCAL_DEV` lets a local or CI build go
- * without it (and without the Turnstile site key, or with one of Cloudflare's test keys), so a Vercel
- * build refuses that hatch outright.
- * This loads the project's own `vite.config.ts` as a build or the dev server loads it, after the
- * case has set the environment, and reads whether it loads, refuses or warns.
- */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { resolve } from 'node:path';
 import { loadConfigFromFile } from 'vite';
@@ -32,7 +20,6 @@ const HATCH_ON_VERCEL =
   'Turnstile site key or API address, which a deployed front end must never ship. Remove it from ' +
   "the front-end project's environment on Vercel.";
 
-/** What each case may set; every one is restored after it. */
 const NAMES = [
   'VITE_FLASK_HOST',
   'VITE_TURNSTILE_SITE_KEY',
@@ -58,12 +45,6 @@ afterEach(() => {
   }
 });
 
-/**
- * Sets the case's environment and loads the config. Each `VITE_` name left out is set to the empty
- * string, not deleted: `loadEnv` lets the process environment win over a developer's `.env` file,
- * so the case holds whatever that file says. `VERCEL` is read from the process alone, so it is
- * deleted when left out.
- */
 async function loadConfig(
   command: 'build' | 'serve',
   set: Partial<Record<Name, string>>,
@@ -83,14 +64,12 @@ async function loadConfig(
   return loaded?.config;
 }
 
-/** The words of every `console.warn` the load made. */
 function warnings(): string[] {
   return warn.mock.calls.map((args) => args.map(String).join(' '));
 }
 
 const SITE_KEY = 'fixture-site-key';
-/** Cloudflare's published test site keys: pass unseen, fail, pass invisibly, ask for the tick. */
-const TEST_SITE_KEYS = [
+const CLOUDFLARE_TEST_SITE_KEYS = [
   '1x00000000000000000000AA',
   '2x00000000000000000000AB',
   '1x00000000000000000000BB',
@@ -168,7 +147,7 @@ describe("a production build's human check site key", () => {
     ).rejects.toThrow(NO_SITE_KEY);
   });
 
-  it.each(TEST_SITE_KEYS)("refuses Cloudflare's test site key %s", async (testKey) => {
+  it.each(CLOUDFLARE_TEST_SITE_KEYS)("refuses Cloudflare's test site key %s", async (testKey) => {
     await expect(
       loadConfig('build', { VITE_TURNSTILE_SITE_KEY: testKey, VITE_FLASK_HOST: API_HOST }),
     ).rejects.toThrow(A_TEST_SITE_KEY);

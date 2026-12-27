@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The public map page (T422 ticket 09), shown at `/<market-slug>` by the market page while the map
- * is open, `/<market-slug>/map` landing there (ADR 0039): anyone, signed out, picks a day and a
- * location, presses a table or finds a vendor by name, and reads the public name, website and
- * Instagram the organizer chose to publish. The day, the location and the table live in the
- * address; a market whose map is not open reads "Page not found", as an address naming nothing.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -41,7 +34,6 @@ vi.mock('@/utils/publicMap', async (importOriginal) => ({
   fetchPublicMapImage: (slug: string, locationId: string) => fetchPublicMapImage(slug, locationId),
 }));
 
-/** The page's address: its slug and its query, which `replace` changes as the router would. */
 const routing = vi.hoisted(() => ({
   route: null as unknown as {
     name: string;
@@ -73,8 +65,6 @@ const found = (map: PublicMapAnswer = ANSWER): PublicMapRead => ({
   notFound: false,
   failed: false,
 });
-
-// ── What the page reads, said plainly ────────────────────────────────────────
 
 describe('the day the page opens on', () => {
   const dates = ['2099-06-05', '2099-06-06', '2099-06-12'];
@@ -135,7 +125,6 @@ describe('the place the address names', () => {
     expect(
       mapPlace(ANSWER, { date: '1999-01-01', location: 'nowhere', table: 'x9' }, TODAY),
     ).toEqual({ date: TODAY, locationId: 'loc-upper', tableId: null, half: null });
-    // A table at another location than the open one is no pick there.
     expect(mapPlace(ANSWER, { location: 'loc-upper', table: 's1' }, TODAY)).toEqual({
       date: TODAY,
       locationId: 'loc-upper',
@@ -148,7 +137,6 @@ describe('the place the address names', () => {
   it('carries the half named beside a table, left or right (T465)', () => {
     expect(mapPlace(ANSWER, { table: 'g2', half: 'left' }, TODAY).half).toBe('left');
     expect(mapPlace(ANSWER, { table: 'g2', half: 'right' }, TODAY).half).toBe('right');
-    // Read whatever the day: the card shows the whole table on a day it is not split.
     expect(mapPlace(ANSWER, { date: TOMORROW, table: 'g2', half: 'right' }, TODAY).half).toBe(
       'right',
     );
@@ -309,8 +297,6 @@ describe('the parts of a card shown for a half picked (T465)', () => {
   });
 });
 
-// ── The page ─────────────────────────────────────────────────────────────────
-
 let wrapper: VueWrapper | null = null;
 
 beforeEach(() => {
@@ -324,7 +310,6 @@ beforeEach(() => {
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:map-image');
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   vi.setSystemTime(new Date(2099, 5, 5, 12));
-  // The map's box, 1,200 by 900 px.
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.getAttribute('data-testid') !== 'layout-map') return new DOMRect(0, 0, 0, 0);
     return new DOMRect(0, 0, 1200, 900);
@@ -432,16 +417,13 @@ describe('the page', () => {
     const page = await open();
     const items = () => page.findAll('[data-testid="public-map-legend-item"]');
     expect(page.get('[data-testid="public-map-legend"]').attributes('aria-label')).toBe('Legend');
-    // Today Gold row 4 is free.
     expect(items().map((item) => [item.attributes('data-kind'), item.text()])).toEqual([
       ['section', 'Gold row'],
       ['free', 'Free table'],
     ]);
-    // Lower Hall's one table is taken today: no "Free table".
     await locationSelect().setValue('loc-lower');
     await flushPromises();
     expect(items().map((item) => item.text())).toEqual(['Silver aisle']);
-    // Tomorrow nobody sits there: "Free table" comes back.
     await daySelect().setValue(TOMORROW);
     await flushPromises();
     expect(items().map((item) => item.text())).toEqual(['Silver aisle', 'Free table']);
@@ -506,8 +488,6 @@ describe('the page', () => {
   });
 
   it("reads its market's map once, leaving another market's to a page of its own", async () => {
-    // The market page keys the map by the slug, so a move to another market mounts a new map, which
-    // reads that market's afresh; this one reads nothing more, there or off the page.
     await open();
     fetchPublicMap.mockClear();
     fetchPublicMapImage.mockClear();
@@ -741,7 +721,6 @@ describe('the address', () => {
 });
 
 describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
-  /** Three halls, each with an image: Upper Hall, Lower Hall and Annex. */
   const IMAGED: PublicMapAnswer = {
     ...ANSWER,
     locations: [
@@ -762,9 +741,7 @@ describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
     ],
   };
 
-  /** Each image fetch held until released, by the slug and location it asked for. */
   let held: Map<string, { release: () => void; refuse: () => void }>;
-  /** Every object URL made, each its own, and every one revoked. */
   let made: string[];
   let revoked: string[];
 
@@ -797,7 +774,6 @@ describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
   }
   const image = () => wrapper!.find('[data-testid="layout-map-image"]');
   const tables = () => wrapper!.findAll('[data-testid="layout-table"]');
-  /** What the page says outside the drawing of the hall. */
   const said = () => wrapper!.text().replace(wrapper!.get('[data-testid="layout-map"]').text(), '');
 
   it("reads the open hall's image first, then each other hall's, one at a time", async () => {
@@ -828,7 +804,6 @@ describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
     for (const hall of ['loc-lower', 'loc-upper', 'loc-lower', 'loc-annex']) {
       await locationSelect().setValue(hall);
       await flushPromises();
-      // The hall's own image with its tables at once, and no other hall's.
       expect(image().attributes('href')).toBe(made[asked().indexOf(hall)]);
     }
     expect(tables()).toHaveLength(0);
@@ -905,7 +880,6 @@ describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
   });
 
   it("forgets one market's images when another market is opened under the page", async () => {
-    // The market page keys the map by the slug, as here, so another market's map is mounted afresh.
     fetchPublicMap.mockResolvedValue(found(IMAGED));
     wrapper = mount(
       defineComponent(() => () => h(PublicMapView, { key: routing.route.params.marketSlug })),
@@ -917,7 +891,6 @@ describe("each hall's floorplan, drawn in step with its tables (T501)", () => {
     routing.route.params = { marketSlug: 'river-craft-fair' };
     await flushPromises();
     await release('loc-annex');
-    // Each image read revoked, and the one landing after the page left dropped, never made into a URL; none drawn again.
     expect(revoked).toEqual(['blob:image-1', 'blob:image-2']);
     expect(made).toHaveLength(2);
     expect(fetchPublicMapImage).toHaveBeenLastCalledWith('river-craft-fair', 'loc-upper');
@@ -974,10 +947,6 @@ describe("the list of the day's vendors", () => {
   });
 });
 
-// ── The card's place, closing it, and a vendor out of view (T465 ticket 05) ──
-
-/** A window as wide as the sheet's two columns or narrower, its `matchMedia` answering so until
- *  `widen` or `narrow` says the window crossed 1000px. */
 function windowAt(wide: boolean) {
   const heard: ((event: { matches: boolean }) => void)[] = [];
   vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -997,8 +966,6 @@ function windowAt(wide: boolean) {
 const narrowWindow = () => windowAt(false);
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
-/** Each element matching a selector drawn at its box, the map's box 1,200 by 900 px, the rest at
- *  none. */
 function drawnAt(boxes: [selector: string, box: DOMRect][]) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.getAttribute('data-testid') === 'layout-map') return new DOMRect(0, 0, 1200, 900);
@@ -1006,8 +973,6 @@ function drawnAt(boxes: [selector: string, box: DOMRect][]) {
   });
 }
 
-/** An element focused by a press, as the browser says: no `:focus-visible` on it (happy-dom
- *  answers it as `:focus`, so the browser's answer is given here). */
 function pressed(el: Element) {
   const matches = Element.prototype.matches;
   return vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
@@ -1076,8 +1041,6 @@ describe("the card's place", () => {
   });
 });
 
-// ── The phone's card (T465 ticket 08, Daniel's Q1, option (c)) ──
-
 describe("the card at the vendor panel's top, in a narrower window", () => {
   const live = () => side().get('.public-map__live');
   const scroller = () => side().find('[data-testid="public-map-card-scroller"]');
@@ -1095,12 +1058,10 @@ describe("the card at the vendor panel's top, in a narrower window", () => {
     expect(scroller().exists()).toBe(true);
     expect(scroller().find('[data-testid="public-map-card"]').exists()).toBe(true);
     expect(page.findAll('[data-testid="public-map-card"]')).toHaveLength(1);
-    // The live region holds it, ahead of the list, and the list keeps every row under it.
     expect(live().attributes('aria-live')).toBe('polite');
     expect(live().element.contains(scroller().element)).toBe(true);
     expect(side().element.firstElementChild).toBe(live().element);
     expect(rows()).toHaveLength(all);
-    // No tail: the card is no bubble here.
     expect(page.find('[data-testid="public-map-bubble"]').exists()).toBe(false);
   });
 
@@ -1125,13 +1086,9 @@ describe("the card at the vendor panel's top, in a narrower window", () => {
   });
 });
 
-// Nothing holding the focus lies under the phone's card (WCAG 2.4.11, the coordinator's call on
-// T465 ticket 08): the search field closes it, a row is scrolled clear of it or closes it, and a
-// pick that opens it over the focus gives the focus to its Close.
 describe("the focus and the card at the vendor panel's top", () => {
   const field = () => wrapper!.get<HTMLInputElement>('[data-testid="public-map-find-input"]');
 
-  /** The card's box over the panel's top 200px, and each of `under` drawn at its own top. */
   function drawnUnderTheCard(under: Record<string, number>) {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
@@ -1205,8 +1162,6 @@ describe("the focus and the card at the vendor panel's top", () => {
   });
 });
 
-// The card moves between the bubble and the panel's top as the window crosses 1000px (a tablet
-// turned, a window resized): the focus in it follows it, and the panel's rule holds where it lands.
 describe('the card moving as the window crosses 1000px', () => {
   const field = () => wrapper!.get<HTMLInputElement>('[data-testid="public-map-find-input"]');
   const control = (testid: string) => wrapper!.get<HTMLElement>(`[data-testid="${testid}"]`);
@@ -1263,12 +1218,6 @@ describe('the card moving as the window crosses 1000px', () => {
   });
 });
 
-// At a desk, nothing holding the focus lies under the bubble either: the focus reaching a table
-// it covers (a neighbour, by the arrow keys) closes it, the focus staying on that table. Only by
-// the keyboard, as the browser's `:focus-visible` says: a press opens its own card or zooms the
-// map. The zoom's buttons are kept clear of the bubble where the hall has room, so Tab passes them
-// on its way into it; where it had none, a zoom button the keyboard reaches under it closes it as
-// a table does.
 describe('the focus and the bubble at a desk', () => {
   const BUBBLE = new DOMRect(200, 200, 288, 200);
   const drawn = (g4: DOMRect, zoomIn = new DOMRect(1100, 850, 40, 28)) =>
@@ -1343,7 +1292,6 @@ describe('the focus and the bubble at a desk', () => {
     await flushPromises();
     expect(page.find('[data-testid="public-map-card"]').exists()).toBe(true);
     expect(routing.replace).not.toHaveBeenCalled();
-    // The keyboard bringing the focus there next closes the card.
     press.mockRestore();
     g4.blur();
     g4.focus();
@@ -1356,7 +1304,6 @@ describe('the focus and the bubble at a desk', () => {
     drawn(new DOMRect(300, 300, 60, 30));
     const page = await open(found(), { table: 'g1' });
     await frame();
-    // A right press whose release the browser's menu took: no pointerup ever comes.
     page
       .get('[data-testid="public-map-hall"]')
       .element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
@@ -1438,7 +1385,6 @@ describe('closing the card', () => {
       await flushPromises();
       expect(routing.replace).not.toHaveBeenCalled();
       expect(page.find('[data-testid="public-map-card"]').exists()).toBe(true);
-      // Its list shut, Escape closes the card.
       field.setAttribute('aria-expanded', 'false');
       escape(field);
       await flushPromises();
@@ -1463,7 +1409,6 @@ describe('closing the card', () => {
 });
 
 describe('a vendor opened from the list', () => {
-  /** The hall and the map 1,200 by 900 px at the window's top-left, Gold row 1 drawn at `g1`. */
   function drawn(g1: DOMRect) {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,

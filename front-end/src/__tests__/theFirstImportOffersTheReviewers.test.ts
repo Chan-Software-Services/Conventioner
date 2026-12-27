@@ -1,12 +1,3 @@
-/**
- * The first import's preview step offers the reviewers (E38/F07/S02).
- *
- * A Google Form market's first import is its way into the review, so choosing the reviewers there
- * divides the review from the first row: the preview step shows the picker above its confirm, for
- * someone who may choose them. Confirming writes the reviewers when the choice differs from the
- * stored team, then imports, so the server deals the imported rows as arrivals. A redo import shows
- * no picker: by then the reviewers are the Reviewers panel's.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { computed, isRef, ref, type Ref } from 'vue';
@@ -56,7 +47,6 @@ function market(overrides: Partial<Market> = {}): Market {
   } as Market;
 }
 
-/** The server's answers for a file of one column the market reads, and three rows to write. */
 function serveTheImport() {
   api.post.mockImplementation(async (url: string) => {
     if (url.endsWith('/import/inspect')) {
@@ -88,7 +78,6 @@ beforeEach(() => {
   serveTheImport();
 });
 
-/** Mount the import on `shown`, choose a file, and go on to the preview step. */
 async function atPreview(shown: Market | Ref<Market>): Promise<VueWrapper> {
   open.market = isRef(shown) ? shown : ref(shown);
   const wrapper = mount(CsvImportView, {
@@ -107,7 +96,6 @@ async function atPreview(shown: Market | Ref<Market>): Promise<VueWrapper> {
   return wrapper;
 }
 
-/** Finds each person by typing their address, and takes the match. */
 async function tick(wrapper: VueWrapper, ...emails: string[]) {
   const field = wrapper.get(`${SECTION} [data-testid="reviewer-picker-input"]`);
   for (const email of emails) {
@@ -185,7 +173,6 @@ describe('who meets the reviewers on the preview step', () => {
 });
 
 describe('a second try after a write whose re-read and import failed', () => {
-  /** The market as the store holds it, the first try's write landed and everything after it lost. */
   async function firstTryFailing(): Promise<VueWrapper> {
     const store = useMarketStore();
     store.marketId = 'market-1';
@@ -311,7 +298,6 @@ describe('confirming', () => {
     answer.resolve({ data: { dealt: 0 } });
     await flushPromises();
     expect(api.put).toHaveBeenCalledTimes(1);
-    // This page's alone: a gone page's confirm stops at its write.
     expect(imports()).toHaveLength(1);
   });
 
@@ -410,7 +396,6 @@ describe('confirming', () => {
     expect(wrapper.find('[data-testid="import-preview"]').exists()).toBe(true);
     expect(chips(wrapper)).toEqual([ANA]);
 
-    // Trying again imports with the reviewers already stored: nothing to write before it.
     await confirm(wrapper);
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(imports()).toHaveLength(2);

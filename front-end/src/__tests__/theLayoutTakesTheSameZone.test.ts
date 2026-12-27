@@ -18,11 +18,6 @@ vi.mock('@/components/layout/shrinkImage', async (importOriginal) => {
   return { ...actual, shrinkToUpload: shrink.shrinkToUpload };
 });
 
-/**
- * A location's floorplan is taken on the shared drop zone (T205, F11 of the 2026-11-02 walk), as
- * the import and the start from a Google Form do, and held to the upload's limits in the browser
- * (T257 ticket 02).
- */
 function fileOf(name: string, type: string, size?: number): File {
   const file = new File(['fixture'], name, { type });
   if (size !== undefined) Object.defineProperty(file, 'size', { value: size });
@@ -50,7 +45,6 @@ describe("a location's floorplan uploader", () => {
     api.get.mockReset();
     shrink.shrinkToUpload.mockReset();
     shrink.shrinkToUpload.mockImplementation(async (file: File) => file);
-    // A PDF's preview is the page the server drew, fetched once the upload answers.
     api.get.mockResolvedValue({ data: new Blob(['page'], { type: 'image/png' }) });
     URL.createObjectURL = vi.fn(() => 'blob:fixture');
     URL.revokeObjectURL = vi.fn();
@@ -158,7 +152,6 @@ describe("a location's floorplan uploader", () => {
   });
 
   it('shows a PDF of several pages as the page the server drew, and uses the page chosen', async () => {
-    // A browser draws no PDF in an image, so the preview of the file itself was a broken image.
     const drawn = new Map<Blob, string>();
     api.get.mockImplementation(async (path: string) => {
       const blob = new Blob([path], { type: 'image/png' });

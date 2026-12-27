@@ -1,11 +1,3 @@
-/**
- * Every form asks a built-in business name (T502, ADR 0042).
- *
- * `front-end/src/utils/essentialFields.ts` mirrors `back-end/essential_fields.py`: the key and the
- * label below are the back end's, written out, so the mirror fails here when the two drift. The
- * answer is stored only when one was given, so every reader goes through `businessName`, which
- * reads an absent key, an organizer's blank update and anything that is not text as none.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import EssentialApplicationFields from '@/components/application/EssentialApplicationFields.vue';

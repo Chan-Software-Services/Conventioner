@@ -1,8 +1,3 @@
-/**
- * `LayoutMap`, the one drawing of a layout (T257 ticket 03): what it names, the one Tab stop among
- * its tables, each table's place, turn and colour, the sections' names, the zones, and what a press
- * does in each mode.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -41,7 +36,6 @@ function table(
   return { id, sectionId, number, tableTypeId, xMm, yMm, rotation };
 }
 
-/** A hall 30 m by 22.5 m: Gold row along the top, Silver aisle below it, one table in no section. */
 function layout(changes: Partial<FloorplanObject> = {}): FloorplanObject {
   return {
     id: 'fp-1',
@@ -76,10 +70,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * Draw the map, its own box measured as `pxPerMm` screen pixels to the millimetre of the view it
- * shows (1 px to 25 mm, 100% zoom, unless told), since a test's DOM measures nothing.
- */
 function draw(
   props: Partial<InstanceType<typeof LayoutMap>['$props']> = {},
   floorplan = layout(),
@@ -167,7 +157,6 @@ describe('what the map says', () => {
       'No-table zone: Stage',
       'No-table zone',
     ]);
-    // The stage carries its word; the pillar, 24 px across, has no room for one and none to say.
     expect(zones[0].find('text').text()).toBe('Stage');
     expect(zones[1].find('text').exists()).toBe(false);
   });
@@ -309,7 +298,6 @@ describe('how the map is painted', () => {
     const pill = labels[0].get('rect');
     expect(pill.attributes('fill')).toBe('white');
     expect(pill.attributes('stroke')).toBe('var(--layout-section-1-edge)');
-    // Under the row along the top, at its middle: 22 px tall, 6 px below the tables.
     const y = Number(pill.attributes('y'));
     const height = Number(pill.attributes('height'));
     expect(height * 0.04).toBeCloseTo(22);
@@ -337,7 +325,6 @@ describe('how the map is painted', () => {
     for (const shape of map.findAll('rect[rx]')) {
       expect(Number(shape.attributes('rx'))).toBeGreaterThanOrEqual(0);
     }
-    // The table the Tab key stops on carries its focus border, drawn inside its edge.
     expect(map.findAll('[data-focus-border]')).toHaveLength(1);
   });
 
@@ -439,8 +426,6 @@ describe('a press, by mode', () => {
   });
 
   it('draws a table picked up by keyboard lifted in edit mode: a shadow straight down the screen, its outline dashed', async () => {
-    // s1 is turned a quarter, so 3 px down the screen (75 mm at this scale) is along its own
-    // width, toward its left end.
     const map = draw({ mode: 'edit', selection: ['g2', 's1'], carried: ['g2', 's1'] });
     await nextTick();
     expect(map.findAll('[data-carried]').map((t) => t.attributes('data-table-id'))).toEqual([
@@ -465,7 +450,6 @@ describe('a press, by mode', () => {
         .get('[data-testid="layout-table-selected"]')
         .attributes('stroke-dasharray'),
     ).toBe('6 4');
-    // A table selected and not carried keeps its whole outline and has no shadow.
     const still = draw({ mode: 'edit', selection: ['g2'], carried: [] });
     expect(still.find('[data-testid="layout-table-shadow"]').exists()).toBe(false);
     expect(
@@ -474,7 +458,6 @@ describe('a press, by mode', () => {
         .attributes('stroke-dasharray'),
     ).toBeUndefined();
     still.unmount();
-    // Read, nothing is carried.
     expect(
       draw({ carried: ['g2'] })
         .find('[data-carried]')
@@ -502,8 +485,6 @@ describe('a press, by mode', () => {
       selection: ['g2'],
       guides: [{ x1Mm: 5000, y1Mm: 0, x2Mm: 5000, y2Mm: 22_500 }],
     });
-    // Over the map, at the table's place and turn, not inside its button, so the button's box is
-    // the same marked or not.
     const marks = map.findAll('[data-testid="layout-map-read"]');
     expect(marks).toHaveLength(1);
     expect(marks[0].attributes('transform')).toBe('translate(7000 3000) rotate(0)');

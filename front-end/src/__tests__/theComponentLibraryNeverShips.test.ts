@@ -1,13 +1,4 @@
 // @vitest-environment node
-/**
- * A production build holds none of the component library (T200): `src/dev/` is a development
- * build's only, reached by the router inside `if (import.meta.env.DEV)`, which `vite build` drops.
- *
- * Two guards hold it, and this drives each through its real seam. ESLint refuses a static import
- * of `src/dev/` from anywhere but the router, by the alias or by a relative path. And the project's
- * own `vite build` fails when any module under `src/dev/` is in a chunk, however it got there: the
- * fixture's 359 synthetic applicants imported by a shipped file is the case it exists for.
- */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,13 +11,10 @@ const SRC = resolve(ROOT, 'src');
 
 let config: UserConfig;
 let scratch: string;
-/** `front-end/` reached through a symbolic link to the checkout above it, as a linked home or workspace folder reaches it. */
 let linked: string;
 let linkedConfig: UserConfig;
 
-/** The project's own `vite.config.ts`, loaded from `root` as a production build loads it. */
 async function projectConfig(root: string): Promise<UserConfig> {
-  // The config refuses a production build with no Turnstile site key; these bundles are never served.
   const allowInsecure = process.env.VITE_ALLOW_INSECURE_LOCAL_DEV;
   process.env.VITE_ALLOW_INSECURE_LOCAL_DEV = 'true';
   try {
@@ -55,7 +43,6 @@ afterAll(() => {
   rmSync(scratch, { recursive: true });
 });
 
-/** Builds, as production does, one entry module whose source is `code`. */
 async function buildEntry(name: string, code: string, using = config): Promise<void> {
   const entry = join(scratch, `${name}.ts`);
   writeFileSync(entry, code);
@@ -68,8 +55,6 @@ async function buildEntry(name: string, code: string, using = config): Promise<v
       rolldownOptions: { external: ['vue', 'vue-router'] },
     },
   };
-  // Vitest runs under NODE_ENV=test, which Vite reads as a development build (`DEV` true); a
-  // production build is what ships.
   const nodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
@@ -123,7 +108,6 @@ describe('the production build', () => {
 describe('ESLint', () => {
   const eslint = new ESLint({ cwd: ROOT });
 
-  /** The `no-restricted-imports` findings for `code` linted as the file at `path`. */
   async function refusals(path: string, code: string): Promise<string[]> {
     const [result] = await eslint.lintText(code, { filePath: resolve(ROOT, path) });
     return result!.messages
@@ -131,8 +115,6 @@ describe('ESLint', () => {
       .map((message) => message.message);
   }
 
-  // The first lint loads the project's configuration and its plugins, which under a whole run's
-  // load took longer than one test's 5 seconds; loaded here, each case below only lints.
   beforeAll(async () => {
     await refusals('src/components/Fine.ts', 'export {};\n');
   }, 60_000);

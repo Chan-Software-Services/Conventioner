@@ -1,16 +1,3 @@
-/**
- * The brand has one folder, `src/assets/brand/`, and its files are one drawing (T212).
- *
- * The logo used to sit among 22 files nothing referenced, with no file holding the mark alone, so
- * anyone who needed the mark cut it out of the logo by hand. Now the mark and the wordmark are each
- * their own file, and this test fails when either drifts from the logo, since a copy of a path is
- * free to become a different drawing with nothing on screen to show it.
- *
- * The favicon set in `public/` is generated from the mark by `npm run brand-icons`, and what it
- * holds is asserted from the committed files: a re-render's bytes depend on the Chromium, so nothing
- * here compares a PNG with a fresh one. What a browser receives is
- * `e2e/the-brand-reaches-the-browser.spec.ts`.
- */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +33,6 @@ function isPng(bytes: Buffer): boolean {
   return bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
 }
 
-/** A PNG's size and colour type, from its IHDR chunk, which always comes first. */
 function pngHeader(name: string): { width: number; height: number; colourType: number } {
   const bytes = readFileSync(join(PUBLIC, name));
   expect(isPng(bytes), `${name} is a PNG`).toBe(true);
@@ -57,7 +43,6 @@ function pngHeader(name: string): { width: number; height: number; colourType: n
   };
 }
 
-/** Each picture an ICO holds: its directory's size, and the bytes that entry points at. */
 function icoEntries(name: string): { size: number; height: number; image: Buffer }[] {
   const bytes = readFileSync(join(PUBLIC, name));
   expect(bytes.readUInt16LE(0), 'reserved').toBe(0);
@@ -74,7 +59,6 @@ function icoEntries(name: string): { size: number; height: number; image: Buffer
   });
 }
 
-/** The `<link>` tags of `index.html` that name an icon or the manifest, as attribute maps. */
 function brandLinks(): Record<string, string>[] {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   return [...html.matchAll(/<link\b[^>]*>/g)]

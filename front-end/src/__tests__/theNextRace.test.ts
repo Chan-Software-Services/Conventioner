@@ -1,11 +1,3 @@
-/**
- * One by one's Next never puts the previous card back (E38/F07/S04, the Next race).
- *
- * The next card is the server's to hand out, a round trip after the click. Two hand-outs can be in
- * flight at once - a Next pressed again, a verdict, a refresh, a second load - and their answers can
- * come back in either order. Only the newest may put a card up: an answer to one a later hand-out
- * overtook is dropped, so the card on screen is always the one the newest answer gave.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -54,7 +46,6 @@ const market = {
   actionRefusals: { 'give-verdicts': null, 'change-verdicts': null },
 } as unknown as Market;
 
-/** A hand-out's answer, held back until the test lets it go. */
 function handOut() {
   let answer: (app: Application | null) => void = () => undefined;
   const pending = new Promise<{ data: { application: Application | null } }>((resolve) => {
@@ -63,7 +54,6 @@ function handOut() {
   return { pending, answer };
 }
 
-/** The hand-outs asked for, in the order they were asked. */
 function handOuts() {
   return api.post.mock.calls.filter(([url]) => String(url).endsWith('/review/next'));
 }
@@ -110,7 +100,6 @@ describe('two hand-outs in flight', () => {
     await flushPromises();
     expect(shown(wrapper)).toBe('cal@example.com');
 
-    // The overtaken one answers last: its card never goes up.
     first.answer(BEN);
     await flushPromises();
     expect(shown(wrapper)).toBe('cal@example.com');
@@ -144,7 +133,6 @@ describe('two hand-outs in flight', () => {
     const wrapper = mount(ApplicationMonitor, { props: { market, visible: true } });
     await flushPromises();
 
-    // Left and come back to before the first load's card arrived.
     await wrapper.setProps({ visible: false });
     api.post.mockResolvedValueOnce({ data: { application: CAL } });
     await wrapper.setProps({ visible: true });
@@ -159,12 +147,6 @@ describe('two hand-outs in flight', () => {
 });
 
 describe('the card handed out', () => {
-  /*
-   * The card shown is the one the server handed over and holds for the reviewer, found by its id
-   * (T277 P4). It used to be the queue's card at the handed one's place, with the first as a
-   * fallback: a handed card the list read after the hand-out did not hold put another card up,
-   * and a verdict pressed on it landed on an application nobody had handed over.
-   */
   it('is the one handed, even when the list read after it does not hold it', async () => {
     const dee = application('dee');
     api.post.mockResolvedValueOnce({ data: { application: dee, dealt: 1 } });
@@ -204,7 +186,6 @@ describe('a verdict on the card', () => {
         },
       },
     });
-    // The server hands out Cal, not Ben, who is next in the list: someone else may hold Ben.
     api.post.mockResolvedValueOnce({ data: { application: CAL } });
 
     await wrapper.get('[data-testid="app-monitor-approve-button"]').trigger('click');
@@ -220,7 +201,6 @@ describe('a verdict on the card', () => {
     const wrapper = mount(ApplicationMonitor, { props: { market, visible: true } });
     await flushPromises();
 
-    // The store re-reads the market after every write: the same market, a new object.
     await wrapper.setProps({ market: { ...market } });
     await flushPromises();
 
@@ -258,11 +238,6 @@ describe('taking the follow-ups out', () => {
 });
 
 describe('taking the follow-ups in', () => {
-  /*
-   * Marking the last card a follow-up asks for the next one without the follow-ups. Ticked before
-   * that hand-out answered, the walk changed under it: its "nothing left" answered a question nobody
-   * was asking any more, and the card the reviewer had just taken back in never came up.
-   */
   it('puts the follow-up up when ticked while the hand-out after marking it is out', async () => {
     fetchMarketApplications.mockResolvedValue([AMY]);
     const wrapper = mount(ApplicationMonitor, {

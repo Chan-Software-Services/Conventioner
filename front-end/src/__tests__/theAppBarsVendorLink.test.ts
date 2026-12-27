@@ -1,12 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The app bar's way to the vendor's side (T469): on the market page at `/<market>`, once it has
- * answered found, in every stage (the call, a notice, the map), the bar's logo-alone row carries
- * "Vendor sign-in", or "Your vendor page" for a tab signed in for that market, to
- * `/<market>/vendor`. It never shows while the page reads, after a failed read, on "Page not found",
- * on the vendor page itself or on an organizer's route. Mounted as the shell places it, the bar over
- * the app's own router view, so the market page tells the bar as a visitor's would.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
@@ -20,7 +12,6 @@ import { useApplicationStore } from '@/stores/application';
 import { api } from '@/utils/api';
 import type { VendorPageInfo } from '@/utils/vendorPage';
 
-/** The map and the vendor page stand in for themselves: each is tested on its own. */
 vi.mock('@/views/PublicMapView.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
@@ -54,14 +45,12 @@ function pageOf(overrides: Partial<VendorPageInfo> = {}): VendorPageInfo {
 
 const config = { headers: {} } as InternalAxiosRequestConfig;
 
-/** A request the server answered with this status, or none at all. */
 function answered(status: number | null): AxiosError {
   if (status === null) return new AxiosError('Network Error', 'ERR_NETWORK', config, {});
   const response = { data: {}, status, statusText: '', headers: {}, config } as AxiosResponse;
   return new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, {}, response);
 }
 
-/** What the server holds for each slug: a page, or the error its read rejects with. */
 let pages: Record<string, VendorPageInfo | AxiosError | Promise<VendorPageInfo>> = {};
 
 function serve() {
@@ -76,7 +65,6 @@ function serve() {
 
 let wrapper: VueWrapper | null = null;
 
-/** Open `path` as a visitor, or as `user`, an organizer signed in to the app. */
 async function visit(path: string, user: string | null = null): Promise<VueWrapper> {
   if (user) localStorage.setItem('user', JSON.stringify({ email: user }));
   await router.push(path);

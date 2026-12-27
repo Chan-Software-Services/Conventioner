@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The public map's vendor panel (T422 ticket 09, T465 ticket 06), mounted alone: "Find a vendor", a
- * search whose dropdown offers the vendors the words find, over every named vendor of the day, each led
- * by their table's code in their section's colours; a pick or a row's press asks the page to open
- * the vendor, and the list fades under the field only once it has scrolled.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { PublicMapAnswer } from '@/components/daymap/dayMap';
@@ -49,7 +43,6 @@ const field = () => wrapper!.get<HTMLInputElement>('[data-testid="public-map-fin
 const options = () => wrapper!.findAll('[data-testid="public-map-find-option"]');
 
 async function type(words: string) {
-  // happy-dom focuses nothing on an event alone.
   field().element.focus();
   await field().setValue(words);
   await flushPromises();

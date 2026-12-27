@@ -1,17 +1,9 @@
 // @vitest-environment happy-dom
-/**
- * The public map's speech bubble at a desk (T465), mounted alone in a hall 1,000 by 600 px: it
- * stands where `placeBubble` puts it against the table it is given, says where it opened, places
- * itself again on its anchor, on `moved` and on a resize of the hall or of itself, with no
- * animation-frame loop, keeps clear of what floats over the hall where it can, hides while its table is out of view, keeps a press and a wheel to itself,
- * and leaves no observer behind.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import PublicMapBubble from '@/components/publicmap/PublicMapBubble.vue';
 import { INSET, TAIL } from '@/components/publicmap/bubblePlacement';
 
-/** Every `ResizeObserver` the bubble made, what each observes, and whether it was let go. */
 const observers: { callback: () => void; observed: Element[]; disconnected: boolean }[] = [];
 class FakeResizeObserver {
   private readonly record: (typeof observers)[number];
@@ -30,19 +22,15 @@ class FakeResizeObserver {
   }
 }
 
-/** The hall's box on the screen, and the bubble's size. */
 const HALL = new DOMRect(100, 50, 1000, 600);
 let bubbleSize = { width: 288, height: 200 };
 
-/** Where each table is drawn on the screen, by id. */
 let tables: Record<string, DOMRect> = {};
 const locate = vi.fn((tableId: string) => tables[tableId] ?? null);
 
-/** What floats over the hall on the screen (its zoom, its legend), which the bubble keeps clear of. */
 let floating: DOMRect[] = [];
 const clearOf = () => floating;
 
-/** A table 40 by 20 px whose centre is (x, y) in the hall. */
 const inHall = (x: number, y: number) => new DOMRect(HALL.x + x - 20, HALL.y + y - 10, 40, 20);
 
 let wrapper: VueWrapper | null = null;
@@ -118,7 +106,6 @@ describe('the bubble', () => {
     await at.setProps({ anchor: { tableId: 'corner', half: 'whole' } });
     await flushPromises();
     expect(bubble().attributes('data-side')).toBe('left');
-    // The map zoomed: the same table now drawn elsewhere, heard as `moved`.
     tables.corner = inHall(300, 400);
     await at.setProps({ moved: 1 });
     await flushPromises();
@@ -127,7 +114,6 @@ describe('the bubble', () => {
   });
 
   it('keeps clear of what floats over the hall, its tail on its table', async () => {
-    // A tall card under a table near the top, which would reach down over the zoom.
     bubbleSize = { width: 288, height: 500 };
     tables.top = inHall(700, 40);
     floating = [new DOMRect(HALL.x + 880, HALL.y + 548, 108, 40)];
@@ -145,7 +131,6 @@ describe('the bubble', () => {
       'public-map-bubble',
       'public-map-bubble-layer',
     ]);
-    // The bubble grew taller than the room over its table, which is less than under it.
     bubbleSize = { width: 288, height: 260 };
     observers.forEach((o) => o.callback());
     await flushPromises();

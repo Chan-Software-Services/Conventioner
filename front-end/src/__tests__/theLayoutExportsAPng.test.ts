@@ -1,10 +1,3 @@
-/**
- * Export PNG (T257 ticket 13), `exportLayoutPng.ts` in what a test's DOM can read: the file's name,
- * the map's size on the page, the legend's entries, the drawn map made standalone (each token a
- * colour, each stroke held at its screen size written in the map's millimetres), and the page's SVG
- * with the app's families embedded, face by face, and every word set in one of them. The PNG itself,
- * drawn on a canvas, is the E2E's (`the-layout-exports-a-png.spec.ts`).
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -90,7 +83,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The map drawn in print at `size`, as the export draws it off the screen. */
 async function printed(size: { width: number; height: number }, floorplan = layout()) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     () =>
@@ -184,7 +176,6 @@ describe('the map made standalone', () => {
   });
 
   it('writes a stroke held at its screen size in the millimetres the map was drawn at', async () => {
-    // 30 m across 1,500 px: 20 mm to a pixel.
     const map = standaloneMap(await printed({ width: 1500, height: 1125 }), {
       width: 1500,
       height: 1125,

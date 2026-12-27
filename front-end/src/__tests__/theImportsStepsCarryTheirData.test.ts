@@ -1,11 +1,3 @@
-/**
- * The CSV import's steps carry their data (T419, T277 ticket 13).
- *
- * One function moves the import between its steps, `importStep`, and each step holds exactly what
- * it stands on: Preview cannot exist without the file, the mapping and the values check it was
- * opened from. One `it` per row of the spec's transition table, read through `importStep` alone;
- * then the constructors that read the server's answers into step data.
- */
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -62,7 +54,6 @@ const EDITS: MappingEdit[] = [
   { kind: 'resolve', target: 'tier', value: 'Gld', choice: 'Gold' },
 ];
 
-/** The wizard after the events, each answer carrying the token the wizard holds at that moment. */
 function after(...events: Array<ImportEvent | ((token: number) => ImportEvent)>): ImportWizard {
   return events.reduce<ImportWizard>(
     (wizard, event) =>
@@ -428,7 +419,6 @@ describe('the transition table', () => {
     });
 
     it('checked', () => {
-      // The check sent, Back pressed on it, Map columns again: its answer lands there.
       const wizard = after(choose, inspected(), check, EDITS[0], check);
       expect(importStep(wizard, checked()(stale(wizard)))).toBe(wizard);
       const startedOver = after(choose, inspected(), check, { kind: 'reset' });
@@ -453,7 +443,6 @@ describe('the transition table', () => {
     });
 
     it('refused', () => {
-      // The amend dialog's form read, sent on Map columns, answering after a values check began.
       const wizard = after(choose, inspected(), check);
       expect(importStep(wizard, refused('No.')(stale(wizard)))).toBe(wizard);
     });
@@ -601,7 +590,6 @@ describe('mappingBody and resolutionsBody', () => {
       groupTarget: {},
     };
     expect(mappingBody(INSPECTED.inspection, split)).toEqual({ applicant_email: 0, sat: 2 });
-    // A grid still whole sends no column of its own.
     expect(mappingBody(INSPECTED.inspection, { ...split, splitStems: new Set() })).toEqual({
       applicant_email: 0,
     });

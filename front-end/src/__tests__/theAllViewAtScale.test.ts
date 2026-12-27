@@ -1,8 +1,3 @@
-/**
- * Applications All in a frame (T223, L2): a reviewer finds one of hundreds by name or address, reads
- * how many are shown of how many, and every verdict stays on rows in front of them. The real
- * `ListFrame` under the real screen, on a route that follows the address.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -20,17 +15,11 @@ const fetchMarketApplications = vi.fn();
 const reviewSelection = vi.fn();
 const route = reactive({ query: {} as Record<string, string> });
 const replace = vi.hoisted(() => vi.fn());
-// A verdict re-reads where each vendor sits; held unanswered, so it reaches no server.
-const api = vi.hoisted(() => ({ get: vi.fn(() => new Promise(() => {})) }));
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn(), replace }),
   useRoute: () => route,
 }));
-vi.mock('@/utils/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/utils/api')>();
-  return { ...actual, api };
-});
 vi.mock('@/utils/applicantApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/applicantApi')>();
   return {
@@ -40,15 +29,11 @@ vi.mock('@/utils/applicantApi', async (importOriginal) => {
   };
 });
 vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => 'owner@market.test' }));
-// The drawer reads where the vendors sit after a verdict; nobody sits anywhere here.
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   return { ...actual, api: { get: () => Promise.resolve({ data: {} }) } };
 });
 
-// Each test draws the real list, up to 100 rows of it, about half a second's work on an idle core;
-// the default 5 s failed one on a busy machine (ten workers on two cores). Forty times the work
-// fails only a test that hangs.
 vi.setConfig({ testTimeout: 20_000 });
 
 const pad = (n: number) => String(n).padStart(3, '0');
@@ -93,9 +78,6 @@ beforeEach(() => {
   fetchMarketApplications.mockResolvedValue(many(120));
 });
 
-// A list left mounted re-reads every half-minute into the next tests' counts of reads, on a
-// machine busy enough to take that long over this file: every list goes after its test, or before,
-// by `unmountNow`.
 const shown: VueWrapper[] = [];
 afterEach(() => {
   for (const wrapper of shown.splice(0)) wrapper.unmount();
@@ -192,10 +174,6 @@ describe('the find field', () => {
   });
 });
 
-/**
- * The search, the statuses and Mine on one compact line pinned under the toolbar (T466, release
- * walk F7): no words over them on screen, every name and description kept for a screen reader.
- */
 describe('the one line of tools', () => {
   const tools = (wrapper: View) => wrapper.get('[data-testid="applications-all-list-tools"]');
   const statuses = (wrapper: View) => wrapper.get('[data-testid="applications-all-filter"]');
@@ -387,7 +365,6 @@ describe('Select all', () => {
     fetchMarketApplications.mockResolvedValue([
       application(1, held),
       ...many(100).slice(1),
-      // Past the cap: never on screen, so never counted as left out.
       application(101, held),
       application(102, held),
     ]);
@@ -503,7 +480,6 @@ describe('the states', () => {
     await selectAll(wrapper).trigger('click');
     expect(selection(wrapper).exists()).toBe(true);
     fetchMarketApplications.mockRejectedValue({ isAxiosError: true, request: {} });
-    // Another market's first read fails: there is nothing of it to show, so no rows and no ticks.
     await wrapper.setProps({ market: { ...MARKET, id: 'm2' } as Market });
     await flushPromises();
     expect(wrapper.find('[data-testid="applications-read-failed"]').exists()).toBe(true);

@@ -1,13 +1,3 @@
-/**
- * The Public map card on the Tools tab (T422, D25, D26, D30).
- *
- * An Admin chooses which of the form's short text questions hold each vendor's public name, website
- * and Instagram handle, and turns the map on; the public name may also be the built-in business
- * name every form asks (T502, ADR 0042), offered first. Each change saves at once and the market is read
- * again. The card says what the map shows and never shows, what is still missing before it opens,
- * and once on its address to copy and open. Anyone the "Publish the map" row refuses reads the card
- * with every control disabled, and why.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 
@@ -34,8 +24,6 @@ const FIELDS = [
 const HALL = { id: 'loc-hall', name: 'Main Hall' };
 const GOLD = { id: 'sec-gold', name: 'Gold', location: HALL, tier: null, count: 2 };
 
-/** A plan whose one location is laid out as the map draws it: a scale, and a table numbered in
- * one of the location's sections. */
 function laidOut(table: { sectionId: string | null; number: number | null } = GOLD_TABLE) {
   return {
     locations: [HALL],
@@ -140,8 +128,6 @@ describe('what the card says', () => {
     ]) {
       const element = select(wrapper, which);
       expect(wrapper.find(`label[for="${element.id}"]`).text()).toBe(label);
-      // "Not shown" first, the built-in business name next for the name alone, then the form's
-      // short text questions alone, in the form's order.
       expect([...element.options].map((option) => option.text.trim())).toEqual([
         'Not shown',
         ...(which === 'name' ? ['Business name (built in)'] : []),
@@ -285,9 +271,7 @@ describe('a person the row refuses', () => {
     expect(find(wrapper, 'public-map-refusal').text()).toBe(
       EDITOR_ANSWERS[MarketAction.PublishMap],
     );
-    // Why the switch is disabled is the row's sentence, not a missing name.
     expect(find(wrapper, 'public-map-switch-reason').exists()).toBe(false);
-    // The address is still the market's to read and share.
     expect(find(wrapper, 'public-map-address').exists()).toBe(true);
   });
 

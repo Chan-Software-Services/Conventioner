@@ -1,10 +1,3 @@
-/**
- * Attendance's map offers the Layout page's floorplan choices (T501, Q6, Daniel: (a)): under its
- * legend one line of three ticks, "Show the floorplan", "Greyscale" and "Faded", in a group named
- * "Floorplan", each kept in the browser under the Layout page's own names, so a choice made on
- * either page holds on the other. They change the image as the Layout page's do, and show only
- * when the open location's layout has an image. `DayMap` given none of them draws as before.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick, reactive } from 'vue';
@@ -54,7 +47,6 @@ function floorplan(id: string, locationId: string, image: string | null, tableId
   };
 }
 
-/** North Wing laid out on an image, South Wing with none. */
 function market(): Market {
   return {
     id: 'market-1',
@@ -132,7 +124,6 @@ describe("the attendance map's floorplan choices", () => {
     expect(
       legend.compareDocumentPosition(group.element) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // Ticked, the image is drawn in grey and at half strength, as the map draws it today.
     expect(image(map).classes()).not.toContain('layout-map__image--colour');
     expect(image(map).attributes('opacity')).toBe('0.5');
   });
