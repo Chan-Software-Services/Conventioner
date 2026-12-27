@@ -2,6 +2,7 @@ import type { APIRequestContext, Page, Route } from '@playwright/test';
 import { test, expect, TEST_USER, BACKEND_URL, CsvImportPage } from './fixtures';
 import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMarket';
 import { marketScreenPath } from './helpers/marketScreens';
+import { placeLink } from './helpers/topBar';
 
 /**
  * The CSV import asks before it drops a mapping not yet imported (T271).
@@ -151,9 +152,7 @@ test.describe('The import asks before it drops a mapping', () => {
     await staysOnThePreview('Back', async () => {
       await page.goBack({ waitUntil: 'commit' });
     });
-    await staysOnThePreview('the app bar', () =>
-      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Markets' }).click(),
-    );
+    await staysOnThePreview('the app bar', () => placeLink(page, 'Markets').click());
 
     await page.setViewportSize({ width: 390, height: 844 });
     await staysOnThePreview('the arrow on a phone', () =>

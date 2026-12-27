@@ -15,6 +15,7 @@ import { mongoEval } from './helpers/mongo';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { rowLayout } from './helpers/barLedger';
+import { placeLink } from './helpers/topBar';
 import { withUser } from './helpers/withUser';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { MarketsPage } from './pages/MarketsPage';
@@ -289,10 +290,7 @@ test("a history jump to another market's Stats draws none of the first market's 
   await stats.goto(jumpedTo.marketId);
   await expect(stats.total).toContainText('1 application', { timeout: 15000 });
   const jumpedToAt = await position();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Markets' })
-    .click();
+  await placeLink(page, 'Markets').click();
   const markets = new MarketsPage(page);
   await markets.narrowTo(here.marketName);
   await markets.card(here.marketName).getByTestId('market-card-name').getByRole('button').click();
