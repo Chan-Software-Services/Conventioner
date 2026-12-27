@@ -80,12 +80,6 @@ describe('parseMarketFromApi', () => {
     expect(market.reviewTeam).toEqual({ reviewers: [{ email: 'a@example.com', able: true }] });
   });
 
-  /**
-   * Every screen reads the PARSED market now (E21/F02). They used to read the raw copy out of
-   * `localStorage`, which is how a parser that silently dropped fields went unnoticed - and the
-   * plan's autosave sends a working copy built from this, so a dropped `floorplans` would be a
-   * floorplan erased by the next keystroke on the plan.
-   */
   it('keeps everything the server says about the market', () => {
     const floorplans = [{ id: 'fp-1', tableTypes: [{ name: 'Full' }] }];
     const market = parseMarketFromApi({
@@ -196,12 +190,6 @@ describe('openMarket', () => {
 
   beforeEach(() => localStorage.clear());
 
-  /**
-   * Every phase lands on the market's own screens. This used to branch: `market_days` and
-   * `archived` were sent to `/<slug>`, the market's public page - which the intake-mode gate
-   * serves only to form-intake markets, and every MVP market is CSV. So Open on a published
-   * market landed on "Page not found".
-   */
   it.each([
     MarketPhase.Draft,
     MarketPhase.Applications,

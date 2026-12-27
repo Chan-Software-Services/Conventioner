@@ -1,9 +1,3 @@
-/**
- * The locations Attendance's map can draw (T466 ticket 02), one rule the map and the page's
- * location select share: a location with an id, a layout with a scale, and a table numbered in one
- * of the location's own sections, in the plan's order, as the public map's server chooses them.
- * The open one is the one the address asks for when it is laid out, else the first.
- */
 import { describe, expect, it } from 'vitest';
 import type { FloorplanObject, FloorplanTable, SetupObject } from '@/assets/types/datatypes';
 import { laidOutLocations, openLocationId } from '@/components/attendance/laidOutLocations';
@@ -32,7 +26,6 @@ function layout(locationId: string, tables: FloorplanTable[], scale: number | nu
   } as FloorplanObject;
 }
 
-/** North and South laid out, in the plan's order South then North; the Annex as each test makes it. */
 function plan(annex?: FloorplanObject, changes: Partial<SetupObject> = {}): SetupObject {
   return {
     locations: [SOUTH, NORTH, ANNEX],

@@ -1,11 +1,3 @@
-/**
- * Review waits on what a reviewer reads first (T206).
- *
- * While the market read serves the move into Review refused by `review_highlights_decided`, Review
- * setup's first section says it is not decided and what waits on it, and offers "Nothing leads the
- * card", one click. The choice reads back in words, and the next tick replaces it. A market past
- * draft is never served that blocker, so it is never told anything is undecided.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -57,7 +49,6 @@ const UNDECIDED: PreconditionResult = {
   resolutionAction: 'change-form',
 };
 
-/** A draft whose move into Review waits on this decision, as the market read serves it. */
 const WAITING = { transitionBlockers: { applications: [UNDECIDED], archived: [] } };
 
 beforeEach(() => {
@@ -163,9 +154,6 @@ describe('what a reviewer reads first, undecided in a draft', () => {
     expect(shown(wrapper, 'review-highlights-none')).toBe(false);
   });
 
-  // The guard judges the marks against the form as saved, so the screen does too: a mark on a
-  // question still being written decides nothing until Save form, and the notice says so while the
-  // rail does.
   it('stays undecided while the only mark names a question not yet saved', async () => {
     const wrapper = await reviewSetup(WAITING);
     const router = wrapper.vm.$router;
@@ -262,8 +250,6 @@ describe('the help line', () => {
     expect(find(wrapper, 'review-highlights').text()).not.toContain('Leave it empty');
   });
 
-  // The help explains the answers, so it heads the section, never sits under the "none" button as
-  // if it described that.
   it('heads the section, above the decision, which sits above the answers', async () => {
     const wrapper = await reviewSetup(WAITING);
     const follows = (first: Element, second: Element) =>

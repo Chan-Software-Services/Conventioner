@@ -52,10 +52,6 @@ describe('a table’s status', () => {
   });
 });
 
-/**
- * The counts are a filter as well as a count (E28/F02/S01). They follow the other filters and
- * ignore their own, so choosing "empty" does not turn the assigned and partial counts into 0.
- */
 describe('the result filters', () => {
   it('reads every filter from the address, and nothing it does not recognise', () => {
     expect(
@@ -106,12 +102,6 @@ describe('the result filters', () => {
   });
 });
 
-/**
- * The vendors page filters as the tables page does (E28/F02/S02), and asks where each vendor is
- * PLACED: a vendor row spans every date, so section and tier mean "placed there on the chosen date,
- * or on any date when none is chosen", and the table filter is how they are placed, not what they
- * asked for.
- */
 describe('the vendor filters', () => {
   const placements = new Map([
     ['2026-11-18', { section: 'A', tier: 'Gold', tableChoice: 'Full Table' }],
@@ -142,7 +132,6 @@ describe('the vendor filters', () => {
   it('with a date, a section or tier is where they are placed that day', () => {
     expect(shown({ date: '2026-11-18', section: 'A' })).toBe(true);
     expect(shown({ date: '2026-11-18', section: 'B' })).toBe(false);
-    // Section from one day and tier from another is not one placement.
     expect(shown({ section: 'A', tier: 'Silver' })).toBe(false);
   });
 
@@ -241,7 +230,6 @@ describe('the order a date lists its sections in (E30/F01/S05)', () => {
   };
 
   it('lists them by tier, as the plan ranks its tiers, not by name', () => {
-    // The walk: "Courtyard (Bronze)" came first, alphabetically.
     const groups = [
       { section: 'Courtyard', tier: 'Bronze' },
       { section: 'North Wing', tier: 'Silver' },
@@ -270,7 +258,6 @@ describe('the order a date lists its sections in (E30/F01/S05)', () => {
   });
 });
 
-/** The grid's order, said once: the Assignments page and the placement dialog's pickers read it. */
 describe('a date’s tables in the grid’s order', () => {
   const plan = { tiers: [{ name: 'Gold' }, { name: 'Silver' }], sections: [] };
 
@@ -300,10 +287,6 @@ describe('a date’s tables in the grid’s order', () => {
   });
 });
 
-/**
- * The search (E35/F02/S01): a table is kept when its label matches, or when someone at it does -
- * by address, or by what the server serves for them: their names and their text answers.
- */
 describe('the search on the results', () => {
   const SEARCH = {
     'b@x': ['Nadia O', 'Nadia Okafor', 'Ember & Ash Ceramics'],
@@ -350,7 +333,6 @@ describe('the search on the results', () => {
       tablesMatching(rows, readResultFilters({ search: words }), search).map((r) => r.tableCode);
     expect(by('al@x.test')).toEqual(['C1']);
     expect(by('AL@X.TEST ')).toEqual(['C1']);
-    // Part of an address still finds everyone whose address holds it.
     expect(by('al@x')).toEqual(['C1', 'C2']);
   });
 
@@ -359,10 +341,6 @@ describe('the search on the results', () => {
   });
 });
 
-/**
- * One vendor found by words (E38/F08/S03): the terms the pages' search finds a vendor by, which the
- * placement dialog's pickers search by too, so a search finds the same vendors everywhere.
- */
 describe('vendorFound', () => {
   const SEARCH = { 'ana@example.com': ['Ana Ruiz', 'Ana Ceramics'] };
 

@@ -25,6 +25,7 @@ describes:
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/tests/test_the_market_keeps_its_own_rows.py
   - back-end/tests/test_the_organizations_default.py
+  - front-end/src/__tests__/support/servedAnswers.ts
   - front-end/src/assets/types/datatypes.ts#Market
   - front-end/src/assets/types/datatypes.ts#PermissionTableRow
 sources:
@@ -160,6 +161,8 @@ Asked by:
 
 - `GET /markets/:id/assignment-csv`
 - `POST /markets/:id/vendor-export` and its `/preview`
+
+The buttons that ask them, the Vendors page's Export, the All view's Export and the Assignments page's Download CSV, show only to someone the row lets, not to everyone who can open the page: the default, Viewer, is Read's own, but a market that raises the row would otherwise offer a button the server refuses with a 403.
 
 ### Change Market Setup (`change-setup`)
 
@@ -495,6 +498,7 @@ The role-shaped reasons the screens read before (`adminActionsReason`, `verdictL
 `role_emails`, the addresses of the market's own roles, went the same way: Manage market lists everyone with access from `peopleWithAccess` (E38/F12/S01), the read served `role_emails` one more release for a tab on the older bundle, and serves it no more; the same test fails when it is served again.
 
 **A screen asks through [`front-end/src/utils/marketActions.ts`](../../../front-end/src/utils/marketActions.ts)**: `MarketAction` names every row by its id, `actionRefusal(market, action)` is the answer and `mayTake(market, action)` the same as a bool, and a missing answer refuses, so a read that predates a row offers nothing.
+A unit test's market fixture that states no `actionRefusals` therefore offers nothing: [`support/servedAnswers.ts`](../../../front-end/src/__tests__/support/servedAnswers.ts) builds them, and `serveMarket` in [`support/marketScreen.ts`](../../../front-end/src/__tests__/support/marketScreen.ts) serves a market with every action allowed unless the fixture states its own.
 `test_the_screens_name_exactly_the_tables_rows` in [`back-end/tests/test_every_screen_asks_the_table.py`](../../../back-end/tests/test_every_screen_asks_the_table.py), which pins every answer the read serves, fails when the front end's ids and the table's differ, and `noScreenComparesARole.test.ts` when a source file compares or ranks a market role, or reads the role the person holds.
 
 **A write that changes a market records into [the market's history](../data/history.md) under its row's id**, and `back-end/tests/test_every_write_records.py` fails on a write route or a row that records nothing unless it says why there.

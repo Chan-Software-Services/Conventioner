@@ -114,6 +114,7 @@ The card is [`ElementSectionSetup.vue`](../../../front-end/src/components/elemen
 A section takes a random `id` when it is added, which a rename keeps, since a location layout's table names its section by it (T257).
 A new row's location is null, so the location select's placeholder option binds `:value="null"`: an empty string never matches it, and the select renders blank.
 A section of a location whose layout was started in Draft ([E6](#e6-a-locations-layout)) has no Count to type: the cell reads the number of tables the layout places in it, "13" with "from the layout" under it, and "Total tables" sums those with the typed ones.
+A table of no section, or naming a section of another location, counts for no section, and a section with no location, or of a location with no layout, keeps its Count field.
 A layout started after Draft follows the plan, so its location's sections keep their typed Count ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
 The card reads a count from the layout wherever the server does (`derive_counts` in `back-end/layout.py`), since a typed count there is overwritten by the next save.
 A section may have no tier; a plan without tiers assigns, and its form asks no tier preference (bug 23; re-walked live as P1).

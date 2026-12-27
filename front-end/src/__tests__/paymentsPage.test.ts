@@ -12,8 +12,6 @@ import {
   type PaymentsVendor,
 } from '@/utils/paymentsPage';
 
-// Each with the state the server read (`balance_state` in back-end/payments.py) and whether their
-// account compares (`compares`).
 const ANA: PaymentsVendor = {
   email: 'ana@example.com',
   owedCents: 7000,
@@ -45,7 +43,6 @@ const DEE: PaymentsVendor = {
 const NAMES = { 'ana@example.com': 'Zed Ana', 'cy@example.com': 'Alice Cy' };
 const ALL = [ANA, BEN, CY, DEE];
 const priced = { offersPaymentStates: true, vendors: ALL };
-/** A market without prices: nobody owes, whatever they paid, so the server offers no state. */
 const unpriced = {
   offersPaymentStates: false,
   vendors: ALL.map((v) => ({ ...v, owedCents: 0, balanceState: null, compares: false })),
@@ -62,15 +59,12 @@ describe('the Payments page filters', () => {
 
   it('lists exactly the vendors in each state', () => {
     expect(ALL.filter((v) => vendorShownIn(v, 'owes'))).toEqual([ANA]);
-    // Paid in full is square with something owed; a vendor who owes nothing and paid nothing reads
-    // "Nothing owed" on their tab, and is in no filter, as in the export's money filter (E42/F01/S04).
     expect(ALL.filter((v) => vendorShownIn(v, 'paid'))).toEqual([BEN]);
     expect(ALL.filter((v) => vendorShownIn(v, 'over'))).toEqual([CY]);
     expect(ALL.filter((v) => vendorShownIn(v, null))).toEqual(ALL);
   });
 
   it("lists by the server's state, the one the export's payment filter reads", () => {
-    // The page does not read the amounts again: a state the server sent is the one it lists.
     const told: PaymentsVendor = { ...ANA, balanceState: 'paid' };
     expect(vendorShownIn(told, 'paid')).toBe(true);
     expect(vendorShownIn(told, 'owes')).toBe(false);
@@ -84,15 +78,11 @@ describe('the Payments page filters', () => {
   });
 
   it('offers no filter on a market without prices where nobody owes (Daniel, finding 3)', () => {
-    // Nothing is owed there, so whoever paid would all be "Paid more than owed": the refunds
-    // filter would be everyone.
     expect(paymentsFilters(priced)).toEqual(PAYMENTS_SHOWN);
     expect(paymentsFilters(unpriced)).toEqual([]);
   });
 
   it('offers the filters wherever the server offers payment states, prices or not', () => {
-    // An amount owed set by hand, or a refund beyond what was paid, on a market without prices
-    // (findings 10 and 14): the server reads it, and the page takes its word.
     const setByHand = {
       offersPaymentStates: true,
       vendors: [{ ...DEE, owedCents: 2000, balanceState: 'owes' as const }],
@@ -153,7 +143,6 @@ describe('the Payments page sort', () => {
       );
     expect(by('owed', true)).toEqual([ANA.email, BEN.email, CY.email, DEE.email]);
     expect(by('paid', false)).toEqual([DEE.email, CY.email, BEN.email, ANA.email]);
-    // The difference is what is still owed: paid more than owed sorts below square.
     expect(by('difference', true)).toEqual([ANA.email, BEN.email, DEE.email, CY.email]);
   });
 
@@ -162,7 +151,6 @@ describe('the Payments page sort', () => {
       sort: 'vendor',
       order: 'desc',
     });
-    // An amount starts largest first, the vendor A to Z; the default leaves the address bare.
     expect(paymentsSortQuery({ key: 'vendor', descending: false }, 'owed')).toEqual({
       sort: 'owed',
       order: 'desc',
@@ -196,8 +184,6 @@ describe('the Payments page search', () => {
 });
 
 describe("the market's money caption", () => {
-  // "Paid" holds what a vendor whose account compares with nothing paid, so it is said only where
-  // one did (T153 review finding 15), by each vendor's served `compares`.
   const ben = { ...BEN, owedCents: 0, balanceState: null, compares: false };
 
   it('is drawn where a vendor whose account does not compare paid', () => {
@@ -217,7 +203,6 @@ describe("the market's money caption", () => {
   });
 
   it("reads each vendor's served comparison, not the amounts", () => {
-    // Served as comparing, Ben's payment is no payment owing nothing, whatever he owes.
     expect(
       paidOwingNothing({ offersPaymentStates: true, vendors: [{ ...ben, compares: true }] }),
     ).toBe(false);

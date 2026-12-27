@@ -13,17 +13,8 @@ import { currentPage, pageForTab } from '@/utils/marketGuide';
 import { MarketPhase, type Allocation } from '@/assets/types/datatypes';
 import { assignmentPlacing } from './support/assignment';
 
-/**
- * How a market's pages are reached (E22/F04/S02, from the-assignment-tab ticket 02).
- *
- * The bar carries Market Setup, Application Form, Applications, Assignment, Attendance, Tools and
- * Stats in every phase. The Assignment tab holds four pages - Settings, Assignments, Vendors and
- * Payments (E38/F08/S01; E44/F02/S01) - and a tab opens
- * the page the market is worked on in its phase: the one carrying the dot.
- */
 describe('the page a market is worked on in its phase', () => {
   it('opens a draft on the PLAN, not the form', () => {
-    // The plan comes first and the form is built from it (the-order-of-the-work ticket 01).
     expect(currentPage(MarketPhase.Draft, 'none')).toBe('setup');
   });
 
@@ -32,8 +23,6 @@ describe('the page a market is worked on in its phase', () => {
   });
 
   it('is the rules until tables are allocated, and the assignments after', () => {
-    // Where the table allocation stands, as the market read serves it (T316): hand assignments
-    // alone are not an allocation, so the run on Settings is still the work.
     const pages: Record<Allocation, MarketPage> = {
       none: 'settings',
       pinned: 'settings',
@@ -45,7 +34,6 @@ describe('the page a market is worked on in its phase', () => {
     for (const [allocation, page] of Object.entries(pages) as [Allocation, MarketPage][]) {
       expect(currentPage(MarketPhase.Assignment, allocation), allocation).toBe(page);
     }
-    // A read that did not carry it reads as nothing allocated.
     expect(currentPage(MarketPhase.Assignment, undefined)).toBe('settings');
     expect(currentPage(MarketPhase.Assignment, null)).toBe('settings');
   });
@@ -67,7 +55,6 @@ describe('the page a market is worked on in its phase', () => {
   });
 
   it('still gives a page to a phase this build does not recognise', () => {
-    // The plan is editable in every phase, so it is the one page that is never wrong to show.
     for (const unknown of [undefined, null, '', 'a_phase_from_the_future']) {
       expect(currentPage(unknown, 'none')).toBe('setup');
     }
@@ -76,10 +63,6 @@ describe('the page a market is worked on in its phase', () => {
 
 describe('the tabs', () => {
   it('are the same seven in every phase, Attendance, Tools and Stats included', () => {
-    // Attendance included from draft, so the bar keeps one shape for the market's whole life
-    // (E31/F03/S02); a tab out of its phase says when it matters instead of disappearing. Stats
-    // reads the market from its first application to its archive (E45/F01/S01), and Tools, just
-    // left of it, holds the manual tools an organizer runs in any phase (E46/F01/S02).
     expect(tabsFor()).toEqual([
       'setup',
       'form',
@@ -98,7 +81,6 @@ describe('the tabs', () => {
   });
 
   it('read Settings, Assignments, Vendors and Payments under the Assignment tab', () => {
-    // E38/F08/S01 named the first three; Payments joined them (E44/F02/S01).
     expect(TAB_PAGES.assignment.map((page) => PAGE_LABELS[page])).toEqual([
       'Settings',
       'Assignments',

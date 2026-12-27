@@ -1,7 +1,3 @@
-/**
- * The Stats tab's strip (T201): three or four big-number tiles chosen by the market's phase, each a
- * link to where its figure is worked on, a zero whose link would list nothing told but not linked.
- */
 import { describe, expect, it } from 'vitest';
 import { applicantStats } from '@/utils/applicantStats';
 import type { MarketStats } from '@/utils/marketStats';
@@ -16,7 +12,6 @@ function stats(over: Partial<MarketStats> = {}): MarketStats {
     applicants: {
       total: 36,
       addedByHand: 4,
-      // By served state: the 12 open among them were stored at both spellings of open.
       states: { open: 12, follow_up: 3, approved: 17, rejected: 4 },
       submittedAt: [],
       openedAt: null,
@@ -144,7 +139,6 @@ describe('statsHeadlines', () => {
       'unassigned',
       'stillOwed',
     ]);
-    // Nothing stored and no prices: no tile, so no strip.
     expect(read('assignment')).toEqual([]);
   });
 
@@ -182,7 +176,6 @@ describe('statsHeadlines', () => {
       'of 20 checked in, May\u00a08,\u00a02099',
       'not checked in',
     ]);
-    // Every day is over: the last, whose missing are still not checked in, as the door says.
     expect(counted('2099-06-01')).toEqual([
       'of 20 checked in, May\u00a08,\u00a02099',
       'not checked in',

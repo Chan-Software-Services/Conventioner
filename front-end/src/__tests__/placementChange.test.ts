@@ -1,11 +1,3 @@
-/**
- * What a placement would change about the vendor's own answer, said before it is made.
- *
- * A table holds two seats, so moving a half-table vendor into a whole table changes the answer
- * they gave. The product does not quietly rewrite an applicant's answer to match what an
- * organizer did (`E11/F03/S01`). Tier sets the price, and a vendor's own limit and the market's
- * ceiling are promises too, so each is said as well (bugs 18 and 32, E26/F05/S03).
- */
 import { describe, expect, it } from 'vitest';
 import {
   FULL_TABLE,
@@ -450,7 +442,6 @@ describe('placing a vendor added by hand (E36/F03/S01)', () => {
 });
 
 describe("a day's seats, for a move (T208)", () => {
-  /** A plan that ranks Gold before Silver, and Hall B before Hall A within neither. */
   const PLAN = {
     tiers: [{ name: 'Gold' }, { name: 'Silver' }],
     sections: [{ name: 'Hall B' }, { name: 'Hall A' }],

@@ -1,8 +1,3 @@
-/**
- * The public map's paints (T465): each table's section colours, as the code pills read them, and
- * the open hall's legend, one item for each section drawn there and "Free table" only on a day the
- * hall draws a free table or half; a no-table zone is never an item.
- */
 import { describe, expect, it } from 'vitest';
 import {
   publicDayLocations,
@@ -32,7 +27,6 @@ const seat = (tableId: string, half: PublicMapSeat['half']): PublicMapSeat => ({
   instagram: null,
 });
 
-/** One hall of two sections, "A" and "Aisle B", a third with no table, and a stage zone. */
 function twoSections(seats: PublicMapSeat[]): PublicMapAnswer {
   return {
     ...ANSWER,
@@ -90,7 +84,6 @@ describe("a section's label", () => {
 
 describe("the hall's legend", () => {
   it('names the one section of a hall in its colours, and a free table on a day it has one', () => {
-    // Today Gold row 4 is free.
     expect(legendOf(ANSWER)).toEqual([
       {
         kind: 'section',
@@ -137,7 +130,6 @@ describe("the hall's legend", () => {
   });
 
   it("reads the open hall's tables alone, on the day given", () => {
-    // Tomorrow Gold row 1 to 3 are free in Upper Hall; Lower Hall's one table too.
     expect(legendOf(ANSWER, TOMORROW).at(-1)?.kind).toBe('free');
     expect(legendOf(ANSWER, TODAY, 1).map((item) => item.label)).toEqual(['Silver aisle']);
   });

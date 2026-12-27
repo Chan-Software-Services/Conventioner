@@ -1,11 +1,5 @@
-/**
- * The history's words, one file per area (T174): every key read once, exactly the keys listed here,
- * asked in the order the history always asked them. What each key's words say is pinned by
- * `marketHistory.test.ts` through `entryParts` and `entryChanges`.
- */
 import { describe, expect, it } from 'vitest';
 
-// `shared.ts` first, so this file loads the areas by the way an area's helper would.
 import { fieldValue } from '@/utils/historyReaders/shared';
 import { entryChanges, entryParts, type MarketHistoryEntry } from '@/utils/marketHistory';
 import type { FormField } from '@/assets/types/datatypes';
@@ -44,12 +38,6 @@ const AREAS = [
   vendors,
 ];
 
-/**
- * The keys a sentence is worded for, sorted; a new reader's key is one line in its place. They began
- * as every key `marketHistory.ts` worded before the split: its `switch` cases, its placement kinds of
- * `assign` and its `dealt` of any action. Its one other kind of any action, `permission_table_reset`,
- * is written by `change-the-table` and `change-the-default` alone, so it is read under those two.
- */
 const SENTENCES = [
   '*/dealt',
   'add-vendor/',
@@ -154,8 +142,6 @@ const SENTENCES = [
   'write-vendor-notes/request_handled',
 ];
 
-/** The keys before-and-after rows are given for, sorted, as `entryChanges`' `if` chain gave them
- * before the split, an action's every kind keyed `action/*`, and a selection's verdicts since. */
 const ROWS = [
   '*/dealt',
   'add-vendor/*',
@@ -248,7 +234,6 @@ describe('the history readers', () => {
   });
 });
 
-/** A vendor checked out, that undone, and the market's self check-in switch (T496). */
 describe('a check-out at the door', () => {
   const NAMES = { 'ana@ember.test': 'Ana Rivera' };
 
@@ -335,13 +320,11 @@ describe('a check-out at the door', () => {
 
     expect(set(true)).toBe('dana@ember.test let vendors check themselves in and out');
     expect(set(false)).toBe('dana@ember.test stopped vendors checking themselves in and out');
-    // An entry with no actor, which no write makes, still reads as a sentence.
     expect(set(true, null)).toBe('Someone let vendors check themselves in and out');
     expect(set(false, null)).toBe('Someone stopped vendors checking themselves in and out');
   });
 });
 
-/** What owed a day a run dropped, and a free's $0 taken back by seating it again (T335). */
 describe('an amount owed the assignment changed', () => {
   const NAMES = { 'ana@ember.test': 'Ana Rivera' };
   const CAD = { currency: 'CAD' };
@@ -449,7 +432,6 @@ describe('an amount owed the assignment changed', () => {
   });
 });
 
-/** A placement written while results were published says so after its day (T316). */
 describe('a placement after results were published', () => {
   const ON_THE_DAY = ' on Nov 19, 2026';
 
@@ -531,7 +513,6 @@ describe('a placement after results were published', () => {
   });
 });
 
-/** The Public map card's changes, each in words (T422). */
 describe('a change to the public map', () => {
   const FORM = [
     { key: 'shop', label: 'Shop name', type: 'text', required: true, options: [], order: 0 },

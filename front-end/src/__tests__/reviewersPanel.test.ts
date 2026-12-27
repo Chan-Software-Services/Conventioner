@@ -1,12 +1,3 @@
-/**
- * The Reviewers panel reads in one line, and the whole list opens in a dialog (T204).
- *
- * The panel listed every chosen reviewer above the applications. It says them in a sentence now,
- * "12 reviewers: a, b, c and 9 more", and a reviewer who can no longer review here is never folded
- * out of sight: they are named first, and the line says how many more of them are folded. "and 9
- * more" opens the Change dialog for someone who may choose the reviewers, and for anyone else a
- * read-only list of them all.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -30,7 +21,6 @@ vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => signedIn.email }));
 
 const address = (n: number) => `person-${String(n).padStart(2, '0')}@example.com`;
 
-/** A team of `count`, in the order they are dealt to; `unable` are those who can no longer review. */
 function team(count: number, unable: readonly number[] = []) {
   return Array.from({ length: count }, (_, i) => ({
     email: address(i + 1),
@@ -67,7 +57,6 @@ const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="
 const allById = (id: string) => [
   ...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`),
 ];
-/** What a reader hears: the element's text, its white space collapsed. */
 const words = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
 const line = () => words(byId('reviewers-line'));
 const more = () => byId('reviewers-line-more');
@@ -221,7 +210,6 @@ describe('saving', () => {
   const pressEscape = () =>
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-  /** Every way a person closes the dialog, none of which may take it from under a save. */
   async function tryEveryClose() {
     pressEscape();
     byId('reviewers-dialog-close-button')!.click();
@@ -280,7 +268,6 @@ describe('saving', () => {
     allById('reviewer-picker-chip').map(
       (chip) => words(chip)?.match(/^person-\d+@example\.com/)?.[0],
     );
-  /** Take the first of the team off its chips, then save. */
   async function saveWithoutTheFirst() {
     allById('reviewer-picker-chip')[0]!.querySelector('button')!.click();
     await flushPromises();
@@ -288,20 +275,17 @@ describe('saving', () => {
     await flushPromises();
   }
 
-  /** One in, the thirteenth of the market's people, and the first of the team out, then save. */
   async function saveOneInOneOut() {
     const field = wrapper!.get('[data-testid="reviewer-picker-input"]');
     await field.setValue(address(13));
     await field.trigger('keydown', { key: 'Enter' });
     await saveWithoutTheFirst();
   }
-  /** Twelve reviewers, among thirteen who may be chosen. */
   const twelveOfThirteen = (): [ReturnType<typeof team>, string[]] => {
     const twelve = team(12);
     return [twelve, [...twelve.map(({ email }) => email), address(13)]];
   };
 
-  /** The market as the store holds it, as every screen's is, on a panel of its own. */
   async function mountHeld(reviewers: ReturnType<typeof team>, candidates?: string[]) {
     const store = useMarketStore();
     api.get.mockResolvedValueOnce({ data: { market: market(reviewers, true, candidates) } });
@@ -329,7 +313,6 @@ describe('saving', () => {
     submit();
     await flushPromises();
     expect(byId('reviewers-dialog-window')).toBeNull();
-    // The second save writes: the last write read below is its own, not the first save's.
     expect(api.put).toHaveBeenCalledTimes(2);
     const [, body] = api.put.mock.lastCall as [string, { reviewers: string[] }];
     expect(body.reviewers).toContain(address(13));
@@ -363,7 +346,6 @@ describe('saving', () => {
       });
       return wrapper;
     };
-    /** The store holding the market, as the app's does, with a write of 11 of 12 left unanswered. */
     async function leftUnanswered() {
       const store = useMarketStore();
       api.get.mockResolvedValueOnce({ data: { market: market(team(12), true) } });
@@ -484,7 +466,6 @@ describe('saving', () => {
 
     it('remembers over the market held at the answer, not the one the panel was given', async () => {
       const { answer, store } = await leftUnanswered();
-      // The remount's own read lands a new object from before the write commits.
       api.get.mockResolvedValueOnce({ data: { market: market(team(12), true) } });
       await store.refresh();
       const landed = store.market!;

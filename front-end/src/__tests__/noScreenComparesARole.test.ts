@@ -1,16 +1,3 @@
-/**
- * No screen decides a permission from a role (E39/F01/S02).
- *
- * Each screen used to read one of five role-shaped reasons, and Manage market and the market list
- * compared the person's role themselves, so what a role may do was written into the screens as well
- * as the server, and a rule changed on the server would have left them offering the old one. A
- * screen now asks the table's answer for the action its control takes (`utils/marketActions.ts`).
- *
- * This reads the source, as `noMarketInTheBrowser.test.ts` does, so the next file that compares or
- * ranks a role to decide what to offer fails here, by name. The `Market` type carries no role, so
- * the type checker refuses a read of the person's role in any shape; the last pattern catches one
- * written past the type.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
@@ -25,15 +12,10 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** What a role threshold looks like in a screen, each by name. */
 const THRESHOLDS: Array<[string, RegExp]> = [
-  // `role === MarketRole.Owner`, `MarketRole.Admin !== role`.
   ['compares a market role', /[=!]==?\s*MarketRole\.\w+|MarketRole\.\w+\s*[=!]==?/],
-  // `[MarketRole.Owner, MarketRole.Admin].includes(role)`.
   ['looks a role up in a list', /\[[^\]]*MarketRole\.\w+[^\]]*\]\s*\.includes\(/],
-  // A rank: `Record<MarketRole, number>`, `roleHierarchy[...]`, `hasPermission(...)`.
   ['ranks the roles', /Record<\s*MarketRole\s*,\s*number\s*>|\broleHierarchy\b|\bhasPermission\(/],
-  // The person's own role on a market, which is only ever read to compare it.
   ['reads the role this person holds', /\bmarket\w*(\.value)?\??\.(userRole|user_role)\b/i],
 ];
 

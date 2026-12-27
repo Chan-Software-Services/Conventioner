@@ -51,7 +51,6 @@ describe('fetchPublicApplicationForm', () => {
   });
 
   it('reports a 404 as missing', async () => {
-    // What both an unknown slug and a market whose vendors are imported answer.
     get.mockRejectedValue(httpError(404));
 
     const form = await fetchPublicApplicationForm('spring-market');
@@ -61,8 +60,6 @@ describe('fetchPublicApplicationForm', () => {
   });
 
   it('does not report a request that never answered as missing', async () => {
-    // A phone on a bad connection. Calling this "no such market" sends the applicant away from a
-    // page that would have loaded on the next try.
     get.mockRejectedValue(new Error('Network Error'));
 
     const form = await fetchPublicApplicationForm('spring-market');

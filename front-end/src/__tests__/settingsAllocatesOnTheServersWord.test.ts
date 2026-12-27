@@ -1,13 +1,3 @@
-/**
- * Settings' Allocate tables reads where a run may happen from the server alone (T316).
- *
- * The server alone says whether a run may happen (the served `assignRefusalReason`, which also
- * refuses a run once results are published), so the button reads the person's answer for the
- * Assignment row, then that reason, and waits for the market's read before it offers anything.
- *
- * And it says "again" only once a table allocation has been run: on pins only nothing has been
- * allocated yet, so the button and its line read as the first run (the coordinator's wording).
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -106,7 +96,6 @@ beforeEach(() => {
 
 describe("Allocate tables waits for the server's word", () => {
   it('offers nothing to press before the market is read', async () => {
-    // A read that never lands: nothing of the market is known, so no copy of the rule decides.
     api.get.mockImplementation(() => new Promise(() => {}));
     const wrapper = mountSettings();
     await flushPromises();
@@ -124,7 +113,6 @@ describe("Allocate tables waits for the server's word", () => {
   });
 
   it('refuses with the served sentence after results are published, in the assignment phase', async () => {
-    // The phase alone said a run may happen here; the server says it may not.
     const wrapper = await settings({
       allocation: 'published',
       assignRefusalReason: PUBLISHED,
@@ -150,7 +138,6 @@ describe("Allocate tables waits for the server's word", () => {
       assignRefusalReason: null,
     });
 
-    // A person the Assignment row refuses is offered no button at all (E39/F01/S03).
     expect(wrapper.find('[data-testid="market-setup-assign-button"]').exists()).toBe(false);
   });
 });

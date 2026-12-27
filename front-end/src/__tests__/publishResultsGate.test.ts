@@ -1,11 +1,3 @@
-/**
- * `Publish results` on both kinds of market (E36/F04/S01, ADR 0022).
- *
- * It flips `resultsPublished`, which is what turns a vendor's "Submitted" into their outcome on
- * their vendor page. A Google Form market's vendors read their table on the same page, which opens
- * with its results, so the control is offered on it under the same rule as on a market whose
- * vendors apply on its page.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import PublishResults from '@/components/application/PublishResults.vue';
@@ -15,7 +7,6 @@ import { answersRefusing } from './support/servedAnswers';
 
 const publishResults = vi.fn();
 
-// A publish is followed by a re-read of the market, which is the store's to do.
 vi.mock('@/stores/market', () => ({ useMarketStore: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/utils/applicantApi', () => ({
   publishResults: (id: string) => publishResults(id),
@@ -35,7 +26,6 @@ function marketTaking(intakeMode?: IntakeMode, publish: Partial<Market> = {}): M
 }
 
 async function mounted(market: Market) {
-  // The dialog teleports to the body; stubbed, it renders in place, where the wrapper reads it.
   const wrapper = mount(PublishResults, {
     props: { market },
     global: { stubs: { teleport: true } },

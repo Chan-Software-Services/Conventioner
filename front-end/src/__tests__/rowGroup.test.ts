@@ -8,7 +8,6 @@ interface Seat {
   name: string;
 }
 
-/** The group, over seats: a screen's template names its rows' type, as a mount cannot. */
 const SeatGroup = RowGroup<Seat>;
 
 const seats = (count: number): Seat[] =>
@@ -73,7 +72,6 @@ describe('RowGroup', () => {
   });
 
   it('past the fold shows the first rows and Show all N in the heading', () => {
-    // One past the fold folds as far past it does.
     for (const count of [21, 31]) {
       const wrapper = mountGroup(count);
       expect(rows(wrapper)).toHaveLength(20);
@@ -152,7 +150,6 @@ describe('RowGroup', () => {
   });
 
   describe('with its fold held by the page', () => {
-    /** A page holding one group's fold, as a page of sections does; the group can come and go. */
     function mountHeld(count: number) {
       const unfolded = ref(false);
       const drawn = ref(true);

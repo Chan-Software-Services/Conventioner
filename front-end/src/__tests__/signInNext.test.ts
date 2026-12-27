@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loginAddress, safeNext } from '@/utils/signInNext';
 
-/**
- * Signing in returns to the page it was asked from, and only to a page of this app (E38/F11/S01):
- * `next` is a value anyone can put in a link, so whatever is not a same-origin path is dropped.
- */
 describe('where signing in continues to', () => {
   it('keeps a same-origin path with its query', () => {
     expect(safeNext('/markets/m-1/applications?view=all&status=undecided')).toBe(

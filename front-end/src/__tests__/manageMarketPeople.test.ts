@@ -1,8 +1,3 @@
-/**
- * Manage market's "Users with access" lists everyone with access (E38/F12/S01): the organization's
- * admins and members too, each at the role that counts and saying where it comes from, with no
- * control that would change nothing; the organization line says what its admins and members do.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -40,7 +35,6 @@ function market(overrides: Partial<Market> = {}): Market {
     roles: {},
     inOrganization: true,
     actionRefusals: OWNER_ANSWERS,
-    // In the order the read serves them: the owner first, then by the role that counts.
     peopleWithAccess: [
       {
         userId: 'u-owner',
@@ -85,7 +79,6 @@ async function open(served: Market) {
       ? { data: { market: served } }
       : { data: { entries: [], next: null, vendorNames: {}, actors: [], groups: [] } },
   );
-  // In the document, since a select the re-read took away tells by leaving it.
   const wrapper = mount(ManageMarketOverlay, {
     props: { manageOpen: true, market: served },
     attachTo: document.body,
@@ -150,7 +143,6 @@ describe('Users with access', () => {
     );
     expect(admin.find('[data-testid="manage-market-role-select"]').exists()).toBe(false);
 
-    // Remove asks first (E38/F15/S01), then takes only the market role.
     await admin.get('[data-testid="manage-market-remove-user-button"]').trigger('click');
     expect(api.delete).not.toHaveBeenCalled();
     await wrapper.get('[data-testid="manage-market-remove-submit-button"]').trigger('submit');
@@ -240,7 +232,6 @@ describe('Users with access at 154 people', () => {
     await flushPromises();
   }
 
-  /** The read answers with these people from now on. */
   function serves(served: Market, next: ReturnType<typeof people>) {
     served.peopleWithAccess = next;
   }
@@ -415,12 +406,6 @@ describe('Users with access at 154 people', () => {
   });
 });
 
-/**
- * Manage market's own writes, Invite someone, Rename and Delete market, belong to the opening they were
- * sent from (T411): a press while one is out sends nothing, nothing closes Manage market or the
- * delete's confirmation while one is out, and an answer that lands after Manage market was opened
- * on another market leaves that market's dialog alone.
- */
 describe("Manage market's writes belong to their opening", () => {
   function held<T = unknown>() {
     let resolve!: (value: T) => void;
@@ -456,7 +441,6 @@ describe("Manage market's writes belong to their opening", () => {
     return wrapper;
   }
 
-  /** Every way a person closes Manage market, which has no Cancel of its own. */
   async function tryToCloseManageMarket() {
     byTestId('manage-market-close-button')!.click();
     byTestId('manage-market-background')!.click();

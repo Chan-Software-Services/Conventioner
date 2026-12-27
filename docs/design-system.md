@@ -30,6 +30,8 @@ describes:
   - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
   - front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts
   - front-end/src/__tests__/spacingScale.test.ts
+  - front-end/src/__tests__/support/intersection.ts
+  - front-end/src/__tests__/support/sfcStyles.ts
   - front-end/src/__tests__/theBrandHasOneFolder.test.ts
   - front-end/src/assets/base.css
   - front-end/src/assets/brand/
@@ -169,6 +171,10 @@ Android's fallback, Roboto, drew a space of about 0.248 em, so each space of a h
 **Form controls do not inherit `font-family`.**
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
+[`everyControlRendersInOutfit.test.ts`](../front-end/src/__tests__/everyControlRendersInOutfit.test.ts) parses `base.css` and `main.css` as they ship, and holds that `body` names `--font-ui`, whose first family is Outfit, and that a rule of those two sheets gives each of the four controls `font: inherit`.
+It asks for the shorthand, which brings the size and the weight with the family, since a control left at the browser's own 13.3333px is as wrong as one left in Arial.
+It checks that the inheriting rule exists, not that nothing later overrides it, and for the controls it does not read a component's `<style>`: [`e2e/typography.spec.ts`](../front-end/e2e/typography.spec.ts) walks what the browser draws.
+It also fails on the word `Inter` in any `.css`, `.vue` or `.ts` file under `src` but itself, outside `/* */` and whole-line `//` comments, which may name it to say why it went.
 
 Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
 The layout's SVG text (the map, its table and its row preview) and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS, and `textWidthPx` in [`front-end/src/components/layout/layoutDrawing.ts`](../front-end/src/components/layout/layoutDrawing.ts) defaults its `family` argument to `Outfit`, which measures the layout's words, the printed layout's among them.
@@ -200,6 +206,11 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 ### Weight
 
 `400` and `600` only, both as real loaded faces. `500` reads as 400 at these sizes and just doubles the number of things to keep in step; `700` is heavier than this type wants.
+[`everyWeightIsALoadedFace.test.ts`](../front-end/src/__tests__/everyWeightIsALoadedFace.test.ts) fails on a `font-weight` written as a number, `normal` or `bold` in a `.css` or `.vue` file under `src` that no face `main.css` declares for its family covers, and on one other than 400 or 600.
+Both checks are needed, since Outfit's variable face covers every weight, so another one would creep in with nothing looking broken.
+It is read per family, since Merge One ships one weight and a bold Merge One heading is synthesised however many weights Outfit covers.
+A rule that sets a weight and names no family, or `inherit`, is measured against the body face.
+It does not see a weight set from TypeScript, by the `font` shorthand or by an SVG `font-weight` attribute, as the layout's text carries.
 
 **Weight does not inherit here.**
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
@@ -235,7 +246,7 @@ A raw pixel that is not spacing, such as a tab's `-1px` margin over a border, ca
 **What a margin, a padding or a gap may be**, as [`stylelint.config.js`](../front-end/stylelint.config.js) builds it (T81, tightened in T82):
 
 - `0`, a `--space-*` token, `--space-hairline`, `--card-grid-gap` or `--banner-h`, each value set apart by whitespace.
-- In `calc()`, a negated token (`calc(-1 * var(--space-2))`) or a sum of tokens (`calc(var(--space-12) + var(--space-12))`), and nothing else: a bare number makes a raw size, `calc(var(--space-1) * 1.5)` is 6px.
+- In `calc()`, a negated token (`calc(-1 * var(--space-2))`) or a sum of tokens (`calc(var(--space-12) + var(--space-12))`), and nothing else: a bare number makes a raw size, `calc(var(--space-1) * 1.5)` is 6px, or no size at all, as `calc(var(--space-2) + 3)` is.
 - A phone's safe area, `env(safe-area-inset-*)`, on its own, in a sum (`calc(var(--space-4) + env(safe-area-inset-bottom))`), or as the larger of it and a token (`max(var(--space-4), env(safe-area-inset-left))`); `max()`, `min()` and `clamp()` take only these values.
 - `auto` on a margin only, where it centres; on a padding or a gap it is invalid.
 - A percentage on a padding only, which keeps a box's proportions as it scales.
@@ -511,6 +522,7 @@ Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm
 **A note stands on a faint green ground, never beside a rule** (T936).
 `.note` takes `--mm-tint-note` (`#eff5f3`, `--mm-green` at 8% over white), opaque so it reads the same on a white page and on a beige card, with no radius, as the import's tinted callouts take none.
 A note is a fact the page states about itself, neither an error nor a control.
+A caption under a row of a list is not one: [`PermissionRows.vue`](../front-end/src/components/PermissionRows.vue) styles its own `.caption`, since `.note` would put a ground behind a line on every row.
 A link in one is underlined, since colour alone does not set a link apart from the sentence around it (WCAG 1.4.1, axe's `link-in-text-block`).
 The market page's "Sign in" after "Already applied?" is underlined for the same reason.
 A table-share notice stands on `--mm-tint-attention-light` instead, over the note's green.
@@ -691,6 +703,7 @@ What an icon on a home screen then opens is the phone's to decide: on iOS 26 the
 
 An icon lives in [`front-end/src/components/icons/`](../front-end/src/components/icons/) as `Icon<Name>.vue`, a local SVG drawing in `currentColor` ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 An icon is added when a screen uses it, and [`everyIconIsUsed.test.ts`](../front-end/src/__tests__/everyIconIsUsed.test.ts) fails, naming the icon, for one that no source file outside the tests, the icons folder and the dev-only component library in `src/dev/` imports.
+It reads what a file imports, never a name, so an icon named only in a comment, or imported only by a line commented out, still fails.
 
 ## The primitive layer
 
@@ -698,13 +711,16 @@ Tokens alone cannot fix what is actually wrong. A `--radius-control` does not st
 
 `.btn` and `.field` own height, padding, radius, type and the disabled state, `.chip` its padding, radius and type, and `primitives.css` holds the shared focus rules, a border for a button and a halo for a link, a `summary` and any other keyboard stop but a field, which a component's own rule may redraw, as set out below.
 They live in `front-end/src/assets/primitives.css`, and `src/__tests__/primitives.test.ts` is the reference a migration checks against.
+It parses the sheets that ship rather than mounting components, since a component mounted under happy-dom wears none of the global ones.
+It wears none of its own `<style>` blocks there either, so a unit test of a component's border or breakpoint reads them from the file, through [`support/sfcStyles.ts`](../front-end/src/__tests__/support/sfcStyles.ts).
+Paddings, radii, type sizes and gaps in `primitives.css` come from the scale's tokens, never a literal pixel, so a primitive is restyled from one place.
 A field's wrapper, such as `.input-container` in [`ElementAssignmentOptions.vue`](../front-end/src/components/elements/ElementAssignmentOptions.vue), holds the field and nothing else: the `.field` inside draws the box and sets its height, where an input stripped of every style renders as a blank white area with no edge (bug 13).
 
 **Every rule of the global sheets is in one cascade layer, `global`**: `main.css` imports `base.css` and `primitives.css` into it and holds its own rules in it, so a component's own rule, which is in no layer, outranks each of theirs whatever its specificity or the order the sheets arrive in.
 The order is not the same everywhere: the dev server injects `main.css` before each component's style, while a production build links a shared chunk's CSS before the entry's.
 Without the layer a component rule in a shared chunk that tied a global one on specificity won on the dev server and lost in production, as every `ScrollBox` scroller that is a Tab stop did: it drew the outer halo of the `[tabindex='0']` rule, which the dialog or panel around it cut off, in place of its own inset one.
 A global sheet names no layer of its own, and `primitives.test.ts` fails on a rule of `main.css` outside `global`.
-Every primitive and reusable component is drawn in its variants and states on the [component library](implementation/modules/component-library.md)'s page, `/dev/components` in a development build, which is where one is looked at and critiqued; the test, not the page, holds the contract.
+Every primitive and reusable component is drawn in its variants and states on the [component library](implementation/modules/component-library.md)'s page, `/dev/components` in a development build, which is where one is looked at and critiqued; the test, not the page, holds the contract, since a test fails when the contract drifts.
 Reach for a primitive rather than deciding again.
 They and `AppDialog` are the app's components: it installs no component library, and a widget too hard to own starts from a headless one styled with these tokens ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 The searchable picker is the app's own, and the ADR records why that combobox did not take a headless one.
@@ -722,6 +738,7 @@ A choice between a few ways of doing something is a `.choice-card`, each with it
 A frozen choice still says which it is (E28/F04/S03): every card but the chosen one goes beige, and since a disabled radio takes no accent colour, the chosen card keeps the white ground, with a green ring inside its border and a bold label.
 The help takes `--mm-text-muted-on-beige`, since it sits on white and on beige, where `--mm-text-muted` reads 4.23:1.
 A link on a line of its own is `.link-alone`, a target `--target-min` tall in the link ink, underlined under the pointer: "Forgot password?" under sign-in and "Back to sign in" under the password and verification pages, which each carried a copy of the rule as their own `.link` (T181).
+`primitives.test.ts` fails on a rule in any of those four views that names `.link` or `.link-alone`, so the copies do not come back.
 A control that changes the form and goes nowhere is a button, even in that look: "Use a different email" under the code sign-in is a `.link-alone` button with its own ground, border and padding taken off (T263).
 A link inside a sentence is not one, since it sits on the sentence's line.
 A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue) (E38/F08/S03): a field over a grouped list that it narrows as it is typed in, worked by the arrow keys, Enter and Escape, its list opening in the flow under the field so a dialog's scroller cannot clip it; it narrows a group and never hides one, a named group with nothing matching saying so and one with no name drawing nothing, unless the caller gives `hidesEmptiedGroups`, as `ChoiceField` does, and then a group the words emptied is not drawn and words that find nothing say so once, in a line under the listbox and outside it, since a listbox holds options and groups only; the caller says what the words find.
@@ -750,7 +767,7 @@ With a `cap` the matches pass, every chosen match is drawn first, so every choic
 They are drawn in the options' order, and all of them even where they alone pass the `cap`, since each has its chip already.
 Given `acceptsTyped`, trimmed words that are no option's label, capitals aside, are offered as `Use "<words>"`, which leads the list outside the `cap`, so the keys reach it first; choosing it makes the words the value, shown by the field or a chip, and the list opens for words even with no options.
 Reopened on such a value no row is active, so Enter keeps it, and words that differ from an option only in capitals take that option, so "stickers" never stands beside "Stickers": it is the active row, drawn first if the `cap` would leave it out; among several, words a typed chip holds in other capitals are that chip, so they make no second one.
-Where two options differ only in capitals, the words take the one spelt exactly as they are, else the first that matches capitals aside.
+Where two options differ only in capitals, as two answers in a vendor file can, the words take the one spelt exactly as they are, else the first that matches capitals aside.
 Words left when the field is left, or when Enter goes on to the form, are kept with `acceptsTyped`, as the option they name or as typed (`wordsAreValue` has written them already as typed, so only an option they name in other capitals is written then), and otherwise cleared.
 A press of the main button past its open list leaves the field only as the press ends, since changing the list as the focus goes would move what lies below it from under the pointer and lose the click; a free-text field's words are written before that click, which may read them and whose target is settled by then.
 Only the main button's press is counted, since a context menu can take the end of any other's.
@@ -765,6 +782,7 @@ On one choice, while the field holds words, a new value takes their place and th
 Given `wordsAreValue` with `acceptsTyped` on one choice, as a screen that writes as it is typed needs, every keystroke emits the trimmed words as the value, so no empty value comes between a filled one and the words replacing it; the field keeps the words as typed until it is left, then names the value, an option's label or the trimmed words, and Escape closes the list and keeps the words.
 Escape keeps them as a plain input does, undoing nothing, and a list reopened on words still being typed selects nothing, so a click places the caret in them.
 Given `disabled`, its field and chips take nothing and its list closes, as while the choice is being saved; `describedBy` names words beside it that describe its field, such as a hint.
+It is a primitive, so it knows nothing of vendors.
 The placement dialog's pickers are its first use, with no `cap`; Choose reviewers is the first of several, in [`ReviewerPicker.vue`](../front-end/src/components/market/ReviewerPicker.vue); "Who will follow up" and the review card's "Followed up by" choose one person, the card with `holdsChoice`.
 The card's chooser is at most 28rem wide (`.follow-up-owner-picker`), as wide as a long address needs and no wider than the card.
 The All view's "Assigned to" and the market history's "Who" hold their choice too, as filters.
@@ -889,12 +907,14 @@ It asks as an `aria-hidden` sentinel over the last 12rem of the rows, about two 
 The sentinel lies over the last rows and never past them, so it adds nothing to what scrolls, and takes no pointer, so the rows under it still answer; and since it lies over them, focusing the last control brings the next page, where a thin line beneath that control would stay just out of view past its `scroll-margin`.
 Its observer keeps the default root, which clips by every scroller on the way up, so one observer serves both boxes and a closed `v-show` section asks for nothing.
 An observer does not fire while its target stays in view, which is why the sentinel is observed again, and that fires once at once: when the rows change, and when `loading` does, since a page can land with no new row.
-Where there is no `IntersectionObserver`, as in a test's DOM, it makes none, and only "Try again" asks.
+Where there is no `IntersectionObserver` it makes none, and only "Try again" asks.
+happy-dom, under which the unit tests run, has one that never calls its callback, so a unit test asks for a next page with [`support/intersection.ts`](../front-end/src/__tests__/support/intersection.ts), installed before it mounts the list.
 At the end of the rows it says "Loading…" in a `role="status"` line, or `ReadFailed` on `error`, whose "Try again" also emits `more` and moves focus to the first control of what landed; a failed page brings that line into view only for a reader already at the end of the rows.
 The `role="status"` line is in the page before it speaks, so a screen reader hears the words arrive.
 Whether the reader is at the end is read before the failed line is drawn, since it is where they stood that counts and the line lands below the rows; the line's `scroll-margin-block-end` of `--space-6` brings it past the padding of whichever scroller it stands in, so that end's shade goes and does not lie over it, and may be larger than any scroller's padding, since a scroll stops at the end of what scrolls.
 "Try again" takes its own button away, so the focus waits on the rows' box, which is `tabindex="-1"`, no Tab stop, and inside the scroller so the keys still scroll it; from there it goes to the first control that was not there at the press, or back to "Try again" should the page fail again, and a reader who moved the focus meanwhile keeps it where they put it.
 Manage market's History, the organization's History, the vendor drawer's History tab and the Assignment history dialog are its screens, read through [`useHistoryPages`](../front-end/src/utils/useHistoryPages.ts).
+[`pagedList.test.ts`](../front-end/src/__tests__/pagedList.test.ts) holds when `PagedList` asks for a page; its height and its shades exist only in a real browser, so [`the-markets-history.spec.ts`](../front-end/e2e/the-markets-history.spec.ts) proves those.
 The permission changes stand in it too, showing rows their screen read whole 25 at a time, since the box is what keeps a long record from pushing the rest of the dialog away.
 The library's `list-frame` entry shows it in each box mode, with a page that fails.
 
@@ -907,6 +927,7 @@ The Reviewers panel on the Applications tab is its screen ([`ReviewersPanel.vue`
 A long list a screen keeps grouped folds by group, in [`RowGroup.vue`](../front-end/src/components/RowGroup.vue) (T200): a heading, the first `fold` (20) rows of `items`, and "Show all 31 in North Wing", which unfolds the rest in place and becomes "Show fewer"; at `fold` rows or fewer it draws no button.
 Its `heading` slot draws more beside the name, as a section's location and tier, and the `heading` prop still names the group on the button.
 What a row is belongs to the screen, in the `row` slot, and `level` (3) sets the heading at the level the page's outline needs.
+It is generic over the row, which `rowGroup.test.ts` names by mounting `RowGroup<Seat>`, since a mount has no template to name it in.
 It is a plain block and no named region: a page repeats the same groups date after date, and a landmark's name must be its own.
 "Show fewer" ends in `.visually-hidden` words, " in North Wing", since a page has one such button a group and a reader must hear which.
 The button names the heading however long that is, so it wraps inside itself, never off the page.
@@ -1013,6 +1034,10 @@ The import and the start from a Google Form take their CSV on it, and a location
 | `.data-table` | `--one-line`                                                                            | A proposal (T200) for the six tables that each draw their own, and only Export vendors' preview wears it yet: a muted header, a rule between rows and the cells' padding, in a `<table>` whose columns are the screen's own. In a `ScrollBox` with `axis="x"`, a `label` naming the region and `.data-table-scroll` on its root, it scrolls sideways alone and never moves the page: the root keeps the border, the radius and the corners, and the box is a Tab stop while the table scrolls. A cell wraps; `--one-line` keeps each on one line, for a table read across, and on paper lets them wrap to the page, with each word whole and sizing its column, so a table whose longest words outgrow the paper runs off it. An address drawn by `EmailAddress` stays in its pieces there too.                                                                                                                                                                                                                                                                                                                                                                                        |
 | `.link-alone` | none                                                                                    | A link on a line of its own is a target: a line box `--target-min` tall, 44px on a phone, with no padding, so it still sits on its text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+[`everySelectWearsThePrimitive.test.ts`](../front-end/src/__tests__/everySelectWearsThePrimitive.test.ts) reads the source since no E2E spec reaches every select cheaply.
+It reads only `.vue` files, and only the rules of the select's own file, so a select drawn from a shared stylesheet or a parent's `:deep()` passes it.
+Nor does it see one drawn by a `style` attribute, by a class that `:class` names only through a variable, or by a rule that reaches it only by an id, an attribute or a plain `.field`, which it leaves unread because such a rule reaches the file's inputs too and may well set their padding.
+
 **A chip holds one line, its status and no more**: who made the status is not in it, but on a plain line after it at `--text-xs` in `--mm-text-muted`, beside the chip at a desk and under it, ending where it ends, on a phone, as Attendance's "Checked in 9:41 AM" and "by" an organizer's address (T501).
 A pill made for one line ran its words into its rounded ends when an address wrapped it to two, and stretched across the row though its first line was short.
 An application's status takes its chip and tone from `statusChip` in [`verdicts.ts`](../front-end/src/utils/verdicts.ts), never a solid fill, which once made a "Rejected" status and the "Approve instead" button beside it read as two pills of one kind, with nothing to say which was the verdict and which the action.
@@ -1034,11 +1059,12 @@ It keeps the `btn--destructive` class, so [a dialog](implementation/conventions/
 **`.btn` has three intents and no more**, and weight reinforces the hierarchy the fill sets: `--primary` and `--destructive`, which ask for a decision, are 600, and `--secondary`, which steps out of the way, is 400.
 `--destructive` is filled red because a destructive action is no peer of an additive one: "Delete market" once had the exact visual weight of the invite button beside it, on a dialog where one of the two is irreversible.
 
-**On a phone every target is 44px**, the size a thumb wants (T82).
+**On a phone every target is 44px**, the size a thumb wants by Apple's and Material's guidance and by WCAG 2.5.5's AAA target (T82).
 The heights are tokens in `base.css`: `--control-height` (36px) for `.btn`, `.field` and `.add-row`, `--control-height-compact` (28px) for `.btn--compact` and `.field--compact`, and `--target-min` (24px, WCAG 2.5.8's floor), the least any other target may be: a tab, a link on its own line, a Show toggle, a Copy button, a choice's label, a disclosure's `summary` (the Notes toggle, "N more answers").
 At `width <= 640px`, the app's phone break, all three are 44px, the app bar's own height, so a control that takes its height from a token is a thumb's size there with nothing of its own; a bespoke control takes `min-height: var(--target-min)` (and `min-width` where it is narrow) rather than a phone rule of its own.
 Three exceptions take their minimum in a phone rule, since on a desk a 24px box would move the rows: `.answer-link--alone`, an answer that is only a link, its height, since on a desk the same link sits in a review card's line; the All view's row tick (`.all-tick`), its width, since on a desk a 24px square would push every row 11px right; and One by one's "Choose what leads the card" (`.choose-highlights-open`), its height, since on a desk it would push the card's verdicts 9px down.
 A desk keeps its denser 36px and 28px.
+The one height `primitives.css` types in pixels is `.field--textarea`'s 72px, a minimum rather than a control height.
 
 **One disabled state**, and it does not rely on text contrast: the control keeps a readable foreground and loses its affordance, so it reads as unavailable rather than as unreadable. The product had four, one of which put white on `--mm-border` at 1.74:1.
 A control drawn by a component of its own rather than a `.btn` takes the same values, `--mm-text-muted-on-beige` on `--mm-beige` inside a `--mm-border` line, and never opacity, which dims the words with the affordance: the floorplan wizard's Next, Save and Auto-Place and the application form's order arrows sat at 1.87 to 2.72:1 (T162).
@@ -1048,6 +1074,9 @@ Its vertical padding is `--space-2` less that line's 1px (`.publish-button`), so
 The contrast sweep fails a shown disabled control drawn as a box, with a fill, that draws no line; a control drawn as words with no fill ("Resend code in 30s" on the vendor's sign-in) has no box to line, and a control in a disabled `<fieldset>` is out of it, since a settled plan is read as it stands, its calendar and fields as written.
 A disabled field sets `background-color`, never the `background` shorthand, which would out-rank `.field--select` and reset its chevron, and a disabled select sets `opacity: 1`, since Chromium's own sheet fades a disabled `appearance: none` select to 0.7.
 The chevron's two files hold the tokens' colours as literal values, since a file cannot read a `var()`, and `primitives.test.ts` holds them to the tokens.
+The files are in `public/`, whose absolute URL Vite leaves alone, so neither is inlined as a `data:` URI.
+Under forced colours the select keeps the browser's arrow because the file's dark stroke would vanish on a dark canvas, and that rule names `.field--select:disabled` too, whose own image out-ranks a rule on `.field--select` alone.
+Its `min-width: 0` is for Firefox, which alone takes a select's `min-content` from its widest option, and the suite runs no Firefox, so no spec would see a select run out of its column there.
 
 **A field shows no focus at all**, by Daniel's decision on the 2026-10-29 walk (E38/F01/S01): no outline, ring, glow, or border or fill change on any `input`, `textarea` or `select`, by click or by Tab, and a text field shows its caret.
 A browser treats a focused text field as `:focus-visible` whether it was clicked or tabbed into, so no rule could keep a ring for the keyboard alone, and Daniel chose this knowing a keyboard user loses it too; an accessibility pass does not put it back.
@@ -1057,6 +1086,7 @@ A browser treats a focused text field as `:focus-visible` whether it was clicked
 `primitives.css` draws it on `:focus-visible` on every `button`, `.btn`, `[role='button']`, `.add-row`, `.drag-handle` and `.step-button`, so a menu's item, a button drawn as a tab and a link drawn as a `.btn` draw it too.
 It is an outline on the inside of the edge rather than a `border`, so it takes no room whatever the button's own border is, a text button's none included: focus moves nothing, it lies over the button's own border and leaves a resting shadow alone, no box that clips can cut it off, and it stays in forced colours, which drop a shadow.
 A button the green would not show on, on a fill it is under 3:1 with or over a green border of its own, sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green: 3.62:1 on `--mm-green`, 3.05 on `--mm-red`; so the primary and destructive buttons, each screen's own green button, a pressed toggle and the Vendors page's open row.
+A row's destructive button is red ink on white, where the plain green shows, so `.btn--secondary.btn--destructive` sets `--focus-border` back to `--mm-green`.
 On a dark ground, the vendor drawer's and the save dialog's close, it is the plain green, 3.39:1 on `--mm-black`.
 A text button, with no fill, no border and no padding, would have it lie over its words, so it sets `--focus-border-offset` to the border's width in its own rule, and the border runs 2px clear around its words: a vendor's name, a seat's Change, a history entry's toggle, Payments' sorts, the first of a form's steps, which starts at its header's edge.
 A text button whose border would cross what lies around it takes room inside its edge instead, given back so the words stay put: Show on sign-in and the password reset, inside its field, by that much of the field's own padding, so its box stays inside the field's padding and the input keeps its width.
@@ -1080,6 +1110,7 @@ Measured, the green glow is 1.58:1 against white and 1.50:1 against beige, below
 
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is the one selected state the language had: a `--mm-chip-positive` ground inside a `--mm-green` border.
+It is a state and not a fourth intent: the phase filter's toggles stay `.btn--secondary` when pressed.
 **A tool that is on is filled instead** (T422, the QC walk of 2026-11-16): the layout editor's toolbar draws its tool on in `--mm-green` with white ink, its key white too, deepening to `--mm-green-hover` and `--mm-green-pressed` under the pointer and held down (white 4.59, 5.23 and 5.91:1), since the tool is a mode every press on the map obeys, where a filter's toggle only narrows a list; each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, the disabled ink on a tool that cannot be used.
 The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as the app's checkbox is, a `--mm-green` square with a white check.
@@ -1218,8 +1249,10 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
      Only a value that is not a token carries a `stylelint-disable`, with its reason on that declaration ([Spacing](#spacing)); the floorplan beta's own values did too, until it went (T257).
      The script refuses a disable with no reason, and one left with nothing to disable, as `reportDescriptionlessDisables` and `reportNeedlessDisables` in the config say.
      A legitimate value it refuses widens the patterns in `stylelint.config.js`, with an example in the test, rather than a disable comment.
-2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed.
+2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` in a `.css` or `.vue` file under `src` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed.
    Stylelint's `value-no-unknown-custom-properties` now refuses one in a style block too (T903), by the sheets it reads; this test stays the check of every reference, and of a fallback.
+   A property defined outside `base.css` and `main.css` is named in the test's `LOCALLY_DEFINED` list, not found by scanning every file for definitions: a token defined next to its only use is a local variable, and one defined in a component but used across the product is the bug the check exists to catch.
+   The same test fails when `base.css` and `main.css` define no token of a name in its `SCALE` list, which is written out in the test and not read from this file, so a step added here is added there too.
    **Never write `var(--mm-x, #fallback)`**, and the same test refuses one: a fallback on a defined token is a second definition waiting to drift, and on an undefined one it hides the bug.
 3. **A rendered-usage contrast sweep**, the contrast check of the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), walks each screen and fails on any text node below its AA threshold. The token test stays as well - it fails in milliseconds with a precise message when `base.css` changes, where the sweep would only say "something on the Applications screen went dark".
    It measures text as it is drawn: the colour's own alpha times every opacity up the chain, laid over the ground, since a line dimmed with `opacity: 0.8` drew the Vendors page's 4.59:1 green counts at 3.2:1 and passed while the sweep read colours alone (T162).

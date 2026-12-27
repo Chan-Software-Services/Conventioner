@@ -1,15 +1,3 @@
-/**
- * Removing someone asks first, and says what they lose (E38/F15/S01).
- *
- * Each row's Remove in Manage organization and Manage market removed at once, from a filled red
- * button on every row. It now opens a confirmation naming the person and what they lose: the
- * organization's markets, less any they hold a role on of their own, or the market role, and the
- * organization's place they keep. Cancel and Escape change nothing; confirming removes and the list
- * updates in place, the dialog open, and focus goes to the list.
- *
- * Someone another organizer already removed answers a 404 (T181): the row asked about is gone, so
- * the confirmation reads it as done, re-reads the list and closes. Any other refusal stays in it.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -112,7 +100,6 @@ describe('what removing someone from a market says', () => {
     expect(marketRemoval(member, 'Spring Market', 'Seed Test Org').keeps).toBe(
       'They can still view it as a member of Seed Test Org.',
     );
-    // An organization admin also given Editor: Remove takes only the Editor role.
     const admin = person({
       role: MarketRole.Admin,
       organizationRole: 'admin',
@@ -129,10 +116,6 @@ describe('what removing someone from a market says', () => {
 const byTestId = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-/**
- * Every wording the confirmation shows, render by render, until it closes: a MutationObserver
- * reads the window after each change Vue makes to the page.
- */
 function recordConfirmation(prefix: string): { seen: string[]; stop: () => void } {
   const seen: string[] = [];
   const read = () => {
@@ -187,8 +170,6 @@ describe('Manage organization asks before it removes', () => {
     const wrapper = mountDialog();
     await flushPromises();
 
-    // jsdom focuses nothing on a click; a browser focuses the button, which the shell takes as the
-    // confirmation's opener.
     const remove = byTestId('manage-org-remove-member-button')!;
     remove.focus();
     remove.click();
@@ -200,7 +181,6 @@ describe('Manage organization asks before it removes', () => {
     expect(byTestId('manage-org-remove-consequence')!.textContent?.trim()).toBe(
       'They lose access to its 11 markets.',
     );
-    // A destructive confirmation opens on Cancel.
     expect(document.activeElement?.getAttribute('data-testid')).toBe(
       'manage-org-remove-cancel-button',
     );
@@ -217,7 +197,6 @@ describe('Manage organization asks before it removes', () => {
     await flushPromises();
     expect(byTestId('manage-org-remove-window')).toBeNull();
     expect(document.activeElement).toBe(remove);
-    // Escape closed the confirmation only, not Manage organization beneath it.
     expect(byTestId('manage-org-window')).not.toBeNull();
     expect(api.delete).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -252,7 +231,6 @@ describe('Manage organization asks before it removes', () => {
     byTestId('manage-org-remove-member-button')!.click();
     await flushPromises();
     const record = recordConfirmation('manage-org-remove');
-    // The re-read organization no longer counts their own role: they are no longer in it.
     served = { ...served, memberPeople: [], marketsWithOwnRole: {} };
     byTestId('manage-org-remove-submit-button')!.click();
     await flushPromises();
@@ -273,7 +251,6 @@ describe('Manage organization asks before it removes', () => {
 
     byTestId('manage-org-remove-member-button')!.click();
     await flushPromises();
-    // The re-read after the removal waits until it is let go.
     let reread!: () => void;
     const held = new Promise<void>((resolve) => (reread = resolve));
     const answer = api.get.getMockImplementation()!;
@@ -300,7 +277,6 @@ describe('Manage organization asks before it removes', () => {
 
   it('removes the person whose row was pressed, when an account before them is gone', async () => {
     api.delete.mockResolvedValue({ data: {} });
-    // The stored people still name a deleted account; the read serves each person with their own id.
     const wrapper = mountDialog({
       adminPeople: [
         { userId: 'u-ada', email: 'ada@example.com' },
@@ -363,7 +339,6 @@ describe('Manage organization asks before it removes', () => {
       'Only owner can remove admins',
     );
     expect(byTestId('manage-org-admin-email')).not.toBeNull();
-    // Refused, it is ready to be asked again.
     expect(byTestId('manage-org-remove-submit-button')!.hasAttribute('disabled')).toBe(false);
     wrapper.unmount();
   });
@@ -375,7 +350,6 @@ describe('Manage organization asks before it removes', () => {
 
     byTestId('manage-org-remove-member-button')!.click();
     await flushPromises();
-    // Another admin removed them first: the re-read finds them gone.
     served = { ...served, memberPeople: [] };
     api.get.mockClear();
     byTestId('manage-org-remove-submit-button')!.click();
@@ -568,7 +542,6 @@ describe('Manage market asks before it removes', () => {
     byTestId('manage-market-remove-user-button')!.click();
     await flushPromises();
     const record = recordConfirmation('manage-market-remove');
-    // Renamed meanwhile, along with its organization: the confirmation said the old names.
     served = { ...market([]), name: 'Autumn Market', organizationName: 'Other Org' } as Market;
     byTestId('manage-market-remove-submit-button')!.click();
     await flushPromises();
@@ -588,7 +561,6 @@ describe('Manage market asks before it removes', () => {
 
     byTestId('manage-market-remove-user-button')!.click();
     await flushPromises();
-    // The re-read after the removal waits until it is let go.
     let reread!: () => void;
     const held = new Promise<void>((resolve) => (reread = resolve));
     const answer = api.get.getMockImplementation()!;
@@ -640,7 +612,6 @@ describe('Manage market asks before it removes', () => {
 
     byTestId('manage-market-remove-user-button')!.click();
     await flushPromises();
-    // Another admin took the role first: the re-read finds it gone.
     served = market([]);
     api.get.mockClear();
     byTestId('manage-market-remove-submit-button')!.click();

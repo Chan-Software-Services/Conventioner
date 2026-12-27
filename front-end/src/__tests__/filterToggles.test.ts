@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import FilterToggles from '@/components/FilterToggles.vue';
 
-/** The row as a screen mounts it, holding its value as `v-model` would. */
 function mountRow(
   props:
     | { multiple?: false; modelValue: string; rest?: string }

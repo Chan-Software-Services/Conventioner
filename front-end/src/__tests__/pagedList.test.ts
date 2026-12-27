@@ -1,9 +1,3 @@
-/**
- * A list the server pages (T224): the next page as the end of the rows comes into view, in a box of
- * its own or in the flow of a scroller around it, and what it says at its end while a page is on its
- * way or has failed. Its height and its shades only exist in a real browser, so
- * `the-markets-history.spec.ts` proves those; what is held here is when it asks.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
@@ -11,7 +5,6 @@ import { defineComponent, h, nextTick, ref } from 'vue';
 import PagedList from '@/components/PagedList.vue';
 import { installIntersectionObserver } from './support/intersection';
 
-/** A list whose rows, and whether a page is on its way, the test sets as a screen would. */
 function mountList(given: { box?: 'own' | 'parent'; rows?: number; hasMore?: boolean } = {}) {
   const rows = ref(given.rows ?? 2);
   const hasMore = ref(given.hasMore ?? true);
@@ -210,7 +203,6 @@ describe('what it says at its end', () => {
 });
 
 describe('the focus after Try again', () => {
-  /** A failed page, then Try again from its button: the page is on its way. */
   async function tryAgain() {
     const list = mountList();
     list.error.value = 'Older changes could not be loaded.';

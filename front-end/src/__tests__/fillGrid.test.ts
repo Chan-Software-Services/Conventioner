@@ -1,7 +1,3 @@
-/**
- * The How full grid (T201): a row per section, a column per market day and a total row, each cell
- * its tables used of its tables, shaded by a step that is also said in words.
- */
 import { describe, expect, it } from 'vitest';
 import { fillGrid, fillStep, type FillCounts } from '@/utils/fillGrid';
 

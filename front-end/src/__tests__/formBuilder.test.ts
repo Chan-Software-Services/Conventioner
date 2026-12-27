@@ -7,11 +7,6 @@ import FormBuilder from '@/components/application/FormBuilder.vue';
 import type { ApplicationForm, ExampleColumn, FormField } from '@/assets/types/datatypes';
 import { applicationFormError } from '@/utils/applicationForm';
 
-/**
- * Mirrors how MarketSetupView owns the form and the hand-edited-key flags: child emits, parent
- * re-feeds them as props. `mounted` mirrors the `v-if` on the Application Form tab, so a test can
- * tab away and back and see whether state that must outlive the builder actually does.
- */
 function mountWithParent(
   initial: ApplicationForm | null,
   readonly = false,
@@ -44,7 +39,6 @@ function mountWithParent(
 
   const wrapper = mount(Parent, { attachTo });
 
-  /** Leave the Application Form tab and come back, tearing the builder down and rebuilding it. */
   async function remount() {
     mounted.value = false;
     await wrapper.vm.$nextTick();
@@ -139,7 +133,6 @@ describe('FormBuilder', () => {
 
     expect(form.value?.fields[0].key).toBe('business_name');
 
-    // ...and it tracks the label again from here on.
     await wrapper.get('[data-testid="form-field-label-input"]').setValue('Shop Name');
     expect(form.value?.fields[0].key).toBe('shop_name');
   });
@@ -178,7 +171,6 @@ describe('FormBuilder', () => {
 
     await wrapper.findAll('[data-testid="form-builder-remove-field-button"]')[0].trigger('click');
 
-    // The surviving field never had its key touched, so it must still track its label.
     await wrapper.get('[data-testid="form-field-label-input"]').setValue('Booth Size');
 
     expect(form.value?.fields).toHaveLength(1);
@@ -366,7 +358,6 @@ describe('FormBuilder, on a market started from a file (E38/F02/S02)', () => {
       options: ['Accepted', 'Waitlist', 'Rejected'],
       order: 1,
     });
-    // Its key is the one the saved import mapping names: relabelling it must not move it.
     expect(keyTouched.value).toEqual([true, true]);
     expect(wrapper.find('[data-testid="form-builder-add-from-file"]').exists()).toBe(false);
   });
@@ -523,7 +514,6 @@ describe('the Key of a question from a column of the file (T352)', () => {
 
     expect(keyOf(wrapper).attributes('readonly')).toBeUndefined();
     expect(keptLines(wrapper)).toHaveLength(0);
-    // It still follows its label, past the column's key.
     await label.setValue('Status of the shop');
     expect(form.value!.fields[0].key).toBe('status_of_the_shop');
   });
@@ -571,7 +561,6 @@ describe('an option on a question from the file (T213)', () => {
     });
   const COMBOBOX = '[data-testid="form-field-option"]';
 
-  /** The rows the option at `at` lists when it is clicked with nothing typed. */
   async function listed(wrapper: ReturnType<typeof mount>, at = 0): Promise<string[]> {
     const input = wrapper.findAll('[data-testid="form-field-option-input"]')[at];
     await input.trigger('click');
@@ -747,7 +736,6 @@ describe('the Discord username question (E46/F01/S02)', () => {
       helpText: undefined,
       order: 1,
     });
-    // A question like any other once added: relabelling it moves its key with it.
     expect(keyTouched.value).toEqual([true, false]);
   });
 
@@ -819,7 +807,6 @@ describe('a question whose options fold past 20 (T223)', () => {
   const named = (count: number) => Array.from({ length: count }, (_, at) => `Answer ${at + 1}`);
   const asked = (count: number): FormField =>
     question({ key: 'sells', label: 'What do you sell?', type: 'select', options: named(count) });
-  /** The question's column: every option is its own answer, and two more no option holds yet. */
   const columnOf = (count: number): ExampleColumn => ({
     ...SELLS,
     key: 'sells',
@@ -858,7 +845,6 @@ describe('a question whose options fold past 20 (T223)', () => {
 
     await wrapper.get(FOLD).trigger('click');
     expect(drawn(wrapper)).toEqual(named(20));
-    // Folding hides rows and changes nothing the question holds.
     expect(form.value!.fields[0].options).toEqual(named(230));
   });
 
@@ -1013,7 +999,6 @@ describe('a question whose options fold past 20 (T223)', () => {
     expect(wrapper.get(NOTE).text()).toContain('Filled from the answers in your file');
     expect(drawn(wrapper)).toEqual(named(20));
 
-    // Edited past the fold, the note goes; folded again, the way back still works.
     await wrapper.get(FOLD).trigger('click');
     await wrapper.findAll(INPUT)[25].setValue('Words the file never held');
     expect(wrapper.find(NOTE).exists()).toBe(false);
@@ -1025,14 +1010,12 @@ describe('a question whose options fold past 20 (T223)', () => {
     expect(wrapper.get(NOTE).text()).toContain('Filled from the answers in your file');
     expect(drawn(wrapper)).toEqual(named(20));
 
-    // And unfolded, it stays as the reader left it.
     await wrapper.findAll(REMOVE)[0].trigger('click');
     await wrapper.get(FOLD).trigger('click');
     await wrapper.get(USE).trigger('click');
     expect(drawn(wrapper)).toEqual(named(30));
   });
 
-  /** Two questions, each folded at 20 of its 25 options. */
   const twoAsked = () => [
     { ...asked(25), key: 'first', label: 'First', order: 0 },
     { ...asked(25), key: 'second', label: 'Second', order: 1 },
@@ -1105,7 +1088,6 @@ describe('a question whose options fold past 20 (T223)', () => {
         { ...second, options: secondOptions },
       ],
     });
-    // The first one's blank row is above its fold, so nothing unfolds for it.
     expect(folds(wrapper)).toEqual(['Show all 25 options', 'Show all 25 options']);
 
     await wrapper.findAll(INPUT)[3].setValue('Answer 4');

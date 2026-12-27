@@ -1,12 +1,3 @@
-/**
- * "Open applications" offers the reviewers (E38/F07/S02).
- *
- * On a market whose vendors apply on its own page, the review is divided from the first submission
- * only if the reviewers are chosen before applications open. So the rail's move opens a dialog with
- * the picker for someone who may choose them; confirming writes the reviewers when the choice
- * differs from the stored team, then moves as the rail always has. Choosing no one opens as before,
- * and anyone who may move but not choose gets the move at once.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -36,7 +27,6 @@ const CAT = 'cat@example.com';
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  // The market open on the page, which a write's re-read asks for.
   useMarketStore().marketId = 'market-1';
   api.get.mockReset();
   api.get.mockResolvedValue({ data: { market: {} } });
@@ -76,7 +66,6 @@ async function pressOpen(
   return wrapper;
 }
 
-/** Finds each person by typing their address, and takes the match. */
 async function tick(wrapper: VueWrapper, ...emails: string[]) {
   const field = wrapper.get(`${DIALOG} [data-testid="reviewer-picker-input"]`);
   for (const email of emails) {
@@ -86,7 +75,6 @@ async function tick(wrapper: VueWrapper, ...emails: string[]) {
 }
 
 async function confirm(wrapper: VueWrapper) {
-  // The dialog is a native form: its confirm is the form's submit (AppDialog).
   await wrapper.get(`${DIALOG} form`).trigger('submit');
   await flushPromises();
 }
@@ -98,12 +86,9 @@ function ticked(wrapper: VueWrapper): string[] {
 }
 
 describe('who meets the dialog', () => {
-  // Over questions not yet saved the move used to open this dialog, and refuse only once the
-  // organizer had worked through it and confirmed (T271 review).
   it("a screen's refusal stops the move before the dialog opens", async () => {
     const UNSAVED =
       'The market did not move: the form has changes that are not saved. Save form first.';
-    // Nothing of the plan is sent for a move that will not happen.
     const beforeTransition = vi.fn(() => null);
     const wrapper = await pressOpen(draft(), { refuseMove: () => UNSAVED, beforeTransition });
 
@@ -200,7 +185,6 @@ describe('confirming', () => {
     expect(router.push).toHaveBeenCalledWith('/markets/market-1/applications');
   });
 
-  /** A first try whose write lands, with the move and every read after it failing. */
   async function firstTryFailing(): Promise<VueWrapper> {
     const store = useMarketStore();
     api.get.mockResolvedValueOnce({ data: { market: draft() } });
@@ -236,7 +220,6 @@ describe('confirming', () => {
     });
   });
 
-  /** A write of Ana held, as the dialog's first try left it: what to answer it with. */
   async function writeHeld(wrapper: VueWrapper) {
     const answer = Promise.withResolvers<unknown>();
     api.put.mockReturnValue(answer.promise);
@@ -250,7 +233,6 @@ describe('confirming', () => {
   it('no close takes it during the write, and the move goes when the write lands', async () => {
     const wrapper = await pressOpen(draft());
     const answer = await writeHeld(wrapper);
-    // A second press, Enter on the form, sends nothing while the first is out.
     await confirm(wrapper);
     expect(api.put).toHaveBeenCalledTimes(1);
 
@@ -279,7 +261,6 @@ describe('confirming', () => {
   });
 
   describe('a write left unanswered as the rail goes', () => {
-    /** On the market as the store holds it, which is what the write's answer is remembered over. */
     async function leftUnanswered() {
       const store = useMarketStore();
       api.get.mockResolvedValueOnce({ data: { market: draft() } });

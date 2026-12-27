@@ -167,6 +167,8 @@ The samples are not a frame: they are a few rows, with the first open.
 **The preview's sample rows, the first that will import, and the rows the rules reject are a list of rows that expand** ([`ImportRowList.vue`](../../../front-end/src/components/csvImport/ImportRowList.vue), E38/F03/S01), chosen over a list beside a detail pane.
 Each is headed by the vendor and its row in the file, the header row being row 1, so the organizer can find it in their spreadsheet, and opens to its answers in the review card's own layout (`ApplicationAnswers`), so a preview row reads like the application it becomes.
 The first sample opens on its own, so the list shows what a row holds without a click.
+A row with no name is headed by its address alone, with no stand-in name ([a vendor is called by their chosen name](../../business/rules/a-vendor-is-called-by-their-chosen-name.md)).
+A row the rules reject is also marked "Rejected", and opens on "Rejected automatically:" and its reason, above the answers it judged.
 A heading is a native `summary`, a disclosure to the keyboard and to a screen reader that takes the shared focus treatment with no rule of its own, and each row is a `data-list-row` with `tabindex="-1"`, as a list frame's `rows` slot asks, so "Show all N" over the rejected rows hands the focus on.
 The list is not clipped to its rounded corners, since a focused heading's halo is drawn outside its box, so the first and last headings round their own corners to keep the halo and a hover's beige inside the list's.
 An opened row's answers stand under the heading's text, not its caret, and `--space-2` clear of it, so they never sit squashed against the row's title; a phone has no room to indent them, so there they take the row's width.

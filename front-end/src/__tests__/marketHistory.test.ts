@@ -1,7 +1,3 @@
-/**
- * The market's history, in words (E40/F01/S03): each entry a sentence the screen words from the
- * structured entry, which opens to show before and after.
- */
 import { describe, expect, it } from 'vitest';
 import { IntakeMode, type FormField, type RejectionQuestion } from '@/assets/types/datatypes';
 import {
@@ -34,7 +30,6 @@ function entry(overrides: Partial<MarketHistoryEntry>): MarketHistoryEntry {
   };
 }
 
-/** The sentence as text, a vendor as "[name]". */
 function said(parts: MarketHistoryPart[]): string {
   return parts
     .map((part) => (part.kind === 'text' ? part.text : `[${part.name || part.email}]`))
@@ -519,7 +514,6 @@ describe('what an entry says', () => {
     expect(said(entryParts(edited(changed), { names: NAMES }))).toBe(
       '[Ana Rivera] edited their application',
     );
-    // Said in its sentence, so not again among what it recorded.
     expect(entryChanges(edited({ ...changed, returned_to_review: true })).recorded).toEqual([]);
   });
 
@@ -700,7 +694,6 @@ describe('who reviews which application (E38/F07/S02)', () => {
     );
   });
 
-  /** A deal of a removed reviewer's follow-up beside an open application (E38/F07/S02). */
   function handedOn(): MarketHistoryEntry {
     return entry({
       action: 'choose-reviewers',
@@ -742,12 +735,6 @@ describe('who reviews which application (E38/F07/S02)', () => {
     ]);
   });
 
-  /**
-   * The deal of what the status migration found waiting for the deal (T277 ticket 02): recorded
-   * under the migration's action, with no actor, since an operator's migration, not a person,
-   * marked it. Some were in nobody's share, a follow-up whose owner left in its reviewer's, so the
-   * line says only that it waited.
-   */
   function afterTheMigration(entry: MarketHistoryEntry): MarketHistoryEntry {
     return {
       ...entry,
@@ -825,10 +812,8 @@ describe('an applicant’s answers, before and after', () => {
           essential_available_dates: ['2099-08-01'],
           essential_tier_preference: { '2099-08-01': ['Gold', 'Silver'] },
           essential_table_choice: 'half',
-          // The table-share question's three storage keys read as one answer, the partner's.
           essential_table_share_email: 'kai@example.com',
           essential_table_share_also: ['lee@example.com'],
-          // Stored empty, so it differs from absent, but reads as nothing either way.
           essential_preferred_name: '',
         },
         rejected_by_rules: false,
@@ -838,7 +823,6 @@ describe('an applicant’s answers, before and after', () => {
   it('names each question as the form asks it, and reads each answer as a person would', () => {
     const { changed } = entryChanges(applied(), { path: IntakeMode.Form, fields: FIELDS });
 
-    // As the form asks them: the essential questions first, then the organizer's own.
     expect(changed.map((row) => row.field)).toEqual([
       'Available dates',
       'Tier preference',
@@ -953,7 +937,6 @@ describe('how a before and after is drawn', () => {
       'Answer',
     );
     expect(soleColumn(entry({ action: 'add-vendor', kind: null }), rows('none'))).toBe('After');
-    // An arrival's deal is recorded under the applicant's action, but a reviewer is no answer.
     expect(soleColumn(entry({ action: 'apply', kind: 'dealt' }), rows('none'))).toBe('After');
     expect(soleColumn(entry({ action: 'apply', kind: 'edited' }), rows('none', 'Gold'))).toBeNull();
     expect(soleColumn(entry({}), [])).toBeNull();
@@ -967,7 +950,6 @@ describe('how a before and after is drawn', () => {
       { kind: 'address', local: 'bo', domain: '@x.test' },
     ]);
     expect(addressParts('none')).toEqual([{ kind: 'text', text: 'none' }]);
-    // A part too wide for its column breaks before a dot first.
     expect(dotPieces('@riverside-makers.example.com')).toEqual([
       '@riverside-makers',
       '.example',
@@ -989,7 +971,6 @@ describe('how a before and after is drawn', () => {
   });
 
   it('leaves the colon after a vendor in a list of their reviewers to the words', () => {
-    // A selection's `dealt_to` reads "vendor: reviewer" (`eachDealtTo`).
     const words = 'ana@ember.test: rv-sam@ember.test';
     expect(addressParts(words)).toEqual([
       { kind: 'address', local: 'ana', domain: '@ember.test' },
@@ -1095,7 +1076,6 @@ describe('a verdict on an application dealt to a reviewer (E38/F07/S02)', () => 
   });
 });
 
-/** A verdict set on a selection, in one of its vendors' own history: their line alone. */
 describe('a selection’s verdict in a vendor’s own history', () => {
   const SAM = 'sam@example.com';
   const CAL = 'cal@ember.test';
@@ -1166,7 +1146,6 @@ describe('a selection’s verdict in a vendor’s own history', () => {
   });
 
   it('names no other vendor of the selection, nor their application', () => {
-    // Made by kai, whose share Ben's was, since dana@'s address ends in ana@'s.
     const byKai = (one: MarketHistoryEntry): MarketHistoryEntry => ({
       ...one,
       actor: 'kai@ember.test',
@@ -1221,8 +1200,6 @@ describe('a selection’s verdict in a vendor’s own history', () => {
 });
 
 describe('an entry the server narrowed to one vendor’s own part', () => {
-  // What `?own=` serves for Ben (the back end's `vendors_own_part`): his application alone, and
-  // how many the whole entry was about.
   const BEN = 'ben@ember.test';
   const own = { names: NAMES, path: IntakeMode.Csv, own: BEN };
   const pairs: Array<[string, MarketHistoryEntry, MarketHistoryEntry]> = [
@@ -1383,7 +1360,6 @@ describe('an entry the server narrowed to one vendor’s own part', () => {
   });
 });
 
-/** A placement, read from the stored detail; a vendor in it is named by name and email. */
 describe('a placement', () => {
   const ON_THE_DAY = ' on Nov 19, 2026';
 
@@ -1469,7 +1445,6 @@ describe('a placement', () => {
   });
 
   it('names the market day like every other market date, or none for a run', () => {
-    // A stored YYYY-MM-DD on screen would be a second date format (E09/F04/S02).
     expect(
       sentence({
         kind: 'freed',
@@ -1479,7 +1454,6 @@ describe('a placement', () => {
     expect(sentence({ kind: 'assigned', vendors: [], detail: {} })).not.toContain(' on ');
   });
 
-  /** Two vendors can share a name, and the address is what tells them apart (E35/F03/S03). */
   describe('who it names', () => {
     const vendorsIn = (overrides: Partial<MarketHistoryEntry>) =>
       entryParts(entry(overrides), { names: NAMES }).filter((part) => part.kind === 'vendor');
@@ -1968,7 +1942,6 @@ describe('what an entry opens to', () => {
 });
 
 describe("a change of the prices opens to the card's words and money (E43/F01/S02)", () => {
-  /** The market's choice questions, as the market read serves them for a condition. */
   const QUESTIONS: RejectionQuestion[] = [
     {
       key: 'affiliation',
@@ -2020,7 +1993,6 @@ describe("a change of the prices opens to the card's words and money (E43/F01/S0
     prices: [{ tier: 'Gold', cents: gold }],
   });
 
-  /** One group, before and after, opened to its one row. */
   const groupRow = (before: unknown, after: unknown) =>
     priced({ before: { groups: [before] }, after: { groups: [after] } });
 
@@ -2101,7 +2073,6 @@ describe("a change of the prices opens to the card's words and money (E43/F01/S0
   });
 
   it('keeps a move beside a change made in the same write', () => {
-    // The card's order decides which group a price names when two price a vendor alike.
     const [a, b] = [group('A', [], 1000), group('B', [], 1000)];
 
     expect(
@@ -2131,9 +2102,7 @@ describe("a change of the prices opens to the card's words and money (E43/F01/S0
     const fields = (before: unknown[], after: unknown[]) =>
       priced({ before: { groups: before }, after: { groups: after } }).map((row) => row.field);
 
-    // B renamed X in the middle: removed and added, but standing where B stood.
     expect(fields([a, b, c], [a, group('X', []), c])).toEqual(['Group “X”', 'Group “B”']);
-    // A taken away and X added last: no move either.
     expect(fields([a, b, c], [b, c, group('X', [])])).toEqual(['Group “X”', 'Group “A”']);
   });
 
@@ -2142,14 +2111,12 @@ describe("a change of the prices opens to the card's words and money (E43/F01/S0
     const fields = (before: unknown[], after: unknown[]) =>
       priced({ before: { groups: before }, after: { groups: after } }).map((row) => row.field);
 
-    // A renamed X where A stood, B taken away and Y added last: nothing moved.
     expect(fields([a, b, c], [group('X', []), c, group('Y', [])])).not.toContain(
       'Order of the groups',
     );
   });
 
   it('says where the groups went when two or more were renamed in one place', () => {
-    // A and B renamed D and C, or swapped as they were renamed: the history cannot tell which.
     const [a, b] = [group('A', []), group('B', [])];
 
     expect(
@@ -2169,7 +2136,6 @@ describe("a change of the prices opens to the card's words and money (E43/F01/S0
   });
 
   it('says where a group added between others went', () => {
-    // Its place decides which group a price names when two price a vendor alike, as a move's does.
     const [a, b, c] = [group('A', []), group('B', []), group('C', [])];
 
     expect(
@@ -2588,8 +2554,6 @@ describe('the Discord card and its check, in words (E46/F01/S02, S03)', () => {
 });
 
 describe('a floorplan save opens to what its floorplan holds, and whether its layout moved (T272)', () => {
-  /** A floorplan save's entry as the back end records it: the plan's fields that changed, and the
-   * saved floorplan's counts and layout digest, never the floorplan itself. */
   const saved = (before: Record<string, unknown>, after: Record<string, unknown>) =>
     entryChanges(
       entry({

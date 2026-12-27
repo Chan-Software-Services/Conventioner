@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The human check (T539): Cloudflare Turnstile, loaded once a page and rendered only by
- * `HumanCheck.vue`, which hands a form its token and says, in one sentence, when it could not
- * load. A fake `window.turnstile` stands in for Cloudflare's script: it records each render's
- * options and lets a case call the widget's callbacks as Cloudflare would.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
@@ -18,7 +12,6 @@ type Options = Record<string, unknown> & {
   'after-interactive-callback'?: () => void;
 };
 
-/** Cloudflare's script as a case drives it: each render's container and options, and its calls. */
 function fakeTurnstile() {
   const renders: { container: HTMLElement; options: Options }[] = [];
   const fake = {
@@ -30,7 +23,6 @@ function fakeTurnstile() {
     reset: vi.fn(),
     remove: vi.fn(),
     getResponse: vi.fn(),
-    /** The last widget's options, whose callbacks a case calls as Cloudflare would. */
     get last(): Options {
       return renders[renders.length - 1]!.options;
     },
@@ -43,7 +35,6 @@ const DIDNT_LOAD =
   "The check that you're a person didn't load. Check your connection, then reload the page.";
 const NOT_CONFIRMED = "We couldn't confirm you're a person. Try again.";
 
-/** A fresh copy of the module, so the once-a-page load starts again in each case. */
 async function freshModules() {
   vi.resetModules();
   const captcha = await import('@/utils/captcha');
@@ -55,7 +46,6 @@ let wrapper: VueWrapper | null = null;
 let turnstile: ReturnType<typeof fakeTurnstile>;
 let width = 320;
 let height = 0;
-/** Each `ResizeObserver` the check made, as a call that tells it its box changed. */
 let resized: (() => void)[] = [];
 
 beforeEach(() => {
@@ -88,7 +78,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** What a form holds of the check: its `token()` and `reset()`, through a template ref. */
 interface Handle {
   token: () => Promise<string>;
   reset: () => void;
@@ -108,7 +97,6 @@ async function mountCheck(props: { action: string; siteKey?: string } = { action
   return { captcha, check: () => check.value!, wrapper };
 }
 
-/** Whether a promise has settled yet, and how. */
 function watched<T>(promise: Promise<T>) {
   const state: { settled: 'no' | 'resolved' | 'rejected'; value?: T; error?: unknown } = {
     settled: 'no',
@@ -121,7 +109,6 @@ function watched<T>(promise: Promise<T>) {
 }
 
 describe('loadHumanCheck', () => {
-  /** The scripts the loader adds, held out of the document so none is fetched. */
   function heldScripts() {
     const scripts: HTMLScriptElement[] = [];
     vi.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(node: T) => {
@@ -354,7 +341,6 @@ describe('HumanCheck', () => {
 
     expect(turnstile.remove).toHaveBeenCalledWith('widget-1');
 
-    // A sign-in that worked swaps the form out before its answer's reset runs.
     held.reset();
     expect(turnstile.reset).not.toHaveBeenCalled();
   });
@@ -378,7 +364,6 @@ describe('withHumanCheck', () => {
   };
   required.response.data = { ...required.response.data, captcha: 'required' } as never;
 
-  /** A check that hands out numbered tokens and counts its resets. */
   function numberedCheck() {
     let next = 1;
     let held: string | null = null;

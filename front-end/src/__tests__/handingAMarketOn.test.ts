@@ -1,13 +1,3 @@
-/**
- * A market's Owner transfers its ownership from Manage market (T283, T315).
- *
- * "Transfer ownership" stands for whoever the table lets take its row, the Owner alone by its fixed
- * default, between "Rename market" and "Delete market". Its button opens a destructive dialog
- * whose picker offers everyone with access but the Owner, found by address, and says what the other
- * person gains and what the Owner keeps once one is chosen. Confirmed, it sends one request, closes,
- * re-reads the market, so the section goes and Users with access shows both new roles, and puts
- * focus on that list. A refusal stays in the dialog.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -72,7 +62,6 @@ function market(people: PersonWithAccess[], overrides: Partial<Market> = {}): Ma
   } as unknown as Market;
 }
 
-/** The market as the read serves it to the old Owner once the Admin owns it. */
 const HANDED_ON = market(
   [
     person('u-admin', 'admin@example.com', MarketRole.Owner),
@@ -103,7 +92,6 @@ describe('handing a market on', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia());
-    // The Owner is the person looking: only they are let take the row.
     localStorage.setItem('user', JSON.stringify(OWNER.email));
     api.get.mockReset();
     api.post.mockReset();
@@ -274,7 +262,6 @@ describe('handing a market on', () => {
     await flushPromises();
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith('/markets/market-1/hand-on', { userId: 'u-admin' });
-    // In flight: neither a second request nor a close.
     expect(submit().disabled).toBe(true);
     expect((byTestId('hand-on-market-close-button') as HTMLButtonElement | null)?.disabled).toBe(
       true,
@@ -338,7 +325,6 @@ describe('handing a market on', () => {
     await openTheDialog();
     await choose('admin@example.com');
     api.post.mockRejectedValue(refusing(400, { error: NO_ACCESS }));
-    // Their role was taken while the dialog was open.
     served = market([OWNER, MEMBER]);
     const reads = api.get.mock.calls.filter(([url]) => url === '/markets/market-1').length;
 

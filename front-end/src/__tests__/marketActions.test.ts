@@ -1,7 +1,3 @@
-/**
- * The one helper every screen asks (E39/F01/S02): may this person take this action here, and why
- * not. It reads the answers the market read serves, and offers nothing on an answer it lacks.
- */
 import { describe, expect, it } from 'vitest';
 import { MarketAction, UNANSWERED, actionRefusal, mayTake } from '@/utils/marketActions';
 

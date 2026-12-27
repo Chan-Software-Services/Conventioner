@@ -1,10 +1,3 @@
-/**
- * A market's card offers Manage to whoever may read the market (E39/F01/S04).
- *
- * Manage market was where roles are given, so the card offered it only to whoever may give Editor
- * and Viewer roles. It now also shows everyone what each role may do on the market and who changed
- * it, read-only but the owner, so a Viewer opens it too; each control inside asks its own row.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import MarketSummaryCard from '@/components/MarketSummaryCard.vue';

@@ -2,11 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { requireSignIn } from '@/router';
 
-/**
- * The organizer's pages need a signed-in user, and a page is public only by its `meta.public`
- * (E26/F01/S01).
- */
-
 const Page = { template: '<div />' };
 
 const routerUnderGuard = () => {
@@ -49,8 +44,6 @@ describe('the sign-in guard', () => {
     expect(router.currentRoute.value.path).toBe('/login');
   });
 
-  // The stored user is read one way, by `signedInEmail()`: a value that is not an address is
-  // nobody signed in, never a thrown navigation.
   it.each(['not json', '{}', 'null', '""'])(
     'sends a stored user of %s from a protected page to the login page',
     async (stored) => {
@@ -140,8 +133,6 @@ describe('the sign-in guard', () => {
     expect(router.currentRoute.value.path).toBe('/markets');
   });
 
-  // The router matches a path whatever its case and with a trailing slash, so each of these is the
-  // sign-in page, and a signed-in user is never shown it again.
   it.each(['/Login', '/LOGIN', '/login/'])(
     'sends a signed-in user from the login page spelled %s to Markets',
     async (path) => {

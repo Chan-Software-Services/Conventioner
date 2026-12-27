@@ -1,8 +1,3 @@
-/**
- * A list the market holds, changed a click at a time (E19/F03, E33/F03): what is on screen is the
- * reviewer's until their write lands. A re-read of the market that arrives while a write is in
- * flight is older than what they just did, and putting it back un-ticked the box they ticked.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import type { Market } from '@/assets/types/datatypes';
@@ -31,7 +26,6 @@ describe('a list saved on the market', () => {
     );
 
     const saving = save(['ticked']);
-    // The re-read the previous write asked for, from before this click.
     market.value = { ...market.value, list: [] } as unknown as Market & Held;
     await nextTick();
     expect(value.value).toEqual(['ticked']);
@@ -56,10 +50,6 @@ describe('a list saved on the market', () => {
   });
 });
 
-/**
- * "None" as a decision (T206): an empty list says nobody marked anything, so the organizer's choice
- * of none is a flag stored beside it, written by its own one click and replaced by the next mark.
- */
 type Decided = { list: string[]; none?: boolean };
 
 describe('none, chosen beside a list saved on the market', () => {

@@ -4,11 +4,6 @@ import ReviewHighlights from '@/components/application/ReviewHighlights.vue';
 import { EMPTY_ESSENTIAL_OPTIONS } from '@/utils/essentialFields';
 import type { FormField } from '@/assets/types/datatypes';
 
-/**
- * The control an organizer marks from, shown on BOTH the form builder and the review queue
- * (E19/F03). The two describe different moments - the plan as it stands, and the offering frozen
- * onto the form - so what they offer can differ while the list they write is one list.
- */
 const FIELDS = [
   { key: 'business_name', label: 'Business name', type: 'text', order: 0 },
   { key: 'instagram', label: 'Instagram', type: 'text', order: 1 },
@@ -55,9 +50,6 @@ describe('which answers a reviewer reads first', () => {
   });
 
   it('still offers a marked answer this screen would not otherwise list, so it can be removed', async () => {
-    // The builder marked a question against the live plan; the queue sees the FROZEN offering and
-    // does not list it. Without this the mark leads every card with no way to take it off - and
-    // taking it off from the queue is the whole point of the list living on the market.
     const control = mountControl(['essential_section_ranking']);
 
     const stray = control.find('[data-testid="review-highlight-essential_section_ranking"]');

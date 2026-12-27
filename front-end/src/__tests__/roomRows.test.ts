@@ -1,8 +1,3 @@
-/**
- * The Room section's cards (T201): a row per market day and, with two tiers or more, a row per
- * tier, each the tables asked against the plan's tables, every row of a card on one scale; before
- * anyone applies, the tables alone.
- */
 import { describe, expect, it } from 'vitest';
 import { roomCards, type RoomCounts } from '@/utils/roomRows';
 
