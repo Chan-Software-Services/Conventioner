@@ -70,6 +70,7 @@ Where the server refuses a run and nothing is stored, no tables are drawn, since
 Once results are published and every seat has been freed, Assignments says instead "Nobody has a table. Results are published, so tables are not allocated again: assign each one below by hand." and draws the tables for whoever may assign (without the last clause, and no tables, for anyone else).
 A market left in Offers with nothing stored reads the same with "The table allocation for this market is settled, so tables are not allocated again" in place of the results' clause (`marketPage.ts#settledBy`, T316), since the server's refusal there points at Assignments itself.
 That the allocation is settled is the server's word, not the phase's: the page reads it off the served going-live blocker, `assignment_computed`, whose remedy there is "Assign tables" on Assignments rather than "Allocate tables" on Settings.
+Neither of these two settled lines offers a link: the server's refusal points at the page the organizer is already on, and once results are published "Set the rules" would offer rules that are settled.
 
 How the solver assigns vendors is [the assignment solver](../../implementation/modules/assignment-solver.md); changing a seat by hand is [placing by hand](placing-by-hand.md).
 

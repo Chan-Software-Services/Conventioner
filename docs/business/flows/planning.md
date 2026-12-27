@@ -68,13 +68,16 @@ Covered by:
 
 The calendar sits on the left at 360px and the list beside it takes the rest of the card; with too little room the list goes under the calendar.
 The calendar always shows six weeks, the most any month spans, so stepping through months moves nothing under it (E28/F01/S01).
+Its unit test takes February 2026, which fills exactly four weeks, and August 2026, which needs six.
 The list grows by months, a heading per month with its days a row each, flowing in columns as tall as the calendar, so twenty dates fill the room beside it rather than running below it, and every year stays in view where a market crosses one.
 A month's heading never ends a column, which therefore holds at least two lines, and dates that need more columns than fit across make the columns grow taller rather than run off the card ([`calendarMonth.ts`](../../../front-end/src/utils/calendarMonth.ts)).
+A month's name with none of its days under it would read as an empty month.
 A month's heading and a day are one height (`LINE_PX`), so the room in a column is a count of lines.
 The card measures that room rather than assuming it, since the calendar's height follows its width, and where the list goes under the calendar a column is still held to the calendar's height.
 
 Dates are a calendar with the market's days marked because it reads the same for a two-day market and a twelve-day one, and leaves no native date input whose popup has to be placed.
 Dates are calendar days and must show as the same day in every time zone; a calendar does month arithmetic, the likeliest place to read a day as an instant, which `date-display-timezone.spec.ts` guards.
+The unit test of the month grid checks a month's first and last day, where a day read in local time would show first.
 The card does its date arithmetic in `calendarMonth.ts`, in UTC, carrying days as `YYYY-MM-DD` strings.
 The calendar opens on the month of the first date in the plan's list, or the current month when the plan has none, and has no month or year picker.
 The card's setup takes that month, and a watcher follows the plan's dates until the organizer steps the calendar, since a later read of the market can change them while the card is mounted.

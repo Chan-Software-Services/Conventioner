@@ -75,6 +75,8 @@ A page's filter, view or date kept in its query changes with `router.replace`, s
 A page that clears a filter or closes a panel kept in its address drops that key from the query, so a link, a refresh and Back agree with that too; `withoutQueryKey` ([`routeQuery.ts`](../../../front-end/src/utils/routeQuery.ts)) gives a query without one key.
 The [vendor drawer](../../business/flows/vendor-drawer.md) is the one part of a page whose opening is a step of its own ([`useVendorDrawer`](../../../front-end/src/utils/vendorDrawer.ts), E38/F13/S01): opening it from closed pushes `?vendor=` with `vendorDrawer: true` in the entry's `history.state`, and closing it goes `router.back()` when that entry is the drawer's own and the one before it is the same page without the drawer, so Back (a phone's back gesture, the browser's button) closes it and stays on the page, its filter and scroll as they were.
 Its tab and another vendor while it is open replace the entry, a vendor its History tab names on the Vendors page included, so one Back closes it; a drawer reached by a link has no step of its own to take back, and closing it replaces the address instead, so it never leaves the site.
+A browser answers Back later, with a `popstate`, so the entry is still the drawer's until then: a second close before it lands takes no second step, and `backClosesTheVendorDrawer.test.ts` makes `history.go` answer late and waits past that answer, so a second step would have landed too.
+"The same page" is the path and the query's values as the router resolves them, not the addresses as text, since the browser holds an address as it was typed, with `%20` where the router writes `+`.
 
 ## Old addresses
 

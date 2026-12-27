@@ -262,6 +262,7 @@ A speed limit in the unit suite counts the work and never reads the clock, since
 It sees only work that goes through `Math`.
 `aRowFollowsADrawnPath.test.ts` calls its row well inside a frame since the 49,852 calls counted when it was written took under a millisecond alone, where a frame is 16.
 `aSpeedLimitCountsWork.test.ts` fails when a file the unit suite runs, or a helper under `src/__tests__/support/` or `src/__tests__/helpers/`, names `performance.now`, `performance.mark`, `performance.measure`, `hrtime`, `Date.now(`, `.getTime(` or `console.time`, and lists each such line.
+The scan leaves `aSpeedLimitCountsWork.test.ts` itself out, since `import.meta.glob` never matches the file that calls it, so its pattern does not find itself.
 A date used as data trips it too: write the date out, so it reads the same on every run.
 
 A test's timeout is for a test that hangs, not one that is slow: a test whose work takes a second on an idle core sets its own, forty times that work, since Vitest's default 5 s fails it on a busy machine (ten workers on two cores).
@@ -273,12 +274,14 @@ A happy-dom unit test makes no network call.
 happy-dom would send an unstubbed request for real, to its page's address, `http://localhost:3000`, or to the app's `VITE_FLASK_HOST`, and log an `ECONNREFUSED` that names no test.
 Instead the setup ([`noNetwork.ts`](../front-end/src/__tests__/support/noNetwork.ts)) refuses every request sent through XHR, which the app's axios uses, or `fetch`, and fails the test that sent it, naming the request, or the file, for a request sent after its last test.
 Stub the module that sends it (`vi.mock('@/utils/api', ...)`), or `fetch` with `vi.stubGlobal` or `vi.spyOn`, over the refusal.
+CI sets no `VITE_FLASK_HOST`, and a machine's `front-end/.env` may, so a test that names the address of a request the app's axios sent builds it from the variable (`aUnitTestSendsNoRequest.test.ts`).
 A navigation (`location.assign`, a link followed, a form submitted) is not refused, since happy-dom sends it through its own fetch: a test that navigates stubs it, as `aPageThatCouldNotOpen.test.ts` passes a stub `location`.
 
 The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blanks `VITE_SENTRY_DSN` before any test runs, as the back end's conftest clears `SENTRY_DSN`, so a DSN exported in the shell or set in a `.env` changes no result: a test that needs one stubs it (`vi.stubEnv`), and a build test that loads `vite.config.ts` builds with none.
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
+A unit test that reads a file of the repository resolves it from `process.cwd()`, which is `front-end/`, since Vite rewrites `new URL('./x', import.meta.url)` into an asset URL, which is no `file:` URL.
 
 Configuration: `front-end/vitest.config.ts` with `happy-dom` environment.
 

@@ -178,10 +178,12 @@ Covered by:
 
 The store holds a sign-in as one value (`session` in [`application.ts`](../../../front-end/src/stores/application.ts)), whole or not at all, so signing out leaves no address or token behind; `marketId`, `marketSlug`, `applicantEmail` and `token` are computed from it, and nothing writes them (T421).
 It is kept in the tab's `sessionStorage`, so it survives a reload, a new tab starts without it and closing the tab ends it; where that storage is unavailable it lasts only as long as the page, and the token itself expires after 30 minutes.
+Held in memory alone it would not survive a reload of a half-filled form, which would sign the vendor out and cost them a new code (bug 36).
 "Remember me" changes none of that: it is an HttpOnly cookie of the server's that this code never reads, through which the page asks the server to sign the vendor in again and keeps the token it gets.
 
 The store's `epoch` moves when the tab's sign-in is cleared, when a sign-in with a code is held, unless the same vendor is already signed in for that market, and when a remembered sign-in of another vendor, or for another market, is held over one still standing.
 Each signed-in request notes it and writes nothing if it answers after it has moved, so nothing lands for the next vendor on a shared door device.
+The store keeps no shared loading flag, since one would turn false when any request answered: the form holds its own "Saving…" until its save answers.
 
 `resume` answers true when it has signed a remembered device back in.
 The page asks it on load when the tab holds no sign-in for this market, before it draws the sign-in, and `withRenewal` asks it when a signed-in request is answered 401, as when the 30 minutes end while a vendor waits at the door.

@@ -52,6 +52,8 @@ Branches: mismatched passwords ("Passwords do not match"), short password, a pas
 
 - A sign-up whose human check does not pass (Cloudflare Turnstile, shown only when Cloudflare needs the person to tick a box) is answered "Confirm you're a person, then try again." and makes no account and sends no mail; when the server cannot reach Cloudflare, the sign-up goes on under its limits.
 
+- The Register form's error line, an alert, and its success line, a status, stay in the page, hidden while empty, as the sign-in forms' do (A2).
+
 Depends on: Cloudflare Turnstile (bypassed locally), Resend.
 Covered by:
 

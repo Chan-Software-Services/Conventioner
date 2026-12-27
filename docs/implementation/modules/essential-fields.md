@@ -72,7 +72,8 @@ The stub is a decision, not a gap: the key, its validation and its mirror stay, 
 A snapshot frozen before the stub is read as it stands (`essential_options_from_snapshot`), so it may hold more than one table type, and then its applicants are still asked to rank them.
 
 **Dates and tiers are stored in one shape** however the form asked: `reconciled_dates_and_tiers` turns a per-date grid (the dates named are the dates available) or one flat list of tiers (those tiers on every available date) into a per-date tier answer and a list of dates.
-It is the one statement of that conversion, read by the applicant form and the import alike (`csv_import.py` calls it rather than widening rows itself).
+It is the back end's one statement of that conversion, which the import calls (`csv_import.py` calls it rather than widening rows itself).
+The form converts through the front-end mirror, `reconciledDatesAndTiers`, which must give the same shape, since the back end's validator and the solver read only that one.
 The applicant form asks the two as one grid, a row per market date with its tiers and "Not available" (`EssentialApplicationFields.vue`), as a real Google Form does; with no tiers it asks the dates alone.
 Asked as two questions, the tiers would wait on the dates, an order the applicant has to find, and the two answers could disagree.
 With no tiers `setAvailable` writes each ticked day into the tier answer's per-date shape with no tier under it, beside the list of dates, so the form writes one shape either way.
@@ -185,6 +186,7 @@ The code holds no comment saying so, so each rule that its keys, lists and valid
   A blank answer is dropped, an answer whose question the form no longer names is shown under its key, and no number of dates on an application with available dates reads "No personal limit", an answer a reviewer needs rather than a blank.
   The table-share row reads the applicant's own words where they were kept, the address read out of them being no second answer.
   A ranking is listed numbered and a date's tiers unnumbered, a checkbox answer reads "Yes" or "No", `false` included since it is an answer, and a list's items, and a tier grid's dates, are joined with a middot (the tiers within a date with a comma), since a formatted date carries two commas of its own.
+  A zero is listed as "0": a row is dropped for an empty text, never for a falsy value.
   A date shows in the product's one date format with nothing added to it (`formattedEssentialDate`): a second year was once appended to it.
   `askedEssentialAnswers`, what an organizer marks a highlight from, is built from the order the review card renders, so the two lists are the same list.
 
