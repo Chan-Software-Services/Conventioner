@@ -14,12 +14,13 @@ The visual pass is a look at every screen of the app, as a picture, against [`DE
 The sweeps measure and the pass looks: it is for what no check measures, such as a few pixels' slip, two things that should match and do not, or a screen that reads wrong.
 Fresh agents who know nothing of past faults judge the pictures, the pass's own agent gives each finding a second look, and Daniel gets a short list, worst first, each finding with its picture.
 The judging and the second look are agent-team's procedure; this repository has the scripted half, which takes the pictures, splits them into batches, checks that each one was judged and cuts out a finding's picture.
-The pass is not part of CI: the suite's Playwright config matches `*.spec.ts`, and the capture's one file is named otherwise.
+The pass is not part of CI: the suite's Playwright config runs only `*.spec.ts` and `*.test.ts` files, and the capture's one file is named `theScreens.tiles.ts`.
 
 ## The commands
 
 The pass starts no stack and does not run its fixture seed; `capture` adds the sweeps' stress seed to it.
 It reads the one the E2E suite would, so bring that stack up and seed it first, as [for the suite](../../TESTING.md#quick-start-seed-fixture).
+The stack's front end must be its dev server, which the compose file runs: a production build keeps no component file names, so `capture` refuses to run against it.
 Run these from `front-end/`, in this order:
 
 ```sh
@@ -70,9 +71,10 @@ Judged: <id>, <id>
 ```
 
 It refuses a reply with a block that lacks a field, an unknown severity or sureness, a box outside its picture or an id from another batch, naming the batch and the line.
-It names each batch with no reply and each picture that no `Judged:` line holds; a picture identical to an earlier one counts as judged with that one.
+It names each batch with no reply and each picture that no `Judged:` line holds.
+A picture identical to an earlier one is in no batch, so no reply is asked about it.
 It writes the findings of the replies it accepted to `<dir>/findings.json`, worst first, each with its state, size and route, and exits 0 only when every picture was judged and every reply accepted, 3 when not, and 1 when it could not run, as with a folder that has no manifest or no `batches.json`.
-Before any reply is written it therefore exits 3.
+So a run before any reply is written exits 3, never 0.
 
 ### `mark`
 
