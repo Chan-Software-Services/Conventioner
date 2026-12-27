@@ -146,12 +146,15 @@ describe('the windows taken of a page', () => {
   it('goes on down from where a state left the page, which covers it for no other state', () => {
     expect(planWindows(page({ scrollHeight: 5000, startY: 500 }), 3, null)).toMatchObject({
       tops: [1500, 2500],
+      why: ['page above', 'long'],
       claims: false,
     });
     expect(planWindows(page({ scrollHeight: 2500, startY: 1420 }), 3, null)).toMatchObject({
       tops: [],
       inAll: 1,
+      why: ['page above'],
     });
+    expect(planWindows(page({ scrollHeight: 1088, startY: 8 }), 3, null).why).toEqual([]);
   });
 
   it('takes no lower window of a page under a dialog', () => {
@@ -283,6 +286,12 @@ describe('the batches of a capture', () => {
     const out = aPass([]);
     rmSync(join(out, 'manifest.json'));
     expect(() => runBatches(['--out', out])).toThrow('no manifest.json');
+    expect(existsSync(join(out, 'batches.json'))).toBe(false);
+  });
+
+  it('are not made of a capture that pictured nothing, so no check passes it', () => {
+    const out = aPass([]);
+    expect(() => runBatches(['--out', out])).toThrow('no picture');
     expect(existsSync(join(out, 'batches.json'))).toBe(false);
   });
 

@@ -98,7 +98,7 @@ export interface PageLook {
   scrollsInside: boolean;
 }
 
-export type BelowReason = 'long' | 'dialog' | 'scrolls inside' | `same as ${string}`;
+export type BelowReason = 'page above' | 'long' | 'dialog' | 'scrolls inside' | `same as ${string}`;
 
 export interface WindowPlan {
   tops: number[];
@@ -120,7 +120,8 @@ export function planWindows(look: PageLook, limit: number, sameAs: string | null
       : `same as ${sameAs}`;
   const taken = reason ? 1 : Math.min(limit, inAll);
   const tops = Array.from({ length: taken - 1 }, (_, at) => look.startY + step * (at + 1));
-  const why: BelowReason[] = taken < inAll ? [reason ?? 'long'] : [];
+  const why: BelowReason[] = look.startY > OVERFLOW_IGNORED_PX ? ['page above'] : [];
+  if (taken < inAll) why.push(reason ?? 'long');
   if (look.scrollsInside) why.push('scrolls inside');
   return { tops, inAll, why, claims: tops.length > 0 && look.startY === 0 };
 }
@@ -237,6 +238,11 @@ export function runBatches(args: readonly string[]): Outcome {
   const size = countFrom('size', values.size, DEFAULT_BATCH_SIZE);
   const { folder, manifest } = readPass('batches', values.out);
   const ids = manifest.tiles.filter((t) => !t.sameAs).map((t) => t.id);
+  if (!ids.length) {
+    throw new Error(
+      `--out ${folder} holds a capture with no picture, so there is nothing to judge: see missed in its ${MANIFEST_FILE}`,
+    );
+  }
   const batches = Array.from({ length: Math.ceil(ids.length / size) }, (_, at) =>
     ids.slice(at * size, (at + 1) * size),
   );

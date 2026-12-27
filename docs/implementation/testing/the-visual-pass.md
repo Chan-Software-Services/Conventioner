@@ -51,6 +51,7 @@ A capture that is killed leaves no manifest, so `batches` and `check` refuse the
 
 `batches --out <dir> [--size <n>]` writes `<dir>/batches.json`, lists of picture ids in run order, 40 to a list unless given, and prints one line for each.
 A picture identical to an earlier one is in no batch.
+It refuses a capture that pictured nothing and exits 1, so `check` has no empty list to pass.
 
 ### `check`
 
@@ -91,7 +92,8 @@ A picture is one window of one state at one size, named `<nnn>-<desktop|phone>-<
 Desktop is drawn smaller because a picture at full scale costs 2,691 tokens.
 1440x900, which some states have, is left out: the layout sweep already measures those states there.
 
-The first window of each state is always taken.
+The first window of each state is always taken, where the state left the page.
+Nothing above it is pictured.
 Lower windows are taken only when no dialog is shown and `main` is not inert, and not when an earlier state with that address, person, size and text in `main` opened at the top and took them, so that one page is not pictured twice.
 Each is scrolled by the window's height less what stays pinned at its top, so nothing between two windows is hidden under the bar.
 
@@ -102,7 +104,8 @@ Each is scrolled by the window's height less what stays pinned at its top, so no
 - `commit`, `dirty`, `startedAt`, `minutes`, `only`, `windows` and `scale`, the run.
 - `tiles`: each picture's `id`, `state`, `who`, `route`, `size`, `window`, `width`, `height` and `sha256`, and `sameAs`, the id of an earlier identical picture.
 - `missed`: each state that was not pictured, with its `size` and `error`.
-- `below`: each state with more than its pictures show, and why: `long` (more under the last window), `dialog` (a page under an open dialog), `same as <id>` (its lower windows are that picture's page) or `scrolls inside` (a dialog or panel whose own content goes on past its edge).
+- `below`: each state with more than its pictures show, and why: `page above` (the state left the page scrolled down), `long` (more under the last window), `dialog` (a page under an open dialog), `same as <id>` (its lower windows are that picture's page) or `scrolls inside` (a dialog or panel whose own content goes on past its edge).
+  `windowsInAll` counts the windows from the first picture down, so it leaves out the page above.
 - `unreachedRoutes`: each route of the app's router that no state matched, less those that only redirect and the development library's.
 - `undrawnFiles`: each `.vue` file of the app that no state drew, less the development library's.
 
