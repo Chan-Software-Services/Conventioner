@@ -53,6 +53,7 @@ How the file becomes applications, and why each rule holds, is [the CSV import](
 
 **Map columns is a ledger of the file's columns**: one row per column in file order, each with its "Maps to" choice, and "Required questions" beside it ticking off what is served.
 "Maps to" is grouped under Ignore, Essential and Your questions, the ways out first so that a long list never hides them, and past 12 choices it is a field that finds a question by a word of its label.
+A column that maps to nothing has Ignore chosen, the first row, so its list opens at its head.
 A question another column holds stays in the list, shown as taken and by which column, until that column lets it go.
 A question spread over several columns is one row with its columns beneath it, labelled with its shape ("3 columns · one per option"), and a list in one column says so too ("1 column · values split on commas").
 A question spread over several columns that is mapped to the tier preference or to the available dates reads "one per day" in place of "one per option", since each of its columns is a day.

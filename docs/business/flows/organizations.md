@@ -50,6 +50,7 @@ A name another of your organizations has, in any capitals and with any spaces ar
 Only your own organizations are compared, so another organizer may have one of the same name, and nothing says whether anyone does ([an organization's name](../../implementation/data/organization-document.md#an-organizations-name)); [`organization-names.spec.ts`](../../../front-end/e2e/organization-names.spec.ts) walks it.
 An account owns at most 10 organizations, so the 11th is refused in the dialog: "You own 10 organizations, the most one account may own. Delete one you no longer need to make room." ([what an organization may hold](../rules/what-an-organization-may-hold.md)).
 While the organization is being made nothing closes the dialog and "Create" is disabled, so a second press makes no second organization; a refusal stands until the name changes, and the next opening starts without it (T411).
+New organization writes through a submission ([`useDialogSubmit`](../../../front-end/src/utils/useDialogSubmit.ts), [dialogs](../../implementation/conventions/dialogs.md#the-rules)), which holds the dialog and keeps a refusal to the opening it was sent from.
 
 Each organization's card says its name, your role in it, how many markets it holds and its owner.
 Its "Manage" is the secondary button a market's card has on Markets, where it was a solid black one here and an outlined one there (bug 43).
@@ -59,6 +60,7 @@ It says "Loading organizations…" while it first reads, "No organizations found
 "Try again" says "Loading organizations…" again, since a failed read leaves no card on screen.
 The read made after creating an organization, when Manage organization tells the list it changed something, or as it closes, keeps the cards on screen while it is out, and only the newest read asked is shown: an older read answering last once put back a list without the organization just made.
 The count is the organization read's `marketCount`, counted from the markets themselves, as is the count Remove's confirmation says from Manage organization's own read ([B3](#b3-remove-a-person)) (E38/F15/S01); [`OrganizationsView.test.ts`](../../../front-end/src/__tests__/OrganizationsView.test.ts) pins it.
+Neither counts the organization's own `markets` list, which is kept in step only at best effort.
 
 A person with no organization is told on the Markets list and in the create-market dialog to make one here first ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
 Covered by:

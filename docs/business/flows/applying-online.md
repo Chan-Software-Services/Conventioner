@@ -90,6 +90,7 @@ It drops them again once the server has accepted the sign-out, since a save that
 Once the market no longer takes applications, kept answers are dropped and the page reads as it would without them.
 A save that meets a sign-in that has ended, when the device cannot sign them straight back in, keeps the answers it sent in the tab, and the page asks for sign-in again, saying "Your session has expired. Sign in again, and your answers will be saved."
 Signed in again as the same address, the form opens on those answers and, where the page's own checks pass, sends the save once by itself, carrying the form version they were first sent with; a save the server takes closes the form as any save does, and a refusal says why above "Save application", every answer kept.
+`takeSaveAfterSignIn` clears the held flag before that save is out, so a reload while it waits does not send it again.
 A save from a page drawn from an older form, the market taken back to draft and its form or plan changed while the page was open, is refused, storing nothing: "This form changed since you opened it. Reload to continue." above "Save application", with "Reload" beside it ([a vendor's save is held to the form they saw](../rules/a-vendors-save-is-held-to-the-form-they-saw.md)).
 Reload reloads the page, which opens the form again by itself on the answers typed, with the note above, drawn as the form now asks: an answer to a question it still asks is there, a question taken away is gone, and a new one is blank.
 A browser that keeps no site data loses the typed answers on that reload, as on any reload.
@@ -166,6 +167,7 @@ Covered by:
 **Status:** Works (walked live; the vendor page read from the code as of T202).
 Before its results are published or it reaches its market days, `/<slug>` and `/<slug>/vendor` of a market whose vendors apply on the organizer's own Google Form answer exactly as for a market that does not exist; both say the page does not exist, and the vendor page never takes an address ([a gated market answers as absent](../rules/a-gated-market-answers-as-absent.md)).
 From then its vendors sign in at the vendor page ([the Google Form path](the-google-form-path.md)).
+The page reads no application form for such a market (`loadVendorRead` asks for one only where `intakeMode` is `form`), since nobody fills one in there.
 A signed-in address with no response on that form reads "There's no application from this address at <market>. Use the address you gave on the market's form, or ask the organizer." (`noVendorAtThisAddress`), since that market's vendors are the organizer's form responses.
 It is drawn as the application section's note that a vendor has none, in the informational tint.
 Covered by:

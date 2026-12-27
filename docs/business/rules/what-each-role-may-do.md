@@ -133,7 +133,7 @@ Everything an Admin may, and:
 ### A chosen reviewer, and where a role comes from
 
 **A chosen reviewer gives verdicts and follow-ups whatever their role**, as long as their role reaches the row "Be chosen as a reviewer, and then give verdicts and follow-ups" (default Viewer): a chosen Viewer approves, rejects and marks follow-ups on any application, hands a follow-up on, and is handed cards in One by one, as an Editor is.
-They change no verdict already given (the change row stays on top of the giving row), and write no vendor notes, so marking a follow-up offers them no notes box.
+Being chosen lets nobody change a verdict already given (the change row stays on top of the giving row) or write vendor notes, so marking a follow-up offers no notes box to someone the notes row refuses, rather than one whose note the server would refuse once they confirmed.
 A Viewer who is not chosen reads the review and decides nothing.
 
 Whoever creates a market is its owner, and a market has exactly one.

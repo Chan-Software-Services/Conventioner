@@ -471,6 +471,7 @@ The product has one theme, light: nothing in `front-end/src` answers `prefers-co
 **A refusal reads in red (`--mm-red`), whatever the card.**
 A line saying why something was not done, a save the server refused or a check that failed, takes the red the Vendors row's refusal reads in; yellow is a warning, as the Discord card's role above the bot's is, and never a refusal (T263).
 `aRefusalReadsRed.test.ts` holds the Discord card's refusals and Market Setup's failed plan save to the Vendors row's red.
+It reads each ink from the styles as written, since a component mounted under happy-dom wears none of them.
 A warning that stands all through a draft, as Tier setup's "No tables" does (`.tier-no-tables` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)), is a small yellow chip at `--text-xs`, the size of a note, and never an error's red.
 
 ### The contrast contract
@@ -994,6 +995,7 @@ Its reduced-motion test opens and closes both with reduced motion on and then of
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
 It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
 Busy, while its caller reads or uploads a file, it takes no file and mutes its main line, never dimming it with opacity; a chosen file clears the input, so the same file chosen again is read again.
+`FileDropZone.test.ts` gives the input a `value` of its own, as a real input holds the chosen file's name until it is cleared, so the test can see the zone clear it.
 It judges no file: it hands the one chosen or dropped to its caller, which checks it and says any error.
 The import and the start from a Google Form take their CSV on it, and a location's layout its floorplan image or PDF.
 

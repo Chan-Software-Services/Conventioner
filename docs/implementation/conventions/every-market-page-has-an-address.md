@@ -96,8 +96,7 @@ Nothing else is kept for an old link, since nothing links to it:
 A transition guard's `resolution_link` (in [`back-end/guards.py`](../../../back-end/guards.py)) names a page of the market relative to its own pages, such as `applications` or `setup`, perhaps with a query, and never which market or a redirect.
 [`resolutionPath()`](../../../front-end/src/utils/market.ts) is the one reading of it, for the rail's fix and the blocker panel alike.
 Neither offers a link to the page the reader is on.
-The rail asks [`isHere()`](../../../front-end/src/utils/market.ts): the same path, and every query value the link names, so `form?step=review` is offered from Your questions and not on Review setup, and `applications` is not offered on `applications?view=one`.
-The blocker panel compares the resolved full address.
+The rail and the blocker panel both ask [`isHere()`](../../../front-end/src/utils/market.ts): the same path, and every query value the link names, so `form?step=review` is offered from Your questions and not on Review setup, and `applications` is not offered on `applications?view=one`.
 
 ## What breaks it
 
