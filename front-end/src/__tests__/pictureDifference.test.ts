@@ -1,6 +1,7 @@
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
+import { pictureChanged } from '../../e2e/helpers/pictureChanged';
 import { pictureDifference } from '../../e2e/helpers/pictureDifference';
 
 type Colour = [number, number, number, number];
@@ -78,5 +79,28 @@ describe('pictureDifference', () => {
       [RED, RED],
       [RED, PALE_GREY],
     ]);
+  });
+});
+
+describe('pictureChanged', () => {
+  const box = { left: 1, top: 2, right: 3, bottom: 4 };
+  const size = { width: 1920, height: 1080 };
+
+  it('names the file, how many pixels differ and the box they lie in', () => {
+    const difference = { pixels: 12, expectedSize: size, actualSize: size };
+
+    expect(pictureChanged('markets-1920.png', difference, box)).toBe(
+      'markets-1920.png changed: 12 pixels differ, between 1,2 and 3,4.',
+    );
+  });
+
+  it('gives both sizes of a picture that was resized', () => {
+    const actualSize = { width: 1920, height: 1200 };
+    const difference = { pixels: 12, expectedSize: size, actualSize };
+
+    expect(pictureChanged('markets-1920.png', difference, box)).toBe(
+      'markets-1920.png changed: 12 pixels differ, between 1,2 and 3,4. ' +
+        'It is now 1920x1200, it was 1920x1080.',
+    );
   });
 });

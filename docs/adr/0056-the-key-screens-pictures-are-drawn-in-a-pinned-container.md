@@ -22,7 +22,7 @@ Playwright's own comparison lets through what it takes for anti-aliasing, a 1 px
 
 **Ten key screens have their pictures committed beside the spec that draws them, and every pixel is compared.**
 The spec connects to the browser of Playwright's own container image, pinned by version and digest in [`pinned-browser.json`](../../front-end/e2e/pinned-browser.json), at the installed `@playwright/test`'s version.
-[`pinnedBrowser.ts`](../../front-end/e2e/helpers/pinnedBrowser.ts) starts the container for the spec alone and removes it, so the spec runs in the ordinary E2E suite and is chosen by the test map.
+[`pinnedBrowser.ts`](../../front-end/e2e/helpers/pinnedBrowser.ts) starts the container for the spec alone and removes it, so the spec runs in the E2E suite, in its serial pass, and is chosen by the test map.
 [`pictureDifference.ts`](../../front-end/e2e/helpers/pictureDifference.ts) compares and draws the difference.
 
 ## Consequences

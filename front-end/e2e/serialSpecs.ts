@@ -1,7 +1,7 @@
 /**
  * The spec files that need the stack to themselves: each holds a test that needs state every test
- * shares to stay as it left it between two of its steps, so a second worker running beside it
- * would change that state under it. `playwright.config.ts` runs them in the `chromium-serial`
+ * shares to stay as it left it between two of its steps, or changes such state under the others, so
+ * no second worker may run beside it. `playwright.config.ts` runs them in the `chromium-serial`
  * project, and CI's shards (`scripts/e2e-shards.ts`) run that project first, at one worker, before
  * the rest at the config's workers. When a new spec joins the list is in
  * docs/implementation/testing/e2e-patterns.md, "Specs that need the stack to themselves".
@@ -16,6 +16,8 @@ export const SERIAL_SPECS: readonly string[] = [
   'an-organizer-signs-in-past-others-wrong-tries',
   // The fixture organizer's whole market list.
   'finding-a-market',
+  // The host's network, which its browser container's start and removal change.
+  'key-screens',
   // The fixture organizer's whole market list.
   'markets-opening-words',
   // The profiler's database-wide read counts.
@@ -40,5 +42,4 @@ export function specPattern(names: readonly string[]): RegExp {
   return new RegExp(`/e2e/(${names.join('|')})\\.spec\\.ts$`);
 }
 
-/** The paths of the serial spec files. */
 export const serialSpecs = specPattern(SERIAL_SPECS);

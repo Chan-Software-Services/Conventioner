@@ -11,7 +11,6 @@ from stacks import REPO, clean_env, slot_path
 SCRIPT = REPO / "scripts" / "screenshots.sh"
 SCREEN_LIST = "front-end/e2e/helpers/keyScreens.ts"
 PIN = "front-end/e2e/pinned-browser.json"
-SPEC = "front-end/e2e/key-screens.spec.ts"
 PICTURES = "front-end/e2e/key-screens.spec.ts-snapshots"
 NEW_DIGEST = "sha256:" + "ab" * 32
 OWN_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
@@ -118,13 +117,13 @@ class Checkout:
         ]
 
 
-DRAW = "playwright test key-screens.spec.ts --project=chromium --workers=1"
+DRAW = "playwright test key-screens.spec.ts --project=chromium-serial --workers=1"
 SCREENS = ("sign-in", "markets", "all-markets", "market-overview")
 
 
 def screens_picked(call):
     pattern = call.split(" --grep ", 1)[1].split(" --")[0]
-    return [name for name in SCREENS if re.search(pattern, f"chromium key-screens.spec.ts {name}")]
+    return [name for name in SCREENS if re.search(pattern, f"chromium-serial key-screens.spec.ts {name}")]
 
 
 def test_no_option_draws_every_screen_on_the_stacks_front_end(tmp_path):
@@ -351,10 +350,28 @@ def test_a_remake_ends_by_naming_each_changed_file_to_look_at(tmp_path):
     assert ending.split() == [picture("markets"), picture("sign-in", 390)]
 
 
+def reported_change():
+    program = """
+    import { pictureChanged } from './e2e/helpers/pictureChanged.ts';
+    const size = { width: 1920, height: 1080 };
+    const difference = { pixels: 12, expectedSize: size, actualSize: size };
+    const box = { left: 1, top: 2, right: 3, bottom: 4 };
+    console.log(pictureChanged('markets-1920.png', difference, box));
+    """
+    return subprocess.run(
+        ["node", "--input-type=module", "-e", program],
+        cwd=REPO / "front-end",
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    ).stdout.strip()
+
+
 def test_a_picture_that_comes_and_goes_fails_the_remake(tmp_path):
     checkout = Checkout(tmp_path)
     checkout.lists_screens(*SCREENS)
-    reported = "Error: markets-1920.png changed: 12 pixels differ, between 1,2 and 3,4."
+    reported = f"Error: {reported_change()}"
 
     result = checkout.run(
         "--update-snapshots",
@@ -386,10 +403,6 @@ def test_a_repeat_that_fails_with_no_changed_picture_is_not_called_a_difference(
     assert "differed between repeats" not in result.stderr
     assert reported in result.stdout
     assert "Look at each" not in result.stdout
-
-
-def test_the_words_read_from_a_repeat_are_the_ones_the_spec_reports():
-    assert "${file} changed: ${pixels} pixels differ" in (REPO / SPEC).read_text()
 
 
 def test_a_remake_of_named_screens_repeats_every_screen_whose_picture_differs(tmp_path):

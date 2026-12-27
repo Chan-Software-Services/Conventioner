@@ -3,6 +3,7 @@ layer: implementation
 kind: testing
 describes:
   - front-end/e2e/helpers/keyScreens.ts
+  - front-end/e2e/helpers/pictureChanged.ts
   - front-end/e2e/helpers/pictureDifference.ts
   - front-end/e2e/helpers/pinnedBrowser.ts
   - front-end/e2e/helpers/seedTheKeyScreens.ts
@@ -24,13 +25,14 @@ The decision to keep them this way is [ADR 0056](../../adr/0056-the-key-screens-
 - [`seedTheKeyScreens.ts`](../../../front-end/e2e/helpers/seedTheKeyScreens.ts) makes the data the screens draw ([E2E seeds](e2e-seeds.md)).
 - [`pinnedBrowser.ts`](../../../front-end/e2e/helpers/pinnedBrowser.ts) starts and removes the container whose browser draws them.
 - [`pictureDifference.ts`](../../../front-end/e2e/helpers/pictureDifference.ts) compares two pictures and draws where they differ.
+- [`pictureChanged.ts`](../../../front-end/e2e/helpers/pictureChanged.ts) words the failure, which the command reads back from its repeats.
 - [`pinned-browser.json`](../../../front-end/e2e/pinned-browser.json) is the pin: the Playwright version the pictures were made with and the digest of its image.
 - [`scripts/screenshots.sh`](../../../scripts/screenshots.sh) is the command that checks the pictures or makes them again.
 
-The spec is an ordinary one of the E2E suite, in the `chromium` project.
+The spec is one of the E2E suite, in the `chromium-serial` project: its container changes the host's network, so it is on [the serial list](e2e-patterns.md#specs-that-need-the-stack-to-themselves) and no other spec runs beside it in CI.
 The [test map](the-test-map.md) selects it, a changed picture file selects it too, the shards deal it and the required `e2e` check holds it, so CI has no job of its own for it.
 
-`theKeyScreensPictures.test.ts` holds the folder to the list, so a picture no screen names fails, and `pictureDifference.test.ts` holds the comparison, both in `front-end/src/__tests__/`.
+`theKeyScreensPictures.test.ts` holds the folder to the list, so a picture no screen names fails, and `pictureDifference.test.ts` holds the comparison and the failure's words, both in `front-end/src/__tests__/`.
 `scripts/tests/test_screenshots.py` holds the command.
 
 ## The screens, and why each
@@ -59,6 +61,9 @@ The same page comes out different on an Arch machine and on CI's Ubuntu, by thei
 So the browser is the one in Playwright's own image, `mcr.microsoft.com/playwright:v<version>-noble@<digest>`, at the installed `@playwright/test`'s version.
 The spec pulls the image only when the machine lacks it.
 The container starts for this spec alone, reaches the stack through the test's own network, is removed after, and ends itself after 30 minutes if nothing removed it.
+Its start and its removal change the host's network, which fails the requests of any browser running on the host with `net::ERR_NETWORK_CHANGED`.
+The spec's own pages are in the container's network, so the change about 15 seconds after the start does not reach them.
+Docker's bridge loses its carrier about a second after `docker rm --force` has returned, so each removal, a failed start's too, is followed by a wait of 5 seconds before the next spec may start.
 If it cannot be started, no picture is compared: the first test tries, and each later one fails at once with its message.
 
 The pictures are made and checked on Linux x64 alone: elsewhere the spec is skipped and the command refuses, and CI checks them.
@@ -92,7 +97,22 @@ It also needs the installed Playwright's own Chromium on the machine (`npx playw
 - `scripts/screenshots.sh --screen <name>` compares that screen, and may be given more than once.
 - `scripts/screenshots.sh --update-snapshots` makes each differing picture again, draws it 20 times over to see that it holds, and lists the files to look at.
 
-The 20 repeats are slow: one screen's two pictures took 11.7 minutes.
+Each of the 20 repeats starts and removes a container, which would fail another run's browser on the machine, so `--update-snapshots` runs under the machine's [heavy-run lock](ci-and-the-gate.md#the-no-mistakes-gate).
+The command does not take the lock itself.
+A team worker runs:
+
+```bash
+~/agent-team/bin/team-heavy run -- scripts/screenshots.sh --update-snapshots
+```
+
+A person runs:
+
+```bash
+mkdir -p "$HOME/.local/state/agent-team"
+flock -o "$HOME/.local/state/agent-team/heavy.lock" scripts/screenshots.sh --update-snapshots
+```
+
+The repeats are slow: one screen's two pictures took 11.7 minutes, before the wait after each removal, which adds under two minutes.
 From that one screen, not measured, all ten are estimated to take around two hours.
 Make the pictures once the look is settled, and run the command in the background.
 The repeats cover every picture that differs from the commit, so `--screen` narrows only the first drawing while pictures are uncommitted.
@@ -124,4 +144,4 @@ A picture that shows a change no line describes, or one in doubt, goes to Daniel
 ## Upgrading Playwright
 
 A change of the installed `@playwright/test` fails the spec, naming both versions.
-The same pull request runs `npx playwright install chromium` and then `scripts/screenshots.sh --update-snapshots` with no `--screen`: it pins the new image's digest, draws every picture again and keeps each new one that differs.
+The same pull request runs `npx playwright install chromium` and then `scripts/screenshots.sh --update-snapshots`, [under the heavy-run lock](#running-it), with no `--screen`: it pins the new image's digest, draws every picture again and keeps each new one that differs.

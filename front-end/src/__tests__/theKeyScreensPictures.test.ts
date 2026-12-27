@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { keyScreens, pictureName } from '../../e2e/helpers/keyScreens';
 import {
+  BROWSER_WITHIN,
   installedPlaywright,
   pin,
   pinMismatch,
@@ -51,6 +52,7 @@ type Answers = {
   pull?: (nth: number) => boolean;
   run?: (nth: number) => boolean;
   logs?: (nth: number) => string | null;
+  rm?: () => boolean;
 };
 
 function fakeDocker({
@@ -58,6 +60,7 @@ function fakeDocker({
   pull = () => true,
   run = () => true,
   logs = () => 'Listening on ws://0.0.0.0:3000/',
+  rm = () => true,
 }: Answers = {}) {
   let time = 0;
   let pulls = 0;
@@ -83,6 +86,8 @@ function fakeDocker({
         }
         case 'port':
           return answer('127.0.0.1:49200\n');
+        case 'rm':
+          return rm() ? answer('') : refuse('timed out');
         default:
           return answer('');
       }
@@ -97,7 +102,8 @@ function fakeDocker({
 
   const called = (command: string) => calls.filter(({ args }) => args[0] === command);
   const started = () => called('run').map(({ args }) => args[args.indexOf('--name') + 1]);
-  return { host, called, started };
+  const elapsed = () => time;
+  return { host, called, started, elapsed };
 }
 
 describe('starting the pinned browser', () => {
@@ -116,6 +122,21 @@ describe('starting the pinned browser', () => {
 
     expect(called('rm').map(({ args }) => args)).toEqual([['rm', '--force', started()[0]]]);
   });
+
+  it.each([
+    ['answered', true],
+    ['did not answer in time', false],
+  ])(
+    "waits out the host's network after a removal Docker %s, before the next spec",
+    async (_, answered) => {
+      const { host, called, elapsed } = fakeDocker({ rm: () => answered });
+      const browser = await startPinnedBrowser(PIN, host);
+
+      await browser.remove().catch(() => undefined);
+
+      expect(elapsed() - called('rm')[0]!.at).toBe(5_000);
+    },
+  );
 
   it('runs the pinned image, limited, labelled for the team and published to this machine alone', async () => {
     const { host, called } = fakeDocker();
@@ -201,7 +222,7 @@ describe('starting the pinned browser', () => {
       'The pinned browser did not start in 3 tries, so no picture was compared. Its last ' +
         'log lines:\nnpm error\nnpm error code ENOTFOUND',
     );
-    expect(called('run').map(({ at }) => at)).toEqual([0, 60_000, 120_000]);
+    expect(called('run').map(({ at }) => at)).toEqual([0, 65_000, 130_000]);
     expect(called('rm')).toHaveLength(3);
   });
 
@@ -214,7 +235,7 @@ describe('starting the pinned browser', () => {
     expect(called('rm').map(({ args }) => args[2])).toEqual(started());
   });
 
-  it("gives up inside the fixture's ten minutes when Docker is slow at every turn", async () => {
+  it("gives up inside the fixture's timeout when Docker is slow at every turn", async () => {
     let time = 0;
     let pulls = 0;
     const answersLate = (timeoutMs: number, stdout: string) => {
@@ -242,7 +263,7 @@ describe('starting the pinned browser', () => {
     });
 
     await expect(failure).rejects.toThrow('did not start in 3 tries');
-    expect(time).toBeLessThan(600_000);
+    expect(time).toBeLessThan(BROWSER_WITHIN);
   });
 
   it('keeps what a browser said before its container went', async () => {

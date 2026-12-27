@@ -45,7 +45,7 @@ screen_pattern() {
 
 draw() {
   (cd "$FRONT_END" &&
-    npx playwright test key-screens.spec.ts --project=chromium --workers=1 "$@")
+    npx playwright test key-screens.spec.ts --project=chromium-serial --workers=1 "$@")
 }
 
 pin_the_installed_browser() {

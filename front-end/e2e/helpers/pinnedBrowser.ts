@@ -49,6 +49,7 @@ const LISTENING_WITHIN = 60_000;
 const ASKED_EVERY = 250;
 const DOCKER_ANSWERS_WITHIN = 10_000;
 const A_FAILED_TRY_IS_REMOVED_WITHIN = 5_000;
+const THE_HOSTS_NETWORK_SETTLES_WITHIN = 5_000;
 const LIVES_SECONDS = 1800;
 const SAYS_ITS_LAST_FOR_SECONDS = 5;
 const TEAM_LABELS = ['owner', 'task', 'kind', 'worktree', 'expires'];
@@ -164,7 +165,11 @@ function runArguments(
 }
 
 async function removeContainer(name: string, host: DockerHost, within: number): Promise<void> {
-  await host.docker(['rm', '--force', name], within);
+  try {
+    await host.docker(['rm', '--force', name], within);
+  } finally {
+    await host.pause(THE_HOSTS_NETWORK_SETTLES_WITHIN);
+  }
 }
 
 function lastLines(output: string): string {
@@ -207,7 +212,7 @@ const thisMachine: DockerHost = {
   env: process.env,
 };
 
-const BROWSER_WITHIN = 600_000;
+export const BROWSER_WITHIN = 660_000;
 
 export const connectToThePinnedBrowser: [
   WorkerFixture<PlaywrightWorkerOptions['connectOptions'], object>,

@@ -4,6 +4,7 @@ import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/tes
 
 import { expect, test as suiteTest } from './fixtures';
 import { keyScreens, pictureName, type KeyScreen, type ScreenSize } from './helpers/keyScreens';
+import { pictureChanged } from './helpers/pictureChanged';
 import { pictureDifference } from './helpers/pictureDifference';
 import { connectToThePinnedBrowser, DRAWN_ON_LINUX_X64, drawsHere } from './helpers/pinnedBrowser';
 import {
@@ -160,7 +161,8 @@ async function compareWithTheKeptPicture(
   }
 
   const expected = readFileSync(kept);
-  const { pixels, box, expectedSize, actualSize, picture } = pictureDifference(expected, actual);
+  const difference = pictureDifference(expected, actual);
+  const { pixels, box, picture } = difference;
   if (!box) return;
   if (mayWrite) return keep();
 
@@ -171,16 +173,7 @@ async function compareWithTheKeptPicture(
       contentType: 'image/png',
     });
   }
-  const resized =
-    expectedSize.width !== actualSize.width || expectedSize.height !== actualSize.height
-      ? ` It is now ${actualSize.width}x${actualSize.height}, ` +
-        `it was ${expectedSize.width}x${expectedSize.height}.`
-      : '';
   expect
-    .soft(
-      pixels,
-      `${file} changed: ${pixels} pixels differ, between ${box.left},${box.top} and ` +
-        `${box.right},${box.bottom}.${resized} If the change is wanted, ${again}.`,
-    )
+    .soft(pixels, `${pictureChanged(file, difference, box)} If the change is wanted, ${again}.`)
     .toBe(0);
 }
