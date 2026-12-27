@@ -137,7 +137,7 @@ Covered by:
 **Status:** Works (code; the published case read from the code as of E36/F04/S02).
 The button is disabled with the reason; the server refuses too, in every phase but Assignment and in Assignment once results are published ([assign runs only in assignment](../rules/assign-runs-only-in-assignment.md)).
 That reason stands in place of the line about the two assignment options, since a market that may not be assigned at all is not waiting on them.
-Whether a run may happen is the server's word alone, the served `assignRefusalReason`, and never read from the phase, so Settings offers nothing to press before the market is read.
+Whether a run may happen is the server's word alone, the served answer for the assign action (`actionRefusals`) and then the served `assignRefusalReason`, and never read from the phase, so Settings offers nothing to press before the market is read.
 
 ## J4. Read the result
 
