@@ -252,6 +252,7 @@ eachWindow('the existing components entry', (size) => {
     const ground = (box: string) =>
       shade(box, 'right').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(await ground('library-scroll-dark')).toContain('rgba(255, 255, 255');
+    expect(await ground('library-scroll-bar')).toContain('rgba(255, 255, 255');
     await scrollTo('library-scroll-x', 0, 0);
     await expect(shade('library-scroll-x', 'right')).toBeVisible();
     expect(await ground('library-scroll-x')).toContain('rgba(39, 35, 35');

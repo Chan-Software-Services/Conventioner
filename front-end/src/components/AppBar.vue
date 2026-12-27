@@ -317,7 +317,7 @@ onUnmounted(stopWatchingTheWindow);
 }
 
 .app-bar-link:hover {
-  color: var(--mm-green);
+  color: var(--brand-words);
 }
 
 .app-bar-link:focus-visible {
@@ -325,7 +325,7 @@ onUnmounted(stopWatchingTheWindow);
 }
 
 .app-bar-link[aria-current='page'] {
-  color: var(--mm-green);
+  color: var(--brand-words);
   font-weight: 600;
 }
 
@@ -336,7 +336,7 @@ onUnmounted(stopWatchingTheWindow);
   bottom: 0;
   left: 0;
   height: 2px;
-  background: var(--mm-green);
+  background: var(--brand-words);
 }
 
 .app-bar-vendor-link {
@@ -420,7 +420,7 @@ a.app-bar-sheet-row:focus-visible {
 }
 
 .app-bar-sheet-row[aria-current='page'] {
-  color: var(--mm-green);
+  color: var(--brand-words);
   font-weight: 600;
 }
 

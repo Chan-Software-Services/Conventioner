@@ -45,7 +45,7 @@ Signed in, it is a link named "Conventioner, Markets"; signed out, it is an imag
 On Markets the link says nothing of being current, `aria-current-value="false"`, so a screen reader hears the current page once, on the place's own link.
 
 **Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
-Each is the band's full height; the current one is `--mm-green`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
+Each is the band's full height; the current one is `--brand-words`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
 A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 
@@ -118,7 +118,7 @@ It keeps a transparent 1px bottom border and clips its background to its padding
 **The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `--mm-scrim` (`rgba(0, 0, 0, 0.5)`) scrim that fills the window below the bar.
 The scrim and the sheet start under the bar, so the button that closes the sheet stays in sight and in reach.
 It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
-The current row is `--mm-green`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+The current row is `--brand-words`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
 Each row is filled white and the sheet's whole width, as a menu's item is, so the whole row is the target and its focus mark runs its width.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
 The address's row is not a control, so it keeps its white ground under the pointer.

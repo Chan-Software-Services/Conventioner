@@ -721,6 +721,80 @@ const SIZES = [
   },
 ] as const;
 
+const MARKET_BAR_HEIGHT = { 'at a desk': 50, 'on a phone': 94 };
+const LOOK = {
+  '--brand-words': 'rgb(1, 2, 3)',
+  '--bar-fill': 'rgb(11, 12, 13)',
+  '--bar-edge': 'rgb(21, 22, 23)',
+  '--bar-ink': 'rgb(31, 32, 33)',
+  '--bar-ink-quiet': 'rgb(41, 42, 43)',
+  '--bar-sign': 'rgb(51, 52, 53)',
+  '--bar-halo': '0 0 0 3px rgb(61, 62, 63)',
+  '--bar-halo-inset': 'inset 0 0 0 3px rgb(71, 72, 73)',
+};
+
+for (const size of SIZES) {
+  test.describe(`the two bars under a look, ${size.name}`, () => {
+    test.use(size.use);
+
+    test('take its colours by their roles, and keep their heights', async ({
+      authenticatedPage: page,
+      request,
+    }) => {
+      await ensureTestOrg(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
+      const { marketId } = await seedMarketWithVendors(
+        request,
+        BACKEND_URL,
+        TEST_USER.email,
+        TEST_USER.password,
+      );
+      await page.goto(marketScreenPath(marketId, 'attendance'));
+      const marketBar = page.getByTestId('market-bar');
+      const openTab = page.getByTestId('market-bar-tab-attendance');
+      const otherTab = page.getByTestId('market-bar-tab-setup');
+      const dot = page.getByTestId('market-bar-current-dot');
+      await expect(openTab).toBeVisible();
+      await expect(marketBar).toHaveCSS('background-color', 'rgb(39, 35, 35)');
+      await expect(otherTab).toHaveCSS('color', 'rgba(255, 255, 255, 0.72)');
+      await expect(openTab).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(openTab).toHaveCSS('border-bottom-color', 'rgb(54, 130, 111)');
+      await expect(dot).toHaveCSS('background-color', 'rgb(54, 130, 111)');
+      const heights = async () => [
+        Math.round((await bar(page).boundingBox())!.height),
+        Math.round((await marketBar.boundingBox())!.height),
+      ];
+      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT[size.name]]);
+
+      await page.evaluate((look) => {
+        for (const [role, value] of Object.entries(look))
+          document.documentElement.style.setProperty(role, value);
+      }, LOOK);
+
+      await expect(marketBar).toHaveCSS('background-color', LOOK['--bar-fill']);
+      await expect(marketBar).toHaveCSS(
+        'background-image',
+        `linear-gradient(to top, ${LOOK['--bar-edge']}, ${LOOK['--bar-edge']})`,
+      );
+      await expect(otherTab).toHaveCSS('color', LOOK['--bar-ink-quiet']);
+      await expect(openTab).toHaveCSS('color', LOOK['--bar-ink']);
+      await expect(openTab).toHaveCSS('border-bottom-color', LOOK['--bar-sign']);
+      await expect(dot).toHaveCSS('background-color', LOOK['--bar-sign']);
+      await otherTab.focus();
+      await expect(otherTab).toHaveCSS(
+        'box-shadow',
+        size.phone ? 'rgb(71, 72, 73) 0px 0px 0px 3px inset' : 'rgb(61, 62, 63) 0px 0px 0px 3px',
+      );
+      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT[size.name]]);
+
+      const current = size.phone
+        ? page.getByTestId('app-bar-sheet').getByRole('link', { name: 'Markets' })
+        : placeLink(page, 'Markets');
+      if (size.phone) await page.getByTestId('app-bar-menu-button').tap();
+      await expect(current).toHaveCSS('color', LOOK['--brand-words']);
+    });
+  });
+}
+
 for (const size of SIZES) {
   test.describe(`who sees the bar, ${size.name}`, () => {
     test.use(size.use);

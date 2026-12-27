@@ -337,7 +337,7 @@ Tables, Vendors and Attendance used to be `--list-max`, so moving between a mark
 A screen that stands in the frame sets no width of its own.
 The market's name is whole wherever it fits beside the tabs, and ellipsed with its full name on hover only where it does not.
 Where the bar is too narrow for the tabs and a readable name beside them (under 59rem, which only the routes that fit a phone reach, below about a 990px window), the name takes its own line and the tabs scroll inside the bar: at 768 the name drew 0px wide and the page scrolled sideways (T142).
-The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="dark"` (T217).
+The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="bar"`, for the bar's own ground (T217).
 
 **A screen of cards is a two-track grid** (E23/F01/S01, from the-plan-uses-its-space ticket 01).
 It is `.card-grid` in `primitives.css`; a screen reaches for it rather than laying out its own rows.
@@ -461,6 +461,7 @@ The card's shadow, with its 1px ring, reads heavy over a pale map, so this one i
 
 **A scroller's edge shade** is `--edge-shade` fading to nothing over `--edge-shade-depth` (12px, Daniel's choice), drawn by [`ScrollBox`](#the-primitive-layer) at each edge that has more beyond it, so a scroller with no bar still says it scrolls ([dialogs](implementation/conventions/dialogs.md)).
 On the dark ground, where a dark shade is lost, it is `--edge-shade-on-dark`, white at 25%.
+On the market bar it is `--bar-shade`, that same white until a look replaces the bar's ground.
 
 ## Colour
 
@@ -977,7 +978,7 @@ A component writes no `scrollbar-width` or `::-webkit-scrollbar` of its own.
 A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather than wrapped, since it only makes a scroll container that stops a sticky child sticking.
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept.
 
-A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `dark` on a dark ground), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
+A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, `dark` on a dark ground, or `bar` on the market bar), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
 It is a region only then, so a strip that fits at a desk adds no landmark there.
 While it overflows with nothing inside it to take focus it carries `tabindex="0"`, since Safari gives a scroller no Tab stop of its own and the bar is gone; otherwise it carries none, since a focusable child already takes the keys.
 A text entry (a field, a select, a text area) keeps the arrows, Page Down and Space for itself, which a strip of fields can, as Tab brings each field's column into view, but a find field over rows nothing else focuses cannot: so a box that may hold one says `fieldsLeaveTheStop`, and keeps its stop beside a text entry, one Shift+Tab before the field; a dialog's scrollers say it (T223).
@@ -1099,7 +1100,7 @@ A tab whose underline is a bottom border curls that underline only while it is f
 What a script focuses and Tab never reaches (`tabindex="-1"`), such as AppDialog's window when no control in it is ready, is not a control and draws nothing, the browser's ring included; a control among them, such as a menu's items, still shows its focus.
 A box that clips what lies past its edge cuts a halo off, so a control that fills such a box wears `--focus-halo-inset`, the same halo drawn inside its edge: a [`ScrollBox`](#the-primitive-layer) when it is a stop, with `--radius-control`, since it clips what lies past its own edge and a dialog's window what lies past that.
 Every control carries a `scroll-margin` of `--space-2`, so focus that scrolls it into view leaves its halo room inside the scroller, as a `ScrollBox` would otherwise cut off its last control's.
-A link on a dark ground (the market bar's tabs) takes `--focus-halo-on-dark`, white at 35%, drawn inside the tab where the bar is narrower than the tabs and they scroll sideways on its lower edge (`--focus-halo-on-dark-inset`), since the scroller would clip it; and a component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
+A tab of the market bar takes `--bar-halo`, which is `--focus-halo-on-dark`, white at 35%, and draws it inside the tab where the bar is narrower than the tabs and they scroll sideways on its lower edge (`--bar-halo-inset`), since the scroller would clip it; and a component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
 Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes a glow far too solid to be a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
 `contrast.test.ts` holds the 1.57, 1.49 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 
@@ -1113,9 +1114,10 @@ A disabled toggle that is on keeps its grey edge and bold words, in the disabled
 The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mm-green` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
-The [Vendors page](business/flows/vendors.md)'s open vendor takes a `--mm-chip-positive` ground inside a `--mm-green` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), where it drew a 2px black outline; its row keeps its own ink, and a focused row keeps its white ground and draws the grey border.
-The Payments page's row whose drawer is open takes the tint too (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), and a row under the pointer there takes `--mm-beige`, as a held seat does on the Assignments page.
-The tint is a chip's own ground, so inside a selected row a chip keeps its ink on white, and its muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint; `contrast.test.ts` holds the row's text, its muted lines and its 3.75:1 border to the tint.
+The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer and held down as the toggle is; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
+The Payments page's row whose drawer is open takes the `--mm-chip-positive` tint instead (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), and a row under the pointer there takes `--mm-beige`, as a held seat does on the Assignments page.
+Inside either open row a chip keeps its ink on white, since the tint is a chip's own ground, and the muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint.
+`contrast.test.ts` holds the muted lines to both grounds and to the vendor row's hover.
 
 They were built in `E16/F04`, deliberately **after** `E16/F03` rewrote Market Setup, so they had a real consumer rather than a layout about to be replaced. **Nothing migrated onto them in that feature**: `E16/F05`-`F08` move one surface at a time.
 

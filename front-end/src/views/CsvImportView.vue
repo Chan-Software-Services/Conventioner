@@ -1735,10 +1735,18 @@ watch(marketId, () => {
 }
 
 .button-primary {
-  --focus-border: var(--focus-border-on-fill);
-  background: var(--mm-green);
-  border-color: var(--mm-green);
-  color: var(--mm-white);
+  --focus-border: var(--brand-focus);
+  background: var(--brand-fill);
+  border-color: var(--brand-edge);
+  color: var(--brand-ink);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--brand-fill-hover);
+}
+
+.button-primary:active:not(:disabled) {
+  background: var(--brand-fill-pressed);
 }
 
 .button-primary:disabled,

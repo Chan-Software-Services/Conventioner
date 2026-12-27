@@ -39,16 +39,16 @@ test.describe('I already have a Google Form, at creation', () => {
     await expect(dialog.submitButton).toBeDisabled();
 
     await dialog.choosePath('form');
-    // The radio is the product's green, like the card edge around it - not the browser's blue.
+    // The radio is the grey of every mark, like the card edge around it - not the browser's blue.
     const accent = await ownPage.evaluate((input) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--mm-green)';
+      probe.style.color = 'var(--mark)';
       document.body.append(probe);
-      const green = getComputedStyle(probe).color;
+      const mark = getComputedStyle(probe).color;
       probe.remove();
-      return { radio: getComputedStyle(input).accentColor, green };
+      return { radio: getComputedStyle(input).accentColor, mark };
     });
-    expect(accent.radio).toBe(accent.green);
+    expect(accent.radio).toBe(accent.mark);
     // Enter submits the dialog, as every dialog in the product does.
     await dialog.nameInput.press('Enter');
     await expect(page).toHaveURL(/\/markets\/[^/]+\/setup$/);

@@ -33,7 +33,7 @@ function linkFor(tab: MarketTab): string {
         <h1 class="market-bar-title" data-testid="market-bar-title" :title="market.name">
           {{ market.name }}
         </h1>
-        <ScrollBox class="market-bar-tabs" axis="x" tone="dark" testid="market-bar-tabs">
+        <ScrollBox class="market-bar-tabs" axis="x" tone="bar" testid="market-bar-tabs">
           <nav class="market-bar-links" aria-label="Market">
             <RouterLink
               v-for="tab in tabs"
@@ -64,7 +64,11 @@ function linkFor(tab: MarketTab): string {
 <style scoped>
 .market-bar {
   align-self: stretch;
-  background-color: var(--mm-black);
+  background-color: var(--bar-fill);
+  background-image: linear-gradient(to top, var(--bar-edge), var(--bar-edge));
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
   container: market-bar / inline-size;
 }
 
@@ -107,13 +111,15 @@ function linkFor(tab: MarketTab): string {
 }
 
 .market-bar-tab {
+  --focus-halo: var(--bar-halo);
+  --focus-halo-inset: var(--bar-halo-inset);
   display: inline-flex;
   align-items: center;
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-4);
   border-bottom: 2px solid transparent;
   font-size: var(--text-sm);
-  color: var(--mm-text-muted-on-dark);
+  color: var(--bar-ink-quiet);
   text-decoration: none;
   transition:
     color 0.15s,
@@ -121,17 +127,18 @@ function linkFor(tab: MarketTab): string {
 }
 
 .market-bar-tab:hover {
-  color: var(--mm-text-hover-on-dark);
+  color: var(--bar-ink-hover);
+  text-decoration: var(--bar-hover-underline);
 }
 
 .market-bar-tab:focus-visible {
   border-radius: var(--radius-control);
-  box-shadow: var(--focus-halo-on-dark);
+  box-shadow: var(--focus-halo);
 }
 
 .market-bar-tab.active {
-  color: var(--mm-white);
-  border-bottom-color: var(--mm-green);
+  color: var(--bar-ink);
+  border-bottom-color: var(--bar-sign);
 }
 
 @container market-bar (width < 59rem) {
@@ -158,7 +165,7 @@ function linkFor(tab: MarketTab): string {
   }
 
   .market-bar-tab:focus-visible {
-    box-shadow: var(--focus-halo-on-dark-inset);
+    box-shadow: var(--focus-halo-inset);
   }
 }
 
@@ -179,6 +186,6 @@ function linkFor(tab: MarketTab): string {
   margin-left: var(--space-2);
   vertical-align: calc(0.5cap - 2.5px);
   border-radius: var(--radius-pill);
-  background: var(--mm-green);
+  background: var(--bar-sign);
 }
 </style>

@@ -261,16 +261,18 @@ describe('the shades, both ways', () => {
 
 describe('its tone', () => {
   it.each([
-    [undefined, false],
-    ['light', false],
-    ['dark', true],
-  ])('tone %s', (tone, dark) => {
+    [undefined, []],
+    ['light', []],
+    ['dark', ['scroll-box--dark']],
+    ['bar', ['scroll-box--bar']],
+  ])('tone %s', (tone, classes) => {
     wrapper = mount(ScrollBox, {
       attachTo: document.body,
       props: { testid: 'box', tone } as never,
     });
 
-    expect((wrapper.element as HTMLElement).classList.contains('scroll-box--dark')).toBe(dark);
+    const worn = [...(wrapper.element as HTMLElement).classList];
+    expect(worn.filter((name) => name.startsWith('scroll-box--'))).toEqual(classes);
   });
 });
 
