@@ -208,9 +208,9 @@ test.describe('the bar on a desk', () => {
 
         const long = await measure();
         expect(long).toEqual(
-          width === 641
-            ? { nameCut: true, address: 120 }
-            : { nameCut: false, address: expect.any(Number) },
+          width === 1280
+            ? { nameCut: false, address: expect.any(Number) }
+            : { nameCut: true, address: 120 },
         );
         expect(long.address).toBeGreaterThanOrEqual(120);
         for (const place of ['Markets', 'Organizations']) {
