@@ -6,6 +6,7 @@ import { saveApplicationForm } from './helpers/saveApplicationForm';
 import { MINIMAL_APPLICATION_FORM, seedLayout, storedLayoutTables } from './helpers/seeds';
 
 const SAVE = '**/floorplans/save-to-market';
+const GOLD_1 = 'Gold row 1, Standard 6 ft';
 
 const storedTables = (request: APIRequestContext, marketId: string) =>
   storedLayoutTables(request, BACKEND_URL, marketId);
@@ -123,5 +124,37 @@ test.describe('A layout tab that closes with its save out', () => {
     await expect
       .poll(async () => (await storedTables(request, market.marketId))[0].yMm)
       .toBeGreaterThan(14_000);
+  });
+});
+
+test.describe('A first scale whose save fails under a drag, as does every save after it', () => {
+  test('still asks before a move in the app drops the table the drag put back', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const market = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
+      layout: true,
+    });
+    const layout = new LayoutPage(page);
+    await layout.goto(market.marketId, market.upper.id);
+    await page.route(SAVE, (later) => later.abort());
+    const save = await holdTheNextSave(page);
+    await layout.calibrate([50, 300], [750, 300], '30');
+    const route = await save.sent();
+    await layout.toolAdd.click();
+    await layout.clickAt([12_000, 9000]);
+    await expect(layout.table(GOLD_1)).toBeVisible();
+    await layout.toolSelect.click();
+    const from = await layout.onScreen([12_000, 9000]);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 60, from.y + 40, { steps: 4 });
+    await route.abort();
+    await expect(layout.calibration).toBeVisible();
+    await page.mouse.up();
+    expect(await storedTables(request, market.marketId)).toEqual([]);
+
+    await layout.location('Lower Hall').click();
+    await expect(page.getByTestId('unsaved-work-sentence')).toBeVisible();
   });
 });
