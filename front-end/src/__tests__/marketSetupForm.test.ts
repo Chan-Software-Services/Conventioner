@@ -11,18 +11,11 @@ import { MARKET_ID, marketRoute, marketRouter, serveMarket } from './support/mar
 import { useMarketStore } from '@/stores/market';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-/**
- * What the application-form endpoint answers. The market itself is served by `GET /markets/:id`
- * (the store fetches it, E21/F02/S02); every other read goes here, so a test can still make the
- * form's own load hang or answer.
- */
 const formApi = vi.hoisted(() => vi.fn());
 
 vi.mock('vue-router', () => ({
   useRouter: () => marketRouter(),
-  // The market's id and its page both live in the URL (E21/F02/S02, E22/F04/S02).
   useRoute: () => marketRoute('form'),
-  // The form tab asks before unsaved questions are dropped, through the router's guards (T271).
   onBeforeRouteLeave: vi.fn(),
   onBeforeRouteUpdate: vi.fn(),
 }));
@@ -41,10 +34,6 @@ const EMPTY_SETUP_OBJECT = {
   assignmentOptions: {},
 };
 
-/**
- * Serve the market, and with it the form's lock: it rides on the market every screen reads, which
- * the store re-reads after every write (E21/F02/S03). `null` is an editable form.
- */
 function storeMarket(applicationForm: ApplicationForm | null, lockReason: string | null = null) {
   serveMarket(
     api.get,
@@ -65,20 +54,13 @@ function formWith(key: string, label: string): ApplicationForm {
   };
 }
 
-/**
- * Mount the view on its Application Form page with every child component stubbed, except the two
- * that have to render for the builder to be reachable: the form tab, which owns the form since
- * E18/F02/S01, and the setting container, which renders the slot the builder lives in.
- */
 async function mountOnFormTab() {
   const wrapper = mount(MarketSetupView, {
     shallow: true,
     global: {
       stubs: {
-        // The frame renders the bar and the tabs' content in its slots (E21/F04/S01).
         MarketFrame: false,
         MarketFormTab: false,
-        // The builder is the form's second step (E33/F01/S01).
         StepHeader: false,
         ElementSettingContainer: {
           template: '<div><slot name="setting-title" /><slot name="setting-content" /></div>',
@@ -86,7 +68,6 @@ async function mountOnFormTab() {
       },
     },
   });
-  // The store fetches the market first; the page renders once it has arrived.
   await vi.waitFor(() => expect(wrapper.findComponent(MarketFormTab).exists()).toBe(true));
   await wrapper.get('[data-testid="form-step-questions"]').trigger('click');
   return wrapper;
@@ -118,7 +99,6 @@ describe('MarketSetupView application form', () => {
 
     const wrapper = await mountOnFormTab();
 
-    // The load is still in flight: the form is not *known* to be editable yet.
     expect(builderOf(wrapper).props('readonly')).toBe(true);
     expect(wrapper.find('[data-testid="form-builder-save-button"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="form-builder-loading"]').exists()).toBe(true);
@@ -145,11 +125,6 @@ describe('MarketSetupView application form', () => {
     );
   });
 
-  /**
-   * The reported bug (the-market-frame ticket 02): open applications from the rail and Add field
-   * stayed live; reopen and the lock notice named a phase the rail contradicted - until the
-   * organizer changed tabs. The lock is on the market now, so a re-read is all it takes.
-   */
   it('follows the lock the moment the market changes, without leaving the tab', async () => {
     storeMarket(formWith('shop_name', 'Shop'));
     formApi.mockResolvedValue({ data: { application_form: formWith('shop_name', 'Shop') } });
@@ -157,7 +132,6 @@ describe('MarketSetupView application form', () => {
     await flushPromises();
     expect(builderOf(wrapper).props('readonly')).toBe(false);
 
-    // Applications open: the rail's transition makes the store re-read the market.
     storeMarket(formWith('shop_name', 'Shop'), 'Only while the market is in draft phase.');
     await useMarketStore().refresh();
     await flushPromises();
@@ -166,7 +140,6 @@ describe('MarketSetupView application form', () => {
       'Only while the market is in draft phase.',
     );
 
-    // Reopened: editable again, and no notice left over from the phase before.
     storeMarket(formWith('shop_name', 'Shop'));
     await useMarketStore().refresh();
     await flushPromises();
@@ -181,7 +154,6 @@ describe('MarketSetupView application form', () => {
     const wrapper = await mountOnFormTab();
     await flushPromises();
 
-    // The organizer adds a field and lets its key derive from a mistyped label.
     const typo = formWith('bsuiness_name', 'Bsuiness Name');
     builderOf(wrapper).vm.$emit('update:keyTouched', [false]);
     builderOf(wrapper).vm.$emit('update:applicationForm', typo);
@@ -192,7 +164,6 @@ describe('MarketSetupView application form', () => {
     await flushPromises();
 
     expect(api.put).toHaveBeenCalledTimes(1);
-    // Saving is not the organizer typing the key: the key must still track the label.
     expect(builderOf(wrapper).props('keyTouched')).toEqual([false]);
   });
 
@@ -215,17 +186,14 @@ describe('MarketSetupView application form', () => {
     await save();
     expect(saved()).toBe(true);
 
-    // A second save lands before the first save's reset timer would have fired.
     vi.advanceTimersByTime(1500);
     await save();
     expect(saved()).toBe(true);
 
-    // The first save's stale timer must not blank the second save's confirmation.
     vi.advanceTimersByTime(900);
     await flushPromises();
     expect(saved()).toBe(true);
 
-    // The second save's own timer still clears it on schedule.
     vi.advanceTimersByTime(1100);
     await flushPromises();
     expect(saved()).toBe(false);
@@ -243,11 +211,6 @@ describe('MarketSetupView application form', () => {
     expect(builderOf(wrapper).props('keyTouched')).toEqual([true]);
   });
 
-  /**
-   * "Open applications" over unsaved questions opened the form as last saved, so applicants got a
-   * form without its last questions (T271): the move asks the screen as it is pressed, before any
-   * dialog of the move's, and is refused.
-   */
   it('refuses a phase move while the form has questions not yet saved', async () => {
     const form = formWith('shop_name', 'Shop');
     storeMarket(form);

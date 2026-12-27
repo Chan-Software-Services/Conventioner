@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Create new market names the organization it will belong to, and every label in it is tied to a
- * control (T263): with one organization the dialog says which it is, a line of words with no
- * control, so its "Organization" names nothing by `for`; with several it is a select, named by
- * those words.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -35,14 +29,12 @@ async function openWith(...organizations: (typeof ONE)[]) {
   return wrapper;
 }
 
-/** The `for` of every label in the dialog that points at no element on the page. */
 function unresolvedLabels() {
   return [...document.querySelectorAll<HTMLLabelElement>('label[for]')]
     .map((label) => label.htmlFor)
     .filter((id) => !document.getElementById(id));
 }
 
-/** The words an `aria-labelledby` names an element by. */
 function nameOf(element: Element) {
   return (element.getAttribute('aria-labelledby') ?? '')
     .split(' ')

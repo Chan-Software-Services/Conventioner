@@ -1,7 +1,3 @@
-/**
- * The Pricing card on Market Setup (E43/F01/S01): a price per tier for a full table on one market
- * day, what a half table costs, and the market's currency.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
@@ -172,10 +168,6 @@ describe('a tier changing in Tier setup', () => {
   });
 });
 
-/**
- * The card as Market Setup holds it: every write comes straight back as the prop, as the plan's
- * working copy does, so a field is redrawn between keystrokes exactly as on the page.
- */
 function heldCard(setupObject: SetupObject) {
   const held: boolean[] = [];
   const kept = ref(setupObject);
@@ -190,7 +182,6 @@ function heldCard(setupObject: SetupObject) {
     },
   });
   const wrapper = mount(host, { attachTo: document.body });
-  /** What Tier setup does: the same plan with these tier names, in this order. */
   const renameTiers = async (names: string[]) => {
     kept.value = { ...kept.value, tiers: names.map((name, id) => ({ id, name })) };
     await nextTick();
@@ -465,7 +456,6 @@ function grouped(groups: PriceGroup[]): PricingObject {
   };
 }
 
-/** The card with the market's choice questions, as Market Setup mounts it, every write kept. */
 function groupCard(pricing: PricingObject | null, fixed = false) {
   const held: boolean[] = [];
   const kept = ref(plan(pricing));
@@ -489,7 +479,6 @@ describe('price groups (E43/F01/S02)', () => {
   it('each group is a row above Everyone else, which stays last', () => {
     const wrapper = groupCard(grouped([STUDENT_CLUB]));
 
-    // Its conditions sit beside its prices, in a column of their own.
     expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
       'Who',
       'Gold',
@@ -531,7 +520,6 @@ describe('price groups (E43/F01/S02)', () => {
 
     expect(wrapper.kept()?.groups).toEqual([{ name: '', conditions: [], prices: [] }]);
     expect(wrapper.held.at(-1)).toBe(true);
-    // Not met with an error before anything is typed: only once the field is left empty.
     expect(wrapper.find('[data-testid="pricing-group-0-name-error"]').exists()).toBe(false);
     await wrapper.get('[data-testid="pricing-group-0-name"]').trigger('blur');
     expect(wrapper.get('[data-testid="pricing-group-0-name-error"]').text()).toBe(
@@ -593,7 +581,6 @@ describe('price groups (E43/F01/S02)', () => {
     expect(wrapper.get('[data-testid="pricing-group-0-broken-year"]').text()).toContain(
       'no longer asks',
     );
-    // Headed by what it is, not by the slug its label left behind.
     expect(wrapper.get('[data-testid="pricing-group-0-rule-year"]').text()).toContain(
       'A question no longer on the form includes any of',
     );

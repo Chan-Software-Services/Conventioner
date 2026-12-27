@@ -1,8 +1,3 @@
-/**
- * Every amount reads to the cent, the same on screen and in the file: the front end's money text is
- * run over the one table of cases the back end's `money_text` is run over
- * (`back-end/tests/fixtures/money_texts.json`), so a case added there is checked on both sides.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -11,7 +6,6 @@ import { CURRENCIES, formatPrice } from '@/utils/pricing';
 
 type MoneyText = { cents: number; currency: string | null; text: string };
 
-// Resolved from the project root rather than `import.meta.url`, as `contrast.test.ts` reads its file.
 const MONEY_TEXTS: MoneyText[] = JSON.parse(
   readFileSync(resolvePath(process.cwd(), '../back-end/tests/fixtures/money_texts.json'), 'utf8'),
 );

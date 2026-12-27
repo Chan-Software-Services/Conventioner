@@ -1,11 +1,3 @@
-/**
- * A market date reads the same wherever an essential question shows one.
- *
- * `formattedEssentialDate` used to append the year itself, because the `getFormattedDate` of the
- * day carried none. E09/F04/S02 - the "one date format" story - gave `getFormattedDate` the year
- * and left this caller appending a second one, so every applicant-facing date read
- * "Saturday, November 21, 2026, 2026" (E14/F01/S01).
- */
 import { describe, expect, it } from 'vitest';
 import { applicationAnswerRows, formattedEssentialDate } from '@/utils/essentialFields';
 import { getFormattedDate } from '@/utils/utils';
@@ -20,11 +12,6 @@ describe('a market date on an essential question', () => {
     expect(occurrences).toBe(1);
   });
 
-  /**
-   * Catches decoration this side of the seam - a year, a weekday, a "(market day)" - that the
-   * count above would miss. It cannot catch a change to `getFormattedDate` itself, which moves
-   * both sides together; the count above is what holds that end.
-   */
   it.each(DATES)('adds nothing to the product date format: %s', (date) => {
     expect(formattedEssentialDate(date)).toBe(getFormattedDate(date));
   });

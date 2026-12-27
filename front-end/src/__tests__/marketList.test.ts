@@ -155,7 +155,6 @@ describe('sort', () => {
       market({ name: 'long past', dates: ['2025-05-01'] }),
       market({ name: 'far', dates: ['2027-03-01'] }),
       market({ name: 'recent past', dates: ['2026-08-01', '2026-09-01'] }),
-      // Ran yesterday and runs again next week: its next date is what an organizer is waiting on.
       market({ name: 'spans today', dates: ['2026-09-29', '2026-10-07'] }),
       market({ name: 'today', dates: ['2026-09-30'] }),
     ];
@@ -213,7 +212,6 @@ describe('the address', () => {
       phases: [MarketPhase.Applications, MarketPhase.Assignment],
       sort: 'name',
     });
-    // Through the address and back, as the router carries it.
     const carried = parseQuery(stringifyQuery(marketListQueryToRoute(q)));
     expect(marketListQueryFromRoute(carried, orgIds)).toEqual(q);
   });

@@ -1,7 +1,3 @@
-/**
- * A seat given by hand to someone the review left out is marked wherever the other overrides
- * show (E36/F02/S03), and the drawer always says what was decided, whoever decided it.
- */
 import { describe, expect, it } from 'vitest';
 import { overrideText } from '@/utils/placementReason';
 import { verdictLine } from '@/utils/verdicts';

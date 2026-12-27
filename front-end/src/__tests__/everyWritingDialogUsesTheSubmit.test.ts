@@ -3,37 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve as resolvePath } from 'node:path';
 import { vueFiles } from './helpers/componentSources';
 
-/**
- * Every dialog that writes holds through its write by its submission, and a dialog added later
- * cannot quietly skip it (T411).
- *
- * The hold was opt-in: 14 of the 38 files drawing `AppDialog` passed `closeDisabled`, 12 of them
- * while writing, so the others could be closed while a write was out and its answer landed in the
- * next opening. Now `AppDialog` derives the hold from a `useDialogSubmit` handle passed as
- * `submission`, and this test keeps every writing dialog on it.
- *
- * A dialog's writing cannot be read from its source, so the rule is kept by two lists: every file
- * under `src/` (outside `dev/`) that draws `<AppDialog` is on exactly one of them, and a new file
- * fails until someone says whether it writes. A writing file says where its handle is made: in the
- * file, or by the parent that writes on its event and hands it down.
- *
- * What it does NOT see, so that the next reader does not assume otherwise:
- *
- * - Whether a handle is the RIGHT one, keyed by the right opening, or wraps the write at all: the
- *   dialog's own test file holds that, with a held-write case.
- * - A dialog drawn by another name or through `<component :is>`: only the literal `<AppDialog` tag.
- * - Attributes are read from the tag's text: a `v-bind="object"` carrying `submission` is unseen,
- *   and would fail here as a dialog with none.
- */
-
-// Resolved from the project root rather than `import.meta.url`, as `modalsHoldThePageInert.test.ts`
-// is: vitest transforms this module, so its `import.meta.url` is not a file: URL.
 const SRC = resolvePath(process.cwd(), 'src');
 
 type Writer = {
-  /** `'here'`, or the parents (paths under `src/`) that make the handle and pass it down. */
   handle: 'here' | readonly string[];
-  /** Dialogs of this file that write nothing, by their `testid`, with why. */
   alsoDraws?: Readonly<Record<string, string>>;
 };
 
@@ -127,7 +100,6 @@ function source(file: string): string {
   return readFileSync(join(SRC, file), 'utf-8');
 }
 
-/** Each opening tag `<name ...>`, read to its closing `>` outside quotes (`=>` sits in quotes). */
 function openingTags(text: string, name: string): string[] {
   const tags: string[] = [];
   for (const match of text.matchAll(new RegExp(`<${name}(?=[\\s/>])`, 'g'))) {
@@ -151,10 +123,8 @@ const hasSubmission = (tag: string) => /\s(?::|v-bind:)submission=/.test(tag);
 const hasCloseDisabled = (tag: string) =>
   /\s(?::|v-bind:)?(?:close-disabled|closeDisabled)(?=[\s=/>])/.test(tag);
 const testidOf = (tag: string) => /\stestid="([^"]+)"/.exec(tag)?.[1] ?? '(no static testid)';
-/** A CALL, not a mention: a dialog handed its handle imports the type by the same name. */
 const makesAHandle = (text: string) => /\buseDialogSubmit\s*\(/.test(text);
 
-/** Every `.vue` under `src/`, outside the dev-only library, that draws `<AppDialog`. */
 const drawing = vueFiles(SRC)
   .map((full) => relative(SRC, full))
   .filter((file) => !file.startsWith('dev/'))

@@ -1,13 +1,3 @@
-/**
- * An application can need a follow-up, and someone owns it (E34/F02/S01).
- *
- * Skip recorded nothing. "Needs follow-up" is a stored status with an owner, the reviewer unless
- * they name someone else with a role on the market - explicit or through its organization (T15) -
- * the queue leaves follow-ups out unless asked, and the reviewed list is only what has a verdict.
- *
- * The dialog holds while its parent marks the follow-up, and an answer that lands after the dialog
- * was closed under it stays out of the next opening (T411).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -28,7 +18,6 @@ const reviewApplication = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   const answered = () => Promise.resolve({ data: {} });
-  // The next card handed out is the first still open in the list as last read.
   const post = async (url: string) =>
     url.endsWith('/review/next')
       ? { data: { application: (await fetchMarketApplications())[0] ?? null } }
@@ -64,7 +53,6 @@ const APPS = [
   app('chase', ApplicationStatus.NeedsFollowUp, '2026-05-01', servedReview('follow_up')),
   app('early', ApplicationStatus.Open, '2026-05-02', servedReview('open')),
   app('done', ApplicationStatus.ReviewerApproved, '2026-05-01', servedReview('approved')),
-  // Stored before the migration at an old spelling of open, which the server serves as open.
   app('old', ApplicationStatus.UnderReview, '2026-05-04', servedReview('open')),
 ];
 
@@ -215,8 +203,6 @@ describe('marking a follow-up', () => {
 
   it('offers everyone the market read serves, the organization’s people too', () => {
     setActivePinia(createPinia());
-    // The market's roles name only its owner; the organization admin reviewing is among the
-    // people the server says may own a follow-up.
     const market = ref({
       roles: { 'user-alex': 'owner' },
       peopleOnMarket: ['alex@market.test', 'robin@org.test'],
@@ -274,7 +260,6 @@ describe('marking a follow-up on the card', () => {
     return wrapper;
   }
 
-  /** The next verdict's answer, held until the test refuses or answers it. */
   function holdTheVerdict() {
     let answer!: () => void;
     let refuse!: (reason: unknown) => void;
@@ -319,7 +304,6 @@ describe('marking a follow-up on the card', () => {
     await markIt();
     await flushPromises();
 
-    // Leaving the review takes the dialog with the card it lay over.
     await monitor.setProps({ visible: false });
     await flushPromises();
     verdict.refuse({

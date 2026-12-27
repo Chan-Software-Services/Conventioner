@@ -58,12 +58,10 @@ const NOTE = '[data-testid="markets-last-market-gone"]';
 const MESSAGE = '[data-testid="markets-no-market-yet"]';
 const EMPTY = '[data-testid="markets-empty"]';
 
-/** What the server answers for an account that can reach these. */
 function serverHas(...markets: unknown[]) {
   fetchMarkets.mockResolvedValue(markets);
 }
 
-/** This browser last opened that market: the id and nothing else (E21/F02/S05). */
 function browserRemembers(market: { id: string }) {
   localStorage.setItem('lastMarketId', market.id);
 }
@@ -78,12 +76,10 @@ async function mountMarkets() {
       },
     },
   });
-  // Mounting asks the server; the render follows its answer.
   await flushPromises();
   return wrapper;
 }
 
-/** A dialog closing re-reads the list, as it does after a market is deleted in Manage. */
 async function closeManage(wrapper: Awaited<ReturnType<typeof mountMarkets>>) {
   wrapper.findComponent({ name: 'ManageMarketOverlay' }).vm.$emit('manageClose');
   await flushPromises();
@@ -119,11 +115,6 @@ describe('Markets, the first thing it says', () => {
     });
   });
 
-  /**
-   * The story these words were written for: the question is put to the server, which
-   * knows what the account can reach, never to `localStorage`, which knows what this browser
-   * opened (E14/F01/S02).
-   */
   describe('an organizer with markets, on a browser that has opened none', () => {
     it('is never told they have none, and is offered no line', async () => {
       serverHas(A_MARKET, ANOTHER_MARKET);
@@ -155,7 +146,6 @@ describe('Markets, the first thing it says', () => {
       expect(push).toHaveBeenCalledWith('/markets/market-1');
     });
 
-    /** There is no cached copy for an old name to come from: the server's answer draws it. */
     it('reads its current name, as the server has it', async () => {
       browserRemembers(A_MARKET);
       serverHas({ ...A_MARKET, name: 'Its New Name' }, ANOTHER_MARKET);
@@ -196,7 +186,6 @@ describe('Markets, the first thing it says', () => {
       expect(nextVisit.find(NOTE).exists()).toBe(false);
     });
 
-    /** They had one, so a first-time welcome would be false, worn the other way round. */
     it('is told in the words for none left, in place of the empty state', async () => {
       browserRemembers(A_MARKET);
       serverHas();
@@ -224,7 +213,6 @@ describe('Markets, the first thing it says', () => {
     });
   });
 
-  /** Only the page's first successful read may say a market has gone. */
   describe('an organizer who deletes their remembered market on this page', () => {
     it('is not told what they just did: the line goes, with no note', async () => {
       browserRemembers(A_MARKET);
@@ -277,10 +265,6 @@ describe('Markets, the first thing it says', () => {
     });
   });
 
-  /**
-   * A failed read knows nothing of the account, so a welcome or a note would be a claim made on no
-   * evidence, and forgetting the pointer would lose it for nothing.
-   */
   describe('when the server cannot be reached', () => {
     it('makes no claim, and forgets nothing', async () => {
       browserRemembers(A_MARKET);
@@ -324,7 +308,6 @@ describe('Markets, the first thing it says', () => {
     });
   });
 
-  /** A heading inside the line would make the outline a control (`every-control-is-named`). */
   it('puts no heading inside the line', async () => {
     browserRemembers(A_MARKET);
     serverHas(A_MARKET, ANOTHER_MARKET);

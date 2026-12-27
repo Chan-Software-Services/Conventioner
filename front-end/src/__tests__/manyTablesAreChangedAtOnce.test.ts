@@ -1,8 +1,3 @@
-/**
- * A layout's commands on many tables at once (T257 ticket 05): a change of section and its
- * numbers, a change of type, duplicates, alignment and even spacing, Renumber by position, a
- * section's colour and label, and a table whose section is gone; each one step of undo.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable, SectionStyle } from '@/assets/types/datatypes';
 import type { SavedLayout } from '@/components/layout/layoutSave';
@@ -22,14 +17,12 @@ function table(
   return { id, sectionId, number, tableTypeId: 'six-foot', xMm, yMm, rotation };
 }
 
-/** A row of a section's tables, 2 m apart from 2 m, numbered from 1. */
 function row(sectionId: string, count: number, yMm: number): FloorplanTable[] {
   return Array.from({ length: count }, (_, index) =>
     table(`${sectionId}-${index + 1}`, sectionId, index + 1, 2000 + index * 2000, yMm),
   );
 }
 
-/** A hall 60 m by 45 m. */
 function aLayout(tables: FloorplanTable[], sectionStyles: SectionStyle[] = []): FloorplanObject {
   return {
     id: 'fp-1',
@@ -83,7 +76,6 @@ describe("changing tables' section", () => {
       ...row('gold', 9, 2000),
       ...row('silver', 18, 9000),
     ]);
-    // Given out of order: they join in the order of the numbers they had.
     editor.setSection(['gold-7', 'gold-2', 'gold-4'], 'silver');
 
     expect(
@@ -103,7 +95,6 @@ describe("changing tables' section", () => {
       ['gold-9', 6],
     ]);
     expect(tablesNow().filter((one) => one.sectionId === 'silver')).toHaveLength(21);
-    // Nothing moved.
     expect(byId('gold-2').xMm).toBe(4000);
   });
 
@@ -173,7 +164,6 @@ describe('duplicating tables', () => {
     const ids = editor.duplicate(['gold-2', 'loose', 'gold-1']);
     expect(ids).toEqual(['new-1', 'new-2', 'new-3']);
     expect(tablesNow()).toHaveLength(6);
-    // In the order of their numbers, those of no section last.
     expect(byId('new-1')).toMatchObject({ sectionId: 'gold', number: 3, xMm: 2000, yMm: 3060 });
     expect(byId('new-2')).toMatchObject({ sectionId: 'gold', number: 4, xMm: 4000, yMm: 3060 });
     expect(byId('new-3')).toMatchObject({
@@ -189,7 +179,6 @@ describe('duplicating tables', () => {
   it('goes to the right of the selection when tables stand below it', () => {
     const { editor, byId } = anEditor([...row('gold', 2, 2000), ...row('silver', 2, 3060)]);
     editor.duplicate(['gold-1', 'gold-2']);
-    // The two stand 3,830 mm wide: that and 300 mm to the right.
     expect(byId('new-1')).toMatchObject({ xMm: 2000 + 4130, yMm: 2000 });
     expect(byId('new-2')).toMatchObject({ xMm: 4000 + 4130, yMm: 2000 });
   });
@@ -234,7 +223,6 @@ describe('aligning and spacing tables', () => {
       { ...table('square', 'gold', 2, 9000, 5000), tableTypeId: 'square' },
     ]);
     editor.align(['long', 'square'], 'left');
-    // The long table's left edge is at 4,085 mm; the square's centre stands 610 mm in from it.
     expect(byId('long').xMm).toBe(5000);
     expect(byId('square').xMm).toBe(4085 + 610);
   });
@@ -303,7 +291,6 @@ describe("a section's colour and label", () => {
 
   it("keeps a label's place with the colour the section was drawn in", () => {
     const { editor } = anEditor(row('gold', 1, 2000));
-    // Silver aisle, the second section, is drawn in the second colour until one is chosen.
     editor.setSectionStyle('silver', { labelAt: { xMm: 4000.004, yMm: 3000 } });
     expect(editor.layout.value!.sectionStyles).toEqual([
       { sectionId: 'silver', color: 2, labelAt: { xMm: 4000, yMm: 3000 } },
@@ -362,7 +349,6 @@ describe('tables whose section is gone', () => {
 
   it('are saved in no section, numberless, by the next change', async () => {
     const { editor, sent, codes } = anEditor(stale());
-    // As read, they still name the section that is gone.
     expect(codes()[2]).toBe('removed-1:removed:1');
     editor.moveTables(['gold-1'], 100, 0);
     await settle();
@@ -416,19 +402,16 @@ describe('a save whose wait runs out under a gesture', () => {
   it('sends the layout as the gesture found it, so a drag put back leaves the server right', async () => {
     const { editor, sent, byId } = anEditor(row('gold', 2, 2000));
     editor.moveTables(['gold-1'], 0, 1000);
-    // Within the wait, a drag of the other table begins, and is still in hand when it runs out.
     editor.begin();
     editor.moveTables(['gold-2'], 0, 5000);
     await settle();
     expect(sent).toHaveLength(1);
     expect(sent[0].tables.map((one) => one.yMm)).toEqual([3000, 2000]);
-    // The drag in hand is still drawn.
     expect(byId('gold-2').yMm).toBe(7000);
 
     editor.cancel();
     expect(byId('gold-2').yMm).toBe(2000);
     await settle();
-    // Nothing more to send: the server holds what the page shows.
     expect(sent).toHaveLength(1);
     expect(editor.pending()).toBe(false);
   });
@@ -444,7 +427,6 @@ describe('a save whose wait runs out under a gesture', () => {
     await settle();
     expect(sent).toHaveLength(2);
     expect(sent[1].sectionStyles[0].labelAt).toEqual({ xMm: 9000, yMm: 9000 });
-    // One step each: the label, then the move.
     editor.undo();
     expect(editor.layout.value!.sectionStyles).toEqual([]);
     expect(editor.layout.value!.tables[0].yMm).toBe(3000);

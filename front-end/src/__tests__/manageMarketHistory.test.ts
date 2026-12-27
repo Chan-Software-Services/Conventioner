@@ -1,7 +1,3 @@
-/**
- * Manage market's History section (E40/F01/S03): the newest changes, older ones as the end of the
- * list comes into view, each filter narrowing what the server is asked for, and no section for a person below the row.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -42,7 +38,6 @@ const GROUPS = [
   { group: 'Assignment', actions: [{ id: 'assign', label: 'Run the assignment' }] },
 ];
 
-/** Answers each read of the history with `pages`, in order, and records what it was asked. */
 function serve(...pages: Array<{ entries: MarketHistoryEntry[]; next: string | null }>) {
   const asked: string[] = [];
   api.get.mockImplementation(async (url: string) => {
@@ -85,7 +80,6 @@ const vendorRows = (wrapper: History) =>
   wrapper.findAll('[data-testid="market-history-vendor-option"]');
 const vendorValue = (wrapper: History) => (vendorField(wrapper).element as HTMLInputElement).value;
 
-/** Finds someone by typing, and takes the first row with Enter. */
 async function chooseWho(wrapper: History, words: string) {
   await whoField(wrapper).setValue(words);
   await whoField(wrapper).trigger('keydown', { key: 'Enter' });
@@ -236,7 +230,6 @@ describe('the History section', () => {
       'Older changes could not be loaded.',
     );
     expect(wrapper.findAll('[data-testid="market-history-entry"]')).toHaveLength(1);
-    // Nothing asks again by itself: a failed page waits for the reader.
     await view.showSentinels();
     expect(asked.filter((url) => url.includes('before='))).toHaveLength(1);
 
@@ -356,7 +349,6 @@ describe('the History section', () => {
     const asked = serve({ entries: [assigned('e1', 1)], next: null });
     const wrapper = mountHistory();
 
-    // Typed while the first read is still on its way: no vendor is known yet.
     await wrapper.get('[data-testid="market-history-vendor-input"]').setValue('Ana');
     await flushPromises();
 
@@ -536,8 +528,6 @@ describe('the History section', () => {
   });
 
   it('breaks an address in the Field column only before its "@" or a dot, as the values do', async () => {
-    // A check's rows name each vendor in the Field column (T137 review note 7): at 390 an
-    // address ran on unbroken past the column.
     serve({
       entries: [
         {
@@ -565,7 +555,6 @@ describe('the History section', () => {
       'e2e-discord-a-long-address',
       '@riverside-makers.example.com',
     ]);
-    // It may break before its "@" and each dot, and never just after a hyphen (T181).
     expect(field.findAll('.email-address-break').map((piece) => piece.text())).toEqual([
       '@riverside-makers',
       '.example',
@@ -582,7 +571,6 @@ describe('the History section', () => {
   });
 
   it('breaks an address an entry recorded only before its "@" or a dot, as the table does', async () => {
-    // A selection's `dealt_to` reads as each vendor and their reviewer (T181).
     serve({
       entries: [
         {
@@ -616,8 +604,6 @@ describe('the History section', () => {
   });
 
   it('breaks an address in an entry’s sentence only before its "@" or a dot, as the table does', async () => {
-    // A verdict on someone else's share names whose it was (T127 review note 35): at 390 the
-    // sentence broke the address at its hyphen.
     serve({
       entries: [
         {
@@ -648,7 +634,6 @@ describe('the History section', () => {
       'rv-sam-lee',
       '@ember.test',
     ]);
-    // The text reads as before, each address one word: nothing added, nothing hidden.
     expect(sentence.text()).toBe(
       'dana-lee@ember.test set Ana Rivera ana@ember.test to Approved, dealt to rv-sam-lee@ember.test',
     );
@@ -704,7 +689,6 @@ describe('the History section', () => {
 });
 
 describe('the History section\'s "Who"', () => {
-  /** Answers every read with one page and these `actors`, and records what it was asked. */
   function serveActors(actors: string[]) {
     const asked: string[] = [];
     api.get.mockImplementation(async (url: string) => {

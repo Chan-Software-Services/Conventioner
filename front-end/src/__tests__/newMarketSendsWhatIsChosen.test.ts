@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Create new market posts only what the dialog asks for: the name, the organization, how vendors
- * apply, and when. The server starts every other field of a new market itself, and drops any key
- * outside `MARKET_CREATE_FIELDS` in `back-end/api/markets.py`.
- */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -65,7 +60,6 @@ it('posts the name, the organization, how vendors apply and the date, and nothin
   wrapper.unmount();
 });
 
-/** The dialog open with a market ready to create: a name, its one organization and a path. */
 async function readyToCreate() {
   const wrapper = mount(NewMarketOverlay, {
     props: { newOpen: true },

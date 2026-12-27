@@ -1,12 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Manage market reads, and writes to, the market it was opened on (T277 ticket 11, T421).
- *
- * Its own read of the market is keyed by the market it is open on, so a read of another market,
- * or one a write has overtaken, never lands: opened on A, closed and opened on B, A's late read
- * leaves B alone and Rename renames B (T277 probe 11); a re-read asked before a rename, answering
- * after the rename's own re-read, never puts the old name back.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -261,8 +253,6 @@ describe('a re-read asked before a write never lands after it', () => {
     reads[0]!.settle({ data: { market: before } });
     await flushPromises();
 
-    // Who may do what met a market that changed: Manage market reads it again, and that read is
-    // still out when the rename is saved.
     w.findComponent(MarketPermissions).vm.$emit('marketChanged');
     await flushPromises();
     const askedBefore = reads[reads.length - 1]!;
@@ -333,7 +323,6 @@ describe('a re-read asked before a write never lands after it', () => {
     await flushPromises();
     expect(permissions().props('market').permissionTable).toEqual([changedRow]);
 
-    // The table was taken in while that re-read was out, so the market is read once more.
     const askedAfter = reads[reads.length - 1]!;
     expect(askedAfter).not.toBe(askedBefore);
     askedAfter.settle({ data: { market: after } });

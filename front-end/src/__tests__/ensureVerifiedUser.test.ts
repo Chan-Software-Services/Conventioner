@@ -1,11 +1,4 @@
 // @vitest-environment node
-/**
- * `ensureVerifiedUser` (`e2e/helpers/verifiedUser.ts`), over a stubbed `create_test_user.py`: the
- * script reads for the address, then inserts, so two workers that make one fixed account at once
- * both read none, and the second insert is refused by the unique email index. That refusal means
- * the account is there, so the helper runs the script once more and passes on its "already
- * exists"; any other failure still fails.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const run = vi.hoisted(() => vi.fn<(script: string, ...args: string[]) => string>());
@@ -18,7 +11,6 @@ const PASSWORD = 'e2epassword123';
 const CREATED = `✅ Successfully created test user:\n   Email: ${EMAIL}\n`;
 const EXISTS = `❌ User with email '${EMAIL}' already exists!\n`;
 
-/** The error `execFileSync` throws for a script that exits non-zero, its stderr kept. */
 function failed(stderr: string): Error {
   return Object.assign(
     new Error(`Command failed: docker exec backend python /app/create_test_user.py\n${stderr}`),

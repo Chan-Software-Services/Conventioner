@@ -1,7 +1,3 @@
-/**
- * The How full table (T201): a real table, captioned, a row header per section and a column header
- * per day, each cell's figures shown and its step said in words, the shade a class on the cell.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import FillGrid from '@/components/charts/FillGrid.vue';

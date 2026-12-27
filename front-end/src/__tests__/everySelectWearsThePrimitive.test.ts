@@ -5,43 +5,14 @@ import postcss from 'postcss';
 import { parse } from 'vue/compiler-sfc';
 import { elementsOf, vueFiles, type TemplateNode } from './helpers/componentSources';
 
-/**
- * Every select in the app draws one look (F06 of the 2026-11-02 walk): `.field field--select`, whose
- * chevron is the app's own and which nothing else draws.
- *
- * Eight selects kept a class of their own and the browser's arrow, each written by someone who had
- * not read the primitive. No E2E can reach 50 selects cheaply, so the rule is held from the source,
- * as `modalsHoldThePageInert.test.ts` holds its own: a `<select>` in a template wears both classes,
- * and a select's other classes may size or place it but never draw it, since a scoped rule out-ranks
- * `.field--select`. Nor may any rule of its file that reaches it by `select` or `.field--select`.
- *
- * What it does NOT see, so that the next reader does not assume otherwise:
- *
- * - Only `.vue` files, and only a rule in the select's own file. A select drawn from a shared
- *   stylesheet, or from a parent's `:deep()`, is invisible here.
- * - A `:class` is read for its words, so a variable naming a class is not followed.
- * - A plain `.field` rule is not read, since it reaches a file's inputs too and may well set their
- *   padding, so a select can still be drawn over through it.
- */
-
-// Resolved from the project root rather than `import.meta.url`, for the reason `contrast.test.ts`
-// gives: vitest transforms this module, so its `import.meta.url` is not a file: URL.
 const SRC = resolvePath(process.cwd(), 'src');
 
 const DRAWS = /^(?:-webkit-|-moz-)?(?:padding|background|appearance)(?:-[a-z-]+)?$/;
 
-/**
- * The `<select>` elements of a component's template, by Vue's own parser, so that a comment's, a
- * script's or a style's `<select>` is no control, and an attribute's `>` ends no tag.
- */
 function selectsOf(source: string): TemplateNode[] {
   return elementsOf(source).filter((element) => element.tag === 'select');
 }
 
-/**
- * Whether a selector's subject, what its last compound styles, is a select by its element or by its
- * primitive. An attribute's value, a `:not()` and a `:has()` name what is not styled, so none counts.
- */
 function reachesASelect(selector: string): boolean {
   const subject = selector
     .replace(/\[[^\]]*\]/g, '')
@@ -52,7 +23,6 @@ function reachesASelect(selector: string): boolean {
   return /(?<![\w.#-])select(?![\w-])|\.field--select(?![\w-])/.test(subject ?? '');
 }
 
-/** What is wrong with each `<select>` of a single-file component's source, in words. */
 function faultsOf(source: string): string[] {
   const rules = parse(source).descriptor.styles.flatMap((style) => {
     const found: { selector: string; properties: string[] }[] = [];
@@ -65,7 +35,6 @@ function faultsOf(source: string): string[] {
 
   const selects = selectsOf(source);
 
-  // Whichever select it reaches: a rule naming the element or the primitive names no one of them.
   const drawnOver = selects.length
     ? rules
         .filter(({ selector }) => reachesASelect(selector))
@@ -280,8 +249,6 @@ describe('every select in the app', () => {
       (sum, file) => sum + selectsOf(readFileSync(file, 'utf-8')).length,
       0,
     );
-    // A floor, so a broken reader cannot pass by seeing nothing; 39 when last moved, as the library's
-    // export prototype and its selects went.
     expect(count).toBeGreaterThan(30);
   });
 });

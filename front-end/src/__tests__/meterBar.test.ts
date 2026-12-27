@@ -1,8 +1,3 @@
-/**
- * The meter bar (T201): one row, a label, the caller's words, and a bar of a value against the
- * card's scale; given a mark, a line where it falls and the value past it in the attention fill.
- * The bar is hidden from a screen reader, which reads the words.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import MeterBar from '@/components/charts/MeterBar.vue';
