@@ -248,6 +248,24 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(switches.filter(({ holds }) => !holds)).toEqual([]);
   });
 
+  it('holds the width of the very words a button shows, where they are written out by hand', () => {
+    const wordsOf = (node: TemplateNode): string =>
+      (node.children ?? [])
+        .map((child) => (child.tag ? wordsOf(child) : String(child.content ?? '')))
+        .join('');
+    const spaceless = (words: string) => words.replace(/\s+/g, '');
+    const written = vueFiles(SRC).flatMap((file) =>
+      elementsOf(readFileSync(file, 'utf8')).flatMap((node) => {
+        const held = node.props?.find((prop) => prop.name === 'data-words')?.value?.content;
+        return held === undefined
+          ? []
+          : [{ held: spaceless(held), shown: spaceless(wordsOf(node)) }];
+      }),
+    );
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.map(({ held }) => held)).toEqual(written.map(({ shown }) => shown));
+  });
+
   it('darkens the fill under the pointer and pressed, and never dims the button (T229)', () => {
     const states: Array<[string, string, string]> = [
       ['.btn--primary', '--brand-fill-hover', '--brand-fill-pressed'],

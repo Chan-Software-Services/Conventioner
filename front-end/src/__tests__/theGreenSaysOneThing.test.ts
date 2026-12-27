@@ -7,6 +7,7 @@ import { elementsOf, sourceFiles } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const GREEN = /--mm-green(?:-hover|-pressed)?(?![\w-])/;
+const RED = /--mm-red(?![\w-])/;
 
 const SAYS_GOOD: Record<string, { why: string; rules: string[] }> = {
   'components/BarLedger.vue': { why: 'a chart', rules: ['.bar-ledger-bar > span'] },
@@ -58,11 +59,17 @@ const SAYS_GOOD: Record<string, { why: string; rules: string[] }> = {
     why: 'a green text button',
     rules: ['.library-reviewed-open'],
   },
-  'utils/applicantStats.ts': { why: "the approved part of a chart's bar", rules: [] },
   'views/PaymentsView.vue': { why: 'a summary figure', rules: ['.payments-summary-strong'] },
   'views/ResultView.vue': {
     why: 'the Assigned count and badge',
     rules: ['.count-badge--assigned', '.count-badge--assigned:hover:not(:disabled)'],
+  },
+};
+
+const SAYS_GOOD_IN_SCRIPT: Record<string, { why: string; lines: string[] }> = {
+  'utils/applicantStats.ts': {
+    why: "the approved part of a chart's bar",
+    lines: ["reviewer_approved: '--mm-green',"],
   },
 };
 
@@ -83,14 +90,21 @@ function stylesOf(file: string): postcss.Root[] {
   );
 }
 
-function rulesNamingTheGreen(file: string): string[] {
+function rulesNaming(colour: RegExp, file: string): string[] {
   const selectors = new Set<string>();
   for (const root of stylesOf(file)) {
     root.walkDecls((decl) => {
-      if (GREEN.test(decl.value)) selectors.add((decl.parent as postcss.Rule).selector);
+      if (colour.test(decl.value)) selectors.add((decl.parent as postcss.Rule).selector);
     });
   }
   return [...selectors].sort();
+}
+
+function markupAndScriptOf(file: string): string {
+  const { template, script, scriptSetup } = parseSfc(
+    readFileSync(join(SRC, file), 'utf8'),
+  ).descriptor;
+  return [template, script, scriptSetup].map((block) => block?.content ?? '').join('\n');
 }
 
 const naming = sourceFiles(SRC, ['.vue', '.ts'])
@@ -102,16 +116,28 @@ const naming = sourceFiles(SRC, ['.vue', '.ts'])
 describe('the green', () => {
   it('is named outside the style sheets only by the files listed here', () => {
     expect(naming).toEqual(
-      [...Object.keys(SAYS_GOOD), ...Object.keys(STILL_TO_TAKE_ITS_ROLE)].sort(),
+      [
+        ...Object.keys(SAYS_GOOD),
+        ...Object.keys(SAYS_GOOD_IN_SCRIPT),
+        ...Object.keys(STILL_TO_TAKE_ITS_ROLE),
+      ].sort(),
     );
   });
 
   it.each(Object.entries(SAYS_GOOD).map(([file, { why, rules }]) => ({ file, why, rules })))(
     'in $file says $why and nothing else',
     ({ file, rules }) => {
-      expect(rulesNamingTheGreen(file)).toEqual(rules);
+      expect(rulesNaming(GREEN, file)).toEqual(rules);
+      expect(markupAndScriptOf(file)).not.toMatch(GREEN);
     },
   );
+
+  it.each(
+    Object.entries(SAYS_GOOD_IN_SCRIPT).map(([file, { why, lines }]) => ({ file, why, lines })),
+  )('in $file says $why and nothing else', ({ file, lines }) => {
+    const source = readFileSync(join(SRC, file), 'utf8').split('\n');
+    expect(source.filter((line) => GREEN.test(line)).map((line) => line.trim())).toEqual(lines);
+  });
 });
 
 function drawnBy(file: string, selector: string): Record<string, string> {
@@ -351,9 +377,17 @@ describe('a mark', () => {
 
 describe('a layout tool that is on', () => {
   it('is drawn by the rule every button that is on shares, and by none of its own', () => {
-    expect(
-      drawnBy('components/layout/LayoutEditor.vue', ".layout-tool[aria-pressed='true']"),
-    ).toEqual({});
+    const ownRules: string[] = [];
+    for (const root of stylesOf('components/layout/LayoutEditor.vue')) {
+      root.walkRules((rule) => {
+        ownRules.push(
+          ...rule.selectors.filter(
+            (selector) => selector.includes('.layout-tool') && selector.includes('aria-pressed'),
+          ),
+        );
+      });
+    }
+    expect(ownRules).toEqual([".layout-tool[aria-pressed='true'] .layout-tool__key"]);
   });
 
   it('draws its key in the ink of its words, which reads on every ground the button takes', () => {
@@ -368,16 +402,20 @@ describe('a layout tool that is on', () => {
 
 describe('red', () => {
   it.each([
-    ["a menu's destructive item", 'components/RowMenu.vue', '.row-menu-item--destructive'],
-    ["the rail's ending item", 'components/PhaseRail.vue', '.rail-menu-item--end'],
-  ])('is not on %s, which is drawn as the items beside it', (_what, file, selector) => {
-    expect(drawnBy(file, selector)).toEqual({});
-  });
-
-  it('stays on a required question', () => {
-    expect(drawnBy('components/application/FormBuilder.vue', '.required-badge')).toMatchObject({
-      background: 'var(--mm-red)',
-    });
+    { file: 'components/RowMenu.vue', says: 'nothing', rules: [] },
+    { file: 'components/PhaseRail.vue', says: 'what failed', rules: ['.phase-rail-error'] },
+    {
+      file: 'components/application/FormBuilder.vue',
+      says: 'what is required',
+      rules: ['.required-badge'],
+    },
+    {
+      file: 'components/market/MarketFormTab.vue',
+      says: 'what failed',
+      rules: ['.form-load-error-banner', '.review-setup-error', '.save-status.error'],
+    },
+  ])('says $says in $file, never an action', ({ file, rules }) => {
+    expect(rulesNaming(RED, file)).toEqual(rules);
   });
 
   it.each([

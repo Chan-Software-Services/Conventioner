@@ -656,8 +656,15 @@ One green did three jobs, so a rule now names the job, and each role is a token 
   `--brand-fill` with its hover, pressed, ink, edge and focus line draws the primary button, `--brand-line`, `--brand-words` and `--brand-sign` are its line, words and small signs, and the `--bar-*` and `--look-*` tokens are the dark bar's and the page ground's.
   Only these may ever be replaced by an organization's own colour.
 - **Mark**: what is ticked, chosen, on, hovered or focused.
-  `--mark` is `--mm-grey` (`#777474`) for every organization: the ticks and radio dots (`accent-color`), the chosen card's edge, the on toggle's edge, a menu's tick, a ranked answer's numbers, the edge of a row, card or drop zone under the pointer, and the focus ring.
   The on toggle's ground is `--on-fill`, beige, a step darker under the pointer (`--on-fill-hover`) and held down (`--on-fill-pressed`).
+  `--mark` is `--mm-grey` (`#777474`) for every organization, and draws, in alphabetical order:
+  - the edge of a chosen card
+  - the edge of a row, card or drop zone under the pointer
+  - the edge of a toggle that is on
+  - the focus ring
+  - the numbers of a ranked answer
+  - the tick in a menu
+  - the ticks and radio dots (`accent-color`)
 - **Good**: a status, a success, a chart or a figure.
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
@@ -1062,7 +1069,7 @@ A desk keeps its denser 36px and 28px.
 
 **One disabled state**, and it does not rely on text contrast: the control keeps a readable foreground and loses its affordance, so it reads as unavailable rather than as unreadable. The product had four, one of which put white on `--mm-border` at 1.74:1.
 A control drawn by a component of its own rather than a `.btn` takes the same values, `--mm-text-muted-on-beige` on `--mm-beige` inside a `--mm-border` line, and never opacity, which dims the words with the affordance: the floorplan wizard's Next, Save and Auto-Place and the application form's order arrows sat at 1.87 to 2.72:1 (T162).
-A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's mint; the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
+A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's grey one (`--mark`); the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
 Such a control drawn with no line of its own carries a transparent 1px one at rest, as `.btn` does, so the line appears when it is disabled and nothing moves: Publish results drawn with `border: none` was a beige patch beside the bar's Publish market, which had a line.
 Its vertical padding is `--space-2` less that line's 1px (`.publish-button`), so the button stands as tall as it did with no line.
 The contrast sweep fails a shown disabled control drawn as a box, with a fill, that draws no line; a control drawn as words with no fill ("Resend code in 30s" on the vendor's sign-in) has no box to line, and a control in a disabled `<fieldset>` is out of it, since a settled plan is read as it stands, its calendar and fields as written.

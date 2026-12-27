@@ -557,7 +557,7 @@ After changing either file, run `npm run design-md` in `front-end/` and commit t
 
 A colour token's name says its role: `--mm-text-*`, `--mm-black` and `--color-text` are ink, held to WCAG AA on each ground they are set on.
 Ink on a dark ground is its own family (`--mm-text-muted-on-dark`), and ink on beige or on a tint is its own token (`--mm-text-muted-on-beige`, `--mm-text-yellow-on-tint`): a colour is AA only on the ground it was measured on.
-A colour is asked for by its role: `--brand-fill` and the other `--brand-*` tokens for a fill that acts or a sign of where you are, `--mark` for what is ticked, chosen, on or focused, and `--mm-green` for a good status, a success or a figure.
+A colour is asked for by its role: `--brand-fill` and the other `--brand-*` tokens for a fill that acts or a sign of where you are, `--mark` for what is ticked, chosen, on, hovered or focused, and `--mm-green` for a good status, a success or a figure.
 Hover and pressed are fills of their own, a step darker each (`--mm-green-hover`, `--mm-green-pressed`), never an opacity.
 `--mm-border`, `--mm-border-soft` and `--edge-shade` are lines and shades, and carry no text.
 Where a colour's note gives a figure on a ground, that is its contrast there, from `base.css`; `front-end/src/__tests__/contrast.test.ts` holds every pair, and the lint's own contrast check reads colours without their alpha.
