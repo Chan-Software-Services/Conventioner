@@ -9,7 +9,7 @@ status: accepted
 
 # A last write names the save it follows
 
-It constrains [the floorplan placement module](../implementation/modules/floorplan-placement.md), and narrows for one route what [ADR 0024](0024-a-market-write-holds-what-it-read.md) has every write hold.
+It constrains [the floorplan placement module](../implementation/modules/floorplan-placement.md), and loosens the layout's own revision check, made before the write that [ADR 0024](0024-a-market-write-holds-what-it-read.md) governs.
 
 ## Context
 
@@ -25,7 +25,7 @@ The page alone cannot tell the two apart, since a revision says how many saves t
 
 **A save carries an id the page makes, and a last write names the revision it read and the id of the save it follows.**
 
-- The page makes each id where it sends the save ([`layoutSave.ts`](../../front-end/src/components/layout/layoutSave.ts)).
+- The page makes each id as it sends the save ([`useLayoutEditor.ts`](../../front-end/src/components/layout/useLayoutEditor.ts)), and [`layoutSave.ts`](../../front-end/src/components/layout/layoutSave.ts) puts it in the request.
 - The server ([`floorplans_save.py`](../../back-end/api/floorplans_save.py)) stores the id on the layout, and each save replaces it with its own, or with none.
 - A save is taken at the revision it names, or exactly one revision later when it names a followed save and the stored id is that save's.
 - Only the save that made a revision sets the id, so an id that matches one revision on says that nobody else saved between.
@@ -34,7 +34,7 @@ The page alone cannot tell the two apart, since a revision says how many saves t
 
 ## Consequences
 
-- With another person's save landed first, that save stands and the closing tab loses its last edit alone.
+- With another person's save landed first, that save stands and the closing tab loses its own unsaved edits, those of the save that was out included.
 - A last write whose save was refused with the layout unmoved names the revision that still stands, and is judged like any other save.
 - A last write that arrives before the save it follows lands at the revision read, and that save is then refused.
 - Any new writer that moves a layout's revision must write its own id or none, never keep the one it found.
