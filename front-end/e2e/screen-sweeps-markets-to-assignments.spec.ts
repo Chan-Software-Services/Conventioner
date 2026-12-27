@@ -8,7 +8,7 @@ import { sweepTheScreens } from './helpers/screenSweeps';
  */
 sweepTheScreens('from the markets list to the assignments');
 
-test.describe('Focus shows on controls only, as a green border or the soft halo', () => {
+test.describe('Focus shows on controls only, as a grey border or the soft halo', () => {
   // AppDialog focuses its window when no control is ready to take focus, as Manage market's is
   // not while its market loads; the browser drew its own ring around the whole window.
   test('a dialog opened from the keyboard draws no ring around its window', async ({

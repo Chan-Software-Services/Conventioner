@@ -261,6 +261,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="onlyUnassigned"
+              data-words="Unassigned only &times;"
               data-testid="vendors-filter-unassigned"
               @click="show('unassigned')"
             >
@@ -271,6 +272,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="shown === 'rejected'"
+              data-words="Rejected only &times;"
               data-testid="vendors-filter-rejected"
               @click="show('rejected')"
             >

@@ -146,6 +146,7 @@ const PLACES = [
               class="btn btn--compact"
               :class="option.id === todayStatus ? 'btn--primary' : 'btn--secondary'"
               :aria-pressed="option.id === todayStatus"
+              :data-words="option.label"
               @click="todayStatus = option.id"
             >
               {{ option.label }}

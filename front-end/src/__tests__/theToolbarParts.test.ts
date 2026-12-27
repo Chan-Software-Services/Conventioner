@@ -134,14 +134,14 @@ describe('SegmentedControl', () => {
       }
     });
 
-    it("draws the pressed option's start edge green through the option before it", () => {
+    it("draws the pressed option's start edge in the mark's grey through the option before it", () => {
       expect(
         valueOf(
           styles,
           ".segmented__option:has(+ [aria-pressed='true'])",
           'border-inline-end-color',
         ),
-      ).toBe('var(--mm-green)');
+      ).toBe('var(--mark)');
     });
 
     it('on a phone, with wrapsOnAPhone, wraps a small step apart, each option whole and round', () => {

@@ -94,13 +94,9 @@ const LAYOUT_OUTS: Array<[string, string]> = Array.from({ length: 8 }, (_, i) =>
 
 const BUTTON_STATES: Array<[string, string[], string[]]> = [
   ['--mm-green', ['--mm-green-hover', '--mm-green-pressed'], ['white']],
-  ['--mm-red', ['--mm-red-hover', '--mm-red-pressed'], ['white']],
+  ['--mm-grey', ['--mm-grey-hover', '--mm-grey-pressed'], ['white']],
   ['white', ['--mm-white-hover', '--mm-white-pressed'], ['--mm-black', '--mm-red']],
-  [
-    '--mm-chip-positive',
-    ['--mm-chip-positive-hover', '--mm-chip-positive-pressed'],
-    ['--mm-text-green'],
-  ],
+  ['--on-fill', ['--on-fill-hover', '--on-fill-pressed'], ['--mm-black']],
   ['--mm-yellow', ['--mm-yellow-hover'], ['--mm-black']],
   ['--mm-beige', ['--mm-beige-hover'], ['--mm-black']],
 ];
@@ -184,6 +180,7 @@ describe('the palette carries a contrast contract', () => {
     ['--mm-yellow', '--mm-black'],
     ['--mm-beige', '--mm-black'],
     ['--mm-red', 'white'],
+    ['--mm-grey', 'white'],
     ['--mm-blue', 'white'],
     ['--layout-floor', '--mm-black'],
     ...FILL_STEPS.map((step): [string, '--mm-black'] => [step, '--mm-black']),
@@ -381,6 +378,11 @@ describe('the palette carries a contrast contract', () => {
       '--layout-zone-fill',
       'the floor is the plain ground of the whole map; a no-table zone on it is hatched with diagonal lines inside a dashed edge',
     ],
+    [
+      '--on-fill-pressed',
+      '--layout-zone-hatch',
+      'a pressed switch is a flat block with bold words, for as long as it is held; the hatch is thin lines across a no-table zone of the map',
+    ],
   ];
 
   const opaqueLiterals = literals.filter((name) => alphaOf(tokens[name]!) === 1);
@@ -471,7 +473,9 @@ describe('the palette carries a contrast contract', () => {
       ...LAYOUT_OUTS.map(([out]) => out),
       '--layout-zone-hatch',
     ]);
-    const unaccounted = Object.keys(tokens).filter((t) => !known.has(t));
+    const unaccounted = Object.keys(tokens).filter(
+      (t) => !known.has(t) && !known.has(aliases[t] ?? t),
+    );
     expect(unaccounted).toEqual([]);
   });
 });
@@ -610,10 +614,11 @@ describe('the focus halo measures what the design system states', () => {
   const glow = haloColour('--focus-halo');
   const darkGlow = haloColour('--focus-halo-on-dark');
 
-  it('the green glow is 1.58:1 on white and 1.50:1 on beige', () => {
-    expect(contrast(over(glow.rgb, glow.alpha, WHITE), WHITE)).toBe(1.58);
+  it('the glow is the mark, 1.57:1 on white and 1.49:1 on beige', () => {
+    expect(glow.rgb).toEqual(resolve('--mark'));
+    expect(contrast(over(glow.rgb, glow.alpha, WHITE), WHITE)).toBe(1.57);
     const beige = resolve('--mm-beige');
-    expect(contrast(over(glow.rgb, glow.alpha, beige), beige)).toBe(1.5);
+    expect(contrast(over(glow.rgb, glow.alpha, beige), beige)).toBe(1.49);
   });
 
   it('the white halo is 3.17:1 on --mm-black, past the 3:1 a focus indicator wants', () => {
@@ -627,22 +632,26 @@ describe('the focus halo measures what the design system states', () => {
     expect(haloColour('--focus-halo-on-dark-inset')).toEqual(darkGlow);
   });
 
-  it('the inset green halo is the same colour as the green halo', () => {
+  it('the inset grey halo is the same colour as the grey halo', () => {
     expect(haloColour('--focus-halo-inset')).toEqual(glow);
   });
 
-  it('the green border is past 3:1 on white, beige and --mm-black', () => {
-    const green = resolve('--mm-green');
-    expect(contrast(green, WHITE)).toBe(4.59);
-    expect(contrast(green, resolve('--mm-beige'))).toBe(3.68);
-    expect(contrast(green, resolve('--mm-black'))).toBe(3.39);
+  it('the grey border is past 3:1 on white, beige, --mm-black and a toggle that is on', () => {
+    const ring = resolve('--focus-border');
+    expect(ring).toEqual(resolve('--mark'));
+    expect(contrast(ring, WHITE)).toBe(4.63);
+    expect(contrast(ring, resolve('--mm-beige'))).toBe(3.72);
+    expect(contrast(ring, resolve('--mm-black'))).toBe(3.36);
+    expect(contrast(resolve('--mark'), resolve('--on-fill'))).toBe(3.72);
   });
 
-  it('the deep green is past 3:1 on the green and red fills it marks, and on a pressed toggle', () => {
+  it('the deep line is past 3:1 on the green and grey fills it marks, on their hovers and on a toggle that is on', () => {
     const deep = resolve('--focus-border-on-fill');
-    expect(contrast(deep, resolve('--mm-green'))).toBe(3.62);
-    expect(contrast(deep, resolve('--mm-red'))).toBe(3.05);
-    expect(contrast(deep, resolve('--mm-chip-positive'))).toBe(13.57);
+    expect(contrast(deep, resolve('--brand-fill'))).toBe(3.62);
+    expect(contrast(deep, resolve('--brand-fill-hover'))).toBe(3.17);
+    expect(contrast(deep, resolve('--mm-grey'))).toBe(3.58);
+    expect(contrast(deep, resolve('--mm-grey-hover'))).toBe(3.13);
+    expect(contrast(deep, resolve('--on-fill'))).toBe(13.32);
   });
 });
 

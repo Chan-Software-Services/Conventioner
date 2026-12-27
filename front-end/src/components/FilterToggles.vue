@@ -26,6 +26,10 @@ function isPressed(id: string): boolean {
   return props.multiple ? props.modelValue.includes(id) : props.modelValue === id;
 }
 
+function wordsOf({ label, count }: FilterToggle): string {
+  return count === undefined ? label : `${label} ${count}`;
+}
+
 function press(id: string): void {
   if (props.multiple) {
     const chosen = new Set(props.modelValue);
@@ -49,6 +53,7 @@ function press(id: string): void {
       type="button"
       class="btn btn--secondary btn--compact filter-toggles__toggle"
       :aria-pressed="isPressed(option.id)"
+      :data-words="wordsOf(option)"
       :data-testid="`${testid}-${option.id}`"
       @click="press(option.id)"
     >

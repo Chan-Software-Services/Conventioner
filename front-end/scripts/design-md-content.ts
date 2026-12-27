@@ -26,7 +26,7 @@ export const DESCRIPTION =
 
 export const OVERVIEW = [
   'Conventioner runs a vendor market from applications to the door: organizers work at a desk in dense lists, tables and plans, and vendors use a phone at the door.',
-  'The look is quiet and legible: white cards on a white page, one brand green, Outfit for all but headings, and every text colour held to WCAG AA on the ground it sits on.',
+  'The look is quiet and legible: white cards on a white page, one brand green for what acts, one grey for what is marked, Outfit for all but headings, and every text colour held to WCAG AA on the ground it sits on.',
   'This file is the contract to read first: `front-end/src/assets/base.css` and `front-end/src/assets/primitives.css` are the source of every value in it, and [the design language](docs/design-system.md) is the long statement of each decision and why.',
   'Write the token, never its value: `var(--mm-green)` in a component, never the hex it stands for.',
   "A token's name here is its CSS custom property without the `--`, and a component's name stands for the selectors listed beside it under Components.",
@@ -37,6 +37,7 @@ export const OVERVIEW = [
 export const COLORS = [
   "A colour token's name says its role: `--mm-text-*`, `--mm-black` and `--color-text` are ink, held to WCAG AA on each ground they are set on.",
   'Ink on a dark ground is its own family (`--mm-text-muted-on-dark`), and ink on beige or on a tint is its own token (`--mm-text-muted-on-beige`, `--mm-text-yellow-on-tint`): a colour is AA only on the ground it was measured on.',
+  'A colour is asked for by its role: `--brand-fill` and the other `--brand-*` tokens for a fill that acts or a sign of where you are, `--mark` for what is ticked, chosen, on or focused, and `--mm-green` for a good status, a success or a figure.',
   'Hover and pressed are fills of their own, a step darker each (`--mm-green-hover`, `--mm-green-pressed`), never an opacity.',
   '`--mm-border`, `--mm-border-soft` and `--edge-shade` are lines and shades, and carry no text.',
   "Where a colour's note gives a figure on a ground, that is its contrast there, from `base.css`; `front-end/src/__tests__/contrast.test.ts` holds every pair, and the lint's own contrast check reads colours without their alpha.",
@@ -93,9 +94,10 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     name: 'Buttons',
     words: [
       '`.btn` and one intent: `.btn--primary`, `.btn--secondary` or `.btn--destructive`, and `.btn--compact` in a toolbar.',
-      "A row's destructive action is `.btn--secondary.btn--destructive`, red ink on the secondary button, which asks before it acts.",
-      'A toggle that is on is a `.btn` with `aria-pressed="true"`, tinted rather than filled.',
-      'There is one disabled look for every intent.',
+      "A row's destructive action is `.btn--secondary.btn--destructive`, drawn as the plain secondary button, which asks before it acts; the filled `.btn--destructive` is grey with white words.",
+      'A toggle that is on is a `.btn` with `aria-pressed="true"`: a beige ground, a grey edge and black bold words.',
+      'Every toggle carries `data-words`, its own words, which hold their bold width open, so it stays as wide on as off.',
+      'There is one disabled look for every intent, in which a toggle that is on keeps its grey edge and bold words.',
     ],
   },
   {
@@ -142,13 +144,13 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     name: 'Choice cards',
     words: [
       '`.choice-card` is one of a few ways of doing something, with its label and a line of help.',
-      '`.chosen` marks the chosen card, and `.disabled` freezes them all: the chosen one keeps its white ground, a green ring and a bold label, and the others go beige.',
+      '`.chosen` marks the chosen card, and `.disabled` freezes them all: the chosen one keeps its white ground, a grey ring and a bold label, and the others go beige.',
     ],
   },
   {
     name: 'Focus',
     words: [
-      'A button shows a green outline inside its edge on `:focus-visible`, `--focus-border`, or `--focus-border-on-fill` on a fill of its own green or red.',
+      'A button shows a grey outline inside its edge on `:focus-visible`, `--focus-border`, or the deep `--focus-border-on-fill` on a fill of its own colour or while it is on.',
       "`.add-row`, `.drag-handle` and the step header's `.step-button` wear the same outline.",
       'A link or any other stop shows the soft `--focus-halo`, and `--focus-halo-on-dark` on the dark bar.',
       'A field shows no focus at all, only its caret: that was decided knowing a keyboard user loses the ring too, so do not add one.',
@@ -234,6 +236,11 @@ export const COMPONENTS: readonly Component[] = [
     selectors: [...ON, ".btn[aria-pressed='true']:active:not(:disabled)"],
   },
   { key: 'btn-disabled', group: 'Buttons', selectors: ['.btn', '.btn:disabled'] },
+  {
+    key: 'btn-on-disabled',
+    group: 'Buttons',
+    selectors: [...ON, '.btn:disabled', ".btn[aria-pressed='true']:disabled"],
+  },
   { key: 'field', group: 'Fields', selectors: ['.field'] },
   { key: 'field-placeholder', group: 'Fields', selectors: ['.field', '.field::placeholder'] },
   { key: 'field-compact', group: 'Fields', selectors: ['.field', '.field--compact'] },

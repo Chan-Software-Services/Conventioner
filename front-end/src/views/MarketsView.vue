@@ -327,6 +327,7 @@ function handleNewClose() {
                 type="button"
                 class="btn btn--compact btn--secondary phase-toggle"
                 :aria-pressed="query.phases.includes(phase)"
+                :data-words="filterLabel(phase)"
                 :data-testid="`markets-phase-toggle-${phase}`"
                 @click="togglePhase(phase)"
               >

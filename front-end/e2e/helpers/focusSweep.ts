@@ -8,11 +8,11 @@ import { expect, type Page } from '@playwright/test';
  */
 
 /** The halos' outer colours, as the browser computes `--focus-halo` and `--focus-halo-on-dark`. */
-const HALO = 'rgba(54, 130, 111, 0.35)';
+const HALO = 'rgba(119, 116, 116, 0.35)';
 const HALO_ON_DARK = 'rgba(255, 255, 255, 0.35)';
 
 /** A focused button's border, as the browser computes `--focus-border` and its `-on-fill`. */
-const BORDER = 'rgb(54, 130, 111)';
+const BORDER = 'rgb(119, 116, 116)';
 const BORDER_ON_FILL = 'rgb(7, 35, 28)';
 const BORDER_WIDTH = '2px';
 
@@ -245,13 +245,13 @@ export async function installTheSweep(page: Page): Promise<void> {
         // the outline: a browser reads an outline's width there in the drawing's own units, a
         // fraction of a pixel on a map in millimetres. It draws the border itself, as a shape over
         // its own edge marked `data-focus-border`, 2px on the screen at any zoom, and in the deep
-        // green, since the edge it lies over is a colour of its own that the plain green shows on
+        // line, since the edge it lies over is a colour of its own that the grey shows on
         // only by chance. That it stays inside the edge is the size check above.
         if (el instanceof SVGElement) {
           const drawn = el.querySelector('[data-focus-border]');
           const d = drawn && getComputedStyle(drawn);
           if (!d || d.display === 'none' || d.visibility !== 'visible') {
-            problems.push('a drawn button drew no green border: no data-focus-border shape shows');
+            problems.push('a drawn button drew no focus border: no data-focus-border shape shows');
             return { id, name, problems };
           }
           const effect = d.getPropertyValue('vector-effect');
@@ -277,7 +277,7 @@ export async function installTheSweep(page: Page): Promise<void> {
         let wearer: Element | null = el;
         for (let up = 0; wearer && !draws(wearer) && up < 4; up++) wearer = wearer.parentElement;
         if (!wearer || !draws(wearer)) {
-          problems.push(`a button drew no green border: outline ${s.outlineStyle}`);
+          problems.push(`a button drew no focus border: outline ${s.outlineStyle}`);
           return { id, name, problems };
         }
         const w = getComputedStyle(wearer);
@@ -287,8 +287,8 @@ export async function installTheSweep(page: Page): Promise<void> {
         if (offset !== -width && !(offset === width && isText(w))) {
           problems.push(`a button's border is not on its edge: offset ${w.outlineOffset}`);
         }
-        // The plain green, unless it would not show: on a fill it is under 3:1 with, or over a
-        // green border the button draws itself. A fill that hides it is what the deep green is for.
+        // The grey, unless it would not show: on a fill it is under 3:1 with, or over a grey
+        // border the button draws itself. A fill that hides it is what the deep line is for.
         const linear = (v: number) =>
           v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
         const luminance = (c: number[]) =>
@@ -297,9 +297,9 @@ export async function installTheSweep(page: Page): Promise<void> {
           const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
           return (hi + 0.05) / (lo + 0.05);
         };
-        const green = border.match(/[\d.]+/g)!.map(Number);
+        const grey = border.match(/[\d.]+/g)!.map(Number);
         const hidden =
-          contrast(green, fillUnder(wearer)) < 3 ||
+          contrast(grey, fillUnder(wearer)) < 3 ||
           (w.borderTopColor === border && parseFloat(w.borderTopWidth) > 0);
         const wanted = hidden ? borderOnFill : border;
         if (w.outlineColor !== wanted) {

@@ -594,6 +594,7 @@ const drawer = useVendorDrawer();
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="show === filter.id"
+              :data-words="`${filter.label} ${filter.count}`"
               :data-testid="`attendance-show-${filter.id}`"
               @click="show = filter.id"
             >

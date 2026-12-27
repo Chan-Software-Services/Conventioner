@@ -81,8 +81,8 @@ import { settle } from './settle';
  *   ring, glow, or border or fill change, on it or on the two boxes around it, which is where the
  *   plan cards and the sign-in page drew theirs. A text field shows its caret and nothing else, by
  *   Daniel's decision on the 2026-10-29 walk.
- * - A button focused by Tab draws a green border and no halo, its own size still: `--focus-border`
- *   on what the green shows on and `--focus-border-on-fill` on a fill it does not, or over a green
+ * - A button focused by Tab draws a grey border and no halo, its own size still: `--focus-border`
+ *   on what the grey shows on and `--focus-border-on-fill` on a fill it does not, or over a grey
  *   border of the button's own. A box around a button may draw it, as a market card does for its
  *   name. It lies inside the edge and not over the words, or clear around the words of a text
  *   button, which has no fill or border to lie on.

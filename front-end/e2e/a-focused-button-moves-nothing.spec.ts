@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { openEntry } from './helpers/componentLibrary';
 
 /**
- * A button's focus takes no room (Daniel's word on 2026-11-04): the green border is drawn inside the
+ * A button's focus takes no room (Daniel's word on 2026-11-04): the grey border is drawn inside the
  * edge, so the box a keyboard lands on is where it was and the size it was, and so are the boxes
  * around it, a market card among them, whose name is the button it draws the border for. Each stop
  * is read focused, then blurred, since the browser's Tab goes on from where focus was.

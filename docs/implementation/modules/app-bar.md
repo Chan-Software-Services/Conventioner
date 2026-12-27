@@ -188,7 +188,7 @@ This is measured in Chromium's phone emulation only; Safari on an iPhone has not
 
 **The links that fill the band or the scrolling sheet wear `--focus-halo-inset`, since those edges would cut a halo off.**
 On a phone the logo's link is the band's height, a thumb's target, so it wears the inset halo too.
-The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [green border](../../design-system.md), which lies inside the edge already.
+The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [grey border](../../design-system.md), which lies inside the edge already.
 
 **The bar does not print**: `App.vue` hides its `header` under `@media print`.
 

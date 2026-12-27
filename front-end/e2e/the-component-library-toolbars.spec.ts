@@ -8,7 +8,7 @@ import { inTheWindow } from './helpers/phoneWindow';
  * `PinnedTools` on the fixture, at a desk and on a phone. A toolbar row is 12px over and under its
  * compact controls, its field as tall as its buttons, its end at its inline end with a rule between
  * groups, and on a phone the end starts its own line and the rules go; a segmented control is one
- * joined box whose pressed option is green on all four edges, one option always on; and the pinned
+ * joined box whose pressed option is grey on all four edges, one option always on; and the pinned
  * block stays put as the rows scroll at a desk and scrolls away with them on a phone.
  */
 
@@ -30,7 +30,7 @@ const edgesOf = (button: Locator) =>
     };
   });
 
-const GREEN = 'rgb(54, 130, 111)';
+const GREY = 'rgb(119, 116, 116)';
 
 eachWindow('the toolbars entry', (size) => {
   test.beforeEach(async ({ page }) => {
@@ -130,7 +130,7 @@ eachWindow('the toolbars entry', (size) => {
     await expect(readOutOf(page, 'count-row')).toHaveText('Finding: Ana');
   });
 
-  test('a segmented control is one joined box, its pressed option green all round', async ({
+  test('a segmented control is one joined box, its pressed option grey all round', async ({
     page,
   }) => {
     const { press } = inTheWindow(size);
@@ -149,9 +149,9 @@ eachWindow('the toolbars entry', (size) => {
     await press(map);
     await expect(view.getByRole('button', { pressed: true })).toHaveText('Map');
     await expect(readOutOf(page, 'toolbar').nth(1)).toHaveText('Show as: Map');
-    // Map's start edge is List's end edge, green; its other three are its own.
-    expect((await edgesOf(list)).right).toBe(GREEN);
-    expect(await edgesOf(map)).toMatchObject({ top: GREEN, right: GREEN, bottom: GREEN });
+    // Map's start edge is List's end edge, grey; its other three are its own.
+    expect((await edgesOf(list)).right).toBe(GREY);
+    expect(await edgesOf(map)).toMatchObject({ top: GREY, right: GREY, bottom: GREY });
 
     // Pressed again it stays on: a segmented choice always has one option.
     await press(map);

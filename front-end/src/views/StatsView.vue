@@ -315,6 +315,7 @@ const NOBODY: Record<string, string> = {
                 class="btn btn--compact"
                 :class="group.id === among ? 'btn--primary' : 'btn--secondary'"
                 :aria-pressed="group.id === among"
+                :data-words="group.label"
                 :data-testid="`stats-among-${group.id}`"
                 @click="narrowTo(group.id)"
               >

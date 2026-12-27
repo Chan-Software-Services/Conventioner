@@ -203,6 +203,7 @@ const nobodyShown = computed(() => {
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="shown === filter.id"
+              :data-words="`${filter.label} (${counts.get(filter.id)}) ×`"
               :data-testid="`payments-show-${filter.id}`"
               @click="show(filter.id)"
             >

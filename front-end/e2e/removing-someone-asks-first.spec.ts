@@ -28,8 +28,8 @@ const KEEPER = 'e2e-remove-asks-keeper@example.com';
 // Someone from outside the organization, given a role on one market.
 const OUTSIDER = 'e2e-remove-asks-outsider@example.com';
 
-/** `--mm-red`, the destructive ink. */
-const RED = 'rgb(192, 57, 43)';
+const GREY = 'rgb(119, 116, 116)';
+const BLACK = 'rgb(39, 35, 35)';
 
 test.beforeAll(() => {
   for (const email of [ADMIN, MEMBER, KEEPER, OUTSIDER]) ensureVerifiedUser(email, PASSWORD);
@@ -90,10 +90,9 @@ const memberRow = (page: Page, email: string) =>
 const person = (page: Page, email: string) =>
   page.getByTestId('manage-market-person').filter({ hasText: email });
 
-/** The quieter destructive style: red ink on the secondary button's white, never a red fill. */
-async function expectQuiet(remove: Locator) {
+async function expectPlain(remove: Locator) {
   await expect(remove).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(remove).toHaveCSS('color', RED);
+  await expect(remove).toHaveCSS('color', BLACK);
 }
 
 test.describe('Removing someone asks first', () => {
@@ -108,8 +107,8 @@ test.describe('Removing someone asks first', () => {
     const orgs = await openManageOrganization(page, orgId);
 
     const memberRemove = memberRow(page, MEMBER).getByTestId('manage-org-remove-member-button');
-    await expectQuiet(memberRemove);
-    await expectQuiet(memberRow(page, ADMIN).getByTestId('manage-org-remove-user-button'));
+    await expectPlain(memberRemove);
+    await expectPlain(memberRow(page, ADMIN).getByTestId('manage-org-remove-user-button'));
 
     await memberRemove.click();
     await expect(
@@ -119,7 +118,8 @@ test.describe('Removing someone asks first', () => {
     // The destructive dialog opens on Cancel, and its confirm is the filled destructive button.
     await expect(orgs.removeCancelButton).toBeFocused();
     await expect(orgs.removeConfirmButton).toHaveText('Remove');
-    await expect(orgs.removeConfirmButton).toHaveCSS('background-color', RED);
+    await expect(orgs.removeConfirmButton).toHaveCSS('background-color', GREY);
+    await expect(orgs.removeConfirmButton).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expectAccessible('the confirmation of removing an organization member');
 
     await orgs.removeCancelButton.click();
@@ -173,7 +173,7 @@ test.describe('Removing someone asks first', () => {
     const manage = await openManageMarket(page, marketName);
 
     const outsiderRemove = person(page, OUTSIDER).getByTestId('manage-market-remove-user-button');
-    await expectQuiet(outsiderRemove);
+    await expectPlain(outsiderRemove);
     await outsiderRemove.click();
     await expect(
       page.getByRole('dialog', { name: `Remove ${OUTSIDER} from ${marketName}?` }),
