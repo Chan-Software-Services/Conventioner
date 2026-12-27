@@ -1,10 +1,8 @@
-import { createHash, randomBytes } from 'node:crypto';
-import type { Page } from '@playwright/test';
 import { test, expect, APP_API, LoginPage } from './fixtures';
+import { askToConnect, exchangeCode } from './helpers/connectAnApp';
 import { deleteUser } from './helpers/deleteUser';
 import {
   EXAMPLE_ASSISTANT,
-  FAKE_CLIENT_ID,
   FAKE_CLIENT_NAME,
   FAKE_CLIENT_REDIRECT,
   seedFakeClientDocument,
@@ -17,18 +15,6 @@ const STATE = 'a-state-the-app-keeps';
 
 function uniqueEmail(): string {
   return `e2e-connect-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-}
-
-function pkce(): { verifier: string; challenge: string } {
-  const verifier = randomBytes(32).toString('base64url');
-  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
-}
-
-async function issuerOf(page: Page): Promise<string> {
-  const response = await page.request.get(`${APP_API}/.well-known/oauth-authorization-server`);
-  expect(response.status(), 'the connector is on: API_URL is set on the stack').toBe(200);
-  const { issuer } = (await response.json()) as { issuer: string };
-  return issuer.replace(/\/+$/, '');
 }
 
 for (const size of PHONE_AND_DESK) {
@@ -53,32 +39,17 @@ for (const size of PHONE_AND_DESK) {
     }) => {
       const window = inTheWindow(size);
       const app = new URL(baseURL!).origin;
-      const { verifier, challenge } = pkce();
-      const resource = `${await issuerOf(page)}/mcp`;
-
       let arrived: URL | null = null;
       await page.route(`${FAKE_CLIENT_REDIRECT}**`, (route) => {
         arrived = new URL(route.request().url());
         return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>The app</p>' });
       });
 
-      const authorize = new URLSearchParams({
-        response_type: 'code',
-        client_id: FAKE_CLIENT_ID,
-        redirect_uri: FAKE_CLIENT_REDIRECT,
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
+      const asked = await askToConnect(page.request, APP_API, {
         scope: 'markets:read markets:write',
-        resource,
         state: STATE,
       });
-      const authorized = await page.request.get(`${APP_API}/oauth/authorize?${authorize}`, {
-        maxRedirects: 0,
-      });
-      expect(authorized.status()).toBe(302);
-      const consent = new URL(authorized.headers()['location']!);
-      expect(consent.pathname).toMatch(/^\/connect\/[\w-]+$/);
-      await page.goto(`${app}${consent.pathname}`);
+      await page.goto(`${app}${asked.consentPath}`);
 
       await page.waitForURL((url) => url.pathname === '/login');
       expect(new URL(page.url()).searchParams.get('next')).toMatch(/^\/connect\/[\w-]+$/);
@@ -101,20 +72,9 @@ for (const size of PHONE_AND_DESK) {
       const code = back.searchParams.get('code');
       expect(code, 'a code').toBeTruthy();
       expect(back.searchParams.get('state')).toBe(STATE);
-      expect(back.searchParams.get('iss')).toBe(await issuerOf(page));
+      expect(back.searchParams.get('iss')).toBe(asked.issuer);
 
-      const exchanged = await page.request.post(`${APP_API}/oauth/token`, {
-        form: {
-          grant_type: 'authorization_code',
-          code: code!,
-          redirect_uri: FAKE_CLIENT_REDIRECT,
-          client_id: FAKE_CLIENT_ID,
-          code_verifier: verifier,
-          resource,
-        },
-      });
-      expect(exchanged.status(), await exchanged.text()).toBe(200);
-      const tokens = (await exchanged.json()) as { scope: string };
+      const tokens = await exchangeCode(page.request, APP_API, asked, code!);
       expect(tokens.scope.split(' '), 'only what the organizer left ticked').not.toContain(
         'markets:write',
       );
