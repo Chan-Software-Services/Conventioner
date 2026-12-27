@@ -35,7 +35,7 @@ import {
   type MoveMm,
   type PointMm,
 } from './layoutGeometry';
-import { SAVE_FAILED, STALE_LAYOUT, type SavedLayout } from './layoutSave';
+import { SAVE_FAILED, STALE_LAYOUT, type SavedLayout, type SaveIds } from './layoutSave';
 import { MAX_LAYOUT_TABLES } from './layoutRow';
 import { MIN_ZONE_SIDE_MM, heldInHall } from './layoutZoneDraft';
 
@@ -104,9 +104,9 @@ export interface WriteOptions {
 }
 
 export interface LayoutEditorOptions {
-  save: (layout: FloorplanObject, revision: number) => Promise<SavedLayout>;
+  save: (layout: FloorplanObject, revision: number, ids: SaveIds) => Promise<SavedLayout>;
   onSaved?: (answer: SavedLayout) => void;
-  saveOnUnload?: (layout: FloorplanObject, revision: number) => boolean;
+  saveOnUnload?: (layout: FloorplanObject, revision: number, ids: SaveIds) => boolean;
   may?: () => boolean;
   draft?: () => boolean;
   counts?: () => ReadonlyMap<string, number>;
@@ -172,9 +172,8 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
   const stale = shallowRef(false);
   let gesture: { found: Step; from: Step | null; carried?: true } | null = null;
   const pickedUp = shallowRef<string[]>([]);
-  let writeOut = false;
+  let saveOut: { id: string; copy: number } | null = null;
   let copiesTaken = 0;
-  let copyOfTheWriteOut = 0;
   let sendsStarted = 0;
   const writesAwaitingTheirSend = new Set<{
     send: number;
@@ -195,17 +194,17 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       const copySent = copiesTaken;
       sendsStarted += 1;
       const sendNumber = sendsStarted;
-      writeOut = true;
-      copyOfTheWriteOut = copySent;
+      const saveId = crypto.randomUUID();
+      saveOut = { id: saveId, copy: copySent };
       let answer: SavedLayout;
       try {
-        answer = await options.save(sent, revision);
+        answer = await options.save(sent, revision, { saveId });
       } catch (err) {
         const refusal = getApiErrorMessage(err, SAVE_FAILED);
         for (const written of writesSentAs(sendNumber, copySent)) written.refusal = refusal;
         throw err;
       } finally {
-        writeOut = false;
+        saveOut = null;
       }
       for (const written of writesSentAs(sendNumber, copySent)) written.landed = true;
       const now = layout.value;
@@ -248,8 +247,9 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
     const now = layout.value;
     if (!now || stale.value) return false;
     const sent = gesture ? { ...now, ...gesture.found } : now;
-    const followsTheWriteOut = writeOut && copyOfTheWriteOut === copiesTaken;
-    return Boolean(options.saveOnUnload?.(sent, revision + (followsTheWriteOut ? 1 : 0)));
+    const followsSaveId = saveOut?.copy === copiesTaken ? saveOut.id : undefined;
+    const ids = { saveId: crypto.randomUUID(), followsSaveId };
+    return Boolean(options.saveOnUnload?.(sent, revision, ids));
   }
 
   function touch() {
@@ -315,7 +315,9 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       how.onRefused?.(refused);
       layout.value = before;
       copiesTaken += 1;
-      if (!alreadyUnsaved) autosave.forget();
+      const gestureHoldsAChange =
+        gesture !== null && !(before && sameStep(gesture.found, stepOf(before)));
+      if (!alreadyUnsaved && !gestureHoldsAChange) autosave.forget();
     }
     return landed;
   }

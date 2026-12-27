@@ -180,11 +180,15 @@ def market_doc_projection(fields: Sequence[str]) -> Dict[str, Any]:
 
 
 NEVER_SERVED_FIELDS: Tuple[str, ...] = ("door_code",)
+SAVE_ID_KEY = "saveId"
 
 
 def leave_out_what_no_read_serves(document: Dict[str, Any]) -> None:
     for field in NEVER_SERVED_FIELDS:
         document.pop(market_doc_key(field), None)
+    plan = market_doc_field(document, "setup_object") or {}
+    for floorplan in plan.get("floorplans") or []:
+        floorplan.pop(SAVE_ID_KEY, None)
 
 
 _SLUG_LOOKUP_FIELDS: Tuple[str, ...] = ("name", "phase", "is_draft")

@@ -465,6 +465,43 @@ describe("a save still out when the page takes the server's layout", () => {
     return { editor, outcomes };
   }
 
+  it('counts as unsaved the table a cancelled drag puts back after the first scale failed', async () => {
+    const { editor, outcomes } = anEditorWithItsSavesHeld();
+    const read = { ...STORED, scalePxPerUnit: null, tables: [] };
+    editor.adopt(read);
+    const written = editor.write({ ...read, scalePxPerUnit: 0.5 }, { rollBack: true });
+    await vi.advanceTimersByTimeAsync(0);
+    const [added] = editor.addTables([
+      { sectionId: 'gold', tableTypeId: 'type-1', xMm: 4000, yMm: 4000 },
+    ]);
+    editor.begin();
+    editor.moveTables([added], 500, 0);
+
+    outcomes[0].fail(Object.assign(new Error('Network Error'), { isAxiosError: true }));
+    expect(await written).toBe(false);
+    editor.cancel();
+
+    expect(editor.layout.value!.tables.map((held) => held.id)).toEqual([added]);
+    expect(editor.pending()).toBe(true);
+  });
+
+  it('counts nothing as unsaved when the cancelled drag puts back only what the page read', async () => {
+    const { editor, outcomes } = anEditorWithItsSavesHeld();
+    const read = { ...STORED, tables: [...STORED.tables] };
+    editor.adopt(read);
+    const written = editor.write({ ...read, scalePxPerUnit: 0.5 }, { rollBack: true });
+    await vi.advanceTimersByTimeAsync(0);
+    editor.begin();
+    editor.moveTables(['g-1'], 500, 0);
+
+    outcomes[0].fail(Object.assign(new Error('Network Error'), { isAxiosError: true }));
+    expect(await written).toBe(false);
+    editor.cancel();
+
+    expect(editor.layout.value).toEqual(read);
+    expect(editor.pending()).toBe(false);
+  });
+
   describe("a write of the layout's own fields, its copy dropped while it is out", () => {
     function writeThenDrop() {
       const onRefused = vi.fn();
