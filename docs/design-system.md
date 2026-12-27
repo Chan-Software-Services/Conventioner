@@ -1315,12 +1315,17 @@ The list holds these states, one a line, each beside the state it is most like, 
 - a location's layout with a no-table zone drawn and turned, waiting for Enter (T422)
 - a location's layout drawn as its map, with 20 tables
 - [Approvals](business/flows/approving-an-organization.md) with a link made and each confirmation asked, and the approval link's page signed out, ended, with no link and choosing an organization, at a desk and on a phone (T832)
+- the consent screen for a connecting app, and Connected apps with one app connected
+- the refused connection, and the Discord return page reached without a connection
 - the signed-out pages
 - the market page signed out, its application call and with applications closed (T469)
 - the public map signed out, before a pick, with a shared table picked and with one half of it picked, at a desk and on a phone (T422, T465)
 
 They are walked over a stress seed ([`e2e/helpers/seedTheScreens.ts`](../front-end/e2e/helpers/seedTheScreens.ts)) of long names, 40 applications in every review state, a review divided between two reviewers and 36 vendors over four dates and three sections, since a layout that holds on three short names breaks on a real market.
 Contrast and axe measure each state at its first size, focus at its first size and a phone's width, and the layout sweep at every size.
+
+The sweeps measure.
+[The visual pass](implementation/testing/the-visual-pass.md) looks: it pictures the states of the same list and has them judged against `DESIGN.md`, for what no check measures.
 
 ## Evidence
 
