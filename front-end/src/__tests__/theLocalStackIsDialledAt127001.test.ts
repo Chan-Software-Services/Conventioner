@@ -1,14 +1,4 @@
 // @vitest-environment node
-/**
- * Every host-side client of a local stack dials 127.0.0.1, and the dev server listens there (T48).
- *
- * A stack publishes on 127.0.0.1 only. `localhost` is tried as ::1 first, and macOS hands a port
- * held on 127.0.0.1 to any program that listens on IPv6, so a client dialling `localhost:<port>`
- * can reach that program instead: twice a gate run's Playwright got `ERR_INVALID_HTTP_RESPONSE` from
- * its own stack's port. And a dev server left to bind `localhost` listens on ::1 alone, where
- * nothing dialling 127.0.0.1 finds it. So this loads each client's own configuration (Playwright's,
- * the suite's fixtures, Vite's proxy) and starts the dev server to see where it listens.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';

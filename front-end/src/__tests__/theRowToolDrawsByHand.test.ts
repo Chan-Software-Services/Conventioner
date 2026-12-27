@@ -1,9 +1,3 @@
-/**
- * The Row of tables tool's line drawn by hand (T257 ticket 15): a stroke in hand shows its row as
- * it reads; let go, a straight one is its two ends, placed as the straight drag was, and a curved
- * one becomes a pending path of a few points that is finished: it follows no pointer and takes no
- * further point, and is otherwise a clicked path. With the sentence the live region says of it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import { saidCurveDrawn } from '@/components/layout/layoutAnnouncements';
@@ -24,19 +18,15 @@ import { SHAPES, hand, p, ringOf, sampled, truth } from './helpers/drawnByHand';
 
 const SIX_FOOT = { id: 'six-foot', name: 'Standard 6 ft', widthMm: 1830, depthMm: 760 };
 const TYPES = [SIX_FOOT];
-/** How a drag is read at 100% zoom, 25 mm to the pixel. */
 const STROKE = strokeOptions(0.04, false);
 const SHIFT = strokeOptions(0.04, true);
 
-/** A curve moved into the hall. */
 const at = (curve: readonly PointMm[], dx: number, dy: number) =>
   curve.map((point) => p(point.xMm + dx, point.yMm + dy));
-/** The S, the ring 10 m across and a quarter of a 5 m circle, as strokes with no hand in them. */
 const S = at(sampled(SHAPES.s, 250), 8000, 3000);
 const RING = at(sampled(SHAPES.ring, 250), 12_000, 6000);
 const QUARTER = at(sampled(truth([{ len: (Math.PI / 2) * 5000, k: 1 / 5000 }]), 250), 8000, 8000);
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[]): FloorplanObject {
   return {
     id: 'fp-1',
@@ -73,7 +63,6 @@ function aTool(tables: FloorplanTable[] = []) {
   return { editor, row, tables: () => editor.layout.value!.tables };
 }
 
-/** A tool with a curved stroke let go: the S, pending. */
 function withTheSDrawn() {
   const tool = aTool();
   tool.row.strokeTo(S, STROKE);
@@ -87,7 +76,6 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** The tables beside the line, on `side`, where Centred on the line is the default (item 17). */
 function standBeside(side: 'left' | 'right') {
   Object.assign(rowChoices, { centred: false, side });
 }
@@ -115,7 +103,6 @@ describe("a stroke's numbers", () => {
       straightMostMm: 600,
       straight: false,
     });
-    // Zoomed in four times, a quarter of the millimetres; Shift is the straight row.
     expect(strokeOptions(0.16, true)).toMatchObject({ toleranceMm: 75, straight: true });
   });
 });
@@ -135,18 +122,15 @@ describe('the places a drag keeps of its line', () => {
   it('drops every second place at 2,000 kept, and keeps them twice as far apart from there on', () => {
     const stroke = strokeFrom(p(0, 0), { x: 0, y: 0 });
     for (let x = 2; x <= 2 * 1999; x += 2) keepSample(stroke, p(x * 25, 0), { x, y: 0 });
-    // The 2,000th kept thinned them: every second, the press still first.
     expect(stroke.kept).toHaveLength(1000);
     expect(stroke.kept[0]).toEqual(p(0, 0));
     expect(stroke.kept[1]).toEqual(p(100, 0));
     expect(stroke.kept.at(-1)).toEqual(p(3996 * 25, 0));
     expect(stroke.keepPx).toBe(4);
-    // A move 2 px on is no longer kept; one 4 px on is.
     keepSample(stroke, p(4000 * 25, 0), { x: 4000, y: 0 });
     expect(stroke.kept).toHaveLength(1000);
     keepSample(stroke, p(4002 * 25, 0), { x: 4002, y: 0 });
     expect(stroke.kept).toHaveLength(1001);
-    // And however long the drag, never more than 2,000.
     for (let x = 4004; x < 40_000; x += 2) keepSample(stroke, p(x * 25, 0), { x, y: 0 });
     expect(stroke.kept.length).toBeLessThan(MAX_STROKE_SAMPLES);
     expect(stroke.keepPx).toBeGreaterThanOrEqual(8);
@@ -172,7 +156,6 @@ describe('a stroke in hand', () => {
     row.strokeTo(S, STROKE);
     expect(row.points.value).toEqual([]);
     expect(row.runs.value).toHaveLength(1);
-    // The line itself, a point every 100 mm, not a path through a few points.
     expect(row.runs.value[0].length).toBeGreaterThan(190);
     expect(row.poses.value).toHaveLength(10);
     expect(row.countAt.value).toEqual(S.at(-1));
@@ -187,7 +170,6 @@ describe('a stroke in hand', () => {
     expect(row.runs.value).toEqual([[S[0], S.at(-1)]]);
     row.strokeTo(S, STROKE);
     expect(row.runs.value).toEqual(curved);
-    // Read as it last was where no way of reading is given.
     row.strokeTo(S.slice(0, 40));
     expect(row.runs.value[0].length).toBeLessThan(curved[0].length);
   });
@@ -201,7 +183,6 @@ describe('a stroke in hand', () => {
     expect(row.closeAt.value).toEqual(RING[0]);
     const [run] = row.runs.value;
     expect(run.at(-1)).toEqual(run[0]);
-    // Spread evenly round it, as any closed shape's are.
     expect(row.poses.value).toHaveLength(14);
     expect(row.closed.value).toBe(false);
   });
@@ -250,19 +231,16 @@ describe('a straight stroke let go', () => {
     row.strokeTo(at(hand(SHAPES.line, 25, 2), 2000, 3000), STROKE);
     expect(row.endStroke()).toBe('straight');
     expect(row.stroking.value).toBe(false);
-    // It waits, as a curve does, for Enter: nothing is added on letting go (item 17's revision).
     expect(row.pending.value).toBe(true);
     expect(row.drawn.value).toBe(true);
     expect(tables()).toEqual([]);
     expect(row.points.value).toEqual([p(2000, 3000), p(22_000, 3000)]);
     expect(row.poses.value).toHaveLength(10);
-    // No pointer carries it on, and no ghost shows past its end.
     row.hoverAt(p(28_000, 3000));
     expect(row.poses.value).toHaveLength(10);
     expect(row.ghosts.value).toEqual([]);
     const added = row.place();
     expect(added.map((table) => table.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    // Centred on the line, the default.
     added.forEach((table, i) => {
       expect(table.xMm).toBeCloseTo(2915 + i * 1830, 2);
       expect(table.yMm).toBeCloseTo(3000, 2);
@@ -270,7 +248,6 @@ describe('a straight stroke let go', () => {
     });
     expect(editor.selection.value).toEqual(added.map((table) => table.id));
     expect(row.pending.value).toBe(false);
-    // One step of undo.
     editor.undo();
     expect(tables()).toEqual([]);
   });
@@ -308,7 +285,6 @@ describe('a curved stroke let go', () => {
     expect(row.points.value.at(-1)).toEqual(S.at(-1));
     expect(row.runs.value).toHaveLength(1);
     expect(row.poses.value).toHaveLength(10);
-    // The count stands at its end.
     expect(row.countAt.value).toEqual(S.at(-1));
     expect(tables()).toEqual([]);
   });
@@ -375,8 +351,6 @@ describe('a curved stroke let go', () => {
     expect(row.takePoint()).toBe(true);
     expect(row.points.value).toEqual([S[0]]);
     expect(row.drawn.value).toBe(false);
-    // The pointer has the path again: what a point there would add shows as ghosts, and the
-    // next click lays a second point.
     row.hoverAt(p(20_000, 3000));
     expect(row.poses.value).toEqual([]);
     expect(row.ghosts.value.length).toBeGreaterThan(0);
@@ -435,7 +409,6 @@ describe('a curved stroke let go', () => {
     const open = row.poses.value.length;
     row.hoverClose(true);
     expect(row.closeAt.value).toEqual(S[0]);
-    // Shown as a click there would make it: the path carried on from its last point to its first.
     expect(row.runs.value.flat().at(-1)).toEqual(row.runs.value[0][0]);
     expect(row.poses.value.length).toBeGreaterThan(open);
     row.hoverAt(null);
@@ -445,7 +418,6 @@ describe('a curved stroke let go', () => {
 });
 
 describe('a small loop let go on the very place it was pressed', () => {
-  // 4.4 m across at 100 mm to the pixel: 44 px, too small to close, its ends one place.
   const loop = [...sampled(ringOf(2200, 0), 100).map((q) => p(q.xMm + 12_000, q.yMm + 8000))];
   loop[loop.length - 1] = loop[0];
   const zoomedOut = strokeOptions(0.01, false);

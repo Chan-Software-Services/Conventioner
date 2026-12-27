@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The door names a vendor's business (T502).
- *
- * An organizer at the door finds a vendor by the name on their name tag, and for some that is a
- * business name. Attendance shows it as a second, smaller line under the vendor's name: in their
- * row, in their drawer's head and on the printed roster, and both of its searches find them by it.
- * It is never the name a vendor is called by, and a vendor with none has the row they had before,
- * with no empty line.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { reactive, ref } from 'vue';
@@ -90,7 +81,6 @@ describe('a search by the business name', () => {
 });
 
 describe("a vendor's identity", () => {
-  /** The identity's lines as they are drawn, top to bottom, by test id. */
   const lines = (wrapper: VueWrapper) =>
     wrapper
       .findAll('.vendor-identity > *')
@@ -170,7 +160,6 @@ describe('the printed roster', () => {
     });
   }
 
-  /** What the Vendor cell of a row prints, line by line. */
   const vendorCell = (wrapper: VueWrapper, email: string) =>
     wrapper
       .findAll(`${testid('attendance-print-row')}[data-vendor="${email}"] td:nth-child(2) > *`)
@@ -218,8 +207,6 @@ describe('Attendance', () => {
     };
   }
 
-  /** Ana and Ed trade under a business name, Ed here with no table; Cy's is `""`; Ben's row comes
-   *  from a server that serves no such field. */
   const ROSTER = {
     dates: [TODAY],
     roster: [
@@ -309,7 +296,6 @@ describe('Attendance', () => {
 
   describe("the map's search", () => {
     const field = (wrapper: VueWrapper) => wrapper.get(testid('attendance-map-search-input'));
-    /** Each option as it reads: the vendor, then its detail. */
     const options = (wrapper: VueWrapper) =>
       wrapper
         .findAll(testid('attendance-map-search-option'))
@@ -371,7 +357,6 @@ describe("the vendor drawer's head", () => {
       updatedAt: '2026-09-15T14:20:18+00:00',
     }) as unknown as Application;
 
-  /** The head's lines, by test id: each vendor is approved, which its last says. */
   const head = () =>
     [
       ...document.querySelectorAll('[data-testid="vendors-detail-head"] .detail-title-wrap > *'),
@@ -394,7 +379,6 @@ describe("the vendor drawer's head", () => {
     fetchMarketApplications.mockResolvedValue([
       application(ANA, { [FULL_NAME_KEY]: 'Ana Clay', [BUSINESS_NAME_KEY]: ' Paper & Pine ' }),
       application(BEN, { [FULL_NAME_KEY]: 'Ben Wood' }),
-      // An organizer removed it: their update reads as "".
       application(CY, { [FULL_NAME_KEY]: 'Cy Reed', [BUSINESS_NAME_KEY]: '' }),
     ]);
   });

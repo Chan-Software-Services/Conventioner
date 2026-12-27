@@ -1,9 +1,3 @@
-/**
- * The Row of tables tool's closed shapes and parallel rows (T257 ticket 08): a path of three
- * points or more closes into a shape that stays pending, its tables spread evenly round it; Rows
- * and Aisle place several rows in the one gesture, numbered a row at a time; and an open path's
- * tables are spread to its ends where that is asked. With the sentences said of a closing.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
 import { SHAPE_NEEDS_THREE, saidClosed, saidOpened } from '@/components/layout/layoutAnnouncements';
@@ -21,10 +15,8 @@ import { useLayoutEditor } from '@/components/layout/useLayoutEditor';
 
 const SIX_FOOT = { id: 'six-foot', name: 'Standard 6 ft', widthMm: 1830, depthMm: 760 };
 const p = (xMm: number, yMm: number) => ({ xMm, yMm });
-/** How a drag is read at 100% zoom, 25 mm to the pixel, with Shift up. */
 const STROKE = strokeOptions(0.04, false);
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[]): FloorplanObject {
   return {
     id: 'fp-1',
@@ -61,7 +53,6 @@ function aTool(tables: FloorplanTable[] = []) {
   return { editor, row, tables: () => editor.layout.value!.tables };
 }
 
-/** Eight points round a stage of 3 m radius in the middle of the hall, from its east side. */
 const roundTheStage = Array.from({ length: 8 }, (_, i) => {
   const turn = (i * Math.PI) / 4;
   return p(15_000 + 3000 * Math.cos(turn), 11_000 + 3000 * Math.sin(turn));
@@ -81,7 +72,6 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** The tables beside the line, on `side`, where Centred on the line is the default (item 17). */
 function standBeside(side: 'left' | 'right') {
   Object.assign(rowChoices, { centred: false, side });
 }
@@ -112,7 +102,6 @@ describe('a path closed into a shape', () => {
     const gaps = gapsRound(row.poses.value);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
     expect(Math.min(...gaps)).toBeGreaterThan(0);
-    // Its count is written where it was closed, and the pointer no longer carries the path.
     expect(row.countAt.value).toEqual(roundTheStage[0]);
     row.hoverAt(p(1000, 1000));
     expect(row.poses.value).toHaveLength(10);
@@ -125,7 +114,6 @@ describe('a path closed into a shape', () => {
     row.close();
     const poses = row.poses.value;
     expect(poses.length).toBeGreaterThan(5);
-    // On the smooth loop through the eight points, which bows a little inside their circle.
     for (const pose of poses) {
       const away = Math.hypot(pose.xMm - 15_000, pose.yMm - 11_000);
       expect(away).toBeGreaterThan(2900);
@@ -184,7 +172,6 @@ describe('a path closed into a shape', () => {
     expect(row.closable.value).toBe(false);
     expect(row.close()).toBe(false);
     row.takePoint();
-    // A point laid twice on one place is one corner.
     row.addPoint(p(22_000, 3000));
     expect(row.closable.value).toBe(false);
     row.addPoint(p(22_000, 9000));
@@ -222,11 +209,9 @@ describe('a path closed into a shape', () => {
     };
     const turns = added.map(turnOf);
     for (let i = 1; i < turns.length; i += 1) expect(turns[i]).toBeGreaterThan(turns[i - 1]);
-    // As kept, rounded, no table is over another and the gaps are still one gap.
     const gaps = gapsRound(added);
     expect(Math.min(...gaps)).toBeGreaterThan(0);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
-    // The next path begins open.
     expect(row.closed.value).toBe(false);
     expect(row.pending.value).toBe(false);
     editor.undo();
@@ -266,7 +251,6 @@ describe('several rows in one gesture', () => {
     const first = added.slice(0, 10);
     const second = added.slice(10);
     for (const table of first) expect(table.yMm).toBeCloseTo(3380, 2);
-    // A table's depth and the aisle of 120 cm on: 1.2 m of clear floor between the rows.
     for (const table of second) expect(table.yMm).toBeCloseTo(3380 + 760 + 1200, 2);
     expect(second.map((table) => table.xMm)).toEqual(first.map((table) => table.xMm));
   });

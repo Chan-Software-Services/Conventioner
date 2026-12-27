@@ -1,10 +1,3 @@
-/**
- * The All view's verdicts offer the same Undo as One by one's (E38/F10/S01): a row's, in its drawer
- * while it is open, and a selection's on its done line, which then says what the undo skipped.
- *
- * Its two dialogs that write, the selection's confirmation and Needs a follow-up, hold while they
- * write and keep an answer to the opening it was sent from (T411).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -19,7 +12,6 @@ import { answeredWith, servedReview } from './support/servedReview';
 const ME = 'ana@example.com';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
-// Reactive, as the router's own is, so a drawer moved to another vendor is seen.
 const route = await vi.hoisted(async () => {
   const { reactive } = await import('vue');
   return reactive({ query: {} as Record<string, string> });
@@ -70,7 +62,6 @@ const MARKET = {
   },
 } as unknown as Market;
 
-/** The server's applications, as each write leaves them. */
 let stored: Application[] = [];
 const VERDICT_AT = '2026-11-01T10:00:00+00:00';
 
@@ -95,8 +86,6 @@ beforeEach(() => {
   ];
   fetchMarketApplications.mockReset().mockImplementation(async () => stored.map((a) => ({ ...a })));
   for (const call of Object.values(api)) call.mockReset().mockResolvedValue({ data: {} });
-  // The server offers an undo only of a verdict on an application awaiting one, as it keeps what
-  // that was; a verdict that changed one answers no window.
   const awaiting = (id: string) => !isDecided(stored.find((app) => app.id === id)!);
   api.put.mockImplementation(async (url: string, body: { status: string }) => {
     const id = url.split('/applications/')[1]!.split('/')[0]!;
@@ -273,7 +262,6 @@ describe('the dialogs that write', () => {
     mounted = null;
   });
 
-  /** The view with its dialogs drawn, teleported to `body` as every modal is. */
   async function allViewWithDialogs(market: Market = MARKET) {
     mounted = mount(ApplicationsAll, {
       props: { market },
@@ -296,7 +284,6 @@ describe('the dialogs that write', () => {
   const page = () => new DOMWrapper(document.body);
   const byId = (id: string) => page().find(`[data-testid="${id}"]`);
 
-  /** Every way a person closes a dialog: its close, its backdrop, Cancel and Escape. */
   async function tryEveryClose(testid: string) {
     await byId(`${testid}-close-button`).trigger('click');
     await byId(`${testid}-background`).trigger('click');
@@ -306,7 +293,6 @@ describe('the dialogs that write', () => {
     await flushPromises();
   }
 
-  /** The next call of `call` held until the test answers it. */
   function holdNext(call: typeof api.post) {
     let answer!: (value: unknown) => void;
     let refuse!: (reason: unknown) => void;
@@ -435,7 +421,6 @@ describe('the dialogs that write', () => {
       await page().get('[data-testid="follow-up-window"] form').trigger('submit');
       await flushPromises();
 
-      // The drawer goes to another vendor, by a link or the browser's Back: the dialog was theirs.
       route.query = { vendor: 'al@vendor.test' };
       await flushPromises();
       expect(byId('follow-up-window').exists()).toBe(false);

@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The public map's card of the table picked (T422 ticket 09, T465), mounted alone: its code, and
- * each part of the table with the vendor's public name, website and Instagram, or that the part is
- * free on the day, or that a vendor sits there unnamed; nothing a vendor typed is markup.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import type { PublicMapAnswer } from '@/components/daymap/dayMap';
@@ -13,7 +8,6 @@ import * as publicMap from '@/utils/publicMap';
 import { dayInWords, tableCard } from '@/utils/publicMap';
 import { ANSWER, TODAY, TOMORROW } from './support/publicMapAnswer';
 
-/** The card of one table on one day, as the page mounts it. */
 function cardOf(
   tableId: string,
   date: string = TODAY,
@@ -90,7 +84,6 @@ describe("a table's card", () => {
       expect(link.attributes('target')).toBe('_blank');
       expect(link.attributes('rel')).toBe('noopener noreferrer');
     }
-    // Each link's kind is said to a reader alone: the address and the handle show which is which.
     expect(card.findAll('dt').map((dt) => [dt.text(), dt.classes()])).toEqual([
       ['Website', ['visually-hidden']],
       ['Instagram', ['visually-hidden']],

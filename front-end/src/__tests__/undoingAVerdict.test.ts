@@ -1,11 +1,3 @@
-/**
- * A verdict given by mistake is undone at once, and a past one is easy to find (E38/F10/S01).
- *
- * Right after a verdict, whoever gave it reads what they decided and an Undo, for as long as the
- * server says it may be undone or until their next verdict; Undo puts the application back as it
- * was, as the card up. The reviewed list is newest verdict first, each row naming the applicant,
- * and "Show N reviewed", which opens it, sits beside the counts, above the card.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -22,7 +14,6 @@ const handedOut = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/api')>();
   const answered = () => Promise.resolve({ data: {} });
-  // A hand-out answers the application asked for by name, else the first still to decide.
   const post = async (url: string, body: { want?: string | null }) => {
     if (!url.endsWith('/review/next')) return { data: {} };
     const named = await handedOut(body.want ?? null);
@@ -147,7 +138,6 @@ describe('one by one', () => {
       }),
     ];
     fetchMarketApplications.mockImplementation(async () => list.map((app) => ({ ...app })));
-    // The server keeps what was written, so the next hand-out passes a decided card.
     const store = (app: Application) => {
       list.splice(
         list.findIndex((a) => a.id === app.id),
@@ -184,7 +174,6 @@ describe('one by one', () => {
   };
 
   describe('a key pressed while the next card is still being handed out', () => {
-    /** Hold the hand-outs from here on, until `release` answers them, with `answer` if given. */
     function holdHandOuts(answer?: Application) {
       let release = () => {};
       const held = new Promise<void>((resolve) => {
@@ -196,7 +185,6 @@ describe('one by one', () => {
       });
       return release;
     }
-    /** Hold each hand-out from here on with its own promise: `release(n)` answers the nth. */
     function holdEachHandOut() {
       const answers: Array<(answer?: Application) => void> = [];
       handedOut.mockImplementation(
@@ -212,7 +200,6 @@ describe('one by one', () => {
     }
     let up: Awaited<ReturnType<typeof monitor>> | undefined;
     const opened = async () => (up = await monitor());
-    // Unmounted here, so a failed test's window listener cannot press keys in the next.
     afterEach(() => up?.unmount());
     const verdictsOn = () =>
       reviewApplication.mock.calls.map(([, app, status]) => [(app as Application).id, status]);
@@ -253,7 +240,6 @@ describe('one by one', () => {
       expect(wrapper.get('[data-testid="app-monitor-email"]').text()).toBe('lee@example.com');
       expect(wrapper.text()).toContain('That key did not count');
 
-      // Moving on leaves the words behind: they were about the card the key was pressed on.
       handedOut.mockImplementation(async () => undefined);
       await press('n');
       expect(wrapper.text()).not.toContain('That key did not count');
@@ -350,7 +336,6 @@ describe('one by one', () => {
 
       await press('a');
       await press('n');
-      // The verdict's own hand-out is overtaken by N's, so the write is done while N's is still out.
       await release(0);
       expect(wrapper.get('[data-testid="app-monitor-email"]').text()).toBe('kim@example.com');
       await press('r');
@@ -409,7 +394,6 @@ describe('one by one', () => {
       await wrapper.get('[data-testid="app-monitor-include-follow-ups"]').setValue(true);
       await release(0);
 
-      // The write is done, the card up only the queue's guess: the key waits for the newer hand-out.
       expect(verdictsOn()).toEqual([['jane', ApplicationStatus.ReviewerApproved]]);
       expect(wrapper.text()).not.toContain('did not count');
 
@@ -490,7 +474,6 @@ describe('one by one', () => {
     wrapper.unmount();
   });
 
-  // The card's heading, so the notes' third-level labels sit one level under it (T95 note 6).
   it("heads the card with the applicant's name, else their address", async () => {
     const wrapper = await monitor();
     const heading = () => wrapper.get('[data-testid="app-monitor-card"] h2');
@@ -536,7 +519,6 @@ describe('one by one', () => {
 
     await press('z');
 
-    // What it returns to is the server's, kept by the verdict: the client names only what it saw.
     expect(undoVerdict).toHaveBeenCalledWith('m1', {
       application: expect.objectContaining({ id: 'jane', status: 'reviewer_rejected' }),
     });

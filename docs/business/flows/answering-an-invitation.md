@@ -42,7 +42,7 @@ Covered by:
    The line gives the time as well as the day, so it never names a day already gone by while the invitation waits, nor more time than it gives.
 
 None waiting reads "No invitations are waiting for you."
-A read that fails says why ("Could not read your invitations." when the server gives no sentence of its own), with "Try again".
+A read that fails says why (a server fault or no connection in the sentence every page gives it, a refusal in the server's own, or "Could not read your invitations." when it has none), with "Try again".
 An invitation past its end, withdrawn, or to a market or an organization deleted or being deleted is not listed.
 
 ## O2. Accept

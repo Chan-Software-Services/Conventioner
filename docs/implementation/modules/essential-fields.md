@@ -99,6 +99,7 @@ The form's own field does not: `businessNameAnswer` in `EssentialApplicationFiel
 An organizer's update of it left blank, or to a none word, is the exception to "as the form stores them": `validated_essential_update` returns `""`, the update standing over the vendor's answer, since no key cannot say the organizer removed it, and `update_vendor_info` reads a blank one over a vendor who gave none as their own answer, which takes any update away.
 The search on the results finds a vendor by it (`vendor_search_terms_for_market`), the review's find field too (`findsApplication`), and the vendors' export offers it as a column ([exporting vendors](../../business/flows/vendors.md)).
 `back-end/tests/test_the_built_in_business_name.py` and `front-end/src/__tests__/theBuiltInBusinessName.test.ts` pin it.
+The front-end test writes the back end's key and label out, so a mirror that drifts from them fails it.
 
 A market that cannot ask a ranking, because its intake cannot answer it, declares it unasked (`unaskable_essential_error` enforces on write that only a ranking, or the request, may be): a ranking is a soft preference the solver never filters on, so a uniform default changes nothing but the tie-break, whereas a default for dates, tiers or table choice would invent a commitment the applicant never made.
 `unaskedEssentials` is the organizer's and durable, unlike the offering, which is derived or frozen, so a declaration stored there would be lost.

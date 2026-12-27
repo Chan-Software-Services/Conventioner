@@ -682,7 +682,7 @@ The brand has one folder, [`front-end/src/assets/brand/`](../front-end/src/asset
 
 The mark is `#36826F`, which is `--mm-green`, and the wordmark is black.
 An `<img>` does not inherit colour, so the `currentColor` copy only takes the colour around it when it is inlined.
-The mark and the wordmark are the logo's own two paths, unchanged, and [`theBrandHasOneFolder.test.ts`](../front-end/src/__tests__/theBrandHasOneFolder.test.ts) fails when either drifts from the logo.
+The mark and the wordmark are the logo's own two paths, unchanged, and [`theBrandHasOneFolder.test.ts`](../front-end/src/__tests__/theBrandHasOneFolder.test.ts) fails when either drifts from the logo, since a copy of a path is free to become a different drawing with nothing on screen to show it.
 
 The favicon set in [`front-end/public/`](../front-end/public/) is generated from the mark, and [`front-end/index.html`](../front-end/index.html) links it:
 
@@ -696,12 +696,14 @@ The favicon set in [`front-end/public/`](../front-end/public/) is generated from
 
 When the mark changes, run `npm run brand-icons` in `front-end/` and commit what it writes.
 [`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it.
+`theBrandHasOneFolder.test.ts` asserts what the committed icon files hold and compares no PNG with a fresh render, since a render's bytes depend on the Chromium that draws it.
 `index.html`'s ICO link says `sizes="32x32"` on purpose: without it Chrome may choose the ICO over the SVG, and `sizes="any"` makes it download both.
 [`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
 What an icon on a home screen then opens is the phone's to decide: on iOS 26 the "Open as Web App" toggle in the Add to Home Screen dialog decides it, and no phone has tried this yet.
 [`the-brand-reaches-the-browser.spec.ts`](../front-end/e2e/the-brand-reaches-the-browser.spec.ts) fetches every icon as a browser would and holds its content type, since a missing file falls through to `index.html` with a 200.
 
 An icon lives in [`front-end/src/components/icons/`](../front-end/src/components/icons/) as `Icon<Name>.vue`, a local SVG drawing in `currentColor` ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
+An icon copied from Lucide draws at `1em`, hidden from assistive technology, so the `font-size` and `color` around it size and colour it (`theLucideIconDrawsLikeTheText.test.ts`).
 An icon is added when a screen uses it, and [`everyIconIsUsed.test.ts`](../front-end/src/__tests__/everyIconIsUsed.test.ts) fails, naming the icon, for one that no source file outside the tests, the icons folder and the dev-only component library in `src/dev/` imports.
 It reads what a file imports, never a name, so an icon named only in a comment, or imported only by a line commented out, still fails.
 
@@ -741,6 +743,7 @@ A link on a line of its own is `.link-alone`, a target `--target-min` tall in th
 `primitives.test.ts` fails on a rule in any of those four views that names `.link` or `.link-alone`, so the copies do not come back.
 A control that changes the form and goes nowhere is a button, even in that look: "Use a different email" under the code sign-in is a `.link-alone` button with its own ground, border and padding taken off (T263).
 A link inside a sentence is not one, since it sits on the sentence's line.
+"Forgot password?" goes somewhere, so it is a link, which can be opened in a new tab and whose address is read out (T181).
 A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue) (E38/F08/S03): a field over a grouped list that it narrows as it is typed in, worked by the arrow keys, Enter and Escape, its list opening in the flow under the field so a dialog's scroller cannot clip it; it narrows a group and never hides one, a named group with nothing matching saying so and one with no name drawing nothing, unless the caller gives `hidesEmptiedGroups`, as `ChoiceField` does, and then a group the words emptied is not drawn and words that find nothing say so once, in a line under the listbox and outside it, since a listbox holds options and groups only; the caller says what the words find.
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
 Chips above them may then lie past the top.
@@ -836,6 +839,7 @@ Export vendors' Status and Discord filters mount it, with `multiple`; the librar
 [`ToolRow.vue`](../front-end/src/components/ToolRow.vue) is one row as wide as the card it stands in: its controls the compact height, 28px at a desk and 44px on a phone, `--space-3` (12px) over and under them and the gutter, `--space-6`, on its sides (`--space-4` at 640px and under), white, over a 1px `--mm-border` rule that runs edge to edge.
 No height is written: the row is its controls and its padding.
 Its default slot is its start, which grows to take the room left, so a search in it fills the row; its `end` slot, drawn only when given, stands at the row's inline end and does not wrap above 640px, so when the row is too narrow the whole end moves under the start as one; at 640px and under the end starts its own line at the start edge and wraps.
+The start comes first in the markup, so the Tab order follows the row as drawn.
 [`ToolGroup.vue`](../front-end/src/components/ToolGroup.vue) groups controls at a row's end (List and Map; Print roster and Door code; Refresh): above 640px a group after another stands `--space-3` apart behind a 1px `--mm-border` rule, and at 640px and under groups drop the rule and their controls wrap as the row's own, so no rule is left at a wrapped line's start.
 [`SegmentedControl.vue`](../front-end/src/components/SegmentedControl.vue) is a choice of one among a few (List and Map, All and One by one, the review's statuses), drawn as one joined box: compact secondary `.btn`s with `aria-pressed` in a named `role="group"`, optionally `aria-describedby` its hint, each test id `<testid>-<id>`.
 One option is always on, so pressing the pressed one emits nothing, where a `FilterToggles` row lets it go.

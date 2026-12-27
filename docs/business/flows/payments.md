@@ -28,6 +28,7 @@ The server counts all of it in one answer (`GET /markets/<id>/payments`, `market
 2. "By tier" and "By date" give the same four figures per tier, in the market's order, and per market day.
    A payment is a vendor's, not a day's, so what each vendor paid is shared across their table-days by what each owes (evenly where they owe nothing), to the cent; what a vendor holding no table paid stands on a row of its own, "No table".
    Each breakdown adds up to the four figures, and the page says how a payment is shared under them.
+   The four figures and both breakdowns are drawn as the server counted them, never summed on the page from the rows.
    The two stand side by side where each has 34rem, room for a date and its four headings on one line, and one under the other where they have not: side by side at the 1000px floor, their headings wrapped onto two lines.
 3. "Vendors" lists every vendor with a table-day line or a payment, a vendor whose table was freed included, by name with their address beneath: Owed, Paid, and the Difference in the Payment tab's words, "Owes $35.00", "Paid in full", "Paid $7.50 more than owed" or "Nothing owed".
    The list is drawn once the vendors' names are read, saying "Loading vendors…" until then, so it is drawn in its order by name and never re-sorts under the reader; the figures above it do not wait, since none reads a name (T284).

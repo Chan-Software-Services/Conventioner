@@ -1,10 +1,3 @@
-/**
- * The Layout page loads its floorplans in step (T501): each location's image is read through the
- * one loader of a map's images (`useFloorplanImages`), the open location's first and the others
- * behind it, so a move between two locations' layouts never draws the new tables over the old
- * image, a location opened before is drawn at once with no request, and the image a replacement
- * brings is held by a loader of its own until the layout takes it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import { enableAutoUnmount, mount, shallowMount, type VueWrapper } from '@vue/test-utils';
@@ -91,20 +84,14 @@ function served(
 
 let market: Record<string, unknown> = served();
 
-// ── A fake network of images, each held until the test lets it land ─────────
-
-/** An image request the test answers: its gridfs id, and how to land or fail it. */
 interface Asked {
   id: string;
   land: () => void;
   fail: () => void;
 }
 let asked: Asked[];
-/** The ids whose requests are held until landed by hand; any other lands at once. */
 let held: Set<string>;
-/** The ids whose requests fail. */
 let failing: Set<string>;
-/** Which image each blob is, and each object URL made. */
 const imageOf = new WeakMap<Blob, string>();
 let made: { url: string; id: string }[];
 let revoked: string[];
@@ -121,9 +108,7 @@ function askForImage(id: string): Promise<{ data: Blob }> {
   });
 }
 
-/** The requests for one image's bytes so far. */
 const askedFor = (id: string) => asked.filter((each) => each.id === id).length;
-/** The image an object URL was made of, '' for none. */
 const imageAt = (url: string) => made.find((each) => each.url === url)?.id ?? '';
 
 async function settle() {
@@ -153,8 +138,6 @@ async function mountPage(): Promise<VueWrapper> {
   return wrapper;
 }
 
-/** The map the page draws, the editor's or the read one: the image it is given, and whether its
- *  tables wait for it. */
 function drawn(wrapper: VueWrapper) {
   const editor = wrapper.findComponent(LayoutEditor);
   if (editor.exists()) {
@@ -237,7 +220,6 @@ describe("a move between two locations' layouts", () => {
     expect(drawn(wrapper)).toEqual({ image: 'img-upper', pending: false, layout: UPPER.id });
 
     await moveTo(LOWER);
-    // Lower Hall's tables wait on the floor, with no image, while its image is on its way.
     expect(drawn(wrapper)).toEqual({ image: '', pending: true, layout: LOWER.id });
 
     asked.find((each) => each.id === 'img-lower')!.land();
@@ -247,7 +229,6 @@ describe("a move between two locations' layouts", () => {
 
   it('draws a location opened before at once, with no request', async () => {
     const wrapper = await mountPage();
-    // The open location's image first, then the other's with no move.
     expect(asked.map(({ id }) => id)).toEqual(['img-upper', 'img-lower']);
 
     await moveTo(LOWER);
@@ -315,7 +296,6 @@ describe("a replaced floorplan's image", () => {
     await replaceTheImage(wrapper);
     const calibration = wrapper.findComponent({ name: 'LayoutCalibration' });
     expect(imageAt(calibration.props('imageUrl') as string)).toBe('img-new');
-    // The layout's own image is still the page's, for the layout to go back to.
     expect(revoked).not.toContain(upperUrl);
 
     calibration.vm.$emit('set', { start: [0, 300], end: [800, 300], lengthMm: 30_000 });
@@ -324,9 +304,7 @@ describe("a replaced floorplan's image", () => {
 
     expect(drawn(wrapper)).toEqual({ image: 'img-new', pending: false, layout: UPPER.id });
     expect(revoked).toContain(upperUrl);
-    // The replacement's bytes are drawn as they came: the new image is asked for once.
     expect(askedFor('img-new')).toBe(1);
-    // The URL drawn is live: only the replacement's own was let go, never the one now drawn.
     const drawnUrl = wrapper.findComponent(LayoutEditor).props('imageUrl') as string;
     expect(revoked).not.toContain(drawnUrl);
   });
@@ -337,7 +315,6 @@ describe("a replaced floorplan's image", () => {
     await replaceTheImage(wrapper);
     const newUrl = made.find((each) => each.id === 'img-new')!.url;
 
-    // "Keep the current image", the calibration's own way out.
     wrapper.findComponent({ name: 'LayoutCalibration' }).vm.$emit('cancel');
     await settle();
 

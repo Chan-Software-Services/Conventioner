@@ -1,13 +1,4 @@
 // @vitest-environment node
-/**
- * The test map's recording (T349, `e2e/helpers/testMap.ts`): on the nightly Test run of `dev`'s tip
- * (or one started by hand), CI's shards write one line per test naming the app modules its pages
- * loaded and the API calls its pages and its Node helpers made, and the stretches of each module
- * that ran, each worker to a file of its own. These are the pure parts (which requests count,
- * which file a worker writes, how V8's nested block counts become the stretches that ran) and the
- * wrapped API request context, against a real one from `playwright-core` and a local server. In
- * Node, since the request context is.
- */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { request, type APIRequestContext } from 'playwright-core';
@@ -91,7 +82,6 @@ describe("a Node helper's API calls", () => {
   let server: Server;
   let origin: string;
   let context: APIRequestContext;
-  /** Answers the held request, once it has come. */
   let release: () => void = () => {};
   let held: Promise<void>;
 
@@ -110,8 +100,6 @@ describe("a Node helper's API calls", () => {
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    // The recorder wraps the class through a context it makes and disposes, as the worker
-    // fixture does, so a context made later, as each test's `request` is, is counted too.
     const first = await request.newContext();
     recordApiCalls(first, origin);
     await first.dispose();
@@ -214,7 +202,6 @@ describe('coveredRanges', () => {
   });
 
   it('merges the functions of a module into one sorted list, joining stretches that touch', () => {
-    // The module's code ran but for 40-90, inside which two functions of their own ran.
     expect(
       coveredRanges([
         { ranges: [block(50, 80, 1)] },

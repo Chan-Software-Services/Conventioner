@@ -1,8 +1,3 @@
-/**
- * The door code on Attendance (ADR 0022): shown full screen, printed as a poster, replaced on
- * demand. Its QR code is decoded here from the path the screen draws, so what is on the screen is
- * what a phone's camera reads: the vendor page with the code.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import jsQR from 'jsqr';
@@ -26,8 +21,6 @@ vi.mock('@/utils/doorCode', async (original) => ({
 vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => 'door@example.com' }));
 
 const URL_OF = (code: string) => `https://conventioner.io/harbour-night-market/vendor?door=${code}`;
-/** A code as the server answers it, at a market whose vendors check themselves in and out unless
- *  `selfCheckIn` says not. */
 const CODE = (code: string, selfCheckIn = true) => ({
   code,
   madeAt: '2026-11-21T15:20:00+00:00',
@@ -38,7 +31,6 @@ const CODE = (code: string, selfCheckIn = true) => ({
 const NO_CODE = (selfCheckIn = true) => ({ code: null, selfCheckIn });
 const OFF = "Vendors' own check-in and check-out are off. Turn them on to show the door code.";
 
-/** The drawn path, back to pixels: each module a square of `scale`, dark where a run covers it. */
 function decoded(text: string, scale = 6): string | null {
   const { side, path } = qrDrawing(text);
   const width = side * scale;
@@ -159,7 +151,6 @@ describe('the full-screen door code', () => {
     byTestId('door-code-close')!.click();
     expect(screen.emitted('close')).toHaveLength(1);
 
-    // Attendance unmounts it on close.
     screen.unmount();
     wrapper = null;
     await flushPromises();
@@ -314,7 +305,6 @@ describe('the full-screen door code', () => {
     byTestId('door-code-new-confirm-submit-button')!.click();
     await flushPromises();
 
-    // The market's page closes the screen under it, and it is opened again.
     wrapper!.unmount();
     await opened();
     made.resolve(CODE('Z9X8W7'));
@@ -442,10 +432,8 @@ describe('the full-screen door code', () => {
       await turn(false);
 
       expect(theSwitch().disabled).toBe(true);
-      // Still the stored state: the code stays up until the server says it is off.
       expect(byTestId('door-code-value')?.textContent?.trim()).toBe('K7M 4QP');
 
-      // The server answers that it is still on, whatever was asked.
       written.resolve(CODE('K7M4QP'));
       await flushPromises();
       expect(theSwitch().disabled).toBe(false);

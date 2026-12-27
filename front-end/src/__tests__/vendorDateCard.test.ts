@@ -1,10 +1,3 @@
-/**
- * A vendor's date cards say what happened on each date.
- *
- * The cards existed and had the hole in them: a placed date and an unplaced one carried the same
- * green left border, and the unplaced one's content was a bare em dash - so a date with no table
- * read as placed at a glance, and said nothing about why.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import VendorDateCard from '@/components/VendorDateCard.vue';
@@ -23,7 +16,6 @@ describe('the three states read differently', () => {
   });
 
   it('a placement against the vendor own answer names what it overrides', () => {
-    // Tier sets the price, so a vendor charged for a table they did not choose has to be visible.
     const wrapper = card({ placement: 'Hall A 1 (Full Table)', overrides: ['tier'] });
 
     expect(wrapper.attributes('data-state')).toBe('overridden');
@@ -46,7 +38,6 @@ describe('the three states read differently', () => {
     });
 
     const text = wrapper.get('[data-testid="vendor-date-card-override"]').text();
-    // Tier first whatever order they arrive in: it is the one that costs money.
     expect(text.indexOf('tier they did not accept')).toBeLessThan(
       text.indexOf('table size they did not ask for'),
     );
@@ -142,8 +133,6 @@ describe('a free table is actionable, the other reasons are reports', () => {
   });
 
   it('leads to the Tables view from a placed date too, to change it', () => {
-    // The trigger for every change is a person, and this panel is where the organizer is looking
-    // at one; only the Tables view can answer "where can they go" (E11/F03/S02).
     const wrapper = card({
       placement: 'Hall A 1',
       placeHref: '/markets/m/assignments',

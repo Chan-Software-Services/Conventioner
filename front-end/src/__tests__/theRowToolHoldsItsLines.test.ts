@@ -1,12 +1,3 @@
-/**
- * Row of tables in the editor (T422, the QC walk of 2026-11-16, items 16 and 17): a point laid by a
- * click after the first holds its line from the last point to 15° steps, a table's snap kept only
- * where it lies on a step; Shift lays it at any angle, every snap kept, and the preview redraws as
- * Shift is pressed or let go with no pointer move (D11); Alt lays it freely. The row ends at its
- * last point: the stretch to the pointer is drawn as ghosts and counted "3 tables (7 with a point
- * here)", never placed, and one point alone places nothing. A straight drag waits, its two ends to
- * drag, for Enter, as a curve does.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -29,7 +20,6 @@ const UPPER = { id: 'loc-upper', name: 'Upper Hall' };
 const SECTIONS: SectionObject[] = [
   { id: 'gold', name: 'Gold row', location: UPPER, tier: null, count: 40 },
 ];
-/** The stage is 800 by 600 px and shows the 30 m by 22.5 m hall whole: 37.5 mm to the pixel. */
 const MM_PER_PX = 37.5;
 const p = (xMm: number, yMm: number) => ({ xMm, yMm });
 
@@ -71,7 +61,6 @@ async function anEditor(tables: FloorplanTable[] = []) {
   wrapper.get('[data-testid="layout-tool-row"]').element.dispatchEvent(new MouseEvent('click'));
   await nextTick();
   const stage = wrapper.get('[data-testid="layout-stage"]').element;
-  // The pointer is over the map, so the keys are the map's, as they are for a person drawing.
   stage.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
   await nextTick();
   return { w: wrapper, editor, stage, tables: () => editor.layout.value!.tables };
@@ -110,13 +99,11 @@ async function pointer(
   await nextTick();
 }
 
-/** A click at a place: a press and its release, with no move between. */
 async function click(at: { xMm: number; yMm: number }, on: Element, init: PointerEventInit = {}) {
   await pointer('pointerdown', at, on, init);
   await pointer('pointerup', at, on, init);
 }
 
-/** The pointer resting over the map with no button down. */
 const hover = (at: { xMm: number; yMm: number }, on: Element, init: PointerEventInit = {}) =>
   pointer('pointermove', at, on, { buttons: 0, ...init });
 
@@ -127,7 +114,6 @@ async function key(type: 'keydown' | 'keyup', name: string, init: KeyboardEventI
   await nextTick();
 }
 
-/** The places of the row's line as drawn, the pointer's last where it carries the path. */
 function linePoints(w: VueWrapper) {
   const line = w.find('[data-testid="layout-row-line"]');
   if (!line.exists()) return [];
@@ -142,7 +128,6 @@ function linePoints(w: VueWrapper) {
 }
 
 const FIRST = p(3000, 3000);
-/** 100 px right of the first point and 20 px down: 11.3° off the page's axis, 3,824 mm away. */
 const OFF_THE_STEP = p(3000 + 100 * MM_PER_PX, 3000 + 20 * MM_PER_PX);
 const OFF_ANGLE = (Math.atan2(20, 100) * 180) / Math.PI;
 const OFF_LENGTH = Math.hypot(100, 20) * MM_PER_PX;
@@ -213,7 +198,6 @@ describe("a point-to-point row's line", () => {
 
   it('leaves the first point where the pointer is, and a drag’s line as it is drawn', async () => {
     const { w, stage, tables } = await anEditor();
-    // A drag with no point laid draws the row's line by hand: never held to the steps.
     await pointer('pointerdown', FIRST, stage);
     await pointer('pointermove', p(4000, 3200), stage);
     await pointer('pointermove', OFF_THE_STEP, stage);
@@ -240,10 +224,8 @@ describe('the steps and a table’s snap', () => {
     const turn = (degrees: number, length: number) =>
       p(length * Math.cos((degrees * Math.PI) / 180), length * Math.sin((degrees * Math.PI) / 180));
     const at = turn(28, 2000);
-    // A table's corner at 29.7°, within half a degree of 30°: kept as it is.
     const onTheStep = turn(30 - ROW_ANGLE_HELD * 0.6, 2100);
     expect(heldToTheSteps(last, at, onTheStep)).toEqual(onTheStep);
-    // One at 29°, a degree off: the step wins, at the pointer's distance.
     const offTheStep = turn(29, 2100);
     const held = heldToTheSteps(last, at, offTheStep);
     expect(angleFrom(last, held)).toBeCloseTo(30, 9);
@@ -264,11 +246,9 @@ describe('the row ends at its last point', () => {
     const { w, stage, tables } = await anEditor();
     await click(p(2000, 3000), stage);
     await hover(p(7600, 3000), stage);
-    // One point: ghosts to the pointer, no row.
     expect(w.findAll('[data-testid="layout-row-table"]')).toHaveLength(0);
     expect(w.findAll('[data-testid="layout-row-ghost"]')).toHaveLength(3);
     expect(w.get('[data-testid="layout-row-count"]').text()).toBe('0 tables (3 with a point here)');
-    // Enter waits for a second point, and says nothing: no "no table fits" of a row not yet drawn.
     const said = w.emitted('announce')?.length ?? 0;
     await key('keydown', 'Enter');
     expect(tables()).toEqual([]);
@@ -328,7 +308,6 @@ describe('a straight drag', () => {
     );
     await key('keydown', 'Enter');
     expect(tables()).toHaveLength(10);
-    // Centred on the line, the default.
     for (const table of tables()) expect(table.yMm).toBeCloseTo(3000, 3);
   });
 

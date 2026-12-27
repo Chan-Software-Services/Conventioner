@@ -1,13 +1,3 @@
-/**
- * The form tab sends one whole-form save at a time (T420).
- *
- * "Ask this" saves the whole form as it is ticked, and Save form saves it too. Only Save form used
- * to be refused while a save was out, so two quick ticks, or a tick while Save form was out, put two
- * whole-form `PUT`s out at once carrying the same `formRevision`: the server refused the second as
- * "the market changed", and the tab read the form again, dropping the questions not yet saved.
- * Both now go through one autosave with no pause: a tick shows at once, and while a save is out it
- * is sent when that save answers, at the revision the answer carried.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -23,7 +13,6 @@ import { useMarketStore } from '@/stores/market';
 import { MARKET_ID, marketRoute, marketRouter, serveMarket } from './support/marketScreen';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-/** What the application-form endpoint answers; the market is served by `GET /markets/:id`. */
 const formApi = vi.hoisted(() => vi.fn());
 
 vi.mock('vue-router', () => ({
@@ -101,10 +90,6 @@ type Wrapper = Awaited<ReturnType<typeof mountOnFormTab>>;
 
 type Sent = ApplicationForm & { formRevision: number };
 
-/**
- * `PUT`s whose answers the test holds, counting how many were out at once. An answer stores what
- * was sent at the next revision; a refusal or a failure is what the test rejects it with.
- */
 function heldPuts() {
   let out = 0;
   let most = 0;
@@ -191,7 +176,6 @@ describe('the form tab sends one whole-form save at a time', () => {
     const wrapper = await mountOnFormTab();
 
     await tick(wrapper, 'a');
-    // The box stays as ticked while its save is out, and the step says it is saving.
     expect(unaskedShown(wrapper)).toEqual(['a']);
     expect(wrapper.get('[data-testid="form-builder-saving"]').text()).toBe('Saving…');
     await tick(wrapper, 'b');
@@ -219,7 +203,6 @@ describe('the form tab sends one whole-form save at a time', () => {
     await editQuestions(wrapper, form([SHOP, WEBSITE]));
     await wrapper.get('[data-testid="form-builder-save-button"]').trigger('click');
     await flushPromises();
-    // Save form says it is saving, and cannot start a second save.
     const button = wrapper.get('[data-testid="form-builder-save-button"]');
     expect(button.text()).toBe('Saving…');
     expect(button.attributes('disabled')).toBeDefined();
@@ -230,7 +213,6 @@ describe('the form tab sends one whole-form save at a time', () => {
     expect(unaskedShown(wrapper)).toEqual(['a']);
 
     await puts.answer();
-    // The tick is not lost to the questions' answer, which did not carry it.
     expect(unaskedShown(wrapper)).toEqual(['a']);
     await puts.answer();
 
@@ -273,7 +255,6 @@ describe('the form tab sends one whole-form save at a time', () => {
     expect(formReads()).toBe(2);
     expect(wrapper.get('[data-testid="form-builder-save-error"]').text()).toBe(SENTENCE);
     expect(unaskedShown(wrapper)).toEqual([]);
-    // The next tick stands on the form read again.
     await tick(wrapper, 'b');
     expect(wrapper.find('[data-testid="form-builder-save-error"]').exists()).toBe(false);
     await puts.answer();
@@ -294,7 +275,6 @@ describe('the form tab sends one whole-form save at a time', () => {
     await tick(wrapper, 'b');
     await puts.refuse(offline());
 
-    // The tick waiting behind it is dropped with it: the tab has no Retry.
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(unaskedShown(wrapper)).toEqual([]);
     expect(wrapper.get('[data-testid="form-builder-save-error"]').text()).not.toBe('');
@@ -325,8 +305,6 @@ describe('the form tab sends one whole-form save at a time', () => {
 
     await tick(wrapper, 'a');
     await tick(wrapper, 'b');
-    // Applications open in another tab, and the store re-reads the market; the tab's read of the
-    // locked form answers after the save out does.
     serve(form([SHOP]), LOCK);
     let answerRead: () => void = () => {};
     formApi.mockReturnValue(
@@ -338,7 +316,6 @@ describe('the form tab sends one whole-form save at a time', () => {
 
     expect(api.put).toHaveBeenCalledTimes(1);
     expect(sent()[0].unaskedEssentials).toEqual(['a']);
-    // The waiting tick is off the screen at once, not only once the form is read again.
     expect(unaskedShown(wrapper)).toEqual(['a']);
     answerRead();
     await flushPromises();

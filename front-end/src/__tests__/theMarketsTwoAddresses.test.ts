@@ -1,8 +1,3 @@
-/**
- * A market has two public addresses (T469): its own, `/<market>`, is the market page, for anyone,
- * and `/<market>/vendor` is the vendor's side. The map's old address and a door code on the
- * market's own address still land where they meant to. Proved on the app's own router.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import router from '@/router';
 import { marketPagePath, vendorPagePath } from '@/utils/market';
@@ -14,7 +9,6 @@ import {
 const signIn = () =>
   localStorage.setItem('user', JSON.stringify({ email: 'organizer@example.com' }));
 
-/** Where a visit to `path` lands, past every redirect and guard. */
 async function landing(path: string) {
   await router.push(path);
   return router.currentRoute.value;
@@ -74,8 +68,6 @@ describe("a market's two addresses", () => {
       expect(at.path).toBe(path);
     });
 
-    // Nothing under the two is a page, the vendor's old sign-in and dashboard among them (ADR
-    // 0022): each asks no server, so a gated market's reads as an unknown one's.
     it.each([
       '/spring-market/vendor/anything',
       '/spring-market/vendor/apply',

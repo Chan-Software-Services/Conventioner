@@ -1,15 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * An organizer checks a vendor out at the door (T496): on Attendance, whoever may check vendors in
- * checks a checked-in vendor out on their row and can undo it, and the row says when they were
- * checked out and by whom.
- *
- * The door recorded that a vendor came and nothing that they left. A check-out is three fields
- * beside the check-in's on the day's one record, so a vendor checked out still came: their status,
- * the count and the printed roster read as before, the filters list them under Checked out, never
- * under Checked in, and the map is given the same rows, which it draws checked out (T501,
- * `theDoorAsAMap.test.ts`).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse } from 'axios';
@@ -80,7 +69,6 @@ interface Row {
   checkedOutVia: string | null;
 }
 
-/** A vendor's seat today, nobody in, as the server serves it. */
 function expected(email: string, tableCode: string): Row {
   return {
     date: TODAY,
@@ -101,7 +89,6 @@ function expected(email: string, tableCode: string): Row {
   };
 }
 
-/** Checked in by the organizer looking, and not out. */
 function here(email: string, tableCode: string): Row {
   return {
     ...expected(email, tableCode),
@@ -112,7 +99,6 @@ function here(email: string, tableCode: string): Row {
   };
 }
 
-/** Checked in, then out: by an organizer, or by the vendor's own scan when `by` is null. */
 function out(email: string, tableCode: string, by: string | null): Row {
   return {
     ...here(email, tableCode),
@@ -122,10 +108,6 @@ function out(email: string, tableCode: string, by: string | null): Row {
   };
 }
 
-/**
- * The server's answer to a check-out: the day's check-out, made now by the organizer looking, or
- * one stored before by another organizer, or by the vendor's own scan when `by` is null.
- */
 function checkedOut(by: string | null) {
   return {
     message: 'Checked out',
@@ -135,7 +117,6 @@ function checkedOut(by: string | null) {
   };
 }
 
-/** Checked in with no table today, after a free. */
 function seatless(email: string): Row {
   return {
     ...here(email, 'A9'),
@@ -147,14 +128,12 @@ function seatless(email: string): Row {
   };
 }
 
-/** Every roster read from here on answers `rows`. */
 function serve(...rows: Row[]) {
   api.get.mockImplementation((url: string) =>
     Promise.resolve({ data: url === ROSTER_URL ? { dates: [TODAY], roster: rows } : {} }),
   );
 }
 
-/** The roster's next reads never answer, so what the row shows is the write's own answer. */
 function holdTheRereads() {
   api.get.mockImplementation((url: string) =>
     url === ROSTER_URL ? new Promise(() => {}) : Promise.resolve({ data: {} }),
@@ -191,11 +170,6 @@ async function open(): Promise<VueWrapper> {
 const rowOf = (wrapper: VueWrapper, email: string) =>
   wrapper.get(`[data-testid="attendance-row"][data-vendor="${email}"]`);
 
-/**
- * What a row offers, by test id: the button that ends it, if any, and each line of its chips, in the
- * markup's order, an "Undo?" before the chip it undoes; the plain "by" line after a chip is not
- * counted here.
- */
 const offers = (wrapper: VueWrapper, email: string) => ({
   action: rowOf(wrapper, email)
     .findAll('.door-action button')
@@ -209,17 +183,14 @@ const offers = (wrapper: VueWrapper, email: string) => ({
     ),
 });
 
-/** A row not checked in: Check in, and its status alone. */
 const NOT_CHECKED_IN_OFFERS = {
   action: ['attendance-check-in'],
   lines: [['attendance-row-status']],
 };
-/** A row checked in: Check out, and the check-in's Undo left of its status. */
 const HERE_OFFERS = {
   action: ['attendance-check-out'],
   lines: [['attendance-undo', 'attendance-row-status']],
 };
-/** A row checked out: no button, its status alone, and the check-out's Undo left of its out chip. */
 const OUT_OFFERS = {
   action: [],
   lines: [['attendance-row-status'], ['attendance-undo-check-out', 'attendance-row-out']],
@@ -231,14 +202,12 @@ const status = (wrapper: VueWrapper, email: string) =>
 const outChip = (wrapper: VueWrapper, email: string) =>
   rowOf(wrapper, email).find('[data-testid="attendance-row-out"]');
 
-/** The plain line after a chip, "by you" or "by <address>", if the chip has one. */
 const statusBy = (wrapper: VueWrapper, email: string) =>
   rowOf(wrapper, email).find('[data-testid="attendance-row-status-by"]');
 
 const outBy = (wrapper: VueWrapper, email: string) =>
   rowOf(wrapper, email).find('[data-testid="attendance-row-out-by"]');
 
-/** A chip and its "by" line, as one reads them: "Checked out 3:02 PM by you". */
 const said = (chip: { text(): string }, by: { exists(): boolean; text(): string }) =>
   by.exists() ? `${chip.text()} ${by.text()}` : chip.text();
 
@@ -248,7 +217,6 @@ const statusSaid = (wrapper: VueWrapper, email: string) =>
 const outSaid = (wrapper: VueWrapper, email: string) =>
   said(outChip(wrapper, email), outBy(wrapper, email));
 
-/** A row's chips, in the markup's order. */
 const chips = (wrapper: VueWrapper, email: string) =>
   rowOf(wrapper, email)
     .findAll('.chip')
@@ -257,7 +225,6 @@ const chips = (wrapper: VueWrapper, email: string) =>
 const button = (wrapper: VueWrapper, email: string, testid: string) =>
   rowOf(wrapper, email).get(`[data-testid="${testid}"]`);
 
-/** The bar's count and each filter's. */
 function counts(wrapper: VueWrapper) {
   return {
     summary: wrapper.get('[data-testid="attendance-summary"]').text(),
@@ -268,7 +235,6 @@ function counts(wrapper: VueWrapper) {
   };
 }
 
-/** The printed roster, teleported to the page's body: each row's text, its Checked in cell among it. */
 function printed(): string[] {
   return [...document.querySelectorAll('[data-testid="attendance-print-row"]')].map(
     (row) => row.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -352,7 +318,6 @@ describe("each row's buttons", () => {
     expect(api.post).toHaveBeenCalledWith(CHECK_OUT_URL, { vendorEmail: CY, date: TODAY });
     expect(outSaid(wrapper, CY)).toMatch(/^Checked out .+ by you$/);
     expect(offers(wrapper, CY)).toEqual(OUT_OFFERS);
-    // Still listed under the day's seats, counted apart.
     expect(wrapper.get('[data-testid="attendance-unseated-heading"]').text()).toBe(
       'Checked in, with no table on this date (1)',
     );
@@ -376,7 +341,6 @@ describe("a checked-out row's chips", () => {
     const wrapper = await open();
     expect(chips(wrapper, ANA)).toEqual(['attendance-row-status']);
     expect(chips(wrapper, BEN)).toEqual(['attendance-row-status', 'attendance-row-out']);
-    // The status says the arrival, as on a row not checked out.
     expect(status(wrapper, BEN).text()).toBe(status(wrapper, ANA).text());
     expect(status(wrapper, BEN).classes()).toContain('chip--positive');
     expect(outChip(wrapper, BEN).classes()).toEqual(
@@ -408,9 +372,7 @@ describe("a checked-out row's chips", () => {
       [outChip(wrapper, ANA), outBy(wrapper, ANA)],
       [status(wrapper, ANA), statusBy(wrapper, ANA)],
     ] as const) {
-      // A pill of one line: nothing but its words in it.
       expect(chip.element.children).toHaveLength(0);
-      // The line follows its chip, in the chip's own line of the row.
       expect(by.element.previousElementSibling?.lastElementChild).toBe(chip.element);
       expect(by.classes()).toEqual(['door-chip-by']);
       expect(by.text()).toBe(`by ${OTHER_ORGANIZER}`);
@@ -443,8 +405,6 @@ describe("a checked-out row's chips", () => {
       checkedInTableCode: 'A7',
     });
     const wrapper = await open();
-    // The chip in the attention tone says the state and the time; where they went follows who made
-    // it on the plain line, so the chip fits a narrow phone's row at any time of day (T501).
     expect(status(wrapper, ANA).text()).toMatch(/^Checked in \d{1,2}:\d{2}\s[AP]M$/);
     expect(statusBy(wrapper, ANA).text()).toBe('by you, at\u00a0table\u00a0A7');
     expect(status(wrapper, ANA).classes()).toContain('chip--attention');
@@ -489,7 +449,6 @@ describe('a check-out and its undo', () => {
       data: { vendorEmail: ANA, date: TODAY },
     });
     expect(outChip(wrapper, ANA).exists()).toBe(false);
-    // Still checked in: the undo of a check-out is not the undo of the check-in.
     expect(statusSaid(wrapper, ANA)).toMatch(/^Checked in .+ by you$/);
     expect(offers(wrapper, ANA)).toEqual(HERE_OFFERS);
     expect(rosterReads()).toBe(3);
@@ -586,11 +545,9 @@ describe('a refused check-out', () => {
     await flushPromises();
     expect(wrapper.get('.door-error').text()).toBe('This market has ended, so check-in is closed.');
     expect(wrapper.get('.door-error').attributes('role')).toBe('alert');
-    // Nothing the server did not record shows on the row, and its button can be pressed again.
     expect(rowOf(wrapper, ANA).text()).toBe(before);
     expect(button(wrapper, ANA, testid).attributes('disabled')).toBeUndefined();
 
-    // A refusal that says nothing, a body the server's own handler did not write.
     write.mockRejectedValue(refusedWith(409));
     await button(wrapper, ANA, testid).trigger('click');
     await flushPromises();
@@ -610,7 +567,6 @@ describe('a refused check-out', () => {
     api.post.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
     await button(wrapper, ANA, 'attendance-check-out').trigger('click');
 
-    // The organizer moves to another market before the refusal lands.
     route.params.marketId = 'market-b';
     marketRef.value = marketOf('market-b');
     await flushPromises();
@@ -621,7 +577,6 @@ describe('a refused check-out', () => {
       true,
     );
     expect(wrapper.find('.door-error').exists()).toBe(false);
-    // The write still out on the last market holds no row of this one.
     expect(button(wrapper, BEN, 'attendance-check-out').attributes('disabled')).toBeUndefined();
   });
 });
@@ -653,7 +608,6 @@ describe('someone who may not check vendors in', () => {
 });
 
 describe('the filters read a check-out, and every count still counts the vendor as come', () => {
-  /** The day with nobody checked out, and the same day with Ana and the seatless Cy checked out. */
   const day = (checkedOut: boolean) => [
     checkedOut ? out(ANA, 'A1', ORGANIZER) : here(ANA, 'A1'),
     expected(BEN, 'A2'),
@@ -661,7 +615,6 @@ describe('the filters read a check-out, and every count still counts the vendor 
     checkedOut ? { ...seatless(CY), checkedOutAt: LEFT, checkedOutBy: ORGANIZER } : seatless(CY),
   ];
 
-  /** What the page says, and which rows each filter and search shows. */
   async function read(checkedOut: boolean) {
     serve(...day(checkedOut));
     const wrapper = await open();
@@ -694,8 +647,6 @@ describe('the filters read a check-out, and every count still counts the vendor 
       checkedOut: await shownUnder('checked-out'),
       found: [await shownUnder('all'), await search('ana'), await search('A2')],
     };
-    // The map is given the roster's rows as the list reads them, `state` unchanged by a check-out;
-    // it draws a checked-out vendor in the out shade (T501), which `theDoorAsAMap.test.ts` holds.
     route.query = { view: 'map' };
     await flushPromises();
     const map = wrapper.getComponent({ name: 'AttendanceMap' });
@@ -733,8 +684,6 @@ describe('the filters read a check-out, and every count still counts the vendor 
       checkedIn: 'Checked in 1',
       checkedOut: 'Checked out 1',
     });
-    // The seatless Cy is listed under All, and under Checked in or Checked out by their own
-    // check-out, never counted.
     expect(before.all).toEqual([ANA, BEN, DEE, CY]);
     expect(before.notCheckedIn).toEqual([BEN]);
     expect(before.checkedIn).toEqual([ANA, DEE, CY]);
@@ -743,7 +692,6 @@ describe('the filters read a check-out, and every count still counts the vendor 
     expect(after.notCheckedIn).toEqual([BEN]);
     expect(after.checkedIn).toEqual([DEE]);
     expect(after.checkedOut).toEqual([ANA, CY]);
-    // The last three are exclusive, and together every row.
     const underOne = [...after.notCheckedIn, ...after.checkedIn, ...after.checkedOut];
     expect([...underOne].sort()).toEqual([...after.all].sort());
     expect(new Set(underOne).size).toBe(underOne.length);

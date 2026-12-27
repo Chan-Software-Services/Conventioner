@@ -1,11 +1,3 @@
-/**
- * The form tab is a sequence of steps (E33/F01/S01).
- *
- * The builder and the preview sat side by side and crowded each other. The tab is now four steps,
- * each with the whole width: the essential questions, the organizer's own, the preview, and what a
- * reviewer reads first. A step header reaches any of them; Back and Next move one. The form is the
- * tab's working copy, so moving between steps never loses an unsaved edit.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router';
@@ -47,7 +39,6 @@ const FORM: ApplicationForm = {
   ],
 };
 
-/** A child stub that names itself and keeps the form it was handed, so a test can read it. */
 function stub(testid: string) {
   return {
     props: ['applicationForm', 'forApplicants', 'readonly'],
@@ -58,7 +49,6 @@ function stub(testid: string) {
 
 beforeEach(() => {
   api.get.mockReset();
-  // The form read answers the form's revision, which each save sends back (ADR 0024).
   api.get.mockResolvedValue({
     data: { application_form: FORM, essential_options: null, formRevision: 3 },
   });
@@ -66,7 +56,6 @@ beforeEach(() => {
 
 const Blank = defineComponent({ render: () => h('div') });
 
-/** The tab keeps its step in the address (T206), so it is mounted on a real router, at `at`. */
 let router: Router;
 
 async function mountTab(
@@ -272,7 +261,6 @@ describe('a question the market does not ask', () => {
         },
       },
     });
-    // The description of Table-share partner, which stands among them.
     const description = panel
       .get('[data-testid="essential-item-table-share-email"]')
       .get('p')
@@ -313,10 +301,8 @@ describe('a locked form opens on the review setup (E33/F01/S03)', () => {
 
 describe('a person who may only read (E33/F01/S03, review)', () => {
   const READ_ONLY = 'You can view this market, but not change it.';
-  /** What a Viewer is served: told by the frame, and refused the form's row. */
   const READER = { readOnlyReason: READ_ONLY, actionRefusals: VIEWER_ANSWERS };
 
-  // The frame says why, once, on every page of the market (T15): the tab says only the form's lock.
   it('is offered no control on Review setup, and not told twice', async () => {
     const wrapper = await mountTab({
       applicationFormLockReason: null,
@@ -364,11 +350,6 @@ describe('Back and Next', () => {
   });
 });
 
-/*
- * Review setup has an address (T206): a blocker's fix, a bookmark or a shared link names the step
- * as `form?step=review`, and the tab keeps the step it shows in its query, replaced rather than
- * pushed, as a page's own view is.
- */
 describe('the step is in the address', () => {
   it.each([
     ['essentials', 'Essential questions'],
@@ -460,10 +441,6 @@ describe('the step is in the address', () => {
   });
 });
 
-/**
- * Unsaved questions ask before they are dropped (T271): unsaved is the working copy's questions
- * differing from the server's last copy, and "Ask this" saves only its own choice.
- */
 describe('questions not yet saved', () => {
   const ADDED = { ...FORM.fields[0], key: 'booth_theme', label: 'Booth theme', order: 1 };
   const withAdded: ApplicationForm = { fields: [FORM.fields[0], ADDED] };
@@ -530,12 +507,10 @@ describe('questions not yet saved', () => {
       ...stored,
       formRevision: 3,
     });
-    // The question is still the organizer's, unsaved and unsent.
     expect(lastUnsaved(wrapper)).toBe(true);
     await wrapper.get('[data-testid="form-step-questions"]').trigger('click');
     expect(wrapper.get('[data-testid="stub-builder"]').text()).toBe('Business,Booth theme');
 
-    // Save form then sends the questions with the choice already made.
     api.put.mockResolvedValue({
       data: { application_form: { ...withAdded, ...stored }, formRevision: 5 },
     });
@@ -551,9 +526,7 @@ describe('questions not yet saved', () => {
 });
 
 describe('leaving the tab with questions not yet saved', () => {
-  /** What the tab reported to the screen holding it, in order. */
   let reported: boolean[] = [];
-  /** The tab as the routed view renders it, so the router's guards reach it. */
   async function mountRouted(): Promise<VueWrapper> {
     router = createRouter({
       history: createMemoryHistory(),

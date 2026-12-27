@@ -10,10 +10,6 @@ import {
 } from '@/utils/currentPlace';
 import { loadedRoute } from './support/loadedRoute';
 
-/**
- * Which of the bar's two places a route stands in, read off the router's own routes, so a market
- * screen added tomorrow is covered by its `marketId` and nobody has to list it here.
- */
 describe('which place is current', () => {
   const place = (path: string) => currentPlace(loadedRoute(router, path));
 
@@ -54,10 +50,6 @@ describe('which place is current', () => {
   });
 });
 
-/**
- * The market's two pages stand apart from the organizer app (T260, T469), and they alone: "Page not
- * found" does not.
- */
 describe("which page is a vendor's", () => {
   it('is the vendor page', () => {
     expect(isVendorFacing(router.resolve('/some-market/vendor'))).toBe(true);
@@ -88,10 +80,6 @@ describe("which page is a vendor's", () => {
   });
 });
 
-/**
- * The market's two pages answer "Page not found" themselves for a slug naming no market or a gated
- * market's, and that is no vendor's page: the bar stands apart only while the page has not said so.
- */
 describe('when the bar stands apart', () => {
   afterEach(() => {
     vendorPageAnswered('some-market', false);
@@ -143,11 +131,6 @@ describe('when the bar stands apart', () => {
   );
 });
 
-/**
- * The bar's way to the vendor's side (T469): on a market page that has answered found, and there
- * alone, it names the slug the link goes to and whether the tab is signed in for it, as the page
- * told it; anywhere else it names none.
- */
 describe("the bar's link to the vendor page", () => {
   const link = (path: string) => vendorLinkFor(loadedRoute(router, path));
 

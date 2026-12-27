@@ -1,8 +1,3 @@
-/**
- * When the review's list was last read, as both views say it (E38/F05/S03), and that it ages on
- * screen without another read; `useUpdatedWords` is the ageing clock `ListFreshness` and
- * Attendance both read (T466).
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { defineComponent, effectScope, h, ref } from 'vue';
@@ -89,7 +84,6 @@ describe('ListFreshness', () => {
 describe('useUpdatedWords', () => {
   afterEach(() => vi.useRealTimers());
 
-  /** A component that says the words, as a screen would, over a read time it can change. */
   function mountWords(readAt: number | null) {
     const at = ref<number | null>(readAt);
     const wrapper = mount(
@@ -115,7 +109,6 @@ describe('useUpdatedWords', () => {
     const { wrapper } = mountWords(READ);
     expect(wrapper.text()).toBe('Updated just now');
 
-    // A minute turns at the next 10-second tick, not later.
     await vi.advanceTimersByTimeAsync(60 * 1000);
     expect(wrapper.text()).toBe('Updated 1 minute ago');
     await vi.advanceTimersByTimeAsync(9 * 1000);
@@ -132,7 +125,6 @@ describe('useUpdatedWords', () => {
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 5 * 1000);
     expect(wrapper.text()).toBe('Updated 5 minutes ago');
 
-    // Read again between two ticks: the clock is behind the read, which is now.
     const again = READ + 5 * 60 * 1000 + 8 * 1000;
     vi.setSystemTime(again);
     at.value = again;

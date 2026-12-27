@@ -1,8 +1,3 @@
-/**
- * Every surface that names a vendor reads this, so the rule is pinned here once rather than
- * re-asserted on each of them: name primary, email secondary, never name instead of email, and a
- * vendor with no name renders as the product did before names existed.
- */
 import { describe, expect, it } from 'vitest';
 import { vendorHeadline, vendorMatches, vendorName } from '@/utils/vendorIdentity';
 

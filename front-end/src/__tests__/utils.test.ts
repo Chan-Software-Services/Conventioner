@@ -18,7 +18,6 @@ const ZONES = [
   'Pacific/Kiritimati',
 ];
 
-/** Node re-reads process.env.TZ, so exercising several zones in one process is reliable here. */
 function inEveryTimezone(check: (tz: string) => void) {
   const originalTz = process.env.TZ;
   try {
@@ -56,10 +55,6 @@ describe('getFormattedDate', () => {
     expect(getFormattedDate('next Saturday')).toBe('next Saturday');
   });
 
-  // A market date is a calendar day, not an instant: the same stored date must render as the same
-  // day for every viewer on earth. An earlier implementation pinned the date to a hardcoded -08:00
-  // offset and rendered it in the viewer's local timezone, showing the previous day to anyone west
-  // of UTC-8 (e.g. Hawaii).
   it('renders the same calendar day regardless of the viewer timezone', () => {
     inEveryTimezone((tz) => {
       expect(getFormattedDate('2026-07-31'), `in ${tz}`).toBe('Friday, July 31, 2026');
@@ -86,8 +81,6 @@ describe('getShortDate', () => {
 });
 
 describe('timestamps', () => {
-  // An instant, unlike a market date, IS local to whoever reads it, so these are pinned in one
-  // fixed zone rather than across all of them.
   const SUBMITTED = '2026-09-15T14:20:18.000Z';
 
   function inUtc<T>(read: () => T): T {
@@ -110,7 +103,6 @@ describe('timestamps', () => {
   });
 
   it('keeps the time of day on one line: a wrap never leaves "PM" alone', () => {
-    // A no-break space, whatever space the browser's own formatting puts there.
     expect(inUtc(() => getTimestampTime(SUBMITTED))).toBe('2:20\u00a0PM');
   });
 
@@ -150,10 +142,6 @@ describe('getDateRange', () => {
     );
   });
 
-  /*
-   * Two days apart are two days, not a range (bug 14). "Oct 3-10, 2026" read as eight consecutive
-   * days for a market on two Saturdays, and only a market of three or more days said how many.
-   */
   it('names both days when two are not consecutive, rather than spanning them', () => {
     expect(getDateRange(['2026-10-03', '2026-10-10'])).toBe('Oct 3 and 10, 2026');
     expect(getDateRange(['2026-10-31', '2026-11-07'])).toBe('Oct 31 and Nov 7, 2026');
@@ -182,7 +170,6 @@ describe('getDateRange', () => {
   });
 });
 
-/** Every calendar day from one to another, both included. */
 function everyDay(from: string, to: string): string[] {
   const days: string[] = [];
   for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 864e5)

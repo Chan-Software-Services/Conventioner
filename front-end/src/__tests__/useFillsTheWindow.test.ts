@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * A page that fills the window (T465): while one is mounted `<html>` carries `fills-the-window`,
- * so the window keeps no gutter for a bar it never shows, and the class goes when the last such
- * page leaves.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';

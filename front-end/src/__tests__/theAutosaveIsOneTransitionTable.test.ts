@@ -1,14 +1,3 @@
-/**
- * An autosave's state is one phase moved only by its table (T420, T277 ticket 10).
- *
- * T271 gave the plan's line one owner, but its state was a status string written at eight places
- * beside ten other variables, so nothing stopped a change from bringing back "Saving…" with
- * nothing out, or "refused" beside an unsaved edit. The table answers the next state for each
- * event, the same object for a pair it does not hold, and the words on screen are read from it.
- *
- * One `describe` per row of the table and one `it` per cell; then the derived words, a walk over
- * every state reachable from clean, and the two options through `useAutosave`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -64,7 +53,6 @@ const EVENTS = {
   savedEnds: { kind: 'savedEnds' },
 } satisfies Record<string, AutosaveEvent>;
 
-/** A pair not in the table: the same state object, and no send. */
 function expectNotInTable(state: AutosaveState, event: AutosaveEvent) {
   const step = transition(state, event);
   expect(step.state).toBe(state);
@@ -242,7 +230,6 @@ describe('from sending', () => {
     expectStep(at(sending('pausing')), EVENTS.ok, at(pausing));
     expectStep(at(sending('wanted')), EVENTS.ok, at(sending('none')), true);
     expectStep(at(sending('wanted'), true), EVENTS.ok, at(held, true));
-    // A drop: clean, saved only when nothing came after the save.
     expectStep(at(sending('none', true)), EVENTS.ok, at(clean(true)));
     expectStep(at(sending('pausing', true)), EVENTS.ok, at(clean()));
     expectStep(at(sending('wanted', true), true), EVENTS.ok, at(clean(), true));
@@ -530,7 +517,6 @@ describe('every state reachable from clean', () => {
   });
 });
 
-/** A write whose answers the test gives one at a time. */
 function heldWrites(copy: () => unknown) {
   const sent: unknown[] = [];
   const answers: { resolve: () => void; reject: (err: unknown) => void }[] = [];
@@ -555,12 +541,10 @@ function heldWrites(copy: () => unknown) {
   };
 }
 
-/** A request the server answered with `status`, as axios rejects it. */
 function answered(status: number, error?: string) {
   return { isAxiosError: true, response: { status, data: error ? { error } : {} } };
 }
 
-/** A request that never reached the server. */
 const noAnswer = { isAxiosError: true, response: undefined };
 
 function setUp(options: { delay?: number; takesBackOnFailure?: boolean; keepOnRefusal?: boolean }) {

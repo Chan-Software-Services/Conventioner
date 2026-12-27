@@ -1,11 +1,3 @@
-/**
- * The review's toolbar (T466, release walk F7): one row over both views, drawn by the tab.
- *
- * The view switch and the published status stand at its start, and the open view's read time,
- * Refresh and, on the All view, Export at its end, from the read state each view exposes rather than
- * buttons each view drew in its own rows. The review-closed line is gone; while applications are
- * open, the line saying what arrives and the reviewers line stand under the tools, in the view.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -28,7 +20,6 @@ const ME = 'ana@example.com';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 const fetchMarketApplications = vi.fn();
-/** Reactive, as the router's own route is, and following every `replace`. */
 const route = reactive({ query: {} as Record<string, string> });
 
 vi.mock('vue-router', () => ({
@@ -82,7 +73,6 @@ function market(extra: Partial<Market> = {}, refused: MarketAction[] = []): Mark
   } as unknown as Market;
 }
 
-/** A verdict's write, answered when the test says. */
 let verdictAnswers: Array<() => void> = [];
 
 beforeEach(() => {
@@ -147,7 +137,6 @@ async function tab(on: Market = market()) {
 const toolbar = (wrapper: VueWrapper) => wrapper.get('[data-testid="applications-toolbar"]');
 const inToolbar = (wrapper: VueWrapper, id: string) =>
   toolbar(wrapper).find(`[data-testid="${id}"]`);
-/** Whether `first` comes before `second` in the document. */
 const before = (first: Element, second: Element) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
@@ -374,13 +363,11 @@ describe('the lines above the review', () => {
         false,
       );
       expect(wrapper.text()).not.toContain(reason);
-      // Nothing is left of the lines' block to take a gap over the rows.
       expect(wrapper.get('.applications-lead').element.children).toHaveLength(0);
     },
   );
 
   it('stand under the tools, first over the All view’s rows, while applications are open', async () => {
-    // Sam reviews, so Ana lands on every application rather than on a share of none.
     const wrapper = await tab(
       market({ reviewTeam: { reviewers: [{ email: 'sam@example.com', able: true }] } }),
     );
@@ -394,7 +381,6 @@ describe('the lines above the review', () => {
     );
     const reviewers = view.get('[data-testid="reviewers"]');
     expect(before(condition.element, reviewers.element)).toBe(true);
-    // Under the find field and the filters, over the rows and their select-all line.
     const list = view.get('[data-testid="applications-all-list"]');
     expect(before(list.get('input').element, condition.element)).toBe(true);
     expect(

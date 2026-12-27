@@ -1,15 +1,3 @@
-/**
- * The CSV import never previews without a file (T419, T277 probe 6).
- *
- * On Map columns, "Preview import" sends the values check. Back was offered while it was out and
- * started over, dropping the file, and the check's late answer then moved the page from Upload to
- * Preview with no file, whose Import posted an empty `csvContent`. A form read sent by "Add a
- * question for it" answered the same way, opening the amend dialog over Upload.
- * Back now waits while the values check, a re-read of the questions or the import is out, and
- * Start over drops every answer still to come, the form read's included.
- * The steps carry their data (`utils/importWizard`): a change made during the check withdraws it,
- * and a file the server could not read is not named.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
@@ -37,7 +25,6 @@ vi.mock('@/utils/openMarket', () => ({
   useOpenMarket: () => ({ market: open.market, status: ref('ready'), refresh: open.refresh }),
 }));
 
-/** A market in Review, so the confirm posts the import with no reviewers write before it. */
 const MARKET = {
   id: 'market-1',
   name: 'Riverside',
@@ -106,13 +93,11 @@ async function press(view: VueWrapper, testid: string) {
   await flushPromises();
 }
 
-/** Back pressed as a person would: a click on a disabled button does nothing in a browser. */
 async function pressBackIfOffered(view: VueWrapper) {
   const back = view.get<HTMLButtonElement>('[data-testid="import-back-button"]');
   if (!back.element.disabled) await press(view, 'import-back-button');
 }
 
-/** The bodies the import itself was posted with. */
 function importBodies(): Array<{ csvContent?: string }> {
   return api.post.mock.calls
     .filter(([url]) => String(url).endsWith('/applications/import'))
@@ -133,8 +118,6 @@ describe('Back during the values check', () => {
     await pressBackIfOffered(view);
     valuesCheck.resolve({ data: { validRows: 1, newRows: 1 } });
     await flushPromises();
-    // Either Back was refused and the answer opened Preview with the file, or Back went to Upload
-    // and the answer was dropped; never Preview without a file.
     const onPreview = view.find('[data-testid="import-preview"]').exists();
     if (onPreview) expect(view.find('[data-testid="import-filename"]').exists()).toBe(true);
     else expect(view.find('[data-testid="import-upload"]').exists()).toBe(true);
@@ -164,7 +147,6 @@ describe('Start over while a request is out', () => {
     await select.trigger('change');
     await flushPromises();
     await press(view, 'import-add-a-field-button');
-    // Nothing marks the form read as busy, so Back is offered: Start over.
     await press(view, 'import-back-button');
     expect(view.find('[data-testid="import-upload"]').exists()).toBe(true);
     formRead.resolve({ data: { application_form: { fields: [] }, formRevision: 1 } });
@@ -174,7 +156,6 @@ describe('Start over while a request is out', () => {
 });
 
 describe('the steps carry their data', () => {
-  /** The bodies the values check was posted with. */
   function checkBodies(): Array<{ mapping?: Record<string, unknown> }> {
     return api.post.mock.calls
       .filter(([url]) => String(url).endsWith('/import/preview'))
@@ -212,21 +193,18 @@ describe('the steps carry their data', () => {
     expect(preview.element.disabled).toBe(false);
     expect(preview.text()).toBe('Preview import');
 
-    // The answer was for the mapping before the change: it opens nothing.
     valuesCheck.resolve({ data: { validRows: 1, newRows: 1 } });
     await flushPromises();
     expect(view.find('[data-testid="import-map"]').exists()).toBe(true);
     expect(view.find('[data-testid="import-preview"]').exists()).toBe(false);
     expect(select.element.value).toBe('notes');
 
-    // Checked again, the preview is the mapping on screen.
     await press(view, 'import-preview-button');
     expect(view.find('[data-testid="import-preview"]').exists()).toBe(true);
     expect(checkBodies().at(-1)?.mapping).toEqual({ applicant_email: 0, notes: 1 });
   });
 
   describe("the amend dialog's form read never ends the step's own request", () => {
-    /** Two columns, "Notes" optional, so a check can go out with it at "nowhere to go". */
     function servesANotesColumn(extraTargets: unknown[] = []) {
       const served = api.post.getMockImplementation()!;
       api.post.mockImplementation(async (url: string, body: unknown) =>
@@ -255,7 +233,6 @@ describe('the steps carry their data', () => {
       await flushPromises();
     }
 
-    /** "Add a question for it" pressed as a person would: a disabled button does nothing. */
     async function addAQuestionIfOffered(view: VueWrapper) {
       const add = view.get<HTMLButtonElement>('[data-testid="import-add-a-field-button"]');
       if (!add.element.disabled) await press(view, 'import-add-a-field-button');
@@ -311,7 +288,6 @@ describe('the steps carry their data', () => {
       const dialog = view.findComponent({ name: 'AmendFormDialog' });
       expect(dialog.props('open')).toBe(true);
 
-      // The question is saved: the form now has a Notes target, read again with the file.
       const reread = Promise.withResolvers<unknown>();
       const served = api.post.getMockImplementation()!;
       api.post.mockImplementation(async (url: string, body: unknown) =>
@@ -341,7 +317,6 @@ describe('the steps carry their data', () => {
           suggestedMapping: { applicant_email: 0, notes: 1 },
         },
       });
-      // The values read beside the re-read answers too.
       valuesCheck.resolve({ data: {} });
       await flushPromises();
       const options = view

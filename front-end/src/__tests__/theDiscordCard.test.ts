@@ -1,11 +1,3 @@
-/**
- * The Discord card on the Tools tab (E46/F01/S02).
- *
- * An Admin connects the market to a server through Discord's approval screen, then picks the role
- * to give and the form's question that holds each vendor's username. Anyone the table's "Connect
- * Discord and give roles" row refuses reads the card and changes nothing; a Conventioner without
- * Discord's values says so and offers nothing.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
@@ -72,13 +64,11 @@ const find = (wrapper: ReturnType<typeof card>, id: string) =>
 const invite = (wrapper: ReturnType<typeof card>) => find(wrapper, 'discord-invite-input');
 const typed = (wrapper: ReturnType<typeof card>) =>
   (invite(wrapper).element as HTMLInputElement).value;
-/** Type into the field without leaving it, so nothing saves. */
 async function typeInvite(wrapper: ReturnType<typeof card>, text: string): Promise<void> {
   (invite(wrapper).element as HTMLInputElement).value = text;
   await invite(wrapper).trigger('input');
 }
 
-/** The answer of a save the server refused, in its own words. */
 const refusedWith = (error: string) => ({
   isAxiosError: true,
   response: { status: 400, data: { error } },
@@ -105,7 +95,6 @@ describe('a Conventioner without Discord', () => {
 });
 
 describe('a market not connected', () => {
-  /** A tab `window.open` hands back, before it is sent anywhere. */
   function blankTab() {
     return { opener: {} as unknown, location: { href: 'about:blank' }, close: vi.fn() };
   }
@@ -119,8 +108,6 @@ describe('a market not connected', () => {
     await find(wrapper, 'discord-connect-button').trigger('click');
     await flushPromises();
 
-    // Opened in the click itself, so the browser does not take it for a pop-up, and cut from this
-    // tab before it goes to Discord.
     expect(open).toHaveBeenCalledWith('', '_blank');
     expect(tab.opener).toBeNull();
     expect(api.post).toHaveBeenCalledWith('/markets/market-123/discord/authorization');
@@ -190,7 +177,6 @@ describe('a market not connected', () => {
     await flushPromises();
     expect(find(wrapper, 'discord-connect-waiting').exists()).toBe(true);
 
-    // Discord's tab closed, or left, and the organizer back on the market.
     document.dispatchEvent(new Event('visibilitychange'));
     await flushPromises();
 
@@ -350,7 +336,6 @@ describe('a market connected, for an Admin', () => {
     expect(find(wrapper, 'discord-save-error').text()).toBe(
       'That role is not one Conventioner can give.',
     );
-    // Announced, as the invite link's refusal is: the choice it answers is still in focus (T210).
     expect(find(wrapper, 'discord-save-error').attributes('role')).toBe('alert');
     expect(find(wrapper, 'discord-invite-error').exists()).toBe(false);
     expect(wrapper.emitted('changed')).toBeUndefined();
@@ -571,7 +556,6 @@ describe('a server of many roles', () => {
       expect(field.attributes('placeholder')).toBe('Choose a role');
       await field.trigger('click');
       await flushPromises();
-      // Nothing holds, so there is nothing to let go.
       expect(row(wrapper, ROLE, '').exists()).toBe(false);
       wrapper.unmount();
     });
@@ -685,7 +669,6 @@ describe('a refused invite link', () => {
   const REFUSAL =
     'An invite link is a web address starting https://, like https://discord.gg/abc123.';
 
-  /** A card whose first save of a half-typed link was refused. */
   async function refused(discord: DiscordConnection = CONNECTED) {
     api.put.mockRejectedValueOnce(refusedWith(REFUSAL));
     const wrapper = card(market({ discord }));
@@ -745,7 +728,6 @@ describe('a refused invite link', () => {
 
     await find(wrapper, 'discord-role-select').setValue('r-vendor');
     await flushPromises();
-    // The page re-reads the market after the role saved: the stored link is as it was.
     await wrapper.setProps({
       market: market({ discord: { ...CONNECTED, roleId: 'r-vendor', roleName: 'Vendor Test' } }),
     });
@@ -887,7 +869,6 @@ describe('the "Giving roles" block', () => {
   const routedTo = (wrapper: ReturnType<typeof card>, id: string) =>
     find(wrapper, id).getComponent(RouterLinkStub).props('to');
 
-  /** A click the handler may stop, so the test can read whether the address would have changed. */
   function clickLink(wrapper: ReturnType<typeof card>, id: string): MouseEvent {
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     find(wrapper, id).element.dispatchEvent(click);
@@ -957,7 +938,6 @@ describe('the "Giving roles" block', () => {
       const RESPONSE_MS = 1500;
       const withNoPicker = (wrapper: ReturnType<typeof card>, id: string) =>
         withPicker(wrapper, id, undefined as unknown as () => void);
-      /** Its label reads in the link ink; the field itself draws nothing (the design language). */
       const respondsOn = (wrapper: ReturnType<typeof card>, id: string) =>
         wrapper.get(`label[for="${id}"]`).element.closest('[data-responding]') !== null;
 

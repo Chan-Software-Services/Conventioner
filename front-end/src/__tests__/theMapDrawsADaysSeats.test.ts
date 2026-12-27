@@ -1,9 +1,3 @@
-/**
- * `LayoutMap` given a day's seats (T422 ticket 02): a table drawn filled, outlined or free by who
- * holds it, a shared table drawn as two halves each pressed on its own, a press saying which seat
- * it was, seats and tables marked, a turned zone, the image in its own colours, and the outline
- * that hugs a table.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -39,7 +33,6 @@ function table(
   return { id, sectionId, number, tableTypeId: 'type-6ft', xMm, yMm, rotation };
 }
 
-/** A hall 30 m by 22.5 m: Gold row of four along the top, Silver aisle's one turned a half. */
 function layout(changes: Partial<FloorplanObject> = {}): FloorplanObject {
   return {
     id: 'fp-1',
@@ -63,8 +56,6 @@ function layout(changes: Partial<FloorplanObject> = {}): FloorplanObject {
   };
 }
 
-/** Gold row 1 whole and here; 2 shared, left here and right expected; 3's left half alone,
- *  expected; 4 free; Silver aisle 1 shared, turned a half. */
 const SEATS: MapSeat[] = [
   { key: 'acme', tableId: 'g1', half: 'whole', tone: 'filled', name: 'Acme Ceramics' },
   { key: 'bee', tableId: 'g2', half: 'left', tone: 'filled', name: 'Bee Candles' },
@@ -72,7 +63,6 @@ const SEATS: MapSeat[] = [
   { key: 'dot', tableId: 'g3', half: 'left', tone: 'outlined', name: 'Dot Knits' },
   { key: 'elm', tableId: 's1', half: 'left', tone: 'filled', name: 'Elm Soaps' },
   { key: 'fig', tableId: 's1', half: 'right', tone: 'filled', name: 'Fig Jams' },
-  // A seat at a table of another layout draws nothing here.
   { key: 'gone', tableId: 'elsewhere', half: 'whole', tone: 'filled', name: 'Gone Away' },
 ];
 
@@ -83,7 +73,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Draw the map in a box measured at 1 px to 25 mm of the view it shows. */
 function draw(props: Record<string, unknown> = {}, floorplan = layout(), pxPerMm = 0.04) {
   const measured = Element.prototype.getBoundingClientRect;
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -115,7 +104,6 @@ const topOf = (map: VueWrapper, id: string) =>
   tableById(map, id).get('[data-testid="layout-table-top"]');
 const halfOf = (map: VueWrapper, id: string, side: 'left' | 'right') =>
   tableById(map, id).get(`[data-half="${side}"]`);
-/** A half's label, which stands beside its button, never in it. */
 const labelOf = (map: VueWrapper, id: string, side: 'left' | 'right') =>
   tableById(map, id).get(`[data-label-of="${side}"]`);
 const paintOf = (shape: { attributes: (name: string) => string | undefined }) => [
@@ -227,7 +215,6 @@ describe('a shared table', () => {
 
   it("keeps left on the reader's left of a table turned a half, its labels upright", () => {
     const map = draw();
-    // Turned 180°, the table's own right end is on the reader's left.
     expect(halfOf(map, 's1', 'left').get('path').attributes('d')).toMatch(/^M 0 -380 H 875/);
     const label = labelOf(map, 's1', 'left');
     expect(label.attributes('transform')).toBe('rotate(180 457.5 0)');
@@ -248,7 +235,6 @@ describe('a shared table', () => {
       '4 3',
     ]);
     expect(labelOf(map, 'g3', 'right').text()).toBe('3R');
-    // A button says its half in words; the label is drawn beside it, not in it.
     expect(halfOf(map, 'g3', 'left').find('text').exists()).toBe(false);
   });
 
@@ -292,7 +278,6 @@ describe('a press says which seat', () => {
 
   it('reads a tap just beside a shared table as the half it falls by', async () => {
     const map = draw();
-    // g2's top edge is at 2620 mm, 104.8 px down; 7500 mm, 300 px in, is over its right half.
     map
       .get('.layout-map__floor')
       .element.dispatchEvent(
@@ -336,7 +321,6 @@ describe('marked', () => {
       'translate(7000 3000) rotate(0)',
       'translate(11000 3000) rotate(0)',
     ]);
-    // The half's outline is the half's shape, grown by the outline's distance.
     const out = OUTLINE_OUT_PX * 25;
     const [x, y] = /^M (\S+) (\S+) /.exec(marks[1].get('path').attributes('d')!)!.slice(1);
     expect(Number(x)).toBeCloseTo(-out);
@@ -428,7 +412,6 @@ describe('seats in print', () => {
 });
 
 describe('what the map tells and offers a caller who stands something over it (T465)', () => {
-  /** The map's `ResizeObserver`s, so a test can say its box was resized. */
   const observers: (() => void)[] = [];
   class FakeResizeObserver {
     constructor(callback: () => void) {
@@ -444,7 +427,6 @@ describe('what the map tells and offers a caller who stands something over it (T
     vi.unstubAllGlobals();
   });
 
-  /** The screen boxes a test gives a table's group or a half's, by table id and side. */
   function boxes(of: Record<string, DOMRect>) {
     const before = Element.prototype.getBoundingClientRect;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
@@ -513,7 +495,6 @@ describe('what the map tells and offers a caller who stands something over it (T
     expect(exposed.targetRect('g1', 'whole')).toEqual(g1);
     expect(exposed.targetRect('g2', 'right')).toEqual(g2Right);
     expect(exposed.targetRect('g2', 'whole')).toEqual(g2);
-    // A half of a table not split that day is the whole table.
     expect(exposed.targetRect('g1', 'left')).toEqual(g1);
     expect(exposed.targetRect('nope', 'whole')).toBeNull();
   });
@@ -527,10 +508,8 @@ describe('what the map tells and offers a caller who stands something over it (T
     expect(document.activeElement).toBe(tableById(map, 'g1').element);
     expect(exposed.focusTarget('g2', 'right')).toBe(true);
     expect(document.activeElement).toBe(halfOf(map, 'g2', 'right').element);
-    // A free table is a button too.
     expect(exposed.focusTarget('g4', 'whole')).toBe(true);
     expect(document.activeElement).toBe(tableById(map, 'g4').element);
-    // Gold row 3's right half is free, so no button; nor is a shared table's own group.
     expect(exposed.focusTarget('g3', 'right')).toBe(false);
     expect(exposed.focusTarget('g2', 'whole')).toBe(false);
     expect(exposed.focusTarget('nope', 'whole')).toBe(false);

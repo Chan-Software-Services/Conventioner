@@ -1,10 +1,3 @@
-/**
- * The selection's frame (T422, the QC walk of 2026-11-16, items 2 and 16): one table's frame hugs
- * it and turns with it, several stand in a frame square to the page, and a round knob on each of
- * the frame's four corners turns the selection. The knobs never move to another side. While a
- * knob is dragged the frame is frozen as it stood and turns whole, so the knob held stays under
- * the pointer; a turn holds to 15° steps, by the whole degree with Shift, and Alt frees it no more.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -19,10 +12,7 @@ const UPPER = { id: 'loc-upper', name: 'Upper Hall' };
 const SECTIONS: SectionObject[] = [
   { id: 'gold', name: 'Gold row', location: UPPER, tier: null, count: 4 },
 ];
-/** The stage is 800 by 600 px and shows the 30 m by 22.5 m hall whole: 37.5 mm to the pixel, the
- *  hall's top-left corner at the stage's. */
 const MM_PER_PX = 37.5;
-/** The frame stands 6 px outside the tables' edges. */
 const OUT_MM = 6 * MM_PER_PX;
 
 function table(id: string, x: number, y: number, rotation = 0): FloorplanTable {
@@ -82,7 +72,6 @@ interface DrawnFrame {
   depthMm: number;
 }
 
-/** The frame as drawn: its middle and turn from its transform, its size from its rectangle. */
 function frameOf(w: VueWrapper): DrawnFrame | null {
   const g = w.find('[data-testid="layout-selection-frame"]');
   if (!g.exists()) return null;
@@ -99,7 +88,6 @@ function frameOf(w: VueWrapper): DrawnFrame | null {
   };
 }
 
-/** Where each knob stands on the floorplan, the frame's turn applied. */
 function knobsOf(w: VueWrapper) {
   const frame = frameOf(w)!;
   const turn = (frame.rotation * Math.PI) / 180;
@@ -137,7 +125,6 @@ async function pointer(
   await nextTick();
 }
 
-/** A point `by` degrees on from `from` about `centre`. */
 function turnedPoint(
   from: { xMm: number; yMm: number },
   centre: { xMm: number; yMm: number },
@@ -174,7 +161,6 @@ describe("the selection's frame", () => {
       [915 + OUT_MM, 380 + OUT_MM],
       [-(915 + OUT_MM), 380 + OUT_MM],
     ]);
-    // Each knob a thumb's reach wide, and the frame and its knobs hidden from a screen reader.
     for (const reach of w.findAll('[data-turn-handle] circle[fill="transparent"]')) {
       expect(Number(reach.attributes('r'))).toBeCloseTo(14 * MM_PER_PX);
     }
@@ -191,14 +177,12 @@ describe("the selection's frame", () => {
     await nextTick();
     const frame = frameOf(w)!;
     expect(frame.rotation).toBe(0);
-    // a, turned a quarter, stands 760 wide and 1830 deep; b lies flat.
     const box = { left: 9000 - 380, right: 14_000 + 915, top: 6000 - 915, bottom: 8000 + 380 };
     expect(frame.xMm).toBeCloseTo((box.left + box.right) / 2);
     expect(frame.yMm).toBeCloseTo((box.top + box.bottom) / 2);
     expect(frame.widthMm).toBeCloseTo(box.right - box.left + 2 * OUT_MM);
     expect(frame.depthMm).toBeCloseTo(box.bottom - box.top + 2 * OUT_MM);
     const before = knobsOf(w).map(({ xMm, yMm }) => [xMm, yMm]);
-    // A table moved in over the frame's top does not send a knob elsewhere.
     editor.begin();
     editor.moveTables(['c'], 0, 1500);
     editor.end();
@@ -225,11 +209,9 @@ describe('a turn by a knob', () => {
     const centre = { xMm: 9000, yMm: 6000 };
     const [knob] = knobsOf(w);
     await pointer('pointerdown', knob.xMm, knob.yMm, knob.el);
-    // 40° on is held to 45°, the next 15° step.
     await pointer('pointermove', ...xy(turnedPoint(knob, centre, 40)), stageOf(w));
     expect(at('a').rotation).toBe(55);
     expect(frameOf(w)!.rotation).toBe(55);
-    // Exactly 30° on: the knob turned with the frame stands where the pointer is.
     const pointerAt = turnedPoint(knob, centre, 30);
     await pointer('pointermove', ...xy(pointerAt), stageOf(w));
     expect(at('a').rotation).toBe(40);
@@ -238,7 +220,6 @@ describe('a turn by a knob', () => {
     expect(held.yMm).toBeCloseTo(pointerAt.yMm, 6);
     await pointer('pointerup', ...xy(pointerAt), stageOf(w));
     expect(at('a').rotation).toBe(40);
-    // One change, which one undo takes back.
     editor.undo();
     expect(at('a').rotation).toBe(10);
   });
@@ -306,7 +287,6 @@ describe('a turn by a knob', () => {
     await pointer('pointerup', ...xy(to), stageOf(w));
     const after = frameOf(w)!;
     expect(after.rotation).toBe(0);
-    // The two now stand one over the other, each turned a quarter: a frame tall and narrow.
     expect(after.widthMm).toBeCloseTo(760 + 2 * OUT_MM);
   });
 
@@ -354,7 +334,6 @@ function xy(point: { xMm: number; yMm: number }): [number, number] {
   return [point.xMm, point.yMm];
 }
 
-/** The stage, which hears the pointer's moves while a knob is held, as its capture does. */
 function stageOf(w: VueWrapper): Element {
   return w.get('[data-testid="layout-stage"]').element;
 }

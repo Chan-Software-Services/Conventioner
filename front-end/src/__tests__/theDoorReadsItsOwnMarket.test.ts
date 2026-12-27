@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The door reads its own market (T277 ticket 11, T421): Attendance moved from market A to market B
- * while A's reads or writes are out.
- *
- * A check-in tapped on A whose refusal landed after the organizer moved to B said "That check-in
- * was not recorded." on B's roster, of a vendor B may not even have. Each roster read and each
- * check-in now belongs to the market it was made on (`useServerRead`): an answer for A changes
- * nothing on B's page, and A's roster never stands under B's name, not even while B's is read.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -164,7 +155,6 @@ describe("market A's roster and writes never stand on market B's page", () => {
   });
 
   it("a check-in tapped on A that answers after the move to B posts to A, and marks nothing on B's page", async () => {
-    // Ana sells at both markets.
     api.get.mockImplementation((url: string) =>
       Promise.resolve(url.endsWith('/attendance') ? rosterOf(ANA) : { data: {} }),
     );
@@ -177,7 +167,6 @@ describe("market A's roster and writes never stand on market B's page", () => {
       date: TODAY,
     });
     await moveTo('market-b');
-    // A's write in flight holds nothing busy on B's roster.
     expect(w.get('[data-testid="attendance-check-in"]').attributes('disabled')).toBeUndefined();
 
     post.settle({ data: { message: 'Checked in', checkedInAt: '2099-08-01T09:41:00Z' } });
