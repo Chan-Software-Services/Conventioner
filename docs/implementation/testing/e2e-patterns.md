@@ -152,7 +152,7 @@ It is for what no endpoint does: a document shaped as an older build wrote it, a
 The container name comes from `helpers/containerNames.ts` (`E2E_MONGO_CONTAINER` overrides it), resolved from [the stack's identity](ci-and-the-gate.md#stack-identity).
 
 **The session outlives its mongosh, and says why it cannot run.**
-A script that runs out its time has its mongosh killed, since whether it still runs is unknown, and the next gets a fresh one.
+A script that runs out its time has its session's `docker exec` killed, since whether the script still runs is unknown, and the next gets a fresh mongosh.
 A mongosh seen to have exited between two scripts, as when the Mongo container restarts, is replaced before the next is written, while a script written to one that is gone before its exit is seen is answered with an error, and the script after it gets a fresh one.
 A session thread that dies while the main thread is free to hear it is dropped on its `error` or `exit`, so the next `mongoEval` starts another, and the `error` listener keeps the death from ending the test process; one that dies under a blocked `mongoEval` leaves that call to wait out its whole wait.
 A thread that cannot load `mongoScript.ts`, which `mongoSession.ts` takes by `import()`, still answers each request at once with why; unanswered, the run's first script, in its global setup, would wait out its whole wait and fail saying only that the thread did not answer.
