@@ -299,7 +299,7 @@ A forced click still lands on whatever lies over the point, and a press on the s
 The spec sets a timer of its own after the press and awaits it before it asserts the list is visible.
 
 **What a sweep reads depends on where the page and the pointer stand.**
-[`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads a form with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
+[`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads an automatic rejection's rule with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
 It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
 
 ## Chasing a flake
