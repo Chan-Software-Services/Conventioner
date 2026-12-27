@@ -25,6 +25,7 @@ describes:
   - back-end/tests/test_only_an_asking_writes_a_markets_history.py
   - back-end/tests/test_the_market_keeps_its_own_rows.py
   - back-end/tests/test_the_organizations_default.py
+  - front-end/src/__tests__/support/servedAnswers.ts
   - front-end/src/assets/types/datatypes.ts#Market
   - front-end/src/assets/types/datatypes.ts#PermissionTableRow
 sources:

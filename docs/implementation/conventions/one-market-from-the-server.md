@@ -5,6 +5,7 @@ describes:
   - back-end/api/markets.py#get_market_for_user
   - front-end/src/__tests__/everyMarketReadIsKeyed.test.ts
   - front-end/src/__tests__/noMarketInTheBrowser.test.ts
+  - front-end/src/__tests__/support/marketScreen.ts
   - front-end/src/assets/types/datatypes.ts#Market
   - front-end/src/assets/types/datatypes.ts#PersonWithAccess
   - front-end/src/utils/market.ts#fetchMarkets

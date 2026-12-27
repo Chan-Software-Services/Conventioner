@@ -30,6 +30,8 @@ describes:
   - front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts
   - front-end/src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts
   - front-end/src/__tests__/spacingScale.test.ts
+  - front-end/src/__tests__/support/intersection.ts
+  - front-end/src/__tests__/support/sfcStyles.ts
   - front-end/src/__tests__/theBrandHasOneFolder.test.ts
   - front-end/src/assets/base.css
   - front-end/src/assets/brand/
