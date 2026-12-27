@@ -1,11 +1,3 @@
-/**
- * The All view opens on "Assigned to me", with the "Assigned to" filter (E38/F07/S04).
- *
- * With reviewers chosen, a labelled combobox beside the status filter narrows the rows to a
- * reviewer's share: "Me" for a chosen reviewer, "Anyone", or another reviewer found by typing, kept
- * in the address as `reviewer`. With none in the address a chosen reviewer lands on their own share
- * and anyone else on every application; with no reviewers chosen the filter is not there at all.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -23,7 +15,6 @@ const ANA = 'ana@example.com';
 const SAM = 'sam@example.com';
 
 const fetchMarketApplications = vi.fn();
-/** Reactive, as the router's own route is, so a change of address re-filters the rows. */
 const route = reactive({ query: {} as Record<string, string> });
 const replace = vi.hoisted(() => vi.fn());
 const signedIn = vi.hoisted(() => ({ email: 'ana@example.com' }));
@@ -41,7 +32,6 @@ vi.mock('@/utils/applicantApi', async (importOriginal) => {
 });
 vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => signedIn.email }));
 
-/** An application as stored, with the review the server serves it while Ana and Sam are chosen. */
 function application(
   id: string,
   status: ApplicationStatus,
@@ -60,7 +50,6 @@ function application(
   } as unknown as Application;
 }
 
-/** A market in the review, with Ana and Sam chosen or nobody. */
 function market({ chosen = true } = {}): Market {
   return {
     id: 'm1',
@@ -136,7 +125,6 @@ const value = (wrapper: View) => (field(wrapper).element as HTMLInputElement).va
 const options = (wrapper: View) =>
   wrapper.findAll('[data-testid="applications-all-assigned-to-option"]');
 const offered = (wrapper: View) => options(wrapper).map((option) => option.text());
-/** The address follows a choice, as the real router's does. */
 function followTheAddress() {
   replace.mockImplementation(({ query }: { query: Record<string, string> }) => {
     route.query = query;
@@ -300,7 +288,6 @@ describe('choosing in the "Assigned to" filter', () => {
 
     await field(wrapper).setValue('WER-07');
     expect(offered(wrapper)).toEqual(['reviewer-07@example.com']);
-    // The words alone choose no one, so the rows stay what they were.
     expect(replace).not.toHaveBeenCalled();
 
     await field(wrapper).trigger('keydown', { key: 'Enter' });

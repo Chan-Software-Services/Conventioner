@@ -1,15 +1,3 @@
-/**
- * Nothing about a market is stored in the browser (E21/F02/S05).
- *
- * The whole market used to live in `localStorage` under `market`: written by eleven call sites that
- * each patched their own copy, read by five screens, and trusted over the server by the ones that
- * never fetched. It is how the form builder ignored a phase change until the organizer changed tabs,
- * and how a stale copy came to be sent back to the server. The back end is the only source of truth
- * now, held in one store; `lastMarketId` is a pointer, never a copy.
- *
- * This reads the source rather than the running app, so the next file that reaches for the old key
- * fails here, by name, instead of drifting back in unnoticed.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
@@ -24,7 +12,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** `localStorage.getItem('market')`, `.setItem("market", ...)`, `.removeItem(`market`)`. */
 const STORED_MARKET = /localStorage\s*\.\s*(get|set|remove)Item\(\s*['"`]market['"`]/;
 
 describe('no market in the browser', () => {

@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Signing in returns to the page it was asked from, and says when a session ended
- * (E38/F11/S01): a link opened signed out, or a session that ended mid-work, reaches
- * `/login?next=<page>`, and both ways of signing in continue there.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';

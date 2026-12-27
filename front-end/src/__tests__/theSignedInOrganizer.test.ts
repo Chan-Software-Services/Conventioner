@@ -1,7 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * How the stored user reads (T209): the shell reads it this way, and the app bar offers what it says.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { signedInEmail } from '@/utils/signedIn';
 

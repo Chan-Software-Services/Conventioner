@@ -1,11 +1,3 @@
-/**
- * Tables in groups (T422, the QC walk of 2026-11-16, item 15): Row of tables and Fill an area may
- * stand their tables in groups of so many, with a wider spacer between one group and the next. One
- * choice serves both tools, kept while the app is open. A row's march puts the spacer before each
- * table that starts a group, the groups restarting at each run and each row, and a spread row
- * widens every gap alike (D10); a fill sends the grouping to the placement. A group field that
- * holds no usable number says its sentence, and no row is shown or filled meanwhile (D9).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { FloorplanObject, SectionObject } from '@/assets/types/datatypes';
@@ -47,7 +39,6 @@ const p = (xMm: number, yMm: number) => ({ xMm, yMm });
 const SIZE_SAID = 'Type how many tables to a group, 1 to 50.';
 const SPACER_SAID = "Type the spacer's width in centimetres, 0 to 1,000.";
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(): FloorplanObject {
   return {
     id: 'fp-1',
@@ -74,10 +65,8 @@ function anEditor() {
   return editor;
 }
 
-/** Where each table of a straight row across the page starts and ends, along it. */
 const spans = (poses: readonly PathPose[]) =>
   poses.map((pose) => [pose.xMm - SIX_FOOT.widthMm / 2, pose.xMm + SIX_FOOT.widthMm / 2]);
-/** The floor between each table and the next, along a straight row across the page. */
 const gapsOf = (poses: readonly PathPose[]) => {
   const along = spans(poses);
   return along.slice(1).map(([start], i) => start - along[i][1]);
@@ -188,7 +177,6 @@ describe("a row's march", () => {
     const [row] = placeRows(line, { ...TABLE, group: PAIRS, rows: 1, aisleMm: 0, spread: true });
     const gaps = gapsOf(row);
     expect(gaps).toHaveLength(4);
-    // Five tables, two gaps of g within pairs and two of g + 1200 between them, end at 12 m.
     expect(gaps[0]).toBeCloseTo(112.5, 0);
     expect(gaps[2]).toBeCloseTo(gaps[0], 0);
     expect(gaps[1] - gaps[0]).toBeCloseTo(1200, 0);
@@ -234,11 +222,9 @@ describe('Row of tables', () => {
     row.close();
     const ring = row.poses.value;
     expect(ring.length).toBeGreaterThan(6);
-    // The floor from each table to the next round the ring, the last to the first at the seam.
     const gaps = ring.map((pose, i) =>
       separation(tableCorners(pose, SIX_FOOT), tableCorners(ring[(i + 1) % ring.length], SIX_FOOT)),
     );
-    // Before each table that starts a pair, the first's at the seam among them, is a spacer.
     const spacers = gaps.filter((_, i) => ((i + 1) % ring.length) % 2 === 0);
     const within = gaps.filter((_, i) => ((i + 1) % ring.length) % 2 !== 0);
     expect(Math.max(...spacers) - Math.min(...spacers)).toBeLessThan(1);

@@ -37,17 +37,11 @@ function application(
   };
 }
 
-/**
- * The review reads the state the server serves (ADR 0037), never the stored status: each of these
- * is stored at a status the old readers took for another state, or for none.
- */
 describe('the queue, the follow-ups and the reviewed list read the served state', () => {
   const stored = [
-    // Stored with no status before the migration: the server serves it as open.
     application({}, '', servedReview('open'), 'no-status'),
     application({}, ApplicationStatus.Open, servedReview('open'), 'open'),
     application({}, ApplicationStatus.NeedsFollowUp, servedReview('follow_up'), 'follow-up'),
-    // The old offers flow's statuses: the approval and the rejection they carried.
     application({}, ApplicationStatus.AssignmentSent, servedReview('approved'), 'sent'),
     application({}, ApplicationStatus.Cancelled, servedReview('rejected'), 'cancelled'),
   ];
@@ -130,8 +124,6 @@ describe('reviewAnswers', () => {
       rest: [answer],
     } = reviewAnswers(application({ essential_available_dates: ['2026-05-01'] }));
 
-    // Whole, not by substring: `toContain('2026')` is what let the doubled year reach the review
-    // queue and survive a green suite (E14/F01/S01).
     expect(answer.value).toBe('Friday, May 1, 2026');
   });
 
@@ -225,8 +217,6 @@ describe('review highlights lead the card', () => {
   });
 
   it('marks an ESSENTIAL answer as readily as a custom one', () => {
-    // Which is the whole reason this lives on the market: essential answers are not form fields,
-    // so a flag on a field could only ever have marked half the card.
     const { leading } = reviewAnswers(
       application({ shop: 's', essential_available_dates: ['2026-05-01'] }),
       form([{ key: 'shop', label: 'Shop' }]),
@@ -251,7 +241,6 @@ describe('review highlights lead the card', () => {
   });
 
   it('renders the card as it always did when a market has marked nothing', () => {
-    // An empty list is not a reason to hide an application.
     const { leading, rest } = reviewAnswers(
       application({ shop: 's' }),
       form([{ key: 'shop', label: 'Shop' }]),
@@ -278,7 +267,6 @@ describe('the order the queue is decided in (E30/F01/S05)', () => {
     ({ ...application({}), id, submittedAt }) as Application;
 
   it('starts with the earliest application, as first come is the order a market is fair in', () => {
-    // The deck's "1 of 16" was the last to arrive: the server lists newest first.
     const newestFirst = [
       at('c', '2026-03-03T09:00:00Z'),
       at('b', '2026-03-02T09:00:00Z'),

@@ -16,18 +16,12 @@ describe('the form section is gated on the plan offering something', () => {
   });
 
   it('opens once the plan offers a date, which is the guard’s own bar', () => {
-    // `FormHasFieldsGuard` lets a market with a date on the plan and no custom fields through:
-    // the essential questions ARE a form. This has to agree with it, or a market could pass the
-    // guard and still be told here that it cannot.
     const withDates = plan({ dates: ['2026-11-17'] });
     expect(planOffersSomething(withDates)).toBe(true);
     expect(planGateReason(withDates)).toBeNull();
   });
 
   it('does not count custom fields, because it is not asking about the form', () => {
-    // A form is its custom fields PLUS the essential questions the plan asks. Counting custom
-    // fields here is the disagreement that let a market open applications and then refuse every
-    // application it received.
     expect(planOffersSomething(plan({}))).toBe(false);
   });
 

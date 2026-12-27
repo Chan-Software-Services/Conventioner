@@ -18,7 +18,6 @@ afterEach(() => {
   while (mounted.length) mounted.pop()!.unmount();
 });
 
-/** The frame as a screen mounts it, on a real router, in the document so focus is real. */
 async function mountFrame(
   props: Record<string, unknown> = {},
   slots: Record<string, unknown> = {},
@@ -235,7 +234,6 @@ describe('the count line with wholeCount', () => {
 });
 
 describe('the rows slot', () => {
-  /** A screen's own table, as a screen draws one: its rows carry `data-list-row` and `tabindex`. */
   const table = {
     rows: ({ rows: drawnRows }: { rows: Row[] }) =>
       h('table', { 'data-testid': 'own-table' }, [
@@ -687,11 +685,9 @@ describe('without finds, a screen whose own field lies elsewhere', () => {
     await more(wrapper).trigger('click');
     expect(drawn(wrapper)).toBe(100);
 
-    // A re-read: other rows under the same words and filters.
     await wrapper.setProps({ items: rows(118, 'Read') } as never);
     expect(drawn(wrapper)).toBe(100);
 
-    // The screen's words narrow the items and change the key together.
     await wrapper.setProps({ items: rows(80), filterKey: JSON.stringify(['', 'row']) } as never);
     expect(drawn(wrapper)).toBe(50);
   });
@@ -771,7 +767,6 @@ describe('with showAll, a list read whole by asking', () => {
     await button.trigger('click');
     await flushPromises();
     expect(drawn(wrapper)).toBe(20);
-    // The same element, so the focus it holds is not lost as it changes its words.
     expect(more(wrapper).element).toBe(button.element);
     expect(document.activeElement).toBe(button.element);
     expect(button.text()).toBe('Show all 30');
@@ -853,11 +848,6 @@ describe('with showAll, a list read whole by asking', () => {
   });
 });
 
-/**
- * A screen whose tools stand on one compact line pinned under its toolbar (T466, release walk F7):
- * the field named for a screen reader alone, its words its placeholder, and the tools a `ToolRow`
- * bled to the screen's edges, sticky from 1024px under the `PinnedTools` block over it.
- */
 describe('labelAsPlaceholder', () => {
   it('names the field for a screen reader alone, and shows the words in the empty field', async () => {
     const { wrapper } = await mountFrame({ labelAsPlaceholder: true });

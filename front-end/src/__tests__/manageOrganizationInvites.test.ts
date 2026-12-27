@@ -1,14 +1,3 @@
-/**
- * Manage organization adds an admin or a member by inviting them (T538, ADR 0047): "Invite admin"
- * and "Invite member" send an invitation and answer alike for every address, "Invited" lists what
- * waits with a Withdraw that asks first, and nobody is under Admins or Members until they accept.
- * Its owner reads and withdraws every invitation; an admin reads every one and withdraws the member
- * ones; a member sees no "Invited" and makes no read of it.
- *
- * Each write is held while it is out and kept to its opening, as Manage organization's other writes
- * are: two presses send once, and an answer that lands after the dialog was opened on another
- * organization writes nothing into it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -42,7 +31,6 @@ function org(overrides: Partial<Organization> = {}): Organization {
 
 const OTHER = org({ id: 'org-2', name: 'Lakeside Collective' });
 
-/** Ends in the reader's zone at 16:44 on 8 December, whatever zone the test runs in. */
 const ENDS_AT = new Date(2026, 11, 8, 16, 44).toISOString();
 
 function invitation(overrides: Partial<SentInvitation> = {}): SentInvitation {
@@ -72,7 +60,6 @@ function refusing(status: number, error: string) {
 }
 
 let served: Organization;
-/** What the invitations read answers: the list, or a function that answers or throws. */
 let invited: SentInvitation[] | (() => Promise<{ data: { invitations: SentInvitation[] } }>);
 
 const invitationReads = (id = 'org-1') =>
@@ -134,7 +121,6 @@ function send(row: Row) {
   field(row).form!.requestSubmit();
 }
 
-/** The invite answers with the invitation made, and the invitations read the list as it then stands. */
 function invites(emailed = true) {
   api.post.mockImplementation(async (_url: string, body: { email: string; place: string }) => {
     const made = invitation({
@@ -215,7 +201,6 @@ describe.each([
     expect(text(`manage-org-add-${row}-not-emailed`)).toBe(
       'newcomer@example.test is invited, but the email could not be sent. Invite them again to send it.',
     );
-    // A warning, in its own ink, never the sent line's success (`aRefusalReadsRed.test.ts`).
     expect([...byTestId(`manage-org-add-${row}-not-emailed`)!.classList]).toEqual([
       'invite-not-emailed',
     ]);
@@ -284,7 +269,6 @@ describe.each([
     await openTheRow(row);
     await type(row, 'a@example.com');
 
-    // Closed as the list closes it, and opened again by the same list.
     await wrapper.setProps({ manageOpen: false, org: null });
     await wrapper.setProps({ manageOpen: true, org: next });
     await flushPromises();
@@ -303,7 +287,6 @@ describe.each([
     send(row);
     send(row);
     await flushPromises();
-    // Manage organization has no Cancel of its own: its close control, its scrim and Escape.
     byTestId('manage-org-close-button')!.click();
     byTestId('manage-org-background')!.click();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -318,7 +301,6 @@ describe.each([
     await flushPromises();
     expect(invitedRows()).toHaveLength(1);
     expect(byTestId('manage-org-close-button')!.hasAttribute('disabled')).toBe(false);
-    // Nothing about the organization changed, so the list behind is not told of anything.
     expect(wrapper.emitted('changed')).toBeUndefined();
   });
 

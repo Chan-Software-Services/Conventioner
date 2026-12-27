@@ -1,8 +1,3 @@
-/**
- * The rail's More… offers the stage's actions beside its moves (E38/F04/S02, S03): an own-form
- * market stops taking applications and takes them again, a fact about its form, and a Google Form
- * market redoes its import, which leaves it in Review.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';

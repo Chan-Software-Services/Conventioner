@@ -1,8 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The Invitations page (T538, ADR 0047): every invitation waiting for the signed-in address, each
- * answered in its own row, which keeps its place and says what came of it.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -120,8 +116,6 @@ describe('the Invitations page, as it reads', () => {
   });
 
   it('says a failed read, and reads again on Try again', async () => {
-    // A refusal with no sentence of its own reads as the page's; a server fault or no connection
-    // would say so instead, as every page's read does.
     fetchInvitations.mockRejectedValueOnce(refusal(403, {}));
     fetchInvitations.mockResolvedValueOnce([TO_A_MARKET]);
     const wrapper = await mountPage();
@@ -188,7 +182,6 @@ describe('answering an invitation', () => {
     expect(link.props('to')).toBe('/markets/market-1');
     expect(link.text()).toBe('Open Riverside Spring Market');
     expect(row(wrapper).find('[data-testid="invitation-accept"]').exists()).toBe(false);
-    // The row keeps its place, and the next one still waits.
     expect(rows(wrapper)).toHaveLength(2);
     expect(row(wrapper, 1).find('[data-testid="invitation-accept"]').exists()).toBe(true);
   });
@@ -316,8 +309,6 @@ describe('the moment an invitation is said to wait until', () => {
     vi.useRealTimers();
   });
 
-  // The moment it ends, in the reader's own zone, so the page never names a day gone by on its
-  // last day, nor one it does not cover; the email names the same moment in UTC.
   it.each([
     ['UTC', '2026-12-08T16:44:00Z', '8 December, 16:44'],
     ['Asia/Singapore', '2026-12-08T16:44:00Z', '9 December, 00:44'],

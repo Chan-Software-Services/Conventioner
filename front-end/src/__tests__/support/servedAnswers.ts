@@ -1,10 +1,5 @@
 import { MarketAction } from '@/utils/marketActions';
 
-/**
- * The table's answers as the market read serves them (`actionRefusals`, E39/F01/S02): every action
- * allowed but those named, each refused with a sentence that names it. A market fixture without
- * them is one whose screens offer nothing, as a read that carried no answer would.
- */
 export function answersRefusing(...refused: MarketAction[]): Record<string, string | null> {
   return Object.fromEntries(
     Object.values(MarketAction).map((action) => [
@@ -14,7 +9,6 @@ export function answersRefusing(...refused: MarketAction[]): Record<string, stri
   );
 }
 
-/** What a Viewer is served by the built-in table: reading, exporting and being chosen as a reviewer. */
 export const VIEWER_ANSWERS = answersRefusing(
   ...Object.values(MarketAction).filter(
     (action) =>
@@ -25,7 +19,6 @@ export const VIEWER_ANSWERS = answersRefusing(
   ),
 );
 
-/** What an Editor is served by the built-in table: everything an Admin may do is refused. */
 export const EDITOR_ANSWERS = answersRefusing(
   MarketAction.ImportApplications,
   MarketAction.ChangeVerdicts,
@@ -45,7 +38,6 @@ export const EDITOR_ANSWERS = answersRefusing(
   MarketAction.ChangeTheTable,
 );
 
-/** What an Admin is served by the built-in table: only the Owner's rows are refused. */
 export const ADMIN_ANSWERS = answersRefusing(
   MarketAction.ManageAdmins,
   MarketAction.HandOnMarket,

@@ -1,12 +1,4 @@
 // @vitest-environment node
-/**
- * A front-end build refuses an error tracker DSN it could not send to (T584).
- *
- * `VITE_SENTRY_DSN` is optional, and blank builds with tracking off. Set, it must be a DSN, and its
- * host must be one the Content-Security-Policy's `connect-src` in `vercel.json` allows, or every
- * event the browser tried to send would be refused by the policy instead. This loads the project's
- * own `vite.config.ts` as a build loads it, after the case has set the environment.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolve } from 'node:path';
 import { loadConfigFromFile } from 'vite';
@@ -23,7 +15,6 @@ afterEach(() => {
   }
 });
 
-/** Loads the config as a build under the hatch, as CI builds, with `dsn` as the DSN. */
 async function build(dsn: string): Promise<unknown> {
   process.env.VITE_SENTRY_DSN = dsn;
   process.env.VITE_ALLOW_INSECURE_LOCAL_DEV = 'true';

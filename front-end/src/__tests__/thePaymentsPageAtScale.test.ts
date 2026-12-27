@@ -1,8 +1,3 @@
-/**
- * Payments in a frame (T223, L6): the table with its sort, filters and search stands as it was and
- * draws 50 rows at a time, while every figure on the page still counts every vendor. The real
- * `ListFrame` under the real screen, on a route that follows the address.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -32,7 +27,6 @@ vi.mock('@/utils/vendorDetails', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/vendorDetails')>();
   return {
     ...actual,
-    // The vendors' names read, and nobody named: the list waits for that read, then draws by address.
     useVendorDetails: () => ({
       vendorNames: ref({}),
       legalNames: ref({}),
@@ -58,7 +52,6 @@ vi.mock('@/utils/paymentsPage', async (importOriginal) => {
 
 const pad = (n: number) => String(n).padStart(3, '0');
 
-/** 120 vendors in turn owing, square and paid more, each of them owed $30.00. */
 function vendor(n: number): PaymentsVendor {
   const state = (['owes', 'paid', 'over'] as const)[n % 3]!;
   const paidCents = { owes: 1000, paid: 3000, over: 4000 }[state] + n;
@@ -72,7 +65,6 @@ function vendor(n: number): PaymentsVendor {
 }
 const VENDORS = Array.from({ length: 120 }, (_, at) => vendor(at + 1));
 
-/** Figures only the server could give, so a page that summed its rows would read otherwise. */
 const FIGURES = {
   owedCents: 360000,
   paidCents: 321234,
@@ -140,7 +132,6 @@ describe('the Payments page at 120 vendors', () => {
     const wrapper = await mounted();
     expect(rows(wrapper)).toHaveLength(50);
 
-    // The server's figures, as it counted them.
     expect(words(wrapper, 'payments-total-owedCents')).toContain('$3,600.00');
     expect(words(wrapper, 'payments-total-paidCents')).toContain('$3,212.34');
     expect(words(wrapper, 'payments-total-stillOwedCents')).toContain('$800.00');
@@ -148,7 +139,6 @@ describe('the Payments page at 120 vendors', () => {
     expect(words(wrapper, 'payments-by-tier-row')).toContain('$3,212.34');
     expect(words(wrapper, 'payments-by-date-row')).toContain('$3,212.34');
 
-    // The toolbar's, which the page counts itself: 40 of each state, none of them cut to the 50.
     expect(words(wrapper, 'payments-summary')).toBe('120 vendors');
     expect(words(wrapper, 'payments-show-owes')).toBe('Owes (40)');
     expect(words(wrapper, 'payments-show-paid')).toBe('Paid in full (40)');
@@ -231,7 +221,6 @@ describe('the Payments page at 120 vendors', () => {
     await showMore(wrapper);
     expect(rows(wrapper)).toHaveLength(100);
 
-    // A payment recorded in the drawer: the page reads the market's money again.
     const after = {
       ...ANSWER,
       vendors: VENDORS.map((v, at) => (at ? v : { ...v, paidCents: v.paidCents + 500 })),

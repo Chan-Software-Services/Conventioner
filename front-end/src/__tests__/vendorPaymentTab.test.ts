@@ -1,7 +1,3 @@
-/**
- * The drawer's Payment tab (E44/F01/S01): a line per table-day, the payments, the totals and how
- * they compare; "Record payment" only for whoever the row allows.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
@@ -101,7 +97,6 @@ describe('the Payment tab', () => {
   });
 
   it('tones and marks the chip by the state the server serves, not by its own reading', async () => {
-    // Owing $70.00 with $35.00 paid, but served as paid in full: the tab keeps no copy of the rule.
     const wrapper = await tab(true, { ...ACCOUNT, balanceState: 'paid' });
 
     const chip = wrapper.get('[data-testid="payment-balance"]');
@@ -283,7 +278,6 @@ describe('the Payment tab', () => {
     );
 
     const entry = wrapper.get('[data-testid="payment-entry"]');
-    // Who recorded it still reads, and the removal under it (review 2, note 9).
     expect(entry.get('[data-testid="payment-entry-who"]').text()).toContain(
       'Recorded by editor@example.com',
     );
@@ -334,7 +328,6 @@ describe('the Payment tab', () => {
     expect(wrapper.get('[data-testid="payment-entry-amount"]').text()).toBe('$20.00');
     expect(wrapper.emitted('changed')).toHaveLength(1);
 
-    // It still reads the $35.00 it was opened on, so it removes nothing more until opened again.
     const remove = () =>
       document.querySelector<HTMLButtonElement>('[data-testid="payment-confirm-submit-button"]')!;
     expect(remove().disabled).toBe(true);
@@ -452,7 +445,6 @@ describe('the Payment tab', () => {
     await wrapper.get('[data-testid="payment-line-menu-owed"]').trigger('click');
     await flushPromises();
 
-    // The dialog hands on an earlier opening's answer as the account as it stands.
     wrapper
       .findComponent(ChangeOwedDialog)
       .vm.$emit('refreshed', { ...ACCOUNT, owedCents: 3500, balanceState: 'paid' });
@@ -465,14 +457,6 @@ describe('the Payment tab', () => {
   });
 });
 
-/**
- * Each part of the tab set apart (Daniel's release walk of 2026-11-17): the totals, "Table-days" and
- * "Payments" each a card, and inside them each table-day and each payment a box of its own, even
- * when it is the only one, so its "..." menu sits with it.
- *
- * The look is read from the component's own styles, as `aRefusalReadsRed.test.ts` reads its: happy-dom
- * applies none, so a mounted tab measures nothing; `the-payment-tab.spec.ts` measures it laid out.
- */
 describe('the Payment tab’s cards and boxes', () => {
   const rules = (() => {
     const { descriptor } = parseSfc(
@@ -492,7 +476,6 @@ describe('the Payment tab’s cards and boxes', () => {
     return found;
   })();
 
-  /** What the styles give `selector`, by every rule that names it alone, the last one winning. */
   function styleOf(selector: string): Record<string, string> {
     return Object.assign(
       {},
@@ -559,7 +542,6 @@ describe('the Payment tab’s cards and boxes', () => {
     const line = wrapper.findAll('[data-testid="payment-line"]')[0];
     const entry = wrapper.findAll('[data-testid="payment-entry"]')[0];
 
-    // A table-day's date, and a payment's paid day after what it was.
     expect(line.get('.payment-line-date').text()).toBe('Thursday, May 7, 2099');
     expect(line.get('[data-testid="payment-line-day"]').text()).toBe('May 7, 2099');
     expect(entry.get('.payment-entry-what').text()).toBe('Cash, paid Wednesday, April 1, 2099');

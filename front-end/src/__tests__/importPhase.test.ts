@@ -1,10 +1,3 @@
-/**
- * Whether a market can be imported into, said before the organizer picks a file (E38/F04/S01).
- *
- * A Google Form market's first import, in draft, is its way into Review, and in Review a Redo import
- * reads the whole file again; from assignment on nothing more is imported. A draft whose setup would
- * keep it out of Review is told what it lacks, by the move's own served blockers.
- */
 import { describe, expect, it } from 'vitest';
 import type { Market, PreconditionResult } from '@/assets/types/datatypes';
 import { canImportInto, firstImportBlockers, importRefusal } from '@/utils/importPhase';
@@ -47,8 +40,7 @@ function formMarket(phase: string, blockers: PreconditionResult[] = []): Market 
   return { ...market(phase, blockers), intakeMode: 'form' } as Market;
 }
 
-/** `import_refusal`'s sentence in `back-end/csv_import.py`, word for word. */
-const FORM_MARKET_REFUSAL =
+const SERVER_FORM_MARKET_REFUSAL =
   'This market takes applications on its own page, so nothing is imported into it.';
 
 describe('importRefusal', () => {
@@ -92,7 +84,7 @@ describe('importRefusal', () => {
   it('refuses a market whose vendors apply on its page in every phase, before its plan, as the server does', () => {
     for (const phase of ['draft', 'applications', 'assignment']) {
       expect(importRefusal(formMarket(phase, [NO_DATES, NO_LOCATION, NOTHING_IMPORTED]))).toBe(
-        FORM_MARKET_REFUSAL,
+        SERVER_FORM_MARKET_REFUSAL,
       );
     }
   });

@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Signing in offers "Remember me" (E38/F14/S01): one choice, unticked until ticked, on the password
- * form and the code form alike, kept when moving between them, and sent as `remember` by both
- * sign-ins. The server decides what it means: 12 hours without it, 30 days with it.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';

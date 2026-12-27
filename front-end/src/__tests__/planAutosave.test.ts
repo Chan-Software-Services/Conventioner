@@ -1,11 +1,3 @@
-/**
- * The plan saves itself as it is edited.
- *
- * It used to be saved by the wizard's Back and Next, which were the only routine writes of the
- * plan to the server - every other edit touched localStorage alone. The plan is one page now
- * (E10/F02/S01) and those buttons are gone, so without this an organizer could plan a market,
- * open applications, and have a plan that existed on their machine and nowhere else.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { reactive } from 'vue';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
@@ -25,7 +17,6 @@ const routing = vi.hoisted(() => ({ page: 'setup', router: null as unknown }));
 
 vi.mock('vue-router', () => ({
   useRouter: () => routing.router,
-  // The market's id and the open tab both live in the URL (E10/F03/S01, E21/F02/S02).
   useRoute: () => reactive(marketRoute(routing.page)),
 }));
 vi.mock('@/utils/api', async (importOriginal) => {
@@ -46,18 +37,13 @@ function serveTheMarket() {
   serveMarket(api.get, { id: 'market-1', name: 'Riverside', phase: 'draft', setupObject: PLAN });
 }
 
-/** Mount the plan, and let the store receive the market it is routed to. */
 async function mountPlan() {
   const wrapper = mount(MarketSetupView, {
     shallow: true,
     global: {
       stubs: {
-        // The frame renders the bar and the tabs' content in its slots (E21/F04/S01).
         MarketFrame: false,
-        // The plan tab owns the cards since E18/F02/S01, and the setting container renders the
-        // slot each editor lives in - both have to be real or there is nothing to emit an edit from.
         MarketPlanTab: false,
-        // The status line, and Settings, which draws its failed and refused lines (T271).
         PlanSaveStatus: false,
         MarketAssignmentTab: false,
         ElementSettingContainer: {
@@ -88,16 +74,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The page's own listeners (`beforeunload`, `pagehide`) live on the window, so a view left mounted
-// would answer the next test's events.
 enableAutoUnmount(afterEach);
 
-/** A request the server answered with `status`, as axios rejects it. */
 function answered(status: number, error?: string) {
   return { isAxiosError: true, response: { status, data: error ? { error } : {} } };
 }
 
-/** A request that never reached the server. */
 const noAnswer = { isAxiosError: true, response: undefined };
 
 const OFFLINE = 'You seem to be offline. Check the connection and try again.';
@@ -106,7 +88,6 @@ function shownDates(wrapper: Awaited<ReturnType<typeof mountPlan>>) {
   return wrapper.findComponent(ElementMarketDates).props('setupObject').marketDates;
 }
 
-/** Whether the browser would ask before a reload or a close, as the page answers it. */
 function asksBeforeUnload(): boolean {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);
@@ -177,10 +158,6 @@ describe('the plan saves itself', () => {
   });
 
   it('takes a card reporting the re-read after a save for an echo, not an edit', async () => {
-    // Every plan card deep-watches the working copy and reports any change to it. Adopting the
-    // re-read after a save replaces the working copy, so each card reported it back, and that
-    // report scheduled the next save: one edit saved every 625 ms until the page was left
-    // (E26/F04/S01, bug 25).
     let stored: Record<string, unknown> = PLAN;
     api.put.mockImplementation((_url: string, body: { setupObject: Record<string, unknown> }) => {
       stored = JSON.parse(JSON.stringify(body.setupObject));
@@ -215,9 +192,6 @@ describe('the plan saves itself', () => {
   });
 
   it('keeps the last edit when a slow first save answers after the one sent behind it', async () => {
-    // Answers are not promised in order. The page used to send a save at every pause whether or
-    // not one was still out, so a slow first save reaching the server last stored the older plan,
-    // and the re-read after it put that plan back on screen beside "Plan saved" (T271).
     let stored: Record<string, unknown> = PLAN;
     const out: { body: Record<string, unknown>; answer: () => void }[] = [];
     api.put.mockImplementation(
@@ -257,7 +231,6 @@ describe('the plan saves itself', () => {
     await vi.advanceTimersByTimeAsync(600);
     await edit(wrapper, last);
     await vi.advanceTimersByTimeAsync(600);
-    // Every save out answers newest first, the slow first one last, until none is left.
     while (out.length) {
       out.pop()!.answer();
       await vi.advanceTimersByTimeAsync(0);
@@ -267,7 +240,6 @@ describe('the plan saves itself', () => {
     expect(stored.marketDates).toEqual(last.marketDates);
     const shown = wrapper.findComponent(ElementMarketDates).props('setupObject');
     expect(shown.marketDates).toEqual(last.marketDates);
-    // Nothing is left to send.
     const sent = api.put.mock.calls.length;
     await vi.advanceTimersByTimeAsync(5000);
     expect(api.put).toHaveBeenCalledTimes(sent);
@@ -301,7 +273,6 @@ describe('a save that did not land', () => {
     expect(line.text()).toBe('The setup is settled. The plan is back as it was last saved.');
     expect(wrapper.find('[data-testid="market-setup-plan-retry-button"]').exists()).toBe(false);
     expect(shownDates(wrapper)).toEqual(PLAN.marketDates);
-    // Nothing of the refused plan is left to send.
     await vi.advanceTimersByTimeAsync(5000);
     expect(api.put).toHaveBeenCalledTimes(1);
   });
@@ -309,7 +280,6 @@ describe('a save that did not land', () => {
   it('puts the plan back even when the re-read hands back the market it already had', async () => {
     api.put.mockRejectedValue(answered(400, 'The setup is settled.'));
     const wrapper = await mountPlan();
-    // The re-read fails on the wire, so the store keeps the very market the page holds.
     api.get.mockRejectedValue(noAnswer);
 
     await edit(wrapper, ADDED);
@@ -319,9 +289,6 @@ describe('a save that did not land', () => {
     expect(shownDates(wrapper)).toEqual(PLAN.marketDates);
   });
 
-  // An edit counted while the organizer could write, whose pause ended after a re-read said they no
-  // longer can (another person archived the market, or took their role), stayed unsaved for good:
-  // every later re-read was skipped and the browser asked at every reload (T271 review).
   it('drops an edit the organizer may no longer save, and takes the market as the server holds it', async () => {
     const first = { ...PLAN, marketDates: [{ date: '2026-08-01' }, { date: '2026-08-08' }] };
     const second = {
@@ -338,7 +305,6 @@ describe('a save that did not land', () => {
     await edit(wrapper, second);
     await vi.advanceTimersByTimeAsync(300);
 
-    // The first save lands; its re-read shows the market as another person left it.
     serveMarket(api.get, {
       id: 'market-1',
       name: 'Riverside',
@@ -353,7 +319,6 @@ describe('a save that did not land', () => {
     expect(asksBeforeUnload()).toBe(false);
     expect(shownDates(wrapper)).toEqual(first.marketDates);
 
-    // A later re-read reaches the screen.
     const moved = { ...PLAN, marketDates: [{ date: '2026-09-05' }] };
     serveMarket(api.get, {
       id: 'market-1',
@@ -367,9 +332,6 @@ describe('a save that did not land', () => {
     expect(shownDates(wrapper)).toEqual(moved.marketDates);
   });
 
-  // An edit a failed save left behind has no pause and no wanted save to send it, so the drop above
-  // never reached it: the screen took the server's plan beside the failed line and Retry, and the
-  // browser asked at every reload for an edit that could never be sent (T271 re-review).
   it('drops an edit a failed save left once the organizer may no longer save it', async () => {
     api.put.mockRejectedValue(noAnswer);
     const wrapper = await mountPlan();
@@ -377,7 +339,6 @@ describe('a save that did not land', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(wrapper.find('[data-testid="market-setup-plan-save-error"]').text()).toBe(OFFLINE);
 
-    // A return to the tab re-reads the market as another person left it.
     serveMarket(api.get, {
       id: 'market-1',
       name: 'Riverside',
@@ -418,7 +379,6 @@ describe('a save that did not land', () => {
 
     expect(wrapper.find('[data-testid="market-setup-plan-save-error"]').text()).toBe(OFFLINE);
     expect(shownDates(wrapper)).toEqual(ADDED.marketDates);
-    // Nothing tries again by itself.
     await vi.advanceTimersByTimeAsync(60_000);
     expect(api.put).toHaveBeenCalledTimes(1);
 
@@ -468,7 +428,6 @@ describe('a save that did not land', () => {
 
   it('stops Allocate tables over a plan that did not save, and posts no run', async () => {
     routing.page = 'settings';
-    // Tables are allocated in the assignment phase.
     serveMarket(api.get, {
       id: 'market-1',
       name: 'Riverside',
@@ -485,7 +444,6 @@ describe('a save that did not land', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(api.post).not.toHaveBeenCalled();
-    // It says the tables were not allocated, and why, rather than the plan's line again.
     expect(wrapper.findComponent(MarketAssignmentTab).props('assignError')).toBe(
       `The tables were not allocated, because the plan did not save. ${OFFLINE}`,
     );
@@ -527,11 +485,6 @@ describe("the plan's revision", () => {
     marketDates: [{ date: '2026-08-01' }, { date: '2026-08-08' }, { date: '2026-08-15' }],
   };
 
-  /**
-   * A server holding one market and its plan's revision, as the plan write keeps it (ADR 0024): a
-   * save from the stored revision lands and counts it, one from any other is refused as the market
-   * changed. The market read serves what is stored.
-   */
   function aServer(planRevision: number, phase = 'draft') {
     const server = {
       market: { id: 'market-1', name: 'Riverside', phase, setupObject: PLAN, planRevision },
@@ -581,7 +534,6 @@ describe("the plan's revision", () => {
   it("takes a save's answer for the next save, not waiting on a re-read", async () => {
     const server = aServer(4);
     const wrapper = await mountPlan();
-    // Every re-read after mounting fails on the wire, so only the answers carry the revision.
     api.get.mockRejectedValue(noAnswer);
     let answer: () => void = () => {};
     const write = api.put.getMockImplementation()!;
@@ -594,7 +546,6 @@ describe("the plan's revision", () => {
 
     await edit(wrapper, ADDED);
     await vi.advanceTimersByTimeAsync(1000);
-    // The second edit's pause ends while the first save is out, so it goes as that one answers.
     await edit(wrapper, BOTH);
     await vi.advanceTimersByTimeAsync(1000);
     answer();
@@ -622,7 +573,6 @@ describe("the plan's revision", () => {
   it('drops the edit refused as the market changed, shows the plan as it now stands, and says so', async () => {
     const server = aServer(4);
     const wrapper = await mountPlan();
-    // Another tab saves a date first: the stored plan moves on, and this page has not heard.
     const theirs = { ...PLAN, marketDates: [{ date: '2026-08-01' }, { date: '2026-09-05' }] };
     server.market = { ...server.market, setupObject: theirs, planRevision: 5 };
 
@@ -635,11 +585,9 @@ describe("the plan's revision", () => {
     expect(wrapper.find('[data-testid="market-setup-plan-saved"]').exists()).toBe(false);
     expect(shownDates(wrapper)).toEqual(theirs.marketDates);
     expect(server.market.setupObject).toEqual(theirs);
-    // Nothing of the refused edit is left to send.
     await vi.advanceTimersByTimeAsync(5000);
     expect(server.sent).toEqual([4]);
 
-    // The next edit builds on the plan as it now stands, from its revision, and lands.
     const next = { ...theirs, marketDates: [...theirs.marketDates, { date: '2026-09-12' }] };
     await edit(wrapper, next);
     await vi.advanceTimersByTimeAsync(1000);
@@ -648,12 +596,6 @@ describe("the plan's revision", () => {
     expect(server.market.setupObject.marketDates).toEqual(next.marketDates);
   });
 
-  /**
-   * The keepalive carries the revision the copy came from, never the one the save out will
-   * answer: guessing that one would let the keepalive land over another person's plan whenever the
-   * save out was itself refused (ADR 0024). So an edit typed while a save is out is lost when the
-   * page goes, after the browser's question, and the server keeps the save that was out.
-   */
   it('refuses the keepalive of an edit made while a save is out, keeping the save that was out', async () => {
     const server = aServer(0);
     const keepalive = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
@@ -672,13 +614,11 @@ describe("the plan's revision", () => {
 
     await edit(wrapper, ADDED);
     await vi.advanceTimersByTimeAsync(1000);
-    // A second edit while the first save is out, then the page goes before that save answers.
     await edit(wrapper, BOTH);
     expect(asksBeforeUnload()).toBe(true);
     window.dispatchEvent(new Event('pagehide'));
     answer();
     await vi.advanceTimersByTimeAsync(0);
-    // The keepalive reaches the server after the save sent before it.
     expect(keepalive).toHaveBeenCalledTimes(1);
     const [url, init] = keepalive.mock.calls[0]!;
     await write(url, JSON.parse(init.body as string)).catch(() => {});
@@ -733,12 +673,9 @@ describe('leaving the page', () => {
       headers: { 'Content-Type': 'application/json' },
     });
     const body = JSON.parse(init.body as string);
-    // The plan's own write, as the axios one is; this market has no intake mode to carry. It
-    // carries the revision the copy came from, as every save does: none served reads as 0.
     expect(Object.keys(body)).toEqual(['setupObject', 'planRevision']);
     expect(body.planRevision).toBe(0);
     expect(body.setupObject.marketDates).toEqual(ADDED.marketDates);
-    // The axios write is the pause's, and the page is going before it ends.
     expect(api.put).not.toHaveBeenCalled();
   });
 
@@ -753,7 +690,6 @@ describe('leaving the page', () => {
   });
 
   it('lets a keepalive write the browser refuses go quietly', async () => {
-    // A body over the browser's 64 KiB keepalive limit makes `fetch` throw at the call.
     const fetch = vi.fn(() => {
       throw new TypeError('Failed to fetch');
     });

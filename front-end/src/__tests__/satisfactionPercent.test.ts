@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { satisfactionPercent } from '@/utils/satisfactionPercent';
 
-/**
- * Satisfaction rounds down: a run that missed one date in 210 is not 100% (known gap 7). Rounding
- * to nearest showed 209 of 210 as "100%", which tells the organizer nobody was short-changed.
- */
 describe('satisfactionPercent', () => {
   it('never shows a missed date as 100%', () => {
     expect(satisfactionPercent(209 / 210)).toBe('99%');

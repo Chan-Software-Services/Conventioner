@@ -82,6 +82,7 @@ Past the links allowed from one caller for one address, for one address in an ho
 "Back to sign in" under it is a link to `/login`.
 
 A sign-in refused because the address is not verified yet offers "Send the link again" too (A2), which says the same sentences (E38/F14/S02); past the limit it offers the link no more.
+It asks for the link for the address that was refused, whatever the Email field holds by then.
 When the button goes with the newer line, the focus moves to that line, so a keyboard is not left on the page itself; a link not sent for want of an answer offers the button again, and the focus stays on it.
 Covered by:
 

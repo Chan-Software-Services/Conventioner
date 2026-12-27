@@ -1,10 +1,3 @@
-/**
- * The dialog that changes one placement.
- *
- * Three changes and never a fourth (`E11/F03/S01`, T208): a seat is filled, from nobody or from
- * another table; two vendors trade seats; a seat is freed. Nothing here displaces an occupant,
- * because that is how a vendor is silently unassigned on market day.
- */
 import { describe, expect, it } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import PlacementDialog from '@/components/PlacementDialog.vue';
@@ -34,7 +27,6 @@ function applicant(email: string, overrides: Partial<PlaceableVendor> = {}): Pla
   };
 }
 
-/** The page's write of a change, which the dialog is handed. */
 const aSubmission = () =>
   useDialogSubmit({ opening: () => true, failure: 'That change could not be saved.' });
 
@@ -65,14 +57,12 @@ function dialog(props: Record<string, unknown> = {}) {
 
 type Dialog = ReturnType<typeof dialog>;
 
-/** Type into a picker and take the first match with Enter, as the keyboard does (E38/F08/S03). */
 async function choose(wrapper: Dialog, picker: string, words: string): Promise<void> {
   const field = wrapper.get(`[data-testid="${picker}-input"]`);
   await field.setValue(words);
   await field.trigger('keydown', { key: 'Enter' });
 }
 
-/** Open a picker's list, as a click on its field does. */
 async function openPicker(wrapper: Dialog, picker: string) {
   await wrapper.get(`[data-testid="${picker}-input"]`).trigger('click');
   return wrapper.get(`[data-testid="${picker}-list"]`);
@@ -120,9 +110,6 @@ describe('filling a seat', () => {
     const wrapper = dialog({ seat: HALF_TABLE_RIGHT });
     await choose(wrapper, 'placement-dialog-vendor', 'nadia@ember.test');
 
-    // The confirm is `type="submit"` in the dialog's form now (E20/F01/S03), which is what gives
-    // Enter its meaning. jsdom does not turn a click on a submit button into a form submission the
-    // way a browser does, so the form is submitted directly - the same event either path raises.
     await wrapper.get('form').trigger('submit');
 
     expect(wrapper.emitted('place')).toEqual([
@@ -162,7 +149,6 @@ describe('filling a seat', () => {
     });
     const field = wrapper.get('[data-testid="placement-dialog-vendor-input"]');
 
-    // A business is found by the answers the pages' search reads.
     await field.setValue('candles');
     const list = wrapper.get('[data-testid="placement-dialog-vendor-list"]');
     expect(offered(list)).toEqual(['nadia@ember.test']);
@@ -201,7 +187,6 @@ describe('filling a seat', () => {
   });
 });
 
-/** The occupant of the seat the occupied cases open, as the page lists everyone seated. */
 const NADIA_AT_FRONT_1: SeatedVendor = {
   email: 'nadia@ember.test',
   tableCode: 'Front 1',
@@ -254,7 +239,6 @@ describe('a seat somebody holds', () => {
 
     expect(wrapper.find('[data-testid="placement-dialog-swap"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="placement-dialog-free"]').exists()).toBe(true);
-    // Nothing here places a different vendor into an occupied seat.
     expect(wrapper.find('[data-testid="placement-dialog-vendor"]').exists()).toBe(false);
   });
 
@@ -613,7 +597,6 @@ describe('moving someone seated elsewhere into an empty seat (T208)', () => {
     seat: HALF_TABLE_LEFT,
   };
 
-  /** Front 1's right half is free; Lee sits at Back 2 and Sam at Front 1's other half. */
   const elsewhere = {
     mode: 'place',
     vendors: [
@@ -644,7 +627,6 @@ describe('moving someone seated elsewhere into an empty seat (T208)', () => {
     expect(offered(group)).toEqual(['lee@ember.test']);
     expect(group.text()).toContain('Lee Park (lee@ember.test)');
     expect(group.text()).toContain('Leaves Back 2, left half');
-    // The four groups before it still hold only those with no seat that day.
     expect(wrapper.get('[data-testid="placement-dialog-fits"]').text()).toContain('Nadia Ember');
     const groups = wrapper.findAll('[role="group"]');
     expect(groups.at(-1)!.attributes('data-testid')).toBe('placement-dialog-seated-elsewhere');
@@ -677,7 +659,6 @@ describe('moving someone seated elsewhere into an empty seat (T208)', () => {
   it('warns as a move, about the tier and the size only, and reads "Move them here"', async () => {
     const wrapper = dialog({
       ...elsewhere,
-      // A date they never offered, and a ceiling crossed, are not a move's to say.
       vendors: [
         applicant('lee@ember.test', {
           tableChoice: 'half',
@@ -699,7 +680,6 @@ describe('moving someone seated elsewhere into an empty seat (T208)', () => {
     expect(warning()).not.toContain('at most');
     expect(warning()).not.toContain('share a table');
 
-    // They hold a half, so the move starts at one; the whole table is the size they did not ask for.
     await wrapper.get(`[data-testid="placement-dialog-seat-${FULL_TABLE}"]`).setValue(true);
     expect(warning()).toContain('They asked to share a table. This gives them a whole one.');
     expect(warning()).not.toContain('at most');
@@ -763,10 +743,6 @@ describe('moving someone seated elsewhere into an empty seat (T208)', () => {
   });
 });
 
-/**
- * After results are published, a vendor's page already tells them where they sit, so a change
- * here changes what it says, and nothing is sent to them (T316).
- */
 describe('a change after results are published', () => {
   const note = (wrapper: Dialog) => wrapper.find('[data-testid="placement-dialog-results-out"]');
   const occupied = {

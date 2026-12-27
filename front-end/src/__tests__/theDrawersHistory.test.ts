@@ -1,8 +1,3 @@
-/**
- * The vendor drawer's History tab (E40/F01/S04): everything the market's history holds about that
- * vendor, newest first, in the words Manage market's History section uses, and no tab for a person
- * the history's row refuses.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -47,7 +42,6 @@ function entry(id: string, minutes: number, overrides: Partial<MarketHistoryEntr
   } satisfies MarketHistoryEntry;
 }
 
-/** Answers each read of the history with `pages` in order, every other read with nothing. */
 function serve(...pages: Array<{ entries: MarketHistoryEntry[]; next: string | null }>) {
   const asked: string[] = [];
   api.get.mockImplementation(async (url: string) => {
@@ -136,7 +130,6 @@ describe('one vendor’s history', () => {
     const history = mountFor(ANA);
     await flushPromises();
 
-    // The drawer's head already names them with their address: here they read by name alone.
     expect(history.get('[data-testid="market-history-sentence"]').text()).toBe(
       `dana@ember.test swapped Ana Rivera and Ben Okafor ${BEN} - now at A3 and B7 on Nov 19, 2026`,
     );
@@ -227,7 +220,6 @@ describe('the drawer’s History tab', () => {
   });
 
   it('holds no History tab for a person the history’s row refuses, and never asks for it', async () => {
-    // An owner may raise reading the history above a Viewer, who still opens the drawer.
     serve({ entries: [entry('e1', 1)], next: null });
     const drawer = await openDrawer('history', [MarketAction.ReadHistory]);
 
@@ -236,7 +228,6 @@ describe('the drawer’s History tab', () => {
       'Assignments',
       'Payment',
     ]);
-    // A link to the History tab opens on the Application tab rather than on a refusal.
     expect(drawer.find('[data-testid="vendor-drawer-panel-history"]').exists()).toBe(false);
     expect(drawer.find('[data-testid="vendor-drawer-panel-application"]').exists()).toBe(true);
     expect(
@@ -249,7 +240,6 @@ describe('the drawer’s History tab', () => {
     serve({ entries: [], next: null });
     const drawer = await openDrawer('application', [MarketAction.ReadHistory]);
 
-    // Left from the first tab wraps to the last one held: Payment, the History tab not held.
     await drawer.get('[role="tablist"]').trigger('keydown', { key: 'ArrowLeft' });
 
     expect(drawer.emitted('update:tab')).toEqual([['payment']]);

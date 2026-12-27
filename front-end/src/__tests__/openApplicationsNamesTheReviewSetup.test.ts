@@ -1,11 +1,3 @@
-/**
- * "Open applications" names the review setup (T206).
- *
- * Review waits on deciding what a reviewer reads first and the automatic rejections, so the dialog
- * that opens it shows both as the market serves them: the answers that lead the card, in the order
- * they lead it, or "Nothing leads the card"; how many rules reject an answer, or "None". Its
- * "Change" leads to Review setup and closes the dialog, for someone who may change the form.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -116,8 +108,6 @@ function line(wrapper: VueWrapper, which: 'leads' | 'rejections'): string {
 }
 
 describe('what a reviewer reads first', () => {
-  // A question most often ends in "?", so a comma after it would read "What do you sell?, Full
-  // name"; a middle dot reads cleanly after any punctuation.
   it('names the answers that lead the card, in the order they lead it', async () => {
     const wrapper = await pressOpen(
       draft({

@@ -1,13 +1,3 @@
-/**
- * Manage market adds a person by inviting them (T538, ADR 0047): "Invite someone" sends an
- * invitation and answers alike for every address, "Invited" lists what waits with a Withdraw that
- * asks first, and nobody is under "Users with access", in the transfer's choices or in a count until
- * they accept.
- *
- * Each write is held while it is out and kept to its opening, as Manage market's other writes are:
- * two presses send once, and an answer that lands after the dialog was opened on another market
- * writes nothing into it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -67,7 +57,6 @@ function market(overrides: Partial<Market> = {}): Market {
 
 const OTHER = market({ id: 'market-2', name: 'Lakeside' });
 
-/** Ends in the reader's zone at 16:44 on 8 December, whatever zone the test runs in. */
 const ENDS_AT = new Date(2026, 11, 8, 16, 44).toISOString();
 
 function invitation(overrides: Partial<SentInvitation> = {}): SentInvitation {
@@ -97,7 +86,6 @@ function refusing(status: number, error: string) {
 }
 
 let served: Market;
-/** What the invitations read answers: the list, or a function that answers or throws. */
 let invited: SentInvitation[] | (() => Promise<{ data: { invitations: SentInvitation[] } }>);
 
 const invitationReads = (id = 'market-1') =>
@@ -167,7 +155,6 @@ function send() {
   field().form!.requestSubmit();
 }
 
-/** The invite answers `answer`, and the invitations read the list as it then stands. */
 function invites(answer: (email: string, role: string) => SentInvitation, emailed = true) {
   api.post.mockImplementation(async (_url: string, body: { email: string; role: string }) => {
     const made = answer(body.email.trim().toLowerCase(), body.role);
@@ -240,7 +227,6 @@ describe('Invite someone', () => {
     expect(text('manage-market-add-user-not-emailed')).toBe(
       'newcomer@example.test is invited, but the email could not be sent. Invite them again to send it.',
     );
-    // A warning, in its own ink, never the sent line's success (`aRefusalReadsRed.test.ts`).
     expect([...byTestId('manage-market-add-user-not-emailed')!.classList]).toEqual([
       'invite-not-emailed',
     ]);

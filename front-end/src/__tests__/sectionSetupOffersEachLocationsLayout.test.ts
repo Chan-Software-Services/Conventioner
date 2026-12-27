@@ -10,12 +10,6 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { marketId: 'market-1' }, matched: [] }),
 }));
 
-/**
- * Section setup offers each named location's layout under its rows (T257 ticket 02): "Lay out
- * Upper Hall" before it has one, "Open Upper Hall's layout · N tables" once it has, and nothing for
- * a location with no name. The way in from the floorplan beta ("Set up sections from a floorplan
- * instead") is gone.
- */
 const UPPER = { id: 'loc-upper', name: 'Upper Hall' };
 const LOWER = { id: 'loc-lower', name: 'Lower Hall' };
 

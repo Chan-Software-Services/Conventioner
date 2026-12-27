@@ -1,12 +1,3 @@
-/**
- * Which transitions ask for confirmation, and why.
- *
- * The policy the product already had was right - `market_days` and `archived` confirm, nothing
- * else does, and those are exactly the two edges with no route back. It was hard-coded in
- * `handleTransitionClick`, so it would drift the moment the table changed. It is derived from
- * `VALID_TRANSITIONS` now, and the test that matters is the last one: adding a reverse edge stops
- * a transition confirming, without anyone touching the component.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 
@@ -19,7 +10,6 @@ import { answersRefusing } from './support/servedAnswers';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
-// A move lands on its phase's page (E32/F01/S01); where is `aMoveLands.test.ts`'s to say.
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useRoute: () => ({ path: '/markets/market-1/setup' }),
@@ -29,9 +19,6 @@ vi.mock('@/utils/api', async (importOriginal) => {
   return { ...actual, api };
 });
 
-// A market whose vendors apply on its own page stops in every phase, so every edge is a move. Read
-// by someone who may not choose reviewers: for anyone who may, Open applications offers them first
-// (`openApplicationsOffersTheReviewers.test.ts`).
 function marketIn(phase: MarketPhase, intakeMode: IntakeMode = IntakeMode.Form): Market {
   return {
     id: 'market-1',
@@ -56,8 +43,6 @@ async function clickTransition(
     props: { market: marketIn(phase, intakeMode) },
     global: { stubs: { Teleport: true, BlockerPanel: true, PhaseBadge: true } },
   });
-  // Back and destructive edges live behind the menu; only the one step onward is on the rail
-  // itself (E10/F01/S01).
   const action = wrapper.find(`[data-testid="phase-transition-${toPhase}"]`);
   if (!action.exists()) {
     await wrapper.get('[data-testid="phase-rail-menu-button"]').trigger('click');
@@ -203,7 +188,6 @@ describe('the decision is the table, not a list of phases', () => {
   });
 
   it('stops confirming a transition the moment the table gains a reverse edge', () => {
-    // The whole point of deriving it. Nobody touches the panel for this to be true.
     expect(transitionNeedsConfirmation('market_days')).toBe(true);
 
     const withAWayBack: Array<[string, string]> = [
@@ -215,8 +199,6 @@ describe('the decision is the table, not a list of phases', () => {
   });
 
   it('does not count an edge into `archived` as a way back', () => {
-    // Every phase can be archived, so reading any outbound edge as reversibility would mean
-    // nothing ever confirmed.
     expect(transitionNeedsConfirmation('archived', [['archived', 'archived']])).toBe(true);
   });
 

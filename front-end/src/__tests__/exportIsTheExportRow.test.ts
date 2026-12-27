@@ -1,11 +1,3 @@
-/**
- * Every export is offered on the table's Export CSV row (E39/F01/S02, E42/F01/S01).
- *
- * The Vendors page's and the All view's Export, and the Assignments page's Download CSV, were drawn for everyone
- * who could open the page: right while the row's default is Viewer, the same as Read, but a market
- * that raised the row would have offered a button whose file the server refuses with a 403.
- * The All view's Export stands in the review's toolbar, drawn from what the view exposes (T466).
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -40,7 +32,6 @@ vi.mock('@/utils/applicantApi', async (importOriginal) => {
 });
 vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => 'owner@market.test' }));
 
-/** A market in market days with one run behind it, answering the export row with `refused`. */
 function market(refused: string | null): Market {
   return {
     id: MARKET_ID,

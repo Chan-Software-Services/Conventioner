@@ -1,7 +1,3 @@
-/**
- * The import preview's headline (E38/F03/S02): what the import will write, and how many of those
- * rows the automatic rejections will reject - counted as the import's own judging counts them.
- */
 import { describe, expect, it } from 'vitest';
 import {
   findsRefusedRow,

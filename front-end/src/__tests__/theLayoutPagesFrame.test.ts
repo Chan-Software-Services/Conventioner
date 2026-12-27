@@ -1,10 +1,3 @@
-/**
- * The layout page's frame (T422, the QC walk of 2026-11-16, items 7, 9 and 10): the toolbar is one
- * line of tools, each with its key, and the history; the tool's options stand in a card the page
- * renders in the panel under the sections, never over the map, so the map holds still; Escape goes back to
- * Select; the zoom stands on the map's corner; and the keyboard button and `?` show the shortcuts,
- * beside the page where the window has room, remembered in the browser.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { mount, shallowMount, type VueWrapper } from '@vue/test-utils';
@@ -220,7 +213,6 @@ describe('the tool card', () => {
     const w = card();
     const stand = w.get('[data-testid="layout-row-stand"]');
     expect(stand.attributes('role')).toBe('radiogroup');
-    // Centred on the line first, as it is the default (item 17).
     expect(stand.findAll('label').map((label) => label.text())).toEqual([
       'Centred on the line',
       'Beside the line',
@@ -284,7 +276,6 @@ describe('the keyboard shortcuts', () => {
   it('leave out the keys that add or remove tables where the seats are settled', async () => {
     for (const settled of [false, true]) {
       const w = anEditor({ settled });
-      // Shown again as the person left them, on the second mount.
       if (!shown(w)) await toggle(w).trigger('click');
       const list = w.get('[data-testid="layout-shortcuts"]');
       const groups = list.findAll('h3').map((group) => group.text());
@@ -407,7 +398,6 @@ describe("the layout page's panel", () => {
     await vi.advanceTimersByTimeAsync(0);
     return wrapper;
   }
-  /** The panel's cards in their order, each by its component or its test id. */
   const cards = (w: VueWrapper) =>
     [...w.get('aside').element.children].map(
       (card) =>
@@ -440,7 +430,6 @@ describe("the layout page's panel", () => {
       'gold',
       'silver',
     ]);
-    // A choice on the card is the editor's too, and carries to the next adding tool.
     card.vm.$emit('update:sectionId', 'gold');
     await toolIs(w, 'fill');
     expect(w.findComponent(LayoutToolCard).props()).toMatchObject({
@@ -473,7 +462,6 @@ describe("the layout page's panel", () => {
     const dialog = w.findComponent({ name: 'AppDialog' });
     expect(dialog.props()).toMatchObject({ title: 'Layout settings', scroll: 'body' });
 
-    // Replace the image and Recalibrate close the dialog for the map column's work.
     await settings.get('[data-testid="layout-recalibrate"]').trigger('click');
     expect(w.find('[data-testid="layout-settings"]').exists()).toBe(false);
     expect(w.findComponent({ name: 'LayoutCalibration' }).exists()).toBe(true);

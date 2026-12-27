@@ -1,8 +1,3 @@
-/**
- * The import preview's rows (E38/F03/S01): a list of rows that expand, each headed by who it is
- * and its file row, opening to the answers as the review card lays them out. The rows the
- * automatic rejections reject read the same, led by the reason (E38/F03/S02).
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ImportRowList, { type ImportRow } from '@/components/csvImport/ImportRowList.vue';
@@ -43,7 +38,6 @@ describe('the import preview’s rows', () => {
     expect(nadia.get('[data-testid="import-row-name"]').text()).toBe('Nadia Okonkwo');
     expect(nadia.get('[data-testid="import-row-email"]').text()).toBe('nadia@ember.test');
     expect(nadia.get('[data-testid="import-row-number"]').text()).toBe('Row 2');
-    // No name: the address alone, never "Unnamed vendor".
     const theo = rows[1]!.get('summary');
     expect(theo.get('[data-testid="import-row-name"]').text()).toBe('theo@thistle.test');
     expect(theo.find('[data-testid="import-row-email"]').exists()).toBe(false);
@@ -54,7 +48,6 @@ describe('the import preview’s rows', () => {
       '[data-testid="import-sample-row"]',
     );
 
-    // `details > summary` is the native disclosure: a button to the keyboard and to a reader.
     expect(rows.map((row) => row.element.firstElementChild?.tagName)).toEqual([
       'SUMMARY',
       'SUMMARY',
@@ -86,7 +79,6 @@ describe('the import preview’s rows', () => {
     expect(nadia.get('[data-testid="import-sample-row-rest-summary"]').text()).toBe(
       '2 more answers',
     );
-    // A market that marked nothing to read first shows every answer, as the review card does.
     const theo = list({ rows: [THEO] }).get('[data-testid="import-sample-row"]');
     expect(theo.find('[data-testid="import-sample-row-rest"]').exists()).toBe(false);
     expect(theo.get('[data-testid="import-sample-row-answers"]').text()).toContain(
@@ -105,7 +97,6 @@ describe('the import preview’s rows', () => {
     expect(reason.text()).toBe(
       'Rejected automatically: Answered “Half a table, shared” to “Table choice”',
     );
-    // The reason comes before the answers it judged.
     const body = row.get('.import-row-body').element;
     expect(body.firstElementChild).toBe(reason.element);
   });

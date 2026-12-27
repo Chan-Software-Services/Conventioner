@@ -1,10 +1,3 @@
-/**
- * What a market's screens say, phase by phase and path by path (E31/F02/S02, F03).
- *
- * Ticket 02 of the "what to show, and when" map: the walk found every screen offering what the
- * market could not do yet, refusing only after the click, and a CSV market wearing the form
- * path's words for steps no vendor ever sees.
- */
 import { describe, expect, it } from 'vitest';
 import {
   IntakeMode,
@@ -40,8 +33,7 @@ import { TAB_LABELS } from '@/utils/marketPage';
 
 const TODAY = '2099-05-10';
 
-/** Every answer the market read serves as `allocation` (`assignment/lifecycle.py`, `Allocation`). */
-const ALLOCATIONS: readonly Allocation[] = [
+const SERVED_ALLOCATIONS: readonly Allocation[] = [
   'none',
   'pinned',
   'current',
@@ -50,13 +42,11 @@ const ALLOCATIONS: readonly Allocation[] = [
   'changed_since_published',
 ];
 
-/** A market whose table allocation placed one vendor, and is current. */
 const ASSIGNED: Pick<Market, 'assignmentObject' | 'allocation'> = {
   assignmentObject: assignmentPlacing('a@example.com'),
   allocation: 'current',
 };
 
-/** The same market once its results are published. */
 const PUBLISHED: Pick<Market, 'assignmentObject' | 'allocation' | 'resultsPublished'> = {
   ...ASSIGNED,
   allocation: 'published',
@@ -155,7 +145,6 @@ describe('the next step', () => {
 
   it('asks for a run before a result, and a check before publishing after one', () => {
     expect(nextStep(market(MarketPhase.Assignment), TODAY).text).toMatch(/allocate tables/);
-    // Publish waits on the run, and the run - not its refusal - is what the sentence names.
     const unrun = market(MarketPhase.Assignment, {
       transitionBlockers: {
         market_days: [{ id: 'assignment_computed', passed: false, message: 'Run it first.' }],
@@ -200,7 +189,6 @@ describe('the next step', () => {
       /^Your vendor page is not taking applications\. Finish deciding: /,
     );
     const csv = market(MarketPhase.Applications, { ...undecided, intakeMode: IntakeMode.Csv });
-    // A late export comes in by the rail's Redo import, so it says only what is so.
     expect(nextStep(csv, TODAY).text).toMatch(
       /^Every imported response is here\. Finish deciding: /,
     );
@@ -228,12 +216,10 @@ describe('the next step', () => {
     expect(nextStep(market(MarketPhase.Archived), TODAY).text).not.toMatch(/vendor page/);
   });
 
-  // Where a move into the phase lands, too: a Google Form market's importing is done on the import,
-  // while the dot stays on the Applications tab that holds it (E32/F02/S01).
   it('is where the market is worked on: the statement leads where a move lands', () => {
     for (const intakeMode of [IntakeMode.Form, IntakeMode.Csv]) {
       for (const phase of phaseSpine().filter((p) => p !== MarketPhase.Archived)) {
-        for (const allocation of ALLOCATIONS) {
+        for (const allocation of SERVED_ALLOCATIONS) {
           const m = market(phase as MarketPhase, { ...ASSIGNED, intakeMode, allocation });
           expect(nextStep(m, TODAY).page, `${intakeMode} ${phase} ${allocation}`).toBe(
             landingPage(phase, allocation, intakeMode),
@@ -252,11 +238,6 @@ describe('the next step', () => {
   });
 });
 
-/*
- * The rail reads where the table allocation stands, as the market read serves it (T316), never
- * whether rows are stored: an organizer who has only assigned tables by hand had been told to check
- * the assignments and publish, though no allocation had run and Publish results waits for one.
- */
 describe('the rail reads where the table allocation stands (T316)', () => {
   const PINS_ONLY = 'Set the rules and allocate tables. The tables you assigned by hand are kept.';
   const CHECK =
@@ -270,7 +251,6 @@ describe('the rail reads where the table allocation stands (T316)', () => {
   const WATCHED_SETTLED =
     'Results are published, so the assignments are settled. Check-in opens on Attendance when the market is published.';
 
-  /** What the organizer and a Viewer read in Assignment, and where each is led. */
   const rail: Record<Allocation, { organizer: string; onlooker: string; page: string }> = {
     none: {
       organizer: 'Set the rules and allocate tables.',
@@ -284,7 +264,6 @@ describe('the rail reads where the table allocation stands (T316)', () => {
     changed_since_published: { organizer: SETTLED, onlooker: WATCHED_SETTLED, page: 'assignments' },
   };
 
-  /** The market with that allocation; a run or a pin stores rows, and nothing stores none. */
   const allocated = (allocation: Allocation, overrides: Partial<Market> = {}) =>
     market(MarketPhase.Assignment, {
       assignmentObject: assignmentPlacing(...(allocation === 'none' ? [] : ['a@example.com'])),
@@ -294,7 +273,7 @@ describe('the rail reads where the table allocation stands (T316)', () => {
     });
 
   for (const intakeMode of [IntakeMode.Form, IntakeMode.Csv]) {
-    for (const allocation of ALLOCATIONS) {
+    for (const allocation of SERVED_ALLOCATIONS) {
       const { organizer, onlooker, page } = rail[allocation];
 
       it(`${intakeMode}, ${allocation}: tells the organizer the step, on its page`, () => {
@@ -323,8 +302,6 @@ describe('the rail reads where the table allocation stands (T316)', () => {
   }
 
   it('with pins only, names the run, not the refusal Publish waits on', () => {
-    // The server refuses going live on pins only, with the guard's own sentence; the run is the
-    // step, so the rail says it and the refusal stays beside Publish results.
     const pinned = allocated('pinned', {
       transitionBlockers: {
         market_days: [
@@ -370,7 +347,7 @@ describe('the rail reads where the table allocation stands (T316)', () => {
   });
 
   it('leads Offers to the rules only while nothing is assigned', () => {
-    for (const allocation of ALLOCATIONS) {
+    for (const allocation of SERVED_ALLOCATIONS) {
       const left = market(MarketPhase.Offers, { allocation, actionRefusals: VIEWER_ANSWERS });
       const page = allocation === 'none' ? 'settings' : 'assignments';
       expect(nextStep(left, TODAY).page, allocation).toBe(page);
@@ -379,12 +356,6 @@ describe('the rail reads where the table allocation stands (T316)', () => {
   });
 });
 
-/*
- * The rail told a Viewer "Check vendors in at the door." just above the frame's line saying they may
- * change nothing, and on every other row a step that was not theirs either (E38/F15/S04). Someone
- * the row's action refuses is told what they may do there, read, and led to it; never what they may
- * not, which the frame says once.
- */
 describe('what the rail tells someone the step is not theirs', () => {
   const viewer = (phase: MarketPhase, overrides: Partial<Market> = {}) =>
     market(phase, { actionRefusals: VIEWER_ANSWERS, ...overrides });
@@ -458,19 +429,12 @@ describe('what the rail tells someone the step is not theirs', () => {
   for (const [standing, m, today, text, page] of rows) {
     it(`${standing}: says what a Viewer may do there, and leads them to it`, () => {
       expect(nextStep(m, today)).toMatchObject({ text, page, action: MarketAction.Read });
-      // Nothing that is not theirs: no step to take, and not the frame's line again.
       expect(nextStep(m, today).text).not.toMatch(
         /review them|allocate tables|then publish|Publish the market|Archive|Check vendors|Plan the|import the|\bchange\b|\bview\b/i,
       );
     });
   }
 
-  /*
-   * The server serves a step's blockers to everyone, so a refused step onward is the common case:
-   * the stage while an application waits, Assignment until a form market's results are published.
-   * Someone who may not take the blocker's remedy reads the row's onlooker sentence instead, and
-   * that sentence holds whether the blocker stands or has passed, on either path.
-   */
   const UNDECIDED_BLOCKER = {
     id: 'all_applications_reviewed',
     passed: false,
@@ -520,7 +484,6 @@ describe('what the rail tells someone the step is not theirs', () => {
   });
 
   it('the stage with no applications: says the fact, in words that ask nobody to review', () => {
-    // Its guard names no remedy, so the blocker is everyone's to read (T142).
     const none = viewer(MarketPhase.Applications, {
       transitionBlockers: {
         assignment: [
@@ -602,12 +565,6 @@ describe('what the rail tells someone the step is not theirs', () => {
     });
   });
 
-  /*
-   * A blocker that names no remedy has two, on two pages, and its message ends in them ("Restore
-   * the seat in the plan, or move or free those vendors."): an instruction like any other, so an
-   * onlooker reads the row's sentence. Only a plain fact, "There are no applications for this
-   * market.", reads to everyone.
-   */
   const ORPHANED_PIN = {
     id: 'no_orphaned_pin',
     passed: false,
@@ -659,18 +616,12 @@ describe('what the rail tells someone the step is not theirs', () => {
       text: `To publish market: ${ORPHANED_PIN.message}`,
       blocker: { id: 'no_orphaned_pin' },
     });
-    // An Editor may move or free those vendors, so it is theirs too.
     expect(nextStep({ ...orphaned, actionRefusals: EDITOR_ANSWERS }, TODAY)).toMatchObject({
       text: `To publish market: ${ORPHANED_PIN.message}`,
       blocker: { id: 'no_orphaned_pin' },
     });
   });
 
-  /*
-   * An Editor may change the seats in Assignment, but neither publish the results nor the market:
-   * the Viewer's read step undersold what they may do, and the row's own sentence told them to
-   * publish. They read what is theirs, and who does the rest.
-   */
   it('reads an Editor in Assignment before results are published what they may do there', () => {
     const unpublished = market(MarketPhase.Assignment, {
       ...ASSIGNED,
@@ -683,7 +634,6 @@ describe('what the rail tells someone the step is not theirs', () => {
       blocker: null,
       action: MarketAction.Assign,
     });
-    // A Google Form market publishes results too, so its Editor reads the same (ADR 0022).
     const csv = market(MarketPhase.Assignment, {
       ...ASSIGNED,
       intakeMode: IntakeMode.Csv,
@@ -695,7 +645,6 @@ describe('what the rail tells someone the step is not theirs', () => {
       page: 'assignments',
       action: MarketAction.Assign,
     });
-    // The Viewer's read sentence stays.
     expect(
       nextStep(
         viewer(MarketPhase.Assignment, {
@@ -718,10 +667,6 @@ describe('what the rail tells someone the step is not theirs', () => {
     expect(nextStep(chosen, TODAY).action).toBe(MarketAction.GiveVerdicts);
   });
 
-  /*
-   * Nothing moves a market into Offers now, but one left there from before still has a step onward,
-   * and its blockers ("Publish the results ...", "Restore the seat ...") are served to everyone.
-   */
   it('Offers, a blocker standing: a Viewer reads no remedy that is not theirs', () => {
     const left = viewer(MarketPhase.Offers, {
       ...ASSIGNED,
@@ -878,7 +823,6 @@ describe('a tab out of its phase says when it matters', () => {
     expect(tabNote(market(MarketPhase.MarketDays), 'attendance')).toBeNull();
     const ran = market(MarketPhase.Archived, { phasesReached: [MarketPhase.MarketDays] });
     expect(tabNote(ran, 'attendance')).toBeNull();
-    // Archived without running: said as archived, and why there is no roster (ticket 02).
     const abandoned = market(MarketPhase.Archived, { phasesReached: [MarketPhase.Draft] });
     expect(tabNote(abandoned, 'attendance')).toBe(
       'This market was archived without being published, so nobody checked in.',
@@ -974,13 +918,6 @@ describe('what the stage offers beside its moves (E38/F04/S02, S03)', () => {
   });
 });
 
-/*
- * The form comes before Review setup (T260). Once the plan asks the essential questions the
- * server's form guard passes, so a draft whose organizer had not drafted from their Google Form, or
- * added a question of their own, was told to decide what reviewers read first. The step names the
- * form first while it is not drafted, with none of the organizer's own questions and no start from
- * a Google Form's responses run; the server's refusal is unchanged.
- */
 describe('the form comes before Review setup', () => {
   const HIGHLIGHTS: PreconditionResult = {
     id: 'review_highlights_decided',

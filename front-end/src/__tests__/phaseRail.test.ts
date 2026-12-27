@@ -1,10 +1,3 @@
-/**
- * The rail: the lifecycle as a band below the market header (`E10/F01`).
- *
- * It replaces a strip of coloured pills that floated above the card, labelled "Current Phase:" in
- * white on a white page, and drew every transition as an advance - including the one
- * unambiguously backwards edge in the machine.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import PhaseRail from '@/components/PhaseRail.vue';
@@ -76,8 +69,6 @@ describe('the actions', () => {
   });
 
   it('does not present reopening for editing as an advance', async () => {
-    // The hole in the special cases this replaces: the move back to draft fell through to
-    // `advance` and was drawn as the way onward.
     const rail = railFor(MarketPhase.Applications);
 
     expect(rail.find('[data-testid="phase-transition-draft"]').exists()).toBe(false);
@@ -128,8 +119,6 @@ describe('the actions', () => {
   });
 
   it('gives focus back to the menu button when a move it opened a confirm for is cancelled', async () => {
-    // The menu item that opened the confirm goes with the menu, so the dialog had nowhere to give
-    // focus back to (T45).
     const rail = mount(PhaseRail, {
       props: {
         market: {
@@ -169,8 +158,6 @@ describe('the actions', () => {
   });
 
   it('offers no phase move to someone the table does not let move it (bug 37, E39/F01/S02)', () => {
-    // Moving the phase is the table's row; an Editor or a Viewer was offered every move, and each
-    // failed with a 403 in small red text under the rail.
     const rail = railFor(MarketPhase.Applications, {
       intakeMode: IntakeMode.Csv,
       actionRefusals: answersRefusing(
@@ -182,15 +169,12 @@ describe('the actions', () => {
 
     expect(rail.find('.rail-button--forward').exists()).toBe(false);
     expect(rail.find('[data-testid="phase-rail-menu-button"]').exists()).toBe(false);
-    // The rail still says where the market stands.
     expect(rail.find('[data-testid="phase-rail-current"]').text()).toContain('Review');
   });
 });
 
 describe('a market that left the spine', () => {
   it('says in words that it is over, rather than only striking the rail through', () => {
-    // The prototype settled this: strikethrough alone reads as stopped, not as archived - a
-    // reader cannot tell a deliberately-ended rail from a broken one.
     const rail = railFor(MarketPhase.Archived);
 
     expect(rail.get('[data-testid="phase-rail-frozen"]').text()).toContain(
@@ -281,7 +265,6 @@ describe('the check-in page (ADR 0022)', () => {
 });
 
 describe('an address on a phone (T142)', () => {
-  /** A window that answers the phone break's media query as `phone` says. */
   function windowOf(phone: boolean) {
     vi.stubGlobal(
       'matchMedia',
@@ -437,21 +420,15 @@ describe("an archived market's addresses (E30/F01/S03)", () => {
 
 describe('a phase the lifecycle does not draw', () => {
   it('gets its stage back when a market is actually in it', () => {
-    // `offers` is off the spine because nothing sets `assignment_sent`. A market that reached it
-    // anyway must still be marked somewhere: a rail with no marker says nothing about where the
-    // market stands.
     const rail = railFor(MarketPhase.Offers);
     const phases = rail.findAll('.phase-step').map((s) => s.attributes('data-phase'));
 
     expect(phases).toContain('offers');
-    // At the place the transition table puts it - after the phase it is reached from.
     expect(phases.indexOf('offers')).toBe(phases.indexOf('assignment') + 1);
     expect(rail.get('[data-testid="phase-rail-current"]').attributes('data-phase')).toBe('offers');
   });
 
   it('is never offered as a move, since nothing can ever get a market there (E30/F01/S04)', async () => {
-    // "Send offers" sat in the assignment menu on both paths and always refused: nothing moves an
-    // application past approved.
     const rail = railFor(MarketPhase.Assignment);
     await rail.get('[data-testid="phase-rail-menu-button"]').trigger('click');
     expect(rail.find('[data-testid="phase-transition-offers"]').exists()).toBe(false);
@@ -515,7 +492,6 @@ describe("the market page's and the vendor page's addresses (ADR 0022, T469)", (
   });
 
   const csv = { ...form, intakeMode: 'csv' } as Partial<Market>;
-  /** Whether the rail shares the market's pages: both chips, or neither. */
   const chipOn = (phase: MarketPhase, market: Partial<Market>) => {
     const rail = railFor(phase, market);
     const both = ['phase-rail-market-page', 'phase-rail-vendor-page'].map((id) =>

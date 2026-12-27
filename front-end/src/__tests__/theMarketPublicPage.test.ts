@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The market page (T469), at the market's own address `/<market>`, for anyone, signed in or out:
- * the public map while the server says it is open, the application call while the market takes
- * applications, and otherwise a notice of where it stands, each with a way to the vendor's side at
- * `/<market>/vendor`. Mounted under the app's own router, as a visitor reaches it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
@@ -24,7 +18,6 @@ import {
   type VendorPageInfo,
 } from '@/utils/vendorPage';
 
-/** The map and the vendor page stand in for themselves: each is tested on its own. */
 const stand = vi.hoisted(() => ({ mapMounts: [] as string[] }));
 vi.mock('@/views/PublicMapView.vue', async () => {
   const { defineComponent, h, onMounted } = await import('vue');
@@ -66,16 +59,13 @@ function pageOf(overrides: Partial<VendorPageInfo> = {}): VendorPageInfo {
 
 const config = { headers: {} } as InternalAxiosRequestConfig;
 
-/** A request that never answered, as axios rejects it: no response at all. */
 const neverAnswered = () => new AxiosError('Network Error', 'ERR_NETWORK', config, {});
 
-/** A request the server answered with this status. */
 function answered(status: number): AxiosError {
   const response = { data: {}, status, statusText: '', headers: {}, config } as AxiosResponse;
   return new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, {}, response);
 }
 
-/** What the server holds for each slug: a page, or the error its read rejects with. */
 let pages: Record<string, VendorPageInfo | AxiosError | Promise<VendorPageInfo>> = {};
 let reads: string[] = [];
 
@@ -103,7 +93,6 @@ async function visit(path: string): Promise<VueWrapper> {
 
 const find = (testid: string) => wrapper!.find(`[data-testid="${testid}"]`);
 const text = (testid: string) => find(testid).text();
-/** Its text as a reader reads it, the template's own runs of whitespace one space. */
 const words = (testid: string) => text(testid).replace(/\s+/g, ' ');
 
 beforeEach(() => {

@@ -1,12 +1,3 @@
-/**
- * The All view's rows give their room to what they hold (E38/F10/S01).
- *
- * A row reads the applicant, the answers the market marked to lead a card, and the status with its
- * lines (who gave the verdict and when, the reviewer, the follow-up's owner). A market that marks
- * no answer to lead left the middle of every row an empty band while the status lines wrapped in a
- * narrow column beside it. With no leading answer in any listed row, the rows hold no leading
- * column, so the status lines take that room; with one, every row keeps it, so the rows line up.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -120,7 +111,6 @@ describe('the All view’s rows', () => {
 
     const parts = (selector: string) =>
       wrapper.findAll(`${selector} .email-address`).map((part) => part.text());
-    // A named applicant's address under the name, and a nameless one's in the name's place.
     expect(parts('.all-email')).toEqual(['door-comes-1794628088744', '@vendor.test']);
     expect(parts('.all-name')).toEqual(['door-here-1794628088744', '@vendor.test']);
   });

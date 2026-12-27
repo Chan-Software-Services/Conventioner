@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Section setup reads a laid-out location's counts from its layout (T257 ticket 04): the Count
- * cell of such a section is the number of the layout's tables in it, with "from the layout" under
- * it and no field, since the server counts them the same way on every write and a typed count
- * would be overwritten. A section of a location with no layout keeps its field.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { reactive } from 'vue';
@@ -32,7 +26,6 @@ function plan(): SetupObject {
     tiers: [],
     locations: [UPPER, LOWER],
     sections: [
-      // The stored count is stale on purpose: the layout's tables are what is read.
       { id: 'sec-gold', name: 'Gold row', location: UPPER, tier: null, count: 13 },
       { id: 'sec-silver', name: 'Silver aisle', location: UPPER, tier: null, count: 6 },
       { id: 'sec-bronze', name: 'Bronze corner', location: LOWER, tier: null, count: 4 },
@@ -69,7 +62,6 @@ describe("Section setup's count of a laid-out location", () => {
     expect(find(wrapper, 'setup-section-count-0').text()).toBe('3');
     expect(find(wrapper, 'setup-section-count-source-0').text()).toBe('from the layout');
     expect(find(wrapper, 'setup-section-count-input-0').exists()).toBe(false);
-    // A section of the layout's location with no table on it reads 0, not what was typed.
     expect(find(wrapper, 'setup-section-count-1').text()).toBe('0');
   });
 
@@ -83,8 +75,6 @@ describe("Section setup's count of a laid-out location", () => {
 
   it('totals the read counts with the typed ones', () => {
     const wrapper = mount(ElementSectionSetup, { props: { setupObject: plan() } });
-    // 3 and 0 from the layout, 4 and 2 typed: a table of no section, and one naming another
-    // location's section, count for none.
     expect(find(wrapper, 'setup-section-total').text()).toBe('Total tables: 9');
   });
 

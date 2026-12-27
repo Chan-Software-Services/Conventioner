@@ -1,7 +1,3 @@
-/**
- * The statistics as a ledger of bars (E35/F03/S01, layout A, chosen 2026-10-20): the same counts as
- * before, each with its share of all placements and a bar against the largest in its group.
- */
 import { describe, expect, it } from 'vitest';
 import type { AssignmentStatistics } from '@/assets/types/datatypes';
 import { statisticsLedger } from '@/utils/resultStatistics';

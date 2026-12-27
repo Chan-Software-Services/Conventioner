@@ -1,9 +1,3 @@
-/**
- * Updating a vendor's info (E41/F01/S01): a dialog of their answers, each in its question's own
- * control, with Save and Cancel. Each answer that differs from what the vendor wrote says what they
- * wrote beside it before Save, and "Use their answer" puts it back. The answers the assignment reads
- * are updated there too, by whoever their own row allows (E41/F01/S02).
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import AnswerUpdateNote from '@/components/AnswerUpdateNote.vue';
@@ -39,7 +33,6 @@ import { tryEveryClose } from './support/dialogCloses';
 import { servedReview } from './support/servedReview';
 
 const sent: { url: string; body: unknown }[] = [];
-/** A write still out, when a test holds one; otherwise the server answers at once. */
 let held: Promise<unknown> | null = null;
 
 vi.mock('@/utils/api', async (importOriginal) => {
@@ -313,7 +306,6 @@ describe('the Update info dialog', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    // The drawer moves to another vendor, which closes the dialog, and it is opened on them.
     const next = application({
       id: 'app-2',
       applicantEmail: 'omar@kiln.test',
@@ -345,7 +337,6 @@ describe('the Update info dialog', () => {
       }),
     );
 
-    // What they wrote is in the box beside it; the line says who and when.
     expect(wrapper.get(testid('update-info-theirs-shop')).text()).toContain(
       'They wrote: Ember Ceramcs',
     );
@@ -368,7 +359,6 @@ describe('the Update info dialog', () => {
   });
 });
 
-/** A vendor who answered every essential question: Gold on Thursday, both tiers on Friday. */
 function essentialApplication(overrides: Partial<Application> = {}): Application {
   return application({
     formData: {
@@ -464,7 +454,6 @@ describe('the answers the assignment reads, in the Update info dialog', () => {
     expect(
       wrapper.get(testid('update-info-essential-table-choice-half')).attributes('disabled'),
     ).toBeDefined();
-    // The names, the business name and the request are no answer the assignment reads.
     const name = wrapper.get(testid('update-info-essential-full-name-input'));
     expect(name.attributes('disabled')).toBeUndefined();
     expect(
@@ -527,7 +516,6 @@ describe('the answers the assignment reads, in the Update info dialog', () => {
       { assignmentRefusal: ONLY_AN_ADMIN },
     );
 
-    // What they wrote, and who updated it, still show; putting it back is the row's.
     expect(wrapper.get(testid(`update-info-theirs-${TIER_PREFERENCE_KEY}`)).text()).toContain(
       'They wrote:',
     );
@@ -567,7 +555,6 @@ describe('the answers the assignment reads, in the Update info dialog', () => {
   });
 
   it('adds a day on a market without tiers and keeps the days they gave', async () => {
-    // An imported answer holds the days, and no tiers, as an empty map beside them.
     const wrapper = dialog(
       essentialApplication({
         formData: {
@@ -708,7 +695,6 @@ describe('the answers a price group reads, in the Update info dialog (E43/F01/S0
 
     expect(wrapper.get(testid('update-info-price-note')).text()).toBe(ONLY_AN_ADMIN);
     expect(wrapper.get(testid('update-info-input-student')).attributes('disabled')).toBeDefined();
-    // A question no group reads is any other answer's.
     const shop = wrapper.get(testid('update-info-input-shop'));
     expect(shop.attributes('disabled')).toBeUndefined();
     await shop.setValue('Ember Ceramics');

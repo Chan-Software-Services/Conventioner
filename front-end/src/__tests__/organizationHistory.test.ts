@@ -1,7 +1,3 @@
-/**
- * The organization's history (E40/F02/S01): its own changes, worded as the market's are, read in
- * Manage organization's History section by its owner, its admins and its members.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -149,7 +145,6 @@ describe('what an organization’s entry says', () => {
         detail: { before: { role: null }, after: { role: 'admin' }, by_invitation: true },
       }),
     ).toBe('olive@ember.test gave ada@ember.test the Admin role, which they accepted');
-    // A member who accepts an admin invitation becomes an admin: the place changed.
     expect(
       sentence({
         action: 'manage-organization-admins',
@@ -340,8 +335,6 @@ function renamed(id: string, minutes: number, name: string): MarketHistoryEntry 
 function serve(...pages: Array<{ entries: MarketHistoryEntry[]; next: string | null }>) {
   const asked: string[] = [];
   api.get.mockImplementation(async (url: string) => {
-    // Manage organization's own read of the organization, and the owner's and the admins' of the
-    // invitations waiting, neither of which is the History's.
     if (url === '/organizations') return listed();
     if (url.endsWith('/invitations')) return { data: { invitations: invited } };
     asked.push(url);
@@ -362,7 +355,6 @@ const ORG: Organization = {
   approved: true,
 };
 
-/** The organization the dialog was last mounted on, as its read of the organizations list answers. */
 let mountedOn = ORG;
 const listed = () => ({ data: { organizations: [mountedOn] } });
 
@@ -388,13 +380,8 @@ function renameInTheDialog() {
   input.form!.requestSubmit();
 }
 
-/** What Manage organization's read of the invitations answers. */
 let invited: SentInvitation[] = [];
 
-/**
- * The History's reads answer these in turn, the last for every read after it; Manage
- * organization's own reads answer the organization and `invited`.
- */
 function historyAnswers(...answers: Array<() => Promise<unknown>>) {
   let at = 0;
   api.get.mockImplementation((url: string) => {
@@ -449,7 +436,6 @@ describe('the History section of Manage organization', () => {
     expect(asked[1]).toBe('/organizations/org-1/history?before=cursor-2');
     expect(within().querySelectorAll('[data-testid="org-history-entry"]')).toHaveLength(3);
     expect(sentences()[2]).toContain('"One"');
-    // The last page leaves nothing to watch and no button to press.
     expect(observer.watched()).toBe(0);
     expect(byTestId('org-history-sentinel')).toBeNull();
     expect(within().textContent).not.toContain('Load more');

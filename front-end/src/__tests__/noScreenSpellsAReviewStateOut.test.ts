@@ -1,16 +1,3 @@
-/**
- * No screen works an application's review state out from its stored status (ADR 0037).
- *
- * The review queue, the All view's filters, the card's "dealt to" warning, the verdict lines and
- * the Stats tab each held their own list of statuses, and could disagree with the server and with
- * each other: an old spelling of open, a status the old offers flow left behind, a reviewer
- * removed from the team. The server now serves each application's state (`review`), and every
- * screen reads it.
- *
- * This reads the source, as `noScreenComparesARole.test.ts` does, so the next file that spells a
- * state out again fails here, by name. The status's own labels and tones (`utils/verdicts.ts`) and
- * its type (`assets/types/datatypes.ts`) name every status, and are left out.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve as resolvePath } from 'node:path';
@@ -26,11 +13,8 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** What spelling a state out looks like, each by name. */
 const SPELLINGS: Array<[string, RegExp]> = [
-  // The old spelling of open, which only the migration and the label table still name.
   ['names the old spelling of open', /ApplicationStatus\.UnderReview\b|['"`]under_review['"`]/],
-  // The lists the screens decided a state by, before the server served it.
   [
     'declares a list of statuses for a state',
     /\b(const|let|var)\s+(AWAITING|UNDECIDED|VERDICTS)\b/,

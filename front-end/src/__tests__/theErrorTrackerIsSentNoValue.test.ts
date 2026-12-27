@@ -1,11 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The front end's errors reach Sentry with only what ADR 0049 allows (T584).
- *
- * Each case installs the tracker on a real app and router, with `VITE_SENTRY_DSN` stubbed and the
- * SDK's transport replaced by one that records every envelope it is given, so a case reads exactly
- * what would leave the browser. A case that looks for a value searches every envelope whole.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, type App } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -27,7 +20,6 @@ import {
 } from './support/recordedEnvelopes';
 
 const KEY = 'fixturepublickey';
-// Built from its parts, so no line reads as an email address.
 const DSN = `https://${KEY}@o1.ingest.us.sentry.io/7`;
 const ADDRESS = 'Vendor.Fixture+market@Mail.Example.COM';
 const TOKEN = 'fixture-reset-token-4f1c9a';
@@ -265,8 +257,6 @@ describe('an event', () => {
         'transaction',
       ].sort(),
     );
-    // The SDK adds its packages and settings after the allowlist, as it writes the envelope;
-    // `infer_ip: never` tells Sentry to record no address from the request either.
     expect(event!.sdk).toEqual({
       name: 'sentry.javascript.browser',
       version: expect.any(String),
@@ -310,7 +300,6 @@ describe('what is never sent', () => {
     ],
     ['Safari', 'Importing a module script failed.'],
     ['Firefox', 'error loading dynamically imported module: https://conventioner.io/assets/a.js'],
-    // Vite's preload helper, before it imports a page whose code has its own CSS.
     ['Vite', 'Unable to preload CSS for /assets/a.css'],
   ])("%s's failed fetch of a page's code", async (_browser, words) => {
     await install('/');

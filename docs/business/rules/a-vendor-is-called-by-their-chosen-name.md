@@ -58,6 +58,7 @@ The door's search finds a vendor by their business name too, since a name tag at
   `vendorHeadline` is for a surface with room for only one line; where there is room for two, the name and the address are both shown.
   The served names are keyed by the lowercased address, and the lookup (`vendorName`) trims and lowercases the address it is handed.
   A screen that holds the answers themselves rather than the served names reads the name with `applicantName` and draws it over the address the same way ([essential fields](../../implementation/modules/essential-fields.md)).
+  The import preview is one such screen, its row headings drawn by `ImportRowList.vue` ([the CSV import](../../implementation/modules/csv-import.md#sharp-edges)).
 - `back-end/tests/test_preferred_name.py` and `front-end/src/__tests__/vendorIdentity.test.ts` pin it.
 
 ## Superseded

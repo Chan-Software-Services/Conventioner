@@ -1,12 +1,3 @@
-/**
- * The first import's refusal lists everything it waits on (T205/F09).
- *
- * A draft Google Form market with no dates, no location and no tables was refused for its dates;
- * the organizer picked them, came back, was refused for its location, and so on: three trips for
- * one list. The refusal now shows every blocker of the move into Review at once, each with its link to
- * where it is done for someone who may do it (T142). The role refusal and the past-review refusal
- * stay one sentence.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
@@ -103,8 +94,6 @@ beforeEach(() => {
 });
 
 describe("the first import's refusal", () => {
-  // A refused import has no steps to take and nothing to cancel: "Back to the market" is its one way
-  // out, so the page says only what can happen.
   it.each([
     ['the plan waits on something', market([NO_DATES, NOTHING_IMPORTED])],
     [
@@ -120,7 +109,6 @@ describe("the first import's refusal", () => {
     expect(wrapper.find('[data-testid="import-wrong-phase"]').exists()).toBe(true);
     expect(wrapper.find('.import-steps').exists()).toBe(false);
     expect(wrapper.find('[data-testid="import-leave-button"]').exists()).toBe(false);
-    // Nor the actions' footer, which would stand empty under its rule.
     expect(wrapper.find('.import-actions').exists()).toBe(false);
   });
 
@@ -193,8 +181,6 @@ describe("the first import's refusal", () => {
   });
 
   it("heads an archived market's refusal by its phase, for its Owner as for anyone (T315)", async () => {
-    // The server serves the archived sentence as every changing action's refusal, the Owner's own
-    // import among them, so the role heading would blame a role that is not the reason.
     const archived =
       'This market is archived. An archived market is the record of what happened, so nothing in it can be changed.';
     const wrapper = await openImport(
@@ -213,8 +199,6 @@ describe("the first import's refusal", () => {
   });
 
   it("names an archived market's page, never the Redo import it does not offer (T315)", async () => {
-    // Its first import is long past, but an archived market offers no redo either: the page is the
-    // import's, refused, as a draft's refused first import is.
     const archived =
       'This market is archived. An archived market is the record of what happened, so nothing in it can be changed.';
     const wrapper = await openImport(
@@ -232,8 +216,6 @@ describe("the first import's refusal", () => {
   it.each([MarketPhase.Assignment, MarketPhase.Offers, MarketPhase.MarketDays])(
     'names the page of a market in %s "Import responses", never the Redo import it does not offer',
     async (phase) => {
-      // Past review nothing more is imported, so the refused page is the import's, as an archived
-      // market's is: Redo import is the rail's in Review alone.
       const wrapper = await openImport(market([], { phase }));
 
       expect(wrapper.find('[data-testid="import-wrong-phase"]').exists()).toBe(true);

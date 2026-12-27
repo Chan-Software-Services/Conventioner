@@ -1,11 +1,3 @@
-/**
- * Manage market's Permissions (E39/F01/S04), as a person meets it: a section's line and a button,
- * with the rows in a dialog of their own (T217).
- *
- * The review of its first build found its captions wearing the global `.note` primitive, a rule
- * down each of about 25 lines; focus left on the page's body after a reset, since the button that
- * opened it is disabled once nothing is held; and further notes this file pins one by one.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -87,7 +79,6 @@ const select = '[data-testid="manage-market-permission-select"]';
 const body = () => new DOMWrapper(document.body);
 
 function mountSection(table: PermissionTableRow[], refused: MarketAction[] = []): VueWrapper {
-  // The dialog's copy of the market takes the table a write answers, as Manage market does.
   const mounted = mount(MarketPermissions, {
     props: {
       market: market(table, refused),
@@ -100,7 +91,6 @@ function mountSection(table: PermissionTableRow[], refused: MarketAction[] = [])
   return mounted;
 }
 
-/** The dialog is teleported to the body, so what it holds is read from there. */
 async function openDialog(
   table: PermissionTableRow[],
   refused: MarketAction[] = [],
@@ -163,7 +153,6 @@ describe('the section', () => {
   });
 });
 
-/** Chooses a role on the row's select, as a person does, which asks first. */
 async function chooseOnFirstRow(page: DOMWrapper<HTMLElement>, role: MarketRole) {
   const first = page.get<HTMLSelectElement>(select);
   first.element.focus();
@@ -438,7 +427,6 @@ describe('the changes', () => {
     await observer.showSentinels();
     expect(shown()).toHaveLength(60);
 
-    // All of them are read, so nothing is left to watch or to press, and no read went to the server.
     expect(observer.watched()).toBe(0);
     expect(section.text()).not.toContain('Load more');
     expect(
@@ -480,7 +468,6 @@ describe('the changes', () => {
   });
 
   it('are left out, and never asked for, for a person the history is not open to', async () => {
-    // An owner may raise reading the history above a role that still sees this section.
     const section = await openDialog(HELD, [MarketAction.ReadHistory]);
 
     expect(section.get(WINDOW).text()).not.toContain('Changes');
@@ -489,7 +476,6 @@ describe('the changes', () => {
     expect(api.get.mock.calls.map(([url]) => url)).not.toContain(
       '/markets/market-1/permission-history',
     );
-    // A row this market changed still says so, without the history to say who.
     expect(
       section
         .get('[data-testid="manage-market-permission-row-check-in"]')
@@ -550,11 +536,6 @@ describe("copying the organization's defaults again", () => {
   });
 });
 
-/**
- * Each of the three confirmations writes through its submission (T411): the shell holds it while
- * its write is out, so a second press sends nothing and nothing closes it, and a refusal is said in
- * the opening it was sent from only.
- */
 describe('the confirmations hold while they write', () => {
   function held<T = unknown>() {
     let resolve!: (value: T) => void;

@@ -1,11 +1,3 @@
-/**
- * `essential_full_name` on the applicant's side, and its agreement with the back end.
- *
- * `front-end/src/utils/essentialFields.ts` mirrors `back-end/essential_fields.py`, and the mirror
- * is load-bearing: a key or a label that differs by a character is a form the applicant fills in
- * and the server then refuses. The literals below are the back end's, written out rather than
- * imported, which is the only way a mirror test can fail when the two drift.
- */
 import { describe, expect, it } from 'vitest';
 import {
   FULL_NAME_KEY,
@@ -43,7 +35,6 @@ describe('the mirror agrees with the back end', () => {
   });
 
   it('does not admit the name to the questions a market may declare unasked', () => {
-    // `UNASKABLE_ESSENTIAL_KEYS` admits only rankings, and identity is not one.
     expect(UNASKABLE_ESSENTIAL_KEYS).not.toContain(FULL_NAME_KEY);
   });
 });
@@ -94,7 +85,6 @@ describe('an answer reads back as a named question', () => {
 });
 
 describe('what an applicant applies for', () => {
-  // The mirror of `plan_derived_asked_keys`: identity is asked of everyone, so it is not a form.
   it('is nothing on a plan that offers nothing, the name asked or not', () => {
     expect(planDerivedAskedKeys(NO_PLAN)).toEqual([]);
   });

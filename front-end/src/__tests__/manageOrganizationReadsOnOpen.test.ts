@@ -1,10 +1,3 @@
-/**
- * Manage organization reads the organization as it opens: the organizations list's copy it is opened
- * with can be older than what is true, as it is reopened before the list's read again has answered.
- * Until that first read answers, Admins and Members say they are loading and list nobody of the
- * copy; a first read that fails leaves the copy, with the failure said; a reader the list no longer
- * holds it for is told so; and a change made in the dialog while the read is out is not undone by it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -41,7 +34,6 @@ function org(overrides: Partial<Organization> = {}): Organization {
   };
 }
 
-/** What the list opened it with, and what is true by the time it is opened. */
 const COPY = org({ memberPeople: [person('left')] });
 const TRUE_NOW = org({ adminPeople: [person('joined')] });
 
@@ -58,7 +50,6 @@ function held<T = unknown>() {
 const failure = (status: number) =>
   Object.assign(new Error('failed'), { isAxiosError: true, response: { status, data: {} } });
 
-/** Each read of the organizations list, in the order asked, answered by the test. */
 let reads: Array<ReturnType<typeof held<{ data: { organizations: Organization[] } }>>> = [];
 const answers = (at: number, ...organizations: Organization[]) =>
   reads[at]!.resolve({ data: { organizations } });
@@ -115,7 +106,6 @@ describe('Manage organization reads the organization as it opens', () => {
     expect(admins()).toEqual([]);
     expect(members()).toEqual([]);
     expect(byTestId('manage-org-admin-list-empty')).toBeNull();
-    // The copy names it, and Invite admin is there to open on.
     expect(shownName()).toBe('Seed Test Org');
     expect(byTestId('manage-org-add-admin-button')).not.toBeNull();
 
@@ -358,8 +348,6 @@ describe('Manage organization reads the organization as it opens', () => {
     await rename('Autumn Makers');
 
     expect(reads).toHaveLength(2);
-    // Where the read from before the rename is still out, it answers last, with the old name, and
-    // is dropped.
     answers(1, { ...TRUE_NOW, name: 'Autumn Makers' });
     await flushPromises();
     reads[0]!.resolve({ data: { organizations: [COPY] } });

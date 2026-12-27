@@ -1,8 +1,3 @@
-/**
- * Who is in the server (E46/F01/S03): the Vendors page shows each vendor's Discord state, as the
- * last "Check Discord" found it, with a filter, and offers the check to whoever the table's
- * "Connect Discord and give roles" row allows on a market connected to a server.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -179,7 +174,6 @@ describe('the Vendors page', () => {
     expect(
       wrapper.findAll('[data-testid="vendors-list-discord"]').map((chip) => chip.text()),
     ).toEqual([
-      // Said as Discord's to a screen reader, which reads the chip without its column.
       'Discord: Has the role',
       'Discord: In the server',
       'Discord: Not found',
@@ -352,7 +346,6 @@ describe('the Vendors page', () => {
   });
 });
 
-/** The page mounted with a filter set: fewer rows than the market's five. */
 async function mountedFiltered(served: Market) {
   serveMarket(api.get, served as unknown as Record<string, unknown>);
   const wrapper = mount(VendorsView, {

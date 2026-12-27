@@ -1,8 +1,3 @@
-/**
- * Giving the market's role (E46/F01/S04): "Give roles" on the Vendors page confirms first, by the
- * role's name and how many vendors hold a seat, then asks the server, and the last run's report
- * reads by group for every reader.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -142,9 +137,7 @@ async function mounted(served: Market) {
         GiveRolesDialog: false,
         AppDialog: false,
         ScrollBox: false,
-        // What holds a `scroll="body"` dialog's title and body; a stub would drop them.
         Unwrapped: false,
-        // What draws a dialog's title; a stub would leave it blank.
         EmailAddress: false,
         DiscordRoleReport: false,
         VendorIdentity: false,
@@ -159,7 +152,6 @@ async function mounted(served: Market) {
 
 const marketReads = () => api.get.mock.calls.filter(([url]) => url === `/markets/${MARKET_ID}`);
 
-/** "Show who" opens the groups in a dialog. */
 async function openWho(wrapper: VueWrapper) {
   await wrapper.find('[data-testid="vendors-role-report-open"]').trigger('click');
 }
@@ -470,7 +462,6 @@ describe('the Vendors page', () => {
     expect(groups[1].findAll('[data-testid="vendors-role-report-reason"]')).toHaveLength(1);
     expect(groups[1].text()).toContain('ben@thistle.test');
     expect(groups[1].text()).toContain('cy@thistle.test');
-    // Three vendors read at a glance: no field to find one, and no count over the groups (T223).
     expect(wrapper.find('[data-testid="vendors-role-report-list-find"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="vendors-role-report-list-count"]').exists()).toBe(false);
   });
@@ -560,7 +551,6 @@ describe('"Show who"', () => {
 
     await openWho(wrapper);
 
-    // The button keeps its word, and the report's line stays beneath the dialog.
     expect(button.text()).toBe('Show who');
     expect(report.find('[data-testid="vendors-role-report-summary"]').text()).toBe(
       '1 given, 2 failed',

@@ -1,8 +1,3 @@
-/**
- * The split bar (T201): one bar of a whole cut into its parts in order, each its own fill with a
- * gap between, hidden from a screen reader, which reads the legend: each part's label and count, a
- * link where the part has one and something to list, a zero told but not linked.
- */
 import { describe, expect, it } from 'vitest';
 import { RouterLinkStub, mount } from '@vue/test-utils';
 import SplitBar from '@/components/charts/SplitBar.vue';

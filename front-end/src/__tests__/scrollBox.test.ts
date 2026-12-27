@@ -1,11 +1,3 @@
-/**
- * `ScrollBox`, the one in-app scroller (T217): its shades say there is more that way, and a Tab stop
- * stands in for the bar it hides when nothing inside it can take focus.
- *
- * These mount it as a screen does and give the scroller a size as a browser lays it out, since jsdom
- * lays out nothing: a scroll event and a resize are what a browser sends. What a browser draws (the
- * bar gone, a shade's ground, print) is `the-component-library-components.spec.ts`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
@@ -13,7 +5,6 @@ import ScrollBox from '@/components/ScrollBox.vue';
 
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-/** Every `ResizeObserver` the box made, so a test can say the box or its content was resized. */
 const observers: { callback: () => void; observed: Element[]; disconnected: boolean }[] = [];
 
 class FakeResizeObserver {
@@ -43,14 +34,12 @@ interface Layout {
   clientWidth?: number;
 }
 
-/** The scroller's size, as a browser would lay it out. */
 function layOut(scroller: HTMLElement, layout: Layout) {
   for (const [name, value] of Object.entries(layout)) {
     Object.defineProperty(scroller, name, { configurable: true, value });
   }
 }
 
-/** Scrolls it there and sends the event a browser sends. */
 async function scrollTo(scroller: HTMLElement, position: { top?: number; left?: number }) {
   if (position.top !== undefined) scroller.scrollTop = position.top;
   if (position.left !== undefined) scroller.scrollLeft = position.left;
@@ -60,7 +49,6 @@ async function scrollTo(scroller: HTMLElement, position: { top?: number; left?: 
 
 const EDGES = ['top', 'bottom', 'left', 'right'] as const;
 
-/** The edges with a shade drawn. */
 const shaded = (testid = 'box') =>
   EDGES.filter((edge) => byTestId(`${testid}-shade-${edge}`) !== null);
 
@@ -371,7 +359,6 @@ describe('the Tab stop', () => {
     expect(stop(scroller)).toBe('0');
   });
 
-  // A find field over rows nothing else focuses brings none of them into view (T223).
   describe('when its fields leave the stop', () => {
     it.each([
       ['a find field over rows', () => [h('input', { type: 'search' }), h('ul', [h('li', 'Row')])]],
@@ -428,7 +415,6 @@ describe('the Tab stop', () => {
   });
 
   it('stays while it holds the focus, when a control arrives inside, and goes as the focus leaves', async () => {
-    // A read-only dialog opens on this stop, and its changes arrive after it, in a box of their own.
     const withButton = ref(false);
     const Host = defineComponent({
       setup: () => () =>

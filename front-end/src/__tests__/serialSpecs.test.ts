@@ -1,10 +1,3 @@
-/**
- * The serial list (`e2e/serialSpecs.ts`) names the spec files that need the stack to themselves,
- * which CI's shards run apart from the rest. A list entry that names no spec file, say after a
- * rename, would move that file into the parallel pass in silence, and an expression that matched
- * another file's path would take a file out of it, so the list must name real files, each once,
- * and the expression must match those files' paths alone.
- */
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 

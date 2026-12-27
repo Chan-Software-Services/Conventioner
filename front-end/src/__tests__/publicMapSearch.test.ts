@@ -1,8 +1,3 @@
-/**
- * The public map's vendor search (T465 ticket 06): each vendor of the day as an entry built field by
- * field from what the server published (D26), found by the public name, the website's host, the
- * Instagram handle, the table code or the section name, and never by anything else a seat carries.
- */
 import { describe, expect, it } from 'vitest';
 import type { PublicMapAnswer, PublicMapSeat } from '@/components/daymap/dayMap';
 import {
@@ -18,7 +13,6 @@ const found = (words: string, map: PublicMapAnswer = ANSWER) =>
     .filter((entry) => findsVendor(entry, words))
     .map((entry) => entry.name);
 
-/** The answer with a section of a short name, "A", whose table 13 reads "A 13". */
 const SHORT_CODES: PublicMapAnswer = {
   ...ANSWER,
   locations: [
@@ -37,7 +31,6 @@ const SHORT_CODES: PublicMapAnswer = {
   ],
 };
 
-/** A seat that carries more than the allowlist, as a server fault would send it. */
 const LEAKED = {
   email: 'kiln.owner@example.com',
   fullName: 'Morgan Example',

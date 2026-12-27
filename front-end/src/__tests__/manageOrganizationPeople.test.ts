@@ -1,10 +1,3 @@
-/**
- * Manage organization's Admins and Members at 150 people (T204): each is a list frame, a find field
- * past 12 people, a count line, 50 rows and "Show N more", so the sections below stay near. A removal
- * or the re-read after it keeps the words and the rows shown; Remove after a search removes the
- * row's own person. A short list stays as simple as it was. Nobody is added from the dialog: an
- * invitation (`manageOrganizationInvites.test.ts`) places them only once they accept.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -95,7 +88,6 @@ describe.each(SECTIONS)('Manage organization, $section at 150 people', (at) => {
     });
   }
 
-  /** The read answers with these people from now on. */
   const serves = (listed: OrganizationPerson[]) => {
     served = { ...served, [at.people]: listed };
   };
@@ -293,13 +285,6 @@ describe('Manage organization, the two sections', () => {
   });
 });
 
-/**
- * Manage organization's own writes, Invite admin, Invite member, Rename and Remove, belong to the
- * opening they were sent from (T411): a press while one is out sends nothing, nothing closes Manage
- * organization while one is out, and an answer that lands after it was opened on another
- * organization leaves that organization's dialog alone. The invitations' own cases, a press sent
- * once and a success kept to its opening, are `manageOrganizationInvites.test.ts`'s.
- */
 describe("Manage organization's writes belong to their opening", () => {
   function held<T = unknown>() {
     let resolve!: (value: T) => void;
@@ -332,7 +317,6 @@ describe("Manage organization's writes belong to their opening", () => {
     });
   }
 
-  /** Every way a person closes Manage organization, which has no Cancel of its own. */
   async function tryToCloseManageOrganization() {
     byTestId('manage-org-close-button')!.click();
     byTestId('manage-org-background')!.click();

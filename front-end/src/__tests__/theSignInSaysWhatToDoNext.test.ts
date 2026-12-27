@@ -1,14 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The sign-in screen's messages say what happened and what to do next (E38/F14/S02), one at a time
- * on each form, the newer replacing the older:
- *
- * - a refused password offers "Forgot password?" in the message, and so do too many tries;
- * - an address that needs verifying offers "Send the link again", which asks for the link for the
- *   address that was refused and then says so, whatever the server answered of the address, unless
- *   it was asked for too often, which says how long to wait in place of a link on its way;
- * - a wrong code replaces the "code sent" line, so a red line never sits under a green one.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -34,7 +24,6 @@ const ASKED_TOO_OFTEN = 'You have asked several times. Try again in 15 minutes.'
 
 const Page = { template: '<div />' };
 
-/** A refusal as axios rejects with one: a status and a body, or no answer at all. */
 function refused(status: number | null, data: Record<string, string> = {}): AxiosError {
   const error = new AxiosError('refused');
   if (status !== null) {
@@ -66,7 +55,6 @@ type Wrapper = Awaited<ReturnType<typeof atLogin>>;
 
 const byTestId = (wrapper: Wrapper, testid: string) => wrapper.find(`[data-testid="${testid}"]`);
 
-/** What the user can see: an element drawn, and not hidden by `v-show`. */
 function shown(wrapper: Wrapper, testid: string): boolean {
   const found = byTestId(wrapper, testid);
   return found.exists() && (found.element as HTMLElement).style.display !== 'none';
@@ -104,7 +92,6 @@ afterEach(() => {
 });
 
 describe('the links under the forms', () => {
-  // A link is a link: it can be opened in a new tab, and its address is read out (t181 p3-4a).
   it('makes "Forgot password?" a link to the reset page', async () => {
     const wrapper = await atLogin();
 
@@ -113,8 +100,6 @@ describe('the links under the forms', () => {
     expect(forgot.attributes('href')).toBe('/reset-password-request');
   });
 
-  // It changes the form and goes nowhere, so it is a button; the address field it gives back
-  // takes the focus, since the button itself goes.
   it('makes "Use a different email" a button that gives the focus to the address', async () => {
     post.mockResolvedValueOnce({ status: 200, data: { msg: CODE_SENT } });
     const wrapper = await atLogin();
@@ -201,7 +186,6 @@ describe('an address that needs verifying', () => {
     post.mockRejectedValueOnce(refused(403, { message: VERIFY_FIRST }));
     const wrapper = await atLogin();
     await signInByPassword(wrapper);
-    // Typed over after the refusal: the link is for the address the verify line is about.
     await wrapper.get('[data-testid="login-email-input"]').setValue('someone-else@example.com');
 
     post.mockResolvedValueOnce({ status: 200, data: { msg: 'Verification email sent' } });
@@ -260,8 +244,6 @@ describe('an address that needs verifying', () => {
     expect(byTestId(wrapper, 'login-resend-verification-button').exists()).toBe(true);
   });
 
-  // The button goes once the link is on its way, so the focus on it would fall to the page: it
-  // moves to the line saying what happened, as the verification page keeps a keyboard in place.
   it('moves the focus to the line that says the link is on its way', async () => {
     post.mockRejectedValueOnce(refused(403, { message: VERIFY_FIRST }));
     const wrapper = await atLogin();

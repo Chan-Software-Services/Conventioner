@@ -1,11 +1,3 @@
-/**
- * The CSV import asks before it drops a mapping not yet imported (T271).
- *
- * The column mapping and every value settled live in the page until the final confirm, so on Map
- * columns and Preview a move off the page asks first, and a reload is asked by the browser. Upload
- * holds no file, the done step has written it, and an import already running is not stopped by
- * leaving, so none of those asks.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
@@ -50,7 +42,6 @@ const MARKET = {
   reviewerCandidates: [],
 } as unknown as Market;
 
-/** The import's own address, and the market's Applications page a move would go to. */
 const HERE = { path: '/markets/market-1/import', name: 'import-applications' };
 const AWAY = { path: '/markets/market-1/applications', name: 'market-applications' };
 
@@ -117,7 +108,6 @@ async function press(view: VueWrapper, testid: string) {
   await flushPromises();
 }
 
-/** What a move from `from` to `to` would be told by the page's guards: the question's sentence, or nothing. */
 function askedOnMove(
   to: { path: string; name: string },
   from: { path: string; name: string } = HERE,
@@ -131,7 +121,6 @@ function askedOnMove(
   return sentence;
 }
 
-/** Whether a reload now would be asked by the browser. */
 function askedOnUnload(): boolean {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);
@@ -153,11 +142,9 @@ describe('which steps of the import ask before they are left', () => {
     await chooseTheFile(view);
     expect(askedOnMove(AWAY)).toBe(SENTENCE);
     expect(askedOnUnload()).toBe(true);
-    // Another market's import is another page: the router keeps this one, and its file goes.
     expect(askedOnMove({ path: '/markets/market-2/import', name: 'import-applications' })).toBe(
       SENTENCE,
     );
-    // The sign-in page never asks: nothing could be saved from there.
     expect(askedOnMove({ path: '/login', name: 'login' })).toBeNull();
   });
 

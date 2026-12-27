@@ -1,12 +1,3 @@
-/**
- * The door as a map (T422 ticket 10): Attendance switches from its list to a map of the open day,
- * each table drawn by whether its vendor is here, expected or absent from the plan, kept fresh as
- * the list is. A press on a vendor's table opens their drawer as a press on their row does, each
- * half of a shared table its own vendor; a table with no vendor says so and opens nothing. The
- * map's search finds one vendor of the day, and picking them opens their drawer and outlines their
- * table, in the other location when they sit there (T466); the vendors the map cannot draw are
- * counted under it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { reactive, ref } from 'vue';
@@ -74,7 +65,6 @@ function table(id: string, number: number, xMm: number): FloorplanTable {
   return { id, sectionId: AISLE.id, number, tableTypeId: 'type-6ft', xMm, yMm: 3000, rotation: 0 };
 }
 
-/** North Wing laid out, its Aisle A of four tables in a row, 30 m across. */
 const LAID_OUT = {
   locations: [NORTH],
   sections: [{ ...AISLE, location: NORTH, tier: null, count: 4 }],
@@ -117,7 +107,6 @@ interface Row {
   date: string;
   vendorEmail: string;
   vendorName: string;
-  /** The name on their identification, served beside the one shown (T466). */
   vendorFullName?: string;
   tableCode: string | null;
   tableChoice: string | null;
@@ -154,13 +143,8 @@ const here = (at: string | null): Partial<Row> => ({
   checkedInAt: ARRIVED,
 });
 const LEFT = '2099-08-01T15:02:00Z';
-/** Checked in at `at`, and checked out since (T496). */
 const out = (at: string | null): Partial<Row> => ({ ...here(at), checkedOutAt: LEFT });
 
-/**
- * Ana here at Aisle A 1; Ben expected at 2; 3 shared, Cal here on its left half and Dee expected
- * on its right; 4 free. Eve checked in with no table, and Fay's table is on no layout.
- */
 function day(changes: Record<string, Partial<Row>> = {}) {
   const rows = [
     row(ANA, 'Ana Pottery', 'Aisle A 1', here('Aisle A 1')),
@@ -215,14 +199,11 @@ const testid = (id: string) => `[data-testid="${id}"]`;
 const tableOf = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-table-id="${id}"]`);
 const halfOf = (wrapper: VueWrapper, id: string, side: 'left' | 'right') =>
   tableOf(wrapper, id).get(`[data-half="${side}"]`);
-/** A whole table's top's fill: its section's colour when filled, white when outlined. */
 const fillOf = (wrapper: VueWrapper, id: string) =>
   tableOf(wrapper, id).get(testid('layout-table-top')).attributes('fill');
 const halfFill = (wrapper: VueWrapper, id: string, side: 'left' | 'right') =>
   halfOf(wrapper, id, side).get('path').attributes('fill');
-/** The map's marks: a rectangle round a whole table, a path round a half. */
 const marks = (wrapper: VueWrapper) => wrapper.findAll(testid('layout-map-read'));
-/** What a line says, its words' spacing as a reader hears it. */
 const words = (wrapper: VueWrapper, id: string) =>
   wrapper.get(testid(id)).text().replace(/\s+/g, ' ');
 
@@ -404,7 +385,6 @@ describe("the open day's seats", () => {
   );
 
   it('the legend leaves No vendor out on a day every table is held, the zones still drawn', async () => {
-    // Fay sits at Aisle A 4 today: every table, and both halves of the shared one, are held.
     answer = day({ [FAY]: { tableCode: 'Aisle A 4', section: 'Aisle A', location: NORTH.name } });
     const stage = { id: 'z1', label: 'Stage', xMm: 14_000, yMm: 500, widthMm: 6000, depthMm: 2000 };
     marketNow = market(
@@ -421,7 +401,6 @@ describe("the open day's seats", () => {
   });
 
   it('a free half counts: the legend names No vendor while one half of a shared table has nobody', async () => {
-    // Fay holds Aisle A 4, and Dee is not seated today, so Aisle A 3's right half is free.
     answer = day({
       [FAY]: { tableCode: 'Aisle A 4', section: 'Aisle A', location: NORTH.name },
       [DEE]: { date: '2099-01-01' },
@@ -499,7 +478,6 @@ describe('a press on the map', () => {
   });
 
   it('on the free half of a shared table opens nothing and says nothing, the half no button', async () => {
-    // Dee is not seated today: Aisle A 3's right half is nobody's.
     answer = day({ [DEE]: { date: '2099-01-01' } });
     const wrapper = await openOnMap();
     const free = halfOf(wrapper, 't3', 'right');
@@ -533,18 +511,11 @@ describe('a press on the map', () => {
   });
 });
 
-/*
- * On the map the count row's search finds one vendor of the day (T466, release walk F3): a search
- * with a dropdown, each row saying where the vendor sits. Picking one opens their drawer, as a
- * press on their table does, so their seat is outlined, in the other location when they sit there.
- * Typing alone outlines nothing (Q2), which replaces the outline of every match (D40).
- */
 describe("the map's search (T466)", () => {
   const SOUTH = { id: 'loc-south', name: 'South Wing' };
   const AISLE_B = { id: 'sec-aisle-b', name: 'Aisle B' };
   const GIL = 'gil@example.com';
 
-  /** North Wing as before, and South Wing laid out with Aisle B's one table. */
   const TWO_LAID_OUT = {
     ...LAID_OUT,
     locations: [NORTH, SOUTH],
@@ -559,7 +530,6 @@ describe("the map's search (T466)", () => {
       },
     ],
   };
-  /** The day, with Gil Glass expected at South Wing's Aisle B 1. */
   function twoHalls() {
     const answered = day();
     answered.data.roster.push(
@@ -575,7 +545,6 @@ describe("the map's search (T466)", () => {
     wrapper
       .findAll(testid('attendance-map-search-option'))
       .map((option) => option.attributes('data-value'));
-  /** Each row as it reads: the vendor, then where they sit. */
   const rows = (wrapper: VueWrapper) =>
     wrapper
       .findAll(testid('attendance-map-search-option'))
@@ -718,8 +687,6 @@ describe("the map's search (T466)", () => {
     await type(wrapper, 'glass');
     await field(wrapper).trigger('keydown', { key: 'Enter' });
     await flushPromises();
-    // The location first, replaced, then the drawer's own step, so Back closes the drawer and
-    // leaves the map on the vendor's location.
     expect(router.replace).toHaveBeenCalledWith({
       query: { view: 'map', date: TODAY, location: SOUTH.id },
     });
@@ -821,8 +788,6 @@ describe('under the map', () => {
     'Show in the list (%s) lands on a list that shows whom it counted, whatever Show was',
     async (button, vendor) => {
       const wrapper = await open();
-      // Eve is checked in and Fay is not, and neither is checked out: each Show but All hides one
-      // of them, or both.
       for (const toggle of [
         'attendance-show-not-checked-in',
         'attendance-show-checked-in',
@@ -856,17 +821,11 @@ describe('under the map', () => {
   });
 });
 
-/*
- * The location is the toolbar's select beside the day (T466, release walk F5), offered on the map
- * when two locations or more are laid out, by the one rule the map reads (`laidOutLocations`).
- */
 describe('the location select (T466)', () => {
   const SOUTH = { id: 'loc-south', name: 'South Wing' };
   const ANNEX = { id: 'loc-annex', name: 'Annex' };
   const AISLE_B = { id: 'sec-aisle-b', name: 'Aisle B' };
 
-  /** North Wing as before, South Wing laid out with Aisle B's one table, and the Annex drawn with
-   *  no scale, so not laid out. */
   const TWO_LAID_OUT = {
     ...LAID_OUT,
     locations: [NORTH, SOUTH, ANNEX],
@@ -904,7 +863,6 @@ describe('the location select (T466)', () => {
     );
     const label = select(wrapper).element.closest('label');
     expect(label?.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Location');
-    // The Tab order: the day, then the location, then List and Map.
     const order = wrapper
       .get(testid('attendance-toolbar'))
       .findAll('select, button')
@@ -915,7 +873,6 @@ describe('the location select (T466)', () => {
       'attendance-view-list',
       'attendance-view-map',
     ]);
-    // The day map draws no switch of its own: the select is the one.
     expect(wrapper.find(testid('day-map-locations')).exists()).toBe(false);
   });
 
@@ -987,7 +944,6 @@ describe('with no location laid out', () => {
       '/markets/market-1/',
     );
     expect(wrapper.find(testid('day-map')).exists()).toBe(false);
-    // Every seated vendor is then at a table on no layout, which the line above says already.
     expect(wrapper.find(testid('attendance-map-off-layout')).exists()).toBe(false);
   });
 

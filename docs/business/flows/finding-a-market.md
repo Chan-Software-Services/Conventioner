@@ -63,6 +63,7 @@ Above the list a finder narrows it: "Search" by market name as it is typed (case
 The Applications stage's toggle reads "Applications / Review", since the list holds markets of both intake paths and that stage is Review on a Google Form market.
 The finder is a view over the one answer of the list endpoint, which holds every market the organizer can reach, not a query to the server ([`marketList.ts`](../../../front-end/src/utils/marketList.ts)).
 By market date, upcoming markets come first and past ones after, divided on the viewer's own calendar day, and market dates are compared as calendar days, never through a timezone.
+A market is placed by its next date, today or later, since that is what its organizer is waiting on, so one that ran yesterday and runs again next week stands among the upcoming; one with no date ahead is placed by its last, the most recent first, and one with no date at all stands after both.
 "Search" is drawn only once the account has more than 12 markets, the length past which every list has its find field ([the list frame](../../design-system.md)), or while the address holds words, so they can always be cleared; once it has the focus it stays until a read changes the listed markets with the focus elsewhere, so clearing it never drops the caret and nothing moves under the press that took the focus away (T223).
 The list shows 50 markets at a time under the finder, "Showing 50 of 120" under the count and "Show 50 more" after the 50th, which hands the focus to the first new card; a change to the search, a filter or the order goes back to the first 50, and closing a dialog, which reads the list again, keeps the place.
 "Loading markets…" is said only while no market is listed, so that read keeps the list and the finder on screen, and with them the control the organizer was using.
@@ -76,6 +77,7 @@ Clicking a card opens the market; "Manage", shown to anyone who may read the mar
 The list fits a phone, since an organizer at the door finds the market there first (T142): at 390px nothing scrolls sideways, every control is a 44px target, and Manage market and the create-market dialog open inside the window.
 
 **What it says first** is about the account, asked of the server, and arrives with the list, so nothing moves when the answer lands.
+`localStorage` knows only what this browser opened, so a missing pointer never says the account has no market; only the server's list does.
 
 - **Invitations waiting:** above every other line, "You have an invitation waiting." or "You have 3 invitations waiting.", with "See invitations" linking to the Invitations page ([answering an invitation](answering-an-invitation.md)).
   The invitations are read beside the markets and again with them, the newest read's answer the one shown; when none wait, or they cannot be read, nothing is said there, and the markets load as before (T538).
@@ -83,9 +85,10 @@ The list fits a phone, since an organizer at the door finds the market there fir
   The whole line is one 44px control that opens the market, on the keyboard too, and a long name is cut with an ellipsis.
   It shows when that market is among the account's markets and the account has more than one, and it is not a result of the finder, so filters do not hide it and it wears a control's edge, not a card's.
 - **The market gone:** in its place, "The market you last opened is no longer available. Your other markets are still here.", or "The market you last opened is no longer available, and there are no others." when the account has none.
+  With none left it takes the place of the first-time words and of "No markets found", since the first-time words would be false for someone who had a market.
   It is said once, on the page's first successful read, and then forgotten, so the next visit is silent.
   A later read that keeps the list on screen keeps the note too, its words following the list, so nothing moves under the organizer.
-  A failed read says nothing and forgets nothing.
+  A failed read says nothing and forgets nothing, since it has learned nothing about the account.
   Deleting that market in Manage on this page drops the line and forgets the market, with no note then or on the next visit.
 - **No market yet:** with no market and nothing remembered, "You have not set up a market yet. Every market belongs to an organization - if you are not in one yet, create it under Organizations first.", "Organizations" being a link and "New market" in the page's header the step ([D4](creating-a-market.md#d4-create-a-market-with-no-organization-yet)).
   An account whose last market was deleted on this page reads "No markets found".

@@ -210,7 +210,7 @@ Every writer of `applicationForm` passes it through `_normalized_application_for
 - Its `label` is non-blank, and its `type` is one of `text`, `number`, `select`, `multi_select`, `checkbox`, `date` and `email`.
 - A `select` or `multi_select` has at least one option, each trimmed, non-blank and unique, since options are the stored answers; every other type's options are emptied.
 - `order` is rewritten to the field's position in the list.
-- `publishedAt` and `essentialOptions` are the server's, carried over from the stored form whatever the payload says; `unaskedEssentials` is the organizer's, and may name only a ranking.
+- `publishedAt` and `essentialOptions` are the server's, carried over from the stored form whatever the payload says; `unaskedEssentials` is the organizer's, and may name only a ranking or the request.
   `publishedAt` is stamped when the market moves from `draft` to `applications` and cleared when it returns to `draft`, in the update that moves the phase; `essentialOptions` is frozen by the first application's answers.
 - A form with no custom fields is a form: whether it asks enough to open applications is the phase guard's question, counting the essential questions too.
 
@@ -254,7 +254,7 @@ Field keys are the primary key of every applicant's answers: each must be presen
 `order` is renormalized to the array position, which is the display order every writer already implies, so the builder and the applicant's form can never disagree about it.
 `_normalized_select_options` holds options to the same burden: they are the persisted answer values in an application's form data, so a duplicate is an ambiguous answer, a blank is an unselectable row in the applicant's form, and stray whitespace would ride along into every answer.
 `published_at`, which the lock reads (D9), is taken from the server's stored form and any value in a payload is discarded, so a client can never forge it; `essential_options`, the frozen offering of the essential questions, is server-owned for the same reason and stamped by the first recorded applicant answer.
-The unasked essentials are the organizer's to set, so they are validated rather than discarded: only a ranking may be declared unasked, because only a ranking is a preference the solver never filters on.
+The unasked essentials are the organizer's to set, so they are validated rather than discarded: only a ranking or the request may be declared unasked: a ranking is a preference the solver never filters on, and the solver never reads the request.
 `MarketContext` is a stored market with everything a permission check needs of it: its model, none when the stored document fails validation, and the raw document, still returned so callers can tell that case apart from a missing market.
 
 ## A new market

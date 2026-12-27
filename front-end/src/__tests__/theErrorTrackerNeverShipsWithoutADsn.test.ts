@@ -1,13 +1,4 @@
 // @vitest-environment node
-/**
- * A production build with no `VITE_SENTRY_DSN` holds none of the error tracker's client and none of
- * the Sentry SDK (T584): the project's own `vite build` fails when either is in any chunk.
- *
- * `errorTracking.ts` loads the client by an `import()` behind the DSN's check, which a build with
- * no DSN drops; behind a helper the check was not folded, and the build kept the import and emitted
- * the SDK's chunk. Each case builds one entry module through the project's config, as production
- * builds, with the DSN the case sets.
- */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -21,7 +12,6 @@ const FIXTURE_DSN = `https://${KEY}@o1.ingest.us.sentry.io/7`;
 let scratch: string;
 
 beforeAll(() => {
-  // Under `node_modules/`, so an entry's bare `@sentry/browser` resolves as the app's does.
   scratch = mkdtempSync(join(ROOT, 'node_modules', '.tracker-never-ships-'));
 });
 
@@ -29,14 +19,12 @@ afterAll(() => {
   rmSync(scratch, { recursive: true });
 });
 
-/** The project's own `vite.config.ts`, loaded as a production build loads it, with `dsn` set. */
 async function projectConfig(dsn: string): Promise<UserConfig> {
   const saved = {
     VITE_SENTRY_DSN: process.env.VITE_SENTRY_DSN,
     VITE_ALLOW_INSECURE_LOCAL_DEV: process.env.VITE_ALLOW_INSECURE_LOCAL_DEV,
   };
   process.env.VITE_SENTRY_DSN = dsn;
-  // The config refuses a production build with no Turnstile site key; these are never served.
   process.env.VITE_ALLOW_INSECURE_LOCAL_DEV = 'true';
   try {
     const loaded = await loadConfigFromFile(
@@ -54,7 +42,6 @@ async function projectConfig(dsn: string): Promise<UserConfig> {
   }
 }
 
-/** Builds, as production does, one entry module whose source is `code`, with `dsn` as the DSN. */
 async function buildEntry(name: string, code: string, dsn = ''): Promise<void> {
   const entry = join(scratch, `${name}.ts`);
   writeFileSync(entry, code);
@@ -68,7 +55,6 @@ async function buildEntry(name: string, code: string, dsn = ''): Promise<void> {
     },
   };
   const config = await projectConfig(dsn);
-  // Vitest runs under NODE_ENV=test, which Vite reads as a development build; production ships.
   const nodeEnv = process.env.NODE_ENV;
   const savedDsn = process.env.VITE_SENTRY_DSN;
   process.env.NODE_ENV = 'production';
@@ -143,8 +129,6 @@ describe('a production build with a DSN', () => {
 });
 
 describe('the suite', () => {
-  // `support/setup.ts` blanks it before any test runs, so a DSN a developer exported, or set in a
-  // `.env`, reaches no test: run it with `VITE_SENTRY_DSN` exported to see it hold.
   it('reads no DSN from the shell or a .env', () => {
     expect(process.env.VITE_SENTRY_DSN).toBe('');
     expect(import.meta.env.VITE_SENTRY_DSN).toBe('');

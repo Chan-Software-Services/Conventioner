@@ -1,9 +1,3 @@
-/**
- * The layout page and the saves that did not land (T257's first review): a phase move from the
- * page waits for the layout's save and stops when it did not land, as Market Setup's does for the
- * plan; and once the market leaves Draft or is archived elsewhere, a change the server refused is
- * dropped and the server's layout shown, as Market Setup forgets a plan it may no longer send.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, reactive } from 'vue';
 import { enableAutoUnmount, shallowMount, type VueWrapper } from '@vue/test-utils';
@@ -97,13 +91,11 @@ async function mountPage(): Promise<VueWrapper> {
     global: {
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
-        // Layout settings shows its body while open, as the dialog does.
         AppDialog: {
           name: 'AppDialog',
           props: ['open', 'testid'],
           template: '<div v-if="open" :data-testid="testid"><slot /></div>',
         },
-        // The frame stands as itself would, its page in its slot, its props read by the test.
         MarketFrame: {
           name: 'MarketFrame',
           props: ['market', 'beforeTransition'],
@@ -120,8 +112,6 @@ function editorOf(wrapper: VueWrapper): Editor {
   return wrapper.findComponent(LayoutEditor).props('editor') as Editor;
 }
 
-/** Open Layout settings from the page's head, where the table types and the floorplan's image
- *  are set (T422, the QC walk's item 9). */
 async function openSettings(wrapper: VueWrapper) {
   await wrapper.get('[data-testid="layout-settings-open"]').trigger('click');
   await vi.advanceTimersByTimeAsync(0);
@@ -231,9 +221,6 @@ describe('a refused change once the market is settled elsewhere', () => {
 });
 
 describe('a save refused once the person may no longer write', () => {
-  // The layout keeps its copy on a refusal, and the page reads the server's layout again when the
-  // right to write goes, so the refusal's sentence stands alone: the plan's "back as it was last
-  // saved" is not this page's to say (T420's review).
   it("says the server's sentence alone", async () => {
     let may = true;
     let refuse: (err: unknown) => void = () => {};
@@ -823,9 +810,6 @@ describe("a save still out when the page takes the server's layout", () => {
 });
 
 describe('a save refused with a later move waiting', () => {
-  // The layout keeps its copy on a refusal; the move made while the refused save was out stays in
-  // it, but its pause no longer sends it, since the server would refuse it again (T420's gate
-  // review). The refused line with Retry stands, and leaving the page sends the copy.
   it('sends nothing by the pause, says the refusal with Retry, and sends the copy on leaving', async () => {
     const sent: FloorplanObject[] = [];
     const refusals: ((err: unknown) => void)[] = [];
@@ -853,7 +837,6 @@ describe('a save refused with a later move waiting', () => {
     await vi.advanceTimersByTimeAsync(2000);
 
     expect(sent).toHaveLength(1);
-    // 'failed' is the state that shows the line with Retry (`layout-save-retry`).
     expect(editor.saveState.value).toBe('failed');
     expect(editor.saveMessage.value).toBe("Each section's tables are numbered 1 to N.");
     expect(editor.pending()).toBe(true);
@@ -866,8 +849,6 @@ describe('a save refused with a later move waiting', () => {
 });
 
 describe('a layout past Draft', () => {
-  // The editor's own shortcuts list is told by the editor (`theLayoutPagesFrame.test.ts`); the
-  // table types stand in Layout settings.
   const PANELS = [
     'LayoutEditor',
     'LayoutPanelSelection',
@@ -884,7 +865,6 @@ describe('a layout past Draft', () => {
     for (const name of PANELS) {
       expect(wrapper.findComponent({ name }).props('settled'), name).toBe(true);
     }
-    // The image and its scale still change, from Layout settings, not the panel.
     const settings = wrapper.get('[data-testid="layout-settings"]');
     expect(settings.find('[data-testid="layout-replace-image"]').exists()).toBe(true);
     expect(settings.find('[data-testid="layout-recalibrate"]').exists()).toBe(true);
@@ -957,7 +937,6 @@ describe('a layout read only', () => {
     expect(wrapper.find('[data-testid="layout-replace-image"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="layout-recalibrate"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="layout-save-state"]').exists()).toBe(false);
-    // An archived market's rail says so: the page says nothing of a settled setup.
     expect(wrapper.find('[data-testid="layout-setup-settled"]').exists()).toBe(
       phase === 'market_days',
     );
@@ -972,7 +951,6 @@ describe('a recalibration that would leave tables outside the floorplan', () => 
     await vi.advanceTimersByTimeAsync(0);
     const calibration = wrapper.findComponent({ name: 'LayoutCalibration' });
 
-    // 800 px across is now 5 m, 3.75 m deep: of the tables at 4 m and 6 m, the second is outside.
     calibration.vm.$emit('set', { start: [0, 0], end: [800, 0], lengthMm: 5000 });
     await vi.advanceTimersByTimeAsync(0);
 

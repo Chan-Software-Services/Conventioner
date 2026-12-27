@@ -1,10 +1,3 @@
-/**
- * Exporting the vendors to a CSV (E42/F01/S01), from the Vendors page or the Applications tab (S03).
- *
- * "Export" opens on what the page shows: its filters and search become the dialog's, so the file
- * holds the vendors the organizer was looking at. The columns are ticked and put in order; the
- * server builds the file and the preview from the same filters.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import ExportVendorsDialog from '@/components/ExportVendorsDialog.vue';
@@ -65,7 +58,6 @@ describe('the seed the Vendors page gives the export', () => {
   });
 
   it('turns "Unassigned only" into the approved and added vendors with no seat', () => {
-    // An added vendor needs a table like anyone, so the file holds who the page lists (E38/F08/S02).
     expect(vendorsPageSeed({ shown: 'unassigned', filters: NOTHING, search: '' })).toEqual({
       ...NO_FILTERS,
       statuses: ['approved', 'added'],
@@ -123,7 +115,6 @@ describe('the seed the Vendors page gives the export', () => {
   });
 
   it('carries a state only the page works out: possible match and check again', () => {
-    // T156 rereview note 7: the page's `?discord=` holds any state it shows.
     const seed = (discord: DiscordShown) =>
       vendorsPageSeed({ shown: null, filters: NOTHING, search: '', discord }).discord;
 
@@ -303,7 +294,6 @@ const OFFERED: ExportPreview['offered'] = {
   discordStates: [],
 };
 
-/** A market whose Discord server has been checked (E42/F01/S05). */
 const CHECKED: ExportPreview['offered'] = {
   ...OFFERED,
   columns: [
@@ -644,8 +634,6 @@ describe('the dialog', () => {
   });
 
   it('offers no payment filter on a market without prices, which offers no payment state', async () => {
-    // Everyone who paid there would be "Paid more than owed" (finding 8), the list the Payments
-    // page offers no filter for there either.
     const wrapper = await unfolded(NO_FILTERS, { ...OFFERED, paymentStates: [] });
 
     expect(wrapper.find('[data-testid="vendor-export-payment"]').exists()).toBe(false);
@@ -780,7 +768,6 @@ describe('the dialog', () => {
       await tickOf(wrapper, 'owed').setValue(true);
       await tickOf(wrapper, 'paid').setValue(true);
       await wrapper.get('[data-testid="vendor-export-order-up-paid"]').trigger('click');
-      // The server's answer replaces what is offered, which must not start the list over.
       await vi.runAllTimersAsync();
       await flushPromises();
 
@@ -991,8 +978,6 @@ describe('the dialog', () => {
       'keeps Enter in %s from the form',
       async (testid) => {
         const wrapper = await unfolded();
-        // Vue skips a listener attached in the millisecond an inner listener stamped the event, as
-        // the picker's does, so a key pressed the moment the filters unfold would miss their guard.
         await new Promise((resolve) => setTimeout(resolve, 2));
 
         const enter = new KeyboardEvent('keydown', {
@@ -1227,7 +1212,6 @@ describe('the dialog', () => {
       );
       expect(wrapper.find('[data-testid="vendor-export-summary"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="vendor-export-preview"]').exists()).toBe(false);
-      // The columns are still the organizer's to set, and the file is still theirs to ask for.
       expect(inCart(wrapper, 'vendor-export-order').exists()).toBe(true);
       expect(
         (wrapper.get('[data-testid="vendor-export-submit-button"]').element as HTMLButtonElement)

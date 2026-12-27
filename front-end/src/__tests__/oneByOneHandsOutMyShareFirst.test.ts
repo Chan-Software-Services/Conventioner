@@ -1,11 +1,3 @@
-/**
- * One by one hands out my share first, then offers the rest (E38/F07/S04, ADR 0020).
- *
- * With the review dealt among chosen reviewers, One by one still walked the whole queue, everyone's
- * share mixed. A chosen reviewer is now handed their own share, "1 of N in your share", and once it
- * has nothing left the card area says so and offers the others' with "Help with the others". Anyone
- * else, or everyone with nobody chosen, walks the whole queue as before.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { reactive } from 'vue';
@@ -20,7 +12,6 @@ import { servedReview } from './support/servedReview';
 const ME = 'ana@example.com';
 const FOLLOW_UP = ApplicationStatus.NeedsFollowUp;
 const SAM = 'sam@example.com';
-/** A reviewer taken off the team: what was dealt to them still carries their address. */
 const CARL = 'carl@example.com';
 
 const fetchMarketApplications = vi.fn();
@@ -48,7 +39,6 @@ function application(name: string, day: number, reviewer: string | null): Applic
   } as unknown as Application;
 }
 
-/** A market in the review, with the team chosen. */
 function market(): Market {
   return {
     id: 'm1',
@@ -66,16 +56,10 @@ function market(): Market {
   } as unknown as Market;
 }
 
-/**
- * The server as One by one meets it: the stored applications, the share first for a chosen
- * reviewer and with `mineOnly` nothing else, a verdict written over what is stored.
- */
 let stored: Application[] = [];
 let team: string[] = [];
-/** The chosen reviewers who can no longer review here, as the reviewers panel marks them. */
 let unable: string[] = [];
 
-/** The state each status this fake stores is served as. */
 const STATE: Partial<Record<ApplicationStatus, Application['review']['state']>> = {
   [ApplicationStatus.Open]: 'open',
   [FOLLOW_UP]: 'follow_up',
@@ -83,12 +67,6 @@ const STATE: Partial<Record<ApplicationStatus, Application['review']['state']>> 
   [ApplicationStatus.ReviewerRejected]: 'rejected',
 };
 
-/**
- * A stored application as this fake server answers it, its review read as `review_of` reads it:
- * an undecided one is its reviewer's while they are chosen and a follow-up its owner's too (every
- * owner here holds a role), a decided one stays its reviewer's, and an open one whose reviewer is
- * not chosen waits for the deal.
- */
 function served(app: Application): Application {
   const state = STATE[app.status]!;
   const reviewer = app.reviewer?.email ?? '';
@@ -131,7 +109,6 @@ function serve() {
   });
 }
 
-/** Two of five are Ana's: amy and cal. The rest are Sam's. */
 function fiveDealt() {
   team = [ME, SAM];
   unable = [];
@@ -373,7 +350,6 @@ describe('a chosen reviewer', () => {
   });
 
   it('moves on to the one left in their share from a card handed up outside it', async () => {
-    // As a verdict they undid comes back up, dealt to Sam since (T277 ticket 02).
     stored = [application('amy', 1, ME), application('ben', 2, SAM)];
     serve();
     api.post.mockImplementationOnce(async () => ({
@@ -384,7 +360,6 @@ describe('a chosen reviewer', () => {
     });
     await flushPromises();
     expect(shown(wrapper)).toBe('ben@vendor.test');
-    // Counted in the whole queue, as the rail counts it: two are open, and this is the second.
     expect(text(wrapper, 'app-monitor-progress')).toBe('2 of 2 open');
 
     const next = wrapper.get('[data-testid="app-monitor-next-button"]');
@@ -398,8 +373,6 @@ describe('a chosen reviewer', () => {
   });
 
   it('counts a card up outside their share in the whole queue, whichever place it holds', async () => {
-    // The undone verdict sorts first, and is dealt to Sam since: it is the first of two open, not
-    // "1 of 1" among the cards outside the share.
     stored = [application('ben', 1, SAM), application('amy', 2, ME)];
     serve();
     api.post.mockImplementationOnce(async () => ({
@@ -415,7 +388,6 @@ describe('a chosen reviewer', () => {
   });
 
   it('reads a card in nobody’s share as not dealt yet, warning of no one, and outside their share', async () => {
-    // Dealt to Carl before he was taken off the team: it waits for the next deal.
     stored = [application('amy', 1, ME), application('cal', 2, CARL)];
     stored[0].status = ApplicationStatus.ReviewerApproved;
     const wrapper = await monitor();
@@ -533,7 +505,6 @@ describe('anyone else', () => {
 });
 
 describe('a next card whose deal moved others (T270)', () => {
-  /** Two arrivals a dead deal left undealt, which the next card's deal hands both to me. */
   function dealtByTheNextCard(dealt: number) {
     team = [ME, SAM];
     stored = [application('amy', 1, null), application('ben', 2, null)];
@@ -560,8 +531,6 @@ describe('a next card whose deal moved others (T270)', () => {
   it('puts the card handed out up before it reads the list again', async () => {
     const wrapper = await monitor();
     expect(shown(wrapper)).toBe('amy@vendor.test');
-    // The next card is cal, further down; its deal dealt another, and the list read it asks is
-    // held, so the card up meanwhile is whatever the screen chose before that read.
     let letGo: () => void = () => undefined;
     fetchMarketApplications.mockImplementationOnce(
       () =>

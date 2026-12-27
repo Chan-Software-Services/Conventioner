@@ -1,15 +1,8 @@
-/**
- * The Vendors page lists every applicant (E36/F02/S04), with "Rejected only" beside "Unassigned
- * only". Unassigned means a vendor who needs a table and has none - the run's own, or one added by
- * hand (E38/F08/S02) - so a rejected applicant is never counted among them, the miscount bug 10
- * fixed by listing the run alone.
- */
 import { describe, expect, it } from 'vitest';
 import { inVendorsShown, vendorsShownFrom } from '@/utils/resultFilters';
 
 const approved = { needsATable: true, rejected: false };
 const rejected = { needsATable: false, rejected: true };
-/** Added by hand: out of the run, and needing a table like anyone (E38/F08/S02). */
 const added = { needsATable: true, rejected: false };
 
 describe('who the Vendors page lists', () => {

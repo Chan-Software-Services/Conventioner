@@ -1,6 +1,5 @@
 import type { AssignmentObject } from '@/assets/types/datatypes';
 
-/** A stored assignment placing each vendor named, one full table apiece on one day. */
 export function assignmentPlacing(...emails: string[]): AssignmentObject {
   return {
     vendorAssignments: emails.map((email, index) => ({

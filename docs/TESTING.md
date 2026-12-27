@@ -5,6 +5,10 @@ describes:
   - back-end/tests/conftest.py
   - front-end/playwright.config.ts
   - front-end/src/__tests__/helpers/componentSources.ts
+  - front-end/src/__tests__/proposalLedger.test.ts
+  - front-end/src/__tests__/support/mathCalls.ts
+  - front-end/src/__tests__/support/noNetwork.ts
+  - front-end/src/__tests__/support/setup.ts
   - scripts/lib/stack-identity.sh
   - scripts/nm-test.sh
   - scripts/seed_fixture.sh
@@ -267,21 +271,42 @@ The scan leaves `aSpeedLimitCountsWork.test.ts` itself out, since `import.meta.g
 A date used as data trips it too: write the date out, so it reads the same on every run.
 
 A test's timeout is for a test that hangs, not one that is slow: a test whose work takes a second on an idle core sets its own, forty times that work, since Vitest's default 5 s fails it on a busy machine (ten workers on two cores).
+`theComponentLibraryNeverShips.test.ts` loads ESLint's configuration and plugins in a `beforeAll` with a 60 s limit, since its first lint outlasted the 5 s default under a whole run's load, so each of its ESLint cases only lints.
 A test that mounts a screen with a timer unmounts it once the test ends, or the timer fires into a later test of its file on a run slow enough to reach it.
+A test that asserts which stack a configuration dials (Playwright's, the E2E suite's `fixtures.ts`, Vite's proxy) goes through [`helpers/aStackOfItsOwn.ts`](../front-end/src/__tests__/helpers/aStackOfItsOwn.ts), which sets only the stack variables the test names, so the stack of the machine running it does not leak in, and resets the modules before the load, since `stack()` in `e2e/helpers/stack.ts` keeps what it first computed.
+Its file calls `afterEach(restoreStackVars)`, and each such test takes `LOADS_A_CONFIG` as its timeout, since importing a whole configuration outlasts the 5 s default on a loaded machine.
 
 `pointer()` and `key()` in `aNoTableZoneIsADraftFirst.test.ts` advance the fake clock before they dispatch: Vue runs a later listener of an event only when that listener was attached before the millisecond the first one stamped on the event, and fake timers hold the clock still.
+`exportingVendors.test.ts` waits past that millisecond before it presses Enter on a filter just unfolded, since a picker's own listener stamps the event first, and the guard on the filters, attached in the same millisecond, would be skipped.
+
+A test that needs a screen to follow an address the screen itself writes, with `vue-router` stubbed, holds the stubbed `route` in `reactive`, and has the stubbed `replace` write the query back, as `theReviewToolbar.test.ts` does, since a computed value that reads a plain object never runs again, and a `replace` that writes nothing leaves the screen on the address it had.
+Unmounting the last app that uses a `vue-router` router puts its `currentRoute` back to the start location, so a test reads the query before `wrapper.unmount()`, as `theFilterBarsClearAll.test.ts` does.
 
 A happy-dom unit test makes no network call.
 happy-dom would send an unstubbed request for real, to its page's address, `http://localhost:3000`, or to the app's `VITE_FLASK_HOST`, and log an `ECONNREFUSED` that names no test.
 Instead the setup ([`noNetwork.ts`](../front-end/src/__tests__/support/noNetwork.ts)) refuses every request sent through XHR, which the app's axios uses, or `fetch`, and fails the test that sent it, naming the request, or the file, for a request sent after its last test.
+It notes the running test in its own `beforeEach` and forgets it after, since `expect`'s `currentTestName` outlives its test, into the next `beforeAll`, whose request would be blamed on that test.
 Stub the module that sends it (`vi.mock('@/utils/api', ...)`), or `fetch` with `vi.stubGlobal` or `vi.spyOn`, over the refusal.
 CI sets no `VITE_FLASK_HOST`, and a machine's `front-end/.env` may, so a test that names the address of a request the app's axios sent builds it from the variable (`aUnitTestSendsNoRequest.test.ts`).
 A navigation (`location.assign`, a link followed, a form submitted) is not refused, since happy-dom sends it through its own fetch: a test that navigates stubs it, as `aPageThatCouldNotOpen.test.ts` passes a stub `location`.
 
 The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blanks `VITE_SENTRY_DSN` before any test runs, as the back end's conftest clears `SENTRY_DSN`, so a DSN exported in the shell or set in a `.env` changes no result: a test that needs one stubs it (`vi.stubEnv`), and a build test that loads `vite.config.ts` builds with none.
+It is blanked rather than deleted, since a `.env` file's value fills in a name the shell lacks.
+A build test that must hold whatever a `.env` file says blanks the same way each `VITE_` name its case leaves out (`theBuildNeedsItsApiAddress.test.ts`), and deletes `VERCEL`, which the config reads from the process alone.
+It also makes a fresh Pinia before each test, since the open market lives in one store that the phase rail and the market screens read, so no test sees a market another left behind.
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
+A test that builds a bundle with the project's `vite.config.ts` to read what it holds sets `VITE_ALLOW_INSECURE_LOCAL_DEV=true` while it loads the config, since that config refuses a production build with no API address or no Turnstile site key, and the test's bundle is never served.
+One that builds it as production ships it also sets `NODE_ENV=production` for the build, since Vitest runs under `NODE_ENV=test`, which Vite reads as a development build, with `import.meta.env.DEV` true.
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
+happy-dom moves the focus only to an element in the document, so a test that asserts on `document.activeElement`, as `listFrame.test.ts` does, mounts with `attachTo: document.body`.
+happy-dom leaves the focus on an element that turns inert, where a browser drops it to `<body>`, so a test of a dialog giving the focus back first checks that the focus is in the dialog, as `theVendorDrawerGivesFocusBack.test.ts` does.
+happy-dom has no `prompt`, so a page that opens one throws and fails its test.
+A rule about how a control looks, such as a border or a breakpoint, is tested by reading the stylesheet that ships, as `primitives.test.ts` does, since a mounted component is given no styles to assert on.
+The vendor drawer's `100dvh` is read the same way, since headless Chromium has no browser bar and no spec can show the foot it would cover.
+Node re-reads `process.env.TZ` when it is set, so one process can test several time zones, as `utils.test.ts` does.
+Vue writes a box's `checked` again only when the bound value changes, so after a test ticks a box its own `checked` stays true whether or not the write landed: a test of the tick reads the state the box writes to, as [`proposalLedger.test.ts`](../front-end/src/__tests__/proposalLedger.test.ts) reads the draft.
+With JavaScript evaluation off, happy-dom's default, a `<script src>` attached to the document is not fetched but gets an `error` event at once, so `humanCheck.test.ts` stubs `document.head.appendChild` to hold the loader's script out of the document and fires its `load` or `error` itself.
 A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
 
 Configuration: `front-end/vitest.config.ts` with `happy-dom` environment.

@@ -1,12 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Markets and Organizations at the size an organizer's account can grow to (T223, L12): each offers
- * its search once it holds more than 12, and shows 50 at a time.
- *
- * Markets keeps its own finder, its search drawn only past the threshold or with words in it, and
- * its frame finds nothing itself. Organizations, which had no search, takes the whole frame, its
- * words in the address as `search`.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -31,7 +23,6 @@ import OrganizationsView from '@/views/OrganizationsView.vue';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** `count` markets, named in the order the Name sort puts them. */
 function marketsOf(count: number) {
   return Array.from({ length: count }, (_, i) => ({
     id: `market-${i + 1}`,

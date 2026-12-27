@@ -1,10 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The shell's session probe writes the stored user only to correct it. A tab that may not yet have
- * heard another tab's sign-out cannot tell it is too late, so an answer that repeats what it reads
- * must write nothing, or it would put back the user that sign-out took away, and leave both tabs
- * naming an account that has gone.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
@@ -17,7 +11,6 @@ const SOMEONE_ELSE = 'someone-else@example.com';
 
 let writes: unknown[][];
 
-/** Opens the shell on an organizer's page, the probe answering when `answered` resolves. */
 async function openTheShell(answered: Promise<unknown>) {
   vi.spyOn(plainAxios, 'get').mockReturnValue(answered as ReturnType<typeof plainAxios.get>);
   const router = createRouter({

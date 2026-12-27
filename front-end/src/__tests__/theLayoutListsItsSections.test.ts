@@ -1,9 +1,3 @@
-/**
- * The layout page's "Sections in <location>" card (T257 tickets 03 and 05) lists what the map
- * draws: each section of the location with its colour, its tier and its count of tables; and for
- * someone editing, each section's colour choice and Renumber, the tables in no section, and what
- * Section setup had when the layout began.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import type { FloorplanTable, SectionObject } from '@/assets/types/datatypes';
@@ -139,7 +133,6 @@ describe('the Sections card', () => {
         'Rose',
         'Olive',
       ]);
-      // Silver aisle wears the fifth.
       expect(choices.map((choice) => choice.attributes('aria-pressed'))).toEqual([
         'false',
         'false',
@@ -154,7 +147,6 @@ describe('the Sections card', () => {
 
       await choices[2].trigger('click');
       expect(wrapper.emitted('color')).toEqual([['sec-silver', 3]]);
-      // The palette closes and the swatch has the focus again.
       expect(wrapper.find('[data-testid="layout-panel-palette"]').exists()).toBe(false);
       await vi.waitFor(() => expect(document.activeElement).toBe(swatches[1].element));
       wrapper.unmount();
@@ -205,7 +197,6 @@ describe('the Sections card', () => {
       const wrapper = editing({
         startingCounts: [
           { sectionId: 'sec-gold', count: 13 },
-          // Silver aisle has its one table: nothing to say.
           { sectionId: 'sec-silver', count: 1 },
         ],
       });
@@ -257,7 +248,6 @@ describe('the Sections card of a layout that follows the plan (T422)', () => {
     expect(
       wrapper.findAll('[data-testid="layout-panel-section-count"]').map((count) => count.text()),
     ).toEqual(['2 of 13', '1 of 4']);
-    // The count says what is left; Section setup's start says nothing more.
     expect(wrapper.find('[data-testid="layout-panel-starting"]').exists()).toBe(false);
   });
 

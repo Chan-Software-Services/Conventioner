@@ -1,9 +1,3 @@
-/**
- * Manage organization's "Default permissions for new markets" (E39/F02/S01), as a person meets it:
- * a section's line and a button, with the rows in a dialog of their own (T217). Its owner and admins
- * change a row after a confirmation saying the change reaches only markets created from now on, its
- * members read it, and every change is listed under it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
@@ -97,14 +91,12 @@ const OPEN = '[data-testid="manage-org-permissions-open"]';
 const WINDOW = '[data-testid="manage-org-permissions-window"]';
 const select = '[data-testid="manage-org-permission-select"]';
 
-/** The dialog is teleported to the body, so what it holds is read from there. */
 const body = () => new DOMWrapper(document.body);
 
 function mountSection(
   table: PermissionTableRow[],
   userRole: OrganizationRoleType = 'admin',
 ): VueWrapper {
-  // The dialog's copy of the organization takes the table a write answers, as Manage organization does.
   const mounted = mount(OrganizationPermissions, {
     props: {
       org: org(table, userRole),
@@ -132,7 +124,6 @@ async function openDialog(
 const confirmWindow = () =>
   document.querySelector('[data-testid="manage-org-permission-confirm-window"]');
 
-/** Chooses a role on the row's select, as a person does, which asks first. */
 async function choose(role: MarketRole) {
   const chosen = body()
     .get('[data-testid="manage-org-permission-row-check-in"]')
@@ -454,11 +445,6 @@ describe("the organizations list's answer", () => {
   });
 });
 
-/**
- * Each of the two confirmations writes through its submission (T411): the shell holds it while its
- * write is out, so a second press sends nothing and nothing closes it, and a refusal is said in the
- * opening it was sent from only.
- */
 describe('the confirmations hold while they write', () => {
   function held<T = unknown>() {
     let resolve!: (value: T) => void;

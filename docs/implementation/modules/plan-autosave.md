@@ -139,6 +139,9 @@ The keepalive never guesses the revision the save out will answer, since a save 
 **The saves write to the market the working copy was taken from** (`planMarket`), never the store's market at the time of the write.
 A save sent on leaving, or after a save out answers, can run once the store holds the next page's market, or none while it reads it, since a route's new view sets up before the old one's unmount hooks run.
 
+`planAutosave.test.ts` mounts the view shallow and keeps the frame, the plan tab, the settings tab and the status line real, with a setting container that draws its slots, since a stub would draw neither the cards that report an edit nor the lines that say a save failed or was refused.
+It unmounts each view after its test (`enableAutoUnmount`), since the autosave's `pagehide` listener and the `beforeunload` listener of the browser's question are on the window, where a view left mounted would answer the next test's events.
+
 ## Why
 
 An organizer is told the plan is saved, and moves on: a "Plan saved" beside a plan the server does not hold is how an edit is lost with no word.

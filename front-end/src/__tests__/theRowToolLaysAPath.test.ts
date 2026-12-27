@@ -1,9 +1,3 @@
-/**
- * The Row of tables tool's model (T257 ticket 07): the path being drawn is never in the layout,
- * the row shown is the row placed, and a placed row is ordinary tables, numbered on in the order
- * drawn, selected, and one step of undo. With the sentences the live region says of it, and the
- * quick straight row that goes on from a table.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import type { FloorplanObject, FloorplanTable, SectionObject } from '@/assets/types/datatypes';
@@ -38,14 +32,12 @@ const SIX_FOOT = { id: 'six-foot', name: 'Standard 6 ft', widthMm: 1830, depthMm
 const SQUARE = { id: 'square', name: 'Square 4 ft', widthMm: 1220, depthMm: 1220 };
 const TYPES = [SIX_FOOT, SQUARE];
 const p = (xMm: number, yMm: number) => ({ xMm, yMm });
-/** How a drag is read at 100% zoom, 25 mm to the pixel, with Shift up. */
 const STROKE = strokeOptions(0.04, false);
 
 function table(id: string, sectionId: string | null, number: number | null, x = 5000, y = 5000) {
   return { id, sectionId, number, tableTypeId: 'six-foot', xMm: x, yMm: y, rotation: 0 };
 }
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[], zones: FloorplanObject['zones'] = []): FloorplanObject {
   return {
     id: 'fp-1',
@@ -110,7 +102,6 @@ describe('a path being drawn', () => {
     const { row, tables } = aTool();
     row.addPoint(p(2000, 3000));
     row.hoverAt(p(7600, 3000));
-    // One point holds no row: what a point at the pointer would add is ghosts, and Enter waits.
     expect(row.poses.value).toEqual([]);
     expect(row.ghosts.value).toHaveLength(3);
     expect(row.countAt.value).toEqual(p(7600, 3000));
@@ -138,7 +129,6 @@ describe('a path being drawn', () => {
     row.hoverAt(p(16_000, 3000));
     const laid = row.poses.value;
     const ghosts = row.ghosts.value;
-    // Each row's stretch to the pointer, the same length in both: four more tables a row.
     expect(laid).toHaveLength(6);
     expect(ghosts).toHaveLength(8);
     const rowOf = (pose: { yMm: number }) => Math.round(pose.yMm);
@@ -168,19 +158,16 @@ describe('a path being drawn', () => {
     row.addPoint(p(17_000, 3000));
     const after = row.poses.value;
     expect(after).toHaveLength(8);
-    // Each table the point lays is drawn now: as a ghost, or as the row's table where it stays.
     const same = (a: { xMm: number; yMm: number }, b: { xMm: number; yMm: number }) =>
       Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm) < 0.01;
     const kept = after.filter((pose, i) => laid[i] && same(pose, laid[i]));
     expect(kept.length).toBeGreaterThan(0);
     expect([...kept, ...ghosts].sort((a, b) => a.xMm - b.xMm)).toEqual(after);
-    // No ghost stands on a table the row keeps.
     for (const ghost of ghosts) for (const one of kept) expect(same(ghost, one)).toBe(false);
   });
 
   it('bent at its last point, shows as ghosts the tables a point at the pointer moves as it smooths the bend', () => {
     const { row } = aTool();
-    // 7 m at 15° down the page, then on square to the page: the bend is smoothed, no corner.
     const turn = (15 * Math.PI) / 180;
     const bend = p(2000 + 7000 * Math.cos(turn), 3000 + 7000 * Math.sin(turn));
     row.addPoint(p(2000, 3000));
@@ -197,11 +184,8 @@ describe('a path being drawn', () => {
     const same = (a: PathPose, b: PathPose) =>
       Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm) < 0.01 && Math.abs(a.rotation - b.rotation) < 1e-6;
     const kept = after.filter((pose, i) => laid[i] && same(pose, laid[i]));
-    // The point moves tables of the row: more ghosts than the stretch past the bend adds.
     expect(kept.length).toBeLessThan(laid.length);
     expect(ghosts.length).toBeGreaterThan(after.length - laid.length);
-    // Each table the point lays was drawn, as a ghost or as the row's table where it stays, and
-    // each ghost is one of them.
     for (const pose of after) {
       expect(ghosts.some((ghost) => same(ghost, pose)) || kept.includes(pose)).toBe(true);
     }
@@ -383,7 +367,6 @@ describe('a row placed', () => {
     const added = row.place();
     expect(added).toHaveLength(10);
     expect(added.map((one) => one.number)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    // Drawn from the right: the first of the row is the furthest right.
     expect(added[0].xMm).toBeGreaterThan(added[9].xMm);
     added.forEach((one, index) => {
       expect(one).toMatchObject({ sectionId: 'gold', tableTypeId: 'six-foot' });
@@ -491,7 +474,6 @@ describe('the quick row that goes on from a table', () => {
   });
 
   it('goes from its other end where the end it is turned to is taken and the other is free', () => {
-    // The last table of a row that runs to its right: the free place is to its left.
     const next = tableCorners({ ...from, xMm: 6830 }, SIX_FOOT);
     const poses = rowOnFrom(from, SIX_FOOT, 2, {
       gapMm: 0,
@@ -647,7 +629,6 @@ describe('"Row of N…" in the selection card', () => {
 describe('a row placed beside a no-table zone (the first review)', () => {
   const zone = { id: 'z', label: 'Stage', xMm: 14_000, yMm: 10_000, widthMm: 2000, depthMm: 2000 };
 
-  /** How many tables the row showed, each placed where it was shown. */
   function placedAsShown(lay: (row: ReturnType<typeof aTool>['row']) => void): number {
     const { row, tables } = aTool([], [zone]);
     lay(row);

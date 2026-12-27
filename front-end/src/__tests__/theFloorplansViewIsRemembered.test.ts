@@ -1,10 +1,3 @@
-/**
- * How the floorplan is drawn under a layout's tables (T422, the QC walk's item 8, D5 and D8): Show
- * the floorplan, Greyscale and Faded, all ticked on a first visit, are the person's choices, kept
- * in their browser for every layout, so a reload keeps them; where the browser keeps nothing they
- * hold for the page's life. The editor's are in the Floorplan menu on the map's zoom bar, a menu
- * with menu roles that Escape and a press outside close.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -16,7 +9,6 @@ import { useLayoutEditor } from '@/components/layout/useLayoutEditor';
 
 const SIX_FOOT = { id: 'six-foot', name: 'Standard 6 ft', widthMm: 1830, depthMm: 760 };
 
-/** A choice as a page holds it, made in a component's setup. */
 function aChoice(name: string, fallback: boolean) {
   let choice!: ReturnType<typeof rememberedChoice>;
   const page = mount(
@@ -51,7 +43,6 @@ describe("a choice of the floorplan's view", () => {
     first.page.unmount();
 
     expect(aChoice('imageFaded', true).choice.value).toBe(false);
-    // One choice for every layout: another of the names is its own.
     expect(aChoice('imageInGrey', true).choice.value).toBe(true);
   });
 

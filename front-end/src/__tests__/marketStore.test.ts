@@ -2,13 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { MarketPhase } from '@/assets/types/datatypes';
 
-/**
- * The open market, exactly as the server last reported it (E21/F02/S01).
- *
- * One holder, keyed by the id in the route. It fetches on arrival and after every write, never
- * patches what it holds, and never shows a market held for one id while another is open.
- */
-
 type Pending = { resolve: (value: unknown) => void; reject: (reason: unknown) => void };
 const calls: Array<{ url: string } & Pending> = [];
 
@@ -41,7 +34,6 @@ const apiMarket = (id: string, fields: Record<string, unknown> = {}) => ({
 
 const httpError = (status: number) => ({ isAxiosError: true, response: { status } });
 
-/** Let the store's awaits run after a mocked response settles. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('the market store', () => {
@@ -144,11 +136,6 @@ describe('the market store', () => {
     expect(store.market?.id).toBe('m1');
   });
 
-  /**
-   * A re-read that fails for a reason other than the market being gone must not take the market
-   * away: every screen renders from it, so dropping it unmounts the tabs - and with them any unsaved
-   * working copy, such as a form being built - over a dropped connection (code review of E21).
-   */
   it('keeps what it holds when a re-read of the same market fails in transit', async () => {
     const store = useMarketStore();
     const opened = store.open('m1');
@@ -197,10 +184,6 @@ describe('the market store', () => {
     expect(store.status).toBe('empty');
   });
 
-  /**
-   * T277 probe 15 (T421): a failed re-read of A left A marked old, and B failing to arrive kept the
-   * mark, so the store read failed and stale at once and the frame could say both.
-   */
   it('a failed re-read of one market, then another failing to arrive, reads failed alone', async () => {
     const store = useMarketStore();
     const a = store.open('a');

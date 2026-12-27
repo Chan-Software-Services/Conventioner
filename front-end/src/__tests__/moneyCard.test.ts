@@ -1,7 +1,3 @@
-/**
- * The Money section's card (T201): owed, paid and still owed, the Payments page's figures, and one
- * bar of paid against owed; still owed links to Payments on Owes, and a zero is told, not linked.
- */
 import { describe, expect, it } from 'vitest';
 import { moneyCard } from '@/utils/moneyCard';
 

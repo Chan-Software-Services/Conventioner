@@ -25,7 +25,6 @@ function mountLine(count: number, named?: number) {
   });
 }
 
-/** The sentence as a reader hears it: the element's text, its white space collapsed. */
 const sentence = (wrapper: ReturnType<typeof mountLine>) =>
   wrapper.get('[data-testid="line"]').element.textContent?.replace(/\s+/g, ' ').trim();
 const more = (wrapper: ReturnType<typeof mountLine>) => wrapper.find('[data-testid="line-more"]');

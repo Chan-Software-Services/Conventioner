@@ -1,10 +1,3 @@
-/**
- * The arrow keys move the selection (T422, the QC walk of 2026-11-16, item 18): under Select, with
- * tables selected and the focus on the map, an arrow moves them 10 cm, or 1 m with Shift, with no
- * Enter first. A key held down is one change, which one undo takes back, and stops counting at the
- * floorplan's edge (D12). Alt and an arrow moves the focus to the nearest table instead, as the
- * plain arrows do with nothing selected. The move is said once, as the key is let go.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
@@ -32,7 +25,6 @@ function table(id: string, x: number, y: number): FloorplanTable {
   };
 }
 
-/** A hall 30 m by 22.5 m. */
 function aLayout(tables: FloorplanTable[]): FloorplanObject {
   return {
     id: 'fp-1',
@@ -87,7 +79,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A key pressed where the focus is. */
 async function down(key: string, init: KeyboardEventInit = {}) {
   (document.activeElement ?? document.body).dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
@@ -120,10 +111,8 @@ describe('an arrow with tables selected', () => {
     await tap('ArrowDown', { shiftKey: true });
     expect(at('a')).toEqual([9100, 7000]);
     expect(at('b')).toEqual([15_100, 7000]);
-    // Nothing is picked up, and the focus stays on the table it was on.
     expect(editor.pickedUp.value).toEqual([]);
     expect(focusedId()).toBe('a');
-    // Each tap is a change of its own.
     editor.undo();
     expect(at('a')).toEqual([9100, 6000]);
     editor.undo();
@@ -160,7 +149,6 @@ describe('an arrow with tables selected', () => {
     expect(at('a')).toEqual([30_000, 6000]);
     await tap('ArrowLeft');
     expect(at('a')).toEqual([29_900, 6000]);
-    // A press that cannot move says so.
     await tap('ArrowRight', { shiftKey: true });
     await tap('ArrowRight');
     expect(at('a')).toEqual([30_000, 6000]);
@@ -193,7 +181,6 @@ describe('an arrow with tables selected', () => {
     expect(focusedId()).toBe('b');
     expect(at('a')).toEqual([9000, 6000]);
     expect(editor.canUndo.value).toBe(false);
-    // The selection is kept, and the plain arrow moves it from where the focus now is.
     expect(editor.selection.value).toEqual(['a']);
     await tap('ArrowLeft');
     expect(at('a')).toEqual([8900, 6000]);
