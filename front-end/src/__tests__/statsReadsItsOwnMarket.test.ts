@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Stats reads its own market (T277 ticket 11, T421): the page moved from market A to market B, and
- * back to A, while A's count is still out.
- *
- * A jump through history keeps the page, and its guard compared only the market on screen, so the
- * first A answer, landing after the second, stood over it, and so did a failure of it. The figures
- * are now one keyed read (`useServerRead`): a move drops the last market's figures in the same
- * tick, only the newest read of the open market lands, and the failure said is that read's.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -33,7 +24,6 @@ vi.mock('@/utils/openMarket', () => ({ useOpenMarket: () => ({ market: marketRef
 const fetchMarketStats = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/marketStats', () => ({ fetchMarketStats }));
 
-/** A read held open until the test answers or refuses it. */
 interface Held {
   id: string;
   answer: (stats: MarketStats) => void;
@@ -41,7 +31,6 @@ interface Held {
 }
 let reads: Held[] = [];
 
-/** A market's figures, `total` applications in all. */
 function figures(total: number): MarketStats {
   return {
     applicants: {
@@ -87,7 +76,6 @@ function mountStats(): VueWrapper {
   return mount(StatsView, { global: { stubs: { MarketFrame, RouterLink: true } } });
 }
 
-/** What "Who applied" says: its total, its counting line or its failure. */
 function whoApplied(w: VueWrapper): string {
   for (const id of ['stats-error', 'stats-counting', 'stats-applicants-total']) {
     const line = w.find(`[data-testid="${id}"]`);

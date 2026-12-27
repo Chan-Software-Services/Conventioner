@@ -1,6 +1,3 @@
-/**
- * A vendor's payments as the drawer's Payment tab words them (E44/F01/S01).
- */
 import { describe, expect, it } from 'vitest';
 import {
   entryText,

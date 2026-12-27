@@ -1,6 +1,3 @@
-/**
- * The Pricing card's money, in cents and in the market's currency (E43/F01/S01).
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -18,7 +15,6 @@ import type { PricingObject } from '@/assets/types/datatypes';
 
 type MoneyText = { cents: number; currency: string | null; text: string };
 
-// The table of cases both sides read (`moneyTexts.test.ts`), from the project root.
 const MONEY_TEXTS: MoneyText[] = JSON.parse(
   readFileSync(resolvePath(process.cwd(), '../back-end/tests/fixtures/money_texts.json'), 'utf8'),
 );
@@ -33,7 +29,6 @@ const PRICED: PricingObject = {
 };
 
 describe('a price reads in the market currency', () => {
-  // What each amount reads is pinned by the table both sides read, in `moneyTexts.test.ts`.
   it('offers Canadian dollars first, the default', () => {
     expect(CURRENCIES[0].code).toBe('CAD');
   });
@@ -145,7 +140,6 @@ describe('a typed amount becomes cents', () => {
   it.each(MONEY_TEXTS.filter((c) => c.cents >= 0).map((c) => [c.text, c.cents] as const))(
     '%s, as the app writes it, reads back as %d cents',
     (text, cents) => {
-      // The cases past the most one table-day may cost are no price a cell takes.
       expect(centsFromText(text)).toBe(cents <= 10_000_000 ? cents : undefined);
     },
   );
@@ -224,7 +218,6 @@ describe('the prices follow the tiers they price', () => {
   });
 
   it('a name typed onto a tier that is already priced does not take its price', () => {
-    // Two tiers both named Gold mid-typing: one price, never two for one tier.
     const after = pricingAfterTierChange(PRICED, ['Gold', 'Silver'], ['Gold', 'Gold']);
 
     expect(after?.everyoneElse).toEqual([{ tier: 'Gold', cents: 3500 }]);

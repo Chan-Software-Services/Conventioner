@@ -1,11 +1,3 @@
-/**
- * Possible matches, confirmed into an update (E46/F01/S05): a vendor the check did not find is
- * offered the members whose name looks like the username on file, each "Possible match: <name>
- * @<username>". Confirming saves the member's username as an update of the vendor's answer, the
- * ordinary one (E41/F01/S01); declining keeps them "Not found"; and a username updated since the
- * check reads "Check again" until the next check. Which of those a vendor shows is the server's
- * (`shown_vendors`, pinned in `back-end/tests/test_discord_connection.py`); this reads and says it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -242,7 +234,6 @@ describe('the drawer’s offer', () => {
     expect(api.put).toHaveBeenCalledWith('/markets/market-1/applications/app-fern/answers', {
       answers: { [QUESTION]: 'fern_studio_42' },
     });
-    // With the application as saved, so the screen decides on the answers' new version (T270).
     expect(wrapper.emitted('confirmed')).toEqual([[APPS[0]]]);
   });
 
@@ -306,7 +297,6 @@ describe('the drawer’s offer', () => {
     (document.querySelector(testid('discord-match-confirm-submit-button')) as HTMLElement).click();
     await flushPromises();
 
-    // The drawer moves to another vendor while the update is out: their confirmation is not this.
     const birch = app('app-birch', 'Birch');
     await wrapper.setProps({ application: birch });
     expect(document.querySelector(testid('discord-match-confirm-window'))).toBeNull();

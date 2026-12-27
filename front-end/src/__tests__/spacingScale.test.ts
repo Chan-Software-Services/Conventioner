@@ -1,17 +1,4 @@
 // @vitest-environment node
-/**
- * The spacing scale's lint rule (T81).
- *
- * `docs/design-system.md` said the spacing migration was done while `src` still declared raw 10px,
- * 6px and 5px well over a hundred times: nothing refused one. `stylelint.config.js` now holds
- * every margin, padding and gap to the `--space-*` tokens, and this test runs the real config
- * through Stylelint, so the allowed values and the severity are asserted against the file that
- * `npm run lint:css` reads.
- *
- * T81's review found the rule's edges (T82): any bare number passed inside `calc()`, `auto` passed
- * on a padding or a gap, values ran together with no space between them, and the values a phone's
- * safe area needs were refused.
- */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve as resolvePath } from 'node:path';
 import stylelint from 'stylelint';
@@ -51,19 +38,16 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
     'padding-bottom: calc(var(--space-12) + var(--space-12))',
     'margin-top: calc(var(--banner-h) + var(--space-4))',
     'padding-left: var(--space-6) !important',
-    // The CSS-wide keywords, as the whole value.
     'margin: inherit',
     'padding: initial',
     'gap: unset',
     'margin-top: revert',
-    // A phone's safe area, alone, added to a token, or as the larger of the two.
     'padding-bottom: env(safe-area-inset-bottom)',
     'padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom))',
     'padding-left: max(var(--space-4), env(safe-area-inset-left))',
     'padding: 0 max(var(--space-4), env(safe-area-inset-right, 0))',
     'margin-top: min(var(--space-8), var(--space-12))',
     'gap: clamp(var(--space-2), var(--space-4), var(--space-6))',
-    // A percentage padding, which keeps a box's proportions as it scales.
     'padding-top: 56.25%',
   ])('allows %s', async (declaration) => {
     expect(await spacingFindings(VIEW, declaration)).toEqual([]);
@@ -79,21 +63,17 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
     'column-gap: 20px',
     'padding: var(--space-5)',
     'margin: calc(100% - 8px)',
-    // A bare number inside calc() is a raw size, or no size at all.
     'padding: calc(var(--space-1) * 1.5)',
     'margin: calc(0.5 * var(--space-1))',
     'gap: calc(var(--space-2) + 3)',
     'margin-top: calc(2 * var(--space-12))',
     'margin: calc(-2 * var(--space-2))',
-    // `auto` is a margin's, and invalid on a padding or a gap.
     'padding: auto',
     'padding-left: auto',
     'gap: auto',
     'row-gap: auto',
-    // Values run together.
     'margin: 0auto',
     'padding: var(--space-2)var(--space-4)',
-    // A keyword is the whole value, a percentage is a padding's, and only the safe area is env().
     'margin: 0 inherit',
     'margin-top: 10%',
     'gap: 5%',
@@ -109,7 +89,6 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
     expect(finding.text).toContain('--space-*');
   });
 
-  // A warning on old code lands on whichever later change touches the file, so no rule warns.
   it('refuses a spacing value as an error in every file', async () => {
     for (const file of [VIEW, COMPONENT]) {
       const severities = (await findings(file, 'padding: 10px')).map((w) => w.severity);
@@ -118,7 +97,6 @@ describe('margins, paddings and gaps keep to the spacing scale', () => {
     }
   });
 
-  // The rule's strength rests on its disable comments, so nothing lets one go by unread.
   it.each([
     [
       'with no reason',

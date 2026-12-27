@@ -1,9 +1,3 @@
-/**
- * The lifecycle spine the rail draws, and which way each transition moves along it.
- *
- * Derived from `VALID_TRANSITIONS` rather than listed beside it (`E10/F01/S01`): a second list
- * is the drift `_validate_registry()` refuses on the server.
- */
 import { describe, expect, it } from 'vitest';
 import { phaseSpine, transitionDirection, VALID_TRANSITIONS } from '@/utils/phase';
 
@@ -19,8 +13,6 @@ describe('the spine', () => {
   });
 
   it('leaves offers off it', () => {
-    // Nothing in the product sets `assignment_sent`, so the edge is real in the table and dead
-    // in practice. Drawing it would show a stage no market will reach.
     expect(phaseSpine()).not.toContain('offers');
   });
 
@@ -46,8 +38,6 @@ describe('which way a transition goes', () => {
   });
 
   it('calls reopening for editing backwards, which the old special cases did not', () => {
-    // `applications -> draft` is the one backwards edge in the machine, and it fell through to
-    // `advance` - drawn as the way onward.
     expect(transitionDirection('applications', 'draft')).toBe('back');
   });
 

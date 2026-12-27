@@ -1,9 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Removing a location that has a layout asks first (T257 ticket 05): the plan write that follows
- * takes the layout with its location, so Location setup names the tables it would take, and
- * Cancel keeps both. A location with no layout is removed at once, as it always was.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import ElementLocationSetup from '@/components/elements/ElementLocationSetup.vue';
@@ -71,7 +66,6 @@ describe('removing a location on Location setup', () => {
     await wrapper.get('[aria-label="Remove location 1"]').trigger('click');
     await flushPromises();
 
-    // Nothing is removed yet.
     expect(names(setupObject)).toEqual(['Upper Hall', 'Lower Hall']);
     const dialog = inPage('remove-location-window')!;
     expect(dialog.textContent).toContain('Remove Upper Hall?');
@@ -82,7 +76,6 @@ describe('removing a location on Location setup', () => {
       'Remove location and layout',
     );
     expect(inPage('remove-location-cancel-button')!.textContent!.trim()).toBe('Cancel');
-    // It takes a layout, so it opens on Cancel.
     expect(document.activeElement).toBe(inPage('remove-location-cancel-button'));
   });
 

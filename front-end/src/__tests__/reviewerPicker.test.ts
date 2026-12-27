@@ -1,7 +1,3 @@
-/**
- * Choose reviewers at 150 people (T204): one person found by typing their address, the chosen as
- * chips above the field, whoever is reviewing kept chosen even when the reader is not offered them.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ReviewerPicker from '@/components/market/ReviewerPicker.vue';

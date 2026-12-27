@@ -1,11 +1,4 @@
 // @vitest-environment node
-/**
- * Every page the front end serves carries the standard security headers and a tight
- * Content-Security-Policy, which the browser enforces.
- *
- * `vercel.json` is where they are declared, for every path, and `vite preview` serves the same
- * headers from it, so a production build can be walked locally under the policy production sends.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,9 +46,6 @@ describe('the headers vercel.json sends on every path', () => {
   });
 
   it('are a policy of exactly these directives, with nowhere to report to', () => {
-    // No `report-uri` or `report-to`: a browser's own report carries the page's whole address, a
-    // reset token or a vendor's address with it; the error tracker reports each refusal instead
-    // (ADR 0049).
     expect([...policy().keys()].sort()).toEqual(
       [
         'default-src',
@@ -82,8 +72,6 @@ describe('the headers vercel.json sends on every path', () => {
   });
 
   it('list every source the app loads from', () => {
-    // The human check's script and frame, as Cloudflare's CSP reference lists them for Turnstile;
-    // it asks nothing of connect-src (T539).
     expect(policy().get('script-src')).toEqual(["'self'", 'https://challenges.cloudflare.com']);
     expect(policy().get('style-src')).toEqual(["'self'"]);
     expect(policy().get('img-src')).toEqual(["'self'", 'blob:']);
@@ -91,7 +79,6 @@ describe('the headers vercel.json sends on every path', () => {
     expect(policy().get('connect-src')).toEqual([
       "'self'",
       'https://api.conventioner.io',
-      // The front end's error tracker, in Sentry's US region (ADR 0049).
       'https://*.ingest.us.sentry.io',
     ]);
     expect(policy().get('frame-src')).toEqual(['https://challenges.cloudflare.com']);

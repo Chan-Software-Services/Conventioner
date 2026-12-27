@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * Sign out everywhere (T311): the account menu's and the sheet's third entry asks first, in a
- * dialog, then ends every sign-in of the account on the server, this browser's with it.
- *
- * Done, it forgets the session and goes to sign in, which says the person is signed out on every
- * device. A 401 is a session already over, which ends here as any organizer request's 401 does. Any
- * other failure keeps the dialog open, saying so, and the person signed in, since other devices are
- * still signed in.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -26,7 +17,6 @@ let router: Router;
 let uninstall: () => void;
 let asked: string[];
 
-/** The server answers every request with this status, or never reaches the server with `null`. */
 function answer(status: number | null) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     asked.push(`${config.method} ${config.url}`);
@@ -198,7 +188,6 @@ describe('the dialog', () => {
 
     confirm().click();
     await flushPromises();
-    // A second press, Enter on the form, sends nothing while the first is out.
     byTestid('sign-out-everywhere-window')!
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));

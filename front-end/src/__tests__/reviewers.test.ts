@@ -17,13 +17,8 @@ import {
 import { partsText, type AddressPart } from '@/utils/addressParts';
 import { servedReview } from './support/servedReview';
 
-/**
- * Whose share an application is, for the reader, and the warning on deciding someone else's
- * (E38/F07/S03): one utility, so the row, the card, the drawer and a selection say it alike.
- */
 const SAM = 'sam@example.com';
 const ANA = 'ana@example.com';
-/** A reviewer removed from the team: what was dealt to them still carries their address. */
 const CARL = 'carl@example.com';
 
 const chosen: Pick<Market, 'reviewTeam'> = {
@@ -36,7 +31,6 @@ const chosen: Pick<Market, 'reviewTeam'> = {
 };
 const noneChosen: Pick<Market, 'reviewTeam'> = { reviewTeam: { reviewers: [] } };
 
-/** An application as stored, with the review the server serves it (`served`). */
 function application(
   status: ApplicationStatus,
   reviewer: string | null,
@@ -51,23 +45,19 @@ function application(
   };
 }
 
-/** Open, dealt to a chosen reviewer: theirs. */
 const openOf = (reviewer: string) =>
   application(ApplicationStatus.Open, reviewer, servedReview('open', { share: [reviewer] }));
-/** Open, still carrying a removed reviewer's address: in nobody's share, waiting for the deal. */
 const stranded = application(
   ApplicationStatus.Open,
   CARL,
   servedReview('open', { share: [], waiting: true }),
 );
 
-/** The reviewer line's words, as one string, as their accessible name reads; null when none. */
 const line = (...args: Parameters<typeof reviewerLine>) => {
   const parts = reviewerLine(...args);
   return parts && partsText(parts);
 };
 
-/** The addresses among the parts, each cut at its "@" for `EmailAddress.vue` to draw. */
 const addressesIn = (parts: AddressPart[] | null) =>
   (parts ?? []).filter((part) => part.kind === 'address');
 
@@ -82,8 +72,6 @@ describe('reviewerLine', () => {
   });
 
   it('names the chosen reviewer of a waiting follow-up still in their share', () => {
-    // Its owner holds no role on the market any more, so it waits for the deal, but it is still
-    // Ana's share, and every reader is warned it is dealt to her, so the line says so too.
     const ownerGone = application(
       ApplicationStatus.NeedsFollowUp,
       ANA,
@@ -96,7 +84,6 @@ describe('reviewerLine', () => {
   });
 
   it('names the owner a follow-up stays with once its reviewer is removed, as the warning does', () => {
-    // Dealt to Ana, owned by Ben; an Admin removed Ana, so it is Ben's share alone.
     const ana = 'ana@market.test';
     const ben = 'ben@market.test';
     const benAlone = { reviewTeam: { reviewers: [{ email: ben, able: true }] } };
@@ -147,7 +134,6 @@ describe('reviewerLine', () => {
   });
 
   it('says nothing for an application never dealt', () => {
-    // With reviewers chosen an undealt one waits for the deal; with none, it is first come.
     expect(
       line(application(ApplicationStatus.Open, null, servedReview('open')), ANA, noneChosen),
     ).toBeNull();
@@ -163,7 +149,6 @@ describe('reviewerLine', () => {
 describe('dealtElsewhere', () => {
   it('answers whom an open application is dealt to, when that is someone else', () => {
     expect(dealtElsewhere(openOf(SAM), ANA, chosen)).toBe(SAM);
-    // An old spelling of open, which the server serves as open.
     const stored = application(
       ApplicationStatus.UnderReview,
       SAM,
@@ -199,7 +184,6 @@ describe('dealtElsewhere', () => {
         chosen,
       ),
     ).toBeNull();
-    // Owning it is a follow-up's alone: an open application keeps no owner's share.
     const open = application(
       ApplicationStatus.Open,
       SAM,
@@ -362,7 +346,6 @@ describe('myShare (E38/F07/S04)', () => {
     { id: 'c', ...followUp(SAM, ANA) },
     { id: 'd', ...followUp(ANA, SAM) },
     { id: 'e', ...stranded },
-    // A follow-up whose owner holds no role on the market any more: its reviewer's alone.
     {
       id: 'f',
       ...application(

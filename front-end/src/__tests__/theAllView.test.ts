@@ -1,7 +1,3 @@
-/**
- * The All view of the review (E34/F04/S01): every application, filtered by status - follow-ups
- * included - and by "Mine", the follow-ups the viewer owns.
- */
 import { describe, expect, it } from 'vitest';
 import { ApplicationStatus, type Application } from '@/assets/types/datatypes';
 import {
@@ -17,7 +13,6 @@ import {
 import { statusLabel } from '@/utils/verdicts';
 import { servedReview } from './support/servedReview';
 
-/** An application as stored, with the review the server serves it (`served`). */
 const app = (
   id: string,
   status: ApplicationStatus,
@@ -46,7 +41,6 @@ const APPS = [
   app('d', ApplicationStatus.NeedsFollowUp, FOLLOW_UP, 'sam@market.test'),
   app('e', ApplicationStatus.ReviewerApproved, APPROVED),
   app('f', ApplicationStatus.ReviewerRejected, REJECTED),
-  // The old offers flow's statuses, which the server serves as the verdicts they carried.
   app('g', ApplicationStatus.Assigned, APPROVED),
   app('h', ApplicationStatus.Cancelled, REJECTED),
 ];
@@ -142,8 +136,6 @@ describe('Select all (E38/F05/S02)', () => {
       held: 1,
       decided: 1,
     });
-    // A row held elsewhere is said once, as held, whatever its verdict; an old offers status is
-    // the verdict it carried.
     expect(selectAll([app('g', ApplicationStatus.Assigned, APPROVED)], 'alex', false)).toEqual({
       ids: [],
       held: 0,
@@ -204,7 +196,6 @@ describe('what Select all left out, in words (E38/F05/S02, E38/F06/S01)', () => 
 describe('the All view narrowed to a reviewer’s share (E38/F07/S04)', () => {
   const ALEX = 'alex@market.test';
   const SAM = 'sam@market.test';
-  /** Dealt to `reviewer`, in the share the server serves (`share`). */
   const dealt = (
     id: string,
     status: ApplicationStatus,
@@ -239,7 +230,6 @@ describe('the All view narrowed to a reviewer’s share (E38/F07/S04)', () => {
       ALEX,
     ),
     dealt('f', ApplicationStatus.ReviewerRejected, REJECTED, null),
-    // Dealt to Ben, since removed from the team: in nobody's share until the next deal.
     dealt('w', ApplicationStatus.Open, servedReview('open', { waiting: true }), 'ben@market.test'),
   ];
   const shareIds = (reviewer: string | null, filter = 'all', mine = false) =>
@@ -266,7 +256,6 @@ describe('the All view narrowed to a reviewer’s share (E38/F07/S04)', () => {
       allViewApplications(owned, allViewFilter('all'), false, 'alex@market.test', reviewer).map(
         (a) => a.id,
       );
-    // Alex reads Sam's share: Sam's follow-up on Alex's share is in both.
     expect(ids('sam@market.test')).toEqual(['b', 'd', 'g']);
     expect(ids('alex@market.test')).toEqual(['a', 'c', 'd', 'e', 'g']);
   });

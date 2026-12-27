@@ -1,10 +1,4 @@
 // @vitest-environment node
-/**
- * The lock two workers of one stack take before a seed step whose state every spec file shares
- * (`e2e/helpers/stackLock.ts`): a step that reads the stack and then writes what it found missing
- * is safe only when no other worker does the same between the read and the write. Against a real
- * directory under the OS temp dir, in Node, since the lock is a directory made there.
- */
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -23,11 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// A hook run after the lock reads a lock's owner, so a test can put another waiter's step between
-// that read and what the lock does next.
 const fsHooks = vi.hoisted(() => ({
   afterOwnerRead: undefined as ((file: string) => void) | undefined,
-  /** Stands in for the lock's next removal of a directory holding an `owner` file. */
   removeLock: undefined as ((target: string) => void) | undefined,
 }));
 vi.mock('node:fs', async (importOriginal) => {
@@ -64,19 +55,15 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** A lock at `path` as its holder `owner` makes it: a directory holding its `owner` file. */
 function plant(path: string, owner: string, { old = false } = {}): void {
   mkdirSync(path, { recursive: true });
   writeFileSync(join(path, 'owner'), owner);
   if (old) utimesSync(path, LONG_AGO, LONG_AGO);
 }
 
-/** A time before any run, for a lock made long ago. */
 const LONG_AGO = new Date('2026-01-01T00:00:00Z');
 
-/** This test process's own id, so a planted owner's process runs. */
 const LIVE = `${process.pid} a-live-holder`;
-/** The id of a process that has run and exited, so a planted owner's process is gone. */
 const GONE = `${spawnSync(process.execPath, ['-e', '']).pid} a-killed-worker`;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -147,7 +134,6 @@ describe('withLock', () => {
   });
 
   it("takes over at once a lock whose holder's process is gone, as a timed-out hook leaves", async () => {
-    // A waiter that waited even once would sleep its minute's poll, past the test's timeout.
     const path = join(dir, 'lock');
     plant(path, GONE);
     await expect(withLock(path, async () => 'taken', { pollMs: 60_000, waitMs: 0 })).resolves.toBe(
@@ -160,7 +146,6 @@ describe('withLock', () => {
     const path = join(dir, 'lock');
     plant(path, GONE);
     mkdirSync(`${path}.reap`);
-    // The waiter's own failure, after its wait: a file error of the takeover names the lock too.
     await expect(withLock(path, async () => 'never', { pollMs: 5, waitMs: 50 })).rejects.toThrow(
       `waited 50 ms for the lock ${path}`,
     );
@@ -174,8 +159,6 @@ describe('withLock', () => {
     fsHooks.afterOwnerRead = (file) => {
       if (file !== join(path, 'owner')) return;
       fsHooks.afterOwnerRead = undefined;
-      // Waiter A takes the dead holder's lock over and holds it, between B's read of its owner
-      // and B's next step.
       rmSync(path, { recursive: true, force: true });
       plant(path, LIVE);
       events.push('a in');
@@ -197,7 +180,6 @@ describe('withLock', () => {
   it('leaves, on its release, a lock another holder made in its place', async () => {
     const path = join(dir, 'lock');
     await withLock(path, async () => {
-      // Another holder's lock stands in this one's place by the time the body ends.
       rmSync(path, { recursive: true, force: true });
       plant(path, LIVE);
     });
@@ -208,8 +190,6 @@ describe('withLock', () => {
     const path = join(dir, 'lock');
     const b = `${process.pid} b`;
     const answer = await withLock(path, async () => {
-      // The release's removal, as Node's native one goes: the owner file first, then the
-      // directory by its name; waiter B takes the lock between the two.
       fsHooks.removeLock = (target) => {
         unlinkSync(join(target, 'owner'));
         const staged = `${path}.b`;

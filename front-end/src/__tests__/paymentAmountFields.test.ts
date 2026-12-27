@@ -1,8 +1,3 @@
-/**
- * Record a payment's amount and Change the amount owed's (T203): each reads as currency once left
- * and gives the plain number while focused, as a Pricing card cell does, and takes "35", "$35" or
- * the app's own text pasted back.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -97,7 +92,6 @@ function owedDialog(props: Record<string, unknown> = {}) {
 const field = (testid: string) =>
   document.querySelector<HTMLInputElement>(`[data-testid="${testid}"]`)!;
 
-/** Types `text` as a person does: the field already focused, then an input with each change. */
 async function type(input: HTMLInputElement, text: string) {
   input.value = text;
   input.dispatchEvent(new Event('input'));
@@ -245,7 +239,6 @@ describe('Record a payment’s amount', () => {
   it('an edit opened while the field is not focused reads as currency', async () => {
     const wrapper = await recordDialog({ open: false, mode: 'edit', entry: PAYMENT });
     await wrapper.setProps({ open: true });
-    // The dialog's own focus comes after a tick; before it, the field reads its left form.
     expect(field('record-payment-amount').value).toBe('$1,234.50');
   });
 });
@@ -369,7 +362,6 @@ describe('Change the amount owed', () => {
       .requestSubmit();
     await flushPromises();
 
-    // The tab closes it and opens it again while the first change is out.
     await wrapper.setProps({ open: false });
     await wrapper.setProps({ open: true });
     await flushPromises();

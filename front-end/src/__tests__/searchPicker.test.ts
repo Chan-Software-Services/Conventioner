@@ -1,8 +1,3 @@
-/**
- * The searchable picker (E38/F08/S03): a field that narrows a list of choices as it is typed in,
- * grouped where the list is, and worked from the keyboard alone. The placement dialog's two vendor
- * pickers are its first use; it is a primitive, so it knows nothing of vendors.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import SearchPicker, { type PickerGroup, type PickerOption } from '@/components/SearchPicker.vue';
@@ -23,13 +18,11 @@ const GROUPS: PickerGroup[] = [
   },
 ];
 
-/** A one-choice picker's write: always one value, never a list. */
 function one(value: string | string[]): string {
   if (Array.isArray(value)) throw new Error(`A one-choice picker wrote a list: ${value}`);
   return value;
 }
 
-/** A several-choice picker's write: always a list. */
 function list(value: string | string[]): string[] {
   if (!Array.isArray(value)) throw new Error(`A several-choice picker wrote one value: ${value}`);
   return value;
@@ -134,7 +127,6 @@ describe('the searchable picker', () => {
 
     await input.trigger('keydown', { key: 'ArrowDown' });
     await input.trigger('keydown', { key: 'ArrowDown' });
-    // Held at the last, rather than wrapping round to the first.
     await input.trigger('keydown', { key: 'ArrowDown' });
     await input.trigger('keydown', { key: 'ArrowUp' });
     const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
@@ -142,7 +134,6 @@ describe('the searchable picker', () => {
     await wrapper.vm.$nextTick();
 
     expect(chosen(wrapper)).toBe('ben@example.com');
-    // Enter chose, so it did not also submit the dialog the picker stands in.
     expect(enter.defaultPrevented).toBe(true);
     expect(input.attributes('aria-expanded')).toBe('false');
     expect((input.element as HTMLInputElement).value).toBe('Ben Prints (ben@example.com)');
@@ -220,7 +211,6 @@ describe('the searchable picker', () => {
     await field(wrapper).trigger('click');
 
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
-    // Typed over the selection, the words are the new ones alone.
     await field(wrapper).setValue('walk');
     expect(shown(wrapper)).toEqual(['walk.in@example.com']);
     wrapper.unmount();
@@ -258,7 +248,6 @@ describe('brought into view', () => {
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
-  /** What was moved, leaving out the active row, which moves when it changes. */
   const moved = () =>
     scrollIntoView.mock.contexts
       .filter((element: Element) => element.getAttribute('role') !== 'option')
@@ -298,7 +287,6 @@ describe('brought into view', () => {
     wrapper.unmount();
   });
 
-  /** The rows the active row was moved to, in order. */
   const rowsMoved = () =>
     scrollIntoView.mock.contexts
       .filter((element: Element) => element.getAttribute('role') === 'option')
@@ -316,14 +304,12 @@ describe('brought into view', () => {
     const keyed = rowsMoved();
     expect(keyed).toHaveLength(1);
 
-    // Under the pointer it stays where it stands: moved, it could leave the pointer for the next row.
     scrollIntoView.mockClear();
     await first!.trigger('mousemove');
     await flushPromises();
     expect(first!.classes()).toContain('search-picker-option--active');
     expect(rowsMoved()).toEqual([]);
 
-    // A pointer resting on the row it already made active leaves the keys as they were.
     await first!.trigger('mousemove');
     await flushPromises();
     await field(wrapper).trigger('keydown', { key: 'ArrowDown' });
@@ -387,7 +373,6 @@ describe('a group with no name that nothing matches', () => {
 });
 
 describe('a capped match list', () => {
-  /** Five in the first group and four in the second, each findable by its letter and number. */
   const CAPPED: PickerGroup[] = [
     {
       label: 'Fits this seat',
@@ -453,7 +438,6 @@ describe('a capped match list', () => {
     await field(wrapper).trigger('click');
     expect(more(wrapper).text()).toBe('7 more, type to narrow');
 
-    // Nine in all, five of them Aster: the count is of what the words find.
     await field(wrapper).setValue('aster');
     expect(shown(wrapper)).toEqual(['a1', 'a2']);
     expect(more(wrapper).text()).toBe('3 more, type to narrow');
@@ -462,7 +446,6 @@ describe('a capped match list', () => {
     expect(shown(wrapper)).toEqual(['b1', 'b2']);
     expect(more(wrapper).text()).toBe('2 more, type to narrow');
 
-    // Under the cap, all of them are drawn, so nothing is left to say.
     await field(wrapper).setValue('aster 3');
     expect(shown(wrapper)).toEqual(['a3']);
     expect(more(wrapper).exists()).toBe(false);
@@ -727,7 +710,6 @@ describe('several choices', () => {
     await row(wrapper, 'ana').trigger('click');
     expect(arrays(wrapper)).toEqual([['ben']]);
 
-    // The active row is the first; the keys walk to Ben, who is chosen.
     await input(wrapper).trigger('keydown', { key: 'ArrowDown' });
     await input(wrapper).trigger('keydown', { key: 'Enter' });
     expect(arrays(wrapper)).toEqual([['ben'], []]);
@@ -1780,7 +1762,6 @@ describe("Daniel's choices (T204)", () => {
   describe('a press past the open list', () => {
     const listOf = (wrapper: Chooser) => wrapper.find('[data-testid="who-list"]');
 
-    /** A press on something past the list, on its way down: the focus goes with it. */
     async function pressElsewhere(wrapper: Chooser) {
       window.dispatchEvent(new MouseEvent('mousedown'));
       element(wrapper).blur();
@@ -1805,7 +1786,6 @@ describe("Daniel's choices (T204)", () => {
         await input(wrapper).setValue('an');
 
         await pressElsewhere(wrapper);
-        // The list stays as it stood: clearing the words now would widen it to every row.
         expect(rows(wrapper)).toEqual(['ana']);
         expect(element(wrapper).value).toBe('an');
 
@@ -1961,7 +1941,6 @@ describe('words that are the value', () => {
   const held = (wrapper: Writing) => wrapper.props('modelValue');
 
   describe('words that differ from an option only in capitals (choice 9)', () => {
-    /** The answers as a file can give them, with two that differ only in capitals. */
     const TWINS: PickerGroup[] = [
       {
         options: [
@@ -1995,7 +1974,6 @@ describe('words that are the value', () => {
       await wrapper.vm.$nextTick();
       window.dispatchEvent(new MouseEvent('mouseup'));
 
-      // The click comes before any timer, and a Save below the field reads the value.
       expect(values(wrapper)?.at(-1)).toBe('Stickers');
       vi.runAllTimers();
       await wrapper.vm.$nextTick();
@@ -2050,7 +2028,6 @@ describe('words that are the value', () => {
   describe('a press elsewhere, while the list that moves its target is open', () => {
     const listOf = (wrapper: Writing) => wrapper.find('[data-testid="who-list"]');
 
-    /** A press on something past the list, on its way down: the focus goes with it. */
     async function pressElsewhere(wrapper: Writing) {
       window.dispatchEvent(new MouseEvent('mousedown'));
       (input(wrapper).element as HTMLInputElement).blur();
@@ -2068,7 +2045,6 @@ describe('words that are the value', () => {
       await input(wrapper).setValue('Soap ');
 
       await pressElsewhere(wrapper);
-      // The list stays as it stood: naming the value now would widen it to every row.
       expect(listOf(wrapper).findAll('[role="option"]')).toHaveLength(1);
       expect(inField(wrapper)).toBe('Soap ');
 
@@ -2084,7 +2060,6 @@ describe('words that are the value', () => {
       const wrapper = writing();
       await input(wrapper).setValue('Soap ');
 
-      // A context menu can swallow the press's end, so a press that is not the main one counts for nothing.
       window.dispatchEvent(new MouseEvent('mousedown', { button: 2 }));
       await input(wrapper).trigger('blur');
 
@@ -2097,7 +2072,6 @@ describe('words that are the value', () => {
       const wrapper = writing();
       await input(wrapper).setValue('Soap ');
 
-      // A scrollbar's press can end with no mouseup, and the field keeps the focus through it.
       window.dispatchEvent(new MouseEvent('mousedown'));
       await input(wrapper).trigger('keydown', { key: 'Tab' });
       await input(wrapper).trigger('blur');
@@ -2469,7 +2443,6 @@ describe('what ChoiceField asks of the picker', () => {
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get('input').element);
     expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
-    // Asked again with the list open, it is still open.
     expect(show()).toBe(true);
     wrapper.unmount();
   });
@@ -2667,7 +2640,6 @@ describe('what ChoiceField asks of the picker', () => {
 });
 
 describe('rows that lead whatever the words (T263)', () => {
-  /** Five in the first group and four in the second, and a way out that leads them all. */
   const GROUPED: PickerGroup[] = [
     {
       label: 'Fits this seat',
@@ -2788,7 +2760,6 @@ describe('rows that lead whatever the words (T263)', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).not.toEqual(['ignore']);
     expect(input(wrapper).attributes('aria-expanded')).toBe('false');
 
-    // The keys still reach it.
     await input(wrapper).setValue('zzzz');
     await input(wrapper).trigger('keydown', { key: 'ArrowDown' });
     expect(activeRow(wrapper)).toBe('ignore');
@@ -2900,10 +2871,6 @@ describe('one choice held past the cap (T263)', () => {
   });
 });
 
-/*
- * Given `compact`, the field stands as tall as the compact controls beside it in a toolbar, as
- * Attendance's map search does beside the count (T466); without it the field is a plain one.
- */
 describe('compact', () => {
   it('gives its field the compact height', () => {
     const wrapper = mount(SearchPicker, {

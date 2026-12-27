@@ -1,8 +1,3 @@
-/**
- * The side panel's shell (T200): a modal that slides in from a side, modal the way `AppDialog` is,
- * through the same composables. These drive it through a host, as a screen does: a button opens it,
- * and it closes on `close`.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
@@ -71,7 +66,6 @@ async function settle() {
   await nextTick();
 }
 
-/** Opened as a person opens it: focus on the button, then a press. */
 async function openIt() {
   byTestId('opener')!.focus();
   byTestId('opener')!.click();

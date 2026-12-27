@@ -1,8 +1,3 @@
-/**
- * The public map's answer the page's and its parts' unit tests read (T422, T465): two halls, Upper
- * Hall's Gold row 2 shared as its left and right halves, one vendor with no public name, four named
- * vendors today and one tomorrow.
- */
 import type { PublicMapAnswer } from '@/components/daymap/dayMap';
 
 export const TODAY = '2099-06-05';
@@ -18,7 +13,6 @@ const table = (id: string, sectionId: string, number: number, xMm: number) => ({
   rotation: 0,
 });
 
-/** Two halls; Gold row 2 shared as its left and right halves; one vendor with no public name. */
 export const ANSWER: PublicMapAnswer = {
   marketName: 'Harbour Night Market',
   dates: [TODAY, TOMORROW],

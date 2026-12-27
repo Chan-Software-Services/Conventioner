@@ -1,10 +1,3 @@
-/**
- * An `IntersectionObserver` a test drives, since jsdom has none: `more` comes from a list's sentinel
- * scrolling into view, and nothing here can scroll.
- *
- * Install it before mounting, say what is in view with `showSentinels()`, and read `watched()` for
- * how many elements are observed now and `observed()` for how many times one has been asked for.
- */
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, vi } from 'vitest';
 
@@ -41,9 +34,7 @@ export function installIntersectionObserver() {
     await flushPromises();
   }
   return {
-    /** Says each observed sentinel is in view, as scrolling to the list's end does. */
     showSentinels: () => fire(true),
-    /** Says each observed sentinel is out of view. */
     hideSentinels: () => fire(false),
     watched: () => [...FakeObserver.all].reduce((sum, o) => sum + o.targets.size, 0),
     observed: () => FakeObserver.observes,

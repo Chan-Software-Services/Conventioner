@@ -19,7 +19,6 @@ afterEach(() => {
   mounted = null;
 });
 
-/** The list as a screen mounts it, holding its order as `v-model` would. */
 function mountList(modelValue: Column[], slots: Record<string, string> = {}) {
   const wrapper = mount(OrderedList<Column>, {
     attachTo: document.body,

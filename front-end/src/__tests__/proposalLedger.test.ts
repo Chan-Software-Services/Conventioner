@@ -65,7 +65,6 @@ afterEach(() => {
   while (mounted.length) mounted.pop()!.unmount();
 });
 
-/** The ledger as the view holds it, its corrections landing on the working copy, in the document. */
 function ledger(proposal: Proposal = PROPOSAL) {
   const draft = reactive(draftFrom(proposal));
   const wrapper = mount(ProposalLedger, {
@@ -94,7 +93,6 @@ function ledger(proposal: Proposal = PROPOSAL) {
   return wrapper;
 }
 
-/** `count` answers, every third one rare and so not kept, each word telling it from the others. */
 const answers = (count: number, word = 'Answer'): ProposedOption[] =>
   Array.from({ length: count }, (_, at) => ({
     value: `${word} ${at}`,
@@ -104,7 +102,6 @@ const answers = (count: number, word = 'Answer'): ProposedOption[] =>
     keep: at % 3 !== 2,
   }));
 
-/** A proposal whose question 0 offers `options`, and whose question 1 offers `second`. */
 function proposalOf(options: ProposedOption[], second: ProposedOption[] = []): Proposal {
   const asked = (index: number, read: ProposedOption[]) => {
     const made = column(index);
@@ -304,7 +301,6 @@ describe('the proposal ledger', () => {
         expect(tools.find('[data-testid="proposal-row-keep-all"]').text()).toBe('Keep all 30');
       });
 
-      /** An answer that names someone, unticked by default as the proposal leaves one. */
       const named = (value: string): ProposedOption => ({
         value,
         count: 4,
@@ -335,8 +331,6 @@ describe('the proposal ledger', () => {
       it('still counts an answer that names someone once it is ticked, since it keeps it too', async () => {
         const wrapper = ledger(proposalOf([...OPTIONS, named('Online at example.org/shop')]));
         await optionsOf(rowAt(wrapper))[2].find('input').setValue(true);
-        // Read on the working copy the box writes to: the box's own `checked` is the one the tick
-        // set, and stays true whether or not the toggle landed.
         const draft = wrapper.props('draft') as ProposalDraft;
         expect(draft.rows[0].kept.select, 'the tick reached the working copy').toContain(
           'Online at example.org/shop',

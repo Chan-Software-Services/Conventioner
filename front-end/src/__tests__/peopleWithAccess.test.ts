@@ -1,8 +1,3 @@
-/**
- * "Users with access" says each person's role that counts, and where it comes from (E38/F12/S01):
- * a row the organization counts for says so, and a market role it makes add nothing is said
- * beneath it. The server decides which counts (`fromOrganization`).
- */
 import { describe, expect, it } from 'vitest';
 import { MarketRole, type PersonWithAccess } from '@/assets/types/datatypes';
 import { alsoWords, roleAddingNothing, roleWords } from '@/utils/peopleWithAccess';

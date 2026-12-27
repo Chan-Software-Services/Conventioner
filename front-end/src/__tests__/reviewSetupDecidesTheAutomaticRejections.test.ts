@@ -1,12 +1,3 @@
-/**
- * Review waits on the automatic rejections (T206).
- *
- * While the market read serves the move into Review refused by `rejection_rules_decided`, Review
- * setup's second section says it is not decided and what waits on it, and offers "No automatic
- * rejections", one click. The choice reads back in words, and the next rule that rejects an answer
- * replaces it. A rule with no answer ticked rejects nobody, so it decides nothing. While the rules
- * are closed, from Assignment on, the section reads as it always did; Back to review reopens them.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -70,7 +61,6 @@ const UNDECIDED: PreconditionResult = {
   resolutionAction: 'change-form',
 };
 
-/** A draft whose move into Review waits on this decision, as the market read serves it. */
 const WAITING = { transitionBlockers: { applications: [UNDECIDED], archived: [] } };
 
 beforeEach(() => {
@@ -142,8 +132,6 @@ describe('the automatic rejections, undecided in a draft', () => {
     expect(shown(wrapper, 'rejection-rules-none-chosen')).toBe(false);
   });
 
-  // The help explains the rules, so it heads the section, never sits under the "none" button as if
-  // it described that.
   it('keeps the help line above the decision, and the rules below it', async () => {
     const wrapper = await reviewSetup(WAITING);
     const follows = (first: Element, second: Element) =>
@@ -178,7 +166,6 @@ describe('the automatic rejections, undecided in a draft', () => {
     expect(shown(wrapper, 'rejection-rules-undecided')).toBe(false);
     expect(shown(wrapper, 'rejection-rules-none')).toBe(false);
     expect(shown(wrapper, 'rejection-rule-add')).toBe(true);
-    // The read-back says it; "No answer rejects automatically" would say it twice.
     expect(find(wrapper, 'automatic-rejections').text()).not.toContain(
       'No answer rejects automatically',
     );
