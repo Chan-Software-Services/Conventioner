@@ -7,16 +7,6 @@ import {
   type ApplicantMarketSeed,
 } from './helpers/seedApplicantMarket';
 
-/**
- * A sign-in code takes five tries, then says it is spent (T202, T191 F22).
- *
- * A vendor who asked for two codes and typed the first email's code was refused, and the page went
- * on offering "Sign in" for a code that could no longer pass, since one wrong try burnt it. A code
- * now lasts ten minutes and takes five tries: a wrong one says so and clears the field for another;
- * the fifth, or an expired code, says it no longer works and offers only "Send a new code".
- *
- * Email is off on the stack, so the code each email would carry is planted in its place.
- */
 const RETRY = "That code isn't right. Check you typed the newest code and try again.";
 const SPENT = 'That code no longer works. Send yourself a new code.';
 const FIRST_CODE = '418203';
@@ -45,7 +35,6 @@ test('a vendor who asked twice and typed the first email’s code signs in with 
 
   await vendorPage.requestCode(vendor);
   createApplicantLoginChallenge(market.marketId, vendor, FIRST_CODE);
-  // Asked again, as from the first email's "send a new code" or another tab.
   expect((await askForACode(request, vendor)).status()).toBe(200);
   createApplicantLoginChallenge(market.marketId, vendor, SECOND_CODE);
 
@@ -59,7 +48,6 @@ test('a vendor who asked twice and typed the first email’s code signs in with 
 });
 
 test('a vendor who uses up a code is told, sends a new one and signs in', async ({ page }) => {
-  // The page waits a minute before it sends again; the clock is moved past it, not waited on.
   await page.clock.install();
   const vendor = `used-up-${Date.now()}@example.com`;
   const vendorPage = new VendorPage(page);

@@ -11,16 +11,6 @@ import { withUser } from './helpers/withUser';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 
-/**
- * A card in nobody's share waits to be dealt, and says so (ADR 0037, ADR 0020).
- *
- * Ana alone is chosen to review; the owner then takes her role away in Manage market, which leaves
- * her chosen, as the dealing rule keeps a reviewer until an Admin takes them off, but able to
- * review nothing. A vendor applies on the market's vendor page, and the deal, finding nobody able, leaves
- * the application in nobody's share, waiting for the next deal. The All view's row and its drawer
- * read "Reviewer: not dealt yet", and the drawer warns of nobody it would be decided for. Before
- * the server served the review state, the row named no reviewer at all.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-reviewers-ana@example.com';
 const DATE = '2099-08-01';
@@ -57,7 +47,6 @@ test('an application in nobody’s share reads "not dealt yet", warning of no on
     takeTheRoleAway(organizer, market.marketName, ANA),
   );
 
-  // A vendor applies on the market's vendor page, with an address of this run's own.
   const vendor = `stranded-${Date.now()}@moss.test`;
   const login = new VendorPage(page);
   await login.goto(market.marketSlug);

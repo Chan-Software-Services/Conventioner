@@ -3,17 +3,9 @@ import { test, expect, NewMarketPage, BACKEND_URL, APP_API, TEST_USER } from './
 import { ensureTestOrg } from './helpers/seeds';
 import { MarketsPage } from './pages/MarketsPage';
 
-/**
- * A market's name is at most 100 characters, on one line (T273).
- *
- * Both name fields stop at 100 characters as the organizer types, and the server refuses a longer
- * name or one holding a line break, which no text field can type, so a client that sends one
- * anyway is shown the server's sentence where the name was typed.
- */
 const TYPED = 'N'.repeat(120);
 const NOT_ONE_LINE = "A market's name must be on one line.";
 
-/** Send the name the request carries with a line break in it, as a client other than ours might. */
 async function breakTheNameOnItsWay(route: Route): Promise<void> {
   const body = route.request().postDataJSON() as { name: string };
   await route.continue({ postData: JSON.stringify({ ...body, name: `${body.name}\nFair` }) });

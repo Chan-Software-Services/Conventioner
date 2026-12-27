@@ -5,14 +5,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { SEED_MARKET_DATE } from './helpers/seeds';
 
-/**
- * A reopened review makes the stored run out of date (T207, ADR 0021).
- *
- * Back to review keeps the tables allocated so far, hand seats and all, but they were allocated
- * before this review: Assignments says so once the market is back in Assignment, Publish results
- * (or, on a Google Form market, Publish market) waits until tables are allocated again, and a seat
- * placed by hand for a vendor the reopened review rejected stays, marked "Not approved".
- */
 const REOPENED = 'The review was reopened after tables were allocated.';
 
 async function post(request: APIRequestContext, path: string, data: object = {}) {
@@ -42,7 +34,6 @@ test('a form market back from review allocates tables again before it publishes 
     TEST_USER.password,
     { intakeMode: 'form' },
   );
-  // Alice's seat is placed by hand, then the review that approved her reopens and rejects her.
   const pinned = await request.put(`${BACKEND_URL}/markets/${marketId}/placements`, {
     data: {
       email: 'alice@example.com',
@@ -69,8 +60,6 @@ test('a form market back from review allocates tables again before it publishes 
   await expect(all.statusOf('alice@example.com')).toHaveText('Rejected');
   await all.closeDrawer();
 
-  // Begin assignment lands on the tables already allocated, which say they predate this review,
-  // in a sentence of their own.
   await page.getByTestId('phase-transition-assignment').click();
   await expect(page).toHaveURL(/\/assignments$/, { timeout: 15000 });
   await expect(page.getByTestId('assignment-out-of-date')).toContainText(REOPENED);
@@ -78,7 +67,6 @@ test('a form market back from review allocates tables again before it publishes 
     'The approved applications changed since tables were allocated.',
   );
 
-  // Publish results waits, saying why.
   await page.goto(marketScreenPath(marketId, 'applications'));
   await expect(page.getByTestId('applications-publish-button')).toBeDisabled();
   await expect(page.getByTestId('applications-publish-hint')).toHaveText(
@@ -87,7 +75,6 @@ test('a form market back from review allocates tables again before it publishes 
 
   await allocateAgain(page, marketId);
   await expect(page.getByTestId('assignment-out-of-date')).toHaveCount(0);
-  // Alice's hand seat stayed through the run, marked: the review left her out.
   const seat = page.locator('[data-testid="tables-table-row"][data-table-code="Hall A 5"]');
   await expect(seat).toContainText('alice@example.com');
   await expect(seat.getByTestId('tables-seat-not-approved')).toBeVisible();
@@ -117,7 +104,6 @@ test('a Google Form market back from review allocates tables again before it goe
   await expect(page.getByTestId('assignment-out-of-date')).toHaveText(
     `${REOPENED} Allocate tables again to bring the result up to date.`,
   );
-  // Publish market waits, and its first fix is to allocate tables.
   await expect(page.getByTestId('phase-transition-market_days')).toBeDisabled();
   await expect(page.getByTestId('phase-rail-next')).toContainText(
     'The review was reopened after tables were allocated. Allocate tables again before the market goes live.',
@@ -125,7 +111,6 @@ test('a Google Form market back from review allocates tables again before it goe
 
   await allocateAgain(page, marketId);
   await expect(page.getByTestId('assignment-out-of-date')).toHaveCount(0);
-  // Its vendors read their results on its vendor page, so those come before going live (ADR 0022).
   await new MarketSetupPage(page).publishResults(marketId);
   await page.getByTestId('phase-transition-market_days').click();
   await page.getByTestId('sweep-confirm-submit-button').click();

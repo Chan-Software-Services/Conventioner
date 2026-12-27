@@ -4,20 +4,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { PHONE_AND_DESK } from './helpers/phoneWindow';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 
-/**
- * A draft market at 390x844, and at a desk, where nothing moves.
- *
- * Its Attendance is the tab's note in place of the page ("Opens when the market is published."),
- * which kept the desk's 24px inset on a phone: its words stood at x 40 while the rail, the read-only
- * note and the failed re-read line stood on the phone's gutter at x 32.
- *
- * Its Stats shows the rail with the first step, Draft, the current one: its ring, an outline 4px
- * outside the dot, was cut at the spine's left edge, since on a phone the spine scrolls sideways
- * and so clips what is drawn past it. There the step is inset by the ring, so the ring's outer
- * edge stands on the rail's line.
- */
-
-/** Where the first character of a text is drawn, rather than the box it stands in. */
 const textLeft = (locator: Locator) =>
   locator.evaluate((element) => {
     const range = document.createRange();
@@ -25,10 +11,6 @@ const textLeft = (locator: Locator) =>
     return range.getClientRects()[0].left;
   });
 
-/**
- * The current step's ring, the dot's box grown by its outline, and the box of each ancestor up to
- * the rail that clips what it draws: the ring is whole when it lies inside each of them.
- */
 const ringAndClips = (page: Page) =>
   page.getByTestId('phase-rail-current').evaluate((step) => {
     const dot = step.querySelector('.phase-step-dot')!;
@@ -72,10 +54,8 @@ for (const size of PHONE_AND_DESK) {
       const note = page.getByTestId('market-tab-note');
       await expect(note).toHaveText('Opens when the market is published.', { timeout: 15000 });
 
-      // The rail's line is where its list of steps starts.
       const rail = (await page.getByTestId('phase-spine').boundingBox())!;
       expect(await textLeft(note), "the note's words start where the rail's do").toBe(rail.x);
-      // On a phone the phone's gutter, 16px inside the card's own 16px; at a desk the desk's 24px.
       expect(rail.x).toBe(size.phone ? 32 : 40);
     });
 
@@ -94,8 +74,6 @@ for (const size of PHONE_AND_DESK) {
         expect(ring.top, `at its top`).toBeGreaterThanOrEqual(clip.top);
         expect(ring.bottom, `at its bottom`).toBeLessThanOrEqual(clip.bottom);
       }
-      // On a phone, where the spine clips, the ring's outer edge stands on the rail's line; at a
-      // desk, where nothing clips, the dot does, as it did.
       expect(ring.left).toBe(size.phone ? 32 : 36);
     });
   });

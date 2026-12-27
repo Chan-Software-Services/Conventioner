@@ -3,13 +3,6 @@ import { seedPublishedMarketWithAssignments, SEED_MARKET_DATE } from './helpers/
 import { mongoEval } from './helpers/mongo';
 import { TablesPage } from './pages/TablesPage';
 
-/**
- * A search on the results (E35/F02/S01).
- *
- * The Assignments page filtered by date, section, tier and size, so finding one vendor's table meant
- * reading every card. The search keeps the tables seating someone whose name, business or address
- * matches, and the tables whose label does - in the address with the other filters.
- */
 test('the search finds a vendor by name, business or address, and a table by its label', async ({
   authenticatedPage: page,
   request,
@@ -30,7 +23,6 @@ test('the search finds a vendor by name, business or address, and a table by its
   await expect(tables.tableRows).toHaveCount(3, { timeout: 10000 });
   const search = tables.searchInput;
 
-  // By part of the full name, the business name, and the address: only Alice's table.
   for (const words of ['alice exa', 'KILN & CO', 'alice@exam']) {
     await tables.search(words);
     await expect(tables.tableRows).toHaveCount(1);
@@ -40,12 +32,10 @@ test('the search finds a vendor by name, business or address, and a table by its
     );
   }
 
-  // By a table's label: that table, empty or not.
   await tables.search('A 3');
   await expect(tables.tableRows).toHaveCount(1);
   expect(await tables.shownTableCodes()).toEqual(['A 3']);
 
-  // In the address, beside a date, and both survive a reload.
   await tables.search('bob');
   await tables.setFilter('date', SEED_MARKET_DATE);
   await expect(page).toHaveURL(/search=bob/);
@@ -54,7 +44,6 @@ test('the search finds a vendor by name, business or address, and a table by its
   await expect(tables.tableRows).toHaveCount(1);
   await expect(tables.searchChip).toHaveText(/Search: bob/);
 
-  // Clear all lets go of the search with the rest.
   await tables.clearAllFilters();
   await expect(search).toHaveValue('');
   await expect(tables.tableRows).toHaveCount(3);
