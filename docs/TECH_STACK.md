@@ -239,6 +239,7 @@ How each part of the code works is in the implementation layer of the [knowledge
 - **Vitest 5** - Unit test runner
   - Runs component and utility unit tests (`npm run test:unit`)
   - Uses the `happy-dom` environment (configured in `vitest.config.ts`)
+- **fast-check 5** - Makes random orders of steps from a fixed seed for a Vitest test, and shortens the one that fails
 - **@vue/test-utils 2** - Vue component testing utilities
   - Since 2.6 a prop given as a plain object or array is not made deeply reactive, so a test that needs a setup element's in-place edit of the plan to re-render, as `assignmentPriority.test.ts` and `aRowAddedOnSetupHasAnId.test.ts` do, mounts it with the plan wrapped in `reactive()`, as the market screen hands it a reactive plan
 - **PostCSS 8** - Parses the design language's CSS in `src/__tests__/primitives.test.ts`, and the styles of the components `src/__tests__/everySelectWearsThePrimitive.test.ts` and `src/__tests__/noFieldOrButtonHeightIsTypedByHand.test.ts` read, which read every rule they check through it and no other way
