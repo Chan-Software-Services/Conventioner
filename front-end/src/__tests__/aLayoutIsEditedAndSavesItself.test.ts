@@ -44,11 +44,22 @@ function aServer(revision = 3) {
     sent: [] as { layout: FloorplanObject; revision: number }[],
     waiting: [] as { resolve: () => void; reject: (err: unknown) => void }[],
     held: false,
+    stored: null as FloorplanObject | null,
+    anotherTabSaves(layout: FloorplanObject) {
+      server.revision += 1;
+      server.stored = layout;
+      return layout;
+    },
+    saveOnUnload(layout: FloorplanObject, read: number) {
+      if (read === server.revision) server.anotherTabSaves(layout);
+      return true;
+    },
     save: vi.fn((layout: FloorplanObject, read: number): Promise<SavedLayout> => {
       server.sent.push({ layout, revision: read });
       const answer = () => {
         if (read !== server.revision) throw refused(409, STALE_LAYOUT);
         server.revision += 1;
+        server.stored = layout;
         return { floorplan: { ...layout, revision: server.revision }, sections: [] };
       };
       if (!server.held) {
@@ -510,6 +521,51 @@ describe('the save queue', () => {
     editor.sendOnUnload();
 
     expect(onUnload.at(-1)).toEqual({ revision: 9, x: 5100 });
+  });
+
+  describe('a tab closing with its save out', () => {
+    async function aTabWithItsSaveOut() {
+      const server = aServer();
+      server.held = true;
+      const editor = useLayoutEditor({ save: server.save, saveOnUnload: server.saveOnUnload });
+      editor.adopt(aLayout([table('a', 'gold', 1)]));
+      editor.addTables([{ sectionId: 'gold', tableTypeId: 'type-1', xMm: 9000, yMm: 5000 }]);
+      await settle();
+      expect(server.waiting).toHaveLength(1);
+      return { editor, server };
+    }
+
+    it("leaves another tab's save standing when that one landed before the save out", async () => {
+      const { editor, server } = await aTabWithItsSaveOut();
+      const theirs = server.anotherTabSaves(aLayout([table('a', 'gold', 1, 5000, 20_000)]));
+      editor.addTables([{ sectionId: 'gold', tableTypeId: 'type-1', xMm: 9000, yMm: 12_000 }]);
+      server.waiting[0].resolve();
+
+      editor.sendOnUnload();
+
+      expect(server.stored).toEqual(theirs);
+    });
+
+    it('keeps its last change when the save out was refused for the setup being settled', async () => {
+      const { editor, server } = await aTabWithItsSaveOut();
+      editor.undo();
+      editor.moveTables(['a'], 0, 9000);
+      server.waiting[0].reject(refused(409));
+
+      editor.sendOnUnload();
+
+      expect(server.stored!.tables.map((held) => [held.id, held.yMm])).toEqual([['a', 14_000]]);
+    });
+
+    it('keeps its last change when its own save landed first', async () => {
+      const { editor, server } = await aTabWithItsSaveOut();
+      editor.moveTables(['a'], 0, 9000);
+      server.waiting[0].resolve();
+
+      editor.sendOnUnload();
+
+      expect(server.stored!.tables.map((held) => held.yMm)).toEqual([14_000, 5000]);
+    });
   });
 
   it('saves at once on the way out of the page, and waits for the answer', async () => {
