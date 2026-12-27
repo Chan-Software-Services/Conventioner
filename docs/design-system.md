@@ -335,8 +335,10 @@ Two widths rather than one because the content clusters into two groups and **no
 **Every market screen is one width, and `MarketFrame` sets it** (E22/F04/S01, from the-assignment-tab ticket 02).
 Tables, Vendors and Attendance used to be `--list-max`, so moving between a market's screens made the frame jump 340px, cut the market's name, and wrapped the rail to a second row on the narrow ones.
 A screen that stands in the frame sets no width of its own.
-The market's name is whole wherever it fits beside the tabs, and ellipsed with its full name on hover only where it does not.
-Where the bar is too narrow for the tabs and a readable name beside them (under 59rem, which only the routes that fit a phone reach, below about a 990px window), the name takes its own line and the tabs scroll inside the bar: at 768 the name drew 0px wide and the page scrolled sideways (T142).
+The market's name stands in [the app bar](implementation/modules/app-bar.md#the-markets-name), in the logo's place, whole wherever it fits and ellipsed with its full name on hover only where it does not.
+The market bar under it holds the tabs alone, 44px high at every width, so on a phone the two end at 88px and the page has the rest of the window.
+Where that bar is narrower than its tabs (under 49rem, which only the routes that fit a phone reach), the tabs scroll inside it, and the page never scrolls sideways (T142).
+The app bar does not print, so a printed market screen names no market; the door's roster prints its own name.
 The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="bar"`, for the bar's own ground (T217).
 
 **A screen of cards is a two-track grid** (E23/F01/S01, from the-plan-uses-its-space ticket 01).
@@ -1108,7 +1110,8 @@ A tab whose underline is a bottom border curls that underline only while it is f
 What a script focuses and Tab never reaches (`tabindex="-1"`), such as AppDialog's window when no control in it is ready, is not a control and draws nothing, the browser's ring included; a control among them, such as a menu's items, still shows its focus.
 A box that clips what lies past its edge cuts a halo off, so a control that fills such a box wears `--focus-halo-inset`, the same halo drawn inside its edge: a [`ScrollBox`](#the-primitive-layer) when it is a stop, with `--radius-control`, since it clips what lies past its own edge and a dialog's window what lies past that.
 Every control carries a `scroll-margin` of `--space-2`, so focus that scrolls it into view leaves its halo room inside the scroller, as a `ScrollBox` would otherwise cut off its last control's.
-A tab of the market bar takes `--bar-halo`, which is `--focus-halo-on-dark`, white at 35%, and draws it inside the tab where the bar is narrower than the tabs and they scroll sideways on its lower edge (`--bar-halo-inset`), since the scroller would clip it; and a component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
+A tab of the market bar takes `--bar-halo-inset`, which is `--focus-halo-on-dark-inset`, white at 35%, and draws it inside its edge at every width, since the bar is as tall as the tab: outside it the white bar above and the card below would hide the ring's top and bottom.
+A component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
 Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes a glow far too solid to be a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
 `contrast.test.ts` holds the 1.57, 1.49 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 

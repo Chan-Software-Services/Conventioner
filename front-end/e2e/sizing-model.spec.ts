@@ -150,8 +150,7 @@ test.describe('Every organizer screen sizes itself the same way', () => {
     const gapUnderAppBar = async () =>
       page.evaluate(() => {
         const appBar = document.querySelector('.app-container > header') as HTMLElement;
-        const title = document.querySelector('[data-testid="market-bar-title"]') as HTMLElement;
-        const card = title.closest('[data-testid="market-frame-card"]') as HTMLElement;
+        const card = document.querySelector('[data-testid="market-frame-card"]') as HTMLElement;
         return Math.round(card.getBoundingClientRect().top - appBar.getBoundingClientRect().bottom);
       });
 

@@ -184,13 +184,16 @@ test('a market on its way shows the frame it will fill, and one that is missing 
 
   await page.goto(marketScreenPath(draft.marketId, 'vendors'));
   await expect(page.getByTestId('market-arrival-loading')).toBeVisible();
-  // Where the name will be, something that reads as on its way rather than an empty black band.
-  await expect(page.getByTestId('market-bar-loading')).toBeVisible();
+  const topBar = page.getByTestId('app-bar');
+  await expect(topBar.getByTestId('market-bar-loading')).toBeVisible();
   release();
-  await expect(page.getByTestId('market-bar-title')).toHaveText(draft.marketName);
+  await expect(topBar.getByTestId('market-bar-title')).toHaveText(draft.marketName);
   await expect(page.getByTestId('market-bar-loading')).toHaveCount(0);
 
   await page.goto(marketScreenPath('no-such-market', 'vendors'));
   await expect(page.getByTestId('market-arrival-missing')).toBeVisible();
   await expect(page.getByTestId('market-bar')).toHaveCount(0);
+  await expect(topBar.getByTestId('app-bar-logo')).toBeVisible();
+  await expect(page.getByTestId('market-bar-title')).toHaveCount(0);
+  await expect(page.getByTestId('market-bar-loading')).toHaveCount(0);
 });

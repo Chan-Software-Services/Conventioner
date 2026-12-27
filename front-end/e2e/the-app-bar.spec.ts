@@ -10,11 +10,12 @@ import { ensureTestOrg, marketNameToSlug, seedMarketWithVendors } from './helper
 import { settle } from './helpers/settle';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { signInOnThePage } from './helpers/vendorSignIn';
+import { withUser } from './helpers/withUser';
 import { MarketPage } from './pages/MarketPage';
 import { VendorPage } from './pages/VendorPage';
 
 /**
- * The app bar (T209): the way between an organizer's places, always in sight and always the same.
+ * The app bar (T209): the way between an organizer's places, and in a market where its name stands.
  * Each test drives it as a person does, and asserts what they would see.
  */
 
@@ -28,10 +29,18 @@ const accountMenu = (page: Page) => page.getByTestId('app-bar-account');
 const signOutItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out', exact: true });
 const connectedAppsItem = (page: Page) => page.getByRole('menuitem', { name: 'Connected apps' });
 const changePasswordItem = (page: Page) => page.getByRole('menuitem', { name: 'Change password' });
+const marketTitle = (page: Page) => page.getByTestId('market-bar-title');
+const LONG_ADDRESS = {
+  email: 'e2e-the-longest-address-of-any-organizer@example.com',
+  password: 'e2epassword123',
+};
+const sixtyCharacterName = () =>
+  `The Riverside Night Market of Makers ${Date.now()}`.padEnd(60, ' and Growers').slice(0, 60);
 const everywhereItem = (page: Page) => page.getByRole('menuitem', { name: 'Sign out everywhere' });
 
 test.describe('the bar on a desk', () => {
   let marketId: string;
+  let marketName: string;
 
   test.beforeAll(async ({ request }) => {
     await ensureTestOrg(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
@@ -42,6 +51,7 @@ test.describe('the bar on a desk', () => {
       TEST_USER.password,
     );
     marketId = seeded.marketId;
+    marketName = seeded.marketName;
   });
 
   test.beforeEach(async ({ page }) => {
@@ -77,7 +87,6 @@ test.describe('the bar on a desk', () => {
       await page.goto(path);
       await expect(markets, path).toHaveAttribute('aria-current', 'page');
       await expect(organizations, path).not.toHaveAttribute('aria-current');
-      // The logo leads to Markets too, and a screen reader hears the current page once.
       await expect(bar(page).locator('[aria-current="page"]'), path).toHaveCount(1);
     }
 
@@ -135,9 +144,94 @@ test.describe('the bar on a desk', () => {
     await placeLink(page, 'Markets').click();
     await page.waitForURL(/\/markets$/);
 
-    await page.goto(marketScreenPath(marketId, 'stats'));
+    await page.goto('/organizations');
     await bar(page).getByRole('link', { name: 'Conventioner, Markets' }).click();
     await page.waitForURL(/\/markets$/);
+  });
+
+  test("a market's workspace has the market's name where the logo stood, with no arrow", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto('/markets');
+    const logo = await page.getByTestId('app-bar-logo').boundingBox();
+    await page.goto(marketScreenPath(marketId, 'stats'));
+    const name = page.getByRole('heading', { level: 1 });
+    await expect(name).toHaveText(marketName);
+    await expect(name).toHaveAttribute('title', marketName);
+    expect((await marketTitle(page).boundingBox())!.x).toBe(logo!.x);
+    await expect(page.getByTestId('app-bar-logo')).toHaveCount(0);
+    await expect(page.getByTestId('app-bar-back')).toBeHidden();
+
+    await placeLink(page, 'Markets').click();
+    await page.waitForURL(/\/markets$/);
+    await expect(page.getByTestId('app-bar-logo')).toBeVisible();
+    await expect(marketTitle(page)).toHaveCount(0);
+  });
+
+  for (const width of [1280, 1000, 641]) {
+    test(`at ${width}px a 60-character name gives way only after the account's address, and no link does`, async ({
+      browser,
+      request,
+    }) => {
+      ensureVerifiedUser(LONG_ADDRESS.email, LONG_ADDRESS.password);
+      const seeded = await seedMarketWithVendors(
+        request,
+        BACKEND_URL,
+        TEST_USER.email,
+        TEST_USER.password,
+        { name: sixtyCharacterName() },
+      );
+      await grantMarketRole(request, seeded.marketId, LONG_ADDRESS, 'viewer');
+      await withUser(browser, LONG_ADDRESS.email, LONG_ADDRESS.password, async (page) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(marketScreenPath(seeded.marketId, 'stats'));
+        await expect(marketTitle(page)).toHaveText(seeded.marketName);
+        const address = accountButton(page).getByText(LONG_ADDRESS.email);
+        const measure = async () => {
+          const name = await marketTitle(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+          return { nameCut: name > 0, address: (await address.boundingBox())!.width };
+        };
+
+        const long = await measure();
+        expect(long.nameCut ? long.address : 120).toBe(120);
+        expect(long.nameCut).toBe(width === 641);
+        for (const place of ['Markets', 'Organizations']) {
+          expect(
+            await placeLink(page, place).evaluate((el) => el.scrollWidth - el.clientWidth),
+            `${place} is whole`,
+          ).toBe(0);
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+        await expect(accountButton(page)).toBeInViewport({ ratio: 1 });
+
+        await marketTitle(page).evaluate((el) => (el.textContent = 'Fair'));
+        const short = await measure();
+        expect(short.nameCut).toBe(false);
+        expect(short.address).toBeGreaterThan(120);
+      });
+    });
+  }
+
+  test("a tab's focus ring is drawn whole inside it, the first and the last too", async ({
+    authenticatedPage: page,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(marketScreenPath(marketId, 'setup'));
+      const tabs = page.getByTestId('market-bar').getByRole('link');
+      for (const tab of [tabs.first(), tabs.last()]) {
+        await tab.focus();
+        await expect(tab).toHaveCSS(
+          'box-shadow',
+          'rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset',
+        );
+        await expect(tab, `at ${width}px`).toBeInViewport({ ratio: 1 });
+      }
+    }
   });
 
   test('its account menu names the organizer, and walks and closes as a menu does', async ({
@@ -299,6 +393,7 @@ test.describe('the bar on a phone', () => {
   });
 
   const GREEN = 'rgb(54, 130, 111)';
+  const GUTTER = 16;
   let marketId: string;
 
   const menuButton = (page: Page) => page.getByTestId('app-bar-menu-button');
@@ -376,13 +471,63 @@ test.describe('the bar on a phone', () => {
     await expectInsideTheWindow(button, 'the menu button');
   });
 
-  test('a market screen pins no more than 150px', async ({ authenticatedPage: page }) => {
+  test('in a market it is an arrow to Markets, the name and the menu button', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto(marketScreenPath(marketId, 'attendance'));
+    const arrow = page.getByRole('link', { name: 'Back to Markets' });
+    await expect(marketTitle(page)).toBeVisible();
+    await expect(page.getByTestId('app-bar-logo')).toHaveCount(0);
+    expect(await arrow.boundingBox()).toEqual({ x: 0, y: 0, width: 44, height: 44 });
+    expect(
+      await arrow.locator('path').evaluate((line: SVGPathElement) => {
+        const halfTheStroke = parseFloat(getComputedStyle(line).strokeWidth) / 2;
+        return line.getBoundingClientRect().left - halfTheStroke * line.getScreenCTM()!.a;
+      }),
+      "the arrow's own line stands on the gutter",
+    ).toBeCloseTo(GUTTER, 1);
+
+    await arrow.tap();
+    await page.waitForURL(/\/markets$/);
+    await expect(page.getByTestId('app-bar-logo')).toBeVisible();
+    await expect(arrow).toHaveCount(0);
+  });
+
+  test('a 60-character name pushes neither the arrow nor the menu button out, at 390 and 320', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const seeded = await seedMarketWithVendors(
+      request,
+      BACKEND_URL,
+      TEST_USER.email,
+      TEST_USER.password,
+      { name: sixtyCharacterName() },
+    );
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(marketScreenPath(seeded.marketId, 'attendance'));
+      await expect(marketTitle(page)).toHaveAttribute('title', seeded.marketName);
+      const parts = [page.getByTestId('app-bar-back'), marketTitle(page), menuButton(page)];
+      let end = 0;
+      for (const part of parts) {
+        await expectInsideTheWindow(part, `a part of the bar at ${width}px`);
+        const { left, right } = await inWindow(part);
+        expect(left).toBeGreaterThanOrEqual(end);
+        end = right;
+      }
+      expect((await menuButton(page).boundingBox())!.width).toBe(44);
+      expect(await marketTitle(page).evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      expect(await sidewaysOverflow(page)).toBe(0);
+    }
+  });
+
+  test("a market screen's two bars end at 88px", async ({ authenticatedPage: page }) => {
     await page.goto(marketScreenPath(marketId, 'attendance'));
     const marketBar = page.getByTestId('market-bar');
     await expect(marketBar).toBeVisible();
     const box = await marketBar.boundingBox();
-    expect(box!.y).toBe(44);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(150);
+    expect(box).toMatchObject({ y: 44, height: 44 });
   });
 
   test('opens a sheet of 44px rows holding the two places, the address, Connected apps, Change password, Sign out and Sign out everywhere', async ({
@@ -434,7 +579,7 @@ test.describe('the bar on a phone', () => {
     expect((await heading.boundingBox())?.x).toBe(logo!.x);
   });
 
-  test('marks the place it is in, green and semibold, its words on the logo', async ({
+  test('marks the place it is in, green and semibold, its words on the gutter', async ({
     authenticatedPage: page,
   }) => {
     const look = (name: string) =>
@@ -452,7 +597,6 @@ test.describe('the bar on a phone', () => {
       });
 
     await page.goto(marketScreenPath(marketId, 'attendance'));
-    const logo = await page.getByAltText('Conventioner, Markets').boundingBox();
     await menuButton(page).tap();
     await expect(sheetLink(page, 'Markets')).toHaveAttribute('aria-current', 'page');
     await expect(sheetLink(page, 'Organizations')).not.toHaveAttribute('aria-current');
@@ -462,8 +606,22 @@ test.describe('the bar on a phone', () => {
     const other = await look('Organizations');
     expect(other).toMatchObject({ weight: '400', bar: null });
     expect(other.color).not.toBe(GREEN);
-    expect(current.words).toBe(logo!.x);
-    expect(other.words).toBe(logo!.x);
+    expect(current.words).toBe(GUTTER);
+    expect(other.words).toBe(GUTTER);
+  });
+
+  test("holds the market's name and the arrow out of play behind its sheet", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto(marketScreenPath(marketId, 'attendance'));
+    const behind = [page.getByTestId('app-bar-back'), marketTitle(page)];
+    const inert = (part: Locator) => part.evaluate((el) => el.closest('[inert]') !== null);
+    await expect(marketTitle(page)).toBeVisible();
+    for (const part of behind) expect(await inert(part)).toBe(false);
+    await menuButton(page).tap();
+    await expect(sheet(page)).toBeVisible();
+    for (const part of behind) expect(await inert(part)).toBe(true);
+    expect(await inert(menuButton(page))).toBe(false);
   });
 
   test('moves focus in, holds the page behind out of play, and leaves the close button reachable', async ({
@@ -721,7 +879,7 @@ const SIZES = [
   },
 ] as const;
 
-const MARKET_BAR_HEIGHT = { 'at a desk': 50, 'on a phone': 94 };
+const MARKET_BAR_HEIGHT = 44;
 const LOOK = {
   '--brand-words': 'rgb(1, 2, 3)',
   '--bar-fill': 'rgb(11, 12, 13)',
@@ -729,7 +887,6 @@ const LOOK = {
   '--bar-ink': 'rgb(31, 32, 33)',
   '--bar-ink-quiet': 'rgb(41, 42, 43)',
   '--bar-sign': 'rgb(51, 52, 53)',
-  '--bar-halo': '0 0 0 3px rgb(61, 62, 63)',
   '--bar-halo-inset': 'inset 0 0 0 3px rgb(71, 72, 73)',
 };
 
@@ -763,7 +920,7 @@ for (const size of SIZES) {
         Math.round((await bar(page).boundingBox())!.height),
         Math.round((await marketBar.boundingBox())!.height),
       ];
-      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT[size.name]]);
+      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT]);
 
       await page.evaluate((look) => {
         for (const [role, value] of Object.entries(look))
@@ -780,11 +937,8 @@ for (const size of SIZES) {
       await expect(openTab).toHaveCSS('border-bottom-color', LOOK['--bar-sign']);
       await expect(dot).toHaveCSS('background-color', LOOK['--bar-sign']);
       await otherTab.focus();
-      await expect(otherTab).toHaveCSS(
-        'box-shadow',
-        size.phone ? 'rgb(71, 72, 73) 0px 0px 0px 3px inset' : 'rgb(61, 62, 63) 0px 0px 0px 3px',
-      );
-      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT[size.name]]);
+      await expect(otherTab).toHaveCSS('box-shadow', 'rgb(71, 72, 73) 0px 0px 0px 3px inset');
+      expect(await heights()).toEqual([44, MARKET_BAR_HEIGHT]);
 
       const current = size.phone
         ? page.getByTestId('app-bar-sheet').getByRole('link', { name: 'Markets' })
@@ -1160,7 +1314,7 @@ for (const size of SIZES) {
       /** The bar as a person reads it, with the one thing that differs, whose it is, taken out. */
       const readTheBar = async (email: string, siteAdmin: boolean) => {
         await page.goto(marketScreenPath(marketId, 'stats'));
-        await expect(logoLink(page)).toBeVisible();
+        await expect(marketTitle(page)).toBeVisible();
         if (size.phone) await press(menuButton(page));
         if (siteAdmin)
           await expect(bar(page).getByRole('link', { name: 'Approvals' })).toBeVisible();

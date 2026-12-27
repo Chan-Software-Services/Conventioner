@@ -430,7 +430,7 @@ test.describe('the Payments page', () => {
   });
 
   /**
-   * Where each part of the frame starts, and a page's own title: the market's name, the rail's
+   * Where each part of the frame starts, and a page's own title: the first tab, the rail's
    * stages, the first page link (its pill and its label) and the read-only note.
    */
   async function starts(page: Page, title: string) {
@@ -442,7 +442,7 @@ test.describe('the Payments page', () => {
       const label = document.createRange();
       if (link?.firstChild) label.selectNodeContents(link.firstChild);
       return {
-        name: at('[data-testid="market-bar-title"]'),
+        firstTab: at('[data-testid^="market-bar-tab-"]'),
         rail: at('.phase-spine'),
         pageLink: left(link),
         pageLabel: link ? Math.round(label.getBoundingClientRect().left) : null,
@@ -457,7 +457,7 @@ test.describe('the Payments page', () => {
     request,
   }) => {
     // Settings keeps the 1000px desktop floor, so at 390 it is a desk's layout scrolled sideways.
-    // The frame's phone rules followed the window, so its name, rail, page row and read-only note
+    // The frame's phone rules followed the window, so its tabs, rail, page row and read-only note
     // stood on the phone's 16px gutter there, 8px left of the page's own notes and titles; on
     // Payments, which kept the floor until T180.
     const unpriced = await threeVendorsPaying(request, null);
@@ -470,7 +470,7 @@ test.describe('the Payments page', () => {
       const inset = desk.title;
       // As on a desk: the page link's pill stands on the inset, its label inside it.
       expect({ ...desk, pageLabel: undefined }).toEqual({
-        name: inset,
+        firstTab: inset,
         rail: inset,
         pageLink: inset,
         pageLabel: undefined,
@@ -491,7 +491,7 @@ test.describe('the Payments page', () => {
         await expect(page.getByTestId(title).first()).toBeVisible();
         const phone = await starts(page, `[data-testid="${title}"]`);
         expect({ ...phone, pageLink: undefined }, where).toEqual({
-          name: 32,
+          firstTab: 32,
           rail: 32,
           pageLink: undefined,
           pageLabel: 32,

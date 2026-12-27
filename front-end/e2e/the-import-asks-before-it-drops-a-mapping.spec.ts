@@ -123,7 +123,7 @@ test.describe('The import asks before it drops a mapping', () => {
     expect(await applicationCount(request, marketId)).toBe(0);
   });
 
-  test('on Preview, Cancel import, Back and the app bar ask, and Stay keeps the preview', async ({
+  test('on Preview, Cancel import, Back, the app bar and its arrow on a phone ask, and Stay keeps the preview', async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -151,7 +151,15 @@ test.describe('The import asks before it drops a mapping', () => {
     await staysOnThePreview('Back', async () => {
       await page.goBack({ waitUntil: 'commit' });
     });
-    await staysOnThePreview('the app bar', () => page.getByTestId('app-bar-logo').click());
+    await staysOnThePreview('the app bar', () =>
+      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Markets' }).click(),
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await staysOnThePreview('the arrow on a phone', () =>
+      page.getByRole('link', { name: 'Back to Markets' }).click(),
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     // The import's own Back stays inside the page, so it never asks.
     await importPage.backButton.click();

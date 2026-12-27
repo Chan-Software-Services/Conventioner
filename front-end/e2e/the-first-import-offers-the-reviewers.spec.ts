@@ -173,7 +173,10 @@ test('a first import left during its write imports nothing, here or into the mar
   await expect.poll(() => held.length).toBe(1);
 
   // By the app bar and the Markets page, as a person goes, so the app stays the one running.
-  await page.getByTestId('app-bar-logo').click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Markets' })
+    .click();
   const markets = new MarketsPage(page);
   await markets.narrowTo(there.marketName);
   await markets.card(there.marketName).getByTestId('market-card-name').getByRole('button').click();
@@ -267,7 +270,10 @@ async function twoImports(
   await page.goto(marketScreenPath(jumpedTo.marketId, 'tools'));
   await followTheRail(page, importPage);
   const jumpedToAt = await position();
-  await page.getByTestId('app-bar-logo').click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Markets' })
+    .click();
   const markets = new MarketsPage(page);
   await markets.narrowTo(here.marketName);
   await markets.card(here.marketName).getByTestId('market-card-name').getByRole('button').click();

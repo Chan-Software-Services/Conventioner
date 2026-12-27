@@ -289,7 +289,10 @@ test("a history jump to another market's Stats draws none of the first market's 
   await stats.goto(jumpedTo.marketId);
   await expect(stats.total).toContainText('1 application', { timeout: 15000 });
   const jumpedToAt = await position();
-  await page.getByTestId('app-bar-logo').click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Markets' })
+    .click();
   const markets = new MarketsPage(page);
   await markets.narrowTo(here.marketName);
   await markets.card(here.marketName).getByTestId('market-card-name').getByRole('button').click();
@@ -537,7 +540,7 @@ test('how full reads each section on each day as its tables used, totalled, and 
   expect(Math.abs((await name.boundingBox())!.x - before)).toBeLessThan(1);
 });
 
-test('the bar holds seven tabs beside a 60-character name at 1280, and scrolls them on a phone', async ({
+test('the bar holds seven tabs at 1280 and at 1000 under a 60-character name, which alone gives way, and scrolls them on a phone', async ({
   authenticatedPage: page,
   request,
 }) => {
@@ -565,29 +568,40 @@ test('the bar holds seven tabs beside a 60-character name at 1280, and scrolls t
   await expect(tabs).toHaveCount(7);
   await expect(page.getByTestId('market-bar-tab-form')).toHaveText('Application Form');
 
-  const bar = await page.evaluate(() => {
-    const root = document.querySelector('[data-testid="market-bar"]') as HTMLElement;
-    const name = root.querySelector('[data-testid="market-bar-title"]') as HTMLElement;
-    const tabs = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-testid^="market-bar-tab-"]'),
-    ).map((tab) => {
-      const box = tab.getBoundingClientRect();
-      const label = tab.firstElementChild!.getBoundingClientRect();
-      const lineHeight = parseFloat(getComputedStyle(tab).lineHeight);
-      return { top: Math.round(box.top), lines: Math.round(label.height / lineHeight) };
+  for (const [width, nameEllipsed] of [
+    [1280, false],
+    [1000, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const bars = await page.evaluate(() => {
+      const nav = document.querySelector('[data-testid="market-bar-tabs"]') as HTMLElement;
+      const top = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
+      const name = top.querySelector('[data-testid="market-bar-title"]') as HTMLElement;
+      const tabs = Array.from(
+        nav.querySelectorAll<HTMLElement>('[data-testid^="market-bar-tab-"]'),
+      ).map((tab) => {
+        const box = tab.getBoundingClientRect();
+        const label = tab.firstElementChild!.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(tab).lineHeight);
+        return { top: Math.round(box.top), lines: Math.round(label.height / lineHeight) };
+      });
+      return {
+        tabsFit: nav.scrollWidth <= nav.clientWidth,
+        topBarFits: top.scrollWidth <= top.clientWidth,
+        nameEllipsed: name.scrollWidth > name.clientWidth,
+        tops: new Set(tabs.map((tab) => tab.top)).size,
+        lines: tabs.map((tab) => tab.lines),
+      };
     });
-    return {
-      fits: root.scrollWidth <= root.clientWidth,
-      nameEllipsed: name.scrollWidth > name.clientWidth,
-      tops: new Set(tabs.map((tab) => tab.top)).size,
-      lines: tabs.map((tab) => tab.lines),
-    };
-  });
-  expect(bar.fits, 'the name pushed the tabs out of the bar').toBe(true);
-  expect(bar.tops, 'the tabs broke onto two rows').toBe(1);
-  expect(bar.lines, 'a tab label wrapped').toEqual([1, 1, 1, 1, 1, 1, 1]);
-  expect(bar.nameEllipsed, 'the name, not the tabs, gives way').toBe(true);
-  await expect(page.getByTestId('market-bar-tab-stats')).toBeInViewport({ ratio: 1 });
+    expect(bars, `at ${width}`).toEqual({
+      tabsFit: true,
+      topBarFits: true,
+      nameEllipsed,
+      tops: 1,
+      lines: [1, 1, 1, 1, 1, 1, 1],
+    });
+    await expect(page.getByTestId('market-bar-tab-stats')).toBeInViewport({ ratio: 1 });
+  }
 
   // On a phone, which Stats fits as the door does (T180), the tabs scroll inside the bar, never
   // the page.
