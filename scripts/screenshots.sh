@@ -172,8 +172,16 @@ fi
 
 if [ "${#REPEATED[@]}" -gt 0 ]; then
   echo "Drawing ${REPEATED[*]} 20 times over, to see the new pictures hold."
-  if ! draw --grep "$(screen_pattern "${REPEATED[@]}")" --repeat-each=20; then
-    echo "screenshots: a picture differed between repeats, so do not commit it." >&2
+  REPEAT_REPORT="$(mktemp)"
+  trap 'rm -f "$REPEAT_REPORT"' EXIT
+  if ! draw --grep "$(screen_pattern "${REPEATED[@]}")" --repeat-each=20 2>&1 |
+    tee "$REPEAT_REPORT"; then
+    if grep -qE '\.png changed: [0-9]+ pixels differ' "$REPEAT_REPORT"; then
+      echo "screenshots: a picture differed between repeats, so do not commit it." >&2
+    else
+      echo "screenshots: a repeat failed and no picture was reported as changed," \
+        "a timeout for one. Read the failure above, and do not commit until 20 repeats pass." >&2
+    fi
     exit 1
   fi
 fi

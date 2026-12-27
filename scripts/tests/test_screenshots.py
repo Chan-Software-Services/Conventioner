@@ -11,6 +11,7 @@ from stacks import REPO, clean_env, slot_path
 SCRIPT = REPO / "scripts" / "screenshots.sh"
 SCREEN_LIST = "front-end/e2e/helpers/keyScreens.ts"
 PIN = "front-end/e2e/pinned-browser.json"
+SPEC = "front-end/e2e/key-screens.spec.ts"
 PICTURES = "front-end/e2e/key-screens.spec.ts-snapshots"
 NEW_DIGEST = "sha256:" + "ab" * 32
 OWN_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
@@ -40,7 +41,13 @@ case "$name" in
     for name in PWD FRONTEND_PORT BACKEND_URL E2E_MONGO_CONTAINER E2E_BACKEND_CONTAINER; do
       printf '%s=%s\\n' "$name" "${!name:-}" >> "$NPX_LOG"
     done
-    case "$*" in *--repeat-each*) exit "${FAKE_REPEAT:-0}" ;; *) exit "${FAKE_DRAW:-0}" ;; esac
+    case "$*" in
+      *--repeat-each*)
+        echo "${FAKE_REPEAT_OUTPUT:-}"
+        exit "${FAKE_REPEAT:-0}"
+        ;;
+      *) exit "${FAKE_DRAW:-0}" ;;
+    esac
     ;;
 esac
 exit 0
@@ -347,14 +354,42 @@ def test_a_remake_ends_by_naming_each_changed_file_to_look_at(tmp_path):
 def test_a_picture_that_comes_and_goes_fails_the_remake(tmp_path):
     checkout = Checkout(tmp_path)
     checkout.lists_screens(*SCREENS)
+    reported = "Error: markets-1920.png changed: 12 pixels differ, between 1,2 and 3,4."
 
     result = checkout.run(
-        "--update-snapshots", FAKE_CHANGED=picture("markets"), FAKE_REPEAT="1"
+        "--update-snapshots",
+        FAKE_CHANGED=picture("markets"),
+        FAKE_REPEAT="1",
+        FAKE_REPEAT_OUTPUT=reported,
     )
 
     assert result.returncode == 1
     assert "differed between repeats" in result.stderr
+    assert reported in result.stdout
     assert "Look at each" not in result.stdout
+
+
+def test_a_repeat_that_fails_with_no_changed_picture_is_not_called_a_difference(tmp_path):
+    checkout = Checkout(tmp_path)
+    checkout.lists_screens(*SCREENS)
+    reported = "Test timeout of 90000ms exceeded."
+
+    result = checkout.run(
+        "--update-snapshots",
+        FAKE_CHANGED=picture("markets"),
+        FAKE_REPEAT="1",
+        FAKE_REPEAT_OUTPUT=reported,
+    )
+
+    assert result.returncode == 1
+    assert "no picture was reported as changed" in result.stderr
+    assert "differed between repeats" not in result.stderr
+    assert reported in result.stdout
+    assert "Look at each" not in result.stdout
+
+
+def test_the_words_read_from_a_repeat_are_the_ones_the_spec_reports():
+    assert "${file} changed: ${pixels} pixels differ" in (REPO / SPEC).read_text()
 
 
 def test_a_remake_of_named_screens_repeats_every_screen_whose_picture_differs(tmp_path):
