@@ -1,10 +1,3 @@
-/**
- * Who may answer a possible Discord match, decided where the drawer decides it (E46/F01/S05, T156
- * review note 4): whoever the row "Update a vendor's info" allows, as the update it confirms into
- * asks, and the row "Update info the assignment or price reads" too where a price group reads the
- * username question, as the server asks of confirming and declining alike. Anyone else reads the
- * members offered with no control.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';

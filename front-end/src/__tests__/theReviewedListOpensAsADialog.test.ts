@@ -1,10 +1,3 @@
-/**
- * "Show N reviewed" opens a dialog over the card (T217, E38/F10/S01).
- *
- * It used to unfold above the card, every verdict given on one page. In a dialog the card stays
- * where it is, a find field and pages hold a market's hundreds of rows, and a verdict changed there
- * leaves the reviewer in the dialog, on that row, with nothing behind it moved.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import ApplicationMonitor from '@/components/application/ApplicationMonitor.vue';
@@ -51,7 +44,6 @@ const REFUSING_A_CHANGE = {
   actionRefusals: { 'give-verdicts': null, 'change-verdicts': CHANGE_REFUSED },
 } as unknown as Market;
 
-/** Open unless `extra` serves it otherwise (`servedReview`). */
 function application(id: string, status = ApplicationStatus.Open, extra = {}): Application {
   return {
     id,
@@ -65,7 +57,6 @@ function application(id: string, status = ApplicationStatus.Open, extra = {}): A
   } as unknown as Application;
 }
 
-/** Rejected unless `extra` serves it otherwise (`servedReview`). */
 const reviewedAt = (minute: number, status = ApplicationStatus.ReviewerRejected, extra = {}) =>
   application(`vendor-${String(minute).padStart(3, '0')}`, status, {
     verdictAt: new Date(Date.UTC(2026, 9, 1, 10, minute)).toISOString(),
@@ -73,7 +64,6 @@ const reviewedAt = (minute: number, status = ApplicationStatus.ReviewerRejected,
     ...extra,
   });
 
-/** `count` reviewed applications; the one at minute `count - 1` is the newest, and leads the list. */
 const manyReviewed = (count: number) => Array.from({ length: count }, (_, at) => reviewedAt(at));
 
 describe('Show N reviewed', () => {
@@ -128,7 +118,6 @@ describe('Show N reviewed', () => {
     return wrapper;
   }
 
-  /** The dialog is teleported out of the wrapper to `body`, as every modal is. */
   const page = () => new DOMWrapper(document.body);
   const byId = (id: string) => page().find(`[data-testid="${id}"]`);
   const allById = (id: string) => page().findAll(`[data-testid="${id}"]`);
@@ -355,7 +344,6 @@ describe('Show N reviewed', () => {
   });
 
   describe('changing a verdict in it', () => {
-    /** The first rows' page and the next: 100 of 120 shown, the row asked for among them. */
     async function aLongListOpen() {
       list = [application('jane'), application('kim'), ...manyReviewed(120)];
       const wrapper = await monitor();
@@ -418,7 +406,6 @@ describe('Show N reviewed', () => {
       await changeOn('vendor-080');
       await flushPromises();
 
-      // A disabled button cannot keep focus, so the row has it until the answer.
       expect(focused().tagName).not.toBe('BODY');
       expect(dialog().element.contains(focused())).toBe(true);
 
@@ -537,10 +524,6 @@ describe('Show N reviewed', () => {
     });
 
     describe('a change answered after the dialog was closed under it', () => {
-      /**
-       * A press whose answer is held, then the review left and come back to with that answer still
-       * out: the one close the dialog does not hold, since the view it lies over is gone.
-       */
       async function changeThenLeave(wrapper: VueWrapper, id: string) {
         let refuse!: (reason: unknown) => void;
         reviewApplication.mockImplementationOnce(
@@ -647,7 +630,6 @@ describe('Show N reviewed', () => {
         await press('r');
 
         expect(addresses('app-monitor-changed')).toEqual(['kai', '@example.com']);
-        // Pieces of one sentence: the band's flex must not take each as an item of its own.
         expect(byId('app-monitor-changed').element.children).toHaveLength(1);
       });
 

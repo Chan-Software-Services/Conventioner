@@ -1,8 +1,3 @@
-/**
- * "Show who" on a report of every vendor (T223, L9): the dialog finds one by name or address and
- * draws 50 at a time, each group's outcome, whole count, reason and possible-match line standing over
- * its first drawn row. The real report, dialog and `ListFrame`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -20,7 +15,6 @@ const idOf = (n: number) => `app-${pad(n)}`;
 const emailOf = (n: number) => `vendor-${pad(n)}@role-report.test`;
 const ROLE_ABOVE = 'Conventioner’s role is below Vendor Nov 2026.';
 
-/** 1 to 30 given, 31 to 70 not found, 71 to 120 failed for one reason, and one since removed. */
 function outcomeOf(n: number) {
   if (n <= 30) return { applicationId: idOf(n), outcome: 'given', reason: null };
   if (n <= 70) return { applicationId: idOf(n), outcome: 'not_found', reason: null };
@@ -37,7 +31,6 @@ function addressesOf(count: number): Map<string, string> {
   return new Map(Array.from({ length: count }, (_, i) => [idOf(i + 1), emailOf(i + 1)]));
 }
 
-/** Every vendor named Vendor and their number, the tenth going by another name on the page. */
 function namesOf(count: number) {
   const names: Record<string, string> = {};
   const legalNames: Record<string, string> = {};
@@ -88,7 +81,6 @@ async function type(words: string) {
   await nextTick();
 }
 
-/** Each drawn group as its outcome, its count, its reason and its matches line, then its rows. */
 function drawnGroups() {
   return groups().map((group) => ({
     head: [...group.querySelectorAll('.role-report-group-head > span')]
@@ -157,7 +149,6 @@ describe('"Show who" on a report of 121 vendors', () => {
     expect(fifty.hasAttribute('data-list-row')).toBe(true);
     expect(fifty.getAttribute('tabindex')).toBe('-1');
     expect(byTestid('vendors-role-report-who-window')!.contains(fifty)).toBe(true);
-    // The failures' group stands over its first row now, its reason said once.
     expect(drawnGroups().map(({ head, reason, rows }) => ({ head, reason, rows }))).toEqual([
       { head: 'Given 31', reason: undefined, rows: 31 },
       { head: 'Not found 40', reason: undefined, rows: 40 },
@@ -186,7 +177,6 @@ describe('"Show who" on a report of 121 vendors', () => {
       },
     ]);
 
-    // The tenth go by another name on the page, and are found by the one on their identification.
     await type('vendor 040 legalname');
     expect(vendors()).toHaveLength(1);
     expect(vendors()[0]!.textContent).toContain('Goesby 040');

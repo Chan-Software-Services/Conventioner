@@ -1,9 +1,3 @@
-/**
- * Six overlays depend on this composable, and the bug it fixes was that none of them closed on
- * Escape. The listener being bound only while open is the part worth pinning: a page holding
- * several overlays must not close them all at once, and a dialog opened from a dialog takes Escape
- * alone, leaving the one beneath open (T114's review).
- */
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { mount } from '@vue/test-utils';

@@ -1,11 +1,3 @@
-/**
- * A ranking the market has switched off ("Ask this", E01/F06) is neither shown to an applicant
- * nor required of them (E26/F03/S01).
- *
- * The server always honoured the switch, but the applicant form rendered Section preference
- * whenever the plan had two sections and marked it required, and the client validator demanded a
- * ranking, so the organizer's preview and every online applicant were asked it anyway.
- */
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import EssentialApplicationFields from '@/components/application/EssentialApplicationFields.vue';

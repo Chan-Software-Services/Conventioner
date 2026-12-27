@@ -5,10 +5,6 @@ import { mount } from '@vue/test-utils';
 import ValueFixes, { type ValueFix } from '@/components/ValueFixes.vue';
 import { IGNORE_VALUE } from '@/utils/valueFixes';
 
-/**
- * Whose decisions the import lists (E30/F02/S01): a market started from its Google Form arrives
- * with the start's, and the list called them "already decided" as though the organizer had.
- */
 function titleOf(entries: ValueFix[]): string {
   const wrapper = mount(ValueFixes, {
     props: { entries, resolutionFor: () => '', decided: true, testid: 'import-decided' },
@@ -102,7 +98,6 @@ describe('a value to fix', () => {
     const input = wrapper.get('[data-testid="import-fix-Platinum-input"]');
     await input.trigger('click');
     const rows = wrapper.findAll('[data-testid="import-fix-Platinum-option"]');
-    // "Ignore this value" leads outside the cap: it and 50 of the answers.
     expect(rows).toHaveLength(51);
     expect(rows[0]!.text()).toBe('Ignore this value');
     expect(rows[0]!.attributes('data-value')).toBe(IGNORE_VALUE);
@@ -117,7 +112,6 @@ describe('a value to fix', () => {
     const wrapper = fixes({ entries: [entry('Platinum', offering(129))] });
     const input = wrapper.get('[data-testid="import-fix-Platinum-input"]');
     await input.setValue('Hand-poured soap');
-    // Only "Ignore this value", which is drawn whatever the words.
     const rows = wrapper.findAll('[data-testid="import-fix-Platinum-option"]');
     expect(rows.map((row) => row.attributes('data-value'))).toEqual([IGNORE_VALUE]);
     expect(wrapper.get('[data-testid="import-fix-Platinum-none"]').text()).toBe(
@@ -155,7 +149,6 @@ describe('a value to fix', () => {
   });
 
   it('keeps apart two values of one target offered different answers', async () => {
-    // A tier grid: its day headings are offered the dates, its cells the tiers (bug 26).
     const dates = ['2099-08-01', '2099-08-08'];
     const tiers = ['Gold', 'Silver'];
     const wrapper = fixes({

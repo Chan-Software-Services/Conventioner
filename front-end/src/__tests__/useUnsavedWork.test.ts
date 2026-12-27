@@ -1,10 +1,3 @@
-/**
- * A screen holding unsaved work asks before it is dropped (T271).
- *
- * Driven through a real router and a `RouterView`, as a screen meets it: the router's guards only
- * reach a component the routed view rendered. The question is the one `UnsavedWorkDialog`, mounted
- * beside the view as `App.vue` mounts it.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import {
@@ -27,7 +20,6 @@ import { Refusal } from '@/utils/useSubmit';
 
 const SENTENCE = 'Your work is not saved. Leaving drops it.';
 
-/** Whether the screen holds unsaved work, as the test sets it. */
 const unsaved = ref(true);
 let inApp: boolean | undefined;
 
@@ -107,17 +99,12 @@ const find = (testid: string) => document.querySelector<HTMLElement>(`[data-test
 const asking = () => find('unsaved-work-window') !== null;
 const where = () => router.currentRoute.value.fullPath;
 
-/**
- * Start a move and let it reach its guard, which may then wait on the question. The move comes back
- * boxed: an async function handing back a promise would wait for it, and so for the answer.
- */
 async function startMove(to: string): Promise<{ moved: Promise<unknown> }> {
   const moved = router.push(to);
   await flushPromises();
   return { moved };
 }
 
-/** Close the question as a person does, and let the move it held settle. */
 async function answerBy(how: () => void, moved: Promise<unknown>) {
   how();
   await moved;
@@ -131,7 +118,6 @@ afterEach(() => {
   sentenceNow.value = DROPS;
   saveWithdrawn.value = false;
   itsLeaves = undefined;
-  // A question a test left open would otherwise be answered by the next one's.
   leaveQuestion.value?.answer(false);
 });
 
@@ -145,7 +131,6 @@ describe('a move in the app with unsaved work', () => {
     expect(find('unsaved-work-sentence')!.textContent?.trim()).toBe(SENTENCE);
     expect(find('unsaved-work-submit-button')!.textContent?.trim()).toBe('Leave');
     expect(find('unsaved-work-cancel-button')!.textContent?.trim()).toBe('Stay');
-    // Leave drops the work, so it is drawn destructive and the question opens on Stay.
     expect(find('unsaved-work-submit-button')!.classList.contains('btn--destructive')).toBe(true);
     expect(document.activeElement).toBe(find('unsaved-work-cancel-button'));
     expect(where()).toBe('/work/a');

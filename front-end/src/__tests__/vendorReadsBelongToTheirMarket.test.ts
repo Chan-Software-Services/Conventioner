@@ -1,13 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The vendors' reads belong to their market (T421, T277 ticket 11): a screen moved from market A to
- * market B while A's reads are out never shows A's vendors, names, notes or payments under B's
- * name, and says it is loading on arriving at B.
- *
- * The Payments and Attendance cases are T421's probes. They and the Vendors cases failed on `dev`
- * before the vendor details, the notes and the payments read through `useServerRead`, but for
- * Payments waiting for B's names, which held already (T284) and stands as a regression.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -72,7 +63,6 @@ vi.mock('@/utils/vendorDrawer', () => ({
 }));
 
 const TODAY = calendarToday();
-/** Ana sells at both markets. */
 const ANA = 'ana@example.com';
 const BEN = 'ben@example.com';
 
@@ -96,14 +86,12 @@ function held<T>() {
 
 const never = () => new Promise<never>(() => {});
 
-/** The frame, with its Try again. */
 const RETRYING_FRAME = {
   emits: ['retry'],
   template:
     '<div><button data-testid="frame-retry" @click="$emit(\'retry\')" /><slot name="pinned" /><slot /></div>',
 };
 
-/** Signs in on another tab, as it were, and presses the frame's Try again. */
 async function signInAndRetry(w: VueWrapper): Promise<void> {
   localStorage.setItem('user', JSON.stringify({ email: 'org@example.com' }));
   await w.get('[data-testid="frame-retry"]').trigger('click');
@@ -138,7 +126,6 @@ function paymentsOf(...emails: string[]): MarketPayments {
   } as unknown as MarketPayments;
 }
 
-/** The placements reads, served at once and empty, for any market. */
 function placementsServed(url: string): Promise<unknown> | null {
   if (url.endsWith('/assignment-statistics')) return Promise.resolve({ data: {} });
   if (url.endsWith('/tables')) return Promise.resolve({ data: { rows: [], vendorNames: {} } });
@@ -213,7 +200,6 @@ describe('Payments never shows another market', () => {
   it('reads its payments again when a payment written from the drawer answers once the tab is gone', async () => {
     loadMarketPayments.mockResolvedValue(paymentsOf(ANA));
     fetchMarketApplications.mockResolvedValue([]);
-    // The drawer, closed: what the Payment tab calls for a write that answered once it was gone.
     const ClosedDrawer = defineComponent({
       setup: () => ({ written: inject(PAYMENT_WRITTEN, null) }),
       template: '<button data-testid="drawer-written" @click="written?.()" />',
@@ -509,7 +495,6 @@ describe("the door never shows another market's notes", () => {
       },
     });
     await flushPromises();
-    // Ana sells at both markets: B's row must not carry A's note.
     expect(w.find('[data-testid="attendance-row"]').exists()).toBe(true);
     expect(w.text()).not.toContain("Market A's note");
   });
@@ -599,7 +584,6 @@ describe("the drawer's vendors and notes", () => {
       'Could not update. The vendors are as they were last read.',
     );
 
-    // Said on while the next re-read is out, as the roster's is, and gone once one lands.
     const again = held<Application[]>();
     fetchMarketApplications.mockReturnValueOnce(again.promise);
     const next = details.load();

@@ -1,15 +1,4 @@
 // @vitest-environment happy-dom
-/**
- * The page a verification link opens asks for the address on the page itself when the link fails,
- * never in a browser prompt, and says its answer as the sign-in page says it (`resentLink`):
- *
- * - "Send the link again" sends one link for a double click;
- * - any refusal under 500 reads as a link on its way, since the page never says whether an address
- *   has an account, but asking too often, which says how long to wait and keeps the form;
- * - a server's fault or no answer keeps the form, with the address typed, and says so;
- * - an empty address is refused under the field, and nothing is sent;
- * - "Redirecting to sign in…" follows only a verification, which then goes to `/login`.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -31,7 +20,6 @@ const ASKED_TOO_OFTEN = 'You have asked several times. Try again in 15 minutes.'
 
 const Page = { template: '<div />' };
 
-/** A refusal as axios rejects with one: a status and a body, or no answer at all. */
 function refused(status: number | null, data: Record<string, string> = {}): AxiosError {
   const error = new AxiosError('refused');
   if (status !== null) {
@@ -67,13 +55,11 @@ type Wrapper = Awaited<ReturnType<typeof atVerify>>['wrapper'];
 
 const byTestId = (wrapper: Wrapper, testid: string) => wrapper.find(`[data-testid="${testid}"]`);
 
-/** What the user can see: an element drawn, and not hidden by `v-show`. */
 function shown(wrapper: Wrapper, testid: string): boolean {
   const found = byTestId(wrapper, testid);
   return found.exists() && (found.element as HTMLElement).style.display !== 'none';
 }
 
-/** The link failed: the page settles on the refusal and the form that answers it. */
 async function aFailedLink() {
   post.mockRejectedValueOnce(refused(400, { msg: INVALID }));
   return atVerify();
@@ -90,7 +76,6 @@ function posts(path: string) {
 }
 
 beforeEach(() => {
-  // happy-dom has no `prompt`; one the page opens throws, and fails the test.
   vi.stubGlobal('prompt', () => {
     throw new Error('the page opened a browser prompt');
   });
@@ -262,7 +247,6 @@ describe('"Send the link again"', () => {
     expect(input.attributes('aria-invalid')).toBe('true');
     expect(input.attributes('aria-describedby')).toBe(fieldError.attributes('id'));
     expect(document.activeElement).toBe(input.element);
-    // The link's refusal still stands above it: the field's message is its own.
     expect(byTestId(wrapper, 'email-verification-error-message').text()).toBe(INVALID);
 
     await input.setValue(ADDRESS);
@@ -301,7 +285,6 @@ describe('a link that worked', () => {
     post.mockResolvedValueOnce({ status: 200, data: { msg: 'Email verified.' } });
     const { wrapper, router } = await atVerify();
 
-    // Unmounting resets the router's current route, so the test watches for a push instead.
     const push = vi.spyOn(router, 'push');
     wrapper.unmount();
     await vi.advanceTimersByTimeAsync(3000);

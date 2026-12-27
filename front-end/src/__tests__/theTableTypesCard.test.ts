@@ -1,9 +1,3 @@
-/**
- * Layout settings' "Table types" section (T257 ticket 10, moved there by T422): the market's types
- * with their sizes and how many tables are of each; adding, editing and removing one, a type tables
- * use refused with their count; and saving the types under a name and using a saved set, by name,
- * in another market.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { FloorplanObject, TableTypeObject } from '@/assets/types/datatypes';
@@ -162,8 +156,6 @@ describe('the saved sets listed', () => {
     get.mockRestore();
   });
 });
-
-// ── The card ─────────────────────────────────────────────────────────────────
 
 function card(props: Partial<InstanceType<typeof LayoutPanelTypes>['$props']> = {}): VueWrapper {
   return mount(LayoutPanelTypes, {
@@ -388,9 +380,6 @@ describe('the Table types card', () => {
   });
 });
 
-// ── Each dialog's write (T411) ───────────────────────────────────────────────
-
-/** A write held open until the test lets it land. */
 function heldWrite() {
   let land!: () => void;
   const write = vi.fn(

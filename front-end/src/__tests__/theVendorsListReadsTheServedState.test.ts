@@ -1,13 +1,3 @@
-/**
- * The Vendors list and its drawer read where a vendor came from and their review state as the
- * server serves them (`origin`, `review.state`; ADR 0037), never from the stored status or from
- * who added them (T277 P7).
- *
- * A vendor added by hand whose answers arrived since, by an import or their own save, is an
- * applicant: no "Added" chip, and their dates within reach are their answers' (E38/F08/S02), while
- * the drawer still says who added them. "Rejected only" lists every rejected application, a
- * person's, a rule's and the old offers flow's `cancelled` alike, as the Applications tab does.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -44,11 +34,9 @@ vi.mock('@/utils/signedIn', () => ({ signedInEmail: () => 'owner@market.test' })
 
 const DATES = ['2026-11-20', '2026-11-21', '2026-11-22'];
 const ADDED_BY = { addedBy: { email: 'alex@market.test' }, addedAt: '2026-11-01T09:00:00' };
-/** Answers asking for one of the market's three days. */
 const ONE_DAY = { essential_available_dates: [DATES[0]] };
 
 const APPLICATIONS = [
-  // Added by hand, then imported: an applicant, though the record of adding stays.
   {
     id: 'app-lee',
     applicantEmail: 'lee@vendor.test',
@@ -57,7 +45,6 @@ const APPLICATIONS = [
     ...servedReview('approved', { origin: 'imported' }),
     formData: ONE_DAY,
   },
-  // Added by hand and never applied: every market day.
   {
     id: 'app-kit',
     applicantEmail: 'kit@vendor.test',
@@ -81,7 +68,6 @@ const APPLICATIONS = [
     ...servedReview('rejected'),
     formData: ONE_DAY,
   },
-  // The old offers flow's, which the server reads as a person's rejection until the migration.
   {
     id: 'app-cal',
     applicantEmail: 'cal@vendor.test',
@@ -89,7 +75,6 @@ const APPLICATIONS = [
     ...servedReview('rejected'),
     formData: ONE_DAY,
   },
-  // Added by hand, then rejected.
   {
     id: 'app-dot',
     applicantEmail: 'dot@vendor.test',
@@ -152,7 +137,6 @@ async function mounted() {
   return wrapper;
 }
 
-/** Each listed vendor's row, by their address. */
 function rowOf(wrapper: Awaited<ReturnType<typeof mounted>>, email: string) {
   const row = wrapper
     .findAll('[data-testid="vendors-list-item"]')

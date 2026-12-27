@@ -1,12 +1,3 @@
-/**
- * The toolbar's shared parts (T466, release walk F5 and F7): `ToolRow`, `ToolGroup`,
- * `SegmentedControl` and `PinnedTools`, which Attendance's and Applications' toolbars are built
- * from.
- *
- * Behaviour is driven through the mounted component, as a person would press it; the look is read
- * from the stylesheets that ship, as `primitives.test.ts` reads its own, since happy-dom applies
- * none, so a mounted component would assert nothing of a border or a breakpoint.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { h, nextTick } from 'vue';
@@ -17,7 +8,6 @@ import ToolGroup from '@/components/ToolGroup.vue';
 import PinnedTools from '@/components/PinnedTools.vue';
 import { stylesOf, valueOf } from './support/sfcStyles';
 
-/** Every declaration in a file's styles, as `property: value`. */
 function everyDeclaration(root: postcss.Root): string[] {
   const found: string[] = [];
   root.walkDecls((decl) => {
@@ -116,8 +106,6 @@ describe('SegmentedControl', () => {
       expect(valueOf(styles, '.segmented__option', 'border-radius')).toBe('0');
       expect(valueOf(styles, '.segmented__option', 'white-space')).toBe('nowrap');
       expect(valueOf(styles, '.segmented__option', 'min-width')).toBe('var(--target-min)');
-      // Each keeps its own border; the one after the first gives up its start edge rather than
-      // being pulled over its neighbour by a negative margin.
       expect(
         valueOf(styles, '.segmented__option + .segmented__option', 'border-inline-start-width'),
       ).toBe('0');
@@ -153,7 +141,6 @@ describe('SegmentedControl', () => {
       expect(valueOf(styles, '.segmented--wraps .segmented__option', 'border-radius', PHONE)).toBe(
         'var(--radius-control)',
       );
-      // The phone rule outranks the joined box's, which is the point of repeating the class.
       expect(
         valueOf(
           styles,
@@ -162,7 +149,6 @@ describe('SegmentedControl', () => {
           PHONE,
         ),
       ).toBe('var(--mm-border)');
-      // Without it nothing wraps: no phone rule touches the plain box.
       expect(valueOf(styles, '.segmented', 'flex-wrap', PHONE)).toBeNull();
     });
   });
@@ -187,7 +173,6 @@ describe('ToolRow', () => {
     });
     const end = both.get('.tool-row__end');
     expect(end.find('[data-testid="end-item"]').exists()).toBe(true);
-    // The start comes first in the markup, so the Tab order follows the row as drawn.
     const parts = both.get('[data-testid="toolbar"]').element.children;
     expect([...parts].map((part) => part.className)).toEqual(['tool-row__start', 'tool-row__end']);
   });
@@ -246,14 +231,12 @@ describe('ToolGroup', () => {
     expect(valueOf(styles, '.tool-group + .tool-group', 'padding-inline-start', DESK)).toBe(
       'var(--space-3)',
     );
-    // On a phone a group's items wrap as the row's own, so no rule is left at a line's start.
     expect(valueOf(styles, '.tool-group + .tool-group', 'border-inline-start')).toBeNull();
     expect(valueOf(styles, '.tool-group', 'display', PHONE)).toBe('contents');
   });
 });
 
 describe('PinnedTools', () => {
-  /** A stand-in for the browser's observer, so a test says when the block was measured again. */
   class FakeResizeObserver {
     static live: FakeResizeObserver[] = [];
     observed: Element[] = [];
@@ -322,13 +305,11 @@ describe('PinnedTools', () => {
     const [observer] = FakeResizeObserver.live;
     expect(observer!.observed).toEqual([block]);
 
-    // Rounded to 53px, a second sticky row under the block would rise 0.2px as it pinned.
     setHeight(53.2);
     observer!.fire();
     await nextTick();
     expect(published()).toBe('53.2px');
 
-    // A failed refresh's line, or a row wrapping, grows the block.
     setHeight(71.4);
     observer!.fire();
     await nextTick();

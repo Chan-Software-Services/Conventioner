@@ -1,13 +1,3 @@
-/**
- * The Assignments page's tables read their own market (T277 ticket 11, T421): the page moved from
- * market A to market B while A's tables are still out.
- *
- * A jump through history keeps the page, and its read on a watch of the market id took every answer
- * that came back, so A's tables, names and placeable vendors, landing after B's, stood under B's
- * name, and so did A's refusal. The tables are now one keyed read (`useServerRead`): a move drops
- * the last market's tables in the same tick and says "Loading tables…", and only the newest read of
- * the open market lands.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError } from 'axios';
@@ -55,7 +45,6 @@ function market(id: string): Market {
   } as unknown as Market;
 }
 
-/** `count` tables in one section, each held by `occupant`, coded by the market they belong to. */
 function tables(prefix: string, occupant: string | null, count = 1): MarketTableRow[] {
   return Array.from({ length: count }, (_, i) => ({
     date: DATE,
@@ -75,7 +64,6 @@ interface TablesAnswer {
   vendors: PlaceableVendor[];
 }
 
-/** A tables read held open until the test answers or refuses it. */
 interface Held {
   url: string;
   answer: (data: TablesAnswer) => void;
@@ -89,13 +77,11 @@ function readOf(id: string, nth = 0): Held {
   return held;
 }
 
-/** Market A's tables: Ana at table "A 1", with her name, and her as the one to place. */
 const A_TABLES: TablesAnswer = {
   rows: tables('A', 'ana@example.com'),
   vendorNames: { 'ana@example.com': 'Ana Atrium' },
   vendors: [{ email: 'ana@example.com', name: 'Ana Atrium' } as unknown as PlaceableVendor],
 };
-/** Market B's tables: one empty table "B 1", and Ben to place. */
 const B_TABLES: TablesAnswer = {
   rows: tables('B', null),
   vendorNames: { 'ben@example.com': 'Ben Basement' },
@@ -141,7 +127,6 @@ function mountTables(stubs: Record<string, unknown> = {}): VueWrapper {
   });
 }
 
-/** Moves the page to market B, as a jump through history does: the page is kept. */
 function moveToB(): void {
   route.params.marketId = 'market-b';
   (opened.market as { value: Market }).value = market('market-b');

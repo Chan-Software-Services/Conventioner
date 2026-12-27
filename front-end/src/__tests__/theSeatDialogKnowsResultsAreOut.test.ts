@@ -1,7 +1,3 @@
-/**
- * The Tables page tells a seat's dialog whether results are published, by the served `allocation`
- * (T316), so the dialog can say what a change does to a vendor's page.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { reactive, ref } from 'vue';

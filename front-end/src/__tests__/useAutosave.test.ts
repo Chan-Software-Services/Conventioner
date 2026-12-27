@@ -1,18 +1,9 @@
-/**
- * The autosave sends one save at a time, and the newest working copy when the save out answers
- * (T271).
- *
- * The plan used to send a save 600 ms after each edit whether or not one was still out, so a slow
- * first save reaching the server last stored the older plan over the newer one, beside "Plan
- * saved".
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 
 import { isRefusal, useAutosave } from '@/utils/useAutosave';
 
-/** A write whose answers the test gives one at a time, recording what each one carried. */
 function heldWrites(copy: () => unknown) {
   const sent: unknown[] = [];
   const answers: { resolve: () => void; reject: (err: unknown) => void }[] = [];
@@ -40,7 +31,6 @@ function heldWrites(copy: () => unknown) {
     send,
     sent,
     mostAtOnce: () => mostAtOnce,
-    /** Answer the oldest save still out. */
     async answer() {
       answers.shift()!.resolve();
       await vi.advanceTimersByTimeAsync(0);
@@ -52,12 +42,10 @@ function heldWrites(copy: () => unknown) {
   };
 }
 
-/** A request the server answered with `status`, as axios rejects it. */
 function answered(status: number, error?: string) {
   return { isAxiosError: true, response: { status, data: error ? { error } : {} } };
 }
 
-/** A request that never reached the server. */
 const noAnswer = { isAxiosError: true, response: undefined };
 
 function setUp(options: { may?: () => boolean } = {}) {
@@ -129,13 +117,11 @@ describe('the autosave queue', () => {
     await vi.advanceTimersByTimeAsync(600);
     edit('2026-08-02');
     await vi.advanceTimersByTimeAsync(600);
-    // The pause has ended while the first save is out; another edit lands before it answers.
     edit('2026-08-03');
     await writes.answer();
 
     expect(writes.send).toHaveBeenCalledTimes(2);
     expect(writes.sent[1]).toEqual({ dates: ['2026-08-01', '2026-08-02', '2026-08-03'] });
-    // That save carried the last edit, so its pause sends nothing more.
     await writes.answer();
     await vi.advanceTimersByTimeAsync(5000);
     expect(writes.send).toHaveBeenCalledTimes(2);
@@ -182,7 +168,6 @@ describe('the autosave queue', () => {
     await vi.advanceTimersByTimeAsync(600);
 
     await writes.answer();
-    // The first save carried only the first edit.
     expect(autosave.status.value).toBe('saving');
     expect(afterSave).toHaveBeenCalledTimes(1);
 
@@ -250,8 +235,6 @@ describe('the autosave queue', () => {
     expect(writes.send).not.toHaveBeenCalled();
   });
 
-  // An edit that can never be sent was left unsaved for good: the screen skipped every later
-  // re-read and the browser asked at every reload (T271 review).
   it('drops an edit whose pause ends after the person may no longer write', async () => {
     let may = true;
     const { writes, edit, autosave } = setUp({ may: () => may });
@@ -292,9 +275,6 @@ describe('the autosave queue', () => {
     expect(autosave.unsaved.value).toBe(false);
   });
 
-  // An edit with no pause and no wanted save behind it (left by a failed save, or held) was never
-  // reached by a send, so it stayed unsaved for good, its failed line and Retry beside the plan the
-  // screen took back (T271 re-review).
   it('drops an edit a failed save left, and its failed line, when the screen says the person may no longer write', async () => {
     let may = true;
     const { writes, edit, autosave } = setUp({ may: () => may });
@@ -327,8 +307,6 @@ describe('the autosave queue', () => {
     expect(writes.send).not.toHaveBeenCalled();
   });
 
-  // An answer that found a later edit's pause still running left "Saving…" with nothing out, and
-  // once the screen dropped that edit nothing ever cleared it (T271 round 2).
   it('says nothing between an answer and the pause of a later edit, and nothing once the screen drops that edit', async () => {
     let may = true;
     const { writes, edit, autosave } = setUp({ may: () => may });
@@ -434,7 +412,6 @@ describe('a refusal and a failure', () => {
 
       edit('2026-08-01');
       await vi.advanceTimersByTimeAsync(600);
-      // An edit made while the refused save was out builds on it, so it goes too.
       edit('2026-08-02');
       await vi.advanceTimersByTimeAsync(600);
       await writes.fail(answered(status, 'The setup is settled.'));
@@ -456,7 +433,6 @@ describe('a refusal and a failure', () => {
 
     edit('2026-08-01');
     await vi.advanceTimersByTimeAsync(600);
-    // The market was deleted in another tab: the server's sentence has no full stop of its own.
     await writes.fail(answered(404, 'Market not found'));
 
     expect(autosave.message.value).toBe('Market not found. The plan is back as it was last saved.');
@@ -497,7 +473,6 @@ describe('a refusal and a failure', () => {
     expect(writes.send).toHaveBeenCalledTimes(1);
   });
 
-  // The refused line said the plan was back as last saved beside an edit not yet sent (T271 round 2).
   it('stops saying refused at the next edit', async () => {
     const { writes, edit, autosave } = setUp();
 
@@ -538,7 +513,6 @@ describe('Retry', () => {
     edit('2026-08-02');
     await vi.advanceTimersByTimeAsync(600);
     await writes.fail(noAnswer);
-    // The edit wanted while the failed save was out went at its answer, and failed too.
     await writes.fail(noAnswer);
     expect(writes.send).toHaveBeenCalledTimes(2);
 
@@ -824,7 +798,6 @@ describe('leaving the view', () => {
 });
 
 describe('the unload try', () => {
-  /** A view on the autosave, with the page's `pagehide` to fire and the keepalive try recorded. */
   function mountHost(options: { held?: boolean } = {}) {
     const copy = { dates: [] as string[] };
     const writes = heldWrites(() => copy);
