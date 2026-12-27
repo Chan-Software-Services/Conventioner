@@ -682,7 +682,7 @@ The brand has one folder, [`front-end/src/assets/brand/`](../front-end/src/asset
 
 The mark is `#36826F`, which is `--mm-green`, and the wordmark is black.
 An `<img>` does not inherit colour, so the `currentColor` copy only takes the colour around it when it is inlined.
-The mark and the wordmark are the logo's own two paths, unchanged, and [`theBrandHasOneFolder.test.ts`](../front-end/src/__tests__/theBrandHasOneFolder.test.ts) fails when either drifts from the logo.
+The mark and the wordmark are the logo's own two paths, unchanged, and [`theBrandHasOneFolder.test.ts`](../front-end/src/__tests__/theBrandHasOneFolder.test.ts) fails when either drifts from the logo, since a copy of a path is free to become a different drawing with nothing on screen to show it.
 
 The favicon set in [`front-end/public/`](../front-end/public/) is generated from the mark, and [`front-end/index.html`](../front-end/index.html) links it:
 
@@ -696,12 +696,14 @@ The favicon set in [`front-end/public/`](../front-end/public/) is generated from
 
 When the mark changes, run `npm run brand-icons` in `front-end/` and commit what it writes.
 [`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it.
+`theBrandHasOneFolder.test.ts` asserts what the committed icon files hold and compares no PNG with a fresh render, since a render's bytes depend on the Chromium that draws it.
 `index.html`'s ICO link says `sizes="32x32"` on purpose: without it Chrome may choose the ICO over the SVG, and `sizes="any"` makes it download both.
 [`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
 What an icon on a home screen then opens is the phone's to decide: on iOS 26 the "Open as Web App" toggle in the Add to Home Screen dialog decides it, and no phone has tried this yet.
 [`the-brand-reaches-the-browser.spec.ts`](../front-end/e2e/the-brand-reaches-the-browser.spec.ts) fetches every icon as a browser would and holds its content type, since a missing file falls through to `index.html` with a 200.
 
 An icon lives in [`front-end/src/components/icons/`](../front-end/src/components/icons/) as `Icon<Name>.vue`, a local SVG drawing in `currentColor` ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
+An icon copied from Lucide draws at `1em`, hidden from assistive technology, so the `font-size` and `color` around it size and colour it (`theLucideIconDrawsLikeTheText.test.ts`).
 An icon is added when a screen uses it, and [`everyIconIsUsed.test.ts`](../front-end/src/__tests__/everyIconIsUsed.test.ts) fails, naming the icon, for one that no source file outside the tests, the icons folder and the dev-only component library in `src/dev/` imports.
 It reads what a file imports, never a name, so an icon named only in a comment, or imported only by a line commented out, still fails.
 

@@ -167,7 +167,7 @@ Whether a run may happen is the server's word alone, the served answer for the a
    "N of M tables" and the three counts are in tabular figures (E15/F01/S03), since Outfit's 0, 1 and 2 are of different widths.
    The table search and the placement dialog's vendor lists ask the same test of a vendor (`vendorFound`), so the same words find the same vendors on each.
    Assignments and Vendors read and write their filters in the address ([`useResultFilters.ts`](../../../front-end/src/utils/useResultFilters.ts)), so a filtered view is a link: a filter is set by replacing the query, never held in a ref beside it.
-   "Clear all" drops the filters and nothing else the address holds, an open vendor say, and on Vendors, whose search is a field of its own, it keeps the search.
+   "Clear all" drops the filters, the Assignments page's search among them, and nothing else the address holds, an open vendor say, and on Vendors, whose search is a field of its own, it keeps the search.
    There is no list of the free tables: the grid's empty filter shows them where they are.
 4. Tables by date then section; each seat shows its occupant's name, or "Vacant" (half a table) / "Unassigned" (a whole free table); a seat held by someone not approved is marked "Not approved".
    A seat is drawn on the side the server's read gives it, so a lone occupant of the right half is drawn on the right.

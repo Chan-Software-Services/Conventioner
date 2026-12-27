@@ -468,6 +468,7 @@ The first one it would have caught was vuedraggable's UMD build, whose bundled c
 The [component library](../modules/component-library.md) is a development build's only, reached through the router's `if (import.meta.env.DEV)` block, which `vite build` makes dead code.
 `noDevModules`, a plugin in [`front-end/vite.config.ts`](../../../front-end/vite.config.ts), reads the modules of every chunk a production build emits and fails the build on any under `src/dev/`, naming each chunk and module; so `npm run build-only` fails in `frontend-lint-and-types` and in `nm-test.sh`, and so would a deploy's build.
 It reads modules, not text, so a shipped file that imports the fixture or a part by any path is caught, as the router's block kept alive is; [`theComponentLibraryNeverShips.test.ts`](../../../front-end/src/__tests__/theComponentLibraryNeverShips.test.ts) builds a shipped module importing the fixture with the project's own configuration and finds the build refused.
+Vite resolves a module's id through symbolic links, so the plugin matches it against the real path of `src/dev/`, and the test builds that import once more with `front-end/` reached through a link to the checkout, as a linked home or workspace folder reaches it.
 
 ## The back end's ruff gate
 
