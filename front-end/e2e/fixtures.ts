@@ -12,6 +12,11 @@ import {
   attachWhatTheBrowserSaid,
   watchTheBrowser,
 } from './helpers/browserSaid';
+import {
+  attachWhatThePagesThrew,
+  watchTheBrowsersPages,
+  type ThrownRecord,
+} from './helpers/pagesThrew';
 
 /** Playwright's `test`, recording the test map when `TEST_MAP_OUT` is set (`helpers/testMap.ts`). */
 const base = withTheTestMap(playwrightTest);
@@ -85,6 +90,7 @@ export const test = base.extend<
     authenticatedPage: Page;
     pageSignedInByTheForm: Page;
     expectAccessible: (state: string, options?: { soft?: boolean }) => Promise<void>;
+    whatThePagesThrew: () => ThrownRecord;
   },
   { mongoSession: void }
 >({
@@ -120,6 +126,15 @@ export const test = base.extend<
   expectAccessible: async ({ page }, use) => {
     await use((state, options) => expectAccessible(page, state, options));
   },
+  whatThePagesThrew: [
+    async ({ browser }, use, testInfo) => {
+      const pages = watchTheBrowsersPages(browser);
+      await use(pages.heard);
+      pages.stop();
+      await attachWhatThePagesThrew(testInfo, pages.heard());
+    },
+    { auto: true },
+  ],
 });
 
 export { expect } from '@playwright/test';
