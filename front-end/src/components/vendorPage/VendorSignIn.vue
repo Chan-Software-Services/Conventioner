@@ -1,28 +1,4 @@
 <script setup lang="ts">
-/**
- * The vendor page's sign-in (ADR 0022): an email address, then the six-digit code sent to it.
- *
- * Every address is sent a code, applied or not, so the words are the same for every address and
- * true for each. A right code signs the vendor in through the store, and the page, which watches
- * that, draws their own sections in place of this one.
- *
- * A code takes five tries (T191 F22): a wrong one clears the field and keeps it focused for
- * another; once the code no longer works - its tries used, or its ten minutes up - the field and
- * "Sign in" go, and "Send a new code", after its wait, is the step's one action.
- *
- * "Remember me on this device" (ADR 0022) sits under the code, unticked until ticked, and only
- * while the market has a date left (`rememberUntil`); it says the date it would last until.
- *
- * Its requests go one at a time through one submit scoped by the step (T277 ticket 08): it moves
- * on, and says a refusal, from its own request's answer, never from the store's shared `error`,
- * which another reader may write while the request is out; and "Use a different email" waits for
- * the answer, so a late one never lands on the email step.
- *
- * Both steps hold one human check (T539), mounted with the sign-in, directly above the step's
- * primary button: Send code and Sign in each send its token, the check is reset after every
- * answer, and a request the server answers by asking for the check is sent once more with a new
- * token. A check that cannot load says so in the error line, and the step stays as it was.
- */
 import { computed, nextTick, onUnmounted, ref, useTemplateRef } from 'vue';
 import CodeInput from '@/components/CodeInput.vue';
 import HumanCheck from '@/components/HumanCheck.vue';
@@ -43,19 +19,10 @@ const code = ref('');
 const step = ref<'email' | 'code'>('email');
 const validationError = ref<string | null>(null);
 const { sending: submitting, sentence: refusal, submit } = useSubmit({ scope: () => step.value });
-/** A request sent from here: from then on the sign-in says only its own answers. */
 const sent = ref(false);
-/**
- * Why the vendor is asked to sign in, until they send a request: the store's sentence for a sign-in
- * that ended under them ("Your session has expired..."), which brought them here.
- */
 const arrivedWith = computed(() => (sent.value ? null : store.error));
 const displayedError = computed(() => validationError.value || refusal.value || arrivedWith.value);
 
-/**
- * A refused request's answer, thrown so the submit says its sentence; it carries where the code
- * stands too, for Sign in to act on.
- */
 class CodeRefused extends Refusal {
   constructor(readonly answer: Extract<CodeAnswer, { ok: false }>) {
     super(answer.sentence);
@@ -64,10 +31,6 @@ class CodeRefused extends Refusal {
 
 const signInCheck = useTemplateRef<HumanCheckHandle>('signInCheck');
 
-/**
- * One of the store's code requests, sent from here with the human check's token, its refusal
- * thrown for the submit to say; asked for the check, it is sent once more with a new token.
- */
 async function sendFromHere(request: (captchaToken: string) => Promise<CodeAnswer>): Promise<void> {
   validationError.value = null;
   sent.value = true;
@@ -83,14 +46,11 @@ async function sendFromHere(request: (captchaToken: string) => Promise<CodeAnswe
 
 const codeInput = ref<InstanceType<typeof CodeInput> | null>(null);
 const remember = ref(false);
-/** The date Remember me would last until, or null when the page offers none. */
 const rememberUntil = computed(() => {
   const until = store.page?.rememberUntil;
   return until ? getShortDate(until) : null;
 });
-/** Where the last refused code stands, from that refusal's answer; null until one is refused. */
 const codeState = ref<CodeState | null>(null);
-/** The code can no longer pass: only a new one is offered. */
 const spent = computed(() => codeState.value === 'spent');
 
 const requestedEmail = ref('');
@@ -144,7 +104,6 @@ async function verifyCode() {
   }
   const typed = code.value.trim();
   const keep = Boolean(rememberUntil.value) && remember.value;
-  // A right code signs the vendor in through the store, and the page draws their sections.
   await submit(
     () =>
       sendFromHere((token) =>
@@ -184,12 +143,6 @@ function goBack() {
       {{ displayedError }}
     </div>
 
-    <!--
-      A native form, not a key handler (E20/F01/S03). Enter then runs the same handler as the
-      button and inherits its guard - including the cooldown, which a `@keyup.enter` bypassed.
-      One form for both steps, so the human check above the primary button stays mounted, and
-      keeps its token, from one step to the next.
-    -->
     <form
       class="sign-in-step"
       :data-testid="step === 'email' ? 'vendor-sign-in-email-step' : 'vendor-sign-in-code-step'"
@@ -213,7 +166,6 @@ function goBack() {
         </div>
       </template>
       <template v-else>
-        <!-- The same words for every address, and true for every address: each is sent a code. -->
         <p
           class="sign-in-instruction sign-in-instruction--centred"
           data-testid="vendor-sign-in-code-instruction"
@@ -238,7 +190,6 @@ function goBack() {
                 aria-describedby="vendor-sign-in-remember-me-help"
                 data-testid="vendor-sign-in-remember-me"
               />
-              <!-- "until <date>" wraps as one phrase on a narrow phone, never leaving the year alone. -->
               <span>
                 Remember me on this device
                 <span class="remember-me-until">until {{ rememberUntil }}</span>
@@ -273,7 +224,6 @@ function goBack() {
         >
           {{ submitting ? 'Signing in…' : 'Sign in' }}
         </button>
-        <!-- `type="button"`: inside a form, a button with no type submits it. -->
         <button
           v-else
           type="button"
@@ -315,7 +265,6 @@ function goBack() {
 </template>
 
 <style scoped>
-/* A fixed column, so it does not change width as its steps change words. */
 .sign-in {
   width: 100%;
   max-width: 420px;
@@ -346,14 +295,11 @@ function goBack() {
   gap: var(--space-3);
 }
 
-/* The step's primary button, with the human check directly above it: the check takes no room until
-   Cloudflare draws into it, and the button keeps the step's full width. */
 .sign-in-actions {
   display: flex;
   flex-direction: column;
 }
 
-/* A field and its label, held together rather than spaced like the step's other parts. */
 .sign-in-field {
   display: flex;
   flex-direction: column;
@@ -366,14 +312,10 @@ function goBack() {
   line-height: 1.5;
 }
 
-/* The code step has one alignment: its line centred, as the title over it and the links under it
-   are; the label stays left over its full-width field, as every label does (T191 F21). */
 .sign-in-instruction--centred {
   text-align: center;
 }
 
-/* The choice and its label are one target, at least `--target-min` tall (44px on a phone), and
-   only as wide as its words, so a tap beside it does not tick it; as at the organizer's sign-in. */
 .remember-me {
   display: inline-flex;
   align-items: center;
@@ -388,7 +330,6 @@ function goBack() {
   white-space: nowrap;
 }
 
-/* What the choice is for, said under it in the hint's size. */
 .remember-me-help {
   margin: 0;
   font-size: var(--text-xs);
@@ -403,7 +344,6 @@ function goBack() {
   gap: var(--space-2);
 }
 
-/* Each a target of its own (`--target-min`, 44px on a phone), sitting on its text. */
 .sign-in-link-btn {
   --focus-border-offset: var(--focus-border-width);
   min-height: var(--target-min);
@@ -416,8 +356,6 @@ function goBack() {
   padding: 0;
 }
 
-/* Still read in full while it waits: it says when the code can be sent again, which a 50% fade
-   left below AA. Not underlined, so it does not read as something to press yet. */
 .sign-in-link-btn:disabled {
   text-decoration: none;
   cursor: not-allowed;

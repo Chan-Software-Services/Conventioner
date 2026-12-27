@@ -1,25 +1,4 @@
 <script setup lang="ts">
-/**
- * The Public map card, on the market's Tools tab, after Discord's (T422, D25, D26, D30).
- *
- * The public map is a page anyone may open at the market's own address, `/<slug>`, with no sign-in
- * (T469): once the map is open it is what the market page shows. It draws each market
- * day's tables and who is at them. It publishes three answers of each vendor and nothing else of
- * them (ADR 0035): the form's short text questions an Admin points at here for the public name,
- * the website and the Instagram handle. The public name may also be the built-in business name
- * every form asks (T502, ADR 0042), offered first, so a form with no short text question can still
- * open its map. The switch turns it on, and only once a name is chosen.
- *
- * Each choice saves as it is made through `PUT /markets/<id>/public-map`, and the page reads the
- * market again (`changed`), never patching it; a refusal is said on the card's error line and the
- * control goes back to what is stored, as Discord's card does. Whether this person may change it
- * is the table's "Publish the map" row: anyone it refuses reads the same controls, disabled, with
- * the row's sentence, and an archived market says its map is closed instead.
- *
- * The map answers only while the server's gate holds (`public_map_market_by_slug`); the card says
- * the first of what the market still lacks for it, in the gate's order: a location laid out as the
- * map draws it (`mapped_locations` in `back-end/public_map.py`), then its results out.
- */
 import { computed, ref } from 'vue';
 import ChoiceField from '@/components/ChoiceField.vue';
 import ElementSettingContainer from '@/components/elements/ElementSettingContainer.vue';
@@ -51,16 +30,12 @@ const archived = computed(() => props.market.phase === MarketPhase.Archived);
 const refusal = computed(() => actionRefusal(props.market, MarketAction.PublishMap));
 const editable = computed(() => refusal.value === null);
 
-/** The card's three questions, each by the setting it is stored as. */
 type Question = 'nameQuestion' | 'websiteQuestion' | 'instagramQuestion';
 
 const textQuestions = computed(() => formTextQuestions(props.market));
 const textOptions = computed(() =>
   textQuestions.value.map((field) => ({ value: field.key, label: field.label })),
 );
-/** What the public name may be read from: the built-in business name first, then the form's short
- * text questions, the server's `name_questions`. The website and the Instagram handle are the
- * form's questions only. */
 const nameOptions = computed(() => [
   { value: BUSINESS_NAME_KEY, label: `${BUSINESS_NAME_LABEL} (built in)` },
   ...textOptions.value,
@@ -74,22 +49,18 @@ const QUESTIONS: Array<{ setting: Question; id: string; label: string }> = [
   { setting: 'instagramQuestion', id: 'instagram', label: 'Instagram' },
 ];
 
-/** A stored question while the setting may still name it; one the form lost reads as none, as
- * the server reads it (`chosen_question`). */
 function held(setting: Question): string {
   const key = settings.value[setting];
   return key && offered(setting).some((option) => option.value === key) ? key : '';
 }
 
 const nameChosen = computed(() => held('nameQuestion') !== '');
-/** Off with no name chosen, the switch cannot be turned on; on, it can always be turned off. */
 const switchDisabled = computed(
   () => !editable.value || (!settings.value.enabled && !nameChosen.value),
 );
 
 const saveError = ref<string | null>(null);
 
-/** Save one change; a refused one was never the market's, so `goBack` shows what is stored. */
 async function save(change: Partial<PublicMapSettings>, goBack: () => void): Promise<void> {
   saveError.value = null;
   try {
@@ -117,10 +88,6 @@ function onSwitch(event: Event): void {
   });
 }
 
-/**
- * Whether a location is laid out as the map draws it, the server's `mapped_locations`: its layout
- * has a scale, and a table numbered in one of the location's own sections.
- */
 const laidOut = computed(() => {
   const plan = props.market.setupObject;
   return (plan?.locations ?? []).some((location) => {
@@ -137,7 +104,6 @@ const laidOut = computed(() => {
   });
 });
 
-/** The first thing the map still lacks before it can open, or null. */
 const missing = computed<'archived' | 'layout' | 'results' | null>(() => {
   if (archived.value) return 'archived';
   if (!laidOut.value) return 'layout';
@@ -145,8 +111,6 @@ const missing = computed<'archived' | 'layout' | 'results' | null>(() => {
   return null;
 });
 
-/** The map's address: the market page's, `/<slug>`, as the rail's "Market page" builds it, which
- * shows the map once it is open (D31, T469). */
 const mapUrl = computed(() =>
   props.market.slug ? `${window.location.origin}${marketPagePath(props.market.slug)}` : '',
 );
@@ -302,21 +266,17 @@ const { copied, copy } = useCopyAddress();
   line-height: 1.5;
 }
 
-/* The three choices stand in a row at a desk, as Discord's do, and one under another on a phone. */
 .public-map-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-/* Under the whole row, at the grid's own gap from it. */
 .public-map-hint.public-map-wide {
   grid-column: 1 / -1;
   margin-top: 0;
 }
 
-/* The first column's field stands near the window's left edge: past 12 questions its list runs
-   right from the field, not left off the window. */
 .public-map-choice:first-child
   :deep(.choice-field-picker.search-picker--list-over .search-picker-list) {
   right: auto;
@@ -353,7 +313,6 @@ const { copied, copy } = useCopyAddress();
   color: var(--mm-text-muted);
 }
 
-/* A refusal reads in red, whatever the card (the design language's Colour). */
 .public-map-error {
   margin: 0;
   color: var(--mm-red);
@@ -371,8 +330,6 @@ const { copied, copy } = useCopyAddress();
   min-width: 0;
 }
 
-/* The address on a line of its own under its label, as the Discord card's server name; a long slug
-   breaks anywhere rather than running off a phone. */
 .public-map-url {
   display: block;
   overflow-wrap: anywhere;

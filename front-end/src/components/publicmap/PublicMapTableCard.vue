@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * What the public map says of the table picked (T422, T465): its code in a pill of its section's
- * colours and the hall it stands in, and each part of it, the whole table or its left and right
- * halves, with the vendor's public name, website and Instagram as pill links, or that the part is
- * free on the day, or that a vendor sits there unnamed; and a close button, heard as `close`.
- *
- * It is a region named by its heading, "Table <code>" to a reader, the code alone shown. It is no
- * dialog: it holds nothing modal and traps no focus. The page stands it in the speech bubble at a
- * desk and at the vendor panel's top on anything narrower, and keeps the live region round it.
- *
- * Nothing a vendor typed is rendered as markup: their three answers are text, and a link is built
- * from them only as an `http`/`https` address or an Instagram handle.
- */
 import { useId } from 'vue';
 import IconCloseRound from '@/components/icons/IconCloseRound.vue';
 import {
@@ -25,18 +12,13 @@ import {
 import type { TablePaint } from './publicMapPaint';
 
 defineProps<{
-  /** The table picked, its halves already narrowed to what is shown. */
   card: TableCard;
-  /** The open day, in words (`dayInWords`). */
   day: string;
-  /** The name of the hall the table stands in. */
   hallName: string;
-  /** The table's section colours, or null for a table in no section. */
   paint: TablePaint | null;
 }>();
 
 const emit = defineEmits<{
-  /** Close pressed. */
   close: [];
 }>();
 
@@ -87,7 +69,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
         <p class="public-map-card__name" data-testid="public-map-card-name">
           {{ part.seat.name }}
         </p>
-        <!-- The address and the handle say which link is which: their kind is a reader's alone. -->
         <dl
           v-if="websiteLink(part.seat.website) || instagramLink(part.seat.instagram)"
           class="public-map-card__links"
@@ -133,7 +114,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   overflow-wrap: anywhere;
 }
 
-/* The code pill and the hall on one line, the close button at its end. */
 .public-map-card__head {
   display: flex;
   align-items: center;
@@ -148,8 +128,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   font-weight: 600;
 }
 
-/* A table's code in its section's colours, as the map draws the table: the floor's grey for a
-   table in no section. */
 .public-map-card__code {
   display: inline-flex;
   align-items: center;
@@ -178,7 +156,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   flex: none;
   align-items: center;
   justify-content: center;
-  /* A tap target's least width, not a width for words: 44px on a phone round a 16px cross. */
   min-width: var(--control-height-compact);
   height: var(--control-height-compact);
   margin-inline-start: auto;
@@ -226,7 +203,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   line-height: 1.2;
 }
 
-/* The website and the Instagram as soft pills, each on a line of its own. */
 .public-map-card__links {
   display: flex;
   flex-direction: column;

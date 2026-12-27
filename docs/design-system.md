@@ -265,6 +265,9 @@ The input inside is the target and is the box less its border: the box is `--con
 The input and its Show button are stretched to the box's height, where centred they stood under the 24px a tap needs (WCAG 2.5.8, T79), and the input takes `min-width: 0`, since a flex item otherwise keeps an input's intrinsic width, about 207px where the box holds 198px at 320px wide, and pushes the Show button out past the box and the card (T211).
 The reset page's two password fields are that same box, the first holding the one Show button, which shows both.
 "Remember me" and its label are one target, only as wide as its words, so a tap beside it does not tick it.
+On the vendor's sign-in, "until <date>" in that label wraps as one phrase on a narrow phone, never leaving the year alone.
+The vendor's code step centres its line, as the title above it and the links under it are, and keeps the field's label left over its full-width field (T191 F21).
+Its "Resend code" and "Use a different email" links (`.sign-in-link-btn`) are not dimmed while disabled, since the first says when a code can be sent again and a 50% fade reads below AA; they drop their underline, so neither reads as something to press yet.
 The sign-in's line saying a session ended, or that every device is signed out, is a fact said before anything is asked, so it stands above the tabs in the attention chip's tint (`--mm-chip-attention`), not in a refusal's red.
 A sign-in form's error and success lines are left-aligned with the form they belong to, each in a token's colour, `--mm-red` and `--mm-green`, which reach AA on the card's white.
 "Forgot password?" in an error line is a link in the sentence, underlined in the link ink, which tells it from the red, and never breaks between its two words, so on a phone it moves to the next line whole.
@@ -272,6 +275,7 @@ A sign-in form's error and success lines are left-aligned with the form they bel
 Each password-reset page says its error and its success in a paragraph, an alert and a status, where both were `h3`s, in the page's outline beside its title.
 Each account page's submit is `.btn btn--primary` at the form's width, with only the room above it set beside that, which gives the page's primary action presence without a fourth button height (E16/F05).
 Where the human check stands above a sign-in's button, the room above the button is above the two, and the check, once Cloudflare draws into it, keeps `--space-3` of its own to the button.
+On the vendor's sign-in the two are one column, so the button keeps the step's full width.
 Both password-reset pages and email verification lay their card out alike: a left-aligned heading over a left-aligned line, one primary action the form's width and the way back as a link beneath it (T79's review); a failed verification link asks for the address as the reset request does, in a labelled `.field` with the action under it, where it was a browser prompt (T181).
 Some organizer places lift the desktop floor too, by `meta.fitsAPhone`, each with the dialogs, menus and drawers that open over it; listed in the router's order, one place a line:
 
@@ -322,6 +326,7 @@ Beside the role and Remove a long address was squeezed into a column a few lette
 The applicant's own pages are a reading column, not a screen of cards: `--applicant-max` (640px), the vendor page, its application form included, and the market page's application call and notice.
 The market page takes the vendor page's column, so the market's two pages read as one place, and each column is `width: 100%` under that maximum, its own width and not its content's, so a one-line notice does not narrow the page.
 The form tab's preview is drawn at the same width, so it is the form as an applicant sees it (E33/F01/S01).
+The vendor's sign-in is a column of at most 420px inside it, so it does not change width as its steps change words.
 
 Two widths rather than one because the content clusters into two groups and **nothing wants the 1536 the workspace was given before**: the plan's widest row needs 1316, the statistics need 1129, and the single-column lists need ~1035. One width for both puts a 1,035px list in a 1,440px page.
 
@@ -347,6 +352,9 @@ It is one written rule rather than a rearrangement per screen: the design langua
 
 On the plan, Market dates, Section setup and Pricing are wide (Section setup's columns need 654px, and at half width its tier select truncated; Pricing's columns are the tiers and, once it has price groups, a column beside them for who is in each group, which takes the card's remaining width, so a group's conditions sit beside its prices rather than under them with the card's right half empty; with no group the table is as wide as its prices); Tier setup sits beside Location setup, and How vendors apply beside Application form ([planning the market](business/flows/planning.md)).
 Two other rules were prototyped and rejected: two columns by purpose truncated the tier select at 1280, and packing cards by content width changed the screen's shape with the window.
+The plan's grid is the root of `MarketPlanTab.vue`, so it takes a class of its own: a parent's scoped rule reaches a child's root, and `.settings-body`, which `MarketSetupView.vue` styles as a flex row, would outrank `.card-grid` there.
+It takes the frame's `--space-6` gutter, so its cards line up with the rail and the frame's own note.
+The grid is a `<fieldset>`, so it takes off the browser's border and margin and sets `min-inline-size: 0`: a fieldset's own minimum width, its content's, would hold the grid wider than its card.
 
 **The plan's card is [`ElementSettingContainer.vue`](../front-end/src/components/elements/ElementSettingContainer.vue), and it styles what a screen slots into it.**
 The card sets no height of its own, so it ends at its content: `height: 100%` in a grid resolves against the whole row, and a card of three tiers beside nine locations grows a blank box.
@@ -486,6 +494,7 @@ The import's "Required questions" rail is `--mm-beige`, where `--mm-text-muted` 
 A beige note on the import's preview or done step sets `--mm-text-muted` to `--mm-text-muted-on-beige` for all it holds, so a list inside it draws its find field's label and its count line in that ink.
 The form builder's question editor is `--mm-beige` too (`.field-editor` in [`FormFieldEditor.vue`](../front-end/src/components/application/FormFieldEditor.vue)), so its notes of what the file gave a field (`.file-note`) take `--mm-text-muted-on-beige`.
 The applicant form's line under the sign-in address (`.essential-email-note` in [`EssentialApplicationFields.vue`](../front-end/src/components/application/EssentialApplicationFields.vue)) stands on `--mm-beige` as well, so it does not take `--mm-text-muted`: it is `--mm-black` at `opacity: 0.75`, 6.04:1 there.
+The vendor's status card (`.status-card` in `VendorStatus.vue`) is drawn in the informational and positive chips' pairs, each ink measured on its own ground (`contrast.test.ts`), and its date takes the card's ink, since dimmed by `opacity` it read 3.3:1.
 `--mm-border` is no ground for text either, since `--mm-text-muted` reads 3.73:1 on it over white: the form tab's type badges (`.essential-type-badge` in [`EssentialFieldsPanel.vue`](../front-end/src/components/application/EssentialFieldsPanel.vue), `.field-type-badge` in `FormBuilder.vue`) stand on `--mm-beige` in `--mm-black`, the neutral chip's tone.
 A control under the pointer on the dark bar takes `--mm-text-hover-on-dark`, brighter than the resting label and never brighter than the active one, which is white: the market tabs once took `--mm-border`, a 25% near-black and so 1:1 on that ground, and a label vanished as it was pointed at (E21/F01/S01).
 

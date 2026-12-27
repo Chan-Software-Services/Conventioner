@@ -1,16 +1,4 @@
 <script setup lang="ts">
-/**
- * The choice of a market's reviewers (E38/F07/S02, T204): a `SearchPicker` of several, the chosen as
- * chips above a field that finds a person by their address, the reader's own marked "(you)". One
- * picker for every place that offers the choice: the Reviewers panel, and where the stage begins
- * (phase 2).
- *
- * The current reviewers are offered and chosen even when the reader is not offered them, so saving
- * without touching one keeps them. Nothing is chosen by default otherwise. An address compares
- * case-folded: a chosen one is shown and offered in the one spelling the choices hold, so one person
- * never stands twice. Every place passes who can no longer review here (`unableReviewers`), so their
- * chip and their row say so: the one who must remove them can tell which they are.
- */
 import { computed, useId } from 'vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import type { PickerOption } from '@/components/SearchPicker.vue';
@@ -18,16 +6,12 @@ import { PEOPLE_CAP, findsPerson, personOption } from '@/utils/personChoice';
 import { CAN_NO_LONGER_REVIEW, PICKER_HINT, pickerChoices } from '@/utils/reviewTeam';
 
 const props = defineProps<{
-  /** Whom the reader may choose: the market read's `reviewerCandidates`. */
   candidates: readonly string[];
-  /** The market's reviewers now, offered whether or not the reader is offered them. */
   current: readonly string[];
-  /** Those of them who can no longer review here, to mark. */
   unable?: readonly string[];
   disabled?: boolean;
 }>();
 
-/** The addresses chosen. */
 const chosen = defineModel<string[]>({ required: true });
 
 const hintId = useId();

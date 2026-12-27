@@ -1,36 +1,4 @@
 <script setup lang="ts">
-/**
- * The Discord card, on the market's Tools tab (E46/F01/S02).
- *
- * An Admin connects the market to a Discord server through Discord's own approval screen, which
- * adds Conventioner's bot to a server they manage, then picks the role to give each vendor, the
- * form's question that holds their Discord username, and an invite link to share. The role is the
- * organizer's choice (Daniel, T92 Q11), so a role the bot sits below is still offered, marked, with
- * what to change in the server's settings.
- *
- * Discord's screen opens in a new tab, so the market stays open here; the page Discord returns to
- * says how connecting ended (`utils/discordConnected.ts`), and the card re-reads the market, or
- * stops saying Discord is open, as it does when this tab is shown again.
- *
- * A manual tool, not part of the plan (Q10, Q19): it stands on the Tools tab, so the setup settling
- * on leaving draft leaves it editable, and it stays so until the market is archived. Whether this
- * person may change it is the table's "Connect Discord and give roles" row; anyone it refuses reads
- * the card. Each choice saves as it is made, and the page re-reads the market after (`changed`),
- * never patching it.
- *
- * The role and the question are each a `ChoiceField` that writes as it is taken, so a server of 250
- * roles finds one by typing, and typing alone writes nothing. A link in "Giving roles" opens either
- * by the id of its control, a select or a field.
- *
- * The invite link is typed, so the field holds its own draft: a link the server refuses stays there
- * to be finished, under its refusal's words, however often the market is read meanwhile. A stored
- * link read later shows only if nothing unsaved stands in the field; another server or market
- * always replaces it.
- *
- * "Give roles" and "Check Discord" stand on the Vendors page, so once connected the card says so,
- * with what is still missing (`rolesStillNeed`), each linked to where it is done. Only someone who
- * may change the card reads that: it points at controls no one else is offered.
- */
 import { computed, onUnmounted, ref, watch } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import ChoiceField from '@/components/ChoiceField.vue';
@@ -72,7 +40,6 @@ const heldQuestion = computed(() =>
 
 const roles = ref<DiscordRole[]>([]);
 const rolesError = ref<string | null>(null);
-/** The roles offered: the server's, and the stored one if the server no longer lists it. */
 const roleOptions = computed<DiscordRole[]>(() => {
   const stored = connection.value?.roleId;
   if (!stored || roles.value.some((role) => role.id === stored)) return roles.value;
@@ -104,13 +71,10 @@ async function loadRoles(): Promise<void> {
   }
 }
 
-/** The chosen role sits at or above the bot's own, so giving it would fail until it is moved. */
 const roleAboveBot = computed(() => (chosenRole.value ? !chosenRole.value.belowBot : false));
 const checking = ref(false);
-/** The organizer checked again after moving the role, and the bot is still below it. */
 const stillAbove = ref(false);
 
-/** Read the server's roles again, once the organizer has moved Conventioner's role in Discord. */
 async function checkAgain(): Promise<void> {
   checking.value = true;
   stillAbove.value = false;
@@ -119,7 +83,6 @@ async function checkAgain(): Promise<void> {
   stillAbove.value = !rolesError.value && roleAboveBot.value;
 }
 
-/** On opening connected, and once the tab Discord returned to has connected the market. */
 watch(
   () => editable.value && connected.value,
   (readable) => {
@@ -129,21 +92,17 @@ watch(
 );
 
 const connecting = ref(false);
-/** Discord's screen is open in its own tab, and the market is not connected yet. */
 const waiting = ref(false);
 const connectError = ref<string | null>(null);
 
 async function connect(): Promise<void> {
   connectError.value = null;
-  // Opened in the click itself, before the request: a tab opened after it is taken for a pop-up.
   const tab = window.open('', '_blank');
   if (!tab) {
     connectError.value =
       'Your browser blocked the tab for Discord. Allow pop-ups for Conventioner, then connect again.';
     return;
   }
-  // Discord's page gets no hold on this one: the effect of `noopener`, which `window.open` cannot be
-  // given here, since a tab opened with it hands back nothing to send on.
   tab.opener = null;
   connecting.value = true;
   try {
@@ -170,8 +129,6 @@ const stopListening = whenDiscordEnds(() => props.market.id, {
     waiting.value = false;
   },
 });
-// Back on this tab, Discord's tab is done with, or closed: the market is read again
-// (`useOpenMarket`), and the card no longer says Discord is open.
 const onVisible = () => {
   if (document.visibilityState === 'visible') waiting.value = false;
 };
@@ -182,7 +139,6 @@ onUnmounted(() => {
 });
 
 const saveError = ref<string | null>(null);
-/** Apart from `saveError`: saving a role says nothing of a refused link, still in its field. */
 const inviteError = ref<string | null>(null);
 
 const storedInvite = computed(() => connection.value?.inviteLink ?? '');
@@ -191,10 +147,7 @@ function showStoredInvite(): void {
   inviteDraft.value = storedInvite.value;
   inviteError.value = null;
 }
-// What was typed was about that server or market, even with no stored link changing.
 watch([() => props.market.id, () => connection.value?.guildId], showStoredInvite);
-// A re-read never overwrites unsaved work (one market, from the server): the draft follows the
-// stored link only while it held the old one, or once it reads the new one, just saved.
 watch(storedInvite, (stored, was) => {
   if (inviteDraft.value === was || inviteDraft.value.trim() === stored) showStoredInvite();
 });
@@ -212,7 +165,6 @@ async function save(
   }
 }
 
-/** A refused choice was never the market's, so its control goes back to what is stored. */
 async function write(
   choice: Record<string, string | null>,
   control: Ref<InstanceType<typeof ChoiceField> | null>,
@@ -221,7 +173,6 @@ async function write(
   if (saveError.value) control.value?.showHeld();
 }
 
-// A field's list offers the choice it holds too, which a select never fires for: nothing to write.
 function onRole(roleId: string): void {
   if (roleId === heldRole.value) return;
   stillAbove.value = false;
@@ -241,9 +192,7 @@ const stillNeed = computed(() => rolesStillNeed(props.market));
 const roleField = ref<InstanceType<typeof ChoiceField> | null>(null);
 const questionField = ref<InstanceType<typeof ChoiceField> | null>(null);
 
-/** A choice's control, by what the checklist calls it. */
 type CardChoice = 'role' | 'question';
-/** The choice whose label is responding to its link, in the link's ink, for a moment. */
 const responding = ref<CardChoice | null>(null);
 let respondingEnds: ReturnType<typeof setTimeout> | undefined;
 const RESPONSE_MS = 1500;
@@ -257,18 +206,12 @@ function respond(which: CardChoice): void {
 }
 onUnmounted(() => clearTimeout(respondingEnds));
 
-/**
- * The click opens the choice's list. Where it cannot, as a select in Safari, with no `showPicker` as
- * of 2026-11, the control still takes the focus, but a field shows no focus at all (the design
- * language), so its label responds instead, or the link would look dead.
- */
 function openChoice(which: CardChoice): void {
   const opened = (which === 'role' ? roleField.value : questionField.value)?.open();
   if (!opened) respond(which);
 }
 
 const confirmingDisconnect = ref(false);
-/** Disconnect's write, held by the shell and sent once however often it is pressed (T411). */
 const disconnecting = useDialogSubmit({
   opening: () => confirmingDisconnect.value,
   failure: 'Discord was not disconnected.',
@@ -291,7 +234,6 @@ async function disconnect(): Promise<void> {
     </template>
     <template #setting-content>
       <div class="discord-card">
-        <!-- When it may be changed is said only to someone who may change it. -->
         <p class="discord-lead" data-testid="discord-lead">
           Give this market's vendors a role in your Discord server.<template v-if="editable">
             You can change this card in every phase, until the market is archived.</template
@@ -373,7 +315,6 @@ async function disconnect(): Promise<void> {
               />
             </div>
 
-            <!-- A warning, not a hint (Daniel's walk): until it is moved, giving the role fails. -->
             <div
               v-if="roleAboveBot && chosenRole"
               class="discord-warning"
@@ -564,9 +505,6 @@ async function disconnect(): Promise<void> {
   line-height: 1.5;
 }
 
-/* The server's name on a line of its own under its label, so it reads as the answer rather than
-   the end of a sentence (Daniel's walk: "Connected to <server>" read cramped). Disconnect stands
-   level with the name; on a narrow card it wraps under it. */
 .discord-server {
   display: flex;
   flex-wrap: wrap;
@@ -579,15 +517,12 @@ async function disconnect(): Promise<void> {
   min-width: 0;
 }
 
-/* Weight does not inherit here (the design language, Weight). */
 .discord-server-name {
   display: block;
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 
-/* The attention tone of the chips (`--mm-chip-attention` inside `--mm-yellow`), as a block: a step
-   the organizer must take in Discord before the role can be given. */
 .discord-warning {
   grid-column: 1 / -1;
   display: flex;
@@ -636,8 +571,6 @@ async function disconnect(): Promise<void> {
   color: var(--mm-text-link);
 }
 
-/* The first column's field stands near the window's left edge, and between phone and desk its list
-   is wider than the column: it runs right from the field, not left off the window. */
 .discord-choice:first-child
   :deep(.choice-field-picker.search-picker--list-over .search-picker-list) {
   right: auto;
@@ -661,8 +594,6 @@ async function disconnect(): Promise<void> {
   color: var(--mm-black);
 }
 
-/* On a phone (the Tools tab fits one) the three choices stand one under another, and a list is as
-   wide as its field, which is as wide as the card lets anything be. */
 @media (width <= 640px) {
   .discord-choices {
     grid-template-columns: minmax(0, 1fr);
@@ -687,7 +618,6 @@ async function disconnect(): Promise<void> {
   color: var(--mm-text-muted);
 }
 
-/* A refusal reads in red, whatever the card (the design language's Colour). */
 .discord-error {
   color: var(--mm-red);
 }
