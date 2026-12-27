@@ -271,7 +271,7 @@ The scan leaves `aSpeedLimitCountsWork.test.ts` itself out, since `import.meta.g
 A date used as data trips it too: write the date out, so it reads the same on every run.
 
 A test's timeout is for a test that hangs, not one that is slow: a test whose work takes a second on an idle core sets its own, forty times that work, since Vitest's default 5 s fails it on a busy machine (ten workers on two cores).
-`theComponentLibraryNeverShips.test.ts` loads ESLint's configuration and plugins in a `beforeAll` with a 60 s limit, since its first lint outlasted the 5 s default under a whole run's load, so each of its cases only lints.
+`theComponentLibraryNeverShips.test.ts` loads ESLint's configuration and plugins in a `beforeAll` with a 60 s limit, since its first lint outlasted the 5 s default under a whole run's load, so each of its ESLint cases only lints.
 A test that mounts a screen with a timer unmounts it once the test ends, or the timer fires into a later test of its file on a run slow enough to reach it.
 A test that asserts which stack a configuration dials (Playwright's, the E2E suite's `fixtures.ts`, Vite's proxy) goes through [`helpers/aStackOfItsOwn.ts`](../front-end/src/__tests__/helpers/aStackOfItsOwn.ts), which sets only the stack variables the test names, so the stack of the machine running it does not leak in, and resets the modules before the load, since `stack()` in `e2e/helpers/stack.ts` keeps what it first computed.
 Its file calls `afterEach(restoreStackVars)`, and each such test takes `LOADS_A_CONFIG` as its timeout, since importing a whole configuration outlasts the 5 s default on a loaded machine.
