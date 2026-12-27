@@ -1,11 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Page, TestInfo } from '@playwright/test';
+import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test';
 
 import { expect, test as suiteTest } from './fixtures';
 import { keyScreens, pictureName, type KeyScreen, type ScreenSize } from './helpers/keyScreens';
 import { pictureDifference } from './helpers/pictureDifference';
 import { connectToThePinnedBrowser, DRAWN_ON_LINUX_X64, drawsHere } from './helpers/pinnedBrowser';
+import {
+  marketPagePath,
+  marketScreenPath,
+  marketSetupPath,
+  vendorPagePath,
+} from './helpers/marketScreens';
+import { signInFromSaved } from './helpers/savedSignIns';
+import {
+  KEY_SCREENS_APPLICANT,
+  KEY_SCREENS_ORGANIZER,
+  seedTheKeyScreens,
+  type KeyScreensMarkets,
+} from './helpers/seedTheKeyScreens';
+import { forgetSignInAttempts, signInOnThePage } from './helpers/vendorSignIn';
+import { VendorPage } from './pages/VendorPage';
 import { settle } from './helpers/settle';
 
 const test = suiteTest.extend({ connectOptions: connectToThePinnedBrowser });
@@ -19,21 +34,74 @@ test.use({
   video: 'off',
   screenshot: 'off',
 });
-test.describe.configure({ retries: 0 });
-test.skip(!drawsHere && !process.env.CI, DRAWN_ON_LINUX_X64);
-
-const ADDRESSES: Record<KeyScreen['name'], string> = {
-  primitives: '/dev/components/primitives',
-  'sign-in': '/login',
-};
+const TWO_PAGE_LOADS_MS = 90_000;
+const SEEDING_MS = 60_000;
 const THE_PICTURES_MOMENT = new Date('2026-12-01T18:00:00Z');
 
+test.describe.configure({ retries: 0, timeout: TWO_PAGE_LOADS_MS });
+test.skip(!drawsHere && !process.env.CI, DRAWN_ON_LINUX_X64);
+
+type Markets = () => Promise<KeyScreensMarkets>;
+type Visit = (page: Page, markets: Markets) => Promise<{ address: string; press?: Locator }>;
+
+const signedOut =
+  (address: string): Visit =>
+  async () => ({ address });
+
+const asTheOrganizer =
+  (address: (markets: KeyScreensMarkets) => string): Visit =>
+  async (page, markets) => {
+    const theirs = await markets();
+    await signInFromSaved(page, KEY_SCREENS_ORGANIZER);
+    return { address: address(theirs) };
+  };
+
+const VISITS: Record<KeyScreen['name'], Visit> = {
+  primitives: signedOut('/dev/components/primitives'),
+  'sign-in': signedOut('/login'),
+  markets: asTheOrganizer(() => '/markets'),
+  setup: asTheOrganizer(({ takingApplications }) =>
+    marketSetupPath(takingApplications.marketId, 'setup'),
+  ),
+  applications: asTheOrganizer(({ takingApplications }) =>
+    marketScreenPath(takingApplications.marketId, 'applications'),
+  ),
+  assignments: asTheOrganizer(({ running }) => marketScreenPath(running.marketId, 'assignments')),
+  payments: asTheOrganizer(({ running }) => marketScreenPath(running.marketId, 'payments')),
+  attendance: asTheOrganizer(({ running }) => marketScreenPath(running.marketId, 'attendance')),
+  'market-page': async (_page, markets) => ({
+    address: marketPagePath((await markets()).takingApplications.slug),
+  }),
+  'application-form': async (page, markets) => {
+    const { marketId, slug } = (await markets()).takingApplications;
+    const vendorPage = new VendorPage(page);
+    forgetSignInAttempts();
+    await vendorPage.goto(slug);
+    await signInOnThePage(vendorPage, marketId, KEY_SCREENS_APPLICANT);
+    return { address: vendorPagePath(slug), press: vendorPage.applyButton };
+  },
+};
+
+let seeded: Promise<KeyScreensMarkets> | undefined;
+
+function seededOnce(request: APIRequestContext, testInfo: TestInfo): Markets {
+  return () => {
+    if (!seeded) {
+      testInfo.setTimeout(testInfo.timeout + SEEDING_MS);
+      seeded = seedTheKeyScreens(request);
+    }
+    return seeded;
+  };
+}
+
 for (const screen of keyScreens) {
-  test(screen.name, async ({ page }, testInfo) => {
+  test(screen.name, async ({ page, request }, testInfo) => {
     await page.clock.setFixedTime(THE_PICTURES_MOMENT);
+    const { address, press } = await VISITS[screen.name](page, seededOnce(request, testInfo));
     for (const size of screen.sizes) {
       await page.setViewportSize(size);
-      await page.goto(ADDRESSES[screen.name]);
+      await page.goto(address);
+      if (press) await press.click();
       await expect(page.getByTestId(screen.ready).first()).toBeVisible();
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);

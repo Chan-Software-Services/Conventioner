@@ -708,7 +708,7 @@ function roleRunOf(applicationIds: string[]): RoleRunOutcome[] {
   }));
 }
 
-async function assignAndPublish(
+export async function assignAndPublish(
   api: APIRequestContext,
   backend: string,
   email: string,
