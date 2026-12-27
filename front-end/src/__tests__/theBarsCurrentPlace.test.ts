@@ -4,6 +4,8 @@ import {
   currentPlace,
   isVendorFacing,
   marketPageAnswered,
+  marketShown,
+  shownMarketFor,
   standsApart,
   vendorLinkFor,
   vendorPageAnswered,
@@ -207,4 +209,60 @@ describe("the bar's link to the vendor page", () => {
       expect(link(path)).toBeNull();
     },
   );
+});
+
+describe('the market the top bar names', () => {
+  const first = Symbol('first frame');
+  const second = Symbol('second frame');
+  const harbour = { marketId: 'm1', name: 'Harbour Makers' };
+  const shown = (path: string) => shownMarketFor(loadedRoute(router, path));
+
+  afterEach(() => {
+    marketShown(first, null);
+    marketShown(second, null);
+  });
+
+  it('is none until a frame tells it', () => {
+    expect(shown('/markets/m1/setup')).toBeNull();
+  });
+
+  it('is the one a frame told, on each of its screens', () => {
+    marketShown(first, harbour);
+    expect(shown('/markets/m1/setup')).toEqual(harbour);
+    expect(shown('/markets/m1/stats')).toEqual(harbour);
+  });
+
+  it('has no name while it is read', () => {
+    marketShown(first, { marketId: 'm1', name: null });
+    expect(shown('/markets/m1/setup')).toEqual({ marketId: 'm1', name: null });
+  });
+
+  it.each(['/markets/m2/setup', '/markets', '/organizations', '/login', '/some-market'])(
+    'is none on %s, which is not its page',
+    (path) => {
+      marketShown(first, harbour);
+      expect(shown(path)).toBeNull();
+    },
+  );
+
+  it('is none once its frame takes it back', () => {
+    marketShown(first, harbour);
+    marketShown(first, null);
+    expect(shown('/markets/m1/setup')).toBeNull();
+  });
+
+  it('stays when the last frame goes after the next one told it', () => {
+    marketShown(first, harbour);
+    marketShown(second, harbour);
+    marketShown(first, null);
+    expect(shown('/markets/m1/setup')).toEqual(harbour);
+  });
+
+  it('stays when the last frame tells again before it goes', () => {
+    marketShown(first, harbour);
+    marketShown(second, harbour);
+    marketShown(first, harbour);
+    marketShown(first, null);
+    expect(shown('/markets/m1/setup')).toEqual(harbour);
+  });
 });
