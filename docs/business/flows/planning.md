@@ -199,6 +199,7 @@ Covered by:
 - `a-layout-on-a-phone.spec.ts`
 - `a-layout-saves-once.spec.ts`
 - `a-layout-started-after-draft.spec.ts`
+- `a-layout-tab-closes-with-its-save-out.spec.ts`
 - `a-table-moves-by-keyboard.spec.ts`
 - `a-table-moves-by-pointer.spec.ts`
 - `numbers-follow-the-rules.spec.ts`

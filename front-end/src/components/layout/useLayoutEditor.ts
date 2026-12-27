@@ -451,7 +451,9 @@ export function useLayoutEditor(options: LayoutEditorOptions): LayoutEditor {
       how.onRefused?.(refused);
       layout.value = before;
       copiesTaken += 1;
-      if (!alreadyUnsaved) autosave.forget();
+      const gestureHoldsAChange =
+        gesture !== null && !(before && sameStep(gesture.found, stepOf(before)));
+      if (!alreadyUnsaved && !gestureHoldsAChange) autosave.forget();
     }
     return landed;
   }
